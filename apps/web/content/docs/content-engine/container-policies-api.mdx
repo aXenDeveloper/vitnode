@@ -1,10 +1,13 @@
 ---
 title: Publishing rules API
-description: "Reference for Content Engine container publishing policies: the policies option, the five keys and fallbacks, resolution order, routes, the report and helpers."
+description: "Reference for container publishing policies: the policies option, the five keys and their fallbacks, resolution order, AdminCP routes and helpers."
 icon: FileJs
 ---
 
-Exact names, values and behavior of container publishing policies. For a guided setup, follow [Publishing rules](/docs/content-engine/container-policies). Examples use the Forum plugin's `forum.forums` collection.
+import { ImgDocs } from '@/components/fumadocs/img'
+import publishingRules from '../guides/forum/forum-publishing.webp'
+
+Exact names, values and behavior of container publishing policies, with the Forum plugin's `forum.forums` collection as the example. For a guided setup, follow [Publishing rules](/docs/content-engine/container-policies).
 
 ## `policies` option
 
@@ -24,11 +27,12 @@ policies: {
 | `defaults`     | policy                                 | No       | `{}`    | Applies to every content type filed in the collection               |
 | `contentTypes` | `Record<contentTypeId, policy>`        | No       | `{}`    | Per content type, such as `"forum.comment"`. Wins over `defaults`   |
 
-Omit `policies`, or set it to `false`, and the collection does not take part: its content types use `publicWrite.create.status`, owners edit for as long as `update.own` allows, `can_edit` stays unscoped and no `can_approve` exists. `policies: {}` turns the feature on with every key on its fallback.
+- Without `policies`, or with `false`, content types use `publicWrite.create.status`, owners edit for as long as `update.own` allows, `can_edit` stays unscoped and no `can_approve` exists.
+- `policies: {}` turns the feature on with every key on its fallback.
 
 ## Policy keys
 
-A policy is a partial object of these keys. Each one is resolved on its own.
+A policy is a partial object of these keys, each resolved on its own:
 
 | Key                 | Values                                  | Fallback                                                                     | Description                                                       |
 | ------------------- | --------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -38,21 +42,27 @@ A policy is a partial object of these keys. Each one is resolved on its own.
 | `authorEdit`        | `"always"` \| `"never"` \| `"window"`   | `"always"`                                                                   | How long the owner may edit                                       |
 | `authorEditMinutes` | Whole number from 1 to 525600 (a year)  | `60`                                                                         | The window for `"window"`, counted from the record's server `createdAt` |
 
-The constants are exported from `@vitnode/core/content`: `CONTENT_CONTAINER_POLICY_KEYS`, `CONTENT_CONTAINER_POLICY_CREATE`, `CONTENT_CONTAINER_POLICY_MODES`, `CONTENT_CONTAINER_POLICY_AUTHOR_EDIT` and `CONTENT_CONTAINER_POLICY_MAX_MINUTES`.
+| Constant from `@vitnode/core/content`  | Holds                      |
+| -------------------------------------- | -------------------------- |
+| `CONTENT_CONTAINER_POLICY_KEYS`        | The five keys              |
+| `CONTENT_CONTAINER_POLICY_CREATE`      | `create` values            |
+| `CONTENT_CONTAINER_POLICY_MODES`       | `publish` and `edits` values |
+| `CONTENT_CONTAINER_POLICY_AUTHOR_EDIT` | `authorEdit` values        |
+| `CONTENT_CONTAINER_POLICY_MAX_MINUTES` | 525600                     |
 
 ## Resolution order
 
 For each key, the first layer that sets it wins:
 
-1. the record's container's override for the content type;
-2. the nearest ancestor's override, walking `parentId`;
-3. `policies.contentTypes[contentTypeId]`;
-4. `policies.defaults`;
-5. the fallback in the table above.
+1. The record's container's override for the content type.
+2. The nearest ancestor's override, walking `parentId`.
+3. `policies.contentTypes[contentTypeId]`.
+4. `policies.defaults`.
+5. The fallback above.
 
-A missing key inherits. An explicit value, including `"never"` or a value equal to the parent's, is an override and stops the walk. The engine never stores `undefined`, and empty per-type objects are dropped on save.
-
-The record's container is always resolved on the server: from its `field.container()`, or for a `field.relation({ container: true })`, from the related record's container. A comment follows its topic, whatever the payload claims.
+- A missing key inherits. An explicit value, even `"never"` or one equal to the parent's, is an override and stops the walk.
+- The engine never stores `undefined`, and empty per-type objects are dropped on save.
+- The server resolves the record's container: from its `field.container()`, or from the related record for `field.relation({ container: true })`. A comment follows its topic, whatever the payload claims.
 
 ## Who passes which rule
 
@@ -67,7 +77,7 @@ The record's container is always resolved on the server: from its `field.contain
 | Hide or unhide any record | `can_hide`, a root role                                                                   |
 | Hide own record           | The owner, when one of their roles has **Allow hiding own content**; they may unhide only what they hid themselves |
 
-Container scopes are explained in [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
+See [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
 
 ## Refusals on the public write routes
 
@@ -88,18 +98,25 @@ Both answer `403` with `"code": "CONTENT_FORBIDDEN"` and one issue whose `field`
 }
 ```
 
-An owner editing a record the public cannot read, such as a hidden one, still gets `404` with no issue, so the answer never confirms it exists. A submission opened by `publish` or `edits` is described in [Approvals](/docs/content-engine/approvals).
+An owner editing a record the public cannot read, such as a hidden one, gets `404` with no issue, so the answer never confirms it exists. Submissions opened by `publish` or `edits` are described in [Approvals](/docs/content-engine/approvals).
 
 ## AdminCP routes
 
-Mounted only for a collection with policies, in the admin module, under `/api/{pluginId}/admin/content/{admin.permissionModule}`. For the forum that is `/api/@vitnode/forum/admin/content/forum_forums`.
+Mounted only for a collection with policies, under `/api/{pluginId}/admin/content/{admin.permissionModule}`, such as `/api/@vitnode/forum/admin/content/forum_forums`. The **Publishing rules** sheet in the AdminCP calls them:
+
+<ImgDocs
+  className="*:max-w-full sm:max-w-sm"
+  src={publishingRules}
+  alt="Publishing rules sheet for the Announcements forum: a Topics section where every setting shows Inherit with its current value and source, and a Save rules button"
+/>
 
 | Method and path       | Admin permission | Body            | Success                    |
 | --------------------- | ---------------- | --------------- | -------------------------- |
 | `GET /{id}/policies`  | `can_view`       |                 | `200` with the report      |
 | `PUT /{id}/policies`  | `can_edit`       | `{ overrides }` | `200` with the new report  |
 
-`PUT` replaces the container's whole overrides object. `overrides` maps a content type id to a policy, and only content types filed in the collection with `publicWrite` are accepted. A saved change expires the collection's page cache and emits `content.container.updated` with `changedFields: ["policies"]`. Saving the same overrides again changes nothing and emits nothing.
+- `PUT` replaces the container's whole overrides object. `overrides` maps a content type id to a policy, for content types filed in the collection with `publicWrite` only.
+- A saved change expires the collection's page cache and emits `content.container.updated` with `changedFields: ["policies"]`. Saving the same overrides again emits nothing.
 
 ```json title="PUT /api/@vitnode/forum/admin/content/forum_forums/3/policies"
 { "overrides": { "forum.topic": { "publish": "approve" } } }
@@ -162,4 +179,4 @@ From `@vitnode/api/content/server`:
 | `resolveContentPublicationPolicy({ actor, c, container, definition, operation: "create", pluginId })` | `{ approval, policy, status }` | How a member's new record is published. Throws `moderators_only` when creating is not allowed |
 | `canModerateContent(c, { container, definition, permission, pluginId })` | `Promise<boolean>`                | Checks a moderator permission against the container's scope               |
 
-The container service from `createContentContainerService` has `policies(id)` and `updatePolicies(id, overrides)`, the same calls the routes make.
+The [container service](/docs/content-engine/container-hierarchy#use-the-service-on-the-server) has `policies(id)` and `updatePolicies(id, overrides)`, the same calls the routes make.

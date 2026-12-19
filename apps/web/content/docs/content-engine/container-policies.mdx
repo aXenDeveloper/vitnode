@@ -1,6 +1,6 @@
 ---
 title: Publishing rules
-description: "Set per-container publishing rules in the VitNode Content Engine: who may post in a forum, whether posts wait for approval and how long authors may edit."
+description: "Set per-container publishing rules: who may post in a forum, whether posts wait for approval and how long authors may edit."
 icon: ShieldCheck
 implementation:
   objective: Set who may post in a set of containers and whether new posts and edits wait for approval.
@@ -23,13 +23,16 @@ implementation:
       href: /docs/dev/moderation/scoped-permissions
 ---
 
-Publishing policies let each container decide how members post in it: who may start, whether new records go live or wait for a moderator, whether edits to live records wait too, and how long authors may edit. One forum can be a free-for-all while the one next to it reviews every post.
+import { ImgDocs } from '@/components/fumadocs/img'
+import publishingRules from '../guides/forum/forum-publishing.webp'
 
-This guide uses the Forum plugin: the `forum.forums` container collection, with topics (`forum.topic`) filed into forums and comments (`forum.comment`) living in their topic's forum.
+Publishing rules decide, per container, who may post, whether new posts and edits wait for a moderator, and how long authors may edit. One forum can be open while the next one reviews every post.
+
+The examples use the Forum plugin: the `forum.forums` collection, with topics (`forum.topic`) filed into forums and comments (`forum.comment`) living in their topic's forum.
 
 ## Before you begin
 
-You need a [container collection](/docs/content-engine/containers) and at least one content type with [public write](/docs/content-engine/public-write) filed into it, through `field.container()` or a [`field.relation({ container: true })`](/docs/content-engine/fields#relation). Policies only govern the public write routes. Staff working in the AdminCP are not affected.
+You need a [container collection](/docs/content-engine/containers) and a content type with [public write](/docs/content-engine/public-write) filed into it, through `field.container()` or [`field.relation({ container: true })`](/docs/content-engine/fields#relation). Rules govern only the public write routes, not staff in the AdminCP.
 
 <Steps>
 
@@ -37,7 +40,7 @@ You need a [container collection](/docs/content-engine/containers) and at least 
 
 ### Turn on policies for the collection
 
-Add `policies` to the collection's definition. `defaults` applies to every content type in it, and `contentTypes` overrides it for one content type:
+Add `policies` to the collection. `defaults` applies to every content type in it; `contentTypes` overrides it for one:
 
 ```ts title="plugins/forum/src/content/forums.ts"
 import { defineContentContainer, field } from "@vitnode/core/content";
@@ -64,19 +67,19 @@ export const forumContainers = defineContentContainer({
 });
 ```
 
-Topics go live straight away and stay editable by their authors. Comments go live too, but their authors can only edit them for 30 minutes.
+Topics go live at once and their authors can always edit them. Comments go live too, but authors can edit them for 30 minutes only.
 
-`policies: {}` is enough to switch the feature on and leave every decision to the AdminCP. Without `policies`, the collection does not take part: its content types keep using `publicWrite.create.status`, owners edit forever, and `can_edit` stays unscoped.
+`policies: {}` switches the feature on and leaves every decision to the AdminCP. Without `policies`, content types keep using `publicWrite.create.status`, owners edit forever, and `can_edit` stays unscoped.
 
 </Step>
 
 <Step>
 
-### Save
+### Label the moderator permissions
 
-Policies are stored in a column core already has, so there is no migration. `pnpm dev` picks up the change when you save.
+Policies live in an existing core column, so nothing needs migrating; the dev server picks up the change.
 
-Turning policies on also gives each content type in the collection container-scoped `can_edit` and `can_approve` moderator permissions. Grant and label them as described in [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
+Policies give each content type in the collection container-scoped `can_edit` and `can_approve` moderator permissions. Grant and label them as described in [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
 
 </Step>
 
@@ -84,7 +87,7 @@ Turning policies on also gives each content type in the collection container-sco
 
 ### Override one container in the AdminCP
 
-Open the collection's screen, such as `/admin/forum/forums`. In a forum's row menu, choose **Publishing**. The **Publishing rules** sheet has one section per content type, with these settings:
+Open the collection's screen, such as `/admin/forum/forums`, and choose **Publishing** in a forum's row menu. The **Publishing rules** sheet has one section per content type:
 
 | Setting                      | Key                 | Choices                                                     |
 | ---------------------------- | ------------------- | ----------------------------------------------------------- |
@@ -94,11 +97,15 @@ Open the collection's screen, such as `/admin/forum/forums`. In a forum's row me
 | **Author editing**           | `authorEdit`        | **Always**, **Never**, **For a limited time**               |
 | **Editing window**           | `authorEditMinutes` | Minutes, used by **For a limited time**                     |
 
-{/* Image prompt: AdminCP Publishing rules sheet for the forum "Help", with a Topics section where New posts is set to Wait for approval and the other settings show "Inherit (currently: ...)" with a line under each saying where the value comes from, and a Save rules button in the footer */}
+Every setting starts on **Inherit (currently: …)**, with a line saying where the value comes from: a parent forum, the collection's defaults or the content type's own default.
 
-Every setting starts on **Inherit (currently: …)**, and the line below it says where the current value comes from: a parent forum, the collection's defaults or the content type's own default. For the "Help" forum, set **New posts** to **Wait for approval** for topics and choose **Save rules**.
+<ImgDocs
+  className="*:max-w-full sm:max-w-sm"
+  src={publishingRules}
+  alt="Publishing rules sheet for the Announcements forum: a Topics section where Who can start, New posts, Edits to published posts and Author editing all show Inherit with their current value and source, and a Save rules button"
+/>
 
-The sheet needs the collection's `can_view` admin permission to open and `can_edit` to save. Saving emits `content.container.updated` with `changedFields: ["policies"]`.
+For the "Help" forum, set **New posts** to **Wait for approval** for topics and choose **Save rules**. Opening the sheet needs the collection's `can_view` admin permission, saving needs `can_edit`. Saving emits `content.container.updated` with `changedFields: ["policies"]`.
 
 </Step>
 
@@ -106,7 +113,7 @@ The sheet needs the collection's `can_view` admin permission to open and `can_ed
 
 ## How a value is chosen
 
-Each of the five keys is decided on its own. The engine takes the first layer that sets it:
+Each of the five keys is decided on its own, from the first layer that sets it:
 
 1. the record's container, for that content type;
 2. the nearest ancestor that sets it, walking up the parents;
@@ -114,9 +121,9 @@ Each of the five keys is decided on its own. The engine takes the first layer th
 4. `policies.defaults` in the definition;
 5. the fallback: `create: "members"`, `publish` from `publicWrite.create.status` (`"published"` becomes `"immediate"`, `"draft"` becomes `"approve"`), `edits: "immediate"`, `authorEdit: "always"`, `authorEditMinutes: 60`.
 
-With "Help" set to **Wait for approval** for topics, a topic in its child forum "Bug reports" waits for approval too, while comments there still publish immediately: rules are per content type, and nobody changed the comment rules.
+With "Help" set to **Wait for approval** for topics, a topic in its child forum "Bug reports" waits too. Comments there still publish immediately, because rules are per content type.
 
-A key that is absent inherits. An explicit value is an override, even when it matches the parent today. If someone later relaxes "Help", a child that explicitly says **Wait for approval** keeps waiting. Choose **Inherit** to remove an override.
+An absent key inherits. An explicit value is an override, even when it matches the parent today: if "Help" is later relaxed, a child set to **Wait for approval** keeps waiting. Choose **Inherit** to remove an override.
 
 ## What members notice
 
@@ -128,9 +135,9 @@ A key that is absent inherits. An explicit value is an override, even when it ma
 | `authorEdit: "window"`     | The author edits until `authorEditMinutes` after the record's server `createdAt`, then gets `403` with `edit_window_closed`  |
 | `create: "moderators"`     | Only moderators holding `can_edit` in that container may create. Everyone else gets `403` with the `moderators_only` issue  |
 
-Moderators are never held back by these rules. A `can_edit` holder edits any record in the container at any age, and a `can_approve` holder skips approval for their own posts. Root roles pass every check. The issue codes come in the usual [rejection](/docs/content-engine/public-write-api#rejection) body, so translate them like any other issue.
-
-Changing a policy never touches submissions that are already pending.
+- Moderators are never held back. A `can_edit` holder edits any record in the container at any age, and a `can_approve` holder skips approval for their own posts. Root roles pass every check.
+- The issue codes come in the usual [rejection](/docs/content-engine/public-write-api#rejection) body; translate them like any other issue.
+- Changing a rule never touches submissions that are already pending.
 
 ## Check the result
 
@@ -155,6 +162,6 @@ Sign in as a regular member and create a topic in "Help". The response is a draf
 }
 ```
 
-The topic is not on the public site yet. It appears in the [ModCP approval queue](/docs/dev/moderation/review-approvals) for moderators who hold `can_approve` in "Help". A topic in a forum without overrides still answers with `"status": "published"` and `"approval": null`.
+The topic is not on the public site yet. It appears in the [ModCP approval queue](/docs/dev/moderation/review-approvals) for moderators with `can_approve` in "Help". A topic in a forum without overrides answers `"status": "published"` and `"approval": null`.
 
-Every option, route and error is in the [Publishing policies reference](/docs/content-engine/container-policies-api).
+Every option, route and error is in the [Publishing rules API](/docs/content-engine/container-policies-api).

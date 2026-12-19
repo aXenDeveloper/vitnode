@@ -1,22 +1,17 @@
 ---
 title: Direct SDK calls
-description: 'Call the Vercel AI SDK directly in VitNode API routes: resolve a model with c.get("ai").model(), then generate text, stream, structured output or embeddings.'
+description: 'Call the Vercel AI SDK directly in a VitNode API route with a model from c.get("ai"): text, streams, structured output and embeddings.'
 icon: Robot
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-VitNode uses the [Vercel AI SDK](https://ai-sdk.dev). Resolve a model from `c.get("ai")` and call the native SDK functions with it.
+Resolve a model from `c.get("ai")` and pass it to any [Vercel AI SDK](https://ai-sdk.dev) function. Use direct calls for internal tooling you fully control.
 
-<Callout
-  type="warn"
-  title="Building a feature users can trigger? Use an AI action"
->
-  Calling `generateText` with `c.get("ai").model()` bypasses permissions,
-  budgets, AI points and run history. Nobody watches the bill until it arrives.
-  For user-facing features, define an [AI action](/docs/dev/ai/actions) and run
-  it with `c.get("ai").run()`. Keep direct SDK calls for internal tooling you
-  fully control.
+<Callout type="warn" title="Members trigger it? Use an AI action">
+  A direct SDK call skips permissions, budgets, AI points and run history. For
+  member-facing features, define an [AI action](/docs/dev/ai/actions) and run
+  it with `c.get("ai").run()`.
 </Callout>
 
 ## Model resolvers
@@ -27,13 +22,11 @@ VitNode uses the [Vercel AI SDK](https://ai-sdk.dev). Resolve a model from `c.ge
 | `c.get("ai").embeddingModel(id?)` | `EmbeddingModel` | `embed`, `embedMany`         |
 | `c.get("ai").imageModel(id?)`     | `ImageModel`     | `generateImage`              |
 
-Without an `id`, each resolver returns the first model of its list in the [AI config](/docs/dev/ai). The examples below use the `ai` package that VitNode Core depends on (AI SDK 7).
+Without an `id`, each resolver returns the first model of its list in the [AI config](/docs/dev/ai). The examples use the `ai` package (AI SDK 7) that VitNode Core depends on.
 
----
+## Generate text
 
-## 1. Text generation
-
-Generate text in a staff-only API route. This one belongs to the `site-notes` plugin from the [learning path](/docs/dev/working-with-users/staff-permissions); add it to the plugin's admin `notes` module like any other route:
+This staff-only route belongs to the `site-notes` plugin from the [learning path](/docs/dev/working-with-users/staff-permissions). Add it to the plugin's admin `notes` module like any other route:
 
 ```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/summarize.route.ts"
 import { generateText } from 'ai'
@@ -80,11 +73,9 @@ export const summarizeRoute = buildRoute({
 })
 ```
 
-`adminStaffPermission` keeps the route to staff who hold `notes` → `can_create`, declared in [Permissions](/docs/dev/working-with-users/staff-permissions). Swap in a reference to a permission your own plugin declares.
+`adminStaffPermission` limits the route to staff who hold `notes` → `can_create`. Use a permission your own plugin declares.
 
----
-
-## 2. Streaming responses
+## Stream a response
 
 Stream the model's answer to the client as plain text:
 
@@ -105,11 +96,9 @@ handler: async (c) => {
 
 For a chat UI built on the AI SDK's `useChat`, return `result.toUIMessageStreamResponse()` instead. To stream a managed action with budgets and history, see [Streaming](/docs/dev/ai/streaming).
 
----
+## Get structured output
 
-## 3. Structured output
-
-Get typed JSON back from the model by passing an `output` setting to `generateText`. The model must support structured output:
+Pass an `output` setting to `generateText` to get typed JSON back. The model must support structured output:
 
 ```ts
 import { generateText, Output } from 'ai'
@@ -129,13 +118,11 @@ const { output } = await generateText({
 })
 ```
 
-`output` is typed from the schema. `generateObject` still exists in AI SDK 7 but is deprecated in favour of this form.
+`output` is typed from the schema. Use this form instead of `generateObject`, which AI SDK 7 deprecates.
 
----
+## Create embeddings
 
-## 4. Generating embeddings
-
-Turn text into a vector embedding. This needs at least one entry in `ai.embeddingModels`, or `embeddingModel()` throws. See [Multiple models and embeddings](/docs/dev/ai#multiple-models--embeddings).
+`embeddingModel()` needs at least one entry in `ai.embeddingModels`, or it throws. See [Multiple models and embeddings](/docs/dev/ai#multiple-models--embeddings).
 
 ```ts
 import { embed } from 'ai'
@@ -146,18 +133,3 @@ const { embedding } = await embed({
   value: 'How to configure Redis caching in VitNode',
 })
 ```
-
-## Learn more
-
-<Cards>
-  <Card
-    title="AI setup"
-    description="Configure models, capabilities and pricing in the API config"
-    href="/docs/dev/ai"
-  />
-  <Card
-    title="AI actions"
-    description="Managed AI features with permissions, budgets and history"
-    href="/docs/dev/ai/actions"
-  />
-</Cards>

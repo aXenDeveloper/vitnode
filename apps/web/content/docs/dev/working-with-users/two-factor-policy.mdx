@@ -1,13 +1,13 @@
 ---
 title: Require two-factor sign-in
-description: Make VitNode administrators or whole roles set up two-factor sign-in, choose whether passkeys count, and see what people and plugin routes get until it is on.
+description: Require two-factor sign-in for administrators or roles, choose whether passkeys count, and see what people and routes get until it is set up.
 icon: ShieldWarning
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import policy from './role-two-factor-sign-in.webp'
 
-Members turn on [two-factor sign-in](/docs/dev/working-with-users/two-factor) themselves by default. You can require it for everyone who uses the AdminCP, for chosen roles, or both.
+By default, members choose whether to turn on [two-factor sign-in](/docs/dev/working-with-users/two-factor). You can require it for everyone who uses the AdminCP, for chosen roles, or both.
 
 ## Require it for the AdminCP
 
@@ -24,9 +24,7 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-Restart the API to apply it. Nobody is locked out: an administrator without an authenticator app gets a setup screen before the AdminCP opens.
-
-While it is off, **AdminCP → Debug** lists a warning, because a stolen password alone would open the AdminCP.
+Restart the API to apply it. An administrator without an authenticator app gets a setup screen before the AdminCP opens. While it is off, **AdminCP → Debug** shows a warning, since a stolen password alone opens the AdminCP.
 
 | Name               | Type      | Required | Default | Description                                                                    |
 | :----------------- | :-------- | :------- | :-------------- | :----------------------------------------------------------------------------- |
@@ -35,24 +33,24 @@ While it is off, **AdminCP → Debug** lists a warning, because a stolen passwor
 
 ## Require it for a role
 
-[Require two-factor sign-in for the role](/docs/guides/users/create-role#profile--privacy). It applies to everyone who has the role, as a primary or a secondary one. The Guest role doesn't have this option.
+Turn on [Require two-factor sign-in in the role settings](/docs/guides/users/create-role#profile--privacy). It applies to everyone with the role, primary or secondary. The Guest role doesn't have this option.
 
 <ImgDocs withoutBackground src={policy} alt="Require two-factor sign-in switched off in the role settings" />
 
 ## What people see
 
-Nobody is signed out. Someone who must use two-factor sign-in and hasn't set it up gets a setup screen instead of the page they opened, and goes on to that page afterwards.
+Nobody is signed out. Someone who must use two-factor sign-in but hasn't set it up gets a setup screen, then continues to the page they opened.
 
 | Who                              | Setup screen        | What still works before that                                                                 |
 | :------------------------------- | :------------------ | :------------------------------------------------------------------------------------------- |
 | An administrator, in the AdminCP | `/admin/two-factor` | Signing out                                                                                  |
 | A member whose role requires it  | `/two-factor/setup` | Signing out, the Terms and Privacy Policy, **Settings → Privacy** and **Settings → Devices** |
 
-Once it is on, **Turn off** disappears from **Settings → Security** for as long as it is required. They can still [change the app](/docs/guides/users/two-factor#change-the-authenticator-app). If staff reset their two-factor sign-in, they have to set it up again.
+While it is required, **Turn off** is hidden in **Settings → Security**, but they can still [change the app](/docs/guides/users/two-factor#change-the-authenticator-app). After a staff reset, they set it up again.
 
 ## Let passkeys count
 
-`authorization.twoFactor.passkeysCount` is `true` by default, because a passkey already checks both the device and the person. Set it to `false` to ask for a code after a passkey too.
+`authorization.twoFactor.passkeysCount` defaults to `true`, because a passkey checks both the device and the person. Set it to `false` to ask for a code after a passkey too.
 
 | `passkeysCount` | Signing in with a passkey                     | A required account without an authenticator app | Confirm it's you            |
 | :------ | :-------------------------------------------- | :---------------------------------------------- | :-------------------------- |
@@ -61,18 +59,16 @@ Once it is on, **Turn off** disappears from **Settings → Security** for as lon
 
 ## How API routes react
 
-Until the setup is done, the API answers:
+Until the setup is done, the routes below answer `403` with this body:
 
 ```json
 { "code": "MFA_ENROLLMENT_REQUIRED" }
 ```
 
-with status `403`:
-
 - **AdminCP session:** every `/admin/` route, except the session and the setup routes.
-- **Member session:** every route whose `mfaEnrollment` is `"enforce"`. By default it follows the route's [`termsAcceptance`](/docs/dev/legal/terms-acceptance) policy, so writes are blocked and reads are not.
+- **Member session:** every route whose `mfaEnrollment` is `"enforce"`. By default it follows the route's [`termsAcceptance`](/docs/dev/legal/terms-acceptance) policy: writes are blocked, reads are not.
 
-Your plugin's routes are covered without any change. Set `mfaEnrollment` only when a route needs something else:
+Plugin routes are covered without changes. Set `mfaEnrollment` only when a route needs something else:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/mark-read.route.ts (excerpt)"
 export const markNoteReadRoute = buildRoute({
@@ -91,10 +87,10 @@ export const markNoteReadRoute = buildRoute({
 | :-------------- | :---------------------- | :------- | :----------------------------------- | :------------------------------------------------------------------- |
 | `mfaEnrollment` | `"enforce" \| "exempt"` | No       | The route's `termsAcceptance` policy | Whether a member who must still set up two-factor sign-in is refused |
 
-It has no effect on `/admin/` routes or on guests. `GET /users/session` and `GET /admin/session` report the state as `mfaEnrollmentRequired`.
+`mfaEnrollment` has no effect on `/admin/` routes or guests. `GET /users/session` and `GET /admin/session` report the state as `mfaEnrollmentRequired`.
 
 ## API routes
 
-An administrator sets up their own app on the AdminCP session with `GET /mfa`, `POST /mfa/totp/setup` and `POST /mfa/totp/enable` under `/api/@vitnode/core/admin`. They work like the [member routes](/docs/dev/working-with-users/two-factor#api-routes) and need no staff permission.
+Administrators set up their own app on the AdminCP session with `GET /mfa`, `POST /mfa/totp/setup` and `POST /mfa/totp/enable` under `/api/@vitnode/core/admin`. They work like the [member routes](/docs/dev/working-with-users/two-factor#api-routes) and need no staff permission.
 
 The role switch is stored as `core_roles.requireMfa`. `GET /admin/debug/integrations` reports `twoFactor.requiredForAdmins`.

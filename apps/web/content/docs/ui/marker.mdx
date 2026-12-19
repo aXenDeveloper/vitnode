@@ -4,6 +4,8 @@ description: Inline status lines, system notes, bordered rows and labeled separa
 icon: Flag
 ---
 
+## Preview
+
 <Playground
   name="marker"
   type={{
@@ -47,8 +49,11 @@ A marker is the quiet line between messages: "Switched branch", "Today",
 
 ## Variants
 
-`default` is an inline note. `separator` centers a label between two lines.
-`border` adds a line under the row.
+| Variant     | Looks like                         |
+| ----------- | ---------------------------------- |
+| `default`   | An inline note                     |
+| `separator` | A label centered between two lines |
+| `border`    | A row with a line under it         |
 
 ```tsx
 <Marker variant="separator">
@@ -72,7 +77,7 @@ Set `tone` when the note carries good or bad news. Colors match `Alert` and
 </Marker>
 ```
 
-Color is a bonus, not the message. Pair it with an icon or words.
+Don't rely on color alone. Pair it with an icon or words.
 
 ## Stacked icon
 
@@ -104,7 +109,7 @@ add the `shimmer` utility to the text. See the last line of the preview.
 ## Links and buttons
 
 Pass `render` to turn the marker into a link or a button. Links get an
-underline for free.
+underline.
 
 ```tsx
 <Marker render={<a href="/admin/plugins" />}>

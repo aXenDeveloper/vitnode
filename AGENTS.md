@@ -55,7 +55,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Arrow-function components, no `React.FC`, no `any`. Forms use `AutoForm`; a field's explanatory help goes in its `tip` (? popover beside the label), not a `description` under it. Keep `description` for one short line needed while typing. Editing surface by size: **Sheet** (few fields, `AutoFormSheetFooter`, close on save) → **Dialog** (sections/tabs, lazy-load the form with `React.lazy` + `Suspense`) → **Page** (full editor). After create/edit/delete: refresh the data and show a `sonner` toast with a description.
 - Breadcrumbs are opt-in via `staticData.breadcrumb` (plugin pages: `route.breadcrumb`); a crumb rendering strings needs its own `RouteMessages`.
 - APIs return i18n keys, never translated text, for anything the UI shows (`use-intl` translates on the client). Translate server-side only for UI-less output like emails.
-- Emit events for create/update/delete and document them in `apps/web/content/docs/dev/events/built-in-events.mdx`.
+- Emit events for create/update/delete and document them in `apps/web/content/docs/dev/events/built-in-events/`, on the child page for their area (`users-and-roles`, `community`, `moderation`, `site`, `content-engine`, `containers-and-approvals`, `plugins`), and add new domains to the table in its `index.mdx`.
 - AI features use the Vercel AI SDK only, with models resolved from the `c.get("ai")` registry.
 
 ### Fetching and caching

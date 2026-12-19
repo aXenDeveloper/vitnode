@@ -1,0 +1,74 @@
+---
+title: Validation
+description: When the Content Engine checks defineContentType options, which options depend on which, and the error message each rule throws.
+icon: SealCheck
+---
+
+The Content Engine checks every content type before the app starts, and a broken rule stops the start with an error. Many rules are type errors too, so your editor often complains first.
+
+```txt
+[Content Engine] newsroom.story: publicApi needs `publication: true`. A public API without a draft state would put every row on the internet the moment it is created.
+```
+
+## When options are checked
+
+| Check               | Runs when                                  | Catches                                                                                                                       |
+| ------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `defineContentType` | The content type's module is imported      | Anything wrong in that one object. Throws a `ContentEngineError` starting with `[Content Engine] <id>:` and naming the option |
+| Plugin registration | The plugins register                       | Clashes only the whole set can show, such as two types sharing a table. See [Unique across content types](#unique-across-content-types) |
+
+## Which options need which
+
+Each row is a rule `defineContentType` enforces, with the start of the message after the `[Content Engine] <id>:` prefix.
+
+| Option                                                              | Needs                                                    | Error                                                                                                      |
+| ------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `publicApi`                                                         | `publication`                                            | ``publicApi needs `publication: true`.``                                                                   |
+| `publicApi.fields`                                                  | Exactly one top-level slug field                         | `publicApi.fields must expose exactly one slug field`                                                      |
+| `publicWrite`                                                       | `publicApi`                                              | ``publicWrite needs `publicApi`.``                                                                         |
+| `publicWrite`                                                       | No localized fields                                      | `publicWrite is not available on a localized content type yet.`                                            |
+| `search`                                                            | `publication`                                            | ``search needs `publication: true`.``                                                                      |
+| `search`                                                            | `publicApi`                                              | ``search needs `publicApi: { path, fields }`.``                                                            |
+| `search.*Field`, `search.contentFields`                             | The field in `publicApi.fields`                          | `search.titleField names "x", which is not in publicApi.fields.`                                           |
+| `delivery`                                                          | `publicApi`                                              | ``delivery needs `publicApi: { path, fields }`.``                                                          |
+| `delivery` on a localized type                                      | `"id"` in `publicApi.fields`                             | `delivery on a localized content type needs "id" in publicApi.fields.`                                     |
+| `liveEditing`                                                       | `editorial`                                              | ``liveEditing needs `editorial`.``                                                                         |
+| `delivery.redirects`                                                | `editorial`                                              | ``delivery.redirects needs `editorial`.``                                                                  |
+| `delivery.redirects` on a localized type                            | A localized slug field                                   | `delivery.redirects needs a localized slug field on a localized content type, but "slug" is shared.`       |
+| `delivery.hreflang`                                                 | `localization`                                           | ``delivery.hreflang needs `localization: { defaultLocale }`.``                                             |
+| `delivery.seo.*`                                                    | The field in `publicApi.fields`                          | `delivery.seo.titleField names "x", which is not in publicApi.fields.`                                     |
+| `delivery.seo.fallbackTitleField`                                   | `delivery.seo.titleField`                                | ``delivery.seo.fallbackTitleField is set without `titleField`.``                                           |
+| `delivery.seo.fallbackDescriptionField`                             | `delivery.seo.descriptionField`                          | ``delivery.seo.fallbackDescriptionField is set without `descriptionField`.``                               |
+| `editorial.preview`                                                 | `publicApi`                                              | ``editorial.preview needs `publicApi: { path, fields }`.``                                                 |
+| `editorial.scheduling`                                              | `publication`                                            | ``editorial.scheduling needs `publication: true`.``                                                        |
+| `visibility`                                                        | `publication`                                            | ``visibility needs `publication: true`.``                                                                  |
+| `duplication.titleSuffix: true`                                     | `admin.titleField` pointing at a `field.text()`          | ``duplication.titleSuffix needs `admin.titleField` to be a text field``                                    |
+| `move.field`                                                        | A container field, or a relation that follows no parent  | `move.field "x" is a "text" field.`                                                                        |
+| A `localized: true` field                                           | `localization`                                           | ``Field "title" is `localized: true` but the content type has no `localization: { defaultLocale }` block`` |
+| `localization`                                                      | At least one `localized: true` field                     | ``localization is enabled but no field is marked `localized: true`,``                                      |
+| Any block with an `enabled` key                                     | Nothing: a block is on when present                      | `publicApi.enabled is not an option.`                                                                      |
+| `publication` or `liveEditing` as an object                         | `true` or `false`                                        | ``publication is `true` or `false`.``                                                                      |
+| `visibility` as an object                                           | `true` or `false`                                        | ``visibility is `true` or `false`.``                                                                       |
+| `admin.list.thumbnailField`                                         | `admin.titleField` in `admin.list.columns`               | `admin.list.thumbnailField is drawn in the title column, but admin.titleField`                             |
+| `admin.form.sections`                                               | No `admin.form.fields`                                   | ``admin.form declares both `fields` and `sections`.``                                                      |
+| `admin.list.defaultOrderBy`                                         | A system column or an `admin.list.orderableFields` entry | `admin.list.defaultOrderBy is "x", which is not in admin.list.orderableFields.`                            |
+| `publicApi.defaultOrderBy`                                          | An orderable field                                       | `publicApi.defaultOrderBy is "x", which is not in publicApi.orderableFields.`                              |
+| `publicApi.searchableFields`, `filterableFields`, `orderableFields` | The field in `publicApi.fields`                          | `publicApi.searchableFields includes "x", which is not in publicApi.fields.`                               |
+| `publicApi.people`                                                  | A shared `field.user()`                                  | `publicApi.people includes "x", which is a "text" field.`                                                  |
+| `thread`                                                            | `publicApi`, with `parent` and `root` in its fields      | ``thread needs `publicApi`: the thread route``                                                             |
+
+The other `thread` errors are listed under [`thread`](/docs/content-engine/reference/moderation#thread).
+
+## Unique across content types
+
+Plugin registration checks these across every installed content type:
+
+| Value                                 | Unique within                 | Error starts with                          |
+| ------------------------------------- | ----------------------------- | ------------------------------------------ |
+| `id`                                  | The app                       | `Duplicate content type id`                |
+| Table names, including generated ones | The database                  | `Table "x" is claimed by both`             |
+| Index names, including generated ones | The database                  | `Index name "x" is used by both`           |
+| `admin.path`                          | The app                       | `AdminCP path "x" is claimed by both`      |
+| `permissionModule`                    | The plugin                    | `Permission module "x" is derived by both` |
+| `publicApi.path`                      | The plugin                    | `Public path "x" is claimed by both`       |
+| `publicApi.path` with `delivery`      | The app, among delivery types | `Delivery path "x" is claimed by both`     |

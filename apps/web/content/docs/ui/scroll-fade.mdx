@@ -1,6 +1,6 @@
 ---
 title: Scroll Fade
-description: A Tailwind CSS utility that fades a scroll container's edges, only on the side where more content is waiting.
+description: A Tailwind CSS utility that fades a scroll container's edges, only on the sides with more content to scroll to.
 icon: Intersect
 ---
 
@@ -32,7 +32,7 @@ icon: Intersect
 ## Usage
 
 Scroll Fade is a Tailwind utility, not a component, so there's nothing to
-import. It ships with the `shadcn` package, which VitNode apps already load in
+import. It ships with the `shadcn` package, which VitNode apps load in
 `src/styles.css`:
 
 ```css
@@ -45,8 +45,8 @@ Put the class on the element that scrolls:
 <div className="scroll-fade h-64 overflow-y-auto">...</div>
 ```
 
-Only edges with hidden content fade. Nothing overflows? Nothing fades, so it's
-safe on any list. It uses `mask-image`, so it dissolves the content itself and
+Only edges with hidden content fade. If nothing overflows, nothing fades, so
+it's safe on any list. It uses `mask-image`, so it fades the content itself and
 works on any background.
 
 | Class              | Fades                                    |
@@ -92,13 +92,12 @@ Use `scroll-fade-x` for rows of chips or cards, as in the preview. Add
 </div>
 ```
 
-The [Attachment](/docs/ui/attachment) list and the breadcrumb trail use exactly
-this.
+The [Attachment](/docs/ui/attachment) list and the breadcrumb trail use this.
 
 ## One edge only
 
-`scroll-fade-b` suits a chat log that grows downward. `scroll-fade-s` and
-`scroll-fade-e` respect RTL in horizontal rows.
+`scroll-fade-b` suits a chat log that grows downward. In horizontal rows, use
+`scroll-fade-s` or `scroll-fade-e` so the edge mirrors in RTL.
 
 ```tsx
 <div className="scroll-fade-b h-80 overflow-y-auto">...</div>
@@ -129,7 +128,8 @@ The fade eases in over `96px` of scrolling. Change that with
 
 ## Turning it off
 
-`scroll-fade-none` removes the mask, handy with a breakpoint or state variant:
+`scroll-fade-none` removes the mask. Combine it with a breakpoint or state
+variant:
 
 ```tsx
 <div className="scroll-fade-x md:scroll-fade-none overflow-x-auto" />
@@ -137,10 +137,9 @@ The fade eases in over `96px` of scrolling. Change that with
 
 ## Browser support
 
-The scroll awareness uses CSS scroll-driven animations
-(`animation-timeline: scroll()`), with no JavaScript. Browsers without them get
-a static fade on every covered edge. Content is never hidden; it just loses the
-"you've reached the end" polish.
+The fade follows the scroll position through CSS scroll-driven animations
+(`animation-timeline: scroll()`), with no JavaScript. Browsers without them
+show a static fade on every covered edge. Content is never hidden.
 
 ## Accessibility
 
@@ -153,6 +152,6 @@ a static fade on every covered edge. Content is never hidden; it just loses the
   for example `has-focus-visible:ring-3`.
 - Don't fade so much that the first or last item gets hard to read.
 
-## Reference
+## API Reference
 
 [shadcn/ui - scroll-fade](https://ui.shadcn.com/docs/utils/scroll-fade)

@@ -72,13 +72,13 @@ import {
 } from '@vitnode/core/components/ui/context-menu'
 ```
 
-Right-click the trigger, or long-press it on touch. The menu opens right under
-your cursor or finger.
+Right-click the trigger, or long-press it on touch. The menu opens at the
+cursor or finger.
 
 ## Submenus
 
-Nest a `ContextMenuSub` for the rarely used stuff. It opens on hover, click or
-the right arrow.
+Nest a `ContextMenuSub` for less common actions. It opens on hover, click or
+the right arrow key.
 
 ```tsx
 <ContextMenuSub>
@@ -91,7 +91,7 @@ the right arrow.
 
 ## Checkbox and radio items
 
-`ContextMenuCheckboxItem` toggles on its own, items in a
+`ContextMenuCheckboxItem` toggles on its own. Items in a
 `ContextMenuRadioGroup` pick one. Both work controlled or uncontrolled.
 
 ```tsx
@@ -103,18 +103,19 @@ the right arrow.
 </ContextMenuRadioGroup>
 ```
 
-The check mark sits at the start of the row, like in the
-[Dropdown Menu](/docs/ui/dropdown-menu). Add `inset` to plain items, labels and
-sub-triggers in the same menu so their text lines up.
+The check mark sits at the start of the row. Add `inset` to plain items, labels
+and sub-triggers in the same menu so their text lines up.
 
 ## Shortcuts and destructive items
 
 `ContextMenuShortcut` is only a label: bind the keys yourself. Use
 `variant="destructive"` for actions you can't take back.
 
-```tsx
+```ts
 import { TrashIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <ContextMenuItem variant="destructive">
   <TrashIcon aria-hidden weight="duotone" />
   Delete
@@ -126,14 +127,14 @@ import { TrashIcon } from '@phosphor-icons/react/ssr'
 
 <Preview name="context-menu-fallback" />
 
-Nothing on screen says "right-click me", and keyboard users can't open a
-context menu at all. Put every action somewhere visible too, like the `⋯`
+Nothing on screen shows that a context menu exists, and keyboard users can't
+open one at all. Put every action somewhere visible too, like the `⋯`
 [Dropdown Menu](/docs/ui/dropdown-menu) on each row above.
 
 ## Accessibility
 
-- Once open, arrow keys move between items, right opens a submenu, a letter
-  jumps to a match and <kbd>Escape</kbd> closes it.
+- Once the menu is open, arrow keys move between items, the right arrow opens a
+  submenu, a letter jumps to a match and <kbd>Escape</kbd> closes it.
 - The trigger sets `select-none`, so a long-press doesn't start a text
   selection. Rows grow to a 44px tap target on touch screens.
 - Reduced motion turns the scale-in off.

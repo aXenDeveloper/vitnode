@@ -137,12 +137,13 @@ const columns: ColumnDef<User>[] = [
 ```
 
 Every row needs a numeric `id`. Render the table inside a
-`DataTableNavigationProvider`, or its controls throw.
+`DataTableNavigationProvider`, or its controls throw. Props not listed above go
+to the underlying `Table`.
 
 ## Connect it to the URL
 
-The table never talks to the router. Search, filters, sorting and the pager all
-hand a new query string to `navigate`, and the table renders whatever
+The table never talks to the router. Search, filters, sorting and the pager
+hand a new query string to `navigate`, and the table renders what
 `searchParams` says.
 
 ```tsx
@@ -168,7 +169,7 @@ const navigation = React.useMemo<DataTableNavigation>(
 </DataTableNavigationProvider>
 ```
 
-The route's loader then fetches the page those params describe:
+The route's loader fetches the page those params describe:
 
 ```ts
 const res = await fetcher({
@@ -188,12 +189,12 @@ An **accessor column** binds to a field with `accessorKey`, which only accepts
 badges) has no field and needs a string `id`.
 
 `cell` replaces the default text and gets `{ row, allData }`. `align` sets
-`'left'` (default), `'center'` or `'right'` for the header and cells. Right
-suits numbers and actions.
+`'left'` (default), `'center'` or `'right'` for the header and cells. Use
+`'right'` for numbers and actions.
 
 A display column with `id: 'actions'` is pinned to the end edge. When a wide
-table scrolls sideways, the other columns slide under it, so the row menu never
-wanders off screen.
+table scrolls sideways, the other columns slide under it, so the row menu stays
+on screen.
 
 ## Sorting
 
@@ -210,8 +211,8 @@ order={{
 
 ## Clickable rows
 
-`rowOpens` makes the whole row a target. It's focusable, and Enter or Space
-opens it too. Clicks on links, buttons and inputs inside the row are ignored.
+`rowOpens` makes the whole row clickable and focusable. Enter or Space opens it
+too. Clicks on links, buttons and inputs inside the row don't trigger it.
 
 ```tsx
 rowOpens={user => navigate({ to: `/admin/core/users/${user.id}` })}
@@ -261,7 +262,3 @@ rowOpens={user => navigate({ to: `/admin/core/users/${user.id}` })}
     description="Sort rows into categories, each under its own heading."
   />
 </Cards>
-
-## API
-
-Other props go to the underlying `Table`.

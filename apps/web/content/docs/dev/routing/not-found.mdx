@@ -1,10 +1,10 @@
 ---
 title: Errors and 404
-description: Answer 404 from a VitNode route loader with notFound() and configure the localized 404 and 500 pages, their action buttons and the dev error overlay.
+description: Answer 404 from a route loader with notFound(), and configure the app's localized 404 and 500 pages and their buttons.
 icon: Warning
 ---
 
-VitNode ships localized error screens that render inside your app's layout, so a visitor who hits a missing page or a crash keeps the header, the navigation and the theme. Plugins signal the problem from their loaders; the app decides how it looks.
+VitNode's localized 404 and 500 screens render inside your app's layout, keeping the header and navigation. Plugins signal the problem from their loaders; the app decides how it looks.
 
 ## Answer 404 from a loader
 
@@ -21,9 +21,9 @@ const loadNote = async (queryClient: QueryClient, idParam: string) => {
 }
 ```
 
-The loader stops, the page renders the not-found screen, and the server answers with a `404` status, so search engines drop the URL. [Add a route](/docs/dev/routing/first-route) builds this page in full.
+The page renders the not-found screen and the server answers `404`, so search engines drop the URL. [Add a route](/docs/dev/routing/first-route) builds this page in full.
 
-To show something other than the app's 404 page for one route, give its page module a `notFound` component:
+To replace the app's 404 page for one route, give its page module a `notFound` component:
 
 ```tsx title="plugins/site-notes/src/pages/note-page.tsx"
 const NoteNotFound = () => (
@@ -37,15 +37,13 @@ export const route = defineRoute({
 })
 ```
 
-`notFound` loads with the page module, so it costs unvisited routes nothing. Without one, the route falls back to the router's `defaultNotFoundComponent`.
-
-A URL that matches no route at all gets the same default 404 page. It still renders inside the main layout, because the main shell route matches every public URL.
+`notFound` loads with the page module, so it costs unvisited routes nothing. Without it, the route uses the router's `defaultNotFoundComponent`. A URL that matches no route gets the same default page, inside the main layout.
 
 {/* Image prompt: The VitNode 404 page inside the main site layout, with the header, a 404 heading, a localized description and the Go back and Back to home buttons. Dark theme, 1440x900. */}
 
 ## Configure the app's error pages
 
-The app sets both screens once, in `getRouter` in `src/router.tsx`. A new app already contains this:
+The app sets both screens in `getRouter` in `src/router.tsx`. A new app already contains this:
 
 ```tsx title="apps/web/src/router.tsx"
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
@@ -75,13 +73,13 @@ export function getRouter() {
 | `Error500Page`   | `@vitnode/core/tanstack/layout` | The localized 500 page alone, with the strings from `core.global.errors.500`                |
 | `ErrorActions`   | `@vitnode/core/tanstack/layout` | A **Go back** button and a **Back to home** link                                            |
 
-Keep `RouteErrorPage` as the error component. Passing `Error500Page` directly works too, but you lose the development overlay that shows what went wrong.
+Keep `RouteErrorPage` as the error component. `Error500Page` alone works but loses the development overlay.
 
 {/* Image prompt: The VitNode 500 page with the status code, a friendly title and description, and the recovery buttons. Dark theme, 1440x900. */}
 
 ## Change the action buttons
 
-`actions` takes any elements. To add a link next to the default buttons, render both:
+`actions` takes any elements. To add a link beside the default buttons, render both:
 
 ```tsx title="apps/web/src/router.tsx"
 import { buttonVariants } from '@vitnode/core/components/ui/button'
@@ -104,12 +102,4 @@ defaultNotFoundComponent: () => (
 ),
 ```
 
-<Callout type="info" title="Keep error pages in the app">
-  Plugins throw `notFound()` or let errors surface from their loaders. The app
-  owns the screens, so every plugin's errors look the same.
-</Callout>
-
-## Related
-
-- [Loading states](/docs/dev/routing/loading): what the visitor sees while a page loads.
-- [Route module](/docs/dev/routing/route-module): `load`, `notFound` and the other module options.
+Keep these screens in the app, not in plugins, so every plugin's errors look the same.

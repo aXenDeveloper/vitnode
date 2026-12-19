@@ -1,19 +1,17 @@
 ---
 title: Set up SEO
-description: Turn on VitNode's generated robots.txt, sitemap and noindex handling with the withSeo server entry, and change the defaults with the seo block.
+description: Turn on VitNode's generated robots.txt, sitemap and noindex handling with withSeo, and change the defaults with the seo block.
 icon: Power
 ---
 
-VitNode can serve your site's `/robots.txt`, a `/sitemap.xml` index and a deployment-wide `noindex`. This page turns them on. Each feature then has its own guide.
-
-The defaults need no config: once the server entry is wrapped with `withSeo`, the site is indexable, robots.txt keeps crawlers out of private areas and the sitemap lists your content. Apps created with `create-vitnode-app` already wrap it.
+`withSeo` makes VitNode serve your site's `/robots.txt`, a `/sitemap.xml` index and a deployment-wide `noindex`. Apps created with `create-vitnode-app` already have it, with defaults that need no config.
 
 <Steps>
 <Step>
 
 ### Wrap the server entry with `withSeo`
 
-`withSeo` from `@vitnode/core/tanstack/seo/server` goes **outside** `withPageCache` in `src/server.ts`, so pages served from the [page cache](/docs/dev/cache/pages) get the same policy as fresh renders:
+In `src/server.ts`, put `withSeo` from `@vitnode/core/tanstack/seo/server` **outside** `withPageCache`, so [cached pages](/docs/dev/cache/pages) get the same policy as fresh renders:
 
 ```ts title="src/server.ts"
 import handler from '@tanstack/react-start/server-entry'
@@ -35,21 +33,21 @@ export default withSeo(
 )
 ```
 
-VitNode's Vite plugin writes `src/sitemap-sources.gen.ts` on every `vitnode dev` and `vitnode build`, like the other `*.gen.ts` files. It lists the content types whose records go into the [sitemap](/docs/dev/seo/sitemap).
+`vitnode dev` and `vitnode build` write `src/sitemap-sources.gen.ts`, which lists the content types whose records go into the [sitemap](/docs/dev/seo/sitemap).
 
 </Step>
 <Step>
 
 ### Remove static robots and sitemap files
 
-Delete `public/robots.txt` and any `public/sitemap*.xml`. Hosts serve files from `public/` before your server runs, so those files would replace the generated ones. The build prints a warning while one is still there.
+Delete `public/robots.txt` and any `public/sitemap*.xml`. Hosts serve `public/` before your server runs, so those files would replace the generated ones. The build warns while one is still there.
 
 </Step>
 <Step>
 
 ### Change the defaults (optional)
 
-Leaving `seo` out of `buildServerConfig` is the same as `seo: { indexing: true }`. Add the block in `src/vitnode.server.config.ts` only to change something, such as your own [sitemap pages](/docs/dev/seo/sitemap#add-your-own-pages) or the [AI crawler rules](/docs/dev/seo/ai-crawlers):
+Leaving `seo` out of `buildServerConfig` equals `seo: { indexing: true }`. Add the block in `src/vitnode.server.config.ts` only to change something, such as your [sitemap pages](/docs/dev/seo/sitemap#add-your-own-pages) or [AI crawler rules](/docs/dev/seo/ai-crawlers). The [SEO reference](/docs/dev/seo/reference) lists every option.
 
 ```ts title="src/vitnode.server.config.ts"
 import '@tanstack/react-start/server-only'
@@ -70,18 +68,18 @@ export const vitNodeServerConfig = buildServerConfig({
 })
 ```
 
-Set `indexing: false` on preview and staging deployments, so they stay out of search results. [Indexing](/docs/dev/seo/indexing) shows how to pick the value per deployment.
+Set `indexing: false` on preview and staging deployments. [Indexing](/docs/dev/seo/indexing) shows how to pick the value per deployment.
 
 </Step>
 </Steps>
 
 To serve your own robots.txt and sitemap instead, leave `withSeo` out of `src/server.ts`.
 
-## Which origin URLs use
+## Set the origin
 
-Every URL VitNode writes uses `VITNODE_WEB_URL`, or a language's own origin from [`i18n.domains`](/docs/dev/i18n/localized-urls-advanced#a-domain-per-language) when the request is for that host. The request's `Host` header only picks between those configured origins, so nobody can make your sitemap point at another domain.
+Set `VITNODE_WEB_URL` to the public origin wherever the server runs. Without it, every generated URL falls back to `http://localhost:3000`.
 
-Set `VITNODE_WEB_URL` to the public origin wherever the server runs. Without it, URLs fall back to `http://localhost:3000`.
+A language with its own origin in [`i18n.domains`](/docs/dev/i18n/localized-urls-advanced#a-domain-per-language) uses that origin for requests to its host. The `Host` header only picks between configured origins, so nobody can point your sitemap at another domain.
 
 ## Check the result
 
@@ -93,9 +91,4 @@ curl -i http://localhost:3000/robots.txt
 
 Expect `200`, `content-type: text/plain; charset=utf-8` and exactly one `Sitemap:` line with your origin. [robots.txt](/docs/dev/seo/robots-txt) explains every line.
 
-The config is read when the server starts, so a change takes effect with the next restart or deployment.
-
-## Related
-
-- [SEO reference](/docs/dev/seo/reference): every `seo` and `withSeo` option.
-- [Configuration](/docs/dev/configuration#server-config): every file that configures a web app.
+The server reads the config at startup, so a change takes effect after a restart or deployment.

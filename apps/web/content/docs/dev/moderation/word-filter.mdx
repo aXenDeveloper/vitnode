@@ -1,21 +1,30 @@
 ---
 title: Word filter API
-description: Handle blocked posts and import filters from an AdminCP plugin.
+description: Where the VitNode word filter runs, how it matches, how a blocked save answers, and how to import filters from a plugin.
 icon: Funnel
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import filter from '../../guides/moderation/word-filter.webp'
 
-For the dashboard steps, see [Filter words](/docs/guides/moderation/word-filter).
+The word filter checks public posts and profile names against AdminCP rules and replaces, holds or rejects a match. For the AdminCP steps, see [Filter words](/docs/guides/moderation/word-filter).
 
 ## Where the filter runs
 
-Every public create and edit through a content type's public write API runs the filter before the database transaction starts: forum topics and comments, blog comments, and any plugin's content type with `publicWrite`. Names and the headline are checked at sign-up and in the profile settings, against filters marked **Also block in names and headlines**. Profiles are never rewritten: any match refuses the save.
+| Write | Filters checked | On a match |
+| --- | --- | --- |
+| Public create and edit through `publicWrite`, such as forum topics and blog comments | All enabled filters, before the transaction starts | The filter's action |
+| Name and headline, at sign-up and in profile settings | Filters marked **Also block in names and headlines** | Refused; profiles are never rewritten |
 
-The filter checks everyone, staff included. To let a role through, turn on **Skip the word filter** in **AdminCP → Users → Roles → Edit → Posting**; it is off for every role by default, and with several roles one with it on is enough. The switch covers only the word filter: staff always skip the new-member link rules and the spam check, because they are always trusted. AdminCP edits never run any of them.
+The filter checks everyone, staff included. To let a role through, turn on **Skip the word filter** in **AdminCP → Users → Roles → Edit → Posting**. It is off by default, and one of a member's roles with it on is enough.
 
-Matching ignores case, accents and zero-width characters, and folds common look-alikes (`0` as `o`, `1` as `l`, `3` as `e`, `4` and `@` as `a`, `5` and `$` as `s`, `7` as `t`), so `fr33 m0ney` hits `free money`. In rich text the filter reads one paragraph at a time, so a word split by formatting still counts, and a replacement keeps the marks and links around it.
+The switch covers only the word filter. Staff always skip the new-member link rules and the spam check. AdminCP edits run none of them.
+
+## How matching works
+
+Matching ignores case, accents and zero-width characters. It folds common look-alikes (`0` as `o`, `1` as `l`, `3` as `e`, `4` and `@` as `a`, `5` and `$` as `s`, `7` as `t`), so `fr33 m0ney` hits `free money`.
+
+In rich text the filter reads one paragraph at a time, so a word split by formatting still counts. A replacement keeps the marks and links around it.
 
 | Pattern         | Match    | Action   | Member writes          | Result                                                     |
 | --------------- | -------- | -------- | ---------------------- | ---------------------------------------------------------- |
@@ -23,11 +32,11 @@ Matching ignores case, accents and zero-width characters, and folds common look-
 | `casino*`       | word     | moderate | "best casinos online"  | Saved, waits in Approvals with **Filtered word: casino\*** |
 | `buy followers` | anywhere | reject   | "BUY F0LLOWERS cheap"  | Not saved; the form shows "Remove: BUY F0LLOWERS"          |
 
-A refused save answers `422` with the code `CONTENT_FILTERED` and one issue per field, `filtered_word`, whose `message` lists the words to remove. `useContentPublicWrite` shows it under the field.
+A refused save answers `422` with the code `CONTENT_FILTERED` and one `filtered_word` issue per field. Its `message` lists the words to remove, and `useContentPublicWrite` shows it under the field.
 
 ## Import and export
 
-Use the [import format](/docs/guides/moderation/word-filter#import-and-export) to add rules from a plugin. This example holds matching posts for review.
+A plugin adds rules through the import route, in the [import format](/docs/guides/moderation/word-filter#import-and-export). This example holds matching posts for review:
 
 <ImgDocs className="*:max-w-sm" src={filter} alt="The same casino* rule in the Add word filter dialog" />
 
@@ -58,6 +67,12 @@ const response = await fetcher({
 // 200: { created: number[], updated: number[] }; 409: limit_reached or exists
 ```
 
-`PATCH /bulk` takes `{ ids, enabled?, action? }` and `POST /bulk-delete` takes `{ ids }`; both answer with the ids they changed and skip unknown ones. All three need an AdminCP session with `word_filters.can_manage`.
+| Route under `admin/word-filters` | Body | Answer |
+| --- | --- | --- |
+| `POST /import` | `{ overwrite, filters }` | `200 { created, updated }`; `409` `limit_reached` or `exists` |
+| `PATCH /bulk` | `{ ids, enabled?, action? }` | The ids it changed; unknown ids are skipped |
+| `POST /bulk-delete` | `{ ids }` | The ids it deleted; unknown ids are skipped |
 
-New member link rules are separate. A rejected link returns `new_member_link`.
+All three need an AdminCP session with `word_filters.can_manage`.
+
+New member link rules are separate from the word filter. A rejected link answers with the issue `new_member_link`.

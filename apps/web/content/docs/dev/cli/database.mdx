@@ -4,7 +4,7 @@ description: Generate and apply database migrations, check migration status and 
 icon: Database
 ---
 
-The `vitnode db` commands manage your database schema through migrations: files that describe each change, which you commit so every database gets the same changes in the same order.
+The `vitnode db` commands manage your schema through migrations: files you commit so every database gets the same changes in the same order.
 
 ```bash
 vitnode db generate   # write a migration for your schema changes
@@ -13,11 +13,17 @@ vitnode db status     # check the connection and what is pending
 vitnode db push       # sync the schema directly, development only
 ```
 
-Run them in the app that owns the database, the one with `drizzle.config.ts` (`apps/web` in a single app with Turborepo, `apps/api` in a monorepo app), through your package manager: `pnpm vitnode db status`. They use your app's own Drizzle configuration, connection and migration table.
+Run them in the app that owns the database, the one with `drizzle.config.ts`: `apps/web` in a single app with Turborepo, `apps/api` in a monorepo app. For example, `pnpm vitnode db status`. They use your app's own Drizzle configuration, connection and migration table.
+
+| Command       | What it changes               | Use it                                   |
+| ------------- | ----------------------------- | ---------------------------------------- |
+| `db generate` | Writes a migration file       | After changing tables, before committing |
+| `db migrate`  | Applies migration files       | Everywhere: development, CI, production  |
+| `db push`     | Changes the database directly | Quick experiments in development         |
 
 ## The scripts in a generated app
 
-A generated app also has two scripts that call older, hidden commands. They are what `pnpm dev` and the beginner guides use:
+A generated app also has two scripts that call older, hidden commands. `pnpm dev` and the beginner guides use them:
 
 | Script            | Runs                 | Generates | Applies | Seeds | Asks first |
 | ----------------- | -------------------- | --------- | ------- | ----- | ---------- |
@@ -25,15 +31,7 @@ A generated app also has two scripts that call older, hidden commands. They are 
 | `pnpm db:migrate` | `vitnode migrate`    | Yes       | Yes     | Yes   | No         |
 | -                 | `vitnode db migrate` | No        | Yes     | Yes   | Yes, unless `--yes` |
 
-`vitnode dev` runs the same steps as `db:prepare` before the server starts, so in development you rarely call any of them yourself. In CI and production, use `vitnode db migrate --yes`. It applies only the migrations you committed and never writes a new one on the server.
-
-## Generate, migrate or push?
-
-| Command       | What it changes               | Use it                                   |
-| ------------- | ----------------------------- | ---------------------------------------- |
-| `db generate` | Writes a migration file       | After changing tables, before committing |
-| `db migrate`  | Applies migration files       | Everywhere: development, CI, production  |
-| `db push`     | Changes the database directly | Quick experiments in development         |
+`vitnode dev` runs the `db:prepare` steps before the server starts, so in development you rarely call any of them. In CI and production, use `vitnode db migrate --yes`: it applies only committed migrations and never writes one on the server.
 
 ## Generate a migration
 
@@ -59,9 +57,9 @@ Schema changes detected
   Apply it with vitnode db migrate.
 ```
 
-The list comes from drizzle-kit's own plan, so it is exactly what the migration contains. With no changes, the command prints `No schema changes - nothing to generate.` and exits with `0`.
+The change list is drizzle-kit's own plan, so it matches the migration exactly. With no changes, the command prints `No schema changes - nothing to generate.` and exits with `0`.
 
-When drizzle-kit cannot tell whether a column was renamed or replaced, the command lists those changes and hands the terminal to drizzle-kit so you can answer. Without an interactive terminal it stops with exit code `2` instead of guessing.
+When drizzle-kit can't tell a renamed column from a replaced one, it lists those changes and hands you the terminal to answer. Without an interactive terminal, it exits with code `2` instead of guessing.
 
 <Callout type="info" title="Build plugins first">
   Migrations are generated from each plugin's build output. After changing a
@@ -93,19 +91,10 @@ Pending migrations
   ✓ Database is up to date.
 ```
 
-`db migrate` applies all pending migrations in one transaction, so a failed migration leaves nothing half-applied, and the error shows Postgres' own details. It then seeds the data every VitNode installation needs, such as languages, roles and permissions.
-
-The seed also runs when no migration is pending. That way a language you add to your config gets its row without a new migration, and `db migrate` stays safe to run on every deployment.
-
-If another process is already preparing the same database, for example a second container starting at the same time, `db migrate` waits for it to finish instead of racing it.
-
-Without an interactive terminal, confirm with `--yes`:
-
-```bash
-vitnode db migrate --yes
-```
-
-Without `--yes`, a non-interactive run with pending migrations exits with code `2` instead of waiting for an answer.
+- All pending migrations apply in one transaction, so a failure leaves nothing half-applied. The error shows Postgres' own details.
+- It then seeds what every installation needs, such as languages, roles and permissions. The seed runs even with nothing pending, so a language you add to your config gets its row, and the command is safe on every deployment.
+- If another process is preparing the same database, such as a second container, `db migrate` waits for it.
+- Without an interactive terminal, pass `--yes` (`vitnode db migrate --yes`). Otherwise a run with pending migrations exits with code `2`.
 
 ## Check the status
 
@@ -129,7 +118,7 @@ Pending
   ○ 20261005233216_notifications
 ```
 
-`db status` only reads. It always connects, so the status is never guessed from the config alone. It warns about an applied migration whose file changed since it ran, or whose file is missing. When the database does not answer within 10 seconds, it exits with code `1`.
+`db status` only reads, and always connects. It warns about an applied migration whose file changed since it ran or is missing. When the database doesn't answer within 10 seconds, it exits with code `1`.
 
 ## Push the schema in development
 
@@ -153,14 +142,12 @@ Data loss
 ◇ Apply 2 changes, including 1 that deletes data? No
 ```
 
-`db push` changes the database without writing a migration. It shows every change first and names each one that deletes data. The data-loss question defaults to No.
-
-From a script, pass `--yes` to apply and `--accept-data-loss` to allow changes that delete data. Without `--accept-data-loss`, a non-interactive run that would delete data exits with code `2`.
+`db push` changes the database without writing a migration. It lists every change first and names each one that deletes data; that question defaults to No. From a script, pass `--yes`, plus `--accept-data-loss` for changes that delete data. Without it, a non-interactive run that would delete data exits with code `2`.
 
 <Callout type="warn" title="db push refuses production">
   When `NODE_ENV` is `production`, `vitnode db push` stops before connecting and
-  exits with code `2`. Use `db generate` and `db migrate` instead. Pass
-  `--force` only if you really mean to push to that database.
+  exits with code `2`. Use `db generate` and `db migrate` instead, or pass
+  `--force` if you mean to push to that database.
 </Callout>
 
 ## Options
@@ -173,19 +160,4 @@ From a script, pass `--yes` to apply and `--accept-data-loss` to allow changes t
 | `db push`     | `--accept-data-loss` | Allow changes that delete data                |
 | `db push`     | `--force`            | Allow pushing when `NODE_ENV` is `production` |
 
-Every command also accepts `--plain` and `--verbose`. With `--verbose`, the change lists are not shortened and a failure shows the complete drizzle-kit output.
-
-## Related
-
-<Cards>
-  <Card
-    title="Database"
-    description="Tables and queries in plugins"
-    href="/docs/dev/database"
-  />
-  <Card
-    title="Use the CLI in CI"
-    description="Migrate during deployment"
-    href="/docs/dev/cli/ci"
-  />
-</Cards>
+Every command also accepts `--plain` and `--verbose`. `--verbose` shows full change lists and the complete drizzle-kit output on failure. For tables and queries in plugins, see [Database](/docs/dev/database).

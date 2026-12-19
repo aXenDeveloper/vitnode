@@ -26,8 +26,8 @@ the bottom of the viewport with the count, your actions and a clear button.
 />
 ```
 
-Actions render inside the bar, so they read the ticked ids with
-`useDataTableSelection()`. No props to thread through.
+Actions render inside the bar and read the ticked ids with
+`useDataTableSelection()`.
 
 ```tsx title="delete-bulk-action.tsx"
 import { TrashIcon } from '@phosphor-icons/react/ssr'
@@ -55,8 +55,8 @@ export const DeleteBulkAction = () => {
 ## Selection is per page
 
 Selection only covers the rows on screen. When paging, search or a filter
-brings different rows, ticks on rows that left are dropped. A bulk action never
-touches a row nobody can see.
+brings different rows, ticks on rows that left are dropped, so a bulk action
+never touches a row nobody can see.
 
 After a partial success, revalidate. Rows that were refused stay on screen and
 stay ticked, so the bar points at the work that's left.

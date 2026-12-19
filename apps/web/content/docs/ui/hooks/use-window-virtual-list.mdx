@@ -4,13 +4,9 @@ description: Render a long feed or thread that scrolls with the page, mounting o
 icon: Rows
 ---
 
-`useWindowVirtualList` keeps a long list fast by mounting only the rows near the screen and adding the rest as the reader scrolls. Use it for feeds and threads that sit in the page's own scroll and can grow to hundreds of rows, such as topic feeds or comment sections. Rows can have any height: each one is measured once it renders.
+Use `useWindowVirtualList` for feeds and threads in the page's own scroll that can grow to hundreds of rows, such as topic feeds or [comment sections](/docs/content-engine/comments-api). Rows can have any height: each one is measured once it renders.
 
 ## Usage
-
-```ts
-import { useWindowVirtualList } from '@vitnode/core/hooks/use-window-virtual-list'
-```
 
 ```tsx title="topic-list.tsx"
 import { useWindowVirtualList } from '@vitnode/core/hooks/use-window-virtual-list'
@@ -43,13 +39,13 @@ export const TopicList = ({
 }
 ```
 
-Spread `listProps` on the list element. Spread `rowProps(item)` on the root element of each row: it sets the `ref` that measures the row, its `data-index`, and its position. Use `item.key` as the React key and `item.index` to find the row's data.
+Spread `listProps` on the list element and `rowProps(item)` on each row's root element. Use `item.key` as the React key and `item.index` to find the row's data.
 
-Style the list as a `flex flex-col gap-*` column, and pass the same spacing in pixels as `gap` (`gap-3` is `12`). The server render lays rows out with that column, and the virtualizer uses `gap` once rows are positioned. If the two differ, rows jump after hydration.
+Style the list as a `flex flex-col gap-*` column and pass the same spacing in pixels as `gap` (`gap-3` is `12`). The server render uses the column's gap, and the virtualizer uses `gap` once rows are positioned. If the two differ, rows jump after hydration.
 
 ## Rows rendered by a component
 
-When a row is its own component, pass the row props through to the component's root element. In React 19 `ref` is a regular prop, so spreading the rest of the props is enough:
+When a row is its own component, pass the row props through to its root element. In React 19 `ref` is a regular prop, so spreading the rest of the props is enough:
 
 ```tsx title="topic-card.tsx"
 export const TopicCard = ({
@@ -80,7 +76,7 @@ The row needs `style` from `rowProps` to be positioned. If the component also se
 
 ## Keep a linked row mounted
 
-Rows far from the screen are not in the DOM, so `document.getElementById` cannot find them. Pass a row's index as `keepMounted` to keep that row rendered wherever it is, such as the comment a `#comment-42` link points to. Combine it with `useRevealHashTarget` from `@vitnode/core/hooks/use-reveal-hash-target`, which scrolls to and focuses the element:
+Rows far from the screen are not in the DOM, so `document.getElementById` cannot find them. Pass a row's index as `keepMounted` to keep it rendered, such as the comment a `#comment-42` link points to. Combine it with `useRevealHashTarget` from `@vitnode/core/hooks/use-reveal-hash-target`, which scrolls to and focuses the element:
 
 ```tsx
 const targetIndex = comments.findIndex(
@@ -101,10 +97,10 @@ const list = useWindowVirtualList<HTMLOListElement>({
 ## Good to know
 
 - **Page scroll only.** The hook follows the window's scroll. For a list inside its own scroll box, such as a dialog or dropdown, use `useVirtualizer` from `@tanstack/react-virtual` with that box as the scroll element.
-- **Server-rendered first screen.** The server has no layout to measure, so it renders about one screen of rows in normal flow. The first client render matches it, and rows are positioned just before the first paint. The first rows are in the HTML before JavaScript loads.
+- **Server-rendered first screen.** The server renders about one screen of rows in normal flow, so they are in the HTML before JavaScript loads. The first client render matches it, and rows are positioned just before the first paint.
 - **Estimate on the tall side.** `estimateSize` sets a row's height until it renders. A generous estimate keeps the page height close to the real one while the reader scrolls fast or the browser restores a scroll position.
 - **Content above the list can move.** The hook watches the page's size and updates the list's position when images or embeds above it finish loading.
-- **Load more yourself.** The hook only renders rows. Fetch the next page with your own trigger, such as an `IntersectionObserver` below the list or a **Load more** button.
+- **Load more yourself.** The hook only renders rows. Fetch the next page with your own trigger, such as [`useIntersectionObserver`](/docs/ui/hooks/use-intersection-observer) below the list or a **Load more** button.
 
 ## Options
 
@@ -179,8 +175,3 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
   }}
 />
-
-## Related
-
-- [useIntersectionObserver](/docs/ui/hooks/use-intersection-observer): load the next page as the end of the list scrolls into view.
-- [Comments API](/docs/content-engine/comments-api): the comment section built on this hook.

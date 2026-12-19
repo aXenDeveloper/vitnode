@@ -4,12 +4,12 @@ description: Run any registered VitNode AI action from your own AdminCP componen
 icon: CursorClick
 ---
 
-The [field suggestion](/docs/dev/ai/fields-and-editor) button is built on generic Core routes that run any registered AI action for the signed-in user. Your own components can use them too, so an AI button needs no API route of its own. This page adds a **Summarize** button for the forum's **Summarize topic** action to an AdminCP component.
+Core has generic routes that run any registered AI action for the signed-in user, so your own AI button needs no API route. [Field suggestions](/docs/dev/ai/fields-and-editor) use the same routes.
 
 ## Before you begin
 
-- **An action that users can run** (`actors` includes `user`), registered in a plugin. This page uses **Summarize topic** from [AI actions](/docs/dev/ai/actions).
-- **An AdminCP page or dialog in your plugin** to put the button on. `requestAiAssist()` calls the AdminCP route, so it uses the admin's session.
+- **An action users can run** (`actors` includes `user`). This page uses **Summarize topic** from [AI actions](/docs/dev/ai/actions).
+- **An AdminCP page or dialog in your plugin** for the button. `requestAiAssist()` calls the AdminCP route with the admin's session.
 
 ## Add an AI button
 
@@ -19,7 +19,7 @@ The [field suggestion](/docs/dev/ai/fields-and-editor) button is built on generi
 
 ### Hide the button when the action is unavailable
 
-`useAvailableAiActions()` returns the action keys the current admin may start. An action makes the list when AI is on, the action is enabled, a configured model can run it, and the admin's roles grant its permission.
+`useAvailableAiActions()` returns the action keys the current admin may start: AI is on, the action is enabled, a configured model can run it, and the admin's roles grant its permission.
 
 ```tsx title="plugins/forum/src/views/admin/summarize-button.tsx"
 import { useAvailableAiActions } from '@vitnode/core/components/ai/use-available-ai-actions'
@@ -40,7 +40,7 @@ export const SummarizeButton = ({
 }
 ```
 
-The list only decides which buttons to show. The server checks the permission and `authorize()` again on every run.
+The list only decides which buttons show. The server checks the permission and `authorize()` again on every run.
 
 </Step>
 
@@ -48,7 +48,7 @@ The list only decides which buttons to show. The server checks the permission an
 
 ### Run the action
 
-`requestAiAssist()` posts to `POST /admin/ai/assist` with a fresh idempotency key and resolves to `{ output, runId }`. On failure it throws an `AiRequestError`; `aiErrorCodeOf()` reads its code, and Core's `core.global.ai_assist.error` messages translate it.
+`requestAiAssist()` posts to `POST /admin/ai/assist` with a fresh idempotency key and resolves to `{ output, runId }`. On failure it throws an `AiRequestError`: read the code with `aiErrorCodeOf()` and translate it with `core.global.ai_assist.error`.
 
 ```tsx title="plugins/forum/src/views/admin/summarize-button.tsx"
 import { useAvailableAiActions } from '@vitnode/core/components/ai/use-available-ai-actions'
@@ -105,7 +105,7 @@ export const SummarizeButton = ({
 }
 ```
 
-`output` is `unknown` in the browser, because the generic route does not know your action's types. Check its shape before you use it.
+`output` is `unknown` in the browser, because the generic route doesn't know your action's types. Check its shape before use.
 
 </Step>
 
@@ -113,7 +113,7 @@ export const SummarizeButton = ({
 
 ### Record whether the result was used (optional)
 
-When the editor accepts or discards a suggestion, record it on the run. It feeds the AI logs and never changes what was charged. Read `runId` from the `requestAiAssist()` result:
+Record whether the editor accepted or discarded a suggestion, with `runId` from the `requestAiAssist()` result. It feeds the AI logs and never changes the charge:
 
 ```ts
 import { sendAiFeedback } from '@vitnode/core/lib/ai/assist-client'
@@ -129,7 +129,7 @@ await sendAiFeedback({ accepted: true, runId })
 
 ## Check the result
 
-Render `<SummarizeButton title={…} content={…} />` on an AdminCP page with a topic's title and text, then click **Summarize**. The button shows its loading state, and the summary appears below it. **Debug Panel → AI logs** shows the run. An admin whose roles lack the `summarize` permission does not see the button at all.
+Render `<SummarizeButton title={…} content={…} />` on an AdminCP page and click **Summarize**. The summary appears below the button, and **Debug Panel → AI logs** shows the run. An admin whose roles lack the `summarize` permission doesn't see the button.
 
 ## Built-in run routes
 
@@ -142,13 +142,15 @@ Render `<SummarizeButton title={…} content={…} />` on an AdminCP page with a
 | `GET /ai/available`                        | Site member | Action keys this member may start.          |
 | `POST /ai/runs/{id}/feedback`              | Site member | Record `{ accepted }`.                      |
 
-All of them live in `@vitnode/core`, so the full path is `/api/@vitnode/core/...`. The run body is `{ action, input, idempotencyKey?, resource?, sourceFingerprint? }`, and a successful run answers `{ output, runId, usage }`. The body never carries a model, a price or an actor; the server decides those. These routes have no extra staff permission on purpose. The action's AI permission and its `authorize()` decide who gets in.
+- The full path is `/api/@vitnode/core/...`.
+- The run body is `{ action, input, idempotencyKey?, resource?, sourceFingerprint? }`, and a successful run answers `{ output, runId, usage }`. The server picks the model, price and actor; the body never carries them.
+- The routes need no staff permission. The action's AI permission and `authorize()` decide who gets in.
 
-For member pages, use `useAvailableAiActions('user')` and call `POST /ai/run` with [`fetcher`](/docs/dev/fetcher). `requestAiAssist()` only calls the AdminCP route. To stream the answer instead, see [Streaming](/docs/dev/ai/streaming).
+For member pages, use `useAvailableAiActions('user')` and call `POST /ai/run` with [`fetcher`](/docs/dev/fetcher); `requestAiAssist()` only calls the AdminCP route. To stream the answer, see [Streaming](/docs/dev/ai/streaming).
 
 ## Example: pre-publication review
 
-The blog's `@vitnode/blog:article.review` action is an optional read-through in the article editor's side panel, built exactly like this. Its component sends `{ content, locale, title }` with `requestAiAssist()`, where `content` is the article's rich-text document. It is an `output: "object"` action, so it needs a `structured-output` model, and it returns:
+The blog's `@vitnode/blog:article.review` action is an optional read-through in the article editor's side panel, built this way. It sends `{ content, locale, title }` with `requestAiAssist()`, where `content` is the rich-text document. As an `output: "object"` action it needs a `structured-output` model, and returns:
 
 ```ts
 {
@@ -162,9 +164,6 @@ The blog's `@vitnode/blog:article.review` action is an optional read-through in 
 }
 ```
 
-`fix` is set when a suggestion is about specific wording. `quote` is a passage copied from the article and `replacement` is the rewritten passage, or an empty string to delete it.
+`fix` is set when a suggestion is about specific wording: `quote` is a passage from the article, `replacement` the rewrite, or an empty string to delete it.
 
-- It **never verifies facts**. The prompt forbids judging whether facts are true, because the model has nothing to check them against.
-- It **never gates publishing**. Publishing works the same with or without a review.
-
-Read `plugins/blog/src/api/ai/actions.ts` and `plugins/blog/src/views/admin/article/editor/ai-review.tsx` for the whole feature.
+The review **never verifies facts** (the prompt forbids it, since the model has nothing to check them against) and **never gates publishing**. The full feature is in `plugins/blog/src/api/ai/actions.ts` and `plugins/blog/src/views/admin/article/editor/ai-review.tsx`.

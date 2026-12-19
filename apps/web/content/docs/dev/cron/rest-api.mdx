@@ -1,14 +1,10 @@
 ---
 title: Cron over REST
-description: Trigger VitNode's cron endpoint from an external scheduler - the URL, the CRON_SECRET bearer token, a curl call, and what the response means.
+description: Trigger VitNode's cron endpoint from an external scheduler with a CRON_SECRET bearer token, and read what the response means.
 icon: WebhooksLogo
 ---
 
-Every cron run in VitNode is one HTTP request, so the simplest adapter is no
-adapter at all: point something at the endpoint once a minute. That something can
-be GitHub Actions, a managed scheduler, a Kubernetes `CronJob` or a systemd
-timer. Because it lives outside your app, this is also the only option that works
-on serverless hosting, where nothing stays alive long enough to hold a timer.
+Every cron run in VitNode is one HTTP request, so an external scheduler can tick it: GitHub Actions, a managed scheduler, a Kubernetes `CronJob` or a systemd timer. It is the only option on serverless hosting, where nothing stays alive to hold a timer.
 
 | Cloud (serverless) | Self-hosted |
 | ------------------ | ----------- |
@@ -26,9 +22,7 @@ curl -X POST https://example.com/api/@vitnode/core/cron \
 Cron jobs processed. Executed 2 jobs.
 ```
 
-Both headers are load-bearing. The `Authorization` one is the endpoint's only
-auth; the `Content-Type` one gets you past CSRF protection, which treats a
-`POST` with no content type as a form submission and answers `403 Forbidden`.
+Both headers are required. `Authorization` is the endpoint's only auth. `Content-Type` gets past CSRF protection, which answers `403 Forbidden` to a `POST` with no content type.
 
 ## Set it up
 
@@ -37,50 +31,30 @@ auth; the `Content-Type` one gets you past CSRF protection, which treats a
 
 ### Set a real CRON_SECRET
 
-The endpoint compares the bearer token against `CRON_SECRET` and refuses
-anything else with a `403`. Leave the variable unset and VitNode falls back to a
-built-in default. In development that default works, so a fresh checkout ticks.
-Everywhere else the default and the common placeholders (`changeme`, `secret`,
-`your-secure-cron-secret-key`) are refused with `403`, and no job runs until you
-set a real value on the server that runs the API.
+The endpoint compares the bearer token with `CRON_SECRET` and refuses anything else with `403`. An unset variable falls back to a built-in default that works only in development. Elsewhere, the default and the placeholders `changeme`, `secret` and `your-secure-cron-secret-key` are refused, and no job runs. Set a real value on the server that runs the API:
 
 ```bash title=".env"
 CRON_SECRET=b7c1f0e2d9a84c53b6e1f7a02d48c9e5
 ```
 
-<Callout
-  type="warn"
-  title="This is the one secret an external scheduler carries"
->
-  Use at least 16 random characters, and store it in your scheduler as a secret
-  rather than in a URL. Do not expect the AdminCP to nag you about it: the
-  Integrations screen only reports the default secret once a `cron` adapter is
-  registered in the API config, and an external scheduler registers none - so
-  the cron card there says "No cron adapter configured" and stops. On this
-  deployment shape, remembering the secret is on you.
-</Callout>
+Use at least 16 random characters, and store it in your scheduler as a secret, not in a URL.
 
 </Step>
 <Step>
 
 ### Point a scheduler at the endpoint
 
-Once a minute, whatever the schedules on your jobs say. The endpoint runs what is
-due _at the moment it is called_, so the tick interval is the finest resolution
-any job can have - and core's own `process-queue` job is `* * * * *`, so a
-slower tick means [queue tasks](/docs/dev/advanced/queue) sit around waiting.
+Tick once a minute, whatever your jobs' schedules say. The endpoint runs what is due when called, so the tick sets the finest resolution. Core's `process-queue` job is `* * * * *`, so a slower tick delays [queue tasks](/docs/dev/advanced/queue).
 
-Your scheduler needs three things, and this is where providers differ:
-
-| Requirement                     | Why                                                        |
-| ------------------------------- | ---------------------------------------------------------- |
-| `POST`                          | the route declares `method: "post"` and nothing else       |
-| a custom `Authorization` header | the bearer token is the whole of the auth                  |
-| a custom `Content-Type` header  | `application/json`, or CSRF protection rejects the request |
+| Your scheduler must send | Why |
+| --- | --- |
+| `POST` | The route answers nothing else |
+| `Authorization: Bearer <secret>` | The bearer token is the whole auth |
+| `Content-Type: application/json` | Otherwise CSRF protection rejects the request |
 
 {/* Image prompt: A generic external cron scheduler's "new job" form, light theme, 1200x800, showing the four fields a reader has to fill in: URL set to https://example.com/api/@vitnode/core/cron, method dropdown set to POST, a schedule field reading "every minute", and a custom-headers table with two rows - "Content-Type: application/json" and "Authorization: Bearer ***". No real vendor branding. */}
 
-A GitHub Actions workflow is the version with no account to create:
+A GitHub Actions workflow needs no extra account:
 
 ```yaml title=".github/workflows/cron.yml"
 name: VitNode cron
@@ -102,25 +76,16 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
 ```
 
-Five minutes, not one: GitHub's shortest schedule interval is five minutes, and
-runs on a busy shared queue are often later than that. It is a fine way to keep
-daily jobs honest and a poor way to drain a queue.
+GitHub's shortest schedule is five minutes, and runs on its shared queue often start late. That suits daily jobs, not draining a queue.
 
 </Step>
 </Steps>
 
 ## Check the result
 
-Send the quick start request by hand once. A `200` with
-`Cron jobs processed. Executed N jobs.` means the endpoint accepted you. Open
-**Debug Panel → Cron & queue** (`/admin/core/debug/cron`). The jobs that were
-due, such as `process-queue`, show a last run of a moment ago in the **Time**
-column.
+Send the quick start request once. A `200` with `Cron jobs processed. Executed N jobs.` means the endpoint accepted it. In **Debug Panel → Cron & queue** (`/admin/core/debug/cron`), the jobs that were due, such as `process-queue`, show a last run of a moment ago in the **Time** column.
 
-Then leave the scheduler to it and check back. A last run drifting behind a
-job's schedule is the symptom of a tick that is not arriving, and it is the only
-signal that reflects an external scheduler - see the gotcha about the
-Integrations screen below.
+Check back later. A last run drifting behind a job's schedule means ticks aren't arriving. Without a `cron` adapter in the API config, the scheduler card notes that jobs only run when an external scheduler calls the endpoint. It also warns when `CRON_SECRET` is still a rejected default.
 
 ## Endpoint reference
 
@@ -139,65 +104,13 @@ Integrations screen below.
 | `403`    | `Invalid cron authorization`            | the header is missing, lacks the `Bearer ` prefix, or the token does not match `CRON_SECRET`        |
 | `403`    | `Cron access is disabled because CRON_SECRET is still the built-in default. Set CRON_SECRET to a random value.` | outside development, the server's `CRON_SECRET` is unset or a placeholder |
 | `403`    | `Cron access not configured`            | `CRON_SECRET` is set to an empty string                                                             |
-| `500`    | `Error processing cron jobs`            | the bookkeeping itself failed - usually the database                                                |
+| `500`    | `Error processing cron jobs`            | the bookkeeping itself failed, usually the database                                                 |
 
 ## Gotchas
 
-<Callout type="warn" title="Vercel Cron Jobs cannot call this endpoint">
-  Vercel triggers a cron path with a `GET`; this route only answers `POST`, so a
-  `vercel.json` entry pointed straight at it never runs a job. Use a scheduler
-  that can send a `POST` with headers - the [Vercel deployment
-  guide](/docs/dev/deployments/cloud/vercel) says the same thing from the other
-  side.
-</Callout>
-
-<Callout type="warn" title="A 200 does not mean every job succeeded">
-  A handler that throws is logged and skipped. The tick still answers `200`,
-  and the failed job is simply missing from the count. Its run is handed back,
-  so it is due again on the next tick. Read the failures in the
-  [Debug Panel](/docs/dev/debugging/logging); the response only tells you the
-  endpoint was reached.
-</Callout>
-
-<Callout type="warn" title="Ticking from two places doubles the ticks">
-  An external scheduler and the [Node CRON adapter](/docs/dev/cron/node-cron)
-  are alternatives, not layers. Configure both and each due run is still claimed
-  by only one of them, but you send twice the requests for nothing, and a slow
-  job can overlap its next run sooner. Keep one, and write [idempotent
-  handlers](/docs/dev/cron#jobs-must-be-idempotent) either way.
-</Callout>
-
-<Callout
-  type="info"
-  title="The endpoint is public in the sense that it answers"
->
-  There is no allowlist and no signature - a correct bearer token is the whole
-  gate, and the route is mounted on your public API alongside everything else.
-  If your platform can restrict the path to your scheduler's egress addresses,
-  that is a second lock worth having.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Declare a cron job"
-    href="/docs/dev/cron"
-    description="buildCron, where jobs are registered, and the operational rules that come with a scheduler."
-  />
-  <Card
-    title="Node CRON adapter"
-    href="/docs/dev/cron/node-cron"
-    description="The in-process alternative for a long-lived server: one package, no external scheduler."
-  />
-  <Card
-    title="Queue tasks"
-    href="/docs/dev/advanced/queue"
-    description="One-off background work with retries, drained by the process-queue job on every tick."
-  />
-  <Card
-    title="Self-hosted deployment"
-    href="/docs/dev/deployments/self-hosted"
-    description="Where to put the secret, and what else a long-running VitNode process needs."
-  />
-</Cards>
+| Gotcha | What to do |
+| --- | --- |
+| Vercel Cron Jobs send a `GET`, and this route answers only `POST` | Use a scheduler that can send a `POST` with headers. See the [Vercel deployment guide](/docs/dev/deployments/cloud/vercel) |
+| A `200` doesn't mean every job succeeded | A throwing handler is logged and left out of `N`, and it is due again on the next tick. Read failures in the [Debug Panel](/docs/dev/debugging/logging) |
+| An external scheduler plus the [node-cron adapter](/docs/dev/cron/node-cron) doubles the requests | Each due run is still claimed once, but a slow job can overlap its next run sooner. Keep one, and write [idempotent handlers](/docs/dev/cron#jobs-must-be-idempotent) |
+| The route has no allowlist or signature | The bearer token is the whole gate. If your platform can restrict the path to your scheduler's addresses, do it |

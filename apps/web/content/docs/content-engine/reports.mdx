@@ -1,6 +1,6 @@
 ---
 title: Reports
-description: Let readers report VitNode Content Engine records to moderators with the reports option and ReportButton, then handle the report in the ModCP.
+description: Let readers report Content Engine records to moderators with the reports option and ReportButton, then handle reports in the ModCP.
 icon: Flag
 implementation:
   objective: Let readers report records of an existing content type to moderators.
@@ -26,11 +26,12 @@ import detail from "./reports-article-page.webp";
 import queue from "./reports-modcp-queue.webp";
 import report from "./reports-modcp-report.webp";
 
-`reports` adds a **Report** button to your content. A reader picks a reason, and the report lands in the moderators' queue with a copy of what they saw. This page adds it to the newsroom's articles and follows one report to the ModCP.
+The `reports` option adds a **Report** button to your content: a reader picks a reason, and the report reaches the ModCP queue with a snapshot of what they saw. This page adds it to newsroom articles.
 
 ## Before you begin
 
-You need a content type with a [public API](/docs/content-engine/public-api) and a public record page, such as the article page from [Content page](/docs/content-engine/public-pages). Members do not have to write articles, because readers can report staff-written articles too. Sign in with a member account to report, and use an account with moderator permissions, such as a root administrator, to read the report.
+- A content type with a [public API](/docs/content-engine/public-api) and a record page, such as the article page from [Content page](/docs/content-engine/public-pages). Staff-written articles can be reported too.
+- A member account to report, and a moderator account, such as a root administrator, to read the report.
 
 <Steps>
 
@@ -38,7 +39,7 @@ You need a content type with a [public API](/docs/content-engine/public-api) and
 
 ### Turn on reports
 
-Edit `src/content/article.ts` and add `reports` after `publicApi`. This is an excerpt:
+Add `reports` after `publicApi` in `src/content/article.ts`:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
   publicApi: {
@@ -49,7 +50,7 @@ Edit `src/content/article.ts` and add `reports` after `publicApi`. This is an ex
   reports: true, // [!code ++]
 ```
 
-Reports live in core tables, so there is nothing to migrate. The article type gets the moderator permissions `can_view_reports` and `can_manage_reports`, and a new public route, `GET /api/newsroom/content/news/permissions`, starts answering `canReport`.
+Reports live in core tables, so nothing needs migrating. The type gets the moderator permissions `can_view_reports` and `can_manage_reports`, and `GET /api/newsroom/content/news/permissions` starts answering `canReport`.
 
 </Step>
 
@@ -57,7 +58,7 @@ Reports live in core tables, so there is nothing to migrate. The article type ge
 
 ### Ask whether the visitor may report
 
-The button should only show where a report would be accepted, and that depends on who is looking. Create `src/pages/article-permissions.ts`. This is the complete file:
+Show the button only where the visitor's report would be accepted. Create `src/pages/article-permissions.ts`, or reuse it from [Permissions](/docs/content-engine/public-permissions); the same route answers `canEdit` and `canReport`:
 
 ```ts title="plugins/newsroom/src/pages/article-permissions.ts"
 import { useContentPermissions } from "@vitnode/core/tanstack/content";
@@ -85,9 +86,7 @@ export const useArticlePermissions = (ids: readonly number[]) =>
   });
 ```
 
-If you followed [Permissions](/docs/content-engine/public-permissions), this file already exists, so reuse it. The same route answers both `canEdit` and `canReport`.
-
-`canReport` is `true` for a public article the visitor did not write, guests included. The dialog asks a guest to sign in. An article staff wrote in the AdminCP has no author, so every reader may report it.
+`canReport` is `true` for a public article the visitor did not write, guests included; the dialog asks guests to sign in. A staff-written article has no author, so every reader may report it.
 
 </Step>
 
@@ -95,7 +94,7 @@ If you followed [Permissions](/docs/content-engine/public-permissions), this fil
 
 ### Add the Report button
 
-Edit `src/pages/article-page.tsx`. Add `contentTarget` to the existing `@vitnode/core/content` import, the other imports, and an `ArticleActions` component above `ArticlePage`. These are excerpts:
+In `src/pages/article-page.tsx`, add `contentTarget` to the `@vitnode/core/content` import, the other imports, and an `ArticleActions` component above `ArticlePage`:
 
 ```tsx title="plugins/newsroom/src/pages/article-page.tsx"
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content"; // [!code highlight]
@@ -134,11 +133,13 @@ Then render it at the end of the article's `<header>`, below the date:
       </header>
 ```
 
-- `contentTarget` names the record from the content type, so the type id always matches what the API registered.
-- `preview` shows the article's title in the dialog, and `typeLabel` finishes its title, "What's wrong with this article?".
-- The button loads its own messages, and its form only when the dialog opens.
+| Prop | Does |
+| --- | --- |
+| `target` | `contentTarget` names the record from the content type, so the type id matches the API |
+| `preview` | Shows the article's title in the dialog |
+| `typeLabel` | Finishes the dialog title: "What's wrong with this article?" |
 
-If `ArticleActions` already exists from [Permissions](/docs/content-engine/public-permissions), add the `canReport` branch next to its **Edit** link, read both flags with `const { canEdit, canReport } = useArticlePermissions([id]).of(id)`, and pass `title={item.title}` where the header renders it.
+The button loads its messages, and its form only when the dialog opens. If `ArticleActions` exists from [Permissions](/docs/content-engine/public-permissions), add the `canReport` branch next to **Edit**, read `const { canEdit, canReport } = useArticlePermissions([id]).of(id)`, and pass `title={item.title}`.
 
 </Step>
 
@@ -158,7 +159,7 @@ Add `report_type` under `newsroom.articles` in `src/locales/en.json`:
 }
 ```
 
-The dialog's own labels, such as the reasons, come from core.
+The dialog's other labels, such as the reasons, come from core.
 
 </Step>
 
@@ -166,7 +167,7 @@ The dialog's own labels, such as the reasons, come from core.
 
 ### Grant the moderator permissions
 
-Moderators need `can_view_reports` on articles to see a report, and `can_manage_reports` to handle it. A root administrator holds every moderator permission. For anyone else, open **AdminCP → Staff → Moderators**, add the user or role, and turn on the Newsroom report permissions, as [Configure moderators](/docs/dev/moderation/configure-moderators) shows.
+Moderators need `can_view_reports` on articles to see a report and `can_manage_reports` to handle it. A root administrator has both. For anyone else, add the user or role in **AdminCP → Staff → Moderators** and turn on the Newsroom report permissions, as in [Configure moderators](/docs/dev/moderation/configure-moderators).
 
 </Step>
 
@@ -190,29 +191,29 @@ Click **Report**, pick **Spam**, add details and click **Send report**:
   alt="Report dialog titled What's wrong with this article?, with the article's title and the reasons Spam, Abusive content, Rule violation and Other"
 />
 
-Now sign in as the moderator and open `/modcp/reports`. The report is in the queue with its reason and the article:
+Sign in as the moderator and open `/modcp/reports`. The report is in the queue with its reason and the article:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={queue}
-  alt="The ModCP Reports queue with three new Spam reports about articles, the newest about Welcome to the newsroom"
+  alt="The ModCP Reports board with Spam reports about a comment and topics in the New and Done columns, and nothing In progress"
 />
 
-Open it. The report shows the reason, the reporter's details and a snapshot of the article as it was when reported. A staff-written article shows no author. **Open current content** links to `/news/welcome-to-the-newsroom`, the live article:
+Open it. It shows the reason, the reporter's details and a snapshot of the article when reported, with no author for a staff-written one. **Open current content** links to the live article:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={report}
-  alt="ModCP report #3 about the article Welcome to the newsroom, with the Spam reason, Grace Hopper's description, the article snapshot without an author and an Open current content link"
+  alt="A ModCP Spam report about a comment, with the reporter's description, the comment snapshot, the linked reports and the Details panel"
 />
 
-[Process reports](/docs/dev/moderation/process-reports) covers assigning, resolving and hiding.
+To assign, resolve and hide, see [Process reports](/docs/dev/moderation/process-reports).
 
 ## Choose what moderators see
 
-By default a report keeps the record's title and its public text, rich text, choice and file fields, frozen at the moment of the report. Pick the fields yourself when you want something else. They may even be private:
+By default a report freezes the record's title and its public text, rich text, choice and file fields. To pick other fields, private ones included, set them:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
 reports: { titleField: "title", snapshotFields: ["body"] },
@@ -223,22 +224,19 @@ reports: { titleField: "title", snapshotFields: ["body"] },
 The button is only a hint. The report route checks again:
 
 - The reader is signed in. A guest gets the sign-in prompt.
-- The reader can read the record through the public API. A draft or a hidden record is `404`.
-- One reader holds one open report per record, and files at most 20 reports an hour.
+- The reader can read the record through the public API. A draft or hidden record is `404`.
+- A reader holds one open report per record and files at most 20 reports an hour (`429` past that).
 
 ## Report from a list or a comment
 
-- **Every row of a list.** Call the permissions hook once with every id on the page, and point each button at its row's title with `describedBy`, so a screen reader hears which record each **Report** belongs to. The newsroom plugin's letters list does this in `plugins/newsroom/src/pages/letters-page.tsx`.
-- **Comments.** The shared comment section reports through this same dialog: add `reports` to the comment type and a `report` callback to `useContentComments`, as [Comment actions](/docs/content-engine/threads-editing#connect-reporting) shows. A comment has no title, so point `titleField` at its rich-text body: the report is titled with the comment's first 120 characters, and `snapshotFields: ["body"]` keeps the whole text.
+**Every row of a list.** Call the permissions hook once with every id on the page. Point each button at its row's title with `describedBy`, so a screen reader hears which record each **Report** belongs to. See `plugins/newsroom/src/pages/letters-page.tsx`.
 
-  ```ts
-  reports: { titleField: "body", snapshotFields: ["body"], selfReport: true },
-  ```
+**Comments.** The shared comment section uses the same dialog: add `reports` to the comment type and a `report` callback to `useContentComments`, as in [Comment actions](/docs/content-engine/threads-editing#connect-reporting).
 
-  `selfReport: true` lets authors report their own comments too, for when they want a moderator to look at something they wrote. Without it the Report button skips the author's own records, which is the default for every content type.
+```ts
+reports: { titleField: "body", snapshotFields: ["body"], selfReport: true },
+```
 
-  ModCP links each report to the record's public URL, from `delivery.path` or `search.pathTemplate`. A comment has no page of its own, so give it a permalink that redirects to its place in the thread, as [Link reports to the comment](/docs/content-engine/threads-editing#link-reports-to-the-comment) does for the Newsroom and `delivery: { path: "/blog/comments/:slug" }` does for the Blog.
-
-## Related
-
-- [Comment actions](/docs/content-engine/threads-editing): report, hide and delete comments from the shared comment section.
+- A comment has no title, so `titleField: "body"` titles the report with the comment's first 120 characters. `snapshotFields: ["body"]` keeps the whole text.
+- `selfReport: true` lets authors report their own records. Without it, the button skips them.
+- ModCP links each report to the record's URL from `delivery.path` or `search.pathTemplate`. Give comments a permalink that redirects into the thread, as in [Link reports to the comment](/docs/content-engine/threads-editing#link-reports-to-the-comment), or Blog's `delivery: { path: "/blog/comments/:slug" }`.

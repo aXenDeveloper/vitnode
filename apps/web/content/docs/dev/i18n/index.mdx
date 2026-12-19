@@ -1,18 +1,16 @@
 ---
 title: Languages
-description: How VitNode merges translations from installed packages, and how to add, translate, and override languages.
+description: Add, check and override languages in a VitNode app, and see how core, plugin and app translations merge.
 icon: Globe
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-VitNode provides full internationalization out of the box. Every package (`@vitnode/core` and plugins) maintains its own locale files, which VitNode merges per request: core strings first, plugin strings second, and your host app overrides last.
+Every package (`@vitnode/core` and each plugin) ships its own locale files, and VitNode merges them per request with your app's overrides on top. Use this page to add a language, reword a string or translate your own copy.
 
-{/* Image prompt: Layered merge diagram showing @vitnode/core strings, plugin strings, and app overrides merging into a unified message tree with defaultLocale fallback. Dark theme, 1600x700. */}
+## Add a language
 
-## Quick start
-
-Add a new language in two CLI commands:
+Run these from your app:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Add a language">
 
@@ -33,23 +31,21 @@ npx vitnode i18n check
 
 </Tabs>
 
-`vitnode i18n create` adds the language to `src/vitnode.config.ts`, seeds a translation file per installed package, and registers the loaders in `src/locales/app.ts`. `vitnode i18n check` scans for missing or untranslated keys - including a file nobody imports, which is the usual reason a translation "does not apply".
+`create` adds the language to `src/vitnode.config.ts`, seeds a translation file per installed package and registers the loaders in `src/locales/app.ts`. `check` reports missing or untranslated keys, including a file nobody imports, the usual reason a translation "does not apply".
 
 | Command                  | What it does                                                                                  |
 | ------------------------ | --------------------------------------------------------------------------------------------- |
 | `vitnode i18n create`    | Add a language: seed its files and wire them into the config                                  |
-| `vitnode i18n check`     | Report missing, unknown and unloaded translations (`--ci` fails on missing keys)              |
+| `vitnode i18n check`     | Report missing, unknown and unloaded translations (`--ci` also fails on missing keys)         |
 | `vitnode i18n update`    | Sync translation files with the default language's keys                                       |
 | `vitnode i18n update-ai` | Translate strings still in the default language with an AI model (`--model`, `--concurrency`) |
 | `vitnode i18n delete`    | Remove a language (`--yes` to skip the question)                                              |
 
-Arguments skip their questions, so every command works in a script: without a terminal, a missing argument is an error (exit code `2`) rather than a prompt that waits forever. The older `i18n:create`-style names still work.
+Arguments skip their questions, so every command works in a script. Without a terminal, a missing argument exits with code `2` instead of waiting for input.
 
----
+## Language configuration
 
-## Language Configuration
-
-Locale metadata is plain data, so it lives in the browser-safe [shared config](/docs/dev/configuration) - one declaration, read by the router, the document shell and (in a single app) the API that sends your emails:
+Locales live in the browser-safe [shared config](/docs/dev/configuration), read by the router, the document shell and, in a single app, the API that sends your emails:
 
 ```ts title="apps/web/src/vitnode.config.ts"
 export const vitNodeConfig = buildConfig({
@@ -66,13 +62,13 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-`timeZone` defaults to `UTC`. Set it to the zone your visitors expect. The server renders dates, so the zone has to be fixed in config rather than taken from wherever the server happens to run.
-
-Because `buildConfig` keeps those codes as literal types, `'de'` is now part of your `Locale` union and a typo in `defaultLocale` is a type error.
+- `timeZone` defaults to `UTC`. The server renders dates, so set the zone your visitors expect.
+- `buildConfig` keeps the codes as literal types: `'de'` joins your `Locale` union, and a typo in `defaultLocale` is a type error.
+- Missing keys fall back to `defaultLocale` key by key, so raw key paths never show.
 
 ### Disabling one
 
-Set `enabled: false` to switch a language off without deleting it:
+Set `enabled: false` to switch a language off without deleting its files:
 
 ```ts title="apps/web/src/vitnode.config.ts"
 locales: [
@@ -81,36 +77,32 @@ locales: [
 ],
 ```
 
-Its URLs stop routing and answer `404` instead of rendering half-translated pages, and it disappears from the language switcher and from multi-language form fields. Its translations stay in place for when you turn it back on.
-
----
+Its URLs answer `404`, and it leaves the language switcher and multi-language form fields.
 
 ## Where the loaders go
 
-A `() => import('./de.json')` reads a file out of a package's build output, so it is the one part of i18n that must never reach a browser. Two files own it, and both are registered through the **server-only** config:
+A loader such as `() => import('./de.json')` reads a package's build output, so it must never reach the browser. Two files hold loaders, both registered in the **server-only** config:
 
-| File                          | Holds                                                | Who writes it |
-| :---------------------------- | :--------------------------------------------------- | :------------ |
-| `src/package-messages.gen.ts` | one loader per language each installed package ships | your build    |
-| `src/locales/app.ts`          | your own rewordings, merged last                     | you           |
+| File                          | Holds                                                | Written by |
+| :---------------------------- | :--------------------------------------------------- | :--------- |
+| `src/package-messages.gen.ts` | One loader per language each installed package ships | Your build |
+| `src/locales/app.ts`          | Your own languages and rewordings, merged last       | You        |
 
 ```ts title="apps/web/src/vitnode.server.config.ts"
 export const vitNodeServerConfig = buildServerConfig({
-  config: vitNodeConfig, // the locale list above
+  config: vitNodeConfig,
   messages: appMessages, // src/locales/app.ts
   packageMessages, // src/package-messages.gen.ts
 })
 ```
 
 <Callout type="warn" title="Not in vitnode.config.ts">
-  Putting a loader in the shared config puts every plugin's AdminCP copy in your
-  browser bundle, and makes your Vite build execute it. `vitnode i18n create`
-  writes to the right file for you.
+  A loader in the shared config puts every plugin's AdminCP copy in your browser
+  bundle and makes the Vite build execute it. `vitnode i18n create` writes to
+  the right file for you.
 </Callout>
 
-### The generated half
-
-Registering a plugin is the whole step. Every VitNode build reads the `plugins` in your `vitnode.config.ts`, takes the `localeFiles` each factory declares, and writes `src/package-messages.gen.ts` - core's own languages plus one block per plugin:
+Every `dev` and `build` regenerates `src/package-messages.gen.ts` from the `localeFiles` of each plugin in `vitnode.config.ts`. It is git-ignored; don't edit it. Each loader is a literal dynamic import, so each language is its own chunk and the server loads only the requested locale.
 
 ```ts title="apps/web/src/package-messages.gen.ts"
 export const packageMessages: Record<string, LocaleMessagesMap> = {
@@ -123,24 +115,11 @@ export const packageMessages: Record<string, LocaleMessagesMap> = {
 }
 ```
 
-Don't edit it - it is rewritten on every `dev` and `build`, which is why it sits in your `.gitignore`. Every specifier is a literal because that is the only kind a bundler can resolve: `import(pkg + '/locales/' + locale + '.json')` resolves to nothing. Every loader stays dynamic, so a language's JSON is a chunk of its own and the server loads only the locale a request asked for.
+`@vitnode/core` and the plugins in this repository ship only `en`. Any other language is a file in **your** app, added as in the next section.
 
-<Callout type="info" title="Packages ship English">
-  `@vitnode/core` and the plugins in this repository ship `en` and nothing else.
-  Every other language is the install's own, which is what the next section is
-  for - and it is why a language you add is a file in **your** app rather than a
-  pull request against a package.
-</Callout>
+## Override strings
 
----
-
-## Overriding Strings
-
-Your own translations live in `apps/web/src/locales/{pluginId}/{locale}.json`, registered in `src/locales/app.ts`. The same file does both jobs: a whole language a package does not ship, and a reword of a string it does.
-
-One file per package per language, holding that package's web **and** email strings together - an app keeps them in one tree where a package ships two, so the copy in an email cannot drift from the copy on the page.
-
-To reword something core already says:
+Put your translations in `apps/web/src/locales/{pluginId}/{locale}.json` and register them in `src/locales/app.ts`. One file per package and language holds both its web and email strings. To reword a core string:
 
 ```json title="apps/web/src/locales/@vitnode/core/en.json"
 {
@@ -161,9 +140,7 @@ export const appMessages: AppMessagesMap = {
 }
 ```
 
-Because your app overrides are merged last, only the keys you specify are overwritten. Everything else continues to fall back to the package defaults.
-
-A whole language looks exactly the same, because it is the same mechanism - this repository's own Polish is a pair of files nobody's `node_modules` contains:
+App files merge last, so only the keys you set change. A whole language uses the same mechanism. This site's Polish is a pair of app files:
 
 ```ts title="apps/web/src/locales/app.ts"
 export const appMessages: AppMessagesMap = {
@@ -174,7 +151,7 @@ export const appMessages: AppMessagesMap = {
 }
 ```
 
-If your app also serves the API, register the same map there so emails speak the language too - `i18n.messages` in `vitnode.api.config.ts`:
+If your app also serves the API, pass the same map as `i18n.messages` so emails use it too:
 
 ```ts title="apps/web/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -183,11 +160,9 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
----
-
 ### Your app's own strings
 
-Copy that belongs to no package - your landing page, say - gets a namespace of its own. Pick an id no package uses, put the tree under it, and register it like any other file:
+Copy that belongs to no package, such as your landing page, gets its own namespace. Pick an id no package uses and register it like any other file:
 
 ```json title="apps/web/src/locales/site/en.json"
 {
@@ -204,64 +179,14 @@ export const appMessages: AppMessagesMap = {
 }
 ```
 
-`vitnode i18n check` treats it like a package: your default-locale file is the source of truth, and every other language is checked against it for missing and leftover keys. No default-locale file at all is an error - there would be nothing to translate from.
+`vitnode i18n check` treats it like a package: the default-locale file is the source of truth, and other languages are checked against it. A missing default-locale file is an error.
 
----
+## Merge order
 
-## Translation Architecture
+| Source           | Holds                                                     | Order          |
+| :--------------- | :-------------------------------------------------------- | :------------- |
+| `@vitnode/core`  | Auth, AdminCP shell and dialog strings                    | First          |
+| Plugins          | Strings from `plugins/*/src/locales`                      | Second         |
+| Your app         | Your languages and rewordings from `apps/web/src/locales` | Last, and wins |
 
-| Source               | Role                                                        | Order                   |
-| :------------------- | :---------------------------------------------------------- | :---------------------- |
-| `@vitnode/core`      | Base strings for auth, admin shells, and dialogs            | Base layer              |
-| **Plugins**          | Domain strings declared in `plugins/*/src/locales`          | Second layer            |
-| **Host Application** | Your own languages and rewordings in `apps/web/src/locales` | Highest priority (wins) |
-
-Missing keys automatically fall back to `defaultLocale` (`en`), preventing raw key paths from displaying in production.
-
----
-
-## Localized URLs
-
-Strings aren't the only thing you can translate. The same `i18n` block decides how public URLs look in each language: a prefix (`/pl/...`), a domain per language (`vitnode.pl`), and translated paths such as `/pl/odkrywaj` for `/discover`:
-
-```ts title="apps/web/src/vitnode.config.ts"
-i18n: {
-  defaultLocale: 'en',
-  // [!code ++:3]
-  routePaths: {
-    pl: { '/discover': '/odkrywaj' },
-  },
-},
-```
-
-[Localized URLs](/docs/dev/i18n/localized-urls) covers prefixes and translated paths; [Advanced localized URLs](/docs/dev/i18n/localized-urls-advanced) covers domains, redirects and SEO.
-
-## Learn More
-
-<Cards>
-  <Card
-    title="Translating Pages"
-    description="Using use-intl hooks and declaring route namespaces"
-    href="/docs/dev/i18n/pages"
-  />
-  <Card
-    title="Localized URLs"
-    description="Translated paths, locale prefixes and a domain per language"
-    href="/docs/dev/i18n/localized-urls"
-  />
-  <Card
-    title="Messages Reference"
-    description="ICU formatting, pluralization, and placeholders"
-    href="/docs/dev/i18n/messages"
-  />
-  <Card
-    title="API i18n"
-    description="Translate emails and other output with no UI"
-    href="/docs/dev/i18n/server"
-  />
-  <Card
-    title="Configuration"
-    description="The shared and server-only config files, side by side"
-    href="/docs/dev/configuration"
-  />
-</Cards>
+The same `i18n` block also sets how public URLs look in each language: a `/pl` prefix, a domain per language or translated paths. See [Localized URLs](/docs/dev/i18n/localized-urls).

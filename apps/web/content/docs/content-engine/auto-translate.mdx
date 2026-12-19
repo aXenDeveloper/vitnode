@@ -1,15 +1,16 @@
 ---
 title: Automatic translation
-description: Let readers get a VitNode Content Engine type's public posts machine-translated into their language with the autoTranslate option, AutoTranslateScope and useAutoTranslation.
+description: Machine-translate a Content Engine type's public text into each reader's language with autoTranslate, AutoTranslateScope and useAutoTranslation.
 icon: Translate
 ---
 
-`autoTranslate` lets readers see a content type's public text, such as a title and a rich-text body, in their own language, translated by AI once and shared by everyone. It works on plain and on [localized](/docs/content-engine/localization) content types. This guide opts a content type in and adds the translation controls to its pages, using the `@vitnode/forum` plugin's topics and replies, then shows what changes for a localized type such as a blog article. Site owners turn the feature on and set its budget as described in [Automatic translation](/docs/dev/ai/automatic-translation).
+`autoTranslate` shows a content type's public text, such as a title and body, in each reader's language, translated by AI once and shared by everyone. This guide adds it to the Forum plugin's topics and replies.
 
 ## Before you begin
 
-- A content type with `publicApi` and `publication`, with `id` in `publicApi.fields`. Only published records that every guest may read are translated.
+- The feature turned on, with a budget, as in [Automatic translation](/docs/dev/ai/automatic-translation).
 - A model with `text` and `structured-output`, and pricing, in `vitnode.api.config.ts`.
+- A content type with `publicApi` and `publication`, with `id` in `publicApi.fields`. Only published records that every guest may read are translated.
 
 <Steps>
 
@@ -17,7 +18,7 @@ icon: Translate
 
 ### Opt the content type in
 
-List the fields to translate. They must be `richText` or `text` fields in `publicApi.fields`; any other kind is a type error and stops the app at boot. A `text` field, such as a title, is translated as plain text and comes back as a string. A title is often too short to detect its language, so `languageFrom` lets it borrow the body's.
+List the fields to translate. They must be `richText` or `text` fields in `publicApi.fields`; any other kind is a type error and stops the app at boot. A `text` field is translated as plain text and comes back as a string. A title is often too short to detect its language, so `languageFrom` lets it borrow the body's.
 
 ```ts title="plugins/forum/src/content/topic.ts (excerpt)"
 export const topicContentType = defineContentType({
@@ -35,7 +36,7 @@ Replies list their own body too:
 autoTranslate: { fields: ["body"] },
 ```
 
-Translations live in core tables, so nothing in your plugin needs migrating.
+Translations live in core tables, so your plugin needs no migration.
 
 </Step>
 
@@ -43,9 +44,7 @@ Translations live in core tables, so nothing in your plugin needs migrating.
 
 ### Read saved translations in the loader
 
-`loadAutoTranslateSnapshot()` reads the reader's settings and looks up saved translations in batches of 30 records. Pass `items` as a function to skip fingerprinting when translation is disabled. A prebuilt array also works.
-
-Prerendered pages and pages in the shared HTML cache start with the original text. The loader returns `null` without reading a session or preferences. After hydration, `AutoTranslateScope` reads the viewer's settings and applies automatic translation to visible records.
+`loadAutoTranslateSnapshot()` reads the reader's settings and looks up saved translations in batches of 30 records. Pass `items` as a function so fingerprinting is skipped when translation is off; an array also works.
 
 ```tsx title="plugins/forum/src/pages/topic-data.ts (excerpt)"
 import {
@@ -69,7 +68,7 @@ const translations = await loadAutoTranslateSnapshot(queryClient, {
 return { ...loaderData, translations };
 ```
 
-Pass exactly the values the page renders, with the same field names you give `useAutoTranslation()`.
+Pass exactly the values the page renders, with the same field names you give `useAutoTranslation()`. On prerendered pages and pages in the shared HTML cache, the loader returns `null` without reading a session, and the page starts with the original text. After hydration, `AutoTranslateScope` applies the viewer's settings to visible records.
 
 </Step>
 
@@ -95,7 +94,7 @@ const TopicPage = (props: PluginRoutePageProps<TopicPageData>) => (
 
 ### Render translated fields
 
-`useAutoTranslation()` returns each field as the page should show it: the translation when there is one for this exact text, otherwise the original. Attach `elementRef` to the element that holds the record, and render `AutoTranslateNote` for "Automatically translated · Show original" and the **Translate** button.
+`useAutoTranslation()` returns each field as the page should show it: the translation of this exact text, or the original. Attach `elementRef` to the record's element, and render `AutoTranslateNote` for "Automatically translated · Show original" and the **Translate** button.
 
 ```tsx title="plugins/forum/src/pages/topic-page.tsx (excerpt)"
 import {
@@ -120,7 +119,7 @@ const TopicBody = ({ topic }: { topic: TopicData }) => {
 };
 ```
 
-Every control renders nothing while the site has the feature off. Members turn automatic translation on or off in **Settings → Overview**, so your pages need no switch of their own.
+The controls render nothing while the feature is off. Members switch it in **Settings → Overview**, so your pages need no switch.
 
 </Step>
 
@@ -128,13 +127,13 @@ Every control renders nothing while the site has the feature off. Members turn a
 
 ## Translated when written
 
-You don't queue anything yourself. Every write the Content Engine announces (a create, a publish, an unhide, or an edit of a translated field) queues the record for every allowed language right after the response. By the time someone reads it, the translation is usually saved, so it shows on the first render. A language the text is already in is skipped without calling the model.
+You queue nothing yourself. A create, publish, unhide, or edit of a translated field queues the record for every allowed language right after the response, so the translation is usually saved before anyone reads it. The text's own language is skipped without calling the model.
 
-A record that has no translation yet keeps its original on screen for that visit, with a **Translate** button under it; the job keeps running in the background. The page never polls and never swaps text on its own; the next visit shows the translation automatically. A reader who clicks **Translate** gets it right away: only that click waits for the result.
+A record without a translation yet shows its original with a **Translate** button, while the job runs in the background. The page never polls or swaps text on its own; the next visit shows the translation. Clicking **Translate** waits for the result and shows it right away.
 
 ## Comment threads
 
-Pass `autoTranslate` to `useContentComments()` inside an `AutoTranslateScope`. Every page of comments, including **Load more** and live updates, then waits for its saved translations in one request before it renders, so comments never flip from the original to the translation:
+Pass `autoTranslate` to `useContentComments()` inside an `AutoTranslateScope`. Each page of comments, including **Load more** and live updates, fetches its saved translations in one request before rendering, so comments never flip from original to translation:
 
 ```ts title="plugins/blog/src/pages/post-comments-data.ts (excerpt)"
 import { autoTranslateItem } from "@vitnode/core/tanstack/auto-translate";
@@ -146,7 +145,7 @@ useContentComments({
 });
 ```
 
-To include saved translations in a personalized render, warm the thread in the route's loader and pass the first page of comments to `loadAutoTranslateSnapshot()`.
+To include them in a personalized render, warm the thread in the route's loader and pass the first page of comments to `loadAutoTranslateSnapshot()`:
 
 ```ts title="plugins/blog/src/pages/post-page.tsx (excerpt)"
 const comments = await queryClient
@@ -172,7 +171,7 @@ const translations = await loadAutoTranslateSnapshot(queryClient, {
 
 ## Localized content types
 
-On a content type with `localization`, editors write each language themselves, and their translation always wins. Automatic translation fills the gap: a reader whose language has no editorial translation is served the default language, and that text is translated. A localized field therefore needs `fallback: "default"`:
+On a [localized](/docs/content-engine/localization) content type, an editor's translation always wins. A reader whose language has none is served the default language, and that text is translated, so the type needs `fallback: "default"`:
 
 ```ts title="plugins/blog/src/content/post.ts (excerpt)"
 export const blogPostContentType = defineContentType({
@@ -184,7 +183,7 @@ export const blogPostContentType = defineContentType({
 });
 ```
 
-The server knows which language it served. Pages pass that language too, the public row's `locale`, as `recordLocale`:
+Pass the public row's `locale`, the language the server served, as `recordLocale`:
 
 ```tsx title="plugins/blog/src/pages/post-page.tsx (excerpt)"
 const translations = await loadAutoTranslateSnapshot(queryClient, {
@@ -207,17 +206,16 @@ const { elementRef, ...translation } = useAutoTranslation({
 });
 ```
 
-Without `recordLocale` every field answers `stale`. When the row is already in the reader's language, each field answers `original` and nothing is translated. Once an editor adds that language, it is served instead of the machine translation.
+Without `recordLocale` every field answers `stale`. A row already in the reader's language answers `original`.
 
 ## Check the result
 
-Turn the feature on in the AdminCP, sign in as a member with Polish as the language, and open a topic written in English. If it has no translation yet, a **Translate** button sits under the body: click it and the Polish text replaces the English one. Reload: the title and body now render translated straight away, with **Automatically translated from English**.
+Sign in as a member with Polish as the language and open a topic written in English. If it has no translation yet, click **Translate** under the body: the Polish text replaces the English. Reload: the title and body render translated at once, with **Automatically translated from English**.
 
 ## How a translation stays correct
 
-Every request names the fingerprint of the text the page renders, a SHA-256 of the field name and its value (and, on a localized content type, the language it was served in). The server computes the same fingerprint from the stored record and answers `stale` when they differ, so a translation is never shown for text that changed. An edited reply shows its original until the new version is translated. Each field is fingerprinted on its own, so a title-only edit leaves the body's translation alone.
-
-The server reads each record through the content type's public read service, as a guest, before answering, before calling the model and again before storing the result. A draft, a hidden record, a record awaiting approval or one in a closed container answers `unavailable` with reason `not_found`, exactly like a record that does not exist.
+- **Fingerprints.** Each request sends a SHA-256 of each field's name and value (plus the served language on a localized type). The server answers `stale` when it differs from the stored record, so changed text shows its original until retranslated. Fields are fingerprinted separately, so a title edit keeps the body's translation.
+- **Guest reads.** The server reads the record through the public read service, as a guest, before answering, before calling the model and before storing the result. A draft, hidden, pending or closed-container record answers `unavailable` with reason `not_found`, like a missing record.
 
 ## API
 
@@ -226,7 +224,7 @@ All routes are in `@vitnode/core`'s `content` module and answer with `Cache-Cont
 | Route                             | Does                                                                                                 |
 | :-------------------------------- | :--------------------------------------------------------------------------------------------------- |
 | `GET /translations/settings`      | The site switch, the reader's choice and the allowed languages                                       |
-| `PUT /translations/preference`    | Saves the reader's choice on the account (the settings page uses it); a guest's goes in the `vitnode-auto-translate` cookie |
+| `PUT /translations/preference`    | Saves the reader's choice on the account, or in the `vitnode-auto-translate` cookie for a guest |
 | `POST /translations/lookup`       | Saved translations and each field's state. Read-only: never queues work or calls a model             |
 | `POST /translations/request`      | The same, and for a signed-in reader, queues the eligible misses. `mode` is `automatic` or `manual`; a `manual` request translates before it answers (up to 20 seconds, then `pending`) |
 
@@ -242,7 +240,7 @@ A request names at most 30 records of 4 fields each. Each field answers one stat
 | `stale`       | The fingerprint you sent is not the record's current one                                      |
 | `unavailable` | Not now, with a `reason`: `not_found`, `sign_in`, `budget`, `limited`, `disabled`, `failed`   |
 
-Call them with `fetcher`, for example to read one topic's body:
+For example, to read one topic's body:
 
 ```ts
 import { autoTranslateFingerprint } from "@vitnode/api/content/auto-translate";
@@ -273,9 +271,4 @@ const res = await fetcher({
 });
 ```
 
-Translation jobs emit `content.translation.completed`, `content.translation.failed` and `content.translation.served`; see [Built-in events](/docs/dev/events/built-in-events#content-translation-events).
-
-## Related
-
-- [Automatic translation](/docs/dev/ai/automatic-translation) covers the AdminCP settings, pricing and what edits do.
-- [Translations](/docs/content-engine/localization) covers editor-written languages, which always take precedence.
+Translation jobs emit `content.translation.completed`, `content.translation.failed` and `content.translation.served`; see [Built-in events](/docs/dev/events/built-in-events/site#content-translation-events).

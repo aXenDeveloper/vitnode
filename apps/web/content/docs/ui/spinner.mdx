@@ -1,8 +1,10 @@
 ---
 title: Spinner
-description: A little spinning circle that says "hold on, it's coming", in four sizes and any color.
+description: A spinning loading indicator in four sizes that takes the color of the text around it.
 icon: Spinner
 ---
+
+## Preview
 
 <Playground
   name="spinner"
@@ -30,7 +32,7 @@ icon: Spinner
 import { Spinner } from '@vitnode/core/components/ui/spinner'
 ```
 
-It takes the text color around it, so a color change is one `text-*` class.
+## Sizes
 
 | Size      | Pixels | Good for                          |
 | --------- | ------ | --------------------------------- |
@@ -83,8 +85,8 @@ For a Suspense fallback, center an `xl` spinner, like the AdminCP does.
 </Suspense>
 ```
 
-Know what's coming? A [Skeleton](/docs/ui/skeleton) of that shape usually feels
-faster.
+When you know the shape of the result, prefer a
+[Skeleton](/docs/ui/skeleton).
 
 ## Accessibility
 

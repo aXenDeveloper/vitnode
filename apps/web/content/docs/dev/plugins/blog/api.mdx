@@ -13,7 +13,7 @@ import blog from '../../../guides/blog-index.webp'
 
 ## Read categories and authors
 
-Use these calls in a page loader. The first returns localized categories and counts. The second returns up to one article, with public author profiles in `edges[0].authorId` when an article exists.
+Call these in a page loader. The first returns localized categories with counts; the second returns up to one article, with its public author profiles in `edges[0].authorId`.
 
 ```ts title="src/blog.ts"
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -40,4 +40,4 @@ export const loadBlog = async (locale: string) => {
 }
 ```
 
-The list uses `/blog/category/:slug` for categories and `/blog/article/:slug` for articles. Add `/blog` separately to your [sitemap](/docs/content-engine/seo#sitemap). The article sitemap only lists individual posts.
+Categories link to `/blog/category/:slug` and articles to `/blog/article/:slug`. The article sitemap lists only posts, so add `/blog` to your [sitemap](/docs/content-engine/seo#sitemap) yourself.

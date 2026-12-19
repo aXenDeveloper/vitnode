@@ -4,7 +4,7 @@ description: A month grid for picking a day, several days or a date range, local
 icon: CalendarDots
 ---
 
-The Calendar shows a month and lets people pick dates from it. Use it inline for booking or reporting screens. For a form field that opens on click, reach for the [Date Picker](/docs/ui/date-picker) instead.
+The Calendar is an inline month grid for booking or reporting screens. For a form field that opens on click, use the [Date Picker](/docs/ui/date-picker).
 
 ## Preview
 
@@ -68,7 +68,7 @@ import { Calendar } from '@vitnode/core/components/ui/calendar'
 
 ## Date range
 
-Set `mode="range"` and keep a `DateRange` in state. `numberOfMonths` shows months side by side on wider screens and stacks them on phones.
+Set `mode="range"` and keep a `DateRange` in state.
 
 ```ts
 import { Calendar, type DateRange } from '@vitnode/core/components/ui/calendar'
@@ -82,7 +82,7 @@ const [range, setRange] = React.useState<DateRange>()
 
 ## Multiple days
 
-`mode="multiple"` collects an array of dates. `max` caps how many can be picked.
+`mode="multiple"` collects an array of dates.
 
 ```tsx
 <Calendar max={3} mode="multiple" onSelect={setDates} selected={dates} />
@@ -90,7 +90,7 @@ const [range, setRange] = React.useState<DateRange>()
 
 ## Disabled days
 
-`disabled` takes a date, an array of dates or a matcher. Here: no past days and no weekends.
+`disabled` takes a date, an array of dates or a matcher. This example blocks past days and weekends.
 
 ```tsx
 <Calendar
@@ -101,7 +101,7 @@ const [range, setRange] = React.useState<DateRange>()
 
 ## Month and year dropdowns
 
-Typing a birthday by clicking "previous month" 300 times is nobody's idea of fun. `captionLayout="dropdown"` adds month and year selects. Set `startMonth` and `endMonth` to bound the years.
+`captionLayout="dropdown"` adds month and year selects, useful for dates far from today such as birthdays. Set `startMonth` and `endMonth` to bound the years.
 
 ```tsx
 <Calendar
@@ -137,7 +137,7 @@ const [month, setMonth] = React.useState(new Date())
 
 <Preview name="calendar-presets" className="*:max-w-none" />
 
-Presets are plain buttons that set the range and move the month to it. Handy for analytics filters.
+Presets, such as analytics filters, are plain buttons that set the range and move the month to it.
 
 ```tsx
 <Button
@@ -189,14 +189,16 @@ Pair the Calendar with a list of time slots. Reset the slot when the day changes
 
 ## Localization
 
-The Calendar follows the active VitNode language with no setup. Month names, weekday names, the first day of the week and screen reader labels all come from the browser's `Intl` API, so no extra locale files land in your bundle. In Polish the week starts on Monday, in the US on Sunday.
+The Calendar follows the active VitNode language with no setup. Month and weekday names, the first day of the week and screen reader labels come from the browser's `Intl` API, so no locale files are bundled. In Polish the week starts on Monday, in the US on Sunday.
 
-Need a date-fns locale for something `Intl` can't do? Add `react-day-picker` to your app, then pass the locale as `locale` and the Calendar uses it instead.
+For something `Intl` can't do, add `react-day-picker` to your app and pass a date-fns locale as `locale`.
+
+```ts
+import { pl } from 'react-day-picker/locale'
+```
 
 ```tsx
-import { pl } from 'react-day-picker/locale'
-
-;<Calendar locale={pl} mode="single" />
+<Calendar locale={pl} mode="single" />
 ```
 
 Force a different first day with `weekStartsOn={1}`.

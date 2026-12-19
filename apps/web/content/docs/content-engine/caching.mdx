@@ -1,29 +1,10 @@
 ---
 title: Caching
-description: Cache VitNode Content Engine public reads with TanStack Query in the app, and expire them in a separate front end with cache tags and content.revalidateOrigins.
+description: Cache Content Engine public reads with TanStack Query in the app, and expire them in a separate front end with cache tags and content.revalidateOrigins.
 icon: Lightning
 ---
 
-Without Redis, the Content Engine does not cache public reads. Every request to a [public API](/docs/content-engine/public-api) route queries Postgres, and the response carries no `Cache-Control` header:
-
-```bash
-curl -si "http://localhost:3000/api/newsroom/content/stories?first=1" | head -4
-```
-
-```text
-HTTP/1.1 200
-access-control-allow-credentials: true
-content-type: application/json
-cross-origin-opener-policy: same-origin
-```
-
-So a published story shows up on the next request, with nothing to expire.
-
-With [Redis](/docs/dev/cache/api) (`REDIS_URL`), the server also keeps the public list and detail responses for up to 60 seconds. Each entry is keyed by the parsed query, the resolved locale and a generation number per content type. Every content write bumps that generation, so a write still shows up on the next request and a stale entry is never read. A record whose future `publishedAt` comes due without a write can take up to that minute to appear. The language list and the container tree behind `includeDescendants` are cached the same way. There is nothing to configure.
-
-Only responses that look the same to every reader are cached. A [hidden](/docs/content-engine/content-visibility) record shown to its author, editor or moderator (on its page or in a list), a preview link and the delivery routes always go to Postgres.
-
-Add caching where it pays off:
+The Content Engine keeps its own public reads fresh after every write, so caching is something you add where it pays off. Pick the layer by where the content is read:
 
 | Where the content is read               | Cache with                              | Expire it with                                        |
 | --------------------------------------- | --------------------------------------- | ----------------------------------------------------- |
@@ -32,9 +13,20 @@ Add caching where it pays off:
 | A separate front end with its own cache | That front end's tag cache              | `content.revalidateOrigins` and the cache tags below  |
 | Your own Hono route                     | [A cache entry](/docs/dev/cache/api)    | `c.get("cache").entry(definition, ...key).delete()` after a write |
 
+## Server-side caching
+
+| Setup | What the server does |
+| --- | --- |
+| No Redis | Every [public API](/docs/content-engine/public-api) request queries Postgres, and the response has no `Cache-Control` header. A write shows up on the next request |
+| [Redis](/docs/dev/cache/api) (`REDIS_URL`) | Public list and detail responses, the language list and the container tree behind `includeDescendants` are kept for up to 60 seconds. Nothing to configure |
+
+A Redis entry is keyed by the parsed query, the resolved locale and a per-type generation number. Every content write bumps the generation, so a write still shows on the next request. A record whose future `publishedAt` comes due without a write can take up to a minute to appear.
+
+Only responses that look the same to every reader are cached. A [hidden](/docs/content-engine/content-visibility) record shown to its author, editor or moderator, a preview link and the delivery routes always go to Postgres.
+
 ## Cache a public list in the app
 
-Wrap the fetcher call in `queryOptions` and warm it in the route loader, exactly as in [Cache app data](/docs/dev/cache/app). Use `defineRoute` from `@vitnode/core/tanstack/plugin-routes`, because its loader context has the `queryClient`:
+Wrap the fetcher call in `queryOptions` and warm it in a `defineRoute` loader, whose context has the `queryClient`, as in [Cache app data](/docs/dev/cache/app):
 
 ```tsx title="latest-stories.tsx"
 import { queryOptions } from '@tanstack/react-query'
@@ -73,15 +65,15 @@ export const route = defineRoute({
 })
 ```
 
-Each server render starts with an empty query client, so a full page load is always fresh. The `staleTime` only decides how long a visitor's open tab reuses the list during client-side navigation. `staleTime: "static"` keeps it until the tab reloads.
+Each server render starts with an empty query client, so a full page load is always fresh. `staleTime` only sets how long an open tab reuses the list during client-side navigation; `"static"` keeps it until reload.
 
-Publishing in the AdminCP refreshes the AdminCP's own list, item and search queries. It cannot reach a visitor's browser, so pick a `staleTime` you are happy to wait out. For your own write routes, call `queryClient.invalidateQueries({ queryKey: ["newsroom", "stories"] })` after the write.
+Publishing in the AdminCP refreshes only the AdminCP's own queries, never a visitor's browser, so pick a `staleTime` you can wait out. After your own write routes, call `queryClient.invalidateQueries({ queryKey: ["newsroom", "stories"] })`.
 
-Public routes also send an `x-vitnode-cache-tags` header naming the record they read, such as `content:blog.post:item:3`, or the content type for a list. The page cache stores a page with these tags and invalidates it after every write, hard for a hide, delete, unpublish or slug change. [How cached pages stay fresh](/docs/dev/cache/pages-invalidation#content-engine-invalidation) explains the rules.
+Public routes also send an `x-vitnode-cache-tags` header, such as `content:blog.post:item:3` for a record or the content type's tag for a list. The page cache stores pages under these tags and invalidates them after every write, hard for a hide, delete, unpublish or slug change. See [How cached pages stay fresh](/docs/dev/cache/pages-invalidation#content-engine-invalidation).
 
 ## Cache tags
 
-When a front end caches public reads under tags, it needs to know which tags a write affects. `@vitnode/core/content` exports pure string builders for that. They read nothing and need no server:
+`@vitnode/core/content` exports pure string builders for the tags a front end caches public reads under. They need no server:
 
 | Builder                                             | Example for `newsroom.story`                           |
 | --------------------------------------------------- | ------------------------------------------------------ |
@@ -92,9 +84,9 @@ When a front end caches public reads under tags, it needs to know which tags a w
 | `contentDeliveryRedirectTag(typeId, slug, locale?)` | `content:newsroom.story:redirect:hello-content-engine` |
 | `contentDeliverySitemapTag(typeId, locale?)`        | `content:newsroom.story:sitemap`                       |
 
-A locale goes after the kind, so a localized type's Polish list is `content:newsroom.bulletin:list:pl`. An id goes in as text, so a [uuid or bigint](/docs/content-engine/id-strategy) record's item tag carries its exact UUID or decimal string.
+A locale goes last, so a localized type's Polish list is `content:newsroom.bulletin:list:pl`. An id goes in as text, so a [uuid or bigint](/docs/content-engine/id-strategy) item tag carries the exact UUID or decimal string.
 
-`contentInvalidationTags` turns a description of one write into the exact tags to expire. Publishing story `3` returns all six tags above:
+`contentInvalidationTags` turns a description of one write into the tags to expire. Publishing story `3` returns all six tags above:
 
 ```ts title="revalidate.ts"
 import { contentInvalidationTags } from '@vitnode/core/content'
@@ -109,11 +101,11 @@ const tags = contentInvalidationTags({
 })
 ```
 
-A write to a record that was a draft before and after returns `[]`, because no public reader ever saw it. On a slug change, pass both slugs so the old URL stops resolving and the new one starts.
+A write to a record that stays a draft returns `[]`. On a slug change, pass both slugs so the old URL stops resolving and the new one starts.
 
 ## Notify a separate front end
 
-If another app renders your content and caches it, list its origin in the API config:
+If another app renders and caches your content, list its origin in the API config:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -123,7 +115,7 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-VitNode then sends a `POST` to `{origin}/api/vitnode/content/revalidate` in these cases:
+VitNode then sends a `POST` to `{origin}/api/vitnode/content/revalidate` for these changes:
 
 | Change                                                                                      | Notifies origins                               |
 | ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -131,19 +123,21 @@ VitNode then sends a `POST` to `{origin}/api/vitnode/content/revalidate` in thes
 | A record is [hidden or unhidden](/docs/content-engine/content-visibility)                   | Yes, when that changes what the public can see |
 | A publish, unpublish, edit or delete from the AdminCP or the API                            | No                                             |
 
-Hiding a draft notifies nobody, because nothing public changed. For the changes that send nothing, a front end that caches must expire entries on its own timer, or from a listener for the [content events](/docs/content-engine/events).
+Hiding a draft notifies nobody. For changes that send nothing, expire entries on your own timer or from a listener for the [content events](/docs/content-engine/events).
 
-The request carries:
+| Part of the request | Value |
+| --- | --- |
+| `Authorization` | `Bearer <CRON_SECRET>`, the secret that runs cron jobs |
+| `x-vitnode-timestamp` | Send time in milliseconds |
+| JSON body | The `contentInvalidationTags` input plus `mode: "immediate"` |
 
-- `Authorization: Bearer <CRON_SECRET>`, the same secret that runs cron jobs.
-- `x-vitnode-timestamp`, the send time in milliseconds.
-- A JSON body with the `contentInvalidationTags` input plus `mode`, which is always `"immediate"` for a scheduled run, a hide and an unhide.
-
-The secret travels with the request, so outside development each origin must use `https`. Plain `http` is allowed only for `localhost` and `127.0.0.1`. VitNode sends nothing while `CRON_SECRET` is unset or still the default. It tries each origin twice and does not retry a `403`, which it reads as a wrong secret.
+- Outside development, each origin must use `https`; plain `http` is allowed only on `localhost`, `127.0.0.1` and `[::1]`.
+- Nothing is sent while `CRON_SECRET` is unset, or outside development while it is still the default.
+- Each origin gets two attempts. A `403` is read as a wrong secret and not retried.
 
 ### Build the revalidate endpoint
 
-The endpoint lives in your front end, not in VitNode. Before you expire anything, check the bearer in constant time and refuse a timestamp more than 5 minutes off, so a captured request cannot be replayed later:
+The endpoint lives in your front end. Check the bearer in constant time and refuse a timestamp more than 5 minutes off, so a captured request cannot be replayed:
 
 ```ts title="is-trusted-revalidation.ts"
 import { createHash, timingSafeEqual } from 'node:crypto'

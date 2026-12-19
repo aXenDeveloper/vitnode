@@ -1,8 +1,10 @@
 ---
 title: Empty
-description: Empty states for lists, tables and searches with nothing to show yet - an icon, a short message and a next step.
+description: Empty states for lists, tables and searches with nothing to show yet, with an icon, a short message and a next step.
 icon: Package
 ---
+
+## Preview
 
 <Playground
   name="empty"
@@ -47,17 +49,13 @@ import {
 ```
 
 Use it wherever a screen would otherwise show nothing: a blank table, a fresh
-dashboard, a search with zero hits.
-
-- `Empty` centers everything and fills its parent (`flex-1`).
-- `EmptyHeader` groups media, title and description.
-- `EmptyDescription` says why it's empty. Links inside get underlined.
-- `EmptyContent` holds actions, a search box or anything clickable.
+dashboard, a search with zero hits. `Empty` centers everything and fills its
+parent (`flex-1`). `EmptyHeader` groups media, title and description.
 
 ## Media
 
-`variant="icon"` puts the icon on a muted tile and sizes it. The `default`
-variant adds no styles, so use it for avatars and illustrations.
+Use the `default` variant, which adds no styles, for avatars and
+illustrations.
 
 ```tsx
 <EmptyMedia>
@@ -117,7 +115,7 @@ The default padding is `p-6 md:p-12`. In a card, sidebar or popover, keep it at
 - **Say why.** Brand new, filtered out, or a search miss?
 - **Give one next step.** If there's nothing to do, a clear description is
   enough.
-- **Keep it short.** Nobody reads an essay about an empty table.
+- **Keep it short.**
 - **Skip the blame.** "No results for 'xylphone'", not "You typed it wrong".
 
 ## Accessibility

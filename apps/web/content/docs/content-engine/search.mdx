@@ -1,6 +1,6 @@
 ---
 title: Search
-description: Add a Content Engine content type to the VitNode site search, keep the search index in sync with published records, and rebuild it from the AdminCP.
+description: Add a Content Engine content type to the site search, keep its index in sync with published records, and rebuild it from the AdminCP.
 icon: MagnifyingGlass
 implementation:
   objective: Make an existing content type findable in site search.
@@ -20,20 +20,19 @@ implementation:
     - title: Search
       href: /docs/dev/search
     - title: Search reference
-      href: /docs/content-engine/reference#search
+      href: /docs/content-engine/reference/translation-and-search#search
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import searchAdmincpCollection from "./search-admincp-collection.webp";
 import searchResults from "./search-results.webp";
 
-Add a `search` block to a content type and its published records show up on the site search page at `/search`. VitNode writes a search document after every save, publish and delete, so you never call the search engine yourself. This guide turns search on for `newsroom.story` from the newsroom plugin.
+Add a `search` block to a content type and its published records show up on the site search page at `/search`. VitNode updates the index after every save, publish and delete, so you never call the search engine yourself.
 
 ## Before you begin
 
-The content type needs [publication and a public API](/docs/content-engine/public-api), because a search result is a link to a public page and its text has to be public already. Without them, the definition throws when it loads: ``search needs `publication: true`.`` or ``search needs `publicApi: { path, fields }`.``
-
-It also needs a page that serves the result URL. [Content page](/docs/content-engine/public-pages) shows how to add one.
+- The content type has [publication and a public API](/docs/content-engine/public-api). Without them the definition throws ``search needs `publication: true`.`` or ``search needs `publicApi: { path, fields }`.``
+- A [content page](/docs/content-engine/public-pages) serves the result URL.
 
 <Steps>
 
@@ -41,7 +40,7 @@ It also needs a page that serves the result URL. [Content page](/docs/content-en
 
 ### Add the search block
 
-Add `search` to the definition. This excerpt leaves out the fields and blocks search does not read:
+Add `search` to the definition. This excerpt from the newsroom plugin leaves out what search doesn't read:
 
 ```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
 export const storyContentType = defineContentType({
@@ -93,14 +92,16 @@ export const storyContentType = defineContentType({
 });
 ```
 
-- `titleField` is the result heading. It must be a `field.text()` that is not nullable, or a relation that lends the related record's title (see [Borrow the title from a related record](#borrow-the-title-from-a-related-record)).
-- `descriptionField` is optional and leads the result excerpt. Text, textarea or rich text.
-- `contentFields` is the searchable body. It takes at least one field and no duplicates. Text, textarea, rich text or slug fields, plus repeatable leaves such as `"faq.answer"`. Rich text is indexed as its words, never as JSON. The title always ranks higher than the body, so listing it here as well only repeats it in the excerpt.
-- `pathTemplate` is the result URL. It starts with `/` and contains `{slug}` exactly once. Leave the language out, because your i18n settings add it (see [Localized content types](#localized-content-types)).
-- `authorField` is optional and credits a top-level `field.user()` on [member timelines](/docs/dev/search#member-timelines).
-- `imageField` is optional and shows a `field.file()` image next to each result. See [Credit several authors and add an image](#credit-several-authors-and-add-an-image).
+| Option             | Required | Description                                                                                                                                                                                          |
+| ------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `titleField`       | Yes      | Result heading. A non-nullable `field.text()`, or a relation that [lends its title](#borrow-the-title-from-a-related-record)                                                                         |
+| `descriptionField` | No       | Leads the excerpt. Text, textarea or rich text                                                                                                                                                       |
+| `contentFields`    | Yes      | Searchable body, at least one, no duplicates. Text, textarea, rich text, slug, or repeatable leaves such as `"faq.answer"`. Rich text is indexed as words. The title already ranks above the body |
+| `pathTemplate`     | Yes      | Result URL. Starts with `/`, contains `{slug}` once, no language prefix (see [Localized content types](#localized-content-types))                                                                   |
+| `authorField`      | No       | A top-level `field.user()` credited on [member timelines](/docs/dev/search#member-timelines). May stay private                                                                                       |
+| `imageField`       | No       | A `field.file()` image shown next to each result, see [authors and images](#credit-several-authors-and-add-an-image)                                                                                |
 
-Every field except `authorField` must be in `publicApi.fields`. Otherwise a result snippet would leak a private value, so the definition throws instead: `search.titleField names "x", which is not in publicApi.fields.` `authorField` may stay private, which is why `author` is not in the public list above. All options are in the [reference](/docs/content-engine/reference#search).
+Every field except `authorField` must be in `publicApi.fields`, so a snippet never leaks a private value. Otherwise the definition throws: `search.titleField names "x", which is not in publicApi.fields.` All options are in the [reference](/docs/content-engine/reference/translation-and-search#search).
 
 </Step>
 
@@ -108,30 +109,65 @@ Every field except `authorField` must be in `publicApi.fields`. Otherwise a resu
 
 ### Index the records you already have
 
-VitNode indexes new writes from now on, but not the records saved before the `search` block existed. Open **Debug Panel → Search** in the AdminCP (`/admin/core/debug/search`), type `newsroom.story` into **Search collections…**, and click **Reindex** on that row. **Rebuild index** at the top rebuilds every collection.
+New writes are indexed automatically, but records saved before the `search` block existed are not. Open **Debug Panel → Search** (`/admin/core/debug/search`), type `newsroom.story` into **Search collections…**, and click **Reindex** on that row. **Rebuild index** at the top rebuilds every collection.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={searchAdmincpCollection}
-  alt="The Debug Panel Search section filtered to newsroom.story, showing one indexed newsroom collection with 4 of 4 items, 100% coverage and a Reindex button"
+  alt="The Debug Panel Search section filtered to newsroom.story, showing the collection not indexed yet (0 of 14 items, 0% coverage) with a Reindex button"
 />
 
-Both buttons need the **Rebuild and clear the search index** staff permission (`system` → `can_manage_search`). A rebuild clears the collection and refills it in pages of 200 records. It is a queued job, so it only runs while [cron](/docs/dev/cron) is running.
-
-**Items** compares indexed documents with records in the table, drafts included. Content Engine collections are all labelled **Content** for now, so filter by the content type id to find yours.
+- Both buttons need the **Rebuild and clear the search index** staff permission (`system` → `can_manage_search`).
+- A rebuild is a queued job that refills the collection in pages of 200 records. It runs only while [cron](/docs/dev/cron) runs.
+- **Items** compares indexed documents with table rows, drafts included. Content Engine collections are all labelled **Content**, so filter by content type id.
 
 </Step>
 
 </Steps>
 
+## Check the result
+
+1. Publish a story in **AdminCP → Newsroom → Stories**.
+2. Open `/search` and type a word or two from its title or excerpt. The result links to `/stories/{slug}`.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={searchResults}
+  alt="The site search page with the query kalita and 3 results: Hana Sato's topic Long-time lurker, finally saying hello, and two comments mentioning a Kalita, all with the match highlighted"
+/>
+
+The public search API returns the same results. `types` limits them to one content type:
+
+```bash
+curl "http://localhost:3000/api/@vitnode/core/search?search=hello&types=newsroom.story"
+```
+
+```json
+{
+  "edges": [
+    {
+      "pluginId": "newsroom",
+      "itemType": "newsroom.story",
+      "itemId": 3,
+      "languageCode": "",
+      "title": "Hello Content Engine",
+      "content": "Hello Content Engine A first story from the newsroom plugin, served by the public API and rendered on its own page.",
+      "url": "/stories/hello-content-engine",
+      "isPublic": true
+    }
+  ]
+}
+```
+
+Unpublish the story and run the request again: `edges` is empty. The index uses Postgres full-text search by default. To switch engines or index other data, see [Search & Discovery](/docs/dev/search) and [Elasticsearch](/docs/dev/search-elasticsearch).
+
 ## Credit several authors and add an image
 
-A result can show everyone who wrote the record and a picture of it, on `/search`, `/discover` and member timelines. The blog does both: an article lists all its authors and its cover image.
+A result can show every author and a picture, on `/search`, `/discover` and member timelines. The blog does both:
 
 {/* Image prompt: A VitNode search result card in light theme. Top left, three small overlapping round avatars followed by "admin, devloop_tester and aXen · Aug 15, 4:14 PM". Below, a bold title "Hello Content Engine" and two lines of grey excerpt. On the right, a rounded 16:9 cover photo thumbnail. 1200x400. */}
-
-Make the author field hold several users, add a single image field, and point `search` at both:
 
 ```ts title="plugins/blog/src/content/post.ts"
 export const blogPostContentType = defineContentType({
@@ -162,18 +198,15 @@ export const blogPostContentType = defineContentType({
 });
 ```
 
-- **Authors.** With `multiple: true`, every user in the field is credited, and `ordered: true` keeps the order you pick in the editor. A result shows up to three overlapping avatars and the names in that order, such as **admin, devloop_tester and aXen**. Past three it says **admin, devloop_tester and 2 others**. Every co-author gets the record on their own timeline.
-- **Image.** `imageField` names one shared `field.file()`, not a list and not a localized field, and it must be in `publicApi.fields`, because everybody who finds the result sees it. It shows as a small 16:9 thumbnail on the right of the result, and full width above the text on phones. Records without an image show none, and a file that is not an image is skipped.
+- **Authors.** With `multiple: true` every user is credited, in editor order with `ordered: true`. A result shows up to three avatars and names, such as **admin, devloop_tester and aXen**, then **and 2 others**. Each co-author gets the record on their timeline.
+- **Image.** `imageField` names one shared, non-localized `field.file()` in `publicApi.fields`. It shows as a 16:9 thumbnail on the right, full width above the text on phones. Records without an image, or with a non-image file, show none.
+- The API result carries `authors` (id, name, `nameCode`, avatar) in order, `authorIds`, and `image` (`url`, `width`, `height`) or `null`.
 
-The definition throws when either one points at the wrong kind of field, for example `search.imageField names "gallery", which is not a shared single field.file() on the record itself.`
-
-Adding `authorField` or `imageField` to content that already exists needs a **Reindex** of the collection, so older records pick them up. After that, changing the authors or the image re-indexes the record on save.
-
-In the API, each result carries `authors` (id, name, `nameCode`, avatar) in order, `authorIds`, and `image` with `url`, `width` and `height`, or `null`.
+A wrong field kind throws, for example `search.imageField names "gallery", which is not a shared single field.file() on the record itself.` After adding either option to existing content, reindex the collection.
 
 ## Borrow the title from a related record
 
-Some records have no title of their own. A forum comment is one: on `/search` it should be headed by the topic it belongs to. Point `titleField` at a relation instead of a text field:
+A record without a title of its own, such as a forum comment, can be headed by a related record. Point `titleField` at a relation:
 
 ```ts title="plugins/forum/src/content/comment.ts"
 search: {
@@ -184,37 +217,36 @@ search: {
 },
 ```
 
-The result is headed by the related record's own `search.titleField`, here the topic's title. The relation has a few rules:
+The result is headed by the topic's own `search.titleField`. The relation must be:
 
-- It points at exactly one record of another content type: to-one, not nullable and not `self: true`.
-- It is in `publicApi.fields`, like every other indexed field.
-- The target has a `search` block of its own, because that is where the title comes from. Without one there is no heading to borrow, and the record stays out of the index.
-- The content type is not [localized](#localized-content-types), because one related title would have to serve every language. The *target* may be localized: its title and link then come from its default-language translation.
+- To-one, not nullable, not `self: true`, and in `publicApi.fields`.
+- Pointing at a type with its own `search` block. Without one, the record stays out of the index.
+- On a non-[localized](#localized-content-types) type. The target may be localized: its title and link then come from its default-language translation.
 
 A broken rule throws when the definition loads, for example `search.titleField names the nullable relation "topic". A search result needs a heading, so the relation must not be nullable.`
 
-The two records then stay in step:
+The two records stay in step:
 
-- A document is public only while both the record and the related record are. A comment under a draft or hidden topic stays out of `/search`, `/discover` and public timelines.
-- The document stores the related record as its container: `containerType` is the target's content type id and `containerId` its record id.
-- When the related record's search title changes, or it is published, unpublished, hidden or unhidden, every record that borrows its title is re-indexed. Deleting it removes their documents.
+- A document is public only while both records are. A comment under a draft or hidden topic stays out of `/search`, `/discover` and public timelines.
+- The document stores the related record as `containerType` (its content type id) and `containerId`.
+- A new search title on the related record, or publishing, unpublishing, hiding or unhiding it, re-indexes every record that borrows its title. Deleting it removes their documents.
 
-Records saved before you turned this on need a **Reindex** of the collection, or **Rebuild index** in **Debug Panel → Search** (`/admin/core/debug/search`).
+### Comments get this automatically
 
-### Comments get this for free
+A content type with [`thread`](/docs/content-engine/threads) and no `search` block is indexed this way, so comments appear as "Maciej commented on *Hello world*". The engine fills in:
 
-A content type with [`thread`](/docs/content-engine/threads) and no `search` block is indexed this way automatically, so comments land in `/search`, `/discover` and profile timelines as "Maciej commented on *Hello world*" without a line of config. The engine fills in:
+| Option          | Value                                                         |
+| --------------- | ------------------------------------------------------------- |
+| `titleField`    | The thread's `root` relation                                  |
+| `contentFields` | Every text and rich text field in `publicApi.fields`, no slug |
+| `authorField`   | The `publicWrite` owner, when it's a `field.user()`           |
+| `pathTemplate`  | The comment's `delivery.path`, with `:slug` as `{slug}`       |
 
-- `titleField`: the thread's `root` relation.
-- `contentFields`: every text and rich text field in `publicApi.fields`, except the slug.
-- `authorField`: the `publicWrite` owner, when it's a `field.user()`.
-- `pathTemplate`: the comment's `delivery.path`, with `:slug` as `{slug}`.
-
-It only kicks in when all of that exists and the root type is searchable itself. Otherwise the comments stay out of search, as before. Write your own `search` block to change any of it, or `search: false` to keep comments out.
+This applies only when all of these exist and the root type is searchable. Write your own `search` block to change it, or `search: false` to keep comments out.
 
 ## Say where a record lives
 
-A feed reads better as activity than as a list of headings: "aXen commented on Tabs or spaces", "aXen posted Tabs or spaces in General". For that, a document needs to know what it belongs to. `search.context` names that field:
+`search.context` names what a record belongs to, so the feed reads "aXen posted Tabs or spaces in General":
 
 ```ts title="plugins/forum/src/content/topic.ts"
 search: {
@@ -226,22 +258,20 @@ search: {
 },
 ```
 
-`field` is one of two things:
+| `field` is                                       | Context shown                                                                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| A `field.container()`                            | The container's name, linked through `pathTemplate`, where `{slug}` is the container's slug       |
+| A to-one `field.relation()` to a searchable type | The related record's search title and URL. Leave `pathTemplate` out                               |
 
-- A `field.container()`. The context is the container's name, linked through `pathTemplate`, because a container has no public URL of its own. `{slug}` is the container's slug.
-- A to-one `field.relation()` to another searchable content type. The context is the related record's search title, linked to its own search URL, so leave `pathTemplate` out. When `titleField` already [borrows from a relation](#borrow-the-title-from-a-related-record), that relation is the context automatically, which is why forum comments need no `context` line.
+A `titleField` that [borrows from a relation](#borrow-the-title-from-a-related-record) makes that relation the context automatically, so forum comments need no `context`.
 
-The document stores the context's title and URL in its `metadata` (`{ context: { title, url } }`) and the record it points at as `containerType` / `containerId`. Renaming a container, or changing its slug, re-indexes every record in it.
-
-The feed turns that into a sentence for the types it knows, with links to the author, the record and its context, and the record's text underneath. Types without a sentence keep the plain heading-and-excerpt layout.
+The document stores the context as `metadata.context` (`{ title, url }`) and its target as `containerType` / `containerId`. Renaming a container or changing its slug re-indexes every record in it. The feed builds a sentence for the types it knows; other types keep the heading-and-excerpt layout.
 
 {/* Image prompt: The VitNode Discover feed in light theme. Two timeline cards. The first reads "aXen commented on Tabs or spaces · 18 minutes ago" in small grey text with the names in dark medium weight, then "Searchable comment about tabs versus spaces" as body text. The second reads "aXen posted Tabs or spaces in General · 1 hour ago", then the topic excerpt. Small square icons on a vertical line to the left. 1200x500. */}
 
-Like the title, the context is filled in on the next write or reindex.
-
 ## What gets indexed and when
 
-Every record is in the index, but only public ones show up on `/search`. A draft is stored as a private document without a URL. A [hidden](/docs/content-engine/content-visibility) record's document turns private the moment it is hidden, and public again when it is unhidden. With `authorField`, it appears on its author's own timeline and on the AdminCP user page, but never in public results.
+Every record is indexed, but only public ones show on `/search`. A draft is a private document without a URL, and a [hidden](/docs/content-engine/content-visibility) record's document is private until unhidden. With `authorField`, private documents still show on the author's own timeline and the AdminCP user page.
 
 | Write                                                                                       | Search index                  |
 | ------------------------------------------------------------------------------------------- | ----------------------------- |
@@ -250,55 +280,16 @@ Every record is in the index, but only public ones show up on `/search`. A draft
 | Your own route using the editorial service and `contentEditorialEffects`                    | Updated                       |
 | The plain `service` from `model.service(c)`                                                 | Not updated                   |
 
-An edit rewrites the document only when an indexed field changed: the title, description, content fields, slug or author. Unpublishing keeps the document but makes it private, so the record drops out of `/search` at once. Deleting the record removes its document.
-
-The plain service writes rows and nothing else. To change records from your own code and keep search in sync, use [the editorial service](/docs/content-engine/services#save-like-the-admincp).
-
-If the search engine fails, the save still succeeds. The failure is logged with a `[content-search]` prefix and listed under **Recent sync failures** on the AdminCP Search screen. Reindex the collection to repair it.
+- An edit rewrites the document only when an indexed field changed: title, description, content fields, slug or author.
+- Unpublishing makes the document private. Deleting the record removes it.
+- To write records from your own code and keep search in sync, use [the editorial service](/docs/content-engine/services#save-like-the-admincp).
+- If the search engine fails, the save still succeeds. The failure is logged with a `[content-search]` prefix and listed under **Recent sync failures** in **Debug Panel → Search**. Reindex to repair it.
 
 ## Localized content types
 
-A [localized](/docs/content-engine/localization) content type such as `newsroom.bulletin` gets one document per translation, with the language stored on it. A translation is public only when both the record and that translation are published. Deleting a translation removes only that language's document. Deleting the record removes all of them.
+A [localized](/docs/content-engine/localization) type such as `newsroom.bulletin` gets one document per translation. A translation is public only when the record and that translation are both published. Deleting a translation removes only its document.
 
-`/search` shows documents in the visitor's language. Documents of content types that are not localized match every language. With `localization.fallback: "default"`, a visitor whose language has no published translation sees the default language's document instead.
-
-Each document gets the URL of its own language. `pathTemplate` stays the English route, and VitNode adds the prefix, domain and translated segments from your [localized URL settings](/docs/dev/i18n/localized-urls). The table in [Result URLs for Content Engine types](/docs/dev/search#result-urls-for-content-engine-types) shows what each setting produces. URLs are stored at indexing time, so reindex after changing `pathTemplate` or those settings.
-
-## Check the result
-
-1. Publish a story in **AdminCP → Newsroom → Stories**.
-2. Open `/search` and type a whole word or two from its title or excerpt. The result links to `/stories/{slug}`.
-
-<ImgDocs
-  withoutBackground
-  className="*:max-w-full"
-  src={searchResults}
-  alt="The site search page with the query hello first and one result, the Hello Content Engine story by Test Admin, with its excerpt below the title"
-/>
-
-The same results come from the public search API. `types` limits them to one content type:
-
-```bash
-curl "http://localhost:3000/api/@vitnode/core/search?search=hello&types=newsroom.story"
-```
-
-```json
-{
-  "edges": [
-    {
-      "pluginId": "newsroom",
-      "itemType": "newsroom.story",
-      "itemId": 3,
-      "languageCode": "",
-      "title": "Hello Content Engine",
-      "content": "Hello Content Engine A first story from the newsroom plugin, served by the public API and rendered on its own page.",
-      "url": "/stories/hello-content-engine",
-      "isPublic": true
-    }
-  ]
-}
-```
-
-Unpublish the story and run the request again. This time `edges` is empty. If a record you published before adding `search` is missing, reindex the collection.
-
-The index runs on Postgres full-text search by default. To switch engines, or to index data that is not a content type, see [Search & Discovery](/docs/dev/search) and [Elasticsearch](/docs/dev/search-elasticsearch).
+- `/search` shows documents in the visitor's language. Non-localized types match every language.
+- With `localization.fallback: "default"`, a visitor without a published translation sees the default language's document.
+- `pathTemplate` stays the English route. VitNode adds the prefix, domain and translated segments from your [localized URL settings](/docs/dev/i18n/localized-urls), as shown in [Result URLs for Content Engine types](/docs/dev/search#result-urls-for-content-engine-types).
+- URLs are stored at indexing time, so reindex after changing `pathTemplate` or those settings.

@@ -1,6 +1,6 @@
 ---
 title: Profile blocks
-description: Add a button beside a member's name, a block above the timeline, or a section to the profile card from your plugin.
+description: Add a button beside a member's name, a block above the timeline or a section to the profile card from your plugin.
 icon: Sidebar
 ---
 
@@ -8,17 +8,17 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import sidebarImg from './profile-blocks-sidebar.webp'
 import titleImg from './profile-blocks-title.webp'
 
-A plugin can add blocks to every member profile at `/users/{nameCode}` in three places:
+A plugin can add blocks to every member profile at `/users/{nameCode}`. Blocks render on every visit, but each one loads in its own chunk, so a heavy block doesn't slow the profile down.
 
-- `title`: at the end of the name row, right of the name. On phones it wraps under the headline. Keep it to one button or badge.
-- `header`: in the main column, above the timeline and its tabs.
-- `sidebar`: at the end of the profile card on the right, after **About** and **Other roles**.
-
-Blocks render on every visit, but each block's code loads in its own chunk, so a heavy block doesn't slow the rest of the profile down.
-
-This guide adds a **Rating** section to the profile card and a **Write a review** button beside the name, for a plugin called `@acme/reviews`.
+| Slot | Where it renders |
+| --- | --- |
+| `title` | End of the name row. On phones it wraps under the headline. Keep it to one button or badge |
+| `header` | Main column, above the timeline and its tabs |
+| `sidebar` | End of the profile card, after **About** and **Other roles** |
 
 ## Add a Rating section
+
+This example adds a **Rating** section to the profile card of a plugin called `@acme/reviews`.
 
 <Steps>
 <Step>
@@ -71,7 +71,7 @@ const RatingSection = ({ user }: ProfileExtensionProps) => {
 export default RatingSection
 ```
 
-Core passes the same props as to a tab: the profile's `user`, the signed-in `viewerId` (`null` for a guest) and `isOwner`. Return `null` when there is nothing to show.
+Core passes the profile's `user`, the signed-in `viewerId` (`null` for a guest) and `isOwner`. Return `null` when there is nothing to show.
 
 </Step>
 <Step>
@@ -91,7 +91,7 @@ export const ratingSection = defineProfileSlot({
 })
 ```
 
-`pending` shows while the block's code and data load. Give it the block's final size, such as two `Skeleton` lines, so the card doesn't grow when the block arrives. Without it, nothing shows until the block is ready.
+`pending` shows while the block's code and data load. Give it the block's final size, such as two `Skeleton` lines, so the card doesn't grow. Without it, nothing shows until the block is ready.
 
 </Step>
 <Step>
@@ -119,7 +119,7 @@ export const reviewsPlugin = () =>
   alt="The profile card: Follow and Show all content, the Content, Followers, Following and Reputation counts, then About, Other roles and Forum sections, ending with a Rating section that reads 4.8 out of 5"
 />
 
-For a block above the timeline, pass it as `profile: { header: [yourBlock] }` instead. Blocks from several plugins appear in the order of `buildConfig({ plugins })`.
+For a block above the timeline, use `profile: { header: [yourBlock] }`. Blocks from several plugins follow the order of `buildConfig({ plugins })`.
 
 </Step>
 </Steps>
@@ -133,7 +133,7 @@ For a block above the timeline, pass it as `profile: { header: [yourBlock] }` in
   withoutBackground
 />
 
-A `title` block is declared the same way. Keep it to one compact control, such as an outline `Button`: it shares the row with the member's name, and on a phone it moves under the headline.
+A `title` block is declared the same way. Keep it to one compact control, such as an outline `Button`, because it shares the row with the member's name.
 
 ```tsx title="src/profile/write-review.tsx"
 import type { ProfileExtensionProps } from '@vitnode/core/lib/plugin'
@@ -159,7 +159,7 @@ const WriteReview = ({ user }: ProfileExtensionProps) => {
 export default WriteReview
 ```
 
-Declare it with `visible`, so the member doesn't see a button to review themselves, and register it next to the section:
+Declare it with `visible` so members don't get a button to review themselves, and register it next to the section:
 
 ```tsx title="src/profile/index.ts"
 export const writeReview = defineProfileSlot({
@@ -179,10 +179,10 @@ profile: { sidebar: [ratingSection], title: [writeReview] },
 Open another member's profile at `/users/{nameCode}`:
 
 - **Write a review** sits at the end of the name row. On your own profile it is hidden.
-- The profile card on the right ends with a **Rating** section. On a phone, the section sits inside the card's **About** row; open it to see the section.
+- The profile card ends with a **Rating** section. On a phone, open the card's **About** row to see it.
 - A `header` block appears above the timeline.
 
-While the member's content is open through **Show all content**, `header` and `sidebar` blocks are hidden; `title` blocks stay.
+While **Show all content** is open, `header` and `sidebar` blocks are hidden; `title` blocks stay.
 
 ## Block options
 

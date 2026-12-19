@@ -49,11 +49,11 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Preview name="attachment-auto-form" />
 
-Drop files on the drop zone or click it to browse. Each upload fills its row
-from left to right with the percentage at the end. Hit × mid-upload to cancel.
+Drop files on the drop zone or click it to browse. Each row shows upload
+progress and a percentage; click × to cancel.
 
-`AutoFormFile` takes one file, `AutoFormFiles` takes many. The form stores
-**file ids**: a number for one file, an array of numbers for many.
+`AutoFormFile` takes one file and stores its **file id** (a number).
+`AutoFormFiles` takes many and stores an array of ids.
 
 ```ts
 import { z } from 'zod'
@@ -164,18 +164,17 @@ const uploadFile = async (
 ## Removing and existing files
 
 Removing a file from `AutoFormFiles` shows a toast with **Undo**, which puts it
-back in the same spot. Misclicks shouldn't cost a re-upload.
+back in the same spot without a re-upload.
 
-Editing a record with files? Pass `file={existing}` or `files={existing}` to
-show them.
+To show the files of a record you are editing, pass `file={existing}` or
+`files={existing}`.
 
 ## Limits
 
-Files are checked **before** upload, so nobody waits on a 2 GB video just to
-hear it's too big. The drop zone prints the limits under its prompt, for
-example `PNG, JPG, WEBP · Maximum file size: 5 MB · 2 of 4 files`. Once
-`AutoFormFiles` holds `maxItems` files, the drop zone says **File limit
-reached** and stops accepting files until one is removed.
+Files are checked **before** upload. The drop zone prints the limits under its
+prompt, for example `PNG, JPG, WEBP · Maximum file size: 5 MB · 2 of 4 files`.
+Once `AutoFormFiles` holds `maxItems` files, the drop zone says **File limit
+reached** and accepts no more files until one is removed.
 
 | Prop                | Field           | Example                        |
 | ------------------- | --------------- | ------------------------------ |
@@ -186,30 +185,22 @@ reached** and stops accepting files until one is removed.
 | `minItems`          | files           | `1`                            |
 | `ordered`           | files           | `false` turns off reordering   |
 
-Files reorder by drag or keyboard. Check the same limits on your server: the
-browser check can't stop someone determined.
-
-## States
-
-Set `state` on `Attachment`: `idle`, `uploading`, `processing`, `done`
-(default) or `error`. In `error`, say what went wrong.
+Files reorder by drag or keyboard. Check the same limits on your server too,
+since a browser check can be bypassed.
 
 ## Layouts
 
 <Preview name="attachment-layouts" className="*:max-w-full" />
 
-- `size`: `default`, `sm` or `xs` for chat composers and tight lists.
-- `orientation="vertical"` turns it into a card with a big preview.
-- `AttachmentGroup` makes a horizontal scroll row that fades at the edges.
-- `AttachmentTrigger` makes the whole attachment clickable. Render it as a link
-  to open the file. Focus shows one ring on the attachment, not two.
-- `AttachmentTitle` keeps the extension visible and truncates the rest:
-  `quarterly-rep….pdf`.
+| Part                | Does                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `AttachmentGroup`   | A horizontal scroll row that fades at the edges                                                           |
+| `AttachmentTrigger` | Makes the whole attachment clickable. Render it as a link to open the file. Focus shows one ring, not two |
 
 ## Accessibility
 
-- Give every `AttachmentAction` an `aria-label` naming the file: "Remove
-  report.pdf". Plain "Remove" is a riddle when there are five files.
+- Give every `AttachmentAction` an `aria-label` that names the file, such as
+  "Remove report.pdf", not just "Remove".
 - Previews sit next to the file name, so `alt=""` is right.
 - The fields announce reordering and list each rejected file with the reason.
 - The drop zone is one button: Tab to it and press Enter or Space to browse.

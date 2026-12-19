@@ -1,14 +1,12 @@
 ---
 title: node-cron
-description: Tick VitNode's cron jobs from an in-process scheduler with the @vitnode/node-cron adapter - one package, one line of config.
+description: Tick VitNode's cron jobs from inside a long-lived API process with the @vitnode/node-cron adapter.
 icon: Timer
 ---
 
-`@vitnode/node-cron` is the in-process [cron adapter](/docs/dev/cron): a
-[node-cron](https://www.npmjs.com/package/node-cron) timer that lives inside your
-API process and posts to the cron endpoint once a minute. No external service, no
-scheduler dashboard, nothing to keep in sync - which is exactly why it only works
-where your API is a long-lived process.
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+`@vitnode/node-cron` is the in-process [cron adapter](/docs/dev/cron): a [node-cron](https://www.npmjs.com/package/node-cron) timer inside your API process that posts to the cron endpoint once a minute. Use it when your API is a long-lived process; it needs no external service.
 
 | Cloud (serverless) | Self-hosted | Links                                                                                                                                       |
 | ------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,7 +25,7 @@ where your API is a long-lived process.
 
 ### Install the adapter
 
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+Install it as a runtime dependency, not a dev one: the server that serves your API imports it.
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Install the Node CRON adapter'>
 
@@ -45,17 +43,12 @@ npm i @vitnode/node-cron
 
 </Tabs>
 
-A runtime dependency, not a dev one - the adapter is imported by the server that
-serves your API, so it has to survive a production install.
-
 </Step>
 <Step>
 
 ### Register it in the API config
 
-`NodeCronAdapter()` takes no arguments. There is nothing to configure, because
-the schedule it keeps is not yours: each job carries its own expression, and this
-only decides how often VitNode looks.
+`NodeCronAdapter()` takes no arguments. Each job carries its own schedule; the adapter only decides how often VitNode checks.
 
 ```ts title="src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
@@ -67,16 +60,14 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-This repository's own standalone API does exactly that - see
-`apps/api/src/vitnode.api.config.ts`.
+This repository's standalone API does the same in `apps/api/src/vitnode.api.config.ts`.
 
 </Step>
 <Step>
 
 ### Restart the server
 
-`schedule()` is a boot step, not a request step: VitNode calls it once while the
-API is being built, so a running process never picks the adapter up.
+VitNode calls the adapter's `schedule()` once while building the API, so a running process never picks it up.
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Restart the dev server'>
 
@@ -99,19 +90,13 @@ npm run dev
 
 ## Check the result
 
-Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`) and find the
-`process-queue` row. Core schedules it every minute, so within a minute of the
-restart its **Time** column shows a last run, and that last run never gets more
-than a minute old while the adapter is alive. The scheduler card above the
-table turns green: **All jobs on schedule**.
+Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`) and find the `process-queue` row. Core schedules it every minute, so within a minute its **Time** column shows a last run that never gets more than a minute old. The scheduler card turns green: **All jobs on schedule**.
 
-If the last run stays empty, read the server console for a
-`[VitNode] Cron tick failed` line, then see the gotchas below.
+If the last run stays empty, look in the server console for a `[VitNode] Cron tick failed` line, then see [Troubleshooting](#troubleshooting).
 
-## What the adapter actually does
+## How the adapter works
 
-The whole package is the file below, and knowing it saves an afternoon of
-debugging:
+The whole package is this file:
 
 ```ts title="packages/node-cron/src/index.ts"
 import { type CronAdapter, handleCronJobs } from '@vitnode/api/lib/cron'
@@ -132,93 +117,18 @@ export const NodeCronAdapter = (): CronAdapter => {
 }
 ```
 
-`handleCronJobs()` is an **HTTP request to your own API** -
-`POST /api/@vitnode/core/cron`, with `Content-Type: application/json` and
-`Authorization: Bearer $CRON_SECRET`. The adapter never touches the database and
-never calls a job handler; it only knocks on the door once a minute, and the
-[cron endpoint](/docs/dev/cron/rest-api) decides what is due.
+`handleCronJobs()` sends `POST /api/@vitnode/core/cron` to your own API with `Content-Type: application/json` and `Authorization: Bearer $CRON_SECRET`. The adapter never touches the database or a job handler; the [cron endpoint](/docs/dev/cron/rest-api) decides what is due.
 
-`noOverlap` skips a tick while the previous request is still waiting, and the
-request gives up after 55 seconds - the API keeps running the jobs, it just
-stops making the ticker wait. Running several API instances? Each one ticks,
-but every due job is claimed in `core_cron` first, so it runs on exactly one of
-them.
+- `noOverlap` skips a tick while the previous request is still waiting.
+- The request gives up after 55 seconds. The API keeps running the jobs; the ticker just stops waiting.
+- With several API instances, each one ticks, but every due job is claimed in `core_cron` first, so it runs on exactly one of them.
 
-Three consequences worth writing down:
+## Troubleshooting
 
-| Because the tick is an HTTP call…                     | …this is true                                                                          |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| it needs a URL                                        | the origin comes from `VITNODE_API_URL`, falling back to `http://localhost:3000`       |
-| the API must be able to reach itself over the network | a tick dies where that origin is wrong, unreachable, or fronted by an auth proxy       |
-| the request is authenticated like any other           | an unset `CRON_SECRET` falls back to a built-in default, which works in development and is refused with `403` everywhere else |
-
-## Gotchas
-
-<Callout
-  type="warn"
-  title="The tick posts to VITNODE_API_URL, not to the port you booted"
->
-  `handleCronJobs()` builds its URL from `VITNODE_API_URL` and falls back to
-  `http://localhost:3000`. This repo's standalone API listens on **8000** -
-  which is exactly why `apps/api/.env.example` sets the variable - so leaving it
-  unset sends every tick to port 3000, where the web app lives. Symptom: the
-  scheduler is configured, the boot log is clean, and the **Time** column keeps
-  saying _Last Never_ forever.
-</Callout>
-
-<Callout type="warn" title="A rejected tick shows up in the console only">
-  When the endpoint answers with anything but a `2xx`, or cannot be reached,
-  `handleCronJobs()` prints `[VitNode] Cron tick failed: <status> <body>` to the
-  server console, for example `403 Invalid cron authorization`. The
-  [Debug Panel log](/docs/dev/debugging/logging) gets nothing, because the
-  request is refused before any route runs. Watch the console, and the last run
-  in the **Time** column of **Debug Panel → Cron & queue**.
-</Callout>
-
-<Callout type="warn" title="Production refuses the default secret">
-  Outside development, an unset `CRON_SECRET`, the built-in default and the
-  placeholders `changeme`, `secret` and `your-secure-cron-secret-key` (the value
-  in `apps/api/.env.example`) are all refused with `403`. Every tick fails, and
-  no job runs, the queue included. Set a random value on the server.
-</Callout>
-
-<Callout type="warn" title="Every instance runs its own timer">
-  The adapter schedules per process, so four instances send four ticks a minute.
-  That is safe, because the endpoint runs only what is due and each due run is
-  claimed by one tick. A slow job can still overlap its next run, though, and a
-  failed one is retried. Write [idempotent
-  handlers](/docs/dev/cron#jobs-must-be-idempotent), or move the clock to a
-  single [external scheduler](/docs/dev/cron/rest-api).
-</Callout>
-
-<Callout type="warn" title="Serverless has nowhere to keep the timer">
-  A function that is frozen between requests cannot hold a one-minute interval,
-  so this adapter is not a deployment choice on Vercel-style hosting - it is a
-  no-op with a package to maintain. Use the [REST
-  endpoint](/docs/dev/cron/rest-api) there.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Declare a cron job"
-    href="/docs/dev/cron"
-    description="buildCron, where jobs are registered, and the operational rules that come with a scheduler."
-  />
-  <Card
-    title="Trigger cron over REST"
-    href="/docs/dev/cron/rest-api"
-    description="The same endpoint this adapter posts, called from an external scheduler instead."
-  />
-  <Card
-    title="Custom adapter"
-    href="/docs/dev/cron/custom-adapter"
-    description="Wrap a different scheduling library in the one-method CronAdapter interface."
-  />
-  <Card
-    title="Queue tasks"
-    href="/docs/dev/advanced/queue"
-    description="One-off background work, drained by the process-queue job this adapter ticks."
-  />
-</Cards>
+| Symptom | Cause and fix |
+| --- | --- |
+| **Time** keeps saying _Last Never_, boot log is clean | The tick posts to `VITNODE_API_URL`, falling back to `http://localhost:3000`, not to the port you booted. This repo's standalone API listens on **8000**, which is why `apps/api/.env.example` sets the variable. Set it to the API's origin, reachable from the API itself and not behind an auth proxy |
+| `[VitNode] Cron tick failed: 403 Invalid cron authorization` in the console | The secret doesn't match. Rejected ticks show only in the server console, not in the [Debug Panel log](/docs/dev/debugging/logging), because no route runs |
+| Every tick fails with `403` in production | Outside development, an unset `CRON_SECRET`, the built-in default and the placeholders `changeme`, `secret` and `your-secure-cron-secret-key` (from `apps/api/.env.example`) are refused, and no job runs, the queue included. Set a random value |
+| A slow job overlaps its next run | Each instance runs its own timer. That's safe, since each due run is claimed once, but nothing waits for a running job, and failed runs are retried. Write [idempotent handlers](/docs/dev/cron#jobs-must-be-idempotent), or tick from a single [external scheduler](/docs/dev/cron/rest-api) |
+| Jobs never run on serverless hosting | A frozen function can't hold a one-minute timer. Use the [REST endpoint](/docs/dev/cron/rest-api) instead |

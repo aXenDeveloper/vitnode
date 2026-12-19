@@ -4,6 +4,11 @@ description: A titled settings card that wraps a list of rows in a soft outer fr
 icon: Stack
 ---
 
+`Frame` groups related settings or facts under one title. It is the card the
+**Settings → Overview** page is built from.
+
+## Preview
+
 <Playground
   name="frame"
   type={{
@@ -35,10 +40,6 @@ icon: Stack
   }}
 />
 
-`Frame` groups related settings or facts under one title. The title sits on a
-soft outer layer, and the rows sit on a raised inner panel. It is the card the
-**Settings → Overview** page is built from.
-
 ## Usage
 
 ```ts
@@ -53,20 +54,20 @@ import {
 } from '@vitnode/core/components/ui/frame'
 ```
 
-- `FrameHeader` holds the title, an optional description and an optional action.
-- `FramePanel` is the inner card. It draws a divider between its children, so
-  you never add separators yourself.
-- Rows are regular [Item](/docs/ui/item) components. Inside a panel they lose
-  their own border and radius, so they line up edge to edge.
-- `ItemMedia variant="tile"` gives the icon its small rounded square.
+`FrameHeader` holds the title, description and action. The title sits on a
+soft outer layer, and `FramePanel` is the raised inner card that draws a
+divider between its children.
+
+Rows are regular [Item](/docs/ui/item) components. Inside a panel they lose
+their own border and radius, so they line up edge to edge.
+`ItemMedia variant="tile"` gives the icon its small rounded square.
 
 `Frame`, `FrameHeader`, `FrameDescription`, `FrameAction` and `FrameFooter`
 take regular element props. `FrameTitle` and `FramePanel` also take `render`.
 
 ## Header description and action
 
-Add `FrameDescription` under the title and put a button in `FrameAction`. The
-action stays on the end side and centers against the title block.
+`FrameAction` stays on the end side and centers against the title block.
 
 ```tsx
 <FrameHeader>
@@ -82,8 +83,8 @@ action stays on the end side and centers against the title block.
 
 ## Footer note
 
-Put a short note under the panel with `FrameFooter`. It sits on the outer
-layer, so it reads as a remark about the whole group, not as another row.
+`FrameFooter` sits on the outer layer under the panel, so it reads as a note
+about the whole group, not as another row.
 
 ```tsx
 <Frame>

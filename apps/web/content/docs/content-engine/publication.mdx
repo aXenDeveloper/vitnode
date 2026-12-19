@@ -1,6 +1,6 @@
 ---
 title: Drafts & publishing
-description: Give a VitNode Content Engine content type drafts and a Publish button with the publication option, so nothing reaches readers until an editor publishes it.
+description: Give a Content Engine content type drafts and a Publish button, so nothing reaches readers until an editor publishes it.
 icon: PaperPlaneTilt
 implementation:
   objective: Add drafts and publishing to an existing content type.
@@ -23,7 +23,7 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import publishConfirm from "./public-api-publish-confirm.webp";
 import publishRow from "./public-api-publish-row.webp";
 
-`publication` gives every record two states, **Draft** and **Published**. Drafts stay private, and only staff with the publish permission make a record public. Turn it on before anything reaches readers, because the [public API](/docs/content-engine/public-api) only ever returns published records.
+`publication` gives every record two states, **Draft** and **Published**, and only staff with the publish permission make a record public. Turn it on before the [public API](/docs/content-engine/public-api), which only ever returns published records.
 
 This continues the `newsroom.article` type from [First content type](/docs/content-engine/create-a-content-type).
 
@@ -59,7 +59,7 @@ export const articleContentType = defineContentType({
 });
 ```
 
-This adds a `status` column (`draft` or `published`), a `publishedAt` date, a `can_publish` staff permission, and **Publish** and **Unpublish** actions in the AdminCP.
+This adds a `status` column (`draft` or `published`), a `publishedAt` date, the `can_publish` staff permission, and **Publish** and **Unpublish** actions in the AdminCP.
 
 </Step>
 
@@ -67,7 +67,7 @@ This adds a `status` column (`draft` or `published`), a `publishedAt` date, a `c
 
 ### Label the new permission and column
 
-Add two keys to `src/locales/en.json`. This excerpt shows only the new keys, in their place:
+Add these two keys to `src/locales/en.json`:
 
 ```json title="plugins/newsroom/src/locales/en.json"
 {
@@ -90,7 +90,7 @@ Add two keys to `src/locales/en.json`. This excerpt shows only the new keys, in 
 
 ### Migrate
 
-Run this from the workspace root while `pnpm dev` is running, or after `pnpm build:plugins`:
+Run this from the workspace root while `bun run dev` is running, or after `bun run build:plugins`:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate the database">
 
@@ -116,23 +116,23 @@ The migration adds `status`, with `draft` as its default, and `publishedAt`. Bot
 
 ### Publish an article
 
-Open **AdminCP → Newsroom → Articles**. Both rows show **Draft**. Click the paper plane button in the `Welcome to the newsroom` row:
+Open **AdminCP → Newsroom → Articles**, where both rows show **Draft**. Click the paper plane button in the `Welcome to the newsroom` row:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={publishRow}
-  alt="Newsroom Articles list with two Draft articles and the Publish tooltip over the paper plane button"
+  alt="Newsroom Articles list filtered to Draft, with Release notes for October and the Publish tooltip over the paper plane button"
 />
 
 Confirm with **Yes, publish it**:
 
 <ImgDocs
   src={publishConfirm}
-  alt="Publish Article dialog asking to publish Welcome to the newsroom, with Cancel and Yes, publish it"
+  alt="Publish Article dialog asking to publish Release notes for October, with Cancel and Yes, publish it"
 />
 
-Leave `Release notes for October` as a draft. The next tutorial checks that readers cannot see it.
+Leave `Release notes for October` as a draft. [Public API](/docs/content-engine/public-api) checks that readers cannot see it.
 
 </Step>
 
@@ -140,7 +140,11 @@ Leave `Release notes for October` as a draft. The next tutorial checks that read
 
 ## Check the result
 
-The list shows **Published** for one article and **Draft** for the other, and a **Status** filter appears above it. The create dialog now has **Save as draft** and **Publish** buttons, and [bulk actions](/docs/content-engine/admincp#bulk-actions) publish many rows at once.
+- The list shows **Published** for one article and **Draft** for the other, with a **Status** filter above it.
+- The create dialog has **Save as draft** and **Publish** buttons.
+- [Bulk actions](/docs/content-engine/admincp#bulk-actions) publish many rows at once.
+
+Readers see a record only once it is published:
 
 | The record is | Readers get |
 | --- | --- |
@@ -148,6 +152,4 @@ The list shows **Published** for one article and **Draft** for the other, and a 
 | Published with a future `publishedAt` | `404` until that moment |
 | Published | The record |
 
-To publish on a schedule, or share a draft before it goes live, see [Scheduling](/docs/content-engine/editorial-scheduling) and [Previews](/docs/content-engine/editorial-previews).
-
-Next, let readers fetch published articles with the [Public API](/docs/content-engine/public-api).
+To publish on a schedule or share a draft before it goes live, use [Scheduling](/docs/content-engine/editorial-scheduling) and [Previews](/docs/content-engine/editorial-previews).

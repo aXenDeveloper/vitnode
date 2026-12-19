@@ -52,9 +52,8 @@ MessageGroup
 ## Alignment
 
 `align="end"` marks messages the current user sent. The avatar swaps sides,
-and every bubble, attachment, header and footer inside follows, so you don't
-set `align` on each `Bubble`. Sides flip on their own in right-to-left
-languages.
+and every bubble, attachment, header and footer inside follows. You don't set
+`align` on each `Bubble`. Sides flip on their own in right-to-left languages.
 
 ```tsx
 <Message align="end">
@@ -103,9 +102,11 @@ For several bubbles in one message, use
 `MessageHeader` holds the sender name and time. `MessageFooter` holds read
 receipts or actions like copy and retry.
 
-```tsx
+```ts
 import { CopyIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <MessageContent>
   <MessageHeader className="gap-1.5">
     <span className="text-foreground">Ava</span>

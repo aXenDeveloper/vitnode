@@ -1,16 +1,85 @@
 ---
 title: Events
-description: Every event a Content Engine content type emits, its payload and the feature that enables it, and how to subscribe with a typed event listener.
+description: Every event a Content Engine content type emits, its payload and the option that enables it, and how to subscribe with a typed listener.
 icon: Radio
 ---
 
-Each content type emits events named `content.<id>.<action>` after a change, such as `content.newsroom.story.published`. Subscribe to them to send a newsletter, sync an external index or purge a CDN, without touching the code that made the change.
+Each content type emits `content.<id>.<action>` after a change, such as `content.newsroom.story.published`. Subscribe to send a newsletter, sync an external index or purge a CDN without touching the code that made the change.
 
-Events come from the generated routes, scheduled publishing and [`contentEditorialEffects`](/docs/content-engine/services#save-like-the-admincp). The plain `service(c)` emits nothing. A save that changes nothing emits nothing either.
+## Subscribe to an event
+
+<Steps>
+<Step>
+
+### Write the listener
+
+`contentEvent(contentType, action)` from `@vitnode/core/content` returns the event's definition, with the payload typed from the content type. An action the type doesn't enable, such as `contentEvent(categoryContentType, "published")`, doesn't compile. You register no definitions: `buildApiPlugin` registers them for every content type it registers.
+
+```ts title="plugins/newsroom/src/api/lib/listeners.ts"
+import { buildEventListener } from "@vitnode/api/lib/events";
+import { contentEvent } from "@vitnode/core/content";
+
+import { storyContentType } from "@/content/story";
+
+export const announceStoryListener = buildEventListener({
+  event: contentEvent(storyContentType, "published"),
+  name: "announce-published-story",
+  description: "Logs every story that goes live",
+  handler: async (c, payload) => {
+    await c.get("log").debug(`Story ${payload.contentId} was published`);
+  },
+});
+```
+
+</Step>
+<Step>
+
+### Add it to a top-level module
+
+Add the listener to the `events` array of a module passed directly to `buildApiPlugin`:
+
+```ts title="plugins/newsroom/src/api/modules/admin/admin.module.ts (excerpt)"
+import { announceStoryListener } from "@/api/lib/listeners"; // [!code ++]
+
+export const adminModule = buildModule({
+  name: "admin",
+  routes: [],
+  modules: [
+    // ...
+  ],
+  events: [announceStoryListener], // [!code ++]
+});
+```
+
+A listener on a nested module never runs. `buildApiPlugin` throws in development and [`vitnode doctor`](/docs/dev/cli/doctor) reports it, but production ignores it silently.
+
+</Step>
+<Step>
+
+### Check the result
+
+Publish a story in **AdminCP → Newsroom → Stories** and look for the debug line in the API terminal.
+
+A failing listener doesn't undo the change: the write has already committed, and the engine logs the failure.
+
+</Step>
+</Steps>
+
+The blog uses the same pattern: its `blogLegacyEventListeners` turn `content.blog.post.created` into the older `blog.post.created`. The forum listens to `contentEvent(topicContentType, ...)` to expire its cached stats.
+
+## Who emits events
+
+| Source | Emits |
+| --- | --- |
+| Generated routes | Yes |
+| Scheduled publishing | Yes |
+| [`contentEditorialEffects`](/docs/content-engine/services#save-like-the-admincp) | Yes |
+| Plain `service(c)` | No |
+| A save that changes nothing | No |
 
 ## Event reference
 
-Which events exist depends on what the definition enables. `newsroom.category` declares only fields and emits three. `newsroom.story` has publication, editorial with scheduling and delivery, and emits ten.
+The events depend on what the definition enables. `newsroom.category` declares only fields and emits three. `newsroom.story` has publication, editorial with scheduling, and delivery, and emits ten.
 
 | Action                      | Payload                                                                                         | Needs                          |
 | --------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -35,89 +104,30 @@ Which events exist depends on what the definition enables. `newsroom.category` d
 | `unhidden`                  | `{ actorUserId, contentId }`                                                                    | `visibility`                   |
 | `moved`                     | `{ actorUserId, contentId, field, from, to }`                                                   | `move`                         |
 
-A few payload details that change what a listener does:
+Field-by-field descriptions are in [Built-in events](/docs/dev/events/built-in-events/content-engine#content-engine-events). Related events live elsewhere:
 
-- `contentId` has the type of the content type's [id strategy](/docs/content-engine/id-strategy): a `number` for `serial`, a `string` for `uuid` and `bigint`. A bigint id arrives as its exact decimal string.
-- A [duplicate](/docs/content-engine/duplicate-content) emits the copy's `created` with `duplicatedFromId`, one `translation_created` per copied language, then `duplicated`. `duplicatedFromId` is absent on an ordinary create.
-- A [move](/docs/content-engine/move-content) emits `updated` with the moved field in `changedFields`, then `moved` with where the record was (`from`) and is now (`to`).
-- `hidden` and `unhidden` never replace `published` or `unpublished`, because [hiding](/docs/content-engine/content-visibility) does not change the status.
-- `changedFields` lists only the fields whose value actually moved, typed as the content type's own field names. On translation events it names localized fields only.
-- `restored` replaces `updated` for a rollback, so a listener that cares about field changes should handle both.
-- `publishedAt` is when the record first went live, and it is never rewritten. Like every date in these payloads (`scheduledFor`, `hiddenAt`), listeners get a `Date`; code that emits one with `emitContentEvent` passes a `Date` and the engine sends it as an ISO string.
-- `emitContentEvent` runs after the write has committed, so a payload that does not match the content type's event schema is not thrown: no listener runs, the problem is logged, and the result's `failures` holds one entry with `module: "validation"`.
-- `scheduledBy` and `scheduleId` are set only when a schedule fired the change. `actorUserId` on `scheduled` is the same person as `scheduledBy` later.
-- The delivery events arrive alongside `updated`, `restored` or a publication event, never instead of them. `locale` is `null` for a shared slug.
+- [Container collections](/docs/content-engine/containers) emit `content.container.created`, `updated`, `moved` and `deleted`, see [Container hierarchy](/docs/content-engine/container-hierarchy#events).
+- [Approvals](/docs/content-engine/approvals) emit `content.approval.submitted`, `approved` and `rejected`, see [Built-in events](/docs/dev/events/built-in-events/containers-and-approvals#content-approval-events). A record waiting for approval emits its `published` or `updated` once, when a moderator approves it.
 
-[Container collections](/docs/content-engine/containers) emit their own four events, `content.container.created`, `updated`, `moved` and `deleted`, listed in [Container hierarchy](/docs/content-engine/container-hierarchy#events).
+## Payload details
 
-A record waiting for [approval](/docs/content-engine/approvals) emits its `published` or `updated` only when a moderator approves it, once. The submission itself emits `content.approval.submitted`, `approved` and `rejected`, listed in [Built-in events](/docs/dev/events/built-in-events#content-approval-events).
+| Field or event | Behavior |
+| --- | --- |
+| `contentId` | Typed by the [id strategy](/docs/content-engine/id-strategy): `number` for `serial`, `string` for `uuid` and `bigint`. A bigint arrives as its exact decimal string |
+| `changedFields` | Only fields whose value actually changed, typed as the content type's field names. On translation events, localized fields only |
+| `publishedAt` | When the record first went live. Never rewritten |
+| Dates (`publishedAt`, `scheduledFor`, `hiddenAt`) | Listeners get a `Date`. `emitContentEvent` takes a `Date` and sends an ISO string |
+| `scheduledBy`, `scheduleId` | Set only when a schedule fired the change. `actorUserId` on `scheduled` is the later `scheduledBy` |
+| `restored` | Replaces `updated` for a rollback. Handle both if you track field changes |
+| `hidden`, `unhidden` | Never replace `published` or `unpublished`: [hiding](/docs/content-engine/content-visibility) doesn't change the status |
+| Delivery events | Arrive alongside `updated`, `restored` or a publication event, never instead. `locale` is `null` for a shared slug |
+| [Duplicate](/docs/content-engine/duplicate-content) | `created` with `duplicatedFromId`, one `translation_created` per copied language, then `duplicated`. `duplicatedFromId` is absent on an ordinary create |
+| [Move](/docs/content-engine/move-content) | `updated` with the moved field in `changedFields`, then `moved` with `from` and `to` |
 
-The listener also receives an envelope with the actor, the time and `pluginId`. `pluginId` is always the plugin that owns the content type, even when a core queue task ran the change. Field-by-field descriptions are in [Built-in events](/docs/dev/events/built-in-events#content-engine-events).
+The listener's envelope holds the actor, the time and `pluginId`. `pluginId` is always the plugin that owns the content type, even when a core queue task ran the change.
 
-## Subscribe to an event
+`emitContentEvent` runs after the write has committed, so an invalid payload doesn't throw. No listener runs, the problem is logged, and the result's `failures` holds one entry with `module: "validation"`.
 
-<Steps>
-<Step>
+## Duplicate deliveries
 
-### Write the listener
-
-`contentEvent(contentType, action)` from `@vitnode/core/content` returns the event's definition. The payload is typed from the content type, and an action the definition does not enable, such as `contentEvent(categoryContentType, "published")`, does not compile. Nothing needs registering: `buildApiPlugin` registers the definitions of every content type it registers.
-
-```ts title="plugins/newsroom/src/api/lib/listeners.ts"
-import { buildEventListener } from "@vitnode/api/lib/events";
-import { contentEvent } from "@vitnode/core/content";
-
-import { storyContentType } from "@/content/story";
-
-export const announceStoryListener = buildEventListener({
-  event: contentEvent(storyContentType, "published"),
-  name: "announce-published-story",
-  description: "Logs every story that goes live",
-  handler: async (c, payload) => {
-    await c.get("log").debug(`Story ${payload.contentId} was published`);
-  },
-});
-```
-
-</Step>
-<Step>
-
-### Add it to a top-level module
-
-VitNode collects listeners only from the `events` array of a module passed directly to `buildApiPlugin`. A listener on a nested module never runs: `buildApiPlugin` throws in development to say so, and [`vitnode doctor`](/docs/dev/cli/doctor) reports it. Production ignores it.
-
-```ts title="plugins/newsroom/src/api/modules/admin/admin.module.ts (excerpt)"
-export const adminModule = buildModule({
-  name: "admin",
-  routes: [],
-  modules: [
-    buildContentAdminModule({
-      containers: [deskContainers],
-      contentTypes: [
-        articleContent,
-        categoryContent,
-        commentContent,
-        storyContent,
-        explainerContent,
-        bulletinContent,
-        tagContent,
-        eventContent,
-        pageContent,
-        letterContent,
-      ],
-    }),
-  ],
-  events: [announceStoryListener], // [!code ++]
-});
-```
-
-The blog plugin does the same with its `blogLegacyEventListeners`, which turn `content.blog.post.created` into the older `blog.post.created` event, and the forum listens to `contentEvent(topicContentType, ...)` to expire its cached stats.
-
-</Step>
-</Steps>
-
-## Check the result
-
-Save the file, publish a story in **AdminCP → Newsroom → Stories** and look for the debug line in the API terminal. A failing listener does not undo the change. The write has already committed, and the engine logs the failure.
-
-Events from a scheduled publish run in a queue task that retries on failure, so the same `published` event can arrive twice. Make work that must happen once idempotent, for example keyed on `scheduleId`. See [A scheduled event may arrive twice](/docs/dev/events/built-in-events#a-scheduled-event-may-arrive-twice).
+A scheduled publish runs in a queue task that retries on failure, so the same `published` event can arrive twice. Make work that must happen once idempotent, for example keyed on `scheduleId`. See [A scheduled event may arrive twice](/docs/dev/events/built-in-events/content-engine#a-scheduled-event-may-arrive-twice).

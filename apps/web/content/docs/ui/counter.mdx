@@ -46,8 +46,7 @@ const [quantity, setQuantity] = React.useState(1)
 <Counter aria-label="Tickets" max={10} min={1} onValueChange={setQuantity} value={quantity} />
 ```
 
-Digits roll the short way round: 9 → 10 rolls to 0 as a new 1 slides in. For
-uncontrolled use, pass `defaultValue`.
+Digits roll the short way round: 9 → 10 rolls to 0 as a new 1 slides in.
 
 ## Steps and limits
 
@@ -80,7 +79,8 @@ Counter is a standalone control. To save a number with AutoForm, use
 
 - The buttons are labelled "Decrease" / "Increase" in the user's language.
 - Screen readers hear each new value, not the rolling digits.
-- Name the counter with `aria-label` or `aria-labelledby`. "Increase" what?
+- Name the counter with `aria-label` or `aria-labelledby`, so "Increase" has
+  context.
 - With reduced motion, digits change instantly.
 
 ## Props

@@ -7,17 +7,17 @@ icon: FileLock
 import { ImgDocs } from "@/components/fumadocs/img";
 import attachmentRestricted from "./access-attachment-restricted.webp";
 
-A rule on **Download attachments** only protects files nobody can fetch by URL. This guide sets up private storage, so files of access-controlled content are served only through a route that checks the reader every time, and moves the files that are still public.
+Protected attachments keep the files of access-controlled content in private storage and serve them only through a route that checks the reader on every request. Set this up before restricting **Download attachments**: a rule cannot protect a file anyone can fetch by URL.
 
 ## How files are served
 
-Every content type with access rules gets a download route, `GET /api/{plugin}/content/{publicApi.path}/{id}/files/{fileId}`. It answers only when:
+Every content type with access rules gets a download route, `GET /api/{plugin}/content/{publicApi.path}/{id}/files/{fileId}`. It serves a file only when:
 
-1. the reader may **read** the record, under its scopes' rules now;
+1. the reader may **read** the record, under its scopes' current rules;
 2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it;
 3. for anything but an image, the reader may also **download attachments**.
 
-Images follow **Read**: anyone who can read an article sees its images, and anyone who can see an image can save a copy of it. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **An attachment is available. You do not have permission to download it.**, with no name, size or link:
+Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **An attachment is available. You do not have permission to download it.**, with no name, size or link:
 
 <ImgDocs
   withoutBackground
@@ -25,13 +25,13 @@ Images follow **Read**: anyone who can read an article sees its images, and anyo
   alt="A topic for a member without the download rule: the paragraph above the attachment, then a dashed box with a locked file icon, An attachment is available. and You do not have permission to download it."
 />
 
-File fields work the same way, with `restricted: true` on the descriptor.
-
-Responses are `private, no-store`, `nosniff` and sandboxed. Nothing is served through a signed URL, so taking a role away blocks the next download at once.
+- File fields work the same way, with `restricted: true` on the descriptor.
+- Responses are `private, no-store`, `nosniff` and sandboxed.
+- Nothing is served through a signed URL, so taking a role away blocks the next download at once.
 
 ## Before you begin
 
-You need [access rules](/docs/content-engine/access) on a container collection or a [scope content type](/docs/content-engine/access-categories), and a storage adapter.
+You need [access rules](/docs/content-engine/access) on a container collection or a [scope content type](/docs/content-engine/access-categories), and a [storage adapter](/docs/dev/storage).
 
 <Steps>
 
@@ -39,9 +39,9 @@ You need [access rules](/docs/content-engine/access) on a container collection o
 
 ### Give the storage adapter a private store
 
-The Local adapter keeps private files in `storage/private` in the API's working directory, which no static mount serves. It needs no configuration; do not serve that folder.
+The Local adapter keeps private files in `storage/private` in the API's working directory, which no static mount serves. It needs no configuration. Don't serve that folder.
 
-For S3 or Cloudflare R2, create a second bucket that is **not** public - no public bucket policy, no public R2 domain, no CDN in front of it - and pass it as `privateBucket`:
+For S3 or Cloudflare R2, create a second bucket that is **not** public: no public bucket policy, no public R2 domain, no CDN in front of it. Pass it as `privateBucket`:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 import { S3StorageAdapter } from "@vitnode/s3";
@@ -57,7 +57,7 @@ storage: {
 },
 ```
 
-`SupabaseStorageAdapter` takes `privateBucket` the same way; create that bucket as private in Supabase.
+`SupabaseStorageAdapter` takes `privateBucket` the same way. Create that bucket as private in Supabase.
 
 Without a private store, the AdminCP refuses a **Download attachments** rule other than **Everyone** and says why.
 
@@ -67,9 +67,7 @@ Without a private store, the AdminCP refuses a **Download attachments** rule oth
 
 ### Upload new files privately
 
-Nothing to change in code. Once a content type has access rules and the adapter has a private store, its uploads are stored privately: file fields uploaded in the AdminCP, and rich-text uploads from editors that pass the content type, such as the Blog article editor.
-
-To pass it from your own editor field:
+Once a content type has access rules and the adapter has a private store, its uploads are stored privately. This covers file fields uploaded in the AdminCP and rich-text uploads from editors that pass the content type. The generated AdminCP form passes it for every rich-text field with `uploads`. To pass it from your own editor field:
 
 ```tsx title="plugins/blog/src/views/admin/article/editor-field.tsx"
 <AutoFormEditor
@@ -79,17 +77,17 @@ To pass it from your own editor field:
 />
 ```
 
-The generated AdminCP form does this for every rich-text field with `uploads`.
-
 </Step>
 
 <Step>
 
 ### Move the files that are still public
 
-Files uploaded before you set this up keep their public addresses. Open the **Access** dialog of any forum or category in the collection. If some of the collection's files still have a public address, the dialog says how many. Choose **Make N private** to move up to 100 of them into the private store; run it again until the notice is gone.
+Files uploaded before you set this up keep their public addresses. Open the **Access** dialog of any forum or category in the collection. When some of the collection's files are still public, the dialog says how many. Choose **Make N private** to move up to 100 of them into the private store, and repeat until the notice is gone.
 
-Moving a file deletes its public object, so the address handed out before stops working. A file that content outside the collection also uses stays public, and the result counts it as **used elsewhere** - a private reference cannot make a shared public file confidential, so upload it again where it should be private. Nothing private is ever made public.
+- Moving a file deletes its public object, so its old address stops working.
+- A file that content outside the collection also uses stays public and is counted as **used elsewhere**. Upload it again where it should be private.
+- Nothing private is ever made public.
 
 </Step>
 
@@ -97,10 +95,7 @@ Moving a file deletes its public object, so the address handed out before stops 
 
 ## Check the result
 
-Restrict **Download attachments** of a forum or category to a role, then attach a PDF to an article in it. As a member without the role, the article shows the attachment note instead of the file, and the download route answers `403`. With the role, the file downloads. Copy the download address, sign out and open it: the route answers `404`, because a guest cannot read the article.
-
-## Related
-
-- [Access rules](/docs/content-engine/access)
-- [How access is enforced](/docs/content-engine/access-behavior)
-- [Storage](/docs/dev/storage)
+1. Restrict **Download attachments** of a forum or category to a role, then attach a PDF to an article in it.
+2. As a member without the role, the article shows the attachment note instead of the file, and the download route answers `403`.
+3. With the role, the file downloads.
+4. Copy the download address, sign out and open it. The route answers `404`, because a guest cannot read the article.

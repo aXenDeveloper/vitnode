@@ -50,16 +50,17 @@ Always add a `DialogTitle`. It names the dialog for screen readers.
 
 For a single task such as verifying an account, use `<DialogContent framed>`
 with a [Frame](/docs/ui/frame) inside. Center the icon, title and description in
-`FramePanel`. Use `DialogCancel` in `FrameFooter` for a translated Cancel link, or supply your own `DialogClose` action. With
-`AutoForm`, use a custom `layout` to place the submit button inside the panel.
+`FramePanel`. Put `DialogCancel` (a translated Cancel link) or your own
+`DialogClose` in `FrameFooter`. With `AutoForm`, use a custom `layout` to place
+the submit button inside the panel.
 
 ## Forms
 
 <Preview name="dialog-form" />
 
-Put an `AutoForm` inside and it renders a Cancel + Submit footer for you. Edit a
-field, then press <kbd>Escape</kbd>: the dialog asks before throwing your
-changes away.
+An `AutoForm` inside a dialog renders a Cancel and Submit footer. If a field
+has changed, closing the dialog (for example with <kbd>Escape</kbd>) asks
+before discarding the changes.
 
 ```tsx
 const EditCategoryForm = () => {
@@ -86,17 +87,17 @@ with `React.lazy` and `Suspense`.
 
 <Preview name="dialog-scroll" />
 
-Content taller than the screen scrolls inside the dialog. The page behind stays
-put.
+Content taller than the screen scrolls inside the dialog. The page behind
+doesn't scroll.
 
 ## Nested dialogs
 
 <Preview name="dialog-nested" />
 
 Open an [Alert Dialog](/docs/ui/alert-dialog) from inside a dialog to confirm a
-risky step. The first dialog steps back - a little smaller, peeking out above
-the new one - and slides forward again when you close it. No extra props, the
-stack works for any dialog or alert dialog opened from inside another.
+risky step. The first dialog shrinks a little and peeks out above the new one,
+then slides forward again when you close it. This works without extra props for
+any dialog or alert dialog opened from inside another.
 
 ## Controlled
 
@@ -106,13 +107,13 @@ stack works for any dialog or alert dialog opened from inside another.
 </Dialog>
 ```
 
-`onOpenChange` receives just the new `boolean`. Clicking a toast never closes
+`onOpenChange` receives only the new `boolean`. Clicking a toast never closes
 the dialog underneath.
 
 ## Dialog or Alert Dialog?
 
-Dialog is for low-stakes tasks and closes on an outside click. Confirming
-something nobody can undo? Use an [Alert Dialog](/docs/ui/alert-dialog).
+Dialog is for low-stakes tasks and closes on an outside click. To confirm
+something that can't be undone, use an [Alert Dialog](/docs/ui/alert-dialog).
 
 ## Props
 

@@ -1,0 +1,286 @@
+---
+title: Users and roles
+description: Events core emits for accounts, sign-in methods, profiles, editor uploads, roles and temporary roles.
+icon: Users
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import grantSheet from '../../working-with-users/temporary-roles-grant.webp'
+
+Core emits these events after a change to an account, an editor upload, a role or a temporary role commits.
+
+## User events
+
+```ts
+import {
+  userAvatarUpdatedEvent,
+  userCoverUpdatedEvent,
+  userCreatedEvent,
+  userDeletedEvent,
+  userDeletionCancelledEvent,
+  userDeletionRequestedEvent,
+  userEmailVerifiedEvent,
+  userFollowedEvent,
+  userMfaAppChangedEvent,
+  userMfaDisabledEvent,
+  userMfaEnabledEvent,
+  userMfaRecoveryCodeUsedEvent,
+  userMfaRecoveryCodesRegeneratedEvent,
+  userPasskeyCreatedEvent,
+  userPasskeyDeletedEvent,
+  userPasskeyUpdatedEvent,
+  userPasswordUpdatedEvent,
+  userSessionsRevokedEvent,
+  userSsoLinkedEvent,
+  userSsoPreferencesUpdatedEvent,
+  userSsoProfileSyncedEvent,
+  userSsoUnlinkedEvent,
+  userUnfollowedEvent,
+  userUpdatedEvent,
+} from '@vitnode/api/events/users'
+import { fileEditorUploadedEvent } from '@vitnode/api/events/files'
+```
+
+| Event                                 | Payload                                   | Fires when                                                                                                                          |
+| ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `user.created`                        | `{ userId, email, name, emailVerified }`  | A user row is inserted: public sign-up, AdminCP creation or SSO sign-up                                                             |
+| `user.updated`                        | `{ userId, email, name }`                 | Staff edit a user in the AdminCP, or a member saves their profile, time zone, **Browse anonymously** or follower settings           |
+| `user.deletion.requested`             | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member or by staff                         |
+| `user.deletion.cancelled`             | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                       |
+| `user.deleted`                        | `{ userId, email }`                       | An account was erased                                                                                                               |
+| `user.email.verified`                 | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification): by its link, a completed reset or staff                 |
+| `user.password.updated`               | `{ userId }`                              | A password is set: by a member completing a reset, or by staff on the AdminCP user page                                             |
+| `user.sessions.revoked`               | `{ userId, deviceId, sessions }`          | A user is signed out remotely: one device or all, by the member or staff, or after a password change                                |
+| `user.sso.linked`                     | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account, at login with its password or from **Settings → Connected accounts**              |
+| `user.sso.unlinked`                   | `{ userId, providerId }`                  | A provider is disconnected by the member or by staff                                                                                |
+| `user.sso.preferences_updated`        | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved by the member or by staff                                               |
+| `user.sso.profile_synced`             | `{ userId, providerId, fields, trigger }` | A provider changed profile fields: **Sync now**, **Import** or an opted-in sign-in                                                  |
+| `user.passkey.created`                | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                            |
+| `user.passkey.updated`                | `{ userId, passkeyId, name }`             | A passkey is renamed by its owner or by staff                                                                                       |
+| `user.passkey.deleted`                | `{ userId, passkeyId }`                   | A passkey is removed by its owner or by staff                                                                                       |
+| `user.mfa.enabled`                    | `{ userId }`                              | A member turns on [two-factor sign-in](/docs/dev/working-with-users/two-factor) in **Settings → Security**                          |
+| `user.mfa.disabled`                   | `{ userId, source }`                      | Two-factor sign-in is turned off by the member (`user`) or reset by staff (`admin`)                                                 |
+| `user.mfa.recovery_codes.regenerated` | `{ userId }`                              | A member replaces their recovery codes. The old ones stop working                                                                   |
+| `user.mfa.recovery_code.used`         | `{ userId, remaining }`                   | A recovery code is spent at sign-in, to confirm it's you or to turn two-factor sign-in off                                          |
+| `user.mfa.app_changed`                | `{ userId }`                              | A member moves two-factor sign-in to another authenticator app with **Change app**                                                  |
+| `user.avatar.updated`                 | `{ userId, fileId }`                      | An avatar is uploaded or removed, by the user on their profile or by staff in the AdminCP                                           |
+| `user.cover.updated`                  | `{ userId, fileId }`                      | A profile cover is uploaded or removed, by the user on their profile or by staff in the AdminCP                                     |
+| `user.followed`                       | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows): a first follow or a refollow                       |
+| `user.unfollowed`                     | `{ followerId, followingId }`             | A member stops following another member                                                                                             |
+| `file.editor.uploaded`                | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files) |
+
+### `user.created`
+
+`UserModel.signUp` emits it. That is the one insert path into `core_users`, so it covers the public sign-up form, AdminCP user creation and the first sign-in through an [SSO provider](/docs/dev/sso).
+
+| Field           | Type      | Description                                                                                                                                        |
+| --------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `userId`        | `number`  | Id of the new user.                                                                                                                                |
+| `email`         | `string`  | Email the account was registered with.                                                                                                             |
+| `name`          | `string`  | Display name.                                                                                                                                      |
+| `emailVerified` | `boolean` | Whether the account starts verified. `true` for the first user (the root account), when no email adapter is configured, and for every SSO account. |
+
+Use it to send a welcome or verification email from a [queue task](/docs/dev/advanced/queue) so it retries, subscribe the address to a newsletter, or create plugin-owned data such as a profile row. [Listen to an event](/docs/dev/events#listen-to-an-event) builds this listener.
+
+### `user.updated`
+
+The AdminCP user `PATCH` emits it after it commits a change to profile fields (email, name, name code) or role assignments. A member saving their own profile fields, time zone, **Browse anonymously** or follower settings emits it too. `email` and `name` are the values after the update.
+
+Use it to sync the identity into a CRM or mailing list, clear a plugin cache keyed by user, or audit-log a staff edit with the envelope's `actor`.
+
+### `user.avatar.updated` and `user.cover.updated`
+
+Emitted after the image is stored and attached to the user, or after it is removed. The profile page and the AdminCP emit the same event; the envelope's `actor` tells them apart.
+
+| Field    | Type             | Description                                                                                                                                       |
+| -------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `userId` | `number`         | Id of the user whose image changed.                                                                                                               |
+| `fileId` | `number \| null` | The new `core_files` id, or `null` when the image was removed. The avatar then falls back to the letter avatar, the cover to its colour gradient. |
+
+Use it to push the new picture to a chat integration, rebuild a cached feed card, or audit-log a staff change.
+
+### `file.editor.uploaded`
+
+Emitted after the file is stored in `core_files`, from the member route (`POST /users/files/editor`) or the AdminCP one (`POST /admin/files/editor`). The file is not part of a saved document yet, and the person may still remove it before saving.
+
+| Field    | Type                                 | Description                                                                                                   |
+| -------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `fileId` | `number`                             | The new `core_files` id.                                                                                      |
+| `userId` | `number`                             | The member or admin who uploaded it.                                                                          |
+| `kind`   | `"image" \| "video" \| "attachment"` | `image` for a picture, `video` for an MP4 or WebM clip, `attachment` for a PDF, Word, PowerPoint or ZIP file. |
+
+Use it to scan the file with a malware or moderation service, or count uploads per member for a quota.
+
+### `user.sso.linked`
+
+Emitted after the `core_users_sso` row commits, from two places:
+
+- `SSOModel.link`: a social identity that arrived with an already-registered email is tied to that account once its password checks out.
+- `SsoConnectionModel.callback`: a signed-in member connects a provider from [Connected accounts](/docs/dev/sso/connected-accounts). The provider's email may differ from the account's.
+
+It does not fire on the first sign-in through a provider (that is `user.created`) or on a later sign-in through a linked identity. `email` is always the VitNode account's email. `providerId` is the adapter's id, such as `google` or `facebook`.
+
+Use it to tell the account owner a sign-in method was added, or audit-log the link with the envelope's `actor`.
+
+### `user.sso.unlinked`
+
+`SsoConnectionModel.disconnect` emits it after the connection and its profile sync settings are deleted. Nothing is revoked at the provider: the member still has to remove the app there. `providerId` is the adapter's id, such as `google`.
+
+Use it to email the member that a sign-in method was removed.
+
+### `user.sso.profile_synced`
+
+Emitted when at least one profile field actually changed because of a provider. Missing, disallowed or equal fields are left out, and an avatar that failed to download never counts. A name change also emits `user.updated`, and an avatar change `user.avatar.updated`.
+
+| Field        | Type                                        | Description                                                                                      |
+| ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `userId`     | `number`                                    | The account that was updated.                                                                    |
+| `providerId` | `string`                                    | The provider the values came from.                                                               |
+| `fields`     | `("avatar" \| "firstName" \| "lastName")[]` | The fields that changed.                                                                         |
+| `trigger`    | `"import" \| "sign_in" \| "sync"`           | `sync` for **Sync now** in settings, `import` for **Import**, `sign_in` for an opted-in sign-in. |
+
+Use it to refresh a search index or a cached member card.
+
+### `user.sso.preferences_updated`
+
+`SsoConnectionModel.savePreferences` emits it on every successful save from **Settings → Connected accounts** or the AdminCP user page, even when nothing changed.
+
+| Field     | Type                                                                     | Description                                                                                                           |
+| --------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `userId`  | `number`                                                                 | The account the settings belong to.                                                                                   |
+| `sources` | `Partial<Record<"avatar" \| "firstName" \| "lastName", string \| null>>` | The submitted source per profile field: a provider id, or `null` for managed manually. Omitted fields did not change. |
+| `sync`    | `Record<string, boolean>`                                                | The submitted sync-on-sign-in switch per provider id.                                                                 |
+
+Use it to audit-log who changed where an account's profile comes from.
+
+### `user.email.verified`
+
+Emitted once an unconfirmed address becomes confirmed: the member clicks the link from their sign-up email, completes a password reset (the link went to the same mailbox), or staff press **Verify Email** on the AdminCP user page. A reset on an already confirmed account emits nothing. `email` is the address in its stored canonical form.
+
+Use it to send a welcome email or unlock a "verified member" badge.
+
+### `user.password.updated`
+
+Emitted after a new password hash is stored: a member completes a reset, or staff set one on the AdminCP user page. The staff route answers `403` while password sign-in is off, so it never fires for a password nobody could use. Both paths then sign the account out everywhere, so `user.sessions.revoked` follows.
+
+Core already sends the owner a [security alert](/docs/dev/notifications/security-alerts). Use it to write a security log entry, with the envelope's `actor` saying whether the owner or an administrator did it.
+
+### `user.sessions.revoked`
+
+`revokeSessions` emits it after a user's sessions are deleted and their cached copies dropped. It covers both the site session and the AdminCP session, from every remote sign-out: a member ending one of their devices, staff ending one device or all, and a password change.
+
+| Field      | Type             | Description                                                                           |
+| ---------- | ---------------- | ------------------------------------------------------------------------------------- |
+| `userId`   | `number`         | The account that was signed out.                                                      |
+| `deviceId` | `number \| null` | The device that was signed out, or `null` for every device.                           |
+| `sessions` | `number`         | Sessions deleted, site and AdminCP together. Can be `0` when nothing was left to end. |
+
+Use it to write a security audit entry, or warn the member when staff signed them out.
+
+### `user.deletion.requested` and `user.deletion.cancelled`
+
+`user.deletion.requested` fires when a deletion is scheduled, by the member in **Settings → Privacy & data** or by staff in the AdminCP. The account is already signed out everywhere and is erased at `scheduledAt`, an ISO date. `source` is `"user"` or `"admin"`. `user.deletion.cancelled` fires when the member or staff keep the account.
+
+Use them to pause a member's subscriptions or hide their listings during the grace period, and restore them on cancel.
+
+### `user.deleted`
+
+Emitted once every plugin's `personalData.erase` ran and the `core_users` row is gone, in one committed transaction. The account no longer exists, so look nothing up by `userId`. `email` is the address it had: never store it. See [Export and Erase Plugin Data](/docs/dev/working-with-users/personal-data).
+
+Use it to clean systems outside the database, such as a newsletter provider or an external search index.
+
+### `user.followed` and `user.unfollowed`
+
+`user.followed` fires on a first follow or a refollow after an unfollow. `user.unfollowed` fires when the follow stops. Changing the delivery or visibility of an active follow emits nothing. An anonymous follow emits both events too, so never show the payload publicly.
+
+Use them to award a "first follower" badge, or sync the follow graph to a recommendation service.
+
+## Role events
+
+```ts
+import {
+  roleCreatedEvent,
+  roleDeletedEvent,
+  roleUpdatedEvent,
+} from '@vitnode/api/events/roles'
+```
+
+| Event          | Payload      | Fires when                       |
+| -------------- | ------------ | -------------------------------- |
+| `role.created` | `{ roleId }` | A role is created in the AdminCP |
+| `role.updated` | `{ roleId }` | A role is edited in the AdminCP  |
+| `role.deleted` | `{ roleId }` | A role is deleted in the AdminCP |
+
+`role.created` and `role.updated` cover the role's translated names too. Those live in `core_languages_words`, so the payload has no name field. Use them to create plugin permission defaults for a new role, or refresh a cached permission matrix.
+
+`role.deleted` fires after the delete commits. Its translated names go with it, and its secondary-role assignments and staff-permission entries are dropped by database cascade. Members in the role as primary are reassigned **before** the delete, so no user references it when the event fires. The row is gone, so clean up by `payload.roleId` instead of reading `core_roles`:
+
+```ts title="plugins/shop/src/api/lib/role-cleanup.listener.ts"
+import { roleDeletedEvent } from '@vitnode/api/events/roles'
+import { buildEventListener } from '@vitnode/api/lib/events'
+import { eq } from 'drizzle-orm'
+
+import { shop_role_settings } from '@/database/role-settings'
+
+export const roleCleanupListener = buildEventListener({
+  event: roleDeletedEvent,
+  name: 'cleanup-role-settings',
+  handler: async (c, payload) => {
+    await c
+      .get('db')
+      .delete(shop_role_settings)
+      .where(eq(shop_role_settings.roleId, payload.roleId))
+  },
+})
+```
+
+## Temporary role events
+
+Emitted after the change commits. See [Temporary roles](/docs/dev/working-with-users/temporary-roles) and [Promotion rules](/docs/dev/working-with-users/promotions).
+
+```ts
+import {
+  rolePromotionAppliedEvent,
+  rolePromotionRuleCreatedEvent,
+  rolePromotionRuleDeletedEvent,
+  rolePromotionRuleUpdatedEvent,
+  roleGrantCreatedEvent,
+  roleGrantEndedEvent,
+  roleGrantExtendedEvent,
+} from '@vitnode/api/events/roles'
+```
+
+| Event                         | Payload                                                | Fires when                                                                    |
+| ----------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `role.grant.created`          | `{ grantId, userId, roleId, slot, source, expiresAt }` | A member received a temporary role from staff or a promotion rule             |
+| `role.grant.extended`         | `{ grantId, userId, roleId, expiresAt }`               | A running temporary role got a new end date                                   |
+| `role.grant.ended`            | `{ grantId, userId, roleId, reason, restoredRoleId }`  | A temporary role stopped, including staff removing it in **Edit roles**       |
+| `role.promotion_rule.created` | `{ ruleId }`                                           | A promotion rule is created in the AdminCP                                    |
+| `role.promotion_rule.updated` | `{ ruleId }`                                           | A promotion rule is edited or reordered                                       |
+| `role.promotion_rule.deleted` | `{ ruleId }`                                           | A promotion rule is deleted                                                   |
+| `role.promotion.applied`      | `{ ruleId, userId, roleId, action, reverted }`         | A rule changed a member's roles. `reverted: true` when a `sync` rule undid it |
+
+| Field            | Type                       | Description                                                                                                  |
+| ---------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `slot`           | `"primary" \| "secondary"` | Whether the role replaced the primary role or was added as a secondary one.                                  |
+| `source`         | `"admin" \| "promotion"`   | Staff gave it, or a promotion rule did.                                                                      |
+| `expiresAt`      | `string \| null`           | ISO 8601 end date.                                                                                           |
+| `reason`         | `string`                   | `expired`, `revoked` (also when staff remove it in **Edit roles**), `superseded`, `replaced` or `permanent`. |
+| `restoredRoleId` | `number \| null`           | The primary role put back, or `null` when no role changed (a secondary role, `superseded`, `permanent`).     |
+
+Use them to sync a Discord or game-server role.
+
+<ImgDocs
+  src={grantSheet}
+  alt="The Grant temporary role sheet with a member, the Supporter role given as a secondary role for 30 days"
+/>
+
+## Gotchas and missing events
+
+<Callout type="warn" title="User and role events are not deduplicated">
+  The AdminCP user `PATCH` emits `user.updated` whenever it succeeds, even when
+  every field kept its value. The role routes behave the same. A listener doing
+  expensive work should compare before acting.
+</Callout>
+
+Core has no `user.signedIn`, `user.passwordResetRequested` or `file.uploaded` event. High-frequency or consumer-less events are added only when a listener needs them. To add one, open an issue or PR: it is a `defineEvent` in `packages/api/src/events/` plus an `emit`.

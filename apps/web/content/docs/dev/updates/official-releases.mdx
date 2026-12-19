@@ -4,26 +4,58 @@ description: How the VitNode release workflow publishes the official update mani
 icon: FlowArrow
 ---
 
-VitNode core and the official plugins read the feed at `https://raw.githubusercontent.com/aXenDeveloper/vitnode/update-manifest/updates.json`. A GitHub Actions job writes it after every successful npm publish. Maintainers never edit it by hand.
+VitNode core and the official plugins read the feed at `https://raw.githubusercontent.com/aXenDeveloper/vitnode/update-manifest/updates.json`. A GitHub Actions job writes it after every successful npm publish; nobody edits it by hand.
 
 ## How a release updates the feed
 
-The **Bump and Publish npm packages** workflow has a **Publish update manifest** job. It runs only in the `bump_and_publish` and `publish` modes, and only after the publish job succeeds - a `bump` run publishes nothing, so it advertises nothing.
+The **Bump and Publish npm packages** workflow has a **Publish update manifest** job. It runs only in the `bump_and_publish` and `publish` modes, after the publish job succeeds. A `bump` run publishes nothing, so it advertises nothing.
 
-1. It checks out the exact commit that was published.
-2. From `PUBLISHED_PACKAGES` - the same list the publish steps use - it keeps the packages whose manifest points at this feed as `updates.url` - `src/plugin-info.ts` for a plugin, `src/manifest.ts` for core (today `@vitnode/core` and `@vitnode/blog`). Core's manifest ships in the `@vitnode/api` package but keeps the id `@vitnode/core`, and the feed lists it under that id.
-3. It reads each version from `package.json`. A plugin's `@vitnode/core` dependency becomes the release's `requiresCore`, resolving `workspace:*` the way pnpm does on publish.
-4. It adds the releases and moves only the channel of this run: **canary**, **release-candidate** (`rc`) or **stable**. A channel never moves backwards.
-5. It commits `updates.json` to the `update-manifest` branch. That branch exists only for the feed, so it outlives release branches.
+<Steps>
+<Step>
+
+### Check out the published commit
+
+The job checks out the exact commit that was published.
+
+</Step>
+<Step>
+
+### Pick the packages
+
+From `PUBLISHED_PACKAGES`, the list the publish steps use, it keeps packages whose `updates.url` points at this feed (`src/plugin-info.ts` for a plugin, `src/manifest.ts` for core). Today that is `@vitnode/core` and `@vitnode/blog`. Core's manifest ships in `@vitnode/api` but the feed lists it under the id `@vitnode/core`.
+
+</Step>
+<Step>
+
+### Read versions
+
+Each version comes from `package.json`. A plugin's `@vitnode/core` dependency becomes the release's `requiresCore`, with `workspace:*` resolved to the exact core version.
+
+</Step>
+<Step>
+
+### Move the channel
+
+It adds the releases and moves only this run's channel: **canary**, **release-candidate** (`rc`) or **stable**. A channel never moves backwards.
+
+</Step>
+<Step>
+
+### Commit the feed
+
+It commits `updates.json` to the `update-manifest` branch, which exists only for the feed and outlives release branches.
+
+</Step>
+</Steps>
 
 ## Where publishedAt comes from
 
-`publishedAt` and the release `url` come from the GitHub Release tagged `v<version>` (`gh release view`). Nobody types a date. When the run skipped release notes (`skip_release_github_patch_notes`) or the release is still a draft, both fields are left out - the date is never invented, and the time of the workflow run is never used instead.
+`publishedAt` and the release `url` come from the GitHub Release tagged `v<version>` (`gh release view`). When the run skipped release notes (`skip_release_github_patch_notes`) or the release is still a draft, both fields are left out. The workflow run time is never used instead.
 
 ## Reruns and partial failures
 
-- **Reruns are idempotent.** An existing release entry keeps its `publishedAt` and `url`; a rerun only fills in fields that were missing, for example after the GitHub Release was created later. A run that changes nothing pushes nothing.
-- **Concurrent runs** share the `vitnode-update-manifest` concurrency group, and every push is fetched, merged and retried if another run got there first.
+- **Reruns are idempotent.** An existing release keeps its `publishedAt` and `url`; a rerun only fills in missing fields, such as after the GitHub Release was created later. A run that changes nothing pushes nothing.
+- **Concurrent runs** share the `vitnode-update-manifest` concurrency group. A push that loses the race is fetched, merged and retried.
 - **If npm publishing fails**, the job does not run. Fix the cause and re-run the workflow in `publish` mode.
 - **If only the manifest job fails**, use **Re-run failed jobs**: it publishes the same commit again.
 
@@ -47,8 +79,8 @@ Security updates are not part of releases. Edit `security/security-updates.json`
 }
 ```
 
-The **Publish security updates** workflow validates the file on the pull request. After it merges into `canary`, the workflow replaces the security updates in `updates.json` with exactly what the file lists; releases and channels stay untouched. The example above is illustrative - only real security updates belong in that file. Writing ranges is covered in [Publish a security update](/docs/dev/updates/security-updates).
+The **Publish security updates** workflow validates the file on the pull request. After the merge into `canary`, it replaces the security updates in `updates.json` with exactly what the file lists; releases and channels stay untouched. The example is illustrative: only real security updates belong in that file. To write ranges, see [Security updates](/docs/dev/updates/security-updates).
 
 ## Check the result
 
-After a release or a security update change, open the feed URL above. Within a few minutes of GitHub's cache, it shows the new version under `channels` and its entry under `releases`.
+After a release or security update change, open the feed URL above. Once GitHub's few-minute cache expires, it shows the new version under `channels` and its entry under `releases`.

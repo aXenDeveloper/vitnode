@@ -1,20 +1,14 @@
 ---
 title: Breadcrumbs
-description: Add localized crumbs to the VitNode breadcrumb trail from plugin routes, layouts, AdminCP pages and the app's own file routes.
+description: Add localized crumbs to the breadcrumb trail from plugin routes, layouts, AdminCP pages and the app's own file routes.
 icon: Signpost
 ---
 
-VitNode renders the breadcrumb trail in the public header and in the AdminCP shell. Each route that declares a crumb adds one entry, and the trail reads from parent to child:
-
-```text
-Site notes / Office closed on Friday
-```
-
-A route declares only the label of its own crumb. The shell renders the `<nav>` landmark, the separators, the locale-aware links and `aria-current="page"` on the last crumb.
+VitNode renders the breadcrumb trail, such as `Site notes / Office closed on Friday`, in the public header and the AdminCP shell. Each route declares only its own crumb's label; the shell renders the `<nav>`, separators, links and `aria-current="page"`.
 
 ## Add a crumb to a plugin route
 
-Set `breadcrumb` in the page module's `route` to a component that returns the label. It renders inside the route's declared `messages`, so `useTranslations` works:
+Set `breadcrumb` in the page module's `route` to a component that returns the label. It renders inside the route's `messages`, so `useTranslations` works:
 
 ```tsx title="plugins/site-notes/src/pages/notes-page.tsx"
 import { defineRoute } from '@vitnode/core/tanstack/plugin-routes'
@@ -35,7 +29,7 @@ export const route = defineRoute({
 
 ## Use loader data in a crumb
 
-A crumb receives `{ loaderData, params, search }`, the same values the page gets. On a dynamic page, show the record's name instead of its id, without a second request. This extends the note page from [Add a route](/docs/dev/routing/first-route), where `loadNote` and `NotePageData` are defined:
+A crumb receives `{ loaderData, params, search }`, like the page, so it can show a record's name without a second request. This extends the note page from [Add a route](/docs/dev/routing/first-route):
 
 ```tsx title="plugins/site-notes/src/pages/note-page.tsx"
 export const route = defineRoute({
@@ -49,15 +43,17 @@ export const route = defineRoute({
 })
 ```
 
-Declare `breadcrumb` after `load`, so TypeScript types `loaderData` from the loader. A crumb sits under every crumb of the routes above it. When the list and the note page are siblings rather than a [layout](/docs/dev/routing/layouts) and its child, the trail shows only the note. Put both under a `layout()` with its own crumb to get `Site notes / Office closed on Friday`.
+Declare `breadcrumb` after `load` so `loaderData` is typed. A crumb follows only the crumbs of its parent routes: if the list and note pages are siblings, the trail shows only the note. Put both under a [`layout()`](/docs/dev/routing/layouts) with its own crumb to get `Site notes / Office closed on Friday`.
 
 ## Leave a route out
 
-Breadcrumbs are optional on every page. A route without `breadcrumb` adds nothing, and the crumbs above it stay. When no matched route declares one, the breadcrumb bar is not rendered at all. Write `breadcrumb: false` (or `null`) to make that explicit, for example on an `index()` page whose layout already names the screen. The trail then ends at the deepest route that declares a crumb, and that crumb gets `aria-current="page"`.
+A route without `breadcrumb` adds no crumb, and the crumbs above it stay. When no matched route declares one, the bar is not rendered.
+
+Write `breadcrumb: false` (or `null`) to make this explicit, for example on an `index()` page whose layout already names the screen. The deepest route with a crumb then gets `aria-current="page"`.
 
 ## Several crumbs from one route
 
-Some pages know more of the trail than their own label. A forum topic, for example, can list every parent forum from its loader data. Declare a **group** with `routeBreadcrumbGroup` from `@vitnode/core/tanstack/plugin-routes`, and render the items yourself with the breadcrumb components:
+A page that knows more of the trail, such as a forum topic listing its parent forums, declares a **group** with `routeBreadcrumbGroup` from `@vitnode/core/tanstack/plugin-routes` and renders the items itself:
 
 ```tsx title="plugins/site-notes/src/pages/note-page.tsx"
 import {
@@ -88,17 +84,17 @@ export const route = defineRoute({
 })
 ```
 
-The shell adds the separator before the group. Inside it, you add the separators between your own items and mark the last one with `BreadcrumbPage`. Translate the labels with `useTranslations` in a small component, as in the first example.
+The shell adds the separator before the group. You add the separators between your items and mark the last with `BreadcrumbPage`. Translate labels with `useTranslations` in a small component, as in the first example.
 
 <Callout type="warn" title="A single crumb returns only its label">
   A plain `breadcrumb` component returns text or an inline element, such as an
-  icon with text. Never render `<nav>`, links or separators in it, because the
-  shell already does. Only a group renders `BreadcrumbItem` and friends.
+  icon with text. Never render `<nav>`, links or separators in it. Only a group
+  renders `BreadcrumbItem` and friends.
 </Callout>
 
 ## AdminCP crumbs
 
-An AdminCP route declares a crumb the same way. To label the crumbs from the AdminCP navigation, so they match the sidebar, use `adminBreadcrumb` from `@vitnode/core/tanstack/admin`. `segments` is the path below `/admin`:
+An AdminCP route declares a crumb the same way. To label crumbs from the AdminCP navigation so they match the sidebar, use `adminBreadcrumb` from `@vitnode/core/tanstack/admin`. `segments` is the path below `/admin`:
 
 ```tsx title="plugins/site-notes/src/pages/admin-notes-page.tsx"
 import { definePluginRoute } from '@vitnode/core/routing'
@@ -109,11 +105,18 @@ export const route = definePluginRoute({
 })
 ```
 
-Each segment gets the title of the navigation entry whose link matches it, and a segment with no entry gets a readable version of its name. Pass `overrideLastLabel` when the page knows a better name for the last crumb, such as a record's title. Pass `pageCrumb: true` when a page shares its section's URL, like the dashboard at `/admin/core`: the trail gains a last crumb named after the sidebar item for that URL (**Core › Dashboard**), and the section crumb before it stops being a link to the page you are already on. The AdminCP does not look labels up on its own, so a route without `breadcrumb` adds no crumb there either.
+Each segment gets the title of the matching navigation entry, or a readable version of its name.
+
+| Option | Use it when |
+| :-- | :-- |
+| `overrideLastLabel` | The page knows a better name for the last crumb, such as a record's title. |
+| `pageCrumb: true` | The page shares its section's URL, like the dashboard at `/admin/core`. The trail ends with the sidebar item's name (**Core › Dashboard**), and the section crumb stops linking to the current page. |
+
+The AdminCP looks up no labels on its own: a route without `breadcrumb` adds no crumb.
 
 ## Crumbs on the app's own routes
 
-A file route in your app declares its crumb as `staticData.breadcrumb`. App routes do not get plugin `messages`, so a crumb that renders strings wraps itself in `RouteMessages` from `@vitnode/core/tanstack/i18n`:
+A file route in your app declares its crumb as `staticData.breadcrumb`. App routes get no plugin `messages`, so a crumb that renders strings wraps itself in `RouteMessages` from `@vitnode/core/tanstack/i18n`:
 
 ```tsx title="apps/web/src/site/pricing/breadcrumb.tsx"
 import { RouteMessages } from '@vitnode/core/tanstack/i18n'
@@ -145,8 +148,3 @@ export const Route = createFileRoute('/_main/pricing')({
 ```
 
 `site.pricing` is a namespace from your app's own locale files; see [Your app's own strings](/docs/dev/i18n#your-apps-own-strings).
-
-## Related
-
-- [Layouts](/docs/dev/routing/layouts): one crumb for a layout and all its pages.
-- [AdminCP pages](/docs/dev/plugins/admin): a complete AdminCP screen.

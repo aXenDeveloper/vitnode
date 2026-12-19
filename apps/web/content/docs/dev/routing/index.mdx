@@ -1,19 +1,17 @@
 ---
 title: Routing
-description: In a VitNode plugin, routes.ts declares the URLs and lazy page modules render them. See how it works and which guide covers each routing task.
+description: A plugin declares its URLs in routes.ts and renders them from lazy page modules. Find the guide for each routing task.
 icon: Path
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import generatedPageImage from './generated-page-image.webp'
 
-A plugin declares its pages in `src/routes.ts`, and the app that installs it serves them. The host turns each declaration into a lazy TanStack Start route, so a plugin never copies page files into the app and an app never imports a plugin's pages by hand.
+A plugin declares its pages in `src/routes.ts`, and the app that installs it serves them as lazy TanStack Start routes. You never copy page files into the app or import a plugin's pages by hand.
 
 ## How a plugin route works
 
-A route has two halves.
-
-**The declaration** lives in `src/routes.ts`. It names the URL, the page module and the translation namespaces the page renders. This is the routes file the plugin generator writes for `site-notes`:
+A route has two halves. **The declaration** in `src/routes.ts` names the URL, the page module and the translation namespaces the page renders. The plugin generator writes this one for `site-notes`:
 
 ```ts title="plugins/site-notes/src/routes.ts"
 import { definePluginRoutes, lazy, page } from '@vitnode/core/routing'
@@ -28,14 +26,14 @@ export const routes = definePluginRoutes([
 ])
 ```
 
-Open `http://localhost:3000/site-notes` and the generated page renders inside the app's layout:
+Open `http://localhost:3000/site-notes` and the page renders inside the app's layout:
 
 <ImgDocs
   src={generatedPageImage}
   alt="The generated site-notes page at /site-notes, with the heading Hello from your plugin and a card showing the plugin API's answer, Hello from site-notes!"
 />
 
-**The page module** is the file `lazy()` points at. Its default export is the page component. An optional `route` export adds a loader, metadata, a breadcrumb and a not-found screen. The smallest useful one looks like this:
+**The page module** is the file `lazy()` points at. Its default export is the page component. An optional `route` export adds a loader, metadata, a breadcrumb and a not-found screen:
 
 ```tsx title="plugins/site-notes/src/pages/about-page.tsx"
 import { defineRoute } from '@vitnode/core/tanstack/plugin-routes'
@@ -49,31 +47,30 @@ const AboutPage = () => <h1>About site notes</h1>
 export default AboutPage
 ```
 
-The split matters for bundle size. `routes.ts` is part of the app's initial bundle, because the router needs every path before any page loads. Everything in the page module downloads only when a visitor opens or preloads that page. So the declaration holds what the router must know up front, and the page module holds the rest:
+`routes.ts` is in the app's initial bundle, because the router needs every path up front. The page module downloads only when a visitor opens or preloads the page. So each option lives on one side:
 
-| In `routes.ts` (read before the page loads)                                  | In the page module's `route` (loaded with the page) |
-| :--------------------------------------------------------------------------- | :-------------------------------------------------- |
+| In `routes.ts` (read before the page loads) | In the page module's `route` (loaded with the page) |
+| :-- | :-- |
 | `component`, `messages`, `area`, `requires`, `search`, `cache`, `preload`, `pendingComponent` | `prefetch`, `load`, `head`, `breadcrumb`, `notFound`, `parseSearch` |
 
-`messages` lists dotted paths into your plugin's message tree, such as `site-notes.notes`. Use the narrowest branch the page renders, so the page downloads only the strings it shows. [Namespaces](/docs/dev/i18n/namespaces) explains the limits.
-
-Paths use `:param` for a dynamic segment and a trailing `*` for a catch-all. VitNode converts them to TanStack Start's `$param` spelling for you, which keeps a plugin portable between hosts.
+- `messages` lists dotted paths into your plugin's message tree, such as `site-notes.notes`. Use the narrowest branch the page renders; see [Namespaces](/docs/dev/i18n/namespaces).
+- Paths use `:param` for a dynamic segment and a trailing `*` for a catch-all. VitNode converts them to TanStack Start's `$param` spelling.
 
 ## Find your task
 
-| You want to                                                       | Guide                                                         |
-| :---------------------------------------------------------------- | :------------------------------------------------------------ |
-| Add a page with a URL parameter, a loader and a title             | [Add a route](/docs/dev/routing/first-route)                  |
-| Choose `defineRoute`, `definePluginRoute` and friends, or look up `head` | [Route module](/docs/dev/routing/route-module)          |
-| Share a frame between pages, render without chrome, or add an AdminCP page | [Layouts](/docs/dev/routing/layouts)                  |
-| Read `:params`, catch-all paths and the query string              | [URL parameters](/docs/dev/routing/url-parameters)            |
-| Limit a page to signed-in visitors or guests                      | [Protected routes](/docs/dev/routing/protected-routes)        |
-| Link between pages, from an app or a plugin                       | [Navigation](/docs/dev/routing/navigation)                    |
-| Stop a hover from running an expensive loader                     | [Preloading](/docs/dev/routing/preloading)                    |
-| Add the page to the breadcrumb trail                              | [Breadcrumbs](/docs/dev/routing/breadcrumbs)                  |
-| Show a skeleton or a spinner while something loads                | [Loading states](/docs/dev/routing/loading)                   |
-| Answer 404 for a missing record, or customize the error pages     | [Errors and 404](/docs/dev/routing/not-found)                 |
-| Reuse a public page's HTML for every visitor                      | [Cache pages](/docs/dev/cache/pages)                          |
-| Translate the strings on a page                                   | [Translate pages](/docs/dev/i18n/pages)                       |
+| You want to | Guide |
+| :-- | :-- |
+| Add a page with a URL parameter, a loader and a title | [Add a route](/docs/dev/routing/first-route) |
+| Look up `defineRoute`, `head` and the other route builders | [Route module](/docs/dev/routing/route-module) |
+| Share a frame between pages, render without chrome, or add an AdminCP page | [Layouts](/docs/dev/routing/layouts) |
+| Read `:params`, catch-all paths and the query string | [URL parameters](/docs/dev/routing/url-parameters) |
+| Limit a page to signed-in visitors or guests | [Protected routes](/docs/dev/routing/protected-routes) |
+| Link between pages | [Navigation](/docs/dev/routing/navigation) |
+| Stop a hover from running an expensive loader | [Preloading](/docs/dev/routing/preloading) |
+| Add the page to the breadcrumb trail | [Breadcrumbs](/docs/dev/routing/breadcrumbs) |
+| Show a skeleton while something loads | [Loading states](/docs/dev/routing/loading) |
+| Answer 404 for a missing record, or customize the error pages | [Errors and 404](/docs/dev/routing/not-found) |
+| Reuse a public page's HTML for every visitor | [Cache pages](/docs/dev/cache/pages) |
+| Translate the strings on a page | [Translate pages](/docs/dev/i18n/pages) |
 
-New to plugins? Start with [Create a plugin](/docs/dev/plugins/create) and [Plugin page](/docs/dev/plugins/page), then come back for [Add a route](/docs/dev/routing/first-route).
+New to plugins? Start with [Create a plugin](/docs/dev/plugins/create) and [Plugin page](/docs/dev/plugins/page).

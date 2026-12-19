@@ -1,6 +1,6 @@
 ---
 title: Manage AI access and spending
-description: Set a monthly budget, choose models and give a role access to AI features.
+description: Set a monthly AI budget, configure actions and give a role access to AI features in the AdminCP.
 icon: SquaresFour
 ---
 
@@ -10,13 +10,13 @@ import aiActions from './ai-actions.webp'
 import aiRoleAccess from './ai-role-access.webp'
 import aiSettingsUsage from './ai-settings-usage.webp'
 
-You need **View AI usage, settings and history** and **Manage AI settings, models, pricing and access**. Ask a developer to [register and price the models](/docs/dev/ai/costs-and-limits#model-pricing) first.
+Set AI budgets, actions and role access in the AdminCP. You need **View AI usage, settings and history** and **Manage AI settings, models, pricing and access**, and [priced models](/docs/dev/ai/costs-and-limits#model-pricing) from a developer.
 
 ## First-time setup
 
 1. Open **AdminCP → Artificial Intelligence (AI) → Overview → Settings**. Turn on **AI features**.
-2. Under **Budget**, set **Monthly site budget** in USD. For example, enter `50` for the whole site and `10` for **Background jobs budget**. Background jobs count toward both limits.
-3. Choose **Save settings**, then [give a role access](#ai-access). A member starts with zero points unless you change the default.
+2. Under **Budget**, set **Monthly site budget** in USD, such as `50`, and optionally **Background jobs budget**, such as `10`. Background jobs count toward both limits.
+3. Choose **Save settings**, then [give a role access](#ai-access). Members start with zero points unless you change the default.
 
 ### Settings
 
@@ -28,15 +28,15 @@ A blank site budget allows unlimited spending. When the budget runs out, AI paus
 | Parallel runs | 2 per member and 2 background runs |
 | Keep history for | 365 days |
 
-To enable **Write ALT text automatically**, set a site budget first. This also requires a [priced vision model and scheduled jobs](/docs/dev/ai/automatic-alt).
+**Write ALT text automatically** needs a site budget, a [priced vision model and scheduled jobs](/docs/dev/ai/automatic-alt).
 
 ## Actions
 
-Open **Artificial Intelligence (AI) → Actions**. The switch beside an action takes effect immediately.
+On **Artificial Intelligence (AI) → Actions**, an action's switch takes effect immediately.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={aiActions} alt="Blog and Core actions with individual switches and configuration buttons" />
 
-To change how Blog reviews a draft, choose **Configure** beside **Review article before publishing**.
+To change how Blog reviews a draft, choose **Configure** beside **Review article before publishing**:
 
 1. Choose a **Model** and optional **Fallback model**. Only compatible models appear.
 2. Under **Editorial instructions**, enter a rule such as `Flag unexplained abbreviations.`
@@ -52,16 +52,16 @@ Under **Actions**, allow **Review article before publishing** and choose **Save 
 
 <ImgDocs withoutBackground className="*:max-w-full" src={aiRoleAccess} alt="AI settings for Regular showing monthly points and access by action" />
 
-Members with multiple roles get the largest allowance and daily limit. To block AI or grant a different allowance to one person, open their **AI access** card in **Users → User List**.
+Members with several roles get the largest allowance and daily limit. To block AI or set another allowance for one person, use their **AI access** card in **Users → User List**.
 
 ## Overview
 
-In **AI overview**, select a date range and a metric such as **Spend** or **Failure rate**. Check the breakdown by model or action. A missing price appears as **Unknown**. A budget can block runs with missing prices.
+In **AI overview**, select a date range and a metric such as **Spend** or **Failure rate**, then check the breakdown by model or action. A missing price shows as **Unknown**, and a budget can block runs of an unpriced model.
 
-For a failed run, open **Debug Panel → AI logs** and select the run to inspect its model, retries, tokens and cost. Logs omit prompts and generated text.
+For a failed run, select it in **Debug Panel → AI logs** to see its model, retries, tokens and cost. Logs omit prompts and generated text.
 
 ## Check a member's allowance
 
-Members can open **Settings → AI usage** to see points left, the renewal date and usage per feature. The page requires AI to be enabled, access to a feature and a positive or unlimited allowance.
+Members open **Settings → AI usage** to see points left, the renewal date and usage per feature. The page shows only while AI is on and the member has access to a feature and a positive or unlimited allowance.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={aiSettingsUsage} alt="AI points and usage by feature with Review article before publishing expanded" />

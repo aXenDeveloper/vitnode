@@ -1,3 +1,8 @@
+/* The disclosure's plus is a button icon: no Duotone back layer box. */
+.mk-fold > summary svg path[opacity] {
+  display: none;
+}
+
 /* The single inner div clips the panel, including its padding, as the row
    collapses. Browsers without ::details-content keep native disclosures. */
 @media (prefers-reduced-motion: no-preference) {

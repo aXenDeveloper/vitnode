@@ -66,18 +66,21 @@ import {
 </InputGroup>
 ```
 
-Put the control first and the addons after it. `align` moves each addon into
-place, whatever the markup order.
+Put the control first and the addons after it. `align` places each addon,
+whatever the markup order.
 
 ## Addons
 
 An addon holds an icon, `InputGroupText`, a [`Kbd`](/docs/ui/kbd) or an
 `InputGroupButton`. Icon-only buttons need an `aria-label`. Clicking an addon
-outside its buttons focuses the control.
+outside its buttons focuses the control. Disabling the control dims the whole
+group.
 
 ```tsx
 import { CopyIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <InputGroup>
   <InputGroupInput aria-label="Invite link" readOnly value={inviteUrl} />
   <InputGroupAddon align="inline-end">
@@ -87,8 +90,6 @@ import { CopyIcon } from '@phosphor-icons/react/ssr'
   </InputGroupAddon>
 </InputGroup>
 ```
-
-Disable the control and the whole group dims with it.
 
 ## Alignment
 
@@ -112,7 +113,7 @@ Disable the control and the whole group dims with it.
 
 ## With AutoForm
 
-Pass addons as children of `AutoFormInput` or `AutoFormTextarea`. The field
+Pass addons as children of `AutoFormInput` or `AutoFormTextarea` and the field
 wraps itself in an `InputGroup`.
 
 ```tsx
@@ -132,10 +133,9 @@ wraps itself in an `InputGroup`.
 
 ## Character counter
 
-Show a length limit inside the input as an `inline-end` addon, not under the
-field. The count stays next to the text it measures and takes no extra row.
-Turn it `text-warn` past the limit, and keep `tabular-nums` so the digits don't
-shift while typing.
+Show a length limit as an `inline-end` addon inside the input, not under the
+field, so it sits next to the text and takes no extra row. Turn it `text-warn`
+past the limit, and keep `tabular-nums` so the digits don't shift.
 
 ```tsx
 {
@@ -162,15 +162,12 @@ shift while typing.
 }
 ```
 
-Say what the limit means in `description`: a bare `72/60` doesn't tell anyone
-why 60. Use a soft limit like this one for advice (search results, alt text)
-and the schema's `max` for a hard one. For a textarea, put the counter in a
-`block-end` addon instead.
+Explain the limit in `description`: a bare `72/60` doesn't say why 60. Use a
+soft limit like this for advice (search results, alt text) and the schema's
+`max` for a hard one. In a textarea, put the counter in a `block-end` addon.
 
-## Button sizes
-
-`InputGroupButton` defaults to `variant="ghost"` and `type="button"`. Sizes:
-`xs` (default), `sm`, `icon-xs` and `icon-sm`. All fit the default group height.
+`InputGroupButton` sizes (`xs`, `sm`, `icon-xs`, `icon-sm`) all fit the default
+group height.
 
 ## API Reference
 

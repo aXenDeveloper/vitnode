@@ -55,8 +55,8 @@ icon: Hash
   }}
 />
 
-A [Number Field](/docs/ui/number-field) plus one checkbox, for when the honest
-answer is "no limit".
+A [Number Field](/docs/ui/number-field) plus a checkbox for answers like "no
+limit".
 
 ## Usage
 
@@ -100,7 +100,7 @@ blocks submission.
 
 ## Labels
 
-Fill in all three labels in the [preview](#preview), like this:
+`unitLabel` and `orLabel` sit between the input and the checkbox:
 
 ```tsx
 <AutoFormNullableNumber
@@ -113,5 +113,5 @@ Fill in all three labels in the [preview](#preview), like this:
 ```
 
 Every other prop (`min`, `max`, `step`, `format`, `placeholder`…) goes to the
-[Number Field](/docs/ui/number-field#props). Pass `min`/`max` here and in the
-schema: the schema validates, the props clamp the buttons and keys.
+[Number Field](/docs/ui/number-field#preview). Pass `min`/`max` here and in
+the schema: the schema validates, the props clamp the buttons and keys.

@@ -1,10 +1,10 @@
 ---
 title: Write a complete operation
-description: "Build a VitNode write operation end to end: a staff-guarded route, a service, a transaction that queues a task, a cache generation bump and an event."
+description: "Build a write operation end to end: a staff-guarded route, a service, a transaction that queues a task, a cache generation bump and an event."
 icon: FlowArrow
 ---
 
-A real write rarely touches only one table. Filing a correction on a newsroom article stores a row, queues an announcement, invalidates a cached list and tells other plugins about it, and each of those has to happen at the right moment. This guide walks through the newsroom plugin's corrections feature, which ships in the VitNode repository, so every file below compiles there. Use it as the template for your own operations.
+A write that stores a row, queues a task, invalidates a cache and emits an event must do each at the right moment. This guide follows the newsroom plugin's corrections feature, which ships in the VitNode repository, as a template.
 
 | Piece                 | File in `plugins/newsroom/src`                         | API                                 |
 | --------------------- | ------------------------------------------------------ | ----------------------------------- |
@@ -18,7 +18,7 @@ A real write rarely touches only one table. Filing a correction on a newsroom ar
 
 ## Before you begin
 
-- The VitNode repository running with `pnpm dev`, as in [Contributing](/docs/dev/contribution). The `newsroom_corrections` table comes with its migration. In your own plugin, create the table first, as in [Database](/docs/dev/database).
+- The VitNode repository running with `pnpm dev`, as in [Contributing](/docs/dev/contribution). The `newsroom_corrections` table comes with its migration; in your own plugin, create it as in [Database](/docs/dev/database).
 - At least one newsroom article, created in **AdminCP → Newsroom → Articles**.
 
 <Steps>
@@ -53,7 +53,7 @@ export const staffPermissions = defineStaffPermissions(manifest, {
 
 ### Define the schemas
 
-One file holds what readers see and what an editor sends. The stored row also has `createdById`, which no schema here declares:
+One file holds what readers see and what an editor sends. The stored row also has `createdById`, which no schema declares:
 
 ```ts title="plugins/newsroom/src/api/modules/corrections/corrections.schema.ts"
 import { z } from "@hono/zod-openapi";
@@ -85,7 +85,7 @@ export type FileCorrectionInput = z.infer<typeof zodFileCorrectionBody>;
 
 ### Define the task, the event and the cache entry
 
-All three come from the plugin's `src/api/builders.ts`, so each is owned by `newsroom`. The task announces a filed correction in the background:
+All three come from the plugin's `src/api/builders.ts`, so `newsroom` owns them. The task announces a filed correction in the background:
 
 ```ts title="plugins/newsroom/src/api/tasks/announce-correction.task.ts"
 import { eq } from "drizzle-orm";
@@ -139,7 +139,7 @@ export const correctionFiledEvent = defineEvent({
 });
 ```
 
-Two cache entries hold one article's public list: a generation token per article, and the list itself, keyed by article id and that token:
+Two cache entries hold one article's public list: a generation token per article, and the list keyed by article id and that token:
 
 ```ts title="plugins/newsroom/src/api/cache/article-corrections.cache.ts"
 import { z } from "zod";
@@ -181,7 +181,7 @@ export const articleCorrectionsCache = defineCacheEntry({
 
 ### Write the service
 
-The service receives each capability it uses, typed as narrowly as it uses it, and never sees the Hono context or an HTTP status. "No such article" is a result, not an exception:
+The service receives each capability it uses, typed narrowly, and never sees the Hono context or an HTTP status. "No such article" is a result, not an exception:
 
 ```ts title="plugins/newsroom/src/api/modules/corrections/corrections.service.ts"
 import type { EnvVariablesVitNode } from "@vitnode/api/middlewares/global.middleware";
@@ -314,16 +314,18 @@ export const createCorrectionsService = ({
 });
 ```
 
-The order inside `file` is the point of this guide:
+The order inside `file` matters:
 
-1. **Inside the transaction:** the row, and the task with `{ tx }`. Both commit or neither does, so the worker never announces a correction that was rolled back, and a stored correction always has its announcement queued.
-2. **After the commit:** move the article's generation to a new random token, then emit the event. Emitting earlier would let a listener read a row that may still roll back, and a rolled-back write moves nothing.
+| When | What | Why |
+| --- | --- | --- |
+| Inside the transaction | Insert the row, dispatch the task with `{ tx }` | Both commit or neither does, so a rolled-back correction is never announced. |
+| After the commit | Set a new generation token, then emit the event | A listener never reads a row that may still roll back, and a rolled-back write changes nothing. |
 
-Deleting the list's key would not be enough. A reader that loaded the old rows just before the commit could finish after the delete and store them again, and every later reader would get the stale list until it expired. That is why `listForArticle` reads the generation *before* loading and stores the list under that token. A late reader can only fill the old generation, which nobody reads again; the next reader resolves the new token and loads the new row.
+Deleting the list's key is not enough: a reader that loaded the old rows just before the commit could store them again after the delete. So `listForArticle` reads the generation *before* loading and caches the list under that token. A late reader only fills the old generation, which nobody reads again.
 
-`setIfMissing` creates the first token atomically (`SET NX`), so a reader that started before the first correction cannot overwrite the token the writer just set. Tokens are random and the generation outlives the lists it fences (24 hours against 600 seconds), so an expired or lost generation starts a new token instead of bringing an old list back.
+`setIfMissing` creates the first token atomically (`SET NX`), so an earlier reader cannot overwrite the writer's token. Tokens are random, and the generation outlives the lists (24 hours against 600 seconds), so a lost generation never brings an old list back.
 
-The generation move and the event are not part of the transaction. If the process dies between the commit and those two steps, the correction is stored and announced, but listeners never hear of it and the cached list stays until its 600-second TTL; the same happens if Redis rejects the generation write. Without any cache store every read goes to the database. Events are not durable; anything that must happen goes in the queued task.
+The generation move and the event are outside the transaction. If the process dies after the commit, or Redis rejects the generation write, the correction is still stored and announced, but listeners miss it and the cached list lives out its 600-second TTL. Events are not durable; work that must happen goes in the queued task. Without a cache store, every read goes to the database.
 
 </Step>
 
@@ -331,7 +333,7 @@ The generation move and the event are not part of the transaction. If the proces
 
 ### Map the result in the admin route
 
-The route checks who may call it, builds the service from the context, and turns each result into a status. `respondJson` answers with only the fields of `zodFiledCorrection`, so `createdById` never leaves the server:
+The route checks who may call it, builds the service and turns each result into a status. `respondJson` sends only the fields of `zodFiledCorrection`, so `createdById` never leaves the server:
 
 ```ts title="plugins/newsroom/src/api/modules/admin/corrections/routes/create.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -402,7 +404,7 @@ export const createCorrectionRoute = buildRoute({
 });
 ```
 
-The staff permission decides who may file a correction. It says nothing about which article: any editor with **File corrections on articles** may correct any article. When that matters for your operation, check it in the service with an explicit argument, as the service does with `actor`.
+The staff permission decides who may file a correction, not on which article: any editor with **File corrections on articles** may correct any article. When that matters, check it in the service with an explicit argument such as `actor`.
 
 </Step>
 
@@ -410,7 +412,7 @@ The staff permission decides who may file a correction. It says nothing about wh
 
 ### Read through the cache in the public route
 
-The public route checks that the article is public first, then reads through the service, so the list is cached per article:
+The public route checks that the article is public, then reads through the service, so the list is cached per article:
 
 ```ts title="plugins/newsroom/src/api/modules/corrections/routes/list.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -482,7 +484,7 @@ export const correctionsModule = buildModule({
 });
 ```
 
-The admin route sits in `adminCorrectionsModule`, which the plugin's `admin` module lists in its `modules`. `config.api.ts` adds the public module, the event definition and the permissions to `buildApiPlugin`. This excerpt shows only those keys:
+The admin route sits in `adminCorrectionsModule`, listed in the `admin` module's `modules`. `config.api.ts` adds the public module, the event definition and the permissions (excerpt):
 
 ```ts title="plugins/newsroom/src/config.api.ts"
 buildApiPlugin({
@@ -552,17 +554,17 @@ The cache entry needs no registration.
    };
    ```
 
-   Use the id of one of your articles. Pressing it shows `201` with `id`, `articleId`, `body` and `createdAt`, and no `createdById`. An unknown article id shows `404 {"error":"article_not_found"}`, and an administrator without the permission gets `403`.
+   Use the id of one of your articles:
 
-3. Open `http://localhost:3000/api/newsroom/corrections?articleId=1` for a published article. The new correction is first in the list, because filing it moved the article's corrections generation, so the read missed the old cached list.
+   | Case | Result |
+   | --- | --- |
+   | Existing article | `201` with `id`, `articleId`, `body` and `createdAt`, no `createdById` |
+   | Unknown article id | `404 {"error":"article_not_found"}` |
+   | Admin without the permission | `403` |
+
+3. Open `http://localhost:3000/api/newsroom/corrections?articleId=1` for a published article. The new correction is first, because filing it moved the generation past the old cached list.
 4. Run the queue processor, as in [Queue](/docs/dev/advanced/queue#check-the-result). **Debug Panel → Log explorer** shows `[newsroom] Correction #… on "…" announced.` Remove `CheckCorrection` when you are done.
 
 ## When a step calls another system
 
-A payment provider or another HTTP API cannot join your database transaction. The payments demo's checkout service shows the other pattern: `createPurchasesService({ db, payments })` in `plugins/payments-demo/src/api/modules/purchases/purchases.service.ts` commits its own row first, then calls `payments.createCheckout()`, and makes the whole operation safe to repeat instead of atomic. A refusal comes back as `{ error: "already_owned" | PaymentErrorCode, ok: false }`, and the route maps it to a status, the same way the corrections route does.
-
-## Related
-
-- [Add a service](/docs/dev/plugins/api/services): dependencies and results.
-- [Return only allowed fields](/docs/dev/plugins/api/response-fields): how `respondJson` projects a row.
-- [Migrate to typed APIs](/docs/dev/plugins/api/migrate-typed-apis): move an older plugin to these APIs.
+A payment provider or another HTTP API cannot join your database transaction. `createPurchasesService({ db, payments })` in `plugins/payments-demo/src/api/modules/purchases/purchases.service.ts` commits its own row first, then calls `payments.createCheckout()`, so the operation is safe to repeat rather than atomic. A refusal returns `{ error: "already_owned" | PaymentErrorCode, ok: false }`, which the route maps to a status.

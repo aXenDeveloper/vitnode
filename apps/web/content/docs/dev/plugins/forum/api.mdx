@@ -13,7 +13,7 @@ import feed from '../../../guides/forum/forum-feed.webp'
 
 ## Read the feed
 
-Use this call in a loader to list this month's top topics. Add `forumId` to restrict the result to one forum.
+This loader call lists this month's top topics. Add `forumId` to limit it to one forum.
 
 ```ts
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -29,11 +29,11 @@ if (res.status !== 200) throw new Error(`Feed request failed (${res.status})`)
 const feed = await res.json()
 ```
 
-Each topic includes its first public comment in `replies.first` and its two latest public comments in `replies.latest`. Fetch a single topic for the full body.
+Each topic has its first public comment in `replies.first` and its two latest in `replies.latest`. Fetch a single topic for the full body.
 
 ## Pin a topic
 
-From a moderator action, replace `42` with the selected topic ID. The moderator needs **Edit** on topics in that forum.
+Call this from a moderator action with the selected topic ID. The moderator needs **Edit** on topics in that forum.
 
 ```ts
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -47,9 +47,7 @@ const res = await fetcher({
 })
 ```
 
-Check `res.status` for `403` if the moderator lacks access. `GET` on the same path says
-whether the topic is pinned and whether the viewer may pin it. Each change
-emits [`forum.topic.pinned` or `forum.topic.unpinned`](/docs/dev/events/built-in-events#forum-events-vitnodeforum).
+A moderator without access gets `403`. `GET` on the same path returns whether the topic is pinned and whether the viewer may pin it. Each change emits [`forum.topic.pinned` or `forum.topic.unpinned`](/docs/dev/events/built-in-events/plugins#forum-events).
 
 ## Read tracking
 
@@ -61,13 +59,11 @@ Read state is private to each member and never cached for others:
 | `POST /api/@vitnode/forum/forum/reads`     | Marks the topics in `{ "ids": [1, 2] }` read, up to now   |
 | `POST /api/@vitnode/forum/forum/reads/all` | Mark all read                                             |
 
-All three answer `401` to guests. A topic left out of the `GET` answer is
-unread; a topic whose comment count is now higher than its `readCount` has new
-replies.
+All three answer `401` to guests. A topic missing from the `GET` answer is unread; one whose comment count exceeds its `readCount` has new replies.
 
 ## Live updates and caching
 
-The `@vitnode/forum_forum_feed` notification contains no topic content. Reload the feed with the reader's permissions. For visible cards, `GET /api/@vitnode/forum/forum/feed/live?ids=1,2` refreshes counts and previews.
+The `@vitnode/forum_forum_feed` notification carries no topic content, so reload the feed with the reader's permissions. For visible cards, `GET /api/@vitnode/forum/forum/feed/live?ids=1,2` refreshes counts and previews.
 
 With `REDIS_URL`, topic and comment counts expire on writes or after five minutes.
 

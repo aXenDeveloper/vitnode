@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: Notify VitNode members about replies to their comments, and authors about new comments, with buildContentNotifications, sent by the server for any layout.
+description: Notify members about replies to their comments, and authors about new comments, with buildContentNotifications.
 icon: Bell
 implementation:
   objective: Notify members about replies to their comments, and optionally root authors about new comments, on a threaded content type through the core notification system.
@@ -28,17 +28,15 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import bell from "./notifications-bell.webp";
 import comment from "./notifications-comment.webp";
 
-When someone answers a comment, its author should hear about it, and when someone comments on an article, the article's author should too. `buildContentNotifications` sets that up for a threaded content type: you name the author fields, the texts and the link, and VitNode sends the notifications through the [core notification system](/docs/dev/notifications), with its bell, inbox, preferences and email.
-
-The server sends them when a comment becomes public, whoever wrote it and however: the shared comment section, your own layout, the public API or the AdminCP. Your React components send nothing, so there is nothing to change in them.
+`buildContentNotifications` tells comment authors about replies, and optionally article authors about new comments, through the [core notification system](/docs/dev/notifications). The server sends them when a comment becomes public, from any layout, API or the AdminCP, so your React components need no changes.
 
 ## Before you begin
 
 You need:
 
-- **The newsroom comments**, from [Comments](/docs/content-engine/threads). The comment type has `author: field.user()` and `thread: { parent: "parent", root: "article" }`.
-- **[Replies](/docs/content-engine/threads-frontend)**, to have replies to notify about. [Comment actions](/docs/content-engine/threads-editing) is not needed.
-- **Two member accounts**, to see a notification arrive. Nobody is notified about their own comment.
+- The newsroom comments from [Comments](/docs/content-engine/threads), with `author: field.user()` and `thread: { parent: "parent", root: "article" }`.
+- [Replies](/docs/content-engine/threads-frontend).
+- Two member accounts. Nobody is notified about their own comment.
 
 ## Choose a setup
 
@@ -47,7 +45,7 @@ You need:
 | **A: replies only** | The author of the comment being answered | Nothing |
 | **B: comments and replies** | Setup A, plus the article's author about every new comment | A to-one, shared `field.user()` author |
 
-Pick A when your articles have no single author, for example when staff write them without one or when the author field lists several people. The Blog plugin is in that case: its articles have `authorId: field.user({ multiple: true })`, so Blog uses setup A. Adding an author field only for notifications is never required.
+Pick A when articles have no single author, such as the Blog plugin's `authorId: field.user({ multiple: true })`. Never add an author field only for notifications.
 
 <Steps>
 
@@ -57,7 +55,7 @@ Pick A when your articles have no single author, for example when staff write th
 
 Skip this step for setup A.
 
-The newsroom article already has `author: field.user()` if you followed [Create form](/docs/content-engine/public-write). If you did not, add the field to `src/content/article.ts`. This is an excerpt:
+Skip this if the article already has `author: field.user()` from [Create form](/docs/content-engine/public-write). Otherwise add it to `src/content/article.ts`:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
   fields: {
@@ -67,7 +65,7 @@ The newsroom article already has `author: field.user()` if you followed [Create 
   },
 ```
 
-Then build and migrate from the workspace root. The migration adds a nullable `author` column, so existing articles have no author until you set one:
+Build and migrate from the workspace root. The new `author` column is nullable, so existing articles have no author until you set one:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
 
@@ -88,10 +86,7 @@ npm run db:migrate
 
 </Tabs>
 
-An article gets its author in one of two ways:
-
-- **In the AdminCP.** Open **AdminCP → Newsroom → Articles** and click **Create Article**, or **Edit** on an existing one. Pick a member in **Author**, then save (**Save changes** when editing). The AdminCP shows a user picker for every `field.user()`, so no member forms are involved.
-- **From the site.** With [Create form](/docs/content-engine/public-write), `publicWrite.ownership` sets the member who writes the article as its author.
+Set an author in **AdminCP → Newsroom → Articles**: click **Create Article** or **Edit**, pick a member in **Author** and save. With [Create form](/docs/content-engine/public-write), `publicWrite.ownership` makes the member who writes an article its author.
 
 </Step>
 
@@ -99,7 +94,7 @@ An article gets its author in one of two ways:
 
 ### Declare the notifications
 
-Create `src/api/lib/notifications.ts`. It is server-only, so only `config.api.ts` imports it, never a page.
+Create `src/api/lib/notifications.ts`. It is server-only: import it from `config.api.ts`, never from a page.
 
 <Tabs items={["A: replies only", "B: comments and replies"]} label="Choose a setup">
 
@@ -171,11 +166,13 @@ export const commentNotifications = buildContentNotifications({
 
 </Tabs>
 
-- **`id`** is the notification type's id, stored with every notification and every member's preference. Keep it forever, and start it with your plugin's name. The key `replies` is only a name in your code.
-- **`preset: "threadReply"`** notifies the author of the comment being answered (`reply` text). With `rootAuthorField`, it also tells the article's author about every new comment (`comment` text). `comment` is required either way; in setup A nobody receives it.
-- **`recipients`** names author fields. Both are type-checked. A field that is not a to-one, shared `field.user()` does not compile, which is why a multi-author field cannot be the `rootAuthorField`.
-- **`target`** is where the notification leads. `root` is the article and `content` the new comment, both typed.
-- **`defaults`** is what members get before they choose: the bell on, email off. `email: true` still lets them turn email on.
+| Option | Meaning |
+| --- | --- |
+| `id` | The notification type id, stored with every notification and preference. Never change it, and start it with your plugin's name. The key `replies` is only a name in your code |
+| `preset: "threadReply"` | Notifies the parent comment's author (`reply` text). With `rootAuthorField`, also the article's author about every new comment (`comment` text). `comment` is required even in setup A |
+| `recipients` | Author fields, type-checked: only a to-one, shared `field.user()` compiles |
+| `target` | Where the notification leads. `root` is the article, `content` the new comment |
+| `defaults` | What members get before they choose: bell on, email off. `email: true` lets them turn email on |
 
 </Step>
 
@@ -183,7 +180,7 @@ export const commentNotifications = buildContentNotifications({
 
 ### Register it with the plugin
 
-Pass the result to `buildApiPlugin` in `src/config.api.ts`, next to the API messages the next step adds:
+Pass it to `buildApiPlugin` in `src/config.api.ts`, with the API messages from the next step:
 
 ```ts title="plugins/newsroom/src/config.api.ts"
 import { commentNotifications } from "@/api/lib/notifications"; // [!code ++]
@@ -200,7 +197,7 @@ export const newsroomApiPlugin = () =>
   });
 ```
 
-The notification type is registered with the plugin, so it shows up on members' preferences page and on the AdminCP notifications page without more code.
+The type then shows up in members' preferences and on the AdminCP notifications page.
 
 </Step>
 
@@ -208,7 +205,7 @@ The notification type is registered with the plugin, so it shows up on members' 
 
 ### Add the texts
 
-Notification texts are translated on the API, in the recipient's language, so they live in the plugin's API messages, not in the frontend `locales/en.json`. Create both files:
+The API translates notification texts into the recipient's language, so they go in the plugin's API messages, not the frontend `locales/en.json`. Create both files:
 
 ```json title="plugins/newsroom/src/locales/api/en.json"
 {
@@ -235,9 +232,9 @@ const messages: LocaleMessagesMap = {
 export default messages;
 ```
 
-`{actor}` is the comment's author (or "Someone" for a deleted account) and `{title}` the article's `admin.titleField`. Both are plain text, and the inbox never renders them as HTML. For setup A, write the label and description about replies only.
-
-A localized title field is not on the article's own row, so `{title}` would be empty. The Blog plugin's titles are localized, and its texts leave `{title}` out: `"{actor} replied to your comment"`.
+- `{actor}` is the comment's author, or "Someone" for a deleted account. `{title}` is the article's `admin.titleField`. Both are plain text, never rendered as HTML.
+- A localized title is not on the article's own row, so `{title}` is empty. Leave it out then, as Blog does: `"{actor} replied to your comment"`.
+- For setup A, write the label and description about replies only.
 
 </Step>
 
@@ -245,9 +242,9 @@ A localized title field is not on the article's own row, so `{title}` would be e
 
 ### Make the link land on the comment
 
-The link ends in `#comment-{id}`, and the shared section from [Comments](/docs/content-engine/threads) gives every comment that element id. When the URL has such a hash, `ContentComments` loads more pages until the comment is on screen, scrolls it into view, focuses it and outlines it. If it is gone or hidden from the reader, the section says **The comment this link points to is no longer available.** There is nothing to add.
+Nothing to add for the shared section from [Comments](/docs/content-engine/threads). It gives every comment the id `comment-{id}`. For such a hash, `ContentComments` loads pages until the comment shows, then scrolls to, focuses and outlines it. A comment that is gone or hidden shows **The comment this link points to is no longer available.**
 
-A custom layout built on `ContentCommentsRoot` does the same with `useRevealHashTarget` from `@vitnode/core/hooks/use-reveal-hash-target`, as the [Comments API](/docs/content-engine/comments-api#your-own-layout) describes. If your comment type has a permalink route, point `target` there instead. The Blog plugin uses its existing `/blog/comments/:slug` route, which redirects to `#comment-{slug}` under the article in the reader's language, and answers 404 for a comment that is hidden or gone:
+A custom layout on `ContentCommentsRoot` uses `useRevealHashTarget`, as in the [Comments API](/docs/content-engine/comments-api#your-own-layout). If your comment type has a permalink route, point `target` there. Blog's `/blog/comments/:slug` redirects to `#comment-{slug}` under the article, or answers 404 for a hidden or deleted comment:
 
 ```ts title="plugins/blog/src/api/lib/notifications.ts"
 target: ({ content }) => `/blog/comments/${encodeURIComponent(content.slug)}`,
@@ -259,7 +256,7 @@ target: ({ content }) => `/blog/comments/${encodeURIComponent(content.slug)}`,
 
 ### Rebuild the plugin
 
-Run `pnpm build:plugins` from the workspace root, then restart `pnpm dev`. Nothing needs migrating for the notifications themselves, because they use core tables that already exist.
+Run `bun run build:plugins` from the workspace root, then restart `bun run dev`. The notifications use existing core tables, so nothing needs migrating.
 
 </Step>
 
@@ -267,7 +264,7 @@ Run `pnpm build:plugins` from the workspace root, then restart `pnpm dev`. Nothi
 
 ## Who gets notified
 
-Ada writes the article, Bob and Cleo are members, and Max is a moderator. Recipients are read from the comment, the comment it answers and the article when the notification is sent, never from anyone's session.
+Ada writes the article, Bob and Cleo are members, and Max is a moderator. Recipients come from the comment, its parent and the article at send time, never from a session.
 
 | What happens | Setup A | Setup B | Why |
 | --- | --- | --- | --- |
@@ -283,11 +280,11 @@ Ada writes the article, Bob and Cleo are members, and Max is a moderator. Recipi
 
 Core then drops deleted accounts, members who turned the type off and anyone who may no longer see the comment.
 
-Members can also [follow](/docs/content-engine/follows) a topic or article to hear about every new comment in it. Add `rootFollowers: true` to this rule for that. A direct recipient who also follows still gets one notification, worded as a reply or comment; the follow only adds the channels their preferences leave out.
+To notify members who [follow](/docs/content-engine/follows) the article about every new comment, add `rootFollowers: true` to the rule. A direct recipient who also follows still gets one notification. The follow only adds channels their preferences leave out.
 
 ## When it fires
 
-A comment notifies **once, the first time it becomes public**. VitNode tells that moment apart by the comment's `publishedAt`, which is set once and never rewritten. A notification already in an inbox is checked again each time the inbox loads and before each email, so it follows what happens to the comment later.
+A comment notifies **once, the first time it becomes public**, detected by its `publishedAt`, which is never rewritten. A delivered notification is rechecked on each inbox load and before each email, so it follows later changes to the comment.
 
 | What happens to the comment | Notification |
 | --- | --- |
@@ -302,13 +299,13 @@ A comment notifies **once, the first time it becomes public**. VitNode tells tha
 | Deleted while it has replies | It stays as a placeholder in the thread, and its notification is deleted. Notifications about its replies stay |
 | Its article unpublished, hidden or deleted | Deleted from the inbox |
 
-Comments that were already public before you added the rules never notify, so deploying them doesn't bury every author under a year of old news.
+Comments public before you added the rules never notify.
 
-The notification is stored in the same database transaction as the comment, and a background task sends it a moment after the response. If the comment's transaction rolls back, nothing is sent. If the task fails, the queue retries it without ever creating a second notification. [Notifications API](/docs/content-engine/notifications-api#delivery-and-retries) has the details.
+The notification intent is stored in the comment's transaction, and a background task sends it after the response. A rollback sends nothing, and queue retries never duplicate it. See [Delivery and retries](/docs/content-engine/notifications-api#delivery-and-retries).
 
 ## Tell authors about moderation decisions
 
-When comments go through [approval](/docs/content-engine/approvals), add a `moderationDecision` rule to tell the person who submitted a comment what a moderator decided. Newsroom comments are never pending, so this example comes from the Forum plugin, whose forums have [publishing policies](/docs/content-engine/container-policies):
+When comments go through [approval](/docs/content-engine/approvals), a `moderationDecision` rule tells the submitter what a moderator decided. Newsroom comments are never pending, so this example is from the Forum plugin, whose forums have [publishing policies](/docs/content-engine/container-policies):
 
 ```ts title="plugins/forum/src/api/lib/notifications.ts"
 decisions: {
@@ -326,11 +323,11 @@ decisions: {
 },
 ```
 
-Each decision notifies the submitter once, so a resubmitted comment that is rejected again gets a second notification. A rejected comment is a draft that readers cannot open, so `target` sends its author to their pending list instead of an anchor the topic page does not have. The texts receive `{title}`, `{kind}` (`create` or `edit`) and `{reason}`.
+Each decision notifies once, so a resubmitted comment rejected again notifies again. A rejected comment is a draft readers cannot open, so `target` sends its author to their pending list. The texts receive `{title}`, `{kind}` (`create` or `edit`) and `{reason}`.
 
 ## Tell moderators what waits for approval
 
-The `approvalPending` preset notifies the moderators who could decide a pending comment or edit, and links to it in the Moderator CP. Add it next to the decisions rule:
+The `approvalPending` preset notifies the moderators who could decide a pending comment or edit, with a link to the Moderator CP. Add it next to the decisions rule:
 
 ```ts title="plugins/forum/src/api/lib/notifications.ts"
 pending: {
@@ -350,32 +347,25 @@ pending: {
 }
 ```
 
-Only moderators whose `can_approve` covers the comment's forum receive it, and it leaves their inboxes once someone decides. [Get notified](/docs/dev/moderation/review-approvals#get-notified) describes it from the moderator's side, and the [Notifications API](/docs/content-engine/notifications-api#approvalpending-preset) lists the options.
+Only moderators whose `can_approve` covers the comment's forum receive it, and it leaves their inboxes once someone decides. See [Get notified](/docs/dev/moderation/review-approvals#get-notified) for the moderator's side and the [`approvalPending` options](/docs/content-engine/notifications-api#approvalpending-preset).
 
 ## Preferences and email
 
-Each rule is an ordinary notification type. Members find **Comments and replies** under **Settings → Notifications** and can turn the notification list, push or email on and off for it. Administrators can change the defaults or switch the type off on the [AdminCP notifications page](/docs/dev/notifications/admincp). Email needs an email adapter and `email: true` (or a `defaults.email` other than `"none"`); immediate emails and daily or weekly digests then work like every other type.
+Each rule is an ordinary [notification type](/docs/dev/notifications/notification-types). Members toggle the list, push and email for **Comments and replies** under **Settings → Notifications**. Administrators change defaults or switch the type off on the [AdminCP notifications page](/docs/dev/notifications/admincp). Email needs an email adapter and `email: true`, or a `defaults.email` other than `"none"`.
 
 ## Check the result
 
-You need two members, Ada and Grace. For setup B, first make Ada the author of a published article, as in [Give articles an author](#give-articles-an-author-setup-b-only). For setup A, any published article works.
+Use two members, Ada and Grace. For setup B, make Ada the author of a published article first. For setup A, any published article works.
 
 1. Sign in as Grace in another browser and comment on the article. With setup B, Ada's bell shows a new notification within a few seconds:
 
-<ImgDocs alt="The notification bell open with two unread notifications: 'Grace Hopper commented on Town council approves the new park' and 'Grace Hopper replied to your comment on Town council approves the new park'" src={bell} />
+<ImgDocs alt="The notification bell open on the Unread tab, listing comments by Nadia Haddad, Dev Patel and Leo Martins on Meetup recap: our first community coffee morning" src={bell} />
 
 2. As Ada, open the notification. The article opens with Grace's comment highlighted, even when it is on a later page of comments:
 
-<ImgDocs alt="The article's comments on a later page, with Grace Hopper's notified comment outlined below earlier comments and replies" src={comment} />
+<ImgDocs alt="A topic's comments with Nadia Haddad's notified comment outlined below earlier comments and replies" src={comment} />
 
 3. As Ada, reply to Grace's comment. Grace gets "replied to your comment" and Ada gets nothing. Open it as Grace, and the reply is highlighted below Grace's comment.
 4. As Grace, open **Settings → Notifications**, expand **Comments and replies** and turn **Notification list** off. Have Ada reply again. Nothing new arrives. Turn it back on.
 5. As a moderator, hide Grace's comment. Ada's notification is gone the next time their inbox loads, and showing the comment again does not bring it back.
 6. Delete the article. Both notifications disappear from the inboxes.
-
-## Related
-
-- [Notifications API](/docs/content-engine/notifications-api): every option, custom rules, access and retries.
-- [Follows](/docs/content-engine/follows): let members follow a topic or article and hear about every comment.
-- [Notification types](/docs/dev/notifications/notification-types): what a type controls in the core notification system.
-- [Approvals](/docs/content-engine/approvals): when comments wait for a moderator.

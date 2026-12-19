@@ -898,7 +898,7 @@ const CascaderTrigger = ({
       {canClear && (
         <button
           aria-label={t("clear")}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 active:bg-muted absolute inset-y-0 end-8 my-auto flex size-6 items-center justify-center rounded-sm outline-none after:absolute after:-inset-2 focus-visible:ring-3 pointer-coarse:after:-inset-2.5"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 active:bg-muted absolute inset-y-0 end-8 my-auto flex size-6 items-center justify-center rounded-sm outline-none after:absolute after:-inset-2 focus-visible:ring-3 pointer-coarse:after:-inset-2.5 [&_svg_path[opacity]]:hidden"
           onClick={() => {
             cascader.commit([]);
           }}

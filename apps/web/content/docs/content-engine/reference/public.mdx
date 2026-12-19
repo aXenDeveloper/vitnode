@@ -1,0 +1,121 @@
+---
+title: Public content
+description: The publication, publicApi, publicWrite and delivery options of defineContentType, which put records on the public site.
+icon: Globe
+---
+
+These options control what a content type puts on the public site: draft states, read routes, member writing and public pages. Guide: [Publish content with a public API](/docs/content-engine/public-api).
+
+## `publication`
+
+`publication: true` adds the `status` (`"draft"` or `"published"`) and `publishedAt` columns, and the `can_publish` permission. It has no other options.
+
+```ts title="plugins/newsroom/src/content/story.ts"
+publication: true,
+```
+
+Publication alone makes nothing public. Only [`publicApi`](#publicapi) does.
+
+## `publicApi`
+
+Generates read-only routes at `/api/{pluginId}/content/{path}` that return published records only.
+
+```ts title="plugins/newsroom/src/content/story.ts"
+publicApi: {
+  path: "stories",
+  fields: ["title", "slug", "excerpt", "featured", "category", "animation", "gallery", "noIndex", "publishedAt"],
+  searchableFields: ["title", "excerpt"],
+  orderableFields: ["publishedAt", "title"],
+  filterableFields: ["category", "featured"],
+},
+```
+
+| Name               | Type                | Required | Default         | Description                                                                                                                                                 |
+| ------------------ | ------------------- | -------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`             | `string`            | Yes      |                 | One URL segment matching `/^[a-z][a-z0-9-]*$/`, at most 64 characters, not `admin`                                                                          |
+| `fields`           | field names         | Yes      |                 | The allowlist, with no wildcard. Must contain exactly one top-level slug field. No duplicates. See [What `fields` accepts](#what-fields-accepts)            |
+| `searchableFields` | field names         | No       | `[]`            | Matched by `?search=`. Text, textarea, richText or slug fields. Rich text matches its words only                                                            |
+| `filterableFields` | field names         | No       | `[]`            | Each becomes an equality query parameter. Boolean, container, enum, number, relation, slug or text fields. A container also takes `includeDescendants=true` |
+| `orderableFields`  | field names         | No       | `[]`            | Accepted by `?orderBy=`. `publishedAt` is always added. No file fields, to-many relations or localized fields                                              |
+| `defaultOrderBy`   | field name          | No       | `"publishedAt"` | Must be orderable                                                                                                                                           |
+| `defaultOrder`     | `"asc"` \| `"desc"` | No       | `"desc"`        |                                                                                                                                                             |
+| `people`           | user field names    | No       | `[]`            | Shared `field.user()` fields returned as public person summaries. Not listed in `fields`. See [`people`](#people)                                          |
+| `listFields`       | field names         | No       | `fields`        | What each list row carries. A subset of `fields`, no duplicates. The detail route still returns every field in `fields`                                     |
+
+`searchableFields`, `filterableFields` and `orderableFields` must all be in `fields`. Repeatable leaves fit none of them.
+
+### What `fields` accepts
+
+| Accepted                                                                                               | Returned as                       |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------- |
+| Text, textarea, richText, slug, number, boolean, enum, dateTime, relation and blocks fields             | The value                         |
+| File fields                                                                                            | The public descriptor, never the file id |
+| Container fields                                                                                       | The container id                  |
+| The columns `id`, `createdAt`, `updatedAt` and `publishedAt`                                           | The value                         |
+| Group and repeatable leaves, one at a time, such as `"seo.title"`                                      | The value                         |
+
+Naming a whole group throws, so a leaf added later stays private. `status` is refused, because every public row is published. `field.user()` is refused too, so an author is never published by accident; use `people` instead.
+
+### `people`
+
+`people` is the explicit opt-in for publishing a user. Each named field comes back under its own name as `{ id, name, nameCode, avatarColor, avatarUrl, role: { color, prefix } }`.
+
+- The value is `null` when nobody is set or the account was deleted.
+- A `multiple: true` field comes back as a list of summaries in stored order, skipping deleted accounts. Use it for co-authors.
+- The summaries for a whole page load in one query.
+- `people` refuses a field that is not a `field.user()`, a localized user field, and a name listed twice.
+
+### `listFields`
+
+`listFields` keeps a public list light. Leave a long `body` or a gallery to the detail route, and the list neither selects nor loads them. [Content list](/docs/content-engine/public-lists) shows it on the blog.
+
+The list route's OpenAPI schema and the `ContentPublicListRow` type carry exactly these fields, so a left-out field is a compile error, not a surprise `undefined`. `people`, and `locale` on a localized content type, are always included.
+
+## `publicWrite`
+
+Adds create and edit routes for signed-in users beside the `publicApi` routes. The server stamps the owner, and moderators get a `can_edit` permission. Guide: [Member writing](/docs/content-engine/public-write). Every option, route and error: [Write API](/docs/content-engine/public-write-api).
+
+```ts title="plugins/newsroom/src/content/letter.ts"
+publicWrite: {
+  ownership: { field: "author" },
+  create: { fields: ["title", "body", "desk"], status: "published" },
+  update: { fields: ["title", "body"] },
+},
+```
+
+A [container field](/docs/content-engine/fields#container), such as `desk`, may be in `create.fields` only. Moving a record to another container is a staff edit.
+
+## `delivery`
+
+Gives each published record a public page: canonical URL, SEO metadata, redirects from old slugs and a sitemap. Guides: [Content page](/docs/content-engine/public-pages) and [SEO](/docs/content-engine/seo).
+
+```ts title="plugins/newsroom/src/content/story.ts"
+delivery: {
+  redirects: true,
+  seo: {
+    titleField: "title",
+    descriptionField: "excerpt",
+    noIndexField: "noIndex",
+    openGraph: { titleField: "title", descriptionField: "excerpt" },
+  },
+  sitemap: { changeFrequency: "weekly", priority: 0.7 },
+},
+```
+
+| Name                             | Type                                                                                          | Default                   | Description                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `path`                           | `string`                                                                                      | `/{publicApi.path}/:slug` | The page route. Exactly one `:slug`, no other parameters or `*`, not under `/admin` or `/api`, at most 512 characters |
+| `redirects`                      | `boolean`                                                                                     | off                       | Old slugs answer `308` with the current URL                                                                           |
+| `seo.titleField`                 | text field                                                                                    |                           | Page title                                                                                                            |
+| `seo.fallbackTitleField`         | text field                                                                                    |                           | Used when `titleField` is empty. Needs `titleField`                                                                   |
+| `seo.descriptionField`           | text, textarea or richText field                                                              |                           | Meta description. Rich text becomes plain text, and the page trims it to 160 characters                               |
+| `seo.fallbackDescriptionField`   | text, textarea or richText field                                                              |                           | Used when `descriptionField` is empty. Needs `descriptionField`                                                       |
+| `seo.noIndexField`               | shared boolean field                                                                          |                           | `true` marks the page `noindex` and leaves it out of the sitemap                                                      |
+| `seo.openGraph.titleField`       | text field                                                                                    |                           | `og:title`                                                                                                            |
+| `seo.openGraph.descriptionField` | text, textarea or richText field                                                              |                           | `og:description`                                                                                                      |
+| `sitemap`                        | `true` \| `{ changeFrequency, priority }`                                                     | off                       | Lists published URLs                                                                                                  |
+| `sitemap.changeFrequency`        | `"always"` \| `"hourly"` \| `"daily"` \| `"weekly"` \| `"monthly"` \| `"yearly"` \| `"never"` |                           |                                                                                                                       |
+| `sitemap.priority`               | `number`                                                                                      |                           | From 0 to 1 inclusive                                                                                                 |
+| `hreflang.xDefault`              | `"defaultLocale"`                                                                             |                           | Adds an `x-default` alternate pointing at the default language                                                        |
+
+Every SEO field must be in `publicApi.fields`, may be a group leaf such as `"seo.title"`, and cannot be a repeatable leaf. `noIndexField` must be shared, not localized.

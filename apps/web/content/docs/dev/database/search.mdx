@@ -4,16 +4,11 @@ description: Add case-insensitive search to one paginated plugin table with with
 icon: MagnifyingGlass
 ---
 
-`withPagination` can filter a list by a search term. List the text columns in its `search` option, and a `?search=` query parameter keeps only rows where any of those columns contains the term, ignoring case. In this guide the paged notes route of the `site-notes` plugin gets a search parameter, and an AdminCP-style table gets a search box.
-
-<Callout type="info" title="Site-wide search">
-  This page filters one table. For search across content types, with an index
-  and ranking, see [Search](/docs/dev/search).
-</Callout>
+`withPagination` filters one paged list by `?search=`, keeping rows where any of its `search` columns contains the term, ignoring case. For search across content types, with an index and ranking, see [Search](/docs/dev/search).
 
 ## Before you begin
 
-- The paged notes route `GET /api/site-notes/notes/paged` from [Pagination](/docs/dev/database/pagination).
+- The paged notes route `GET /api/site-notes/notes/paged` and the `/site-notes/browse` page from [Pagination](/docs/dev/database/pagination).
 
 <Steps>
 <Step>
@@ -69,7 +64,7 @@ The search condition arrives in `where`, so pass it to Drizzle unchanged. `total
 
 ### Show the search input in a table
 
-`ContentDataTable` renders rows, a toolbar, sorting and the pager, but never fetches. With `search` set it shows a search box that writes `?search=` to the URL; the page's loader then fetches the matching rows. The table reads and writes the URL through a `DataTableNavigationProvider`:
+[`ContentDataTable`](/docs/ui/data-table) renders rows, a toolbar, sorting and the pager, but never fetches. With `search` set, it shows a search box that writes `?search=` to the URL, and the page's loader fetches the matching rows. The table reads and writes the URL through a `DataTableNavigationProvider`:
 
 ```tsx title="plugins/site-notes/src/pages/browse-page.tsx (excerpt)"
 import type { ColumnDef } from '@vitnode/core/components/table/data-table-content'
@@ -120,31 +115,11 @@ const BrowsePage = ({
 }
 ```
 
-`BrowseData`, `BrowseSearch` and the loader come from the page in [Pagination](/docs/dev/database/pagination#create-the-page). Make `parseSearch` keep `search` as well as `cursor`, and pass both to the route: `args: { query: search }`.
+`BrowseData`, `BrowseSearch` and the loader come from the [Pagination page](/docs/dev/database/pagination#create-the-page). Make `parseSearch` keep `search` as well as `cursor`, and pass both to the route with `args: { query: search }`.
 
 </Step>
 </Steps>
 
 ## Check the result
 
-Open `/site-notes/browse` and type at least three letters of a note's title into the search box. Half a second after you stop typing, the URL gets `?search=...` and the table shows only the matching notes. Clear the box and every note comes back.
-
-## Related
-
-<Cards>
-  <Card
-    title="Pagination"
-    description="Cursor and numbered pages with withPagination"
-    href="/docs/dev/database/pagination"
-  />
-  <Card
-    title="Data table"
-    description="Columns, sorting, filters and the rest of the table UI"
-    href="/docs/ui/data-table"
-  />
-  <Card
-    title="Site-wide search"
-    description="Search across content types with an index"
-    href="/docs/dev/search"
-  />
-</Cards>
+Open `/site-notes/browse` and type at least three letters of a note's title into the search box. Half a second after you stop typing, the URL gets `?search=...` and the table shows only matching notes. Clear the box and every note comes back.

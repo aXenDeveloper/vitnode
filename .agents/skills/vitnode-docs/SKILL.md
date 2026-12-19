@@ -23,7 +23,7 @@ These are fixed facts of this repository. Use them directly; re-check only when 
 | Markdown exports (already built) | `/docs/<page>.md`, `/llms.txt`, `/llms-full.txt`, the **Copy Markdown** button, and an `Accept: text/markdown` redirect |
 | Copy implementation prompt | Optional `implementation` frontmatter, schema in "Implementation prompts" in `apps/web/content/docs/dev/contribution.mdx` |
 | Redirects for moved pages | `apps/web/src/docs/redirects.ts` |
-| Built-in events list | `apps/web/content/docs/dev/events/built-in-events.mdx` |
+| Built-in events list | `apps/web/content/docs/dev/events/built-in-events/`: `index.mdx` holds the domain table; each event goes on its area's page (`users-and-roles`, `community`, `moderation`, `site`, `content-engine` for record events, `containers-and-approvals`, `plugins`) |
 | Local login | The seeded admin account from `AGENTS.md` |
 
 Markdown image syntax `![]()` is not mapped to `ImgDocs`. Don't use it, a raw `<img>`, or another image component.
@@ -61,7 +61,7 @@ Choose one page type and one reader outcome before drafting.
 
 Every page has:
 
-1. **Frontmatter:** a short, searchable `title` and a one-sentence `description`. The renderer prints the title, so don't repeat it as an H1.
+1. **Frontmatter:** a short, searchable `title` and a one-sentence `description`. The renderer prints the title, so don't repeat it as an H1. Frontmatter is YAML: a value containing `: ` breaks the build, so reword it or wrap it in quotes.
 2. **Opening:** one or two sentences answering the page's main question: what the feature does, its scope, and when to use it.
 3. **Main content** from the table, plus at least one real screenshot or live preview (section 6). Skip conditional sections that add nothing.
 4. Stop at the last useful instruction, result or troubleshooting case. Put links and exceptions beside the step they affect. Do not append recaps, isolated tips, reading lists or a prompt to visit the next page. Fumadocs already links it.
@@ -77,6 +77,15 @@ Every page has:
 - Preserve public URLs. Reorganize existing pages with relative entries in `meta.json` before considering a file move. For example, `guides/users/meta.json` points to `../../dev/working-with-users/promotions`. Keep the old URL canonical, remove the original sidebar entry and exclude it from any `...` catch-all. When splitting a page, keep its URL as the overview. When moving or renaming one, add the old path to `RENAMED_PAGES` in `apps/web/src/docs/redirects.ts`. Update `meta.json`, incoming links, and related pages together, and check every new link resolves. Verify permanent redirects for HTML and Markdown, canonical URLs and the docs sitemap. Don't add placeholder pages for planned features.
 
 ## 4. Write in plain language
+
+Readability limits (readers skim, and agents read the Markdown export):
+
+- Opening: at most two sentences (about 35 words) saying what it is and when to use it. No internals, history or table of contents.
+- Put the smallest working example and where its result shows up right after the opening. Options, internals and edge cases come later.
+- Keep paragraphs under about 60 words with one idea each, and sentences under about 25 words. Split them, or turn them into a list or table.
+- Put options, payloads, export names and "X does Y" enumerations in tables (`TypeTable` or Markdown), not prose.
+- Cut history and migration notes ("moved", "used to"), text that restates the code, repeated facts and closing recaps.
+- Split a lookup page of more than about 3,000 words into a folder with an `index.mdx`. This keeps the URL. Update every link to its anchors.
 
 - Use the language of the surrounding docs (English) unless asked otherwise. Use short sentences, active voice, and direct instructions: "Create", "Add", "Open", "Run".
 - Explain an unfamiliar term on first use. Describe what an abstraction does before its internals. Use one consistent example and one name per concept.

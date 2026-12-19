@@ -26,7 +26,7 @@ icon: Funnel
 
 Each filter is a multi-select dropdown next to the search input. It owns one
 query parameter and stores picks comma-separated, like `?roleId=1,3`. Changing a
-filter returns to page one.
+filter returns to page one. Static `options` are searched on the client.
 
 ```tsx
 <ContentDataTable
@@ -49,15 +49,14 @@ filter returns to page one.
 />
 ```
 
-Static `options` are searched on the client.
-
 ## Panel layout
 
 With several filters, set `filtersLayout="panel"`. The toolbar keeps the search
 and one **Filters** button that shows how many filters are on. It opens a panel
-under the toolbar with a select per filter. Pick values, then press
-**Show results** to apply them together and go back to page one. **Clear all**
-empties the selects.
+under the toolbar with a select per filter.
+
+Pick values, then press **Show results** to apply them together and go back to
+page one. **Clear all** empties the selects.
 
 ```tsx
 <ContentDataTable
@@ -72,10 +71,9 @@ empties the selects.
 />
 ```
 
-The URL works the same as the dropdowns: one query parameter per filter. A
-filter with `single` gets an "all" option at the top of its select. An
-`onSearch` filter lists what `onSearch('')` returns, so return the most useful
-options first.
+Each filter still owns one query parameter. A filter with `single` gets an
+"all" option at the top of its select. An `onSearch` filter lists what
+`onSearch('')` returns, so return the most useful options first.
 
 A custom table can use the same panel. Render `FiltersPanelToggle` in your
 toolbar and `FiltersPanelDataTable` under it, both from
@@ -84,9 +82,9 @@ toolbar and `FiltersPanelDataTable` under it, both from
 
 ## Async options
 
-For long lists, pass `onSearch` instead. It runs when the dropdown opens and
-400ms after typing stops. Return results already filtered and capped by the
-server.
+For long lists, pass `onSearch` instead of `options`. It runs when the
+dropdown opens and 400ms after typing stops. Return results already filtered
+and capped by the server.
 
 ```tsx title="search-roles.tsx"
 import type { FilterOption } from '@vitnode/core/components/table/filters'
@@ -134,7 +132,7 @@ const roleIds = (query.roleId?.split(',') ?? [])
 where: roleIds.length ? inArray(core_users.roleId, roleIds) : undefined,
 ```
 
-## API
+## FilterDataTable
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
@@ -156,8 +154,19 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       type: `{ value: string; label: ReactNode; keywords?: string[] }[]`,
     },
     onSearch: {
-      description: 'Async source, called on open and as the user types.',
+      description:
+        'Async source, called on open and as the user types. Replaces `options`.',
       type: '(search: string) => Promise<FilterOption[]>',
+    },
+    single: {
+      description:
+        'Allows one value at a time and adds an "all" entry with this label that clears it.',
+      type: '{ allLabel: string }',
+    },
+    defaultValues: {
+      description:
+        "Selected while the URL has no parameter for this filter. Match your query's default.",
+      type: 'readonly string[]',
     },
   }}
 />

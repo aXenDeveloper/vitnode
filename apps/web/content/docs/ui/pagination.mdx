@@ -73,7 +73,7 @@ tab. Below `sm`, previous and next shrink to a chevron that flips in RTL.
 
 ## With router links
 
-Keep the `href` for crawlers, and let TanStack Router handle the click:
+Keep the `href` for crawlers and let TanStack Router handle the click:
 
 ```tsx
 const navigate = useNavigate()
@@ -94,8 +94,9 @@ const goTo = (page: number) => (event: React.MouseEvent<HTMLAnchorElement>) => {
 
 ## Ellipsis
 
-Show the first page, the last page and the current one. `PaginationEllipsis`
-covers the rest. This helper keeps five slots, so the row never jumps:
+Show the first page, the last page and the current one, with
+`PaginationEllipsis` for the rest. This helper always returns five slots (or
+fewer pages), so the row doesn't jump:
 
 ```tsx
 type PageSlot = 'ellipsis-end' | 'ellipsis-start' | number
@@ -132,8 +133,8 @@ const pageWindow = (current: number, total: number): PageSlot[] => {
 
 ## Small screens
 
-Shrink the preview to phone width: the numbers give way to "Page 2 of 12". Add
-`hidden sm:block` to each number's item, plus one item for the phone line:
+On phones, replace the numbers with "Page 2 of 12". Add `hidden sm:block` to
+each number's item, plus one item for the phone line:
 
 ```tsx
 <PaginationItem className="sm:hidden">
@@ -145,8 +146,8 @@ Shrink the preview to phone width: the numbers give way to "Page 2 of 12". Add
 
 ## Disabled ends
 
-There is no page zero (we checked). Drop the `href` so the keyboard skips the
-link, and add `role="link"` with `aria-disabled` so screen readers hear it as
+On the first or last page, drop the `href` so the keyboard skips the link. Add
+`role="link"` with `aria-disabled` so screen readers announce it as
 unavailable:
 
 ```tsx

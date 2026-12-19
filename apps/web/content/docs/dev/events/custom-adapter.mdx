@@ -1,17 +1,16 @@
 ---
 title: Custom adapter
-description: Replace or extend VitNode's in-process event transport with a custom EventsApiPlugin, such as one that also forwards every event to a Redis stream.
+description: Replace or extend VitNode's in-process event transport with a custom EventsApiPlugin, such as one that also forwards events to a Redis stream.
 icon: PuzzlePiece
 ---
 
-By default, `c.get("events").emit()` runs the matching listeners inside the emitting request, on that instance only. An events adapter decides what `emit()` does instead. This guide builds a **hybrid** adapter. It runs VitNode's listeners exactly as before, then appends each event to a Redis stream that other services can read.
+An events adapter decides what `c.get("events").emit()` does; by default it runs the matching listeners inside the emitting request. This guide builds a hybrid adapter that runs VitNode's listeners as before, then appends each event to a Redis stream for other services.
 
 <Callout type="warn" title="An adapter replaces the local transport">
-  Only the adapter runs listeners. An adapter that just forwards events
-  somewhere means no `buildEventListener` in any plugin runs again, and the
-  service reading the broker cannot run them either, because a listener needs the
-  request's Hono context. Call `LocalEventsAdapter` first, as below, unless you
-  really mean to move every listener out of VitNode.
+  Only the adapter runs listeners. If yours only forwards events, no
+  `buildEventListener` in any plugin runs again, and the service reading the
+  broker can't run them either, since a listener needs the request's Hono
+  context. Call `LocalEventsAdapter` first, as below.
 </Callout>
 
 ## Before you begin
@@ -67,9 +66,9 @@ export const RedisStreamEventsAdapter = (): EventsApiPlugin => ({
 });
 ```
 
-- **The client is yours.** The adapter creates its own Redis connection, once per process. VitNode's cache connection is not available on `c`.
-- **`publish` returns what the local adapter returned.** That is `status: "delivered"`, the listeners that ran and their failures, plus one failure if forwarding failed. `emit()` never throws for an adapter or listener failure, so a broker outage costs a log line, not a failed save.
-- **The envelope** holds `eventId`, `name` (the event name as a string), `payload`, `pluginId`, `actor` and `emittedAt`. `payload` is already validated and is the schema's output, so a date field holds a `Date`. `JSON.stringify` writes `Date` values, including `emittedAt`, as ISO strings.
+- **The client is yours.** The adapter opens its own Redis connection, once per process. VitNode's cache connection isn't available on `c`.
+- **`publish` returns the local adapter's result**: `status: "delivered"`, the listeners that ran and their failures, plus one failure if forwarding failed. `emit()` never throws for these, so a broker outage costs a log line, not a failed save.
+- **The envelope** holds `eventId`, `name` (a string), `payload`, `pluginId`, `actor` and `emittedAt`. `payload` is validated schema output, so date fields hold `Date` values, which `JSON.stringify` writes as ISO strings.
 
 </Step>
 
@@ -100,7 +99,7 @@ Every `emit()` in core and every plugin now goes through the adapter.
 
 ## Check the result
 
-Restart the API and trigger an event, such as creating a note in the [Events](/docs/dev/events) guide. The listener's log line appears as before, and the stream holds the event:
+Restart the API and trigger an event, such as creating an account as in the [Events](/docs/dev/events) guide. The listener's log line appears as before, and the stream holds the event:
 
 ```bash
 redis-cli XRANGE vitnode:events - +
@@ -108,11 +107,16 @@ redis-cli XRANGE vitnode:events - +
 
 Each entry has one field, `event`, holding the JSON envelope.
 
-## Reading the stream elsewhere
+## Read the stream elsewhere
 
-Whatever reads `vitnode:events`, with `XREAD` or a consumer group, runs its own code: a search indexer, an analytics pipeline, another app. It does not run VitNode listeners and has no Hono context. To get typed data back, parse `payload` with the event's definition, for example `userCreatedEvent.payload.parse(envelope.payload)` with `userCreatedEvent` from `@vitnode/api/events/users`. Date fields use `eventDate()`, which reads the ISO strings back as `Date` values.
+A reader of `vitnode:events` (`XREAD` or a consumer group) runs its own code, such as a search indexer or analytics pipeline, without VitNode listeners or a Hono context. For typed data, parse `payload` with the event's definition, such as `userCreatedEvent.payload.parse(envelope.payload)` with `userCreatedEvent` from `@vitnode/api/events/users`. `eventDate()` fields read the ISO strings back as `Date` values.
 
-This adapter forwards each event once, after the local listeners. It stores nothing in VitNode, so an event emitted while Redis is down is not sent later, and an emitter that retries, such as a queue task, can forward the same fact twice. Give consumers the `eventId` to deduplicate on. Work that must happen reliably inside VitNode, with retries, belongs in a [queue task](/docs/dev/advanced/queue) a listener dispatches.
+This adapter forwards each event once, after the local listeners, and stores nothing:
+
+- an event emitted while Redis is down is never sent;
+- an emitter that retries, such as a queue task, can forward the same fact twice, so consumers should deduplicate on `eventId`.
+
+Work that must happen reliably inside VitNode belongs in a [queue task](/docs/dev/advanced/queue) a listener dispatches.
 
 ## The interface
 
@@ -134,11 +138,6 @@ interface EventsApiPlugin {
 | `delivered`       | How many listeners succeeded.                                                                       |
 | `failures`        | `{ pluginId, module, listener, error }` for each listener, or the adapter, that failed.            |
 
-`emit()` validates the payload against the event's schema before it calls `publish`, so an adapter never sees an invalid payload, and `envelope.payload` holds the schema's output. See [Event payloads](/docs/dev/events/schema-events#local-and-external-adapters) for dates and round trips.
-
-`emit()` catches an adapter that throws, logs it, and reports it as one failure with `module: "adapter"`. To run listeners yourself, read them from `c.get("core").events.listeners`, as `LocalEventsAdapter` does: each one has an `event` name to match on `envelope.name`, and a `handler(c, payload, envelope)`.
-
-## Related
-
-- [Events](/docs/dev/events): emit and listen, and how listeners run.
-- [Built-in events](/docs/dev/events/built-in-events): every event core and the Content Engine emit.
+- `emit()` validates the payload before calling `publish`, so `envelope.payload` is always valid schema output. See [Event payloads](/docs/dev/events/schema-events#local-and-external-adapters) for dates and round trips.
+- `emit()` catches an adapter that throws, logs it, and reports one failure with `module: "adapter"`.
+- To run listeners yourself, read `c.get("core").events.listeners`, as `LocalEventsAdapter` does. Each has an `event` name to match on `envelope.name`, and a `handler(c, payload, envelope)`.

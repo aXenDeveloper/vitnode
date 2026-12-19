@@ -1,22 +1,16 @@
 ---
 title: Manual Smoke Run
-description: Check VitNode's versioned Terms of Service and Privacy Policy end to end against a live Postgres, a real email adapter and the cron endpoint - announcement, email deliveries, the acceptance gate, the Privacy Policy notification and member records.
+description: Check versioned Terms of Service and Privacy Policy end to end against live Postgres, a real email adapter and the cron endpoint before a release.
 icon: ClipboardText
 ---
 
-The automated tests cover legal documents without any running service. Before
-a release, or after changing the announcement flow, run this checklist against
-live services: it exercises the parts that only exist there, such as the
-database clock, the email provider and the cron-driven queue.
+Run this checklist before a release or after changing the announcement flow. It covers what automated tests can't: the database clock, the email provider and the cron-driven queue.
 
 ## Before you begin
 
 - A local checkout with dependencies installed and Docker running.
-- An email adapter in the API config. For a local run, point the
-  [Nodemailer adapter](/docs/dev/email/nodemailer) at an SMTP catcher such as
-  Mailpit, so no real member gets mail. Keep this change local.
-- A `CRON_SECRET` in the API's environment. In development the built-in default
-  also works.
+- An email adapter in the API config. Locally, point the [Nodemailer adapter](/docs/dev/email/nodemailer) at an SMTP catcher such as Mailpit, so no real member gets mail. Keep this change local.
+- A `CRON_SECRET` in the API's environment. In development the built-in default works.
 
 ## Run the checks
 
@@ -28,34 +22,28 @@ database clock, the email provider and the cron-driven queue.
 Run these from the repository root:
 
 ```bash
-pnpm docker:dev
-pnpm db:migrate
-pnpm dev
+bun run docker:dev
+bun run db:migrate
+bun run dev
 ```
 
-Sign in at `/admin` with the seeded admin account, `test@test.com` /
-`Test123!`. **AdminCP → System → Legal documents** shows both documents with
-**No version is in effect** and no **No email adapter configured** warning.
+Sign in at `/admin` with the seeded admin account, `test@test.com` / `Test123!`. **AdminCP → Core → System → Legal documents** shows both documents with **No version is in effect** and no **No email adapter configured** warning.
 
 </Step>
 <Step>
 
 ### Announce the first versions
 
-Write and announce Terms v1 and Privacy Policy v1, following
-[Publish Terms of Service and Privacy Policy updates](/docs/guides/legal-documents).
-Leave the effective date empty so they take effect at once.
+Write and announce Terms v1 and Privacy Policy v1 as in [Legal documents](/docs/guides/legal-documents), with an empty effective date so they take effect at once.
 
-Expect both on the overview as **Effective**, Terms v1 marked **Requires
-acceptance** even if you chose **Members are only informed**, and the email
-column at **Preparing recipients**.
+Expect both as **Effective** on the overview, Terms v1 marked **Requires acceptance** even if you chose **Members are only informed**, and the email column at **Preparing recipients**.
 
 </Step>
 <Step>
 
 ### Tick the cron endpoint
 
-The campaign is sent by the `process-queue` cron job. Run it by hand:
+The `process-queue` cron job sends the campaign. Run it by hand:
 
 ```bash
 curl -X POST http://localhost:3000/api/@vitnode/core/cron \
@@ -68,45 +56,32 @@ curl -X POST http://localhost:3000/api/@vitnode/core/cron \
 Cron jobs processed. Executed N jobs.
 ```
 
-Reload the overview. The campaign moves to **Finished** with one email
-**delivered to the provider** per account, and the SMTP catcher holds one
-message per member in their language, with links to `/terms/versions/1`.
-**View → Emails** lists each member with **Delivered to provider** and
-**1 attempt**.
+Reload the overview. The campaign moves to **Finished** with one email **delivered to the provider** per account. The SMTP catcher holds one message per member in their language, linking to `/terms/versions/1`. **View → Emails** lists each member with **Delivered to provider** and **1 attempt**.
 
 </Step>
 <Step>
 
 ### Register a member
 
-In a private window, register at `/register`. The checkbox shows the acceptance
-label you wrote and "You agree to our Terms of Service". After sign-up, the v1 sheet in
-the AdminCP counts the member under **Acceptances**, and the member's data
-export (`/settings/privacy`) lists v1 with the source `sign_up`.
+In a private window, register at `/register`. The checkbox shows your acceptance label and "You agree to our Terms of Service". After sign-up, the AdminCP v1 sheet counts the member under **Acceptances**, and their data export (`/settings/privacy`) lists v1 with the source `sign_up`.
 
 </Step>
 <Step>
 
 ### Check the acceptance gate
 
-As the admin, announce Terms v2 with **Members must accept it**. To see the
-upcoming state first, set the effective date a few minutes ahead: the overview
-shows it under **Upcoming**. Edit the summary and press **Replace version 2**
-with **Email members again** off: v2 keeps its number, shows the new summary,
-and no second email is queued. Tick the cron endpoint again.
+As the admin, announce Terms v2 with **Members must accept it** and an effective date a few minutes ahead. The overview shows it under **Upcoming**.
+
+Edit the summary and press **Replace version 2** with **Email members again** off. v2 keeps its number and shows the new summary, and no second email is queued. Tick the cron endpoint again.
 
 Once v2 is effective, as the member:
 
-- Open a member page such as `/settings`. You are redirected to `/terms/accept` with a `returnTo`.
-  The screen has no site chrome. It shows the summary, the changed sections
-  under **What's new in version 2** and a **Full text** panel.
-- Open the home page. You are sent to `/terms/accept` as well; `/terms` and
-  `/privacy` stay readable.
+- Open a member page such as `/settings`. You are redirected to `/terms/accept` with a `returnTo`. The screen has no site chrome and shows the summary, the changed sections under **What's new in version 2** and a **Full text** panel.
+- Open the home page. You are sent to `/terms/accept` too; `/terms` and `/privacy` stay readable.
 - Try a write, such as posting a comment. The API answers
   `403 { "code": "TERMS_ACCEPTANCE_REQUIRED", "effectiveVersion": 2 }`.
 - Open `/settings/privacy`. It stays open, and data export works.
-- Tick the acceptance statement and press **Accept and continue**. You land
-  back on the `returnTo` page, and the write succeeds.
+- Tick the acceptance statement and press **Accept and continue**. You land back on the `returnTo` page, and the write succeeds.
 
 The member's data export now lists v2 with the source `prompt`.
 
@@ -115,27 +90,16 @@ The member's data export now lists v2 with the source `prompt`.
 
 ### Check the Privacy Policy notification
 
-As the admin, announce Privacy Policy v2 and tick the cron endpoint. As the
-member, open the bell: **Our Privacy Policy has changed** is there with the
-version and its effective date. Press it: `/privacy/versions/2/changes` opens.
-
-Check that only the edited blocks are marked, and that the member's data export
-lists no new Terms acceptance.
+As the admin, announce Privacy Policy v2 and tick the cron endpoint. As the member, open the bell: **Our Privacy Policy has changed** shows the version and effective date. Pressing it opens `/privacy/versions/2/changes`, with only the edited blocks marked. The member's data export lists no new Terms acceptance.
 
 </Step>
 <Step>
 
 ### Retry failed deliveries
 
-Make the provider fail, for example by stopping the SMTP catcher, then
-announce a new version of either document. Tick the cron endpoint about once a
-minute: each delivery backs off (10, 20, 40 and 80 seconds) and turns
-**Failed** after its fifth attempt.
+Stop the SMTP catcher, then announce a new version of either document. Tick the cron endpoint about once a minute: each delivery backs off (10, 20, 40 and 80 seconds) and turns **Failed** after its fifth attempt.
 
-Start the catcher again. On the version's **Emails** tab, press **Retry N
-failed emails**, then tick the cron endpoint once more. The deliveries move to
-**Delivered to provider** and the campaign to **Finished**. The audit log has a
-`legal.deliveries_retried` entry.
+Start the catcher again. On the version's **Emails** tab, press **Retry N failed emails**, then tick the cron endpoint. The deliveries move to **Delivered to provider**, the campaign to **Finished**, and the audit log gets a `legal.deliveries_retried` entry.
 
 </Step>
 </Steps>
@@ -144,31 +108,6 @@ failed emails**, then tick the cron endpoint once more. The deliveries move to
 
 The run passes when every expectation above held, and:
 
-- The API logs contain no email bodies, recipient addresses or provider
-  payloads, including for the failed attempts.
-- **AdminCP → Debug Panel → Cron & queue** (`/admin/core/debug/cron`) shows
-  `process-queue` and `legal-campaign-watchdog` with recent runs and no failed
-  `legal-campaign` tasks left.
-- `/terms` lists the effective and upcoming versions in its side column, an
-  archived `/terms/versions/N` answers `404`, and the AdminCP version sheet
-  still shows its text and its changes.
-
-## Related
-
-<Cards>
-  <Card
-    title="Run legal documents in production"
-    href="/docs/dev/legal/production"
-    description="How the campaign, caching and split deployments work."
-  />
-  <Card
-    title="Cron over REST"
-    href="/docs/dev/cron/rest-api"
-    description="The cron endpoint, its secret and what the response means."
-  />
-  <Card
-    title="Terms acceptance in API routes"
-    href="/docs/dev/legal/terms-acceptance"
-    description="The route policy and the error codes the gate returns."
-  />
-</Cards>
+- The API logs contain no email bodies, recipient addresses or provider payloads, including for failed attempts.
+- **Debug Panel → Cron & queue** (`/admin/core/debug/cron`) shows `process-queue` and `legal-campaign-watchdog` with recent runs and no failed `legal-campaign` tasks.
+- `/terms` lists the effective and upcoming versions in its side column. An archived `/terms/versions/N` answers `404`, while the AdminCP version sheet still shows its text and changes.

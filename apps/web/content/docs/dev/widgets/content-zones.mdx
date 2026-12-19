@@ -1,15 +1,15 @@
 ---
 title: Content zones
-description: A content zone is a named place on a VitNode page where widgets render. Render one with ContentZone, name it, pick its wrapper and handle empty zones.
+description: Render widgets in a named place on a VitNode page with ContentZone, and choose its id, wrapper and empty-zone behaviour.
 icon: Layout
 ---
 
-A **content zone** is a named place on a page where widgets render. `ContentZone` takes a list of widgets and renders them through [`ContentRenderer`](/docs/dev/widgets/rendering). What it adds is the **name**, which the [visual editor](/docs/dev/widgets/visual-editor) and [editable pages](/docs/dev/widgets/editable-pages) use to place and save widgets in the right spot.
+A **content zone** is a named place on a page where widgets render. `ContentZone` renders its list through [`ContentRenderer`](/docs/dev/widgets/rendering) and adds the name that the [visual editor](/docs/dev/widgets/visual-editor) and [editable pages](/docs/dev/widgets/editable-pages) use to place and save widgets.
 
 ## Before you begin
 
-- **Widgets to render**, read by your route's loader: a record with a [`blocks()` field](/docs/dev/widgets/blocks-field), or an [editable page](/docs/dev/widgets/editable-pages), which hands its zones their widgets for you.
-- **A widget registry**: `blocksRegistry` from the app's generated `src/blocks.gen.ts`, or one a plugin page builds with `createBlockRegistry`. See [Where the registry comes from](/docs/dev/widgets/rendering#where-the-registry-comes-from).
+- **Widgets to render**, read by your route's loader: a record with a [`blocks()` field](/docs/dev/widgets/blocks-field), or an [editable page](/docs/dev/widgets/editable-pages), which supplies its zones' widgets.
+- **A widget registry**. See [Where the registry comes from](/docs/dev/widgets/rendering#where-the-registry-comes-from).
 
 ## Render a zone
 
@@ -26,9 +26,9 @@ import { ContentZone } from '@vitnode/core/widgets/zone'
 />
 ```
 
-`page` is the record the route's loader returned and `blocksRegistry` the registry built in the same file; [First widget](/docs/dev/widgets/end-to-end#render-it-on-a-page) shows the whole page. `allowedBlocks` is optional; see [Restrict widgets](/docs/dev/widgets/restrict-widgets).
+`page` is the record from the route's loader; [First widget](/docs/dev/widgets/end-to-end#render-it-on-a-page) shows the whole page. `allowedBlocks` is optional; see [Restrict widgets](/docs/dev/widgets/restrict-widgets).
 
-A zone never fetches. It renders the list it is handed, so every zone on a page shares the loader's one request. A widget that needs its own data, such as "the six newest articles", fetches it inside its own component.
+A zone never fetches, so every zone on a page shares the loader's one request. A widget that needs its own data, such as "the six newest articles", fetches it in its component. A page can hold [several zones](/docs/dev/widgets/several-zones).
 
 ## Name the zone
 
@@ -40,18 +40,18 @@ A zone id is one or more `:`-separated segments of lowercase letters, digits and
 <ContentZone id="homepage:hero" />
 ```
 
-Write the id by hand and never change it. A saved layout addresses zones by these strings, so a renamed zone is a zone that lost its content. An id that `ContentZone` could not address later throws the first time the page renders:
+Never change an id: saved layouts address zones by it, so a renamed zone loses its content. An invalid id throws on first render:
 
 ```tsx
 <ContentZone id="Before Profile" blocks={content} />
 // BlockError: Content zone id "Before Profile" is not usable. …
 ```
 
-A zone id says _where_ widgets render. It is unrelated to the id of each widget instance inside it, which says _which_ widget it is and is created once with `createBlockInstanceId()`.
+The zone id is unrelated to the ids of the widget instances inside it.
 
 ## Add a wrapper
 
-By default a zone renders **nothing but the widgets**, with no wrapper element or class around them. A zone often sits inside a flex or grid container, and an uninvited `<div>` there would break its `gap`. Ask for a wrapper when you want one:
+By default a zone renders **only the widgets**, so it doesn't break the `gap` of a surrounding flex or grid container. Ask for a wrapper when you want one:
 
 ```tsx
 <ContentZone
@@ -69,7 +69,7 @@ By default a zone renders **nothing but the widgets**, with no wrapper element o
 | `className` only                   | a `<div>` with that class            |
 | `as` (with or without `className`) | that element                         |
 
-`as` takes an HTML element name, such as `"section"`, `"aside"` or `"ul"`, not a component. The wrapper carries the zone's identity in `data-*` attributes, and a component could drop them. To put a zone inside your own component, nest it instead:
+`as` takes an HTML element name, such as `"section"` or `"aside"`, not a component, because a component could drop the zone's `data-*` attributes. To place a zone in your own component, nest it:
 
 ```tsx
 <Card>
@@ -83,36 +83,28 @@ A wrapper carries the zone's id and allowlist:
 <aside data-vitnode-zone="sidebar" data-vitnode-zone-allowed="core:text">…</aside>
 ```
 
-A zone without a wrapper leaves no trace in the HTML, so do not look for zones by scanning the DOM. The editor doesn't either. Each `ContentZone` registers itself while edit mode is on.
+A zone without a wrapper leaves no trace in the HTML, so don't find zones by scanning the DOM. In edit mode, each `ContentZone` registers itself with the editor.
 
 ## Empty zones
 
-An empty zone renders **nothing at all**, wrapper included. `null`, `undefined` and `[]` behave the same, so a page whose zones are all empty is the same markup as a page without zones. Most zones are empty most of the time, and visitors should not pay for placeholders nobody is looking at.
-
-In edit mode the same zone shows **Drag and drop widgets here** and an **Add widget** button, so a moderator can fill it. See [Visual editor](/docs/dev/widgets/visual-editor#open-the-editor).
+An empty zone (`null`, `undefined` or `[]`) renders **nothing**, wrapper included, so visitors never load placeholders. In edit mode it shows **Drag and drop widgets here** and an **Add widget** button; see [Visual editor](/docs/dev/widgets/visual-editor#open-the-editor).
 
 ## Props
 
-| Prop            | Default                   |                                                                                                                                                   |
-| :-------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`            | -                         | The zone's stable name. Required.                                                                                                                 |
-| `blocks`        | -                         | The widgets to render. `null`, `undefined` and `[]` all render nothing. Leave it out on an editable page, which supplies them.                    |
-| `registry`      | the process default       | The registry to resolve widgets against.                                                                                                          |
-| `allowedBlocks` | none                      | What may be placed here, in the [allowlist format](/docs/dev/widgets/restrict-widgets). On an editable page it may only narrow the page's list.   |
-| `min` / `max`   | none                      | How many widgets the editor lets the zone hold. On an editable page they may only tighten the page's own bounds.                                  |
-| `as`            | none                      | An HTML element name to wrap in. Components are not accepted.                                                                                     |
-| `className`     | none                      | A class for that wrapper. Implies `as="div"`.                                                                                                     |
-| `validate`      | `"development"`           | Passed to the renderer; decides when `allowedBlocks` is checked. See [Validation](/docs/dev/widgets/rendering#validation).                         |
-| `fallback`      | a development-only notice | What to render for a widget that is skipped.                                                                                                      |
+| Prop            | Default                   | Description |
+| :-------------- | :------------------------ | :---------- |
+| `id`            | none                      | The zone's stable name. Required. |
+| `blocks`        | none                      | The widgets to render. Leave it out on an editable page, which supplies them. |
+| `registry`      | the process default       | The registry to resolve widgets against. |
+| `allowedBlocks` | none                      | What may be placed here, in the [allowlist format](/docs/dev/widgets/restrict-widgets). On an editable page it may only narrow the page's list. |
+| `min` / `max`   | none                      | How many widgets the editor lets the zone hold. On an editable page they may only tighten the page's bounds. |
+| `as`            | none                      | An HTML element name to wrap in. |
+| `className`     | none                      | A class for that wrapper. Implies `as="div"`. |
+| `validate`      | `"development"`           | Passed to the renderer; decides when `allowedBlocks` is checked. See [Validation](/docs/dev/widgets/rendering#validation). |
+| `fallback`      | a development-only notice | What to render for a skipped widget. |
 
-`ContentZone` comes from `@vitnode/core/widgets/zone`, which pulls in React and the renderer and nothing else, so no editor code reaches a page that only shows zones. For code without React, `@vitnode/core/widgets` exports `isContentZoneId`, `assertContentZoneId`, `parseContentZoneId` and `contentZoneAttributes`.
+`@vitnode/core/widgets/zone` imports only React and the renderer, so no editor code reaches a page that only shows zones. For code without React, `@vitnode/core/widgets` exports `isContentZoneId`, `assertContentZoneId`, `parseContentZoneId` and `contentZoneAttributes`.
 
 ## Check the result
 
-Open the page and view its source. The zone's widgets are in the server-rendered HTML, in stored order, with no element around them unless you asked for a wrapper. On `/newsroom/zones` from the newsroom plugin, only the sidebar zone, rendered `as="aside"`, carries `data-vitnode-zone="sidebar" data-vitnode-zone-allowed="core:text"`; its three unwrapped zones add no element.
-
-## Related
-
-- [Several zones](/docs/dev/widgets/several-zones): zones around a form, unique ids and per-zone saving.
-- [Restrict widgets](/docs/dev/widgets/restrict-widgets): limit what a zone accepts.
-- [Editable pages](/docs/dev/widgets/editable-pages): let moderators arrange the zones in the browser.
+View the page source. The zone's widgets are in the server-rendered HTML in stored order, with no element around them unless you asked for one. On `/newsroom/zones` from the newsroom plugin, only the sidebar zone (`as="aside"`) carries `data-vitnode-zone="sidebar" data-vitnode-zone-allowed="core:text"`.

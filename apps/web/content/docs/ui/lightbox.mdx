@@ -1,12 +1,11 @@
 ---
 title: Lightbox
-description: Group images into a full-screen gallery to swipe, zoom and page through, with a footer under each image and view transitions in and out.
+description: Group images into a full-screen gallery to swipe, zoom and page through, with a footer under each image and view transitions.
 icon: Images
 ---
 
-A lightbox opens a set of images in one full-screen viewer. Use it for photo
-grids, post attachments and screenshot sets, where the reader should move
-between images without closing the viewer. For a single image, use
+A lightbox opens a set of images in one full-screen viewer, for photo grids,
+attachments and screenshot sets. For a single image, use
 [Image Zoom](/docs/ui/image-zoom).
 
 ## Preview
@@ -58,13 +57,14 @@ import {
 </LightboxGroup>
 ```
 
-Every `LightboxImage` inside a `LightboxGroup` opens the same viewer. The images
-follow their order on the page, not the order they mounted in, so a grid that
-reorders on narrow screens still pages in the order the reader sees. Images can
-sit anywhere inside the group, including nested components.
+Every `LightboxImage` inside a `LightboxGroup` opens the same viewer. Images can
+sit anywhere inside the group, including nested components. They page in their
+on-screen order, not mount order, so a grid that reorders on narrow screens
+pages in the order the reader sees.
 
-A `LightboxImage` outside any group works on its own as a gallery of one. This
-is what `ImageZoom` uses.
+A `LightboxImage` outside any group is a gallery of one, which is what
+`ImageZoom` uses. [Rich text](/docs/content-engine/rich-text) puts each
+document's images in one gallery.
 
 ## Moving between images
 
@@ -93,13 +93,15 @@ visitors who prefer reduced motion, get a short fade instead.
 
 ## Footer
 
-`footer` renders under the image in the viewer. It receives the current item
-and its index, so it can change as the reader pages through.
+`footer` receives the current item and its index, so it changes as the reader
+pages through.
+
+```ts
+import { HrefLink } from '@vitnode/core/tanstack/link'
+```
 
 ```tsx
-import { HrefLink } from '@vitnode/core/tanstack/link'
-
-;<LightboxGroup
+<LightboxGroup
   footer={(item, index) => (
     <HrefLink
       className="underline-offset-4 hover:underline"
@@ -121,9 +123,9 @@ such as a link or a caption. `item.alt` holds the image's `alt` text.
 
 `LightboxImage` takes every prop of `Img`. Pass the
 [`variants` and `placeholder`](/docs/dev/storage#smaller-sizes-and-placeholders)
-of an uploaded image: the page loads a
-copy that fits `sizes`, the viewer picks one for the screen, and zooming in
-loads the largest. The placeholder blurs in while each image loads.
+of an uploaded image. The page loads a copy that fits `sizes`, the viewer picks
+one for the screen, and zooming in loads the largest. The placeholder blurs in
+while each image loads.
 
 For images without `variants`, pass `zoomSrc` with a larger file. The page shows
 `src`, and the viewer shows `zoomSrc`.
@@ -137,9 +139,8 @@ With `width` and `height`, the viewer never scales an image past its own size.
 
 ## Loading
 
-The viewer code (the carousel, gestures and zoom) loads the first time someone
-hovers, focuses or taps an image in any group. Pages with images do not
-download it until a reader shows interest.
+The viewer code (carousel, gestures and zoom) loads the first time someone
+hovers, focuses or taps an image in any group, not with the page.
 
 ## Accessibility
 
@@ -189,9 +190,3 @@ Takes every `Img` prop (`width`, `height`, `variants`, `placeholder`, `sizes`,
     },
   }}
 />
-
-## Related
-
-- [Image Zoom](/docs/ui/image-zoom) for a single image
-- [Rich text](/docs/content-engine/rich-text) makes each document's images one gallery
-- [Storage](/docs/dev/storage#smaller-sizes-and-placeholders) for image variants and placeholders

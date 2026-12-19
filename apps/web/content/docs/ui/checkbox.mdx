@@ -1,6 +1,6 @@
 ---
 title: Checkbox
-description: A checkbox for yes-or-no choices like accepting rules or picking items, with checked, indeterminate, disabled and invalid states.
+description: A checkbox for yes-or-no choices like accepting rules or picking items, with indeterminate, disabled and invalid states.
 icon: CheckSquare
 ---
 
@@ -95,10 +95,9 @@ import { Label } from '@vitnode/core/components/ui/label'
 
 ## States
 
-- `indeterminate` draws a dash, for "some selected".
-- `disabled` dims it. Add `data-disabled` to the parent [Field](/docs/ui/field)
-  to dim the label too.
-- `aria-invalid` turns it red. Point `aria-describedby` at the error.
+To dim the label of a `disabled` checkbox too, add `data-disabled` to the
+parent [Field](/docs/ui/field). For an error, set `aria-invalid` and point
+`aria-describedby` at the message.
 
 ```tsx
 <Field data-invalid orientation="horizontal">
@@ -110,8 +109,8 @@ import { Label } from '@vitnode/core/components/ui/label'
 </Field>
 ```
 
-Every checkbox needs a label. The hit area reaches beyond the box, so it's
-easy to tap on a phone.
+Every checkbox needs a label. The hit area reaches beyond the box for easier
+tapping on phones.
 
 ## Props
 

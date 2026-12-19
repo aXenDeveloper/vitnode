@@ -1,18 +1,18 @@
 ---
 title: Build and watch
-description: How vitnode build compiles a plugin package with tsdown, how vitnode dev watches it, and what ends up in dist.
+description: How vitnode build compiles a plugin with tsdown, how vitnode dev watches it, and what ends up in dist.
 icon: Hammer
 ---
 
 import { File, Files, Folder } from 'fumadocs-ui/components/files'
 
-`vitnode build` turns a plugin's `src` folder into `dist/src`: one JavaScript file, one declaration file (`.d.ts`) and one declaration map per module. `vitnode dev` does the same in watch mode, so an app using the plugin reloads as you save. There is no build config to write. VitNode owns it, and every plugin and adapter package is built the same way.
+`vitnode build` compiles a plugin's `src` folder into `dist/src`, and `vitnode dev` does the same in watch mode so the app reloads as you save. There is no build config to write: every plugin and adapter package is built the same way.
 
-A generated plugin calls both commands from its `package.json` scripts: `build:plugins` runs `vitnode build` and `dev` runs `vitnode dev`. At the workspace root, `pnpm build:plugins` builds every plugin through Turborepo, and the root `dev` builds them before it starts the apps.
+A generated plugin runs `vitnode build` from its `build:plugins` script and `vitnode dev` from `dev`. At the workspace root, `pnpm build:plugins` builds every plugin through Turborepo, and the root `dev` builds them before starting the apps.
 
-## What tsdown does
+## Output
 
-[tsdown](https://tsdown.dev) is the compiler behind both commands. It runs in **unbundle mode**: every module is compiled on its own instead of being merged into one bundle, so `src/pages/home-page.tsx` becomes `dist/src/pages/home-page.js`.
+[tsdown](https://tsdown.dev) compiles in **unbundle mode**: each module becomes its own file, with a declaration (`.d.ts`) and a declaration map.
 
 <Files>
   <Folder name="plugins/site-notes" defaultOpen>
@@ -41,21 +41,18 @@ A generated plugin calls both commands from its `package.json` scripts: `build:p
   </Folder>
 </Files>
 
-Every `.ts` and `.tsx` file under `src` is compiled, not only what an `index.ts` imports, because the plugin's `"./*"` export makes each module public. Test files (`*.test.ts`, `*.test.tsx`, `*.test-d.ts`), `src/tests/`, `__tests__/` and `__fixtures__/` folders stay out of `dist`.
+Every `.ts` and `.tsx` file under `src` is compiled, because the plugin's `"./*"` export makes each module public. Test files (`*.test.ts`, `*.test.tsx`, `*.test-d.ts`) and the `src/tests/`, `__tests__/` and `__fixtures__/` folders stay out of `dist`.
 
-The output is ES modules that Node and Vite load as they are:
+| Source | Output |
+| --- | --- |
+| Package imports (React, Hono, Drizzle, `@vitnode/core`, …) | Kept as imports for the app to install |
+| Relative and dynamic imports | Get a `.js` extension; `lazy(() => import("./pages/home-page"))` keeps working |
+| `@/` aliases | Relative paths, from `paths` in `tsconfig.build.json`. Declarations too |
+| JSX | React's automatic runtime (`react/jsx-runtime`) |
+| File names and side effects | Kept: `auth.server.ts` becomes `auth.server.js`, nothing is tree-shaken |
+| Non-code files (locale JSON, CSS, email images) | Copied to the same place under `dist/src`; their imports and import attributes are kept |
 
-- **Imports of packages stay imports.** React, Hono, Drizzle, `@vitnode/core` and every other package are left for the app to install, exactly as written.
-- **Relative imports get their `.js` extension**, and dynamic imports such as `lazy(() => import("./pages/home-page"))` keep working.
-- **`@/` aliases become relative paths**. The aliases come from `paths` in `tsconfig.build.json`, and the declarations get the same treatment (see [Types and declarations](#types-and-declarations)).
-- **JSX** uses React's automatic runtime (`react/jsx-runtime`).
-- **File names are kept**, so `auth.server.ts` stays `auth.server.js`. Modules keep their side effects; nothing is tree-shaken away.
-
-A production build is minified and ships declaration maps, but no JavaScript source maps. `vitnode dev` writes readable JavaScript with source maps instead.
-
-## Assets and aliases
-
-Every file under `src` that is not code (locale JSON, CSS, images for emails) is copied to the same place under `dist/src`. Imports of those files stay imports, with their import attributes:
+A production build is minified with declaration maps and no JavaScript source maps. `vitnode dev` writes readable JavaScript with source maps.
 
 ```ts title="src/locales/index.ts"
 export default {
@@ -63,80 +60,73 @@ export default {
 };
 ```
 
-`dist/src/locales/index.js` imports `./en.json` next to it, so the compiled module finds its JSON the way the source did. An app loads your translations through the `"./locales/*.json"` export instead, which points at `src/locales`.
+`dist/src/locales/index.js` imports the copied `./en.json` next to it. An app loads your translations through the `"./locales/*.json"` export, which points at `src/locales`.
 
 ## Types and declarations
 
-tsdown writes the JavaScript. One `tsc` program does the rest: it type checks the whole package with `tsconfig.build.json` and emits the `.d.ts` files and their maps. Both run side by side, and both must pass.
+tsdown writes the JavaScript while one `tsc` program type checks the package with `tsconfig.build.json` and emits the declarations. Both must pass. A build that fails on a type error keeps the declarations of the last good build.
 
-`tsc` does not write into `dist/src` directly. It emits into a cache folder under `node_modules/.cache/vitnode`, and the CLI copies each declaration into `dist/src` with its imports rewritten: an `@/` alias or an import without an extension becomes the relative path of the compiled module, such as `./lib/math.js`. That is what lets an app resolve your types whatever its own aliases and module resolution are. The cache also holds TypeScript's incremental build info, so the next build re-checks only what changed. Delete the folder to start from scratch.
+`tsc` emits into a cache under `node_modules/.cache/vitnode`. The CLI copies each declaration into `dist/src` and rewrites `@/` aliases and extensionless imports to the compiled path, such as `./lib/math.js`, so apps resolve your types whatever their own module settings. The cache also holds incremental build info; delete it to start from scratch.
 
-Declarations cover every file `tsconfig.build.json` includes. That matters for files nothing imports, such as `global.d.ts` and the generated `types/api-registry.gen.d.ts`. They are what lets `fetcher({ plugin: "site-notes", ... })` infer its response, and that inferred type lands in your `.d.ts` files. A build that fails on a type error leaves the declarations of the last good build in place.
+Declarations cover every file `tsconfig.build.json` includes, even unimported ones such as `global.d.ts`. You don't need `isolatedDeclarations` or explicit return types.
 
-`types/api-registry.gen.d.ts` registers the plugin's own API with the fetcher. `vitnode build` and `vitnode dev` write it before compiling, but only when the plugin has a `src/config.api.ts`. The template `.npmignore` keeps `/types` out of the published package; commit it like `src/manifest.gen.ts` so the plugin type-checks right after a checkout.
+## Generated files
 
-You don't need `isolatedDeclarations` or explicit return types. Inferred types come out the same as `tsc` would write them.
+`vitnode build` writes two files before compiling, and `vitnode dev` writes them on start. Commit both so the plugin type checks right after a checkout.
 
-## Generated manifest
+| File | Holds | Written when |
+| --- | --- | --- |
+| `src/manifest.gen.ts` | `manifest`: `id` (the package `name`), `version`, `description`, `author` and `license` from `package.json`, plus title, Phosphor icon and update source from `src/plugin-info.ts` | Always; `vitnode dev` rewrites it when `package.json` changes |
+| `types/api-registry.gen.d.ts` | The plugin's own API for `fetcher({ plugin: "site-notes", ... })` | Only when the plugin has `src/config.api.ts` |
 
-Before compiling, `vitnode build` also writes `src/manifest.gen.ts`. It exports `manifest`, which holds the plugin's `name` (as `id`), `version`, `description`, `author` and `license` from `package.json`, and imports the title, Phosphor icon and update source from the plugin's own `src/plugin-info.ts`. `vitnode dev` writes it on start and again whenever `package.json` changes. It is the single source of the plugin id, passed to `buildPlugin()`, `buildApiPlugin()` and `bindApiPlugin()`, and it is what the [AdminCP plugin catalog](/docs/dev/plugins/catalog) shows, so commit it with the rest of `src`.
+`manifest` is the single source of the plugin id for `buildPlugin()`, `buildApiPlugin()` and `bindApiPlugin()`, and the [AdminCP plugin catalog](/docs/dev/plugins/catalog) shows it. The template `.npmignore` keeps `/types` out of the published package.
 
-## What a plugin package needs
+## Package requirements
 
-| File                  | Why                                                                                     |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `package.json`        | `"type": "module"`, `exports` pointing into `./dist/src/`, and `tsdown` and `typescript` in `devDependencies` |
-| `tsconfig.json`       | Compiler options for your editor, with `"paths": { "@/*": ["./src/*"] }`                |
-| `tsconfig.build.json` | The same, without tests: what `vitnode build` compiles and type checks                  |
+| File | Needs |
+| --- | --- |
+| `package.json` | `"type": "module"`, `exports` pointing into `./dist/src/`, and `tsdown` and `typescript` in `devDependencies` |
+| `tsconfig.json` | Editor compiler options with `"paths": { "@/*": ["./src/*"] }` |
+| `tsconfig.build.json` | The same without tests: what `vitnode build` compiles and type checks |
 
-The CLI treats a folder as a plugin package when it has `tsconfig.build.json` and its `exports` point into `./dist/src/`. `create-vitnode-app` generates all three files. A `tsdown.config.ts` in a plugin is not read.
+The CLI treats a folder as a plugin package when it has `tsconfig.build.json` and its `exports` point into `./dist/src/`. `create-vitnode-app` generates all three files. A `tsdown.config.ts` in a plugin is ignored.
 
-## How `vitnode dev` watches a plugin
+## Watch mode
 
-`vitnode dev` starts two processes:
+`vitnode dev` runs two processes, so type checking never holds back the JavaScript your app reloads:
 
-- **The package watcher.** tsdown rebuilds the JavaScript and copies changed assets, usually within 100 ms for a plugin (`tsdown js` in the output). It also copies new declarations into `dist/src` as they are emitted (`tsc types`).
-- **`tsc --watch`.** One TypeScript program that prints type errors and emits the declarations.
+| Process | Does | Output label |
+| --- | --- | --- |
+| Package watcher | Rebuilds JavaScript (usually under 100 ms), copies changed assets and new declarations into `dist/src` | `tsdown js`, `tsc types` |
+| `tsc --watch` | Prints type errors and emits declarations | |
 
-The compiler is a process of its own, so it never holds back the JavaScript your app reloads.
+`tsc --watch` uses the most memory. `vitnode dev --no-typecheck`, or `VITNODE_DEV_TYPECHECK=0` for a whole workspace, leaves it out. The watcher then runs a short `tsc --noCheck` for declarations when a source file, `global.d.ts`, the `types` folder, the tsconfig or an imported workspace package's declarations change. See [Run without the type checker](/docs/dev/cli/dev#run-without-the-type-checker).
 
-`tsc --watch` is the process that uses the most memory. `vitnode dev --no-typecheck`, or `VITNODE_DEV_TYPECHECK=0` for a whole workspace, leaves it out. The package watcher then runs a short `tsc --noCheck` to emit the declarations whenever something they depend on changes: a source file, the package's `global.d.ts`, `types` folder or tsconfig, or the declarations of another workspace package it imports. No TypeScript program stays in memory between those runs. See [Run without the type checker](/docs/dev/cli/dev#run-without-the-type-checker).
-
-Adding, deleting or renaming a file restarts the tsdown watcher with the new list of modules, after a short pause so a branch switch counts as one change. Output for a deleted module is removed from `dist/src`. A file that fails to compile is reported, the last good output stays in place, and the next save rebuilds.
-
-<kbd>Ctrl</kbd>+<kbd>C</kbd> stops every watcher. If one of them exits on its own, the CLI stops the rest and exits with an error.
+- Adding, deleting or renaming a file restarts the tsdown watcher after a short pause, so a branch switch counts as one change. A deleted module's output is removed.
+- A file that fails to compile is reported, its last good output stays, and the next save rebuilds.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> stops every watcher. If one exits on its own, the CLI stops the rest and exits with an error.
 
 ## How dist stays consistent
 
-A build only writes to `dist/src`, and only files whose content changed. An app watching the plugin reloads for the module you edited, not for every file in the package. After a successful build, files under `dist/src` that no source produces anymore are deleted. Nothing outside `dist/src` is touched, so don't keep hand-written files in `dist/src`.
+A build writes only to `dist/src`, and only files whose content changed, so an app reloads just the module you edited. After a successful build, files no source produces anymore are deleted. Don't keep hand-written files in `dist/src`.
 
-Writes are not atomic. A changed file is overwritten in place, so for a moment an app's dev server can see the old or a partly written file, and may reload once more when the write finishes. Since only changed files are written, this window covers the files you edited.
+Writes are not atomic. While a changed file is overwritten, an app's dev server can briefly see a partial file and reload once more.
 
 ## Plugin, CLI and app builds
 
-VitNode uses different builds for different things. This page is about the first one.
+This page covers the plugin package build.
 
-| Build          | Who runs it                        | Tool                                                        |
-| -------------- | ---------------------------------- | ----------------------------------------------------------- |
+| Build | Who runs it | Tool |
+| --- | --- | --- |
 | Plugin package | `vitnode build` in a plugin (its `build:plugins` script) | tsdown in unbundle mode for JavaScript, `tsc` for type checking and declarations |
-| VitNode CLI    | `pnpm build:scripts` in `@vitnode/api` | tsdown with `packages/api/tsdown.config.ts`, into `dist/scripts` |
-| App            | `vitnode build` in an app          | Vite and TanStack Start, unchanged                          |
+| VitNode CLI | `pnpm build:scripts` in `@vitnode/api` | tsdown with `packages/api/tsdown.config.ts`, into `dist/scripts` |
+| App | `vitnode build` in an app | Vite and TanStack Start |
 
-`@vitnode/api` and `@vitnode/core` are built as packages into `dist/src`, API first, with the CLI that `@vitnode/api` bootstraps with tsdown. That CLI build writes `dist/scripts` and only cleans that folder, so the two never delete each other's output.
+`@vitnode/api` and `@vitnode/core` are built as packages into `dist/src`, API first. The CLI build writes and cleans only `dist/scripts`, so the two never delete each other's output.
 
 ## Limitations
 
-- tsdown needs Node.js `^22.18.0`, `^24.11.0` or `26` and later. VitNode itself asks for a little more (`^22.22.0` and `^24.15.0`), so stick to that range. Node.js 23 and 25 are not on the list.
-- Type checking is the slow part of a build, and the first build after an install is the slowest: the cache under `node_modules/.cache/vitnode` is empty, so TypeScript checks every file. Later builds reuse it.
-- Each JavaScript rebuild renders every module of the package again and writes only the changed ones. That takes under 100 ms for a typical plugin and about 2 seconds for the roughly 1,600 modules of `@vitnode/core`.
+- tsdown needs Node.js `^22.18.0`, `^24.11.0` or `>=26`. VitNode asks for `^22.22.0` or `^24.15.0`, so use that range. Node.js 23 and 25 are not supported.
+- Type checking is the slow part. The first build after an install checks every file because the cache is empty; later builds reuse it.
+- Each JavaScript rebuild renders every module and writes only the changed ones: under 100 ms for a typical plugin, about 2 seconds for the roughly 1,600 modules of `@vitnode/core`.
 - A re-export-only `index.ts` may get no `.d.ts.map`, so "Go to definition" stops at its `.d.ts` first.
-
-## Related
-
-<Cards>
-  <Card
-    title="Plugin CLI"
-    description="List and validate plugins"
-    href="/docs/dev/cli/plugins"
-  />
-</Cards>

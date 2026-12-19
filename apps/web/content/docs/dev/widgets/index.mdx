@@ -7,7 +7,7 @@ icon: Shapes
 import { ImgDocs } from '@/components/fumadocs/img'
 import exampleScreen from './visual-editor-edit-mode.webp'
 
-A widget combines fields with a React component. Use `defineWidget` (an alias for `defineBlock`) to register it. The [visual editor](/docs/dev/widgets/visual-editor) lets moderators change the fields and move the widget.
+A widget is a configurable page section: fields plus a React component, declared with `defineWidget`. Moderators place widgets and edit their fields in the [visual editor](/docs/dev/widgets/visual-editor).
 
 <ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="A Callout widget and its editable fields beside a Sidebar zone" />
 
@@ -15,15 +15,15 @@ A widget combines fields with a React component. Use `defineWidget` (an alias fo
 
 1. [Define the fields and component](/docs/dev/widgets/defining-a-block) and register the plugin's `blocks` with `buildApiPlugin`.
 2. Store instances in a [blocks field](/docs/dev/widgets/blocks-field) or an [editable page layout](/docs/dev/widgets/editable-pages). Reordering updates the stored layout.
-3. Render a [content zone](/docs/dev/widgets/content-zones) on the page. VitNode [validates the fields](/docs/dev/widgets/rendering#validation) before rendering each widget.
+3. Render a [content zone](/docs/dev/widgets/content-zones) on the page. VitNode validates widget data on every write and [checks its shape](/docs/dev/widgets/rendering#validation) before rendering.
 
 ## What a widget is made of
 
 | Part          | What it is                                                                                                          |
 | :------------ | :------------------------------------------------------------------------------------------------------------------ |
 | **Id**        | `hero`, written without a namespace. The registry adds the plugin's own, so it is stored as `core:hero`.            |
-| **Fields**    | Content Engine field builders, the same `field.text()`, `field.enum()` and friends a content type uses.             |
-| **Component** | One React component. It receives the data stored for that instance and renders during SSR like any other component. |
+| **Fields**    | Content Engine field builders, such as `field.text()` and `field.enum()`. [Some kinds](/docs/dev/widgets/defining-a-block#which-fields-a-widget-may-hold) aren't supported. |
+| **Component** | One React component. It receives the instance's stored data and renders during SSR. |
 
 ## Widgets that ship with core
 

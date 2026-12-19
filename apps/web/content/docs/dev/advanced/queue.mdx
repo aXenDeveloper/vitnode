@@ -1,18 +1,18 @@
 ---
 title: Queue
-description: "Run slow work in the background with VitNode's PostgreSQL queue: define a typed task, dispatch it from a route and follow it through retries and leases."
+description: "Run slow work in the background with VitNode's PostgreSQL queue: define a typed task, dispatch it from a route and watch it complete."
 icon: ListNumbers
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import queuePanel from "./queue-debug-panel.webp";
 
-The queue moves work out of the request. A route stores a task in the `core_queue` table and answers at once, and a background worker runs it a little later, retrying it if it fails. In this guide the `site-notes` plugin queues an announcement for a note and you watch the task complete.
+The queue moves slow work out of the request: a route stores a task in `core_queue` and answers at once, and a background worker runs it later, retrying on failure. Here the `site-notes` plugin queues an announcement for a note.
 
 ## Before you begin
 
-- **A queue processor.** Tasks run only when core's `process-queue` cron job runs, every minute. Configure a [cron adapter](/docs/dev/cron) or an external trigger. During development you can trigger it by hand, as shown in [Check the result](#check-the-result).
-- The `site-notes` plugin with its `site_notes` table and the **Create notes** permission, from the beginner path up to [Permissions](/docs/dev/working-with-users/staff-permissions). Any plugin with a top-level API module and a guarded route works the same way.
+- **A queue processor.** Tasks run only when core's `process-queue` cron job runs, every minute. Configure a [cron adapter](/docs/dev/cron) or an external trigger, or trigger it by hand as in [Check the result](#check-the-result).
+- The `site-notes` plugin with its `site_notes` table and the **Create notes** permission, up to [Permissions](/docs/dev/working-with-users/staff-permissions). Any plugin with a top-level API module and a guarded route works too.
 
 <Steps>
 
@@ -20,7 +20,7 @@ The queue moves work out of the request. A route stores a task in the `core_queu
 
 ### Create the task
 
-Create `src/api/tasks/announce-note.task.ts`. `buildQueueTask` comes from the plugin's `src/api/builders.ts`, which `create-vitnode-app` writes with every builder bound to your plugin id:
+Create `src/api/tasks/announce-note.task.ts`. `buildQueueTask` comes from the plugin's `src/api/builders.ts`, where every builder is bound to your plugin id:
 
 ```ts title="plugins/site-notes/src/api/tasks/announce-note.task.ts"
 import { eq } from "drizzle-orm";
@@ -47,12 +47,14 @@ export const announceNoteTask = buildQueueTask({
 });
 ```
 
-- **`payload` is the task's contract.** Every task has one; use `z.object({})` for a task without data. `dispatch()` type-checks against the schema's input and validates before inserting; the handler receives the schema's output, parsed again just before it runs. `noteId` is a `number` here, with no cast.
-- **The task belongs to `site-notes`.** The bound builder stamps the plugin id on it, so its rows are stored under `site-notes` whichever route, listener or cron job dispatches it.
-- **The payload is stored as JSON.** The schema's input must be JSON, so use `z.iso.datetime()` rather than `z.date()`. See [JSON payloads](/docs/dev/advanced/queue-reference#json-payloads).
-- **Returning completes the task. Throwing fails the attempt** and schedules a retry. A note deleted since it was queued returns early: there is nothing to announce, and a retry would not change that.
-- **`name` is unique within the plugin.** Stored rows are matched to the handler by plugin id and name, so keep both stable once tasks are queued. [Change a task payload](/docs/dev/advanced/queue-typed-payloads) covers evolving the schema.
-- **`c.get("log").debug()`** writes to the console and to the Debug Panel's log explorer.
+| Part | Behavior |
+| --- | --- |
+| `payload` | Required. `dispatch()` type-checks the schema's input and validates before inserting. The handler gets the schema's output, parsed again just before it runs, so `noteId` is a `number` with no cast. Use `z.object({})` for a task without data. |
+| Stored JSON | The schema's input must be JSON, so use `z.iso.datetime()` rather than `z.date()`. See [JSON payloads](/docs/dev/advanced/queue-reference#json-payloads). |
+| `handler` | Returning completes the task. Throwing fails the attempt and schedules a retry. A deleted note returns early, since a retry would not change anything. |
+| `name` | Unique within the plugin. Rows find their handler by plugin id and name, so keep both stable once tasks are queued. See [Change a task payload](/docs/dev/advanced/queue-typed-payloads). |
+| Plugin id | The bound builder stamps `site-notes` on the task, so its rows belong to `site-notes` whichever route, listener or cron job dispatches it. |
+| `c.get("log").debug()` | Writes to the console and the Debug Panel's log explorer. |
 
 </Step>
 
@@ -76,7 +78,7 @@ export const notesModule = buildModule({
 });
 ```
 
-Queue tasks are read only from modules passed to `buildApiPlugin`. Declared on a nested module, such as `admin/notes`, a task is never registered, and dispatching it throws `QueueTaskRegistrationError`. `buildApiPlugin` throws in development to say so, and [`vitnode doctor`](/docs/dev/cli/doctor) reports it.
+Only modules passed to `buildApiPlugin` register tasks. A task on a nested module, such as `admin/notes`, is never registered, and dispatching it throws `QueueTaskRegistrationError`. `buildApiPlugin` throws in development, and [`vitnode doctor`](/docs/dev/cli/doctor) reports it.
 
 </Step>
 
@@ -84,7 +86,7 @@ Queue tasks are read only from modules passed to `buildApiPlugin`. Declared on a
 
 ### Dispatch it from a route
 
-Create `src/api/modules/admin/notes/routes/announce.route.ts`. It queues the task and returns what `dispatch()` reported:
+Create `src/api/modules/admin/notes/routes/announce.route.ts`. It queues the task and returns the result of `dispatch()`:
 
 ```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/announce.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -132,7 +134,7 @@ export const announceNoteRoute = buildRoute({
 
 Then add `announceNoteRoute` to the `routes` of `adminNotesModule` in `src/api/modules/admin/notes/notes.module.ts`, after `createNoteRoute`.
 
-`dispatch(task, payload, options)` only inserts a row and returns `{ deduplicated, id }`. It never runs the handler. A missing or mistyped field is a compile error, and a value the schema rejects at runtime throws `QueuePayloadValidationError` before anything is stored. The task's name and plugin come from the definition, so a listener or cron job running in core's request still queues the task under `site-notes`.
+`dispatch(task, payload, options)` only inserts a row and returns `{ deduplicated, id }`. It never runs the handler. A missing or mistyped field is a compile error. A value the schema rejects at runtime throws `QueuePayloadValidationError` before anything is stored.
 
 </Step>
 
@@ -184,10 +186,10 @@ Then add `announceNoteRoute` to the `routes` of `adminNotesModule` in `src/api/m
    };
    ```
 
-   Render `<CheckAnnounceNote />` in `src/pages/notes-page.tsx`, sign in to the AdminCP in the same browser, open `/site-notes/notes` and press the button twice. The first press shows `{"deduplicated":false,"taskId":…}` with the new row's id. The second shows `{"deduplicated":true,"taskId":null}`: it is dropped because a task with the same `dedupeKey` is still waiting.
+   Render `<CheckAnnounceNote />` in `src/pages/notes-page.tsx`. Sign in to the AdminCP in the same browser, open `/site-notes/notes` and press the button twice. The first press shows `{"deduplicated":false,"taskId":…}`. The second shows `{"deduplicated":true,"taskId":null}`, because a task with the same `dedupeKey` is still waiting.
 
 2. Open **Debug Panel → Queue** (`/admin/core/debug/queue`). The `announce-note` task from `site-notes` is **pending**, because nothing has run it yet.
-3. Run the processor. With a cron adapter, wait for the next minute. During development you can trigger cron yourself; `CRON_SECRET` is in your `.env`:
+3. Run the processor. With a cron adapter, wait for the next minute. During development, trigger cron yourself with the `CRON_SECRET` from your `.env`:
 
    ```bash
    curl -X POST http://localhost:3000/api/@vitnode/core/cron \
@@ -197,18 +199,18 @@ Then add `announceNoteRoute` to the `routes` of `adminNotesModule` in `src/api/m
 
    It answers `Cron jobs processed. Executed N jobs.`
 
-4. Reload **Debug Panel → Queue**. The task is **completed**, with `1/5` attempts. **Debug Panel → Log explorer** has the debug entry `Announced note "New coffee machine"`. It is listed under `@vitnode/core`, because the worker runs outside any plugin's route. Remove `CheckAnnounceNote` when you are done.
+4. Reload **Debug Panel → Queue**. The task is **completed**, with `1/5` attempts. **Debug Panel → Log explorer** has the entry `Announced note "New coffee machine"` under `@vitnode/core`, because the worker runs outside any plugin's route. Remove `CheckAnnounceNote` afterwards.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={queuePanel}
-  alt="Debug Panel Queue table with two announce-note tasks from site-notes, one Pending with 0/5 attempts and one Completed with 1/5, between core tasks"
+  alt="Debug Panel Queue table filtered to Pending, Processing and Completed, listing completed core tasks such as content-mentions and notifications-fanout with their attempts and times"
 />
 
 ## Run a task later
 
-`availableAt` is the earliest time the task may run. The default is now. This dispatch runs the announcement in an hour at the earliest:
+`availableAt` is the earliest time a task may run, now by default. This announcement runs in an hour at the earliest:
 
 ```ts
 await c.get("queue").dispatch(
@@ -218,11 +220,11 @@ await c.get("queue").dispatch(
 );
 ```
 
-The task still waits for the next processor run after that time. `priority` (higher first, default `0`) orders tasks that are due at the same time.
+The task then waits for the next processor run. `priority` (higher first, default `0`) orders tasks due at the same time.
 
 ## Retries and backoff
 
-A thrown error fails the attempt. Until `maxAttempts` is reached, the task returns to `pending` with an exponential delay. The first retry waits about 10 seconds, and each later one waits twice as long, up to one hour. After the last attempt it is **failed**, with the error in `lastError`.
+A thrown error fails the attempt, and the task returns to `pending` until `maxAttempts` is reached. The first retry waits about 10 seconds, each later one twice as long, up to one hour. After the last attempt the task is **failed**, with the error in `lastError`. A failed task stays failed: fix the cause and dispatch again.
 
 `maxAttempts` comes from the dispatch, then the task definition, then `3`. To wait without using an attempt, for example on a rate limit, throw `QueueDeferError` from `@vitnode/api/lib/queue`:
 
@@ -230,23 +232,21 @@ A thrown error fails the attempt. Until `maxAttempts` is reached, the task retur
 throw new QueueDeferError(new Date(Date.now() + 60_000), "Provider rate limit");
 ```
 
-A failed task stays failed. Fix the cause and dispatch again.
-
-A stored payload the schema rejects, for example a row queued before an incompatible schema change, fails at once without a retry, because no attempt can fix stored data. See [What happens to an invalid stored payload](/docs/dev/advanced/queue-typed-payloads#what-happens-to-an-invalid-stored-payload).
+A stored payload the schema rejects, such as a row queued before an incompatible schema change, fails at once without a retry. See [What happens to an invalid stored payload](/docs/dev/advanced/queue-typed-payloads#what-happens-to-an-invalid-stored-payload).
 
 ## Leases and abandoned tasks
 
-A worker that claims a task holds it for the task's `leaseSeconds`, `600` by default. If the worker dies, or the handler is still running when the lease ends, the task counts as abandoned. It returns to `pending`, or becomes **failed** when it has no attempts left, and another run picks it up.
+A worker holds a claimed task for the task's `leaseSeconds`, `600` by default. If the worker dies or the lease ends first, the task is abandoned: it returns to `pending`, or becomes **failed** with no attempts left, and another run picks it up.
 
-Keep handlers well inside their lease, or raise `leaseSeconds` on the task. A handler that outlives its lease may run twice at once. For large jobs, save progress and dispatch a follow-up task, as [notification fan-out](/docs/dev/notifications/queue-and-scale) does.
+A handler that outlives its lease may run twice at once. Keep handlers well inside the lease, or raise `leaseSeconds`. For large jobs, save progress and dispatch a follow-up task, as [notification fan-out](/docs/dev/notifications/queue-and-scale) does.
 
 ## Deduplication
 
-While a task with the same plugin id and `dedupeKey` is **pending** or **processing**, a new dispatch is dropped and returns `{ deduplicated: true, id: null }`. Once the first task completes or fails, the same key can be queued again. Without a `dedupeKey`, every dispatch creates a task.
+While a task with the same plugin id and `dedupeKey` is **pending** or **processing**, a new dispatch is dropped and returns `{ deduplicated: true, id: null }`. Once that task completes or fails, the key can be queued again. Without a `dedupeKey`, every dispatch creates a task.
 
 ## Enqueue inside a transaction
 
-Pass `tx` to insert the task with the transaction that writes your data, so it is only queued if that write commits:
+Pass `tx` to queue the task only if the transaction that writes your data commits:
 
 ```ts
 await c.get("db").transaction(async tx => {
@@ -257,21 +257,21 @@ await c.get("db").transaction(async tx => {
 });
 ```
 
-Without `tx`, a task dispatched before a rollback would still run, for a note that was never stored. [Write a complete operation](/docs/dev/plugins/api/operation-workflow) shows the whole pattern, with the cache and events after the commit.
+Without `tx`, a task dispatched before a rollback still runs, for a note that was never stored. [Write a complete operation](/docs/dev/plugins/api/operation-workflow) shows the full pattern with cache and events.
 
 ## How the worker runs
 
-Each `process-queue` run claims tasks in batches of 25, runs up to 5 at once, highest `priority` first, and keeps draining for about 45 seconds. Tasks on the `ai` queue are drained by core's AI job instead.
+Each `process-queue` run claims tasks in batches of 25, runs up to 5 at once, highest `priority` first, and keeps draining for about 45 seconds. Core's AI job drains the `ai` queue instead.
 
 **Debug Panel → Queue** lists every task with its queue, status, attempts, next run, creation time and last error, filterable by status. It needs the `queue → can_view` staff permission.
 
 ## Clean up old tasks
 
-Finished tasks don't vanish the moment they finish, so you can still read a failed task's error the next morning. They don't pile up forever either.
+Completed and failed tasks stay in `core_queue` for 30 days, so you can still read a failed task's error later. The hourly `clean` cron job deletes older ones in batches. Pending and running tasks are never deleted.
 
 ### Keep them for a set time
 
-Completed and failed tasks stay in `core_queue` for 30 days. The hourly `clean` cron job deletes older ones, in batches. Pick your own period with a `queue` block in `buildApiConfig`:
+Set your own period with a `queue` block in `buildApiConfig`, then restart the API:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
@@ -285,19 +285,12 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-| Name            | Type     | Required | Default | Description                                                                    |
-| --------------- | -------- | -------- | ------- | ------------------------------------------------------------------------------ |
-| `retentionDays` | `number` | No       | `30`    | Days a finished task is kept. `0` keeps everything. A whole number from `0` |
-
-A value that is not a whole number from `0` falls back to `30`. Restart the API after changing it. Pending and running tasks are never touched, however old they are.
+| Name            | Type     | Required | Default | Description                                                                                       |
+| --------------- | -------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `retentionDays` | `number` | No       | `30`    | Days a finished task is kept. `0` keeps everything. Anything but a whole number from `0` falls back to `30`. |
 
 ### Clean up right now
 
-Fixed the bug behind a pile of failed tasks? Clear them without waiting a month. Open **Debug Panel → Queue**, press **Clean up**, and pick what goes:
+Open **Debug Panel → Queue**, press **Clean up**, and choose **Failed tasks** (tasks that ran out of attempts) or **All finished tasks** (completed and failed). The tasks are deleted for good, whatever their age. Pending and running tasks stay.
 
-- **Failed tasks** - only tasks that ran out of attempts.
-- **All finished tasks** - completed and failed tasks.
-
-Either way the tasks are deleted for good, whatever their age, and pending or running tasks stay put. The button needs the `queue → can_clean` staff permission (on top of `queue → can_view`). Each clean-up records a **Cleaned up the queue** entry in the [Activity Logs](/docs/dev/audit-logs) with how many tasks went, and emits [`queue.cleaned`](/docs/dev/events/built-in-events#queue-events).
-
-Every option, type and error is listed in the [queue reference](/docs/dev/advanced/queue-reference).
+The button needs the `queue → can_clean` staff permission on top of `queue → can_view`. Each clean-up records a **Cleaned up the queue** entry with the count in the [Activity Logs](/docs/dev/audit-logs), and emits [`queue.cleaned`](/docs/dev/events/built-in-events/site#queue-events). Every option, type and error is in the [queue reference](/docs/dev/advanced/queue-reference).

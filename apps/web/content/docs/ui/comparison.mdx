@@ -80,8 +80,10 @@ import {
 
 `position="left"` is the image left of the divider, `right` the one on its
 right. Images fill their item with `object-cover`, so give `Comparison` a size
-or aspect ratio. Labels are optional; each one fades out as the divider covers
-its side. Pass translated text to them, like any other UI string.
+or aspect ratio.
+
+Labels are optional. Each one fades out as the divider covers its side. Pass
+them translated text, like any other UI string.
 
 ## How it moves
 
@@ -97,15 +99,13 @@ its side. Pass translated text to them, like any other UI string.
 
 ## Hover mode
 
-With `mode="hover"` the divider follows the pointer, no click needed. Fun for
-quick looks; stick with dragging for anything precise. Hover mode has no grip
-and no hint.
+With `mode="hover"` the divider follows the pointer, no click needed. Use it
+for quick looks and drag mode for anything precise. Hover mode has no grip and
+no hint.
 
 ## Controlled position
 
-`position` runs from 0 (all right image) to 100 (all left image). Read it with
-`onPositionChange`, start it with `defaultPosition`, or control it with
-`position`:
+`position` runs from 0 (all right image) to 100 (all left image):
 
 ```tsx
 const [position, setPosition] = React.useState(30)
@@ -115,20 +115,25 @@ const [position, setPosition] = React.useState(30)
 </Comparison>
 ```
 
-A new `position` from outside glides the divider there. `disabled` locks it in
-place.
+A new `position` from outside glides the divider there.
 
 ## Custom handle
 
 Pass children to `ComparisonHandle` to draw your own grip. The divider line
 stays and still moves and bends with the slider.
 
-```tsx
+```ts
 import { ArrowsOutLineHorizontalIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <ComparisonHandle>
   <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full">
-    <ArrowsOutLineHorizontalIcon aria-hidden className="size-4" weight="duotone" />
+    <ArrowsOutLineHorizontalIcon
+      aria-hidden
+      className="size-4"
+      weight="duotone"
+    />
   </div>
 </ComparisonHandle>
 ```

@@ -1,6 +1,6 @@
 ---
 title: Plugin checkout
-description: Charge a signed-in member a fixed server-side price from a VitNode plugin, redirect to a hosted checkout and show the payment once the provider confirms it.
+description: Charge a signed-in member a fixed server-side price from a plugin, redirect to a hosted checkout and show the payment once confirmed.
 icon: ShoppingCart
 ---
 
@@ -9,15 +9,15 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import paidScreenshot from './payments-demo-paid.webp'
 import pendingScreenshot from './payments-demo-pending.webp'
 
-This guide walks through the `payments-demo` plugin in the VitNode repository
-(`plugins/payments-demo`). It sells one $5.00 sticker pack, and every step below
-is code from that plugin. Copy the pattern for your own item.
+This guide walks through `plugins/payments-demo` in the VitNode repository,
+which sells one $5.00 sticker pack. Every step is code from that plugin; copy
+the pattern for your own item.
 
 ## Before you begin
 
 - A provider instance in `payments.providers`, for example
   [Stripe](/docs/dev/payments/stripe).
-- A plugin with an API module and a page. New to that? Start with
+- A plugin with an API module and a page. See
   [create a plugin](/docs/dev/plugins/create).
 
 ## Build the purchase flow
@@ -44,18 +44,18 @@ export const purchaseReference = (purchaseId: number) =>
   `purchase:${purchaseId}`
 ```
 
-The `reference` is your plugin's own id for what is being paid for. Core keeps
-at most one open payment per reference, and a retry after a checkout expired
-creates a new payment with the same reference.
+The `reference` is your plugin's id for what is being paid for. Core keeps at
+most one open payment per reference. A retry after an expired checkout creates
+a new payment with the same reference.
 
 </Step>
 <Step>
 
 ### Store the purchase without a "paid" flag
 
-The plugin owns a small table: who bought which item. Whether it is paid is not
-a column, because core's stored payment already says so. Two copies of the same
-truth could disagree after a crash; one cannot.
+The plugin's table records who bought which item. Paid isn't a column: core's
+stored payment already says so, and two copies of that fact could disagree
+after a crash.
 
 ```ts title="plugins/payments-demo/src/database/purchases.ts"
 export const payments_demo_purchases = camelCase.table.withRLS(
@@ -80,8 +80,8 @@ export const payments_demo_purchases = camelCase.table.withRLS(
 
 ### Create the checkout on the server
 
-The route checks the member, looks the price up, and calls
-`c.get("payments").createCheckout()`. Return paths are same-site paths; core
+The route checks the member, looks up the price and calls
+`c.get("payments").createCheckout()`. Return paths are same-site paths: core
 turns them into absolute URLs on `VITNODE_WEB_URL` and refuses anything else.
 
 ```ts title="plugins/payments-demo/src/api/modules/purchases/routes/checkout.route.ts"
@@ -124,26 +124,29 @@ handler: async c => {
 },
 ```
 
-`createCheckout()` stores the payment before calling the provider, so a timeout
-never loses track of it. Calling it again for the same reference returns the
-open checkout (`resumed: true`) while it has more than 5 minutes left. When the
-provider, amount, currency or description changed, or the checkout is about to
-close, core closes it at the provider and starts a new one. Another member's
-open payment for the reference answers `reference_in_use`, and one that is
-still settling answers `payment_processing`. When closing the old checkout finds it already paid (its webhook had not arrived yet), it answers `already_paid` instead of charging again.
+`createCheckout()` stores the payment before calling the provider, so a
+timeout never loses track of it. Calling it again for the same reference
+depends on the open payment:
 
-Errors are `PaymentError`s from `@vitnode/api/lib/payments/errors`;
-`provider_unavailable` is safe to retry.
+| Situation                                                                       | Result                                          |
+| ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| The open checkout still matches and has more than 5 minutes left               | Returns it with `resumed: true`                 |
+| The provider, amount, currency or description changed, or the checkout is about to close | Closes it at the provider and starts a new one |
+| Closing finds it already paid, because its webhook hasn't arrived yet           | `already_paid`, instead of charging again       |
+| Another member's payment is open for the reference                              | `reference_in_use`                              |
+| The open payment is still settling                                              | `payment_processing`                            |
 
-The browser's `providerId` is only a choice among configured instances: an
-unknown id fails with `provider_not_found`.
+Errors are `PaymentError`s from `@vitnode/api/lib/payments/errors`, and
+`provider_unavailable` is safe to retry. The browser's `providerId` is only a
+choice among configured instances: an unknown id fails with
+`provider_not_found`.
 
 </Step>
 <Step>
 
 ### Send the browser to the checkout
 
-Call the route with the typed `fetcher` and follow `redirectUrl`. Keep the
+Call the route with the typed `fetcher`, follow `redirectUrl` and keep the
 button loading until the browser leaves.
 
 ```ts title="plugins/payments-demo/src/pages/start-checkout.ts"
@@ -169,9 +172,9 @@ than one instance. The demo's `GET /catalog` route returns that list.
 
 ### Show the confirmed status
 
-The provider sends the customer back to `successPath`, but arriving there
-proves nothing. The status route reads core's payment and, while it is open,
-asks the provider for news, at most every 15 seconds:
+Arriving at `successPath` proves nothing. The status route reads core's
+payment and, while it is open, asks the provider for news at most every 15
+seconds:
 
 ```ts title="plugins/payments-demo/src/api/modules/purchases/lib/describe-purchase.ts"
 const attempts = await payments.listByReference(purchaseReference(purchase.id))
@@ -185,17 +188,17 @@ const paid = attempts.some(attempt => attempt.status === 'succeeded') || latest?
 ```
 
 `getForUser()` answers `payment_not_found` unless the payment belongs to this
-plugin and this user, and the route itself only loads the member's own
-purchase. The page polls every 5 seconds while the status is `pending` or
-`processing` (`refetchInterval` in `pages/queries.ts`) and shows **Payment
-confirmed** only when `paid` is `true`.
+plugin and user, and the route only loads the member's own purchase. The page
+polls every 5 seconds while the status is `pending` or `processing`
+(`refetchInterval` in `pages/queries.ts`). It shows **Payment confirmed** only
+when `paid` is `true`.
 
 </Step>
 </Steps>
 
 ## Check the result
 
-1. Open `/payments-demo` signed in and buy the item. You return to
+1. Sign in, open `/payments-demo` and buy the item. You return to
    `/payments-demo/purchases/{id}`, which shows **Waiting for payment** until
    the webhook arrives, then **Payment confirmed**.
 
@@ -217,13 +220,12 @@ confirmed** only when `paid` is `true`.
 
 ## Why ownership survives crashes
 
-What a member owns is computed from `core_payments` every time it is read, and
-the webhook commits the payment status and the event id in one transaction. If
-the server dies before that commit, the provider redelivers the webhook; if it
-dies after, the status is already stored. A duplicate webhook is acknowledged
-without touching anything, and a second `succeeded` payment for one reference
-still means one purchase.
+Ownership is computed from `core_payments` on every read. The webhook commits
+the payment status and the event id in one transaction: a crash before the
+commit gets a redelivery, and a crash after it has the status stored. A
+duplicate webhook changes nothing, and two `succeeded` payments for one
+reference still mean one purchase.
 
-The demo also listens to `payment.succeeded` to write a log line. That is fine
-for side effects, but with the default events adapter a failing listener is not
-retried, so never make an event the only record of a sale.
+The demo also writes a log line from a `payment.succeeded` listener. Use events
+only for side effects: the default events adapter never retries a failing
+listener, so an event can't be the only record of a sale.

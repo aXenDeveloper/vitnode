@@ -1,8 +1,10 @@
 ---
 title: Chart
-description: Bar, area, line and pie charts built with TanStack Charts, plus tooltips, legends and colors that follow your VitNode theme.
+description: Bar, area, line and pie charts built with TanStack Charts, with tooltips, legends and colors that follow your VitNode theme.
 icon: ChartBar
 ---
+
+## Preview
 
 <Playground
   name="chart"
@@ -53,9 +55,9 @@ icon: ChartBar
 
 ## Installation
 
-You write plain [TanStack Charts](https://tanstack.com/charts) and borrow the
-container, colors, tooltip and legend from VitNode. Every TanStack mark, scale
-and transform works out of the box.
+You write plain [TanStack Charts](https://tanstack.com/charts) and use VitNode's
+container, colors, tooltip and legend. Every TanStack mark, scale and transform
+works.
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
@@ -155,13 +157,13 @@ export const VisitorsChart = () => (
   TanStack's built-in tooltip text.
 
 Define charts at module scope. When a definition reads props or state, wrap
-it in `useMemo`. A new definition object tells TanStack Charts to redraw.
+it in `useMemo`, because a new definition object makes TanStack Charts redraw.
 
 ## Chart config
 
 Each config key matches a series value (`desktop`, `mobile`) or a category
-(`general`, `support`). The config holds the words and colors, so your data
-stays clean.
+(`general`, `support`). The config holds labels and colors, so your data
+doesn't have to.
 
 ```tsx
 import { MonitorIcon } from '@phosphor-icons/react/ssr'
@@ -175,15 +177,17 @@ const chartConfig = {
 } satisfies ChartConfig
 ```
 
-- `label` is what the tooltip and legend show.
-- `icon` replaces the color swatch in the tooltip and legend.
-- `color` works in both themes. Use `theme` when light and dark need different
-  colors.
+| Key     | Use for                                                |
+| ------- | ------------------------------------------------------ |
+| `label` | The name the tooltip and legend show                   |
+| `icon`  | Replaces the color swatch in the tooltip and legend    |
+| `color` | One color for both themes                              |
+| `theme` | Separate `light` and `dark` colors, instead of `color` |
 
 ## Colors
 
 For every config key, `ChartContainer` creates a `--color-<key>` variable
-scoped to that chart. There are two ways to use it:
+scoped to that chart. Map a field to it, or paint one mark directly:
 
 ```tsx
 // Map a field to colors - the legend and tooltip swatches follow
@@ -203,7 +207,7 @@ lineY(chartData, {
 VitNode tokens. Charts follow light and dark mode without extra code.
 
 Pick from `--chart-1` to `--chart-5` in order: blue, orange, gray, green, red.
-Two or three per chart is plenty. See [Colors](/docs/ui/colors#chart-palette).
+Use two or three per chart. See [Colors](/docs/ui/colors#chart-palette).
 
 ## Area chart
 
@@ -353,12 +357,13 @@ and colors from your config. Hover the previews to compare `dashed` (bar),
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-Placement and behavior live in the definition. A few useful options:
+Placement and behavior live in the definition:
 
-- `focus: 'group-x'` shows every series at the hovered category.
-- `tooltip: { use: tooltip, sort: 'color-domain' }` lists rows in config order.
-- `tooltip: { use: tooltip, portal }` (from `@tanstack/charts/tooltip/portal`)
-  lets the tooltip escape a card with `overflow: hidden`.
+| Definition option                                 | Effect                                                                                                   |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `focus: 'group-x'`                                | Shows every series at the hovered category                                                               |
+| `tooltip: { use: tooltip, sort: 'color-domain' }` | Lists rows in config order                                                                               |
+| `tooltip: { use: tooltip, portal }`               | Lets the tooltip escape a card with `overflow: hidden` (`portal` from `@tanstack/charts/tooltip/portal`) |
 
 Click or press <kbd>Enter</kbd> to pin a tooltip, <kbd>Esc</kbd> to unpin it.
 
@@ -391,21 +396,20 @@ can read it. Put it inside `ChartContainer`, after the chart.
 
 ## Size
 
-`Chart` fills the container's width. Set its height with one of:
-
-- `height={280}` - a fixed height, the safest choice for dashboards.
-- `aspectRatio={16 / 9}` - height follows the width.
+`Chart` fills the container's width. Set its height with `height={280}` (a
+fixed height, the safest choice for dashboards) or `aspectRatio={16 / 9}`
+(height follows the width).
 
 Charts render on the server at `initialWidth` (640px by default), then measure
 their real width after hydration.
 
 ## Animation
 
-Out of the box a chart paints its final state at once. `svgAnimation: true` in
-the definition tweens later data updates, like switching a date range.
+By default a chart paints its final state at once. `svgAnimation: true` in the
+definition tweens later data updates, like switching a date range.
 
-Want bars that grow and pies that sweep in? Swap `Chart` for `RendererChart`
-and hand it the `motion()` renderer:
+For bars that grow and pies that sweep in, swap `Chart` for `RendererChart` and
+pass it the `motion()` renderer:
 
 ```tsx
 import { motion } from '@tanstack/charts/motion'
@@ -441,9 +445,7 @@ const definition = defineChart({
   glides from point to point and fades out. Give a `crosshair` the same
   spring (`motion: { transition: chartTooltipMotion }`) so the guide and the
   tooltip move together.
-- A plain `Chart` keeps the tooltip instant: tooltip motion needs `motion()`.
-- `motion()` respects `prefers-reduced-motion` and simply paints the final
-  state.
+- Tooltip motion needs `motion()`. A plain `Chart` keeps the tooltip instant.
 
 ## Accessibility
 
@@ -452,11 +454,12 @@ const definition = defineChart({
   to move between points. The tooltip follows the keyboard.
 - Keep a visible heading next to the chart, like a `CardTitle`. Never rely on
   color alone: tooltip and legend labels tell series apart.
-- Every animation respects `prefers-reduced-motion`.
+- Every animation respects `prefers-reduced-motion`. With it, `motion()` paints
+  the final state.
 
 ## Migrate from Recharts
 
-VitNode used Recharts before. The ideas map one to one:
+Recharts code, such as shadcn/ui charts, maps to TanStack Charts like this:
 
 | Recharts                                    | TanStack Charts                                        |
 | ------------------------------------------- | ------------------------------------------------------ |
@@ -471,8 +474,8 @@ VitNode used Recharts before. The ideas map one to one:
 | `accessibilityLayer`, `title`, `desc`       | `ariaLabel`, `ariaDescription` (keyboard is always on) |
 | `ChartContainer className="aspect-video"`   | `<Chart height={280} />` or `aspectRatio={16 / 9}`     |
 
-`ChartTooltip` and `ChartLegendContent` are gone: the tooltip is configured in
-the definition, and `ChartLegend` is now a component you render directly.
+There is no `ChartTooltip` or `ChartLegendContent`. Configure the tooltip in the
+definition and render `ChartLegend` directly.
 
 ## API Reference
 

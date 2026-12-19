@@ -1,6 +1,6 @@
 ---
 title: Toast
-description: Short notifications that pop into the top-right corner, with five variants, actions, avatars, message toasts and promise states.
+description: Short notifications in the top-right corner, with five variants, actions, avatars, message toasts and promise states.
 icon: BellRinging
 ---
 
@@ -73,17 +73,16 @@ toast.warning('Running low on storage')
 toast.error('Could not save the post')
 ```
 
-- `success`: it worked the way the user hoped.
-- `info`: good to know, nothing to worry about.
-- `warning`: nothing broke yet, but take a look.
-- `error`: it failed. Say what to do next in the `description`.
+| Variant   | Use for                                             |
+| --------- | --------------------------------------------------- |
+| `success` | It worked the way the user hoped                    |
+| `info`    | Good to know, nothing to worry about                |
+| `warning` | Nothing broke yet, but take a look                  |
+| `error`   | It failed. Say what to do next in the `description` |
 
 After a create, edit or delete, always add a `description` saying what changed.
 
 ## Actions
-
-`action` adds a button in the variant's colour. `cancel` adds a quieter second
-one.
 
 ```ts
 toast('Thread archived', {
@@ -95,9 +94,9 @@ toast('Thread archived', {
 
 <Preview name="toast-avatar" />
 
-`ToastAvatar` swaps the icon for a picture, for things a person did. Without a
-`src`, or while loading, it shows the first letter of `alt`. Any element works
-as `icon`.
+`ToastAvatar` replaces the icon with a picture, for things a person did.
+Without a `src`, or while loading, it shows the first letter of `alt`. Any
+element works as `icon`.
 
 ```tsx
 import { ToastAvatar, ToastMessage } from '@vitnode/core/components/ui/sonner'
@@ -108,8 +107,8 @@ toast('Ada Lovelace invited you', {
 ```
 
 For replies, mentions and DMs, render `ToastMessage` with `toast.custom`. It
-lays out avatar, sender, time, text and buttons. Give it a longer `duration`:
-people need time to read and decide.
+lays out avatar, sender, time, text and buttons. Give it a longer `duration`,
+so people have time to read and decide.
 
 ```tsx
 toast.custom(
@@ -178,7 +177,7 @@ move them (`top-left`, `top-center`, `bottom-left`, `bottom-center`,
 </VitNodeRootProviders>
 ```
 
-Pass `classNames` to restyle one toast. Your classes merge with the defaults:
+`classNames` restyles one toast:
 
 ```ts
 toast('Saved', { classNames: { title: 'font-semibold' } })
@@ -192,6 +191,6 @@ toast('Saved', { classNames: { title: 'font-semibold' } })
   up to 44px.
 - Every variant has its own icon, so colour is never the only signal.
 
-## Documentation
+## API Reference
 
 [Sonner Documentation](https://sonner.emilkowal.ski/)

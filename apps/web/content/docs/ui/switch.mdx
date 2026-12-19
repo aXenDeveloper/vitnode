@@ -1,6 +1,6 @@
 ---
 title: Switch
-description: An on/off toggle for settings that take effect right away, in two sizes with disabled and invalid states, plus nested AutoForm fields.
+description: An on/off toggle for settings that take effect right away, in two sizes with disabled and invalid states.
 icon: ToggleRight
 ---
 
@@ -89,10 +89,9 @@ import { Switch } from '@vitnode/core/components/ui/switch'
 
 ## States
 
-- `size="sm"` fits dense lists. The default is `"default"`.
-- `disabled` dims it. Add `data-disabled` to the parent [Field](/docs/ui/field)
-  to dim the label too.
-- `aria-invalid` adds a red ring. Point `aria-describedby` at the error.
+`size="sm"` fits dense lists. To dim the label of a `disabled` switch too, add
+`data-disabled` to the parent [Field](/docs/ui/field). For an error, set
+`aria-invalid` and point `aria-describedby` at the message.
 
 ```tsx
 <Field orientation="horizontal">
@@ -107,6 +106,9 @@ import { Switch } from '@vitnode/core/components/ui/switch'
 [Auto Form - Nested fields](/docs/ui/auto-form#nested-fields).
 
 ## Props
+
+Every [Base UI Switch](https://base-ui.com/react/components/switch#api-reference)
+prop works too.
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
@@ -126,9 +128,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
   }}
 />
-
-Every [Base UI Switch](https://base-ui.com/react/components/switch#api-reference)
-prop works too.
 
 ## API Reference
 

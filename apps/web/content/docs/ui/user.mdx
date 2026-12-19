@@ -76,9 +76,11 @@ const formSchema = z.object({ authorId: z.number() })
 />
 ```
 
-The value is the user id, a plain number. `search` is required. In the
-AdminCP, `searchAdminUsersInBrowser` reads the AdminCP users list, so it needs
-an AdminCP session and returns only what that route allows.
+The value is the user id, a plain number. In the AdminCP,
+`searchAdminUsersInBrowser` reads the AdminCP users list, so it needs an
+AdminCP session and returns only what that route allows. To show a member
+outside a form, use [User Format](/docs/ui/user-format). For string options, use
+[Combobox](/docs/ui/combobox).
 
 `UserOption` is `{ id, name, nameCode, avatarColor, role? }`, where `role` is
 `{ color: string | null, prefix?: string | null }`. `PartialUserOption` makes
@@ -86,9 +88,9 @@ an AdminCP session and returns only what that route allows.
 
 ## Editing an existing record
 
-A picker can't show a name it never fetched. Pass the saved person as
-`selected`, or the field opens on the placeholder. `clearable` adds a button
-that sets the value to `null`, so pair it with `z.number().nullable()`.
+Pass the saved person as `selected`, or the field opens on the placeholder.
+`clearable` adds a button that sets the value to `null`, so pair it with
+`z.number().nullable()`.
 
 ```tsx
 <AutoFormUser
@@ -100,14 +102,13 @@ that sets the value to `null`, so pair it with `z.number().nullable()`.
 />
 ```
 
-`selected` can be partial: just `id` and `name`. Without `avatarColor`, the
+`selected` can be partial, with only `id` and `name`. Without `avatarColor`, the
 field draws a neutral placeholder avatar instead of guessing a color.
 
 ## Role colors
 
-Add a `role` to each option and the picker draws the name the way the rest of
-the site does: in the role's color, with its prefix icon or emoji in front.
-Options without a `role` keep a plain name, so you can add it gradually.
+With a `role` on an option, the picker draws the name in the role's color, with
+its prefix icon or emoji in front. Options without a `role` keep a plain name.
 
 ```tsx
 const moderators: UserOption[] = [
@@ -128,9 +129,9 @@ without extra work.
 
 ## Custom search
 
-`search` can call any endpoint: a plugin's own members, fixtures in a test.
-It runs with `""` each time the picker opens, then debounced as the person
-types. Results are never cached, so deleted users don't linger.
+`search` can call any endpoint, such as a plugin's own members or fixtures in a
+test. It runs with `""` each time the picker opens, then debounced as the
+person types. Results are never cached, so deleted users don't linger.
 
 ```tsx
 <AutoFormUser
@@ -142,12 +143,6 @@ types. Results are never cached, so deleted users don't linger.
 
 ## In the Content Engine
 
-A [`field.user()`](/docs/content-engine/fields) renders this field, like
-the blog post author picker. Its options come from the content type's own
-picker route, so editors can pick an author without browsing the member list.
-
-## See also
-
-- [User Format](/docs/ui/user-format) - show a member's name outside a form.
-- [Roles](/docs/ui/roles) - the same idea for roles, single or multiple.
-- [Combobox](/docs/ui/combobox) - when the options are strings, not people.
+A [`field.user()`](/docs/content-engine/fields), like the blog post author
+picker, renders this field. Its options come from the content type's own picker
+route, so editors can pick an author without browsing the member list.

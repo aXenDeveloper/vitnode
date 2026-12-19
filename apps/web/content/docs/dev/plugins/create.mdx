@@ -8,7 +8,7 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import generatedPage from './create-generated-page.webp'
 
-Start with a running [VitNode app](/docs/dev/setup) created with **Turborepo**. Check that the workspace root contains `turbo.json`.
+Generate a plugin in a running [VitNode app](/docs/dev/setup) created with **Turborepo**, whose workspace root contains `turbo.json`.
 
 <Steps>
 <Step>
@@ -33,21 +33,21 @@ npm create vitnode-app@canary site-notes -- --plugin
 
 </Tabs>
 
-The generator builds `plugins/site-notes` and reloads the dev server. Use a short name without a scope. VitNode reserves names such as `admin`, `api` and `users`.
+The generator builds `plugins/site-notes` and reloads the dev server. Use a short name without a scope; VitNode reserves names such as `admin`, `api` and `users`.
 
 </Step>
 <Step>
 
 ### Check registration
 
-The generator adds `site-notes` as a workspace dependency. Look for these entries in the existing `plugins` arrays.
+The generator adds `site-notes` as a workspace dependency and these entries to the `plugins` arrays:
 
 | File | Entry |
 | --- | --- |
 | `apps/web/src/vitnode.config.ts` | `siteNotesPlugin()` |
 | `src/vitnode.api.config.ts` in the API host | `siteNotesApiPlugin()` |
 
-In a split app, check the API config in `apps/api`. The plugin's own files live under `plugins/site-notes/src`. Start with `pages/home-page.tsx` for the page and `api/modules/hello/routes/hello.route.ts` for its response.
+In a split app, the API config is in `apps/api`. The plugin's code is under `plugins/site-notes/src`: `pages/home-page.tsx` renders the page and `api/modules/hello/routes/hello.route.ts` answers it.
 
 </Step>
 </Steps>
@@ -58,7 +58,7 @@ Open `http://localhost:3000/site-notes`. The card should say **Your plugin's API
 
 <ImgDocs withoutBackground src={generatedPage} alt="The generated page showing the greeting returned by the site-notes API" />
 
-Open `http://localhost:3000/api/site-notes/hello` to check the response directly.
+`http://localhost:3000/api/site-notes/hello` returns the response directly:
 
 ```json
 { "message": "Hello from site-notes!" }

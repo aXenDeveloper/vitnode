@@ -1,15 +1,13 @@
 ---
 title: Profile tabs
-description: Add your plugin's own tab to member profiles, next to Timeline. Its code and data load only when someone opens it.
+description: Add your plugin's own tab to member profiles, after Timeline, with code and data that load only when someone opens it.
 icon: Browser
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import tabsImg from './profile-tabs.webp'
 
-A plugin can add a tab to every member profile at `/users/{nameCode}`. Core's **Timeline** tab always comes first and opens by default; your tabs follow it. Only the open tab is mounted, so a tab's code downloads the first time someone opens it and its queries run only then. The URL keeps the open tab as `?tab={id}`, so a link like `/users/Maya-Chen?tab=reviews` opens your tab directly.
-
-This guide adds a **Reviews** tab for a plugin called `@acme/reviews`.
+A plugin can add a tab to every member profile at `/users/{nameCode}`, after core's default **Timeline** tab. Only the open tab is mounted, so its code and queries load the first time someone opens it.
 
 <ImgDocs
   src={tabsImg}
@@ -19,12 +17,14 @@ This guide adds a **Reviews** tab for a plugin called `@acme/reviews`.
 
 ## Add a Reviews tab
 
+This example adds a **Reviews** tab to a plugin called `@acme/reviews`.
+
 <Steps>
 <Step>
 
 ### Add the label
 
-Add the tab's label to the plugin's locale file:
+Add the tab's label to the locale file:
 
 ```json title="src/locales/en.json"
 {
@@ -42,7 +42,7 @@ Add the tab's label to the plugin's locale file:
 
 ### Write the tab
 
-Put the tab in its own file with a default export. Core passes it the profile's `user`, the signed-in `viewerId` (`null` for a guest) and `isOwner`:
+Put the tab in its own file with a default export. Core passes the profile's `user`, the signed-in `viewerId` (`null` for a guest) and `isOwner`:
 
 ```tsx title="src/profile/reviews-tab.tsx"
 import type { ProfileExtensionProps } from '@vitnode/core/lib/plugin'
@@ -82,7 +82,7 @@ const ReviewsTab = ({ user }: ProfileExtensionProps) => {
 export default ReviewsTab
 ```
 
-The file is a separate chunk because core loads it with `import()` (next step). Keep it out of other imports in your plugin, or it ends up in the profile's first download.
+Core loads this file with `import()` (next step), so it is a separate chunk. Don't import it anywhere else, or it joins the profile's first download.
 
 </Step>
 <Step>
@@ -102,14 +102,14 @@ export const reviewsTab = defineProfileTab({
 })
 ```
 
-`load` runs the first time the tab opens. `messages` lists the namespaces the tab reads; core loads them together with `core.global`. `title` is a full message key.
+`load` runs the first time the tab opens. `messages` lists the namespaces the tab reads; core adds `core.global`. `title` is a full message key.
 
 </Step>
 <Step>
 
 ### Register it
 
-Pass the tab to `buildPlugin` in the plugin's frontend config:
+Pass the tab to `buildPlugin` in `src/config.tsx`:
 
 ```tsx title="src/config.tsx"
 import { buildPlugin } from '@vitnode/core/lib/plugin'
@@ -134,7 +134,11 @@ Tabs from several plugins follow **Timeline** in the order of `buildConfig({ plu
 
 ## Check the result
 
-Open a member's profile at `/users/{nameCode}`. A tab bar with **Timeline** and **Reviews** sits under the member's name. Without plugin tabs there is no tab bar; the timeline starts right away. In the browser's network panel, `reviews-tab` is not requested until you click **Reviews**; after the click, the URL ends with `?tab=reviews`. Reload that URL and **Reviews** opens straight away.
+Open a member's profile at `/users/{nameCode}`:
+
+1. A tab bar with **Timeline** and **Reviews** sits under the member's name. Without plugin tabs there is no tab bar.
+2. In the network panel, `reviews-tab` isn't requested until you click **Reviews**. The URL then ends with `?tab=reviews`.
+3. Reload that URL. **Reviews** opens directly.
 
 ## Tab options
 

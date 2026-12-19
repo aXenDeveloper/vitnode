@@ -1,28 +1,28 @@
 ---
 title: AdminCP sign-in
-description: Handle AdminCP passkey enrollment, challenges, cookies and sign-in errors.
+description: How administrators add passkeys and sign in to the AdminCP with them, kept apart from the public session.
 icon: ShieldCheck
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img"
 import adminSignIn from "./admin-sign-in.webp"
 
-Once you [enable passkeys](/docs/dev/passkeys), administrators can use the same credential on the public site and at `/admin`. Each sign-in creates its own session.
+Once you [enable passkeys](/docs/dev/passkeys), administrators can use the same passkey on the public site and at `/admin`. Each area's sign-in creates its own session.
 
 <ImgDocs className="*:max-w-full sm:max-w-sm" src={adminSignIn} alt="Admin Control Panel with Sign in with a passkey above the password form" />
 
 ## Enrollment
 
-Both `/register/options` and `/register` require an active AdminCP session for an administrator [adding a passkey](/docs/dev/passkeys/using-passkeys#create-a-passkey). It must belong to the same user in the same browser. An expired or missing session returns `403 admin_session_required`.
+An administrator [adding a passkey](/docs/dev/passkeys/using-passkeys#create-a-passkey) needs an AdminCP session for the same user in the same browser. Without one, `/register/options` and `/register` answer `403 admin_session_required`.
 
 ## Sign-in
 
-Use `useAdminPasskeySignInAction` from `@vitnode/core/tanstack/admin`. It refreshes the AdminCP identity cache and follows the sanitized `returnTo` after verification.
+On the client, `useAdminPasskeySignInAction` from `@vitnode/core/tanstack/admin` runs the ceremony, refreshes the AdminCP identity cache and follows the sanitized `returnTo`.
 
-1. `POST /api/@vitnode/core/users/passkeys/admin-sign-in/options` requests user verification, omits `allowCredentials` and sets the HttpOnly challenge cookie.
+1. `POST /api/@vitnode/core/users/passkeys/admin-sign-in/options` requires user verification, omits `allowCredentials` and sets an HttpOnly challenge cookie.
 2. The browser asks the authenticator for an assertion.
-3. `POST /api/@vitnode/core/users/passkeys/admin-sign-in` consumes the single-use challenge, verifies the assertion against the configured origins and RP ID, then resolves the account from the credential.
-4. The server checks current AdminCP access across primary and secondary roles before issuing the AdminCP cookie. Revoking access ends the session on the next request.
+3. `POST /api/@vitnode/core/users/passkeys/admin-sign-in` consumes the single-use challenge, verifies the assertion against the configured origins and RP ID, and finds the account from the credential.
+4. The server checks current AdminCP access across primary and secondary roles, then sets the AdminCP cookie. Revoking access ends the session on its next request.
 
 ## Sessions stay separate
 
@@ -39,7 +39,7 @@ SSO only creates a public session. Signing out of one area leaves the other sess
 
 ## Custom transport
 
-If you registered your own auth transport with `setAuthTransport`, implement `startAdminPasskeySignIn` and `finishAdminPasskeySignIn` as well, and relay cookies on both. The challenge cookie is set by the first call and read by the second, and the second sets the AdminCP cookie. The server-side versions are exported as `startAdminPasskeySignInOnApi` and `finishAdminPasskeySignInOnApi` from `@vitnode/core/tanstack/auth/server`.
+A transport registered with `setAuthTransport` must also implement `startAdminPasskeySignIn` and `finishAdminPasskeySignIn` and relay cookies on both: the first sets the challenge cookie, the second reads it and sets the AdminCP cookie. `@vitnode/core/tanstack/auth/server` exports server-side versions as `startAdminPasskeySignInOnApi` and `finishAdminPasskeySignInOnApi`.
 
 ## API errors
 

@@ -1,18 +1,17 @@
 ---
 title: Introduction
-description: The VitNode UI library - accessible React components built on Base UI and Tailwind CSS v4, with design tokens, motion rules and dark mode included.
+description: VitNode UI is the accessible React component library behind every VitNode screen, built on Base UI and Tailwind CSS v4.
 icon: Power
 ---
 
-VitNode UI is the component library behind every VitNode screen, from the
-AdminCP to your plugin pages. It gives you buttons, dialogs, forms, tables
-and around seventy other pieces that share one set of colors, type, spacing and
-motion, so a plugin looks like it belongs without extra effort.
+VitNode UI is the component library behind every VitNode screen, from the AdminCP
+to your plugin pages. Its components share one set of colors, type, spacing and
+motion, so a plugin looks like part of the app.
 
 ## Use a component
 
-Every component lives in `@vitnode/core`, which your app already depends on.
-Import it from `@vitnode/core/components/ui/<name>`:
+Import any component from `@vitnode/core/components/ui/<name>`. Your app already
+depends on `@vitnode/core`, so there is nothing to install or copy.
 
 ```tsx
 import { Button } from '@vitnode/core/components/ui/button'
@@ -20,40 +19,33 @@ import { Button } from '@vitnode/core/components/ui/button'
 export const PublishButton = () => <Button>Publish post</Button>
 ```
 
-There's nothing to install and no copy-paste step. Components are styled with
-[design tokens](#foundations), so they follow your theme and switch to dark
-mode automatically.
+Components are styled with [design tokens](#foundations), so they follow your
+theme and dark mode.
 
 ## What it's built on
 
-- **[Base UI](https://base-ui.com)** (`@base-ui/react`) for the behavior:
-  focus management, keyboard support, ARIA and positioning.
-- **[shadcn/ui](https://ui.shadcn.com)** in its `base-vega` style for the
-  starting point of each component's look.
-- **[Tailwind CSS v4](https://tailwindcss.com)** for styling, driven by CSS
-  variables.
-- **[Motion](https://motion.dev)** for the few animations that need springs,
-  like rolling numbers, the switch thumb and image zoom.
+| Library                                                | Used for                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------ |
+| [Base UI](https://base-ui.com) (`@base-ui/react`)      | Behavior: focus management, keyboard support, ARIA and positioning |
+| [shadcn/ui](https://ui.shadcn.com) (`base-vega` style) | The starting look of each component                                |
+| [Tailwind CSS v4](https://tailwindcss.com)             | Styling, driven by CSS variables                                   |
+| [Motion](https://motion.dev)                           | Spring animations: rolling numbers, the switch thumb, image zoom   |
 
 ## Design principles
 
-Inspired by Apple's Human Interface Guidelines (we're not affiliated, we just
-like how their stuff feels):
+The principles follow Apple's Human Interface Guidelines.
 
-- **Respond on press.** Everything reacts the moment your pointer goes down.
-  [Motion](/docs/ui/motion)
-- **Move with purpose.** Short, interruptible, no bounce for fun.
-  [Motion](/docs/ui/motion)
-- **Respect people's settings.** Reduced motion, reduced transparency and
-  touch-sized targets. [Accessibility](/docs/ui/accessibility)
-- **Sweat the details.** Steady numbers and nested corners.
-  [Typography](/docs/ui/typography) · [Radius & Elevation](/docs/ui/elevation)
+| Principle                 | In practice                                               | Page                                                                        |
+| ------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Respond on press          | Elements react the moment the pointer goes down           | [Motion](/docs/ui/motion)                                                   |
+| Move with purpose         | Short, interruptible animations, no decorative bounce     | [Motion](/docs/ui/motion)                                                   |
+| Respect people's settings | Reduced motion, reduced transparency, touch-sized targets | [Accessibility](/docs/ui/accessibility)                                     |
+| Get the details right     | Steady numbers and nested corners                         | [Typography](/docs/ui/typography), [Radius & Elevation](/docs/ui/elevation) |
 
 ## Foundations
 
 Components never hardcode a color, size or curve. They read shared tokens from
-your app's `src/styles.css`, and each foundation has its own page full of live
-examples.
+your app's `src/styles.css`. Each foundation page has live examples.
 
 import {
   PaletteIcon,

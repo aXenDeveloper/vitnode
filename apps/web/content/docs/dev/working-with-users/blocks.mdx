@@ -1,6 +1,6 @@
 ---
 title: Respect member blocks
-description: Collapse ignored content and filter notifications in a plugin.
+description: Collapse content from ignored or blocked members in a plugin, filter your own recipients, and what core enforces for you.
 icon: Prohibit
 ---
 
@@ -9,37 +9,11 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import blockedProfile from './blocks-blocked-profile.webp'
 import collapsedComment from './blocks-collapsed-comment.webp'
 
-Wrap posts in `IgnoredContent` to respect a viewer's [ignore and block preferences](/docs/guides/account/ignore-block). The posts stay public. Staff accounts are protected, and mandatory notifications still arrive.
-
-| Level      | What the member who acts gets                                                                                                             |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ignore** | Posts and comments by that member are collapsed, actions included, and no notification they cause arrives (mentions, replies, reactions). |
-| **Block**  | Everything Ignore does. That member also can't mention them or open their profile, and is left out of the `@` popup.                      |
-
-Ignoring is private: the ignored member never finds out. Blocking shows only on the blocker's profile. When the blocked member opens it, they see the name, the avatar and the **⋯** menu, and **\{name\} blocked you** in place of everything else. Their public posts stay visible to them elsewhere.
-
-<ImgDocs
-  src={blockedProfile}
-  alt="aXen's profile as seen by a member aXen blocked: name and avatar, then 'aXen blocked you' instead of the activity"
-/>
-
-## What core enforces
-
-You don't need to filter anything for notifications. Core checks blocks when it delivers each batch of an event, so the rule covers every notification type, core's and every plugin's:
-
-- A recipient who ignores or blocks the event's `actorId` is skipped.
-- Events from a staff actor and types with `mandatory: true` are delivered as before.
-- A block added after the event was published still applies to batches that haven't gone out yet.
-
-`syncMentions` also skips members who ignore or block the author, so they don't count towards the role's per-item cap and `mention.created` reports them with `notified: false`. The editor's `@` suggestions leave out members who blocked the person typing.
-
-The profile timeline (`GET /users/{userId}/timeline`) answers `403 { error: "blocked_by_member" }` to a signed-in member the owner blocked. Profile details stay public, as they are for guests: the profile page hides them, the API doesn't.
-
-Lists of content are not filtered on the server. Filtering every query of every plugin would be costly and would break page counts, so pages collapse their content instead (see below).
+Wrap a post or comment in `IgnoredContent` so it respects the viewer's [ignore and block preferences](/docs/guides/account/ignore-block). Core already filters notifications and mentions; your plugin only collapses content.
 
 ## Collapse content in a plugin
 
-Wrap a post or comment in `IgnoredContent` with its author's id. Put the actions (reactions, reply, share) inside too, so they fold with the text:
+Wrap the content with its author's id. Put the actions (reactions, reply, share) inside too, so they fold with the text:
 
 ```tsx title="plugins/blog/src/views/comment-body.tsx"
 import type { ReactionBarProps } from '@vitnode/core/tanstack/reactions'
@@ -62,18 +36,53 @@ export const CommentBody = ({
 )
 ```
 
-For an ignored or blocked author it renders one notice instead, "Content from a member you ignore." or "Content from a member you blocked.", with **Show**. **Show** brings everything back and turns into **Hide**. Pass `className` to style the notice, for example a dashed border where the content had a card.
+For an ignored or blocked author it renders one notice, "Content from a member you ignore." or "Content from a member you blocked.", with **Show**. **Show** brings everything back and turns into **Hide**. Pass `className` to style the notice.
 
 <ImgDocs
   src={collapsedComment}
-  alt="Two collapsed comments: one from an ignored member with an eye-off icon, one from a blocked member with a ban icon, each with Show comment"
+  alt="Comments on a newsroom article: one from an ignored member with an eye-off icon, one hidden by a moderator and one from a blocked member with a ban icon, each with Show comment, and aXen's reply still visible under the blocked one"
 />
 
-For a signed-in member the page arrives collapsed from the server: `loadMainShell` loads their lists together with the session. A shared render (a prerendered or page-cached page) has no session, so it renders the content and collapses it once the browser has the lists. Guests and a `null` author never collapse. Core already uses `IgnoredContent` for every comment in `ContentComments` (forum, blog and newsroom comments, where a collapsed conversation also hides its reply field until shown), for the forum topic's post and for the profile timeline.
+| Case | Behavior |
+| --- | --- |
+| Signed-in member | The page arrives collapsed from the server. `loadMainShell` loads their lists with the session |
+| Shared render (prerendered or page-cached) | Renders the content, then collapses it once the browser has the lists |
+| Guest, or `null` author | Never collapses |
+
+Core already wraps every comment in `ContentComments` (forum, blog and newsroom), the forum topic's post and the profile timeline. A collapsed conversation also hides its reply field until shown.
+
+## Ignore and block
+
+| Level      | What the member who acts gets                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ignore** | Posts and comments by that member are collapsed, actions included, and no notification they cause arrives (mentions, replies, reactions). |
+| **Block**  | Everything Ignore does. That member also can't mention them or open their profile, and is left out of the `@` popup.                      |
+
+Staff accounts can't be ignored or blocked, and mandatory notifications still arrive. Ignoring is private. A blocked member who opens the blocker's profile sees only the name, avatar, **⋯** menu and **\{name\} blocked you**. Their public posts stay visible to them elsewhere.
+
+<ImgDocs
+  src={blockedProfile}
+  alt="aXen's profile as seen by a member aXen blocked: the cover, avatar, name and handle, then an 'aXen blocked you' card with a lock icon"
+/>
+
+## What core enforces
+
+Core checks blocks when it delivers each batch of an event, for every notification type, core's and every plugin's:
+
+- A recipient who ignores or blocks the event's `actorId` is skipped.
+- Events from a staff actor and types with `mandatory: true` are delivered as usual.
+- A block added after the event was published still applies to batches not yet sent.
+
+| Where | Enforcement |
+| --- | --- |
+| `syncMentions` | Skips members who ignore or block the author. They don't count towards the role's per-item cap, and `mention.created` reports them with `notified: false` |
+| Editor `@` suggestions | Leave out members who blocked the person typing |
+| `GET /users/{userId}/timeline` | `403 { error: "blocked_by_member" }` to a signed-in member the owner blocked. Profile details stay public in the API, as for guests |
+| Content lists | Not filtered on the server, which would be costly and break page counts. Pages collapse content instead |
 
 ## Filter your own recipients
 
-Code that sends something other than a notification (an email digest, a realtime message) can apply the same rule with `filterRecipientsForActor`. It returns the recipients without those who ignore or block the actor, and passes staff actors through:
+For something other than a notification, such as an email digest or a realtime message, use `filterRecipientsForActor`. It drops recipients who ignore or block the actor and passes staff actors through:
 
 ```ts title="plugins/forum/src/api/lib/notify-watchers.ts"
 import { filterRecipientsForActor } from '@vitnode/api/lib/user-blocks/server'
@@ -86,7 +95,7 @@ const recipients = await filterRecipientsForActor(c, {
 
 ## API
 
-The routes live in core's `users/blocks` module and need a signed-in member:
+The routes are in core's `users/blocks` module and need a signed-in member:
 
 | Method   | Path                            | Answers                                                           |
 | -------- | ------------------------------- | ----------------------------------------------------------------- |
@@ -113,4 +122,4 @@ const response = await fetcher({
 // 409 { error: "limit_reached" }
 ```
 
-Each change emits `user.blocked` or `user.unblocked` with `{ userId, blockedUserId, level }`. Treat the payload as private: the blocked member must never see it.
+Each change emits `user.blocked` or `user.unblocked` with `{ userId, blockedUserId, level }`. Keep the payload private: the blocked member must never see it.

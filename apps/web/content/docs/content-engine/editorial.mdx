@@ -1,6 +1,6 @@
 ---
 title: Revisions
-description: Add revision history with restore and version checks against overwrites to a VitNode Content Engine content type with the editorial option.
+description: Keep a restorable history of every save and block overwrites with version checks, using the editorial option of a Content Engine type.
 icon: ClockCounterClockwise
 ---
 
@@ -9,11 +9,11 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { ImgDocs } from "@/components/fumadocs/img";
 import history from "./editorial-history.webp";
 
-The `editorial` block keeps a history of every save that staff can restore, and stops two people from overwriting each other. It is also what [previews](/docs/content-engine/editorial-previews), [scheduling](/docs/content-engine/editorial-scheduling) and [live editing](/docs/content-engine/live-editing) build on. The examples use `newsroom.story` from the newsroom plugin.
+The `editorial` option keeps a history of every save that staff can restore, and stops two people from overwriting each other. [Previews](/docs/content-engine/editorial-previews), [scheduling](/docs/content-engine/editorial-scheduling) and [live editing](/docs/content-engine/live-editing) build on it.
 
 ## Turn on revisions
 
-Add `editorial` to the definition. `true` keeps the newest 50 revisions per record. Set `revisions.retention` for another number, up to 500:
+Add `editorial` to the definition. `editorial: true` keeps the newest 50 revisions per record; `revisions.retention` takes 1 to 500:
 
 ```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
 export const storyContentType = defineContentType({
@@ -45,26 +45,32 @@ npm run db:migrate
 
 </Tabs>
 
-The migration adds a `version` column. Revisions, schedules, drafts and locks live in shared core tables, so nothing else lands in your schema. Editorial also adds a `can_restore` staff permission. Label it with the `newsroom:story:can_restore` key in your plugin's locale file. Every option and default is in the [content type reference](/docs/content-engine/reference#editorial).
+- The migration adds a `version` column. Revisions, schedules, drafts and locks live in shared core tables.
+- Editorial adds a `can_restore` staff permission. Label it with the `newsroom:story:can_restore` key in your plugin's locale file.
+- Every option and default is in the [content type reference](/docs/content-engine/reference/editorial#editorial).
 
 ## Revisions
 
-Every create, update, publish, unpublish and restore stores a snapshot in `core_content_revisions`, and so does every hide and unhide with [`visibility`](/docs/content-engine/content-visibility). `revisions.retention` keeps the newest snapshots per record, 50 by default and at most 500.
+These writes store a snapshot in `core_content_revisions`: create, update, publish, unpublish, restore, and hide or unhide with [`visibility`](/docs/content-engine/content-visibility). Only the newest `retention` snapshots per record are kept.
 
-To see them, open the row's **More actions** menu in the AdminCP list and choose **History**. Each version shows who saved it and when, and **Show changes** lists the fields it changed:
+To see them, open the row's **More actions** menu in the AdminCP list and choose **History**. Each version shows who saved it and when, and **Show changes** lists the changed fields:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={history}
-  alt="History of this Story dialog: v3 by Test Admin expanded to show the title change from Spring menu launch to Spring menu launches Monday and Featured switched on, with Restore buttons on v2 and v1"
+  alt="History of this Story dialog: v3 by aXen expanded to show the title change from Spring menu launch to Spring menu launches Monday and Featured switched on, with a Restore button on v2"
 />
 
-**Restore** puts that version's field values back as a new version, so nothing in between is lost. The publication status and the [hidden](/docs/content-engine/content-visibility) state stay as they are. It needs `can_restore` and emits `content.newsroom.story.restored`. Anyone with the record open in [live editing](/docs/content-engine/live-editing) gets a notice and a reloaded form.
+**Restore** writes that version's field values as a new version, so nothing in between is lost.
+
+- The publication status and the [hidden](/docs/content-engine/content-visibility) state stay as they are.
+- It needs `can_restore` and emits `content.newsroom.story.restored`.
+- Anyone with the record open in [live editing](/docs/content-engine/live-editing) gets a notice and a reloaded form.
 
 ## Safe concurrent edits
 
-Each editorial write raises the record's `version` by one and succeeds only when the version still matches the one the editor loaded. If someone saved in between, the second save fails instead of quietly replacing their work:
+Each editorial write raises the record's `version` by one. It succeeds only when the version still matches the one the editor loaded, so a second save fails instead of replacing someone's work:
 
 ```json title="PUT /api/newsroom/admin/content/story/2 → 409"
 {
@@ -76,4 +82,12 @@ Each editorial write raises the record's `version` by one and succeeds only when
 }
 ```
 
-The AdminCP sends the version for you. Your own calls to the edit routes must send it too: `PUT /{id}` takes `{ "expectedVersion": 3, "values": { "title": "…" } }` and `DELETE /{id}` takes `{ "expectedVersion": 3 }`. In server code, `storyContent.editorialService` does the same check, as [Save like the AdminCP](/docs/content-engine/services#save-like-the-admincp) shows. A translation has its own version and fails with `CONTENT_TRANSLATION_VERSION_CONFLICT`.
+The AdminCP sends the version for you. Your own calls must send it too:
+
+| Caller | Send |
+| --- | --- |
+| `PUT /{id}` | `{ "expectedVersion": 3, "values": { "title": "…" } }` |
+| `DELETE /{id}` | `{ "expectedVersion": 3 }` |
+| Server code | `storyContent.editorialService`, see [Save like the AdminCP](/docs/content-engine/services#save-like-the-admincp) |
+
+A translation has its own version and fails with `CONTENT_TRANSLATION_VERSION_CONFLICT`.

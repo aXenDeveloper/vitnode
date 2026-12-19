@@ -1,13 +1,13 @@
 ---
 title: Permission references
-description: "How VitNode's typed staff permission references work: defineStaffPermissions naming, admin and moderator refs, other plugins and Content Engine permissions."
+description: "Reference for typed staff permission references: defineStaffPermissions output, naming, admin and moderator refs, and Content Engine permissions."
 icon: Key
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import exampleScreen from '../moderation/moderation-scope-editor.webp'
 
-`defineStaffPermissions(manifest, { admin, moderator })` from `@vitnode/core/lib/staff-permissions` declares a plugin's staff permissions and returns a typed reference for each one. Route guards, AdminCP navigation items and dashboard widgets accept only these references, so a typo, an undeclared permission or a moderator permission on an admin route is a compile error. [Permissions](/docs/dev/working-with-users/staff-permissions) walks through declaring and granting one; this page is the lookup for how references behave.
+`defineStaffPermissions(manifest, { admin, moderator })` from `@vitnode/core/lib/staff-permissions` returns a typed reference for each declared staff permission. Route guards, AdminCP nav items and dashboard widgets accept only these references; [Permissions](/docs/dev/working-with-users/staff-permissions) walks through declaring and granting one.
 
 ## What `defineStaffPermissions` returns
 
@@ -33,13 +33,13 @@ export const staffPermissions = defineStaffPermissions(manifest, {
 
 Pass the whole result to `buildApiPlugin({ permissionStaff: staffPermissions })`. Entries are a permission name, or `{ permission, dependsOn?, scope? }` for dependencies and [moderator scopes](/docs/dev/moderation/scoped-permissions).
 
-Keep the call in `src/staff-permissions.ts`. It is browser-safe, so `src/admin/nav.tsx` can import it, and keeping it out of `config.api.ts` avoids a circular import between routes and the plugin config. [`vitnode generate`](/docs/dev/cli/generate) reads and edits it there.
+Keep the call in `src/staff-permissions.ts`. The file is browser-safe, so `src/admin/nav.tsx` can import it, and routes import it without a circular import through `config.api.ts`. [`vitnode generate`](/docs/dev/cli/generate) reads and edits it there.
 
 ## Naming rule
 
 A reference's key is the permission name in camelCase: `-` and `_` separate words. `can_create` becomes `canCreate`, `view-logs` becomes `viewLogs`.
 
-Two different names in one module of one staff type that would share a key, such as `can_edit` and `can-edit`, make `defineStaffPermissions` throw when the file loads:
+Two names in one module and staff type that share a key, such as `can_edit` and `can-edit`, make `defineStaffPermissions` throw when the file loads:
 
 ```txt
 defineStaffPermissions: admin permissions in module "notes" collide on reference key "canEdit": "can_edit" and "can-edit" both become admin.notes.canEdit. Rename or remove one of them.
@@ -51,7 +51,7 @@ Listing the same name twice, or the same name under `admin` and `moderator`, is 
 
 ## Admin and moderator references
 
-A reference carries its staff type. At runtime it is a frozen `{ staffType, plugin, module, permission }` object, and its type is `AdminStaffPermissionRef` or `ModeratorStaffPermissionRef`.
+At runtime a reference is a frozen `{ staffType, plugin, module, permission }` object. Its type is `AdminStaffPermissionRef` or `ModeratorStaffPermissionRef`.
 
 | Accepts                                                     | Type                          |
 | ----------------------------------------------------------- | ----------------------------- |
@@ -59,11 +59,16 @@ A reference carries its staff type. At runtime it is a frozen `{ staffType, plug
 | `buildRoute({ moderatorStaffPermission })`                  | `ModeratorStaffPermissionRef` |
 | AdminCP `nav` items and sub-items, dashboard widgets         | `AdminStaffPermissionRef`     |
 
-The distinction is enforced at compile time: `staffPermissions.moderator.notes.canDelete` in `adminStaffPermission` does not compile, even when `admin` declares a permission with the same name. A hand-written `{ module: "notes", permission: "can_create" }` is not a reference and does not compile either. `buildRoute` also refuses the wrong staff type at startup, for JavaScript callers, and [`vitnode doctor`](/docs/dev/cli/doctor) reports it.
+These don't compile:
+
+- A moderator reference in `adminStaffPermission`, even when `admin` declares the same name.
+- A hand-written `{ module: "notes", permission: "can_create" }`.
+
+For JavaScript callers, `buildRoute` also refuses the wrong staff type at startup, and [`vitnode doctor`](/docs/dev/cli/doctor) reports it.
 
 ## Another plugin's permissions
 
-A reference names the plugin that declares it, and a guard checks that plugin's permission, not the route's own. To guard a route with core's **Edit users** permission, import core's declarations:
+A guard checks the permission of the plugin that declared the reference, not the route's plugin. To guard a route with core's **Edit users**, import core's declarations:
 
 ```ts
 import { coreStaffPermissions } from "@vitnode/core/lib/core-staff-permissions";
@@ -76,7 +81,7 @@ buildRoute({
 
 ## Content Engine permissions
 
-A content type or container collection generates its permissions at runtime (`can_view`, `can_create`, `can_edit`, `can_delete`, plus `can_publish`, `can_hide` or `can_restore` when it enables those features), so they are not in your `defineStaffPermissions` call. Reference them with the helpers from `@vitnode/core/content`:
+Content types and container collections generate their permissions at runtime: `can_view`, `can_create`, `can_edit`, `can_delete`, plus `can_publish`, `can_hide` or `can_restore` when those features are on. Reference them with helpers from `@vitnode/core/content`:
 
 ```ts title="plugins/newsroom/src/api/modules/admin/stories/routes/feature.route.ts"
 import { contentAdminStaffPermission } from "@vitnode/core/content";
@@ -97,7 +102,7 @@ export const featureStoryRoute = buildRoute({
 | `contentContainerAdminStaffPermission(pluginId, containers, permission)` | A container collection's admin permission |
 | `declaredStaffPermission({ entries, module, permission, plugin, staffType })` from `@vitnode/core/lib/staff-permissions` | Any other permission catalog built at runtime |
 
-These are the dynamic catalog boundary. They are checked when the module loads, not by the compiler: each one throws at startup when the content type does not generate the permission, for example `can_publish` on a content type without publication. `pluginId` must be the plugin that registers the content type.
+The compiler doesn't check these. Each helper throws at startup when the content type doesn't generate the permission, such as `can_publish` without publication. `pluginId` must be the plugin that registers the content type.
 
 ## Use a reference in a check
 
@@ -113,8 +118,8 @@ const canCreate = await checkStaffPermission(c, {
 });
 ```
 
-Front-end checks such as `useAdminPermission({ plugin, module, permission })` and editable pages' `permission` still take plain objects, so they are not checked against the declarations at compile time.
+Front-end checks such as `useAdminPermission({ plugin, module, permission })` and editable pages' `permission` take plain objects, so the compiler doesn't check them against the declarations.
 
 ## What a reference does not check
 
-A guard decides who may call a route. It does not decide which record they may change: an administrator with **Edit notes** passes the guard on every note. Check ownership, a content type's [access rules](/docs/content-engine/access) or a moderator's [scope](/docs/dev/moderation/scoped-permissions) in the handler or service when that matters.
+A guard decides who may call a route, not which record they may change: an administrator with **Edit notes** passes on every note. Check ownership, a content type's [access rules](/docs/content-engine/access) or a moderator's [scope](/docs/dev/moderation/scoped-permissions) in the handler or service.

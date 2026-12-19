@@ -191,7 +191,7 @@ export const StaffScopeDialogContent = ({
                       </span>
                       <button
                         aria-label={t("remove", { name })}
-                        className="hover:bg-background/60 rounded p-0.5"
+                        className="hover:bg-background/60 rounded p-0.5 [&_svg_path[opacity]]:hidden"
                         onClick={() => {
                           toggle(id, false);
                         }}

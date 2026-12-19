@@ -1,13 +1,13 @@
 ---
 title: Reactions
-description: How VitNode reactions, reputation and live counts fit together, and which guide to follow for content, custom items and the AdminCP.
+description: How VitNode reactions, reputation and live counts fit together, and which guide to follow.
 icon: SmileySticker
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import exampleScreen from '../../guides/blog-comments.webp'
 
-Reactions let members respond to posts, comments and anything else your plugin stores with an emoji, a Phosphor icon or a custom image. Each reaction is worth reputation points to the author, and counts update live while the item is on screen.
+Reactions let members respond to posts, comments or any plugin item with an emoji, a Phosphor icon or a custom image. Each reaction gives the author reputation points, and counts update live while the item is on screen.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="A reaction bar beneath each blog comment with counts and a picker" />
 
@@ -21,8 +21,10 @@ Reactions let members respond to posts, comments and anything else your plugin s
 
 ## How the pieces fit
 
-A target is identified by `{ pluginId, type, id }`. Content Engine registers targets automatically when you enable reactions. For other items, use `defineReactionTarget`. Render `ReactionBar` in both cases.
-
-All targets share one catalog. Role limits apply per item and per day. Changing a reaction's value recalculates past [reputation](/docs/dev/reactions/reputation).
-
-[WebSocket](/docs/dev/websocket) pushes new counts to viewers. HTTP still works without it. Authors receive one grouped notification per item per day. It disappears when no reactions remain.
+| Piece | How it works |
+| --- | --- |
+| Target | An item identified by `{ pluginId, type, id }`. Content Engine registers its targets when you enable reactions; other items use `defineReactionTarget`. Both render `ReactionBar` |
+| Catalog | One list of reactions shared by every target. Role limits apply per item and per day |
+| Points | Changing a reaction's value recalculates past [reputation](/docs/dev/reactions/reputation) |
+| Live counts | [WebSocket](/docs/dev/websocket) pushes new counts to viewers. HTTP works without it |
+| Notifications | Authors get one grouped notification per item per day. It disappears when no reactions remain |

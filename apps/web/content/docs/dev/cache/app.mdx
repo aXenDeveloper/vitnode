@@ -1,12 +1,10 @@
 ---
 title: Cache app data
-description: Warm a TanStack Query entry in a VitNode plugin route loader, read it in the page without a second request, and invalidate it after a write.
+description: Warm a TanStack Query entry in a plugin route loader, read it in the page without a second request, and invalidate it after a write.
 icon: AppWindow
 ---
 
-The app cache in VitNode is TanStack Query. A plugin route's loader fills a query entry during SSR or navigation, the page reads that same entry without another request, and a write invalidates it so the next read is fresh.
-
-This guide moves the `site-notes` list page onto the query cache. How the API call itself works is covered in [Fetcher](/docs/dev/fetcher).
+The app cache is TanStack Query: a route loader fills a query entry, the page reads it without another request, and a write invalidates it. This guide moves the `site-notes` list page onto it; the API call itself is covered in [Fetcher](/docs/dev/fetcher).
 
 ## Before you begin
 
@@ -18,7 +16,7 @@ This guide moves the `site-notes` list page onto the query cache. How the API ca
 
 ### Define the query once
 
-Create one `queryOptions` helper for the list. The loader, the page and the mutation all use it, so they always agree on the key.
+Create one `queryOptions` helper for the list, so the loader, the page and the mutation share one key. If you followed [AdminCP pages](/docs/dev/plugins/admin), this file already exists.
 
 ```ts title="plugins/site-notes/src/pages/notes-query.ts"
 import { queryOptions } from '@tanstack/react-query'
@@ -45,16 +43,14 @@ export const notesQueryOptions = () =>
   })
 ```
 
-If you followed [AdminCP pages](/docs/dev/plugins/admin), this file already exists.
-
-Start every key with your plugin ID. `invalidateQueries` matches keys by prefix, so a generic first segment such as `'notes'` would let one plugin invalidate another plugin's data.
+Start every key with your plugin ID. `invalidateQueries` matches keys by prefix, so a generic first segment such as `'notes'` lets one plugin invalidate another's data.
 
 </Step>
 <Step>
 
 ### Warm the query in the route loader
 
-Replace the loader in `src/pages/notes-page.tsx` with `defineRoute` from `@vitnode/core/tanstack/plugin-routes`. Its loader context includes `queryClient`; the framework-neutral `definePluginRoute` from `@vitnode/core/routing` only receives `locale`.
+Replace the loader in `src/pages/notes-page.tsx` with `defineRoute` from `@vitnode/core/tanstack/plugin-routes`. Its loader context has `queryClient`, which `definePluginRoute` from `@vitnode/core/routing` lacks: that one receives only `locale`.
 
 ```tsx title="plugins/site-notes/src/pages/notes-page.tsx"
 import { useSuspenseQuery } from '@tanstack/react-query'
@@ -90,16 +86,15 @@ const NotesPage = () => {
 export default NotesPage
 ```
 
-`staleTime: 'static'` makes the loader reuse an entry that is already cached instead of fetching again on every navigation. The page reads the entry the loader just filled, so it renders without suspending.
-
-The router also runs this loader when a visitor rests on a link to the page, and again on the click. Because the loader reads through the cache, both runs share one request. See [Preloading](/docs/dev/routing/preloading).
+- `staleTime: 'static'` reuses a cached entry instead of fetching on every navigation. The page reads the entry the loader filled, so it renders without suspending.
+- The router also runs the loader when a visitor rests on a link, and again on the click. Both runs share one request. See [Preloading](/docs/dev/routing/preloading).
 
 </Step>
 <Step>
 
 ### Invalidate the query after a write
 
-VitNode's query client does not refetch when a component mounts or the tab regains focus. A cached list stays as it is until your code invalidates it, so invalidate it in every mutation that changes notes:
+VitNode's query client does not refetch on mount or when the tab regains focus. A cached list stays until your code invalidates it, so do that in every mutation that changes notes:
 
 ```ts title="plugins/site-notes/src/pages/use-create-note.ts"
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -137,23 +132,21 @@ export const useCreateNote = () => {
 }
 ```
 
-The AdminCP form from [AdminCP pages](/docs/dev/plugins/admin) does the same in its `onSubmit`.
-
-Invalidate the narrowest key that covers everything the write could change. For a list with paging or sorting, that is the list's root key: the changed row may have moved to a different page.
+Invalidate the narrowest key that covers everything the write could change. For a list with paging or sorting, that is the list's root key, because the changed row may have moved to another page.
 
 </Step>
 </Steps>
 
 <Callout type="warn" title="Put the user ID in per-user keys">
-  For data that belongs to one signed-in user, such as drafts or settings, add
-  the user ID to the query key. Otherwise, signing out and back in as someone
-  else in the same tab can show the previous account's cached data.
+  For data of one signed-in user, such as drafts or settings, add the user ID
+  to the query key. Otherwise signing in as someone else in the same tab can
+  show the previous account's cached data.
 </Callout>
 
 ## Check the result
 
-1. Open `http://localhost:3000/site-notes/notes` with the browser's Network tab open. The list renders without a browser request for notes, because the loader filled the cache during SSR.
+1. Open `http://localhost:3000/site-notes/notes` with the browser's Network tab open. The list renders without a browser request for notes: the loader filled the cache during SSR.
 2. Navigate to another page and back with a link. No new request for notes is sent.
-3. Create a note in the AdminCP, then open the notes page in the same tab. The new note is there, because the write invalidated the cached list.
+3. Create a note in the AdminCP, then open the notes page in the same tab. The new note is there.
 
-To cache the database work behind the `notes` endpoint as well, continue with [Cache API data](/docs/dev/cache/api).
+To cache the database work behind the `notes` endpoint too, see [Cache API data](/docs/dev/cache/api).

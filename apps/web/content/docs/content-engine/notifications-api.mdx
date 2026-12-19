@@ -1,10 +1,10 @@
 ---
 title: Notifications API
-description: 'Reference for buildContentNotifications: the threadReply, moderationDecision and approvalPending presets, custom rules, deduplication, delivery and cleanup.'
+description: 'Reference for buildContentNotifications: its presets, custom rules, triggers, access checks, delivery and cleanup.'
 icon: BellRinging
 ---
 
-This page lists everything `buildContentNotifications` accepts and how its notifications behave. For a guided setup, follow [Notifications](/docs/content-engine/notifications). Examples use `newsroom.comment` and `newsroom.article` from the newsroom plugin.
+`buildContentNotifications` turns content operations, such as a new comment, into core notifications. For a guided setup, follow [Notifications](/docs/content-engine/notifications).
 
 ## `buildContentNotifications()`
 
@@ -20,7 +20,7 @@ export const commentNotifications = buildContentNotifications({
 })
 ```
 
-Server-only, from `@vitnode/api/content/server`. Register the result in `buildApiPlugin({ contentNotifications: [commentNotifications] })`. Each rule becomes one [notification type](/docs/dev/notifications/notification-types), registered with the plugin.
+It is server-only. Register the result in `buildApiPlugin({ contentNotifications: [commentNotifications] })`. Each rule becomes one [notification type](/docs/dev/notifications/notification-types) of the plugin.
 
 | Name      | Type                                              | Required          | Default | Description                                                                                                                                   |
 | --------- | ------------------------------------------------- | ----------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,22 +29,26 @@ Server-only, from `@vitnode/api/content/server`. Register the result in `buildAp
 | `access`  | `({ c, contentId, rootId, userIds }) => number[]` | No                |         | Narrows who may see every preset notification, for content your plugin restricts to some members. Return the allowed ids, one query per batch |
 | `rules`   | object of rules                                   | Yes               |         | At least one. Keys are names in your code only                                                                                                |
 
-It throws `ContentEngineError` when an author field is not a to-one, shared `field.user()`, when `threadReply` is used without `thread` or without `root`, when two rules share an `id`, or when `rules` is empty. An invalid `id` or `category` throws `NotificationRegistryError`. At startup, an unregistered content type or a `root` that is not the `thread.root` target stops the app with a message naming the plugin.
+| Error | When |
+| --- | --- |
+| `ContentEngineError` | An author field is not a to-one, shared `field.user()`; `threadReply` has no `thread` or no `root`; two rules share an `id`; `rules` is empty |
+| `NotificationRegistryError` | An invalid `id` or `category` |
+| Startup failure naming the plugin | `content` is not registered, or `root` is not the `thread.root` target |
 
 ## Options shared by the presets
 
 | Name             | Type                                                 | Required | Default     | Description                                                                                                                                                                                                                          |
 | ---------------- | ---------------------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`             | `string`                                             | Yes      |             | The notification type id, such as `"newsroom.comment_reply"`: at least two dot-separated segments of `a-z`, `0-9`, `_`, `-`, at most 100 characters                                                                                  |
+| `id`             | `string`                                             | Yes      |             | The notification type id, such as `"newsroom.comment_reply"`: at least two dot-separated segments of `a-z`, `0-9`, `_`, `-`, at most 100 characters. See [Stable ids](#stable-ids)                                                   |
 | `category`       | `string`                                             | No       | `"content"` | Groups types on the preferences page. `approvalPending` defaults to `"moderation"`                                                                                                                                                   |
 | `defaults.inApp` | `boolean`                                            | No       | `true`      | Whether members get it in the bell before choosing                                                                                                                                                                                   |
 | `defaults.email` | `"none"` \| `"immediate"` \| `"daily"` \| `"weekly"` | No       | `"none"`    | Email before choosing. Anything but `"none"` enables email for the type                                                                                                                                                              |
 | `email`          | `boolean`                                            | No       | `false`     | Allows email so members can opt in while the default stays `"none"`                                                                                                                                                                  |
-| `icon`           | `string`                                             | No       | per preset  | Phosphor icon name in kebab case shown next to the type on the preferences page and in the AdminCP. Defaults to `"chat-circle-dots"` for `threadReply`, `"gavel"` for `moderationDecision` and `"hourglass"` for `approvalPending` |
+| `icon`           | `string`                                             | No       | per preset  | Phosphor icon name in kebab case, shown beside the type in preferences and the AdminCP. Defaults: `threadReply` `"chat-circle-dots"`, `containerPublication` `"bell-ringing"`, `authorPublication` `"user"`, `moderationDecision` `"gavel"`, `approvalPending` `"hourglass"` |
 
 ### Stable ids
 
-`id` is stored with every notification event and every member's preference, so it must never change. The key in `rules` is not stored anywhere, so rename it freely. Two rules, in any plugin, cannot share an id.
+`id` is stored with every notification event and member preference, so never change it. Two rules, in any plugin, cannot share an id. The key in `rules` is not stored, so rename it freely.
 
 ## `threadReply` preset
 
@@ -65,15 +69,18 @@ New comments and replies in a thread. Runs on the record's [first publication](#
 | `title`                      | `({ content, root }) => string`         | No                   | root's `admin.titleField` | The `{title}` value, cut at 300 characters                                                                                                |
 | `grouping.windowMinutes`     | `number`                                | No                   | off                       | Merges a member's notifications for the same root and wording into one item within the window (1 to 10080). The item opens the newest one |
 
-Author fields are typed: only to-one, shared `field.user()` names of each content type compile. `content`, `parent` and `root` in `target` are typed rows of their content types.
+Only to-one, shared `field.user()` names compile as author fields. `content`, `parent` and `root` in `target` are typed rows.
 
-A member who is both the root's author and the parent's author gets one notification with the `reply` text. Direct recipients take precedence over followers: a follower who is also an author gets the direct notification, and their follow adds any channel their preferences leave off. The record's author and whoever made it public, such as the moderator who approved it, never receive it. `{actor}` is the record's author, or "Someone" when the account is gone.
-
-Without `rootAuthorField` the rule notifies replies only, so the root type needs no author. `{title}` reads the root's own row, so a localized title field gives an empty string. Leave `{title}` out of the texts or pass `title`.
+- A member who wrote both the root and the parent gets one notification, with the `reply` text.
+- A follower who is also an author gets the direct notification. Their follow only adds channels their preferences leave off.
+- The record's author and whoever made it public, such as the approving moderator, never receive it.
+- `{actor}` is the record's author, or "Someone" when the account is gone.
+- Without `rootAuthorField`, only replies notify, so the root type needs no author.
+- `{title}` reads the root's own row, so a localized title gives an empty string. Leave `{title}` out of the texts or pass `title`.
 
 ## `containerPublication` preset
 
-Tells members who [follow a container](/docs/content-engine/container-follows) that a record was first published in it. Runs on the record's [first publication](#triggers-and-deduplication). The content type needs a `field.container()`, and its collection needs `follow: true`.
+Tells members who [follow a container](/docs/content-engine/container-follows) that a record was first published in it. Runs on [first publication](#triggers-and-deduplication). The content type needs a `field.container()`, and its collection `follow: true`; otherwise `buildContentNotifications()` throws.
 
 | Name                     | Type                      | Required | Default            | Description                                                           |
 | ------------------------ | ------------------------- | -------- | ------------------ | --------------------------------------------------------------------- |
@@ -99,13 +106,15 @@ newTopics: {
 },
 ```
 
-Recipients are the active followers of the container the record is filed in, whose follow started before the record was published. Followers of a parent container are not included. The record's author and whoever made it public never receive it, and each follower gets the delivery saved on their follow. Followers are read 1000 at a time, each page its own notification event, so a large audience is never loaded at once. Like `threadReply`, the record must stay public and readable by the recipient.
-
-`buildContentNotifications()` throws when the content type has no `field.container()`, its collection has no `follow`, or `authorField` is not a to-one `field.user()`.
+- Recipients are active followers of the record's own container whose follow started before publication. Followers of a parent container are not included.
+- The record's author and whoever made it public never receive it.
+- Each follower gets the delivery saved on their follow.
+- Followers are read 1000 at a time, each page its own notification event.
+- The record must stay public and readable by the recipient.
 
 ## `authorPublication` preset
 
-Tells members who [follow the record's author](/docs/content-engine/member-follows) that the author first published something. Runs on the record's [first publication](#triggers-and-deduplication).
+Tells members who [follow the record's author](/docs/content-engine/member-follows) that the author published something. Runs on [first publication](#triggers-and-deduplication).
 
 | Name                     | Type                      | Required | Default            | Description                                                                           |
 | ------------------------ | ------------------------- | -------- | ------------------ | ------------------------------------------------------------------------------------- |
@@ -132,9 +141,12 @@ memberTopics: {
 },
 ```
 
-Recipients are the active followers of each author whose follow started before the record was published, read 1000 at a time, each page its own notification event. With several authors, in their stored order, a member who follows more than one hears once, about the first. A member who also follows the record's container, through a `containerPublication` rule of the same content type and with a follow that notifies, gets only that notification. The authors and whoever made the record public never receive it, and each follower gets the delivery saved on their follow. Like the other presets, the record must stay public and readable by the recipient.
-
-`buildContentNotifications()` throws when `authorField` is not a shared `field.user()`.
+- Recipients are active followers of each author whose follow started before publication, read 1000 at a time, each page its own event.
+- A member who follows several of the authors hears once, about the first in stored order.
+- A member who also gets a `containerPublication` notification for the same record, through a follow that notifies, gets only that one.
+- The authors and whoever made the record public never receive it. Each follower gets the delivery saved on their follow.
+- The record must stay public and readable by the recipient.
+- `buildContentNotifications()` throws when `authorField` is not a shared `field.user()`.
 
 ## `moderationDecision` preset
 
@@ -150,11 +162,13 @@ Tells the submitter of a [moderated](/docs/content-engine/approvals) create or e
 | `target`               | `({ content, decision, root }) => string \| null` | Yes      |                                              | Where it leads. A rejected create is a draft, so link somewhere its author can open |
 | `title`                | `({ content, root }) => string`                   | No       | root's, then the record's `admin.titleField` | The `{title}` value                                                                 |
 
-The recipient is the submission's `authorId`, which is the person who proposed the change, not necessarily the record's author. The moderator who decided is not named on the notification and is never notified about their own submission. Approving a create also runs the record's first-publication rules; approving an edit does not.
+- The recipient is the submission's `authorId`: whoever proposed the change, not necessarily the record's author.
+- The deciding moderator is not named, and is never notified about their own submission.
+- Approving a create also runs the first-publication rules. Approving an edit does not.
 
 ## `approvalPending` preset
 
-Tells moderators that a new record or a proposed edit waits in the [approval queue](/docs/dev/moderation/review-approvals), and links to that submission at `/modcp/approvals/{id}`. The Forum plugin registers one for topics and one for comments:
+Tells moderators that a new record or proposed edit waits in the [approval queue](/docs/dev/moderation/review-approvals). It links to `/modcp/approvals/{id}`.
 
 ```ts title="plugins/forum/src/api/lib/notifications.ts"
 pending: {
@@ -174,11 +188,14 @@ pending: {
 | `messages.description` | API message key | No       |         | One line under the label                                                                                   |
 | `messages.pending`     | API message key | Yes      |         | Receives `{kind}` (`create` or `edit`) and `{container}`, the name of the container the record is filed in |
 
-The link is fixed, so there is no `target`, and the text carries no title or body: a moderator who loses access keeps nothing readable about the content. A typical message is `"{kind, select, edit {An edit to a topic is waiting for approval in {container}} other {A new topic is waiting for approval in {container}}}"`.
+There is no `target`, and the text carries no title or body, so a moderator who loses access keeps nothing readable. A typical message: `"{kind, select, edit {An edit to a topic is waiting for approval in {container}} other {A new topic is waiting for approval in {container}}}"`.
 
-Recipients are the moderators who could decide the submission: their `can_approve` for the content type, merged from their own entry and their roles, must cover the container the record is filed in, with the same [container scopes](/docs/dev/moderation/scoped-permissions#pick-forums-or-whole-subtrees) the queue uses. Root roles and unrestricted moderator entries qualify everywhere. Being staff, or an administrator, is not enough. Permissions are read from the database when the notification is sent, not from the staff permission cache, and the submitter is never told about their own submission. At most 1000 permission holders are considered per submission; past that, the rest are skipped with a warning in the logs.
-
-The preset only applies to content types whose container collection has [publishing policies](/docs/content-engine/container-policies) and whose `publicWrite` is on, because the queue lists nothing else.
+- Recipients hold `can_approve` for the content type, from their own entry or roles, covering the record's container with the queue's [container scopes](/docs/dev/moderation/scoped-permissions#pick-forums-or-whole-subtrees).
+- Root roles and unrestricted moderator entries qualify everywhere. Being staff or an administrator is not enough.
+- Permissions are read from the database at send time, not from the staff permission cache.
+- The submitter is never told about their own submission.
+- At most 1000 permission holders are considered per submission. The rest are skipped with a warning in the logs.
+- Only content types with `publicWrite` on and a container collection with [publishing policies](/docs/content-engine/container-policies) qualify, because the queue lists nothing else.
 
 ## Custom rules
 
@@ -232,7 +249,12 @@ deskEditors: {
 | `data`       | `(context) => TData`                           | Yes      |         | Data for the type's `schema`, typed from it                                                    |
 | `allowSelf`  | `boolean`                                      | No       | `false` | Let the actor receive it                                                                       |
 
-`context` holds `content`, `parent` and `root` (typed rows, reloaded when the notification is sent), `decision` (for `moderationDecision`: `submissionId`, `status`, `kind`, `authorId`, `reviewerId`, `reason`), `actorId`, `trigger`, `contentTypeId` and `c`. `c` is the background worker's context. The database works, but there is no signed-in user.
+| `context` key | Holds |
+| --- | --- |
+| `content`, `parent`, `root` | Typed rows, reloaded when the notification is sent |
+| `decision` | For `moderationDecision`: `submissionId`, `status`, `kind`, `authorId`, `reviewerId`, `reason` |
+| `actorId`, `trigger`, `contentTypeId` | The operation's facts |
+| `c` | The background worker's context. The database works, but there is no signed-in user |
 
 <Callout type="warn">
   `recipients` and `data` can run more than once for one operation, because the
@@ -241,14 +263,13 @@ deskEditors: {
   retries the whole operation.
 </Callout>
 
-Give a custom type `access: contentNotificationAccess({ content, policy })` and spread `contentNotificationRefs(context)` into its data, so core can check the record again later. Without it, only the type's own `access` (or none) applies.
+Give a custom type `access: contentNotificationAccess({ content, policy })` and spread `contentNotificationRefs(context)` into its data, so core can recheck the record later. Without them, only the type's own `access`, if any, applies.
 
 ## Triggers and deduplication
 
-Two different things decide whether something is sent twice:
+**Retrying one operation** never duplicates anything. Each publication carries a key, and a unique index keeps one event per type and key. A worker that crashes after publishing finds the same event on retry. The keys are `first-publication:{contentTypeId}:{id}:{relation}`, `decision:{contentTypeId}:{submissionId}` and `approval:{contentTypeId}:{submissionId}`.
 
-- **Retrying one operation** never duplicates anything. Each publication carries a key built from the operation (`first-publication:{contentTypeId}:{id}:{relation}` or `decision:{contentTypeId}:{submissionId}` or `approval:{contentTypeId}:{submissionId}`), and core stores at most one event per type and key, enforced by a unique index. A worker that publishes and then crashes before finishing finds the same event on its retry.
-- **Separate operations** notify again only when the trigger allows it:
+**Separate operations** notify again only when the trigger allows it:
 
 | Trigger                                      | Runs                                                                                                                                             | Again later?                                                                                             |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -256,11 +277,11 @@ Two different things decide whether something is sent twice:
 | `moderationDecision`                         | When a moderator approves or rejects a submission                                                                                                | Once per submission, so each review cycle can notify                                                     |
 | `approvalSubmitted` (`approvalPending` only) | When a submission starts waiting: a pending create, an edit proposal, or a newer proposal that replaces one                                      | Once per submission, so a resubmission after a rejection notifies again                                  |
 
-VitNode recognises the first publication inside the publishing transaction, where the record's `publishedAt` is still `NULL` under the row lock. Once set, VitNode never rewrites it. That state lives on the record itself, not in anyone's inbox, so deleting a notification or the passing of time cannot make a comment notify again. Content published before the rules existed already has a `publishedAt`, so adding rules sends nothing for it, and no migration or backfill is needed.
+VitNode detects the first publication inside the publishing transaction, where `publishedAt` is still `NULL` under the row lock, and never rewrites it once set. Deleting a notification cannot make a record notify again. Content published before the rules existed already has a `publishedAt`, so adding rules sends nothing for it.
 
 ## Access
 
-Core checks a notification type's `access` before delivering it, before every immediate or digest email and every time an inbox loads. Presets use `contentNotificationAccess`:
+Core checks a type's [`access`](/docs/dev/notifications/access) before delivery, before every email and on every inbox load. Presets use `contentNotificationAccess`:
 
 | Policy                                | A member may see it while                                                                                                                                                                                                            |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -268,24 +289,27 @@ Core checks a notification type's `access` before delivering it, before every im
 | `"submission"` (`moderationDecision`) | The member is the submission's author, the submission still has that decision and the record exists. An approval also needs the record to be public; a rejection does not. The root must stay public                                 |
 | `"approval"` (`approvalPending`)      | The submission is still pending, the record exists, and the member holds `can_approve` both for the container the queue lists the submission under and for the one the record is filed in now. The record does not have to be public |
 
-A notification that fails the check is deleted from the inbox, and its email is skipped. Content Engine reads are not role-based, so add `access` to `buildContentNotifications` when your plugin limits content to some members. An email that was already sent cannot be taken back.
+A notification that fails the check is deleted from the inbox and its email is skipped. An email already sent cannot be taken back. Content Engine reads are not role-based, so pass `access` to `buildContentNotifications` when your plugin limits content to some members.
 
 ## Delivery and retries
 
-1. The operation commits. In the same transaction VitNode stored an **intent**: a `content-notifications` task in `core_queue` holding only ids and the facts of the operation (who acted, which decision). A rolled-back operation leaves no intent. An existing transaction is joined, never committed early.
-2. Right after the response, or on the next run of the queue cron, a worker claims the task (`FOR UPDATE SKIP LOCKED`, so two workers never take the same one), reloads the records and checks they are still public.
-3. It resolves recipients, calls your callbacks and publishes every notification of the operation in one transaction.
+1. In the operation's transaction, VitNode stores an **intent**: a `content-notifications` task in `core_queue` with ids and the operation's facts (actor, decision). A rollback leaves no intent. An existing transaction is joined, never committed early.
+2. Right after the response, or on the next queue cron run, a [core worker](/docs/dev/notifications/queue-and-scale) claims the task (`FOR UPDATE SKIP LOCKED`), reloads the records and checks they are still public.
+3. It resolves recipients, calls your callbacks and publishes all of the operation's notifications in one transaction.
 4. Core fans out to inboxes and emails, checking access again.
 
-A failure retries with backoff up to 5 attempts, then the task is marked `failed` with its error, visible with the other queue tasks. A rule or content type that is no longer registered is skipped with a warning in the logs, never retried forever. Nothing depends on a long-running process. Any request or the cron endpoint drives the queue.
+A failure retries with backoff up to 5 attempts, then the task is marked `failed` in the queue. A rule or content type that is no longer registered is skipped with a warning. Any request or the cron endpoint drives the queue, so no long-running process is needed.
 
 ## Cleanup
 
-Deleting a record stores a cleanup intent in the same transaction. Once it runs, the record's notifications leave every inbox, and so do notifications about records in its thread when the record was the root, including replies a database cascade removed. A grouped item loses only the deleted contributions and points at the newest one left; it disappears when none is left. Pending emails for those notifications are dropped.
+| Event | Effect |
+| --- | --- |
+| Record deleted | A cleanup intent in the same transaction removes its notifications from every inbox. For a root, notifications about its thread go too, including replies a cascade removed. Pending emails are dropped |
+| Grouped item loses a contribution | It points at the newest one left, and disappears when none is left |
+| Submission stops waiting (decided, replaced or record deleted) | A cleanup intent removes its `approvalPending` notifications from moderators' inboxes |
+| Record hidden | Its notifications are deleted on each inbox's next load. Showing it again does not restore them |
 
-A submission that stops waiting, because a moderator decided it, the author replaced it with a newer proposal or the record was deleted, stores a cleanup intent in the same transaction, and its `approvalPending` notifications leave the moderators' inboxes. Delivery that has not reached an inbox yet is stopped by the access check; in the rare case that delivery and cleanup cross, the item is deleted the next time the inbox loads.
-
-Hiding a record deletes its notifications the next time each inbox loads, and showing it again does not bring them back. A delete that races with a notification being sent is safe either way, because the access check runs again at every step.
+Delivery and cleanup can cross safely: the access check runs at every step, and a stale item is deleted on the next inbox load.
 
 ## `useRevealHashTarget()`
 
@@ -293,7 +317,7 @@ Hiding a record deletes its notifications the next time each inbox loads, and sh
 import { useRevealHashTarget } from '@vitnode/core/hooks/use-reveal-hash-target'
 ```
 
-Brings the element named by the URL hash into view in a paginated list. Until the element exists it loads the next page; then it scrolls the element to the middle of the screen, keeps it there while late content settles and focuses it (give the element `tabIndex={-1}`).
+Brings the element named by the URL hash into view in a paginated list. It loads pages until the element exists, scrolls it to the middle of the screen, holds it there while content settles and focuses it. Give the element `tabIndex={-1}`.
 
 | Name            | Type                     | Required | Default | Description                                              |
 | --------------- | ------------------------ | -------- | ------- | -------------------------------------------------------- |
@@ -306,10 +330,3 @@ Brings the element named by the URL hash into view in a paginated list. Until th
 | `maxLoads`      | `number`                 | No       | `10`    | Pages to load while looking                              |
 
 It returns `{ status, targetId }`, where `status` is `"idle"`, `"searching"`, `"found"` or `"missing"`. Show a short notice for `"missing"` so a stale link is not silently ignored.
-
-## Related
-
-- [Notifications](/docs/content-engine/notifications): set up comment and reply notifications step by step.
-- [Follows API](/docs/content-engine/follows-api): follow routes, delivery rules and React exports.
-- [Limit access](/docs/dev/notifications/access): how core uses `access` and `remove()`.
-- [Queue and scale](/docs/dev/notifications/queue-and-scale): how the core workers deliver.

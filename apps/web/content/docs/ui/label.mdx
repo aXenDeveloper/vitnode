@@ -1,6 +1,6 @@
 ---
 title: Label
-description: An accessible text label for form controls - click it and the control it names responds, and screen readers announce it on focus.
+description: An accessible text label for form controls. Clicking it focuses or toggles the control, and screen readers announce it on focus.
 icon: TextAa
 ---
 
@@ -35,15 +35,14 @@ import { Label } from '@vitnode/core/components/ui/label'
 <Input id="email" type="email" />
 ```
 
-`Label` is a styled native `<label>`. Point `htmlFor` at the control's `id`:
-the label becomes a click target and screen readers read it on focus.
-
-Accepts every native `<label>` prop.
+`Label` is a styled native `<label>` and accepts every native `<label>` prop.
+Point `htmlFor` at the control's `id` to make the label a click target that
+screen readers read on focus.
 
 <Callout>
   [AutoForm](/docs/ui/auto-form) fields render their own label from the `label`
-  prop. Don't add a `Label` next to one, or you'll get two. For a label with a
-  description and error, use [Field](/docs/ui/field).
+  prop, so don't add a `Label` next to one. For a label with a description and
+  error, use [Field](/docs/ui/field).
 </Callout>
 
 ## With a checkbox
@@ -59,7 +58,7 @@ Put the control first. Gap and alignment are built in.
 
 ## Wrapping the control
 
-No `id` handy? Wrap the control. A `<label>` names whatever is inside it.
+Without an `id`, wrap the control: a `<label>` names whatever is inside it.
 
 ```tsx
 <Label>
@@ -70,8 +69,7 @@ No `id` handy? Wrap the control. A `<label>` names whatever is inside it.
 
 ## Disabled controls
 
-A disabled control dims its label and shows a `not-allowed` cursor. Turn on
-"Control disabled" in the [preview](#preview) to see it.
+A disabled control dims its label and shows a `not-allowed` cursor.
 
 ```tsx
 <div className="flex items-center gap-3">
@@ -81,15 +79,15 @@ A disabled control dims its label and shows a `not-allowed` cursor. Turn on
 ```
 
 This needs the control **before** the label, as a sibling with the `peer`
-class. `Checkbox`, `Switch` and `RadioGroupItem` already have it. Label
-elsewhere? Put `group` and `data-disabled="true"` on a shared parent, which is
-what [Field](/docs/ui/field) does.
+class. `Checkbox`, `Switch` and `RadioGroupItem` already have it. Otherwise,
+put `group` and `data-disabled="true"` on a shared parent, as
+[Field](/docs/ui/field) does.
 
 ## Accessibility
 
-- Always connect label and control, with `htmlFor` + `id` or by wrapping. A
-  label merely next to an input is plain text to a screen reader.
-- Placeholders are not labels. They vanish as soon as someone types.
+- Connect label and control with `htmlFor` + `id` or by wrapping. A label
+  merely next to an input is plain text to a screen reader.
+- Placeholders are not labels: they vanish as soon as someone types.
 - The label is part of the hit area, so keep it right next to small controls.
 
 ## API Reference

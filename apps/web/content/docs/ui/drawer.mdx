@@ -1,6 +1,6 @@
 ---
 title: Drawer
-description: A sliding panel you can swipe away, from the bottom or any other edge. Built for phones, fine on desktop.
+description: A sliding panel you can swipe away, from the bottom or any other edge. Built for phones, also works on desktop.
 icon: Rows
 ---
 
@@ -59,17 +59,17 @@ across a desktop.
 
 ## Direction and swipe
 
-`direction` picks the edge: `bottom` (default), `top`, `left` or `right`. Swipe
-toward that edge to close. A quick flick closes it even from a short drag, a
-slow nudge springs back, and the backdrop fades as you drag.
+Swipe toward the `direction` edge to close. A quick flick closes the drawer
+even from a short drag, a slow drag springs back, and the backdrop fades as you
+drag.
 
 ```tsx
 <Drawer direction="right">...</Drawer>
 ```
 
-Bottom drawers get a grab handle and stop at 80% of the screen height. With
-reduced motion on, the drawer opens and closes instantly, but dragging still
-follows your finger.
+Bottom drawers get a grab handle. Top and bottom drawers stop at 80% of the
+screen height. With reduced motion, the drawer opens and closes instantly, but
+dragging still follows your finger.
 
 ## API Reference
 

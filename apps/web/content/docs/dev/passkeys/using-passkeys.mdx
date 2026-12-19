@@ -1,42 +1,46 @@
 ---
 title: Use a passkey
-description: Add a passkey, sign in with your device and remove a key you no longer use.
+description: Add a passkey, sign in with your fingerprint, face or security key, and remove a key you no longer use.
 icon: Key
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import keys from './passkeys.webp'
 
-Use a device with a screen lock or a security key with a PIN. Sign in to your account first. Administrators also need an active [AdminCP session](/docs/dev/passkeys/admincp) in the same browser.
+A passkey signs you in with your fingerprint, face or PIN instead of a password. You need a device with a screen lock, or a security key with a PIN.
 
 ## Create a passkey
 
-1. Open **Settings → Security → Passkeys** and select **Add a passkey**.
-2. Confirm with your fingerprint, face, PIN or security key. If your last sign-in was over an hour ago, sign in again first.
-3. Look for the key in the list. Choose the pencil to rename it, for example `Work laptop`, and select **Save**.
+Administrators also need an open [AdminCP session](/docs/dev/passkeys/admincp) in the same browser.
+
+1. Open **Settings → Security → Passkeys** and select **Add a passkey**. If you signed in over an hour ago, sign in again first.
+2. Confirm with your fingerprint, face, PIN or security key.
+3. To rename the new key, for example to `Work laptop`, choose its pencil and select **Save**.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={keys} alt="Passkeys with one synced key and controls to add, rename or remove a key" />
 
-**Synced** means your password manager can share the key across your devices. **This device only** means you need that device or security key to sign in.
+| Label | Meaning |
+| --- | --- |
+| **Synced** | Your password manager can share the key across your devices |
+| **This device only** | You need that device or security key to sign in |
 
 ## Sign in with a passkey
 
-Select **Sign in with a passkey** on the login screen. Choose your key and confirm on your device. If the key is on your phone, your browser may offer a QR code to scan.
+Select **Sign in with a passkey** on the login screen, choose your key and confirm on your device. If the key is on your phone, your browser may show a QR code to scan.
 
 ## Sign in to AdminCP
 
-At `/admin`, choose **Sign in with a passkey** and verify on your device within two minutes. If you lose the key, sign in with your password. To reset it, open **Forgot password?** on the public login page.
+At `/admin`, choose **Sign in with a passkey** and confirm within two minutes. Lost the key? Use your password, or reset it with **Forgot password?** on the public login page.
 
 ## Remove a passkey
 
-In **Settings → Security**, select the bin beside the key and confirm with **Remove**. If it is your only sign-in method, add another passkey or set a password first. Remove any remaining copy from your password manager separately.
+In **Settings → Security**, select the bin beside the key and confirm with **Remove**. If it's your only way to sign in, add another passkey or set a password first. Delete the copy in your password manager yourself.
 
-## Something went wrong?
-
+## Error messages
 
 | Message                        | What to do                                                                                 |
 | ------------------------------ | ------------------------------------------------------------------------------------------ |
-| Passkey sign-in cancelled      | The prompt was closed or timed out. Just try again.                                        |
+| Passkey sign-in cancelled      | The prompt was closed or timed out. Try again.                                             |
 | That took a little too long    | The request expired after five minutes. Start again.                                       |
 | Passkey not recognized         | That passkey was removed or belongs to another site. Try another one or use your password. |
 | Passkeys aren't supported here | Your browser or device can't use passkeys. Update your browser or sign in another way.     |

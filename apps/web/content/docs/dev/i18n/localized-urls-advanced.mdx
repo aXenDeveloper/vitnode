@@ -1,16 +1,16 @@
 ---
 title: Advanced localized URLs
-description: Serve each language of a VitNode app from its own domain, see how a request's language is chosen, how Content Engine URLs follow along and fix URL errors.
+description: Serve each language from its own domain, see how a request's language is chosen and how content URLs follow, and fix localized URL errors.
 icon: GlobeHemisphereWest
 ---
 
-This page covers what comes after [Localized URLs](/docs/dev/i18n/localized-urls): translated layouts, a domain per language, how VitNode picks a request's language, SEO links, Content Engine URLs and the errors the build reports. The examples use Polish (`pl`) as the second language.
+Use this page once [Localized URLs](/docs/dev/i18n/localized-urls) works and you need a domain per language, translated layouts or a fix for a build error. The examples use Polish (`pl`) as the second language.
 
 ## Translated layouts and siblings
 
 ### Nested layouts
 
-A layout's children live under its URL, so if you translate a layout you have to translate everything inside it too. Core's settings area is a layout with two child pages:
+A layout's children live under its URL, so translating a layout means translating every child too. Core's settings area is a layout with two child pages:
 
 ```ts title="apps/web/src/vitnode.config.ts"
 routePaths: {
@@ -22,11 +22,11 @@ routePaths: {
 },
 ```
 
-If you leave out a child, the build fails with `inconsistent-layout-path` and suggests the missing line.
+A missing child fails the build with `inconsistent-layout-path`, which suggests the missing line.
 
 ### Static siblings of a translated parameter
 
-Suppose a custom plugin (a made-up example, not a shipped one) has `/articles/:id` and `/articles/new`. If you translate only `/articles/:id` to `/artykuly/:id`, then `/articles/new` would also match that pattern and turn into `/artykuly/new` by accident. The build stops with `route-shadowed`. Translate the sibling too, or add an identity entry to keep it English:
+Say your plugin has `/articles/:id` and `/articles/new`. Translating only `/articles/:id` to `/artykuly/:id` would turn `/articles/new` into `/artykuly/new` too, so the build stops with `route-shadowed`. Translate the sibling as well, or keep it English with an identity entry:
 
 ```ts
 routePaths: {
@@ -39,15 +39,14 @@ routePaths: {
 
 ## Which language a request gets
 
-For a **public page**, the URL decides, in this order:
+| Paths | Language comes from, first match wins |
+| :--- | :--- |
+| Public pages | 1. A configured **domain** (`vitnode.pl` is Polish). A prefix for a language on another domain redirects there. 2. The **URL prefix** (`/pl/...`) under `always` or `as-needed`. 3. The host's default: the domain's `defaultLocale`, or `i18n.defaultLocale` |
+| `/admin` and `/api` | 1. The `vitnode_locale` cookie. 2. `Accept-Language`. 3. The host's default |
 
-1. A configured **domain** (`vitnode.pl` is Polish). A prefix for a language that lives on another domain redirects there.
-2. The **URL prefix** (`/pl/...`), under `always` or `as-needed`.
-3. The **host's default locale**: the domain's `defaultLocale`, or `i18n.defaultLocale`.
+The cookie and `Accept-Language` never choose a public page's language. One URL means one language, so a CDN can cache it, a crawler can index it and a shared link opens the same page.
 
-Your saved preference (the `vitnode_locale` cookie) and `Accept-Language` **never** choose the language of a public page. One URL means one language, and that's what lets a CDN cache it, a crawler index it and a friend open the same page you shared. So a Polish domain never renders English because your browser remembers English.
-
-Paths with no locale in them, `/admin` and `/api`, use the saved preference instead: the cookie first, then `Accept-Language`, then the host's default. VitNode writes the cookie when you switch language with the language switcher (on the same domain) or open a prefixed page such as `/pl/odkrywaj`, so the AdminCP follows the language you last asked for.
+VitNode writes the cookie when you use the language switcher on the same domain or open a prefixed page such as `/pl/odkrywaj`. The AdminCP then follows the language you last picked.
 
 ## A domain per language
 
@@ -71,35 +70,34 @@ i18n: {
 },
 ```
 
-Now `https://vitnode.pl/odkrywaj` is the Polish Discover page. A domain can also serve several languages with prefixes, using `locales: ['pl', 'cs']` plus `defaultLocale: 'pl'` under `as-needed` or `always`.
+Now `https://vitnode.pl/odkrywaj` is the Polish Discover page. One domain can also serve several languages with prefixes: `locales: ['pl', 'cs']` plus `defaultLocale: 'pl'`, under `as-needed` or `always`.
 
-The rules:
-
-- `origin` is a scheme and a host only: `https://vitnode.pl`, with no path, query or trailing page.
+- `origin` is a scheme and host only, such as `https://vitnode.pl`, with no path or query.
 - Each host appears once, and each locale belongs to exactly one domain.
-- Once you add `domains`, every enabled locale needs one, so a link to any language knows which host to open.
-- Only **configured** hosts pick a locale or show up in SEO URLs, and a cross-domain redirect only goes to one of them.
-- **Unconfigured hosts** (`localhost`, preview deployments) act as if there were no domains in the prefix modes. So `pnpm dev` keeps serving `/pl/odkrywaj` locally instead of bouncing you to production.
+- Once you add `domains`, every enabled locale needs one.
+- Only configured hosts pick a locale, appear in SEO URLs or receive cross-domain redirects.
+- Unconfigured hosts (`localhost`, preview deployments) behave as if there were no domains, so local `dev` keeps serving `/pl/odkrywaj`.
 
 ### Behind a proxy
 
-VitNode reads the host from the request URL your server hands it, which comes from the `Host` header. It **ignores `X-Forwarded-Host`**. Any visitor can send that header, and a proxy that doesn't overwrite it passes it straight through. If VitNode trusted it, a request to `vitnode.com` could render Polish, while the browser (which only knows its own address bar) hydrates English and gets different links. Worse, a cache that ignores `Vary` could store the resulting redirect for everyone.
+VitNode reads the host from the `Host` header and **ignores `X-Forwarded-Host`**, which any visitor can send. Trusting it could render Polish for `vitnode.com` while the browser hydrates English, and a cache could store the wrong redirect for everyone. So your proxy must **forward the original `Host`**:
 
-So the one thing your proxy has to do is **forward the original `Host`**.
+| Proxy | What to set |
+| :--- | :--- |
+| Vercel | Nothing, it forwards `Host` |
+| Nginx | Keep `proxy_set_header Host $host;`, as in the [self-hosted guide](/docs/dev/deployments/self-hosted#reverse-proxy-nginx-configuration) |
+| Caddy, Traefik | Nothing, both preserve the host by default (Traefik's `passHostHeader`) |
+| Others | Turn on their "preserve host" option |
 
-- **Vercel** already does this, so there's nothing to set.
-- **Nginx**: keep `proxy_set_header Host $host;`, as in the [self-hosted guide](/docs/dev/deployments/self-hosted#reverse-proxy-nginx-configuration).
-- **Other proxies**: enable their "preserve host" option (Caddy does by default, and Traefik's `passHostHeader` is on by default).
-
-A proxy that rewrites `Host` to something like `localhost:3000` still works, but only as an unconfigured host, so every language is served there with its prefix and no domain picks a locale.
+A proxy that rewrites `Host` to something like `localhost:3000` still works, but as an unconfigured host: every language keeps its prefix and no domain picks a locale.
 
 ### Why `never` needs a domain per language
 
-Without a prefix or a domain, `/discover` could be English for one visitor and Polish for the next, depending on a cookie. That's one URL with two languages: a CDN can't cache it, a crawler indexes whichever it saw first, and a shared link opens in the wrong language. So VitNode rules it out, and `localePrefix: 'never'` needs **one locale per host**. With several locales and no `domains`, the app stops with `ambiguous-never-prefix`. On an unconfigured host (like `localhost`), `never` serves only the default locale.
+Without a prefix or a domain, `/discover` would be one URL with two languages, which no CDN or crawler can handle. So `localePrefix: 'never'` needs **one locale per host**. With several locales and no `domains`, the app stops with `ambiguous-never-prefix`: add `domains` with one locale each, or use `as-needed`. On an unconfigured host such as `localhost`, `never` serves only the default locale.
 
 ## Redirects to the canonical URL
 
-Every non-canonical URL answers with a **308** to the canonical one, with the query string and hash kept intact. A redirect always lands on a URL that doesn't redirect again, so there are no loops.
+Every non-canonical URL answers with a **308** to the canonical one, keeping the query and hash. The target never redirects again.
 
 | Request                           | Redirects to                  | Why                                              |
 | :-------------------------------- | :---------------------------- | :----------------------------------------------- |
@@ -109,37 +107,40 @@ Every non-canonical URL answers with a **308** to the canonical one, with the qu
 | `https://vitnode.com/pl/discover` | `https://vitnode.pl/odkrywaj` | Polish lives on its own domain                   |
 | `/` with `always`                 | `/en`                         | Every locale is prefixed                         |
 
-Adding a translation doesn't break links people already shared. The old English spelling keeps working and redirects to the new one.
-
 ## hreflang and canonical links
 
-A translated page declares its other languages with `alternates` in its `head`, as internal paths, and VitNode writes the canonical, `hreflang` and `x-default` links spelled with these rules. See [Canonical and hreflang](/docs/dev/seo/hreflang).
+A page declares its other languages as internal paths in `alternates` in its `head`. VitNode spells the canonical, `hreflang` and `x-default` links with the rules above. See [Canonical and hreflang](/docs/dev/seo/hreflang).
 
 ## Translated segments vs localized slugs
 
-Two different things change in a URL, and different people own them:
+Two parts of a URL change per language, with different owners:
 
 | Part of the URL                                    | Owned by                            | Example (Blog)                    |
 | :------------------------------------------------- | :---------------------------------- | :-------------------------------- |
 | Static segments (`article` → `artykul`)            | Your app, `routePaths`              | `/blog/article/…` → `/pl/blog/artykul/…` |
 | Parameter values (`hello-world` → `witaj-swiecie`) | The content, a localized slug field | each translation has its own slug |
 
-Put together, Blog's `/blog/article/hello-world` in English is `/pl/blog/artykul/witaj-swiecie` in Polish. The translation table never touches `witaj-swiecie`, and the content never touches `artykul`.
+Together, Blog's `/blog/article/hello-world` is `/pl/blog/artykul/witaj-swiecie` in Polish.
 
 ## Content, sitemaps and search follow along
 
-Content Engine builds every URL with the same rules as the router, so nothing drifts:
+Content Engine builds URLs with the router's rules:
 
-- Canonical URLs, hreflang, `x-default`, sitemap lines, preview links and slug-history redirects all use your `localePrefix`, `domains` and `routePaths`.
-- Only published translations become alternates. A Polish request that falls back to English content keeps the **English** canonical URL, so fallback text is never labelled as Polish.
-- Slug-history redirects stay within their language.
-- Search result URLs are built from `search.pathTemplate` (like `/blog/article/{slug}`) the same way, and they're absolute once domains are configured.
+- Canonical URLs, hreflang, `x-default`, sitemap lines, preview links and slug-history redirects use your `localePrefix`, `domains` and `routePaths`. Slug-history redirects stay within their language.
+- Only published translations become alternates. A Polish request that falls back to English content keeps the **English** canonical URL.
+- Search result URLs come from `search.pathTemplate`, such as `/blog/article/{slug}`, and are absolute once domains are configured. Leave `{locale}` out: a leading `/{locale}/` is stripped, and `{locale}` anywhere else is an error.
+
+<Callout type="info" title="Rebuild the search index after URL changes">
+  Search stores each result's URL when it indexes it. After you change
+  `routePaths`, `domains` or `localePrefix`, rebuild the index in **Debug
+  Panel → Search** (`/admin/core/debug/search`).
+</Callout>
 
 ### Content URLs need a page
 
-A content type publishes URLs from `delivery.path` (default `/{publicApi.path}/:slug`) and `search.pathTemplate`. Both are English route paths, and **a page route has to serve them**. Otherwise every canonical link, sitemap line and search result would be a 404. So the build checks it. A content type whose URL no page route serves stops `dev` and `build` with `content-url-without-page`. Blog serves `/blog/article/:slug` with its own page, which is also why `'/blog/article/:slug'` is a valid `routePaths` key.
+A content type publishes URLs from `delivery.path` (default `/{publicApi.path}/:slug`) and `search.pathTemplate`. Both are English route paths, and **a page route has to serve them**, or `dev` and `build` stop with `content-url-without-page`. Blog serves `/blog/article/:slug` with its own page, which also makes it a valid `routePaths` key.
 
-The web build can't read your API, because `config.api.ts` is server code and a plugin factory may need options only your app knows. So a plugin states its public content types **once**, in a browser-safe module exposed as `./content`, and both sides load that same module:
+The web build can't read `config.api.ts`, so a plugin lists its public content types once, in a browser-safe module exposed as `./content`. Both sides load it:
 
 ```ts title="plugins/blog/src/content.ts"
 import { blogCategoryContentType } from '@/content/category'
@@ -148,12 +149,12 @@ import { blogPostContentType } from '@/content/post'
 export const contentTypes = [blogPostContentType, blogCategoryContentType]
 ```
 
-Any output layout works, as long as the package's `exports` resolve `@vitnode/<plugin>/content` (the `./*` wildcard in VitNode's own plugins covers it).
+The package's `exports` must resolve `@vitnode/<plugin>/content`; the `./*` wildcard in VitNode's own plugins covers it.
 
-- **The web build** imports every configured plugin's `./content` module, checks each URL in it against your page routes (`content-url-without-page`), and writes the modules it loaded to `src/content-modules.gen.ts`.
-- **The API**, when it boots, loads the same module and compares it with what the plugin actually registers, through admin and public modules alike. A plugin that publishes URLs without a loadable `./content` module stops the API with `content-module-missing`. One whose module leaves a published type out, or declares it with a different URL, stops it with `incomplete-content-types`.
+- **The web build** imports each configured plugin's `./content` module, checks every URL against your page routes and writes the loaded modules to `src/content-modules.gen.ts`.
+- **The API**, on boot, compares the same module with what the plugin registers. A missing module stops it with `content-module-missing`; a type left out or with a different URL stops it with `incomplete-content-types`.
 
-Where the API looks depends on how the app is built:
+Where the API finds the module depends on the app:
 
 | Setup                                       | The API checks against                                                                     | Wiring                                                                |
 | :------------------------------------------ | :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
@@ -172,28 +173,41 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
+Without `contentModules`, a single app falls back to resolving packages at runtime, which a bundled production server can't do. A plugin whose content publishes no URLs (no delivery, no search) needs none of this. See [Content Delivery and SEO](/docs/content-engine/public-pages) and [Search](/docs/dev/search).
+
 <Callout type="warn" title="What a separate API can't prove">
-  A separately built API proves that each plugin's `./content` module exists and
-  matches what it publishes, which is what any web build would load. It can't
-  prove that your web app configures that plugin, or was built from the same
-  version. A plugin installed only in the API (a headless setup) has its URLs
-  checked against no pages.
+  A separately built API checks that each plugin's `./content` module exists
+  and matches what the plugin publishes. It can't check that your web app
+  configures that plugin or runs the same version. A plugin installed only in
+  the API (headless) has its URLs checked against no pages.
 </Callout>
 
-A plugin whose content publishes no URLs (no delivery, no search) needs none of this.
+### Routing config in a separate API app
 
-Details live in [Content Delivery and SEO](/docs/content-engine/public-pages) and [Search](/docs/dev/search).
+A separate API app has its own `i18n` config, which must mirror the web app's `localePrefix`, `domains` and `routePaths`. Otherwise its canonical URLs, sitemaps and search links won't match the site. A single app reuses `vitNodeConfig.i18n`.
 
-<Callout type="info" title="Rebuild the search index after URL changes">
-  Search stores each result's URL when it indexes it. After you change
-  `routePaths`, `domains` or `localePrefix`, rebuild the index in **Debug
-  Panel → Search** (`/admin/core/debug/search`) so old results pick up the
-  new URLs.
-</Callout>
+```ts title="apps/api/src/i18n.ts"
+export const i18n = {
+  defaultLocale: 'en',
+  locales: [
+    { code: 'en', name: 'English' },
+    { code: 'pl', name: 'Polski' },
+  ],
+  // [!code ++:6]
+  localePrefix: 'as-needed',
+  routePaths: {
+    pl: {
+      '/discover': '/odkrywaj',
+    },
+  },
+  timeZone: 'UTC',
+  messages: {},
+} satisfies VitNodeI18nConfig
+```
 
 ## Validation errors
 
-A bad configuration fails loudly, when `dev` or `build` starts, not quietly in production. Every message starts with `[VitNode i18n]` and names the exact entry. The error is a `LocaleRoutingConfigError` with a `code`.
+A bad configuration fails when `dev` or `build` starts. Each message starts with `[VitNode i18n]` and names the entry; the error is a `LocaleRoutingConfigError` with a `code`.
 
 **Checked from the config alone** (web app and API):
 
@@ -238,47 +252,3 @@ A bad configuration fails loudly, when `dev` or `build` starts, not quietly in p
 | `content-module-missing`       | The plugin publishes content URLs, but its `./content` module wasn't found where the API looked | Export the content types from a browser-safe module and expose it as `./content`       |
 | `incomplete-content-types`     | The loaded module leaves a published content type out, or declares it with a different URL      | Add it to that module's `contentTypes`, and register those same definitions in the API |
 | `invalid-content-types-module` | The module doesn't export a `contentTypes` array, or (separate API) Node.js can't `require` it  | Export the array; run Node.js 22.12+ and keep top-level `await` out of the module      |
-
-## Upgrading an existing app
-
-<Callout
-  type="warn"
-  title="`localePrefix: 'never'` on one host is now an error"
->
-  If you ran `never` with several languages on one host and let a cookie pick
-  the language, the app now stops with `ambiguous-never-prefix`. Either add
-  `domains` with one locale each, or switch to `localePrefix: 'as-needed'` so
-  Polish lives at `/pl/...`. Old unprefixed links keep serving the default
-  language.
-</Callout>
-
-- **`search.pathTemplate` no longer needs `{locale}`.** Write `/blog/article/{slug}`. A legacy leading `/{locale}/` is still accepted and stripped. `{locale}` anywhere else is an error. Then rebuild the search index.
-- **Content URLs in the default locale are unprefixed** under `as-needed`. Canonical URLs, hreflang and sitemaps used to emit `/en/...` for every record, and now emit `/...`. Old `/en/...` links redirect with a 308.
-- **Every content URL needs a page, and every plugin with public content ships a `./content` module.** A plugin that registers content types with delivery or search must export them as `contentTypes` from a browser-safe module exposed as `./content`. Until it does, the API refuses to boot with `content-module-missing`, which names each content type and URL. That's deliberate. The alternative is a site publishing links nobody checked. Every URL in that module then needs a page route (`content-url-without-page`). Blog now ships its `/blog/article/:slug` page. Plugins without public content are unaffected.
-- **Single apps pass `contentModules`.** Add `import { contentModules } from './content-modules.gen'` and `contentModules` to `buildApiConfig` in `src/vitnode.api.config.ts`. `dev` and `build` generate the file. Without it the API falls back to resolving packages at runtime, which a bundled production server can't do.
-- **A split API needs the same routing config.** In a single app, `vitnode.api.config.ts` reuses `vitNodeConfig.i18n`, so there's nothing to do. In a separate API app (`apiMonorepo` or `onlyApi` in `create-vitnode-app`), its own `i18n` must mirror `localePrefix`, `domains` and `routePaths`. Otherwise canonical URLs, sitemaps and search links built by the API won't match the site.
-
-```ts title="apps/api/src/i18n.ts"
-export const i18n = {
-  defaultLocale: 'en',
-  locales: [
-    { code: 'en', name: 'English' },
-    { code: 'pl', name: 'Polski' },
-  ],
-  // [!code ++:6]
-  localePrefix: 'as-needed',
-  routePaths: {
-    pl: {
-      '/discover': '/odkrywaj',
-    },
-  },
-  timeZone: 'UTC',
-  messages: {},
-} satisfies VitNodeI18nConfig
-```
-
-## Related
-
-- [Localized URLs](/docs/dev/i18n/localized-urls): prefixes and translated paths.
-- [Content Delivery and SEO](/docs/content-engine/public-pages): canonical URLs, hreflang, redirects and sitemaps for content.
-- [Search](/docs/dev/search): search result URLs and `pathTemplate`.

@@ -28,16 +28,12 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { ImgDocs } from "@/components/fumadocs/img";
 import sitePage from "./end-to-end-page.webp";
 
-A widget is a small, configurable piece of a page: a callout, a hero, a list of features. Editors place widgets in an ordered list stored on a record, and your page renders that list. This tutorial follows one callout widget through the whole path in the `newsroom` plugin from the Content Engine lessons. The `newsroom` plugin in the VitNode repository holds a finished version, plus a second widget you do not need here.
-
-```text
-widget → widgets module → API → blocks() field → table → record → publish → public API → page
-```
+This tutorial builds a callout widget in the `newsroom` plugin, stores it on a record and renders it on a public page. The `newsroom` plugin in the VitNode repository holds a finished version.
 
 ## Before you begin
 
 - The `newsroom` plugin from [Create a content type](/docs/content-engine/create-a-content-type) and [Public API](/docs/content-engine/public-api): its `@/api/builders`, an admin content module and a public content module registering `articleContent`, and an `admin/nav.tsx`. Any plugin with the same setup works.
-- `pnpm dev` running, and an AdminCP account with permission to create and publish the content type. The first account has both.
+- The dev server running, and an AdminCP account with permission to create and publish the content type. The first account has both.
 
 <Steps>
 
@@ -45,7 +41,7 @@ widget → widgets module → API → blocks() field → table → record → pu
 
 ### Define the widget
 
-A widget is a React component plus the fields an editor fills in. Create `src/widgets/callout.tsx`:
+Create `src/widgets/callout.tsx` with the fields an editor fills in and the component that renders them:
 
 ```tsx title="plugins/newsroom/src/widgets/callout.tsx"
 import type { WidgetComponentProps, WidgetData } from "@vitnode/core/widgets";
@@ -90,10 +86,11 @@ export const calloutWidget = defineWidget({
 });
 ```
 
-- **`fields`** use the same `field.*` builders as content types. They validate what is stored and describe the editor's form.
-- **`WidgetData<typeof calloutFields>`** is the type of `data` the component receives.
+- **`fields`** use the content type `field.*` builders. They validate what is stored and describe the editor's form.
 - **`id`** is bare. The registry adds the plugin's namespace, so this widget is stored as `newsroom:callout`.
-- The component only renders `data`. It runs in the browser and during SSR, so keep server-only code, such as database access, out of it.
+- The component runs in the browser and during SSR, so keep server-only code, such as database access, out of it.
+
+[Define a widget](/docs/dev/widgets/defining-a-block) lists every option.
 
 </Step>
 
@@ -118,7 +115,7 @@ export const widgets = {
 export const blocks = widgets;
 ```
 
-The file name and the `blocks` export are the registration. VitNode's Vite plugin looks for each configured plugin's `widgets` module (`src/blocks.tsx` in older plugins), imports `blocks` from it and writes `src/blocks.gen.ts` in the app. That file exports `blocksRegistry`, the registry of core's and every plugin's widgets. Add later widgets to the same `blocks` array.
+VitNode's Vite plugin imports `blocks` from each configured plugin's `widgets` module and writes `src/blocks.gen.ts` in the app. That file exports `blocksRegistry`, holding core's and every plugin's widgets. Add later widgets to the same `blocks` array.
 
 </Step>
 
@@ -126,7 +123,7 @@ The file name and the `blocks` export are the registration. VitNode's Vite plugi
 
 ### Give the API the same list
 
-The API validates every write, so it needs the same definitions. Pass the **same object** to `buildApiPlugin` in `src/config.api.ts`:
+The API validates every write against the same definitions. Pass the **same object** to `buildApiPlugin` in `src/config.api.ts`:
 
 ```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
 import { widgets } from "./widgets"; // [!code ++]
@@ -139,7 +136,7 @@ export const newsroomApiPlugin = () =>
   });
 ```
 
-Passing another plugin's object is an error, because the API and the browser must namespace a widget the same way.
+Passing another plugin's object is an error. To keep React components out of the API, see [Keep React out of the API](/docs/dev/widgets/defining-a-block#keep-react-out-of-the-api).
 
 </Step>
 
@@ -147,7 +144,7 @@ Passing another plugin's object is an error, because the API and the browser mus
 
 ### Add a blocks() field to a content type
 
-Share the list of widgets a page may hold in `src/content/page-blocks.ts`, so the field and the page that renders it agree:
+Create `src/content/page-blocks.ts` with the widgets a page may hold, so the field and the rendering page share one list:
 
 ```ts title="plugins/newsroom/src/content/page-blocks.ts"
 export const PAGE_BLOCKS_ALLOWED = ["core:*", "newsroom:callout"] as const;
@@ -191,8 +188,8 @@ export const pageContentType = defineContentType({
 });
 ```
 
-- **`allowed`** is enforced on every write. `core:*` admits core's built-in widgets, such as the `core:hero` this tutorial places above the callout, and `newsroom:callout` admits yours.
-- **`publication: true`** gives records a draft and a published state. New records are drafts.
+- **`allowed`** is enforced on every write. `core:*` admits core's widgets, such as `core:hero`; `newsroom:callout` admits yours.
+- **`publication: true`** makes new records drafts until published.
 - **`publicApi.path`** makes the public route `content/pages`, returning the listed fields.
 
 </Step>
@@ -201,7 +198,7 @@ export const pageContentType = defineContentType({
 
 ### Create the model
 
-Create `src/database/pages.ts`. The model is what the API modules and the migration generator read:
+Create `src/database/pages.ts`. The API modules and the migration generator read this model:
 
 ```ts title="plugins/newsroom/src/database/pages.ts"
 import { createContentModel } from "@vitnode/api/content/server";
@@ -213,7 +210,7 @@ export const pageContent = createContentModel(pageContentType);
 export const newsroom_pages = pageContent.table;
 ```
 
-The `newsroom_pages` export must stay, since tables reach the migration only as named exports of files in `src/database/`.
+Keep the `newsroom_pages` export: the migration only sees tables exported by name from files in `src/database/`.
 
 </Step>
 
@@ -221,7 +218,7 @@ The `newsroom_pages` export must stay, since tables reach the migration only as 
 
 ### Register the admin and public modules
 
-Add `pageContent` to the plugin's admin content module, which creates the AdminCP routes (create, update, publish...). Keep the content types you already registered, such as `articleContent`:
+Add `pageContent` to the admin content module, which creates the AdminCP routes (create, update, publish, and so on):
 
 ```ts title="plugins/newsroom/src/api/modules/admin/admin.module.ts (excerpt)"
 import { pageContent } from "@/database/pages"; // [!code ++]
@@ -240,7 +237,7 @@ export const adminModule = buildModule({
 });
 ```
 
-And add it next to `articleContent` in the public content module in `src/config.api.ts`, which creates `GET /api/newsroom/content/pages/{slug}`:
+Add it to the public content module in `src/config.api.ts` too, which creates `GET /api/newsroom/content/pages/{slug}`:
 
 ```ts title="plugins/newsroom/src/config.api.ts (excerpt)"
     modules: [
@@ -260,7 +257,7 @@ And add it next to `articleContent` in the public content module in `src/config.
 
 ### Add the AdminCP screen
 
-In `src/admin/nav.tsx`, import `LayoutIcon` and add the content type after the articles entry. Staff can then find, publish and delete records on the **Pages** screen.
+Add the content type to `src/admin/nav.tsx`, so staff can find, publish and delete records on the **Pages** screen:
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx (excerpt)"
 import { LayoutIcon, NewspaperIcon } from "@phosphor-icons/react/ssr"; // [!code ++]
@@ -282,7 +279,7 @@ export const adminNav = {
 };
 ```
 
-Then name the content type in `src/locales/en.json`: a `page` entry next to `content.article`, and its permission labels at the root, next to the article ones. Keep the keys you already have:
+Name the content type and its permissions in `src/locales/en.json`:
 
 ```json title="plugins/newsroom/src/locales/en.json (excerpt)"
 {
@@ -305,7 +302,7 @@ Then name the content type in `src/locales/en.json`: a `page` entry next to `con
 }
 ```
 
-The generated form edits `title` and `slug` only. You fill a `blocks()` field through the API, as in the next steps, or through a [visual editor](/docs/dev/widgets/visual-editor) you build for it.
+The generated form edits `title` and `slug` only. Fill the `blocks()` field through the API, as below, or host the [visual editor](/docs/dev/widgets/custom-editor-host) on it.
 
 </Step>
 
@@ -313,7 +310,7 @@ The generated form edits `title` and `slug` only. You fill a `blocks()` field th
 
 ### Build and migrate
 
-The migration generator reads the plugin's build output, so build the plugin first, then migrate from the workspace root:
+The migration generator reads the plugin's build output. Build first, then migrate from the workspace root:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
 
@@ -331,7 +328,7 @@ npm run build:plugins && npm run db:migrate
 
 </Tabs>
 
-The new table stores the widget list in one JSONB column:
+The new table stores the widget list in one JSONB column, `content`:
 
 ```sql
 CREATE TABLE "newsroom_pages" (
@@ -352,7 +349,7 @@ CREATE TABLE "newsroom_pages" (
 
 ### Create a record with widgets
 
-The content type's admin routes are generated, so there is no route type for `fetcher` to infer. Call them with `rawFetcher`, the untyped twin with the same transport. Add a temporary component that creates a page with two widgets and publishes it. Create `src/pages/check-create-page.tsx`:
+Generated admin routes have no type for `fetcher` to infer, so call them with `rawFetcher`. Create a temporary `src/pages/check-create-page.tsx` that creates a page with two widgets and publishes it:
 
 ```tsx title="plugins/newsroom/src/pages/check-create-page.tsx"
 import { Button } from "@vitnode/core/components/ui/button";
@@ -427,13 +424,11 @@ export const CheckCreatePage = () => {
 };
 ```
 
-Render `<CheckCreatePage />` on any newsroom page, sign in to the AdminCP in the same browser (the routes need an AdminCP session and the content type's create and publish permissions) and press the button. It shows `Page 2 (about-the-newsroom): publish answered 200`. Remove the component when you are done.
+Render `<CheckCreatePage />` on any newsroom page, sign in to the AdminCP in the same browser and press the button. The routes need an AdminCP session with the content type's create and publish permissions. It shows `Page 2 (about-the-newsroom): publish answered 200`. Remove the component afterwards.
 
-Each widget instance is `{ id, type, data }`. The `id` is any unique string of letters, digits, `-` and `_`, and stays with the widget when it is moved. In server code, `createBlockInstance("newsroom:callout", data)` from `@vitnode/core/widgets` builds one with a fresh id.
-
-The write is all or nothing. A widget the field does not allow, data that breaks a widget's fields or two instances with the same id return `400`, with a message naming the widget's position, and nothing is stored.
-
-The record starts as a draft, and the public API does not serve drafts, which is why the component publishes it. You can also publish it from **Newsroom → Pages** in the AdminCP.
+- Each instance is `{ id, type, data }`. The `id` is any unique string of letters, digits, `-` and `_`, and stays with the widget when it moves. `createBlockInstance("newsroom:callout", data)` from `@vitnode/core/widgets` builds one with a fresh id.
+- The write is all or nothing. A disallowed widget, invalid data or a duplicate id returns `400` naming the widget's position, and nothing is stored.
+- The public API doesn't serve drafts, so the component publishes the record. You can also publish it from **Newsroom → Pages** in the AdminCP.
 
 </Step>
 
@@ -441,7 +436,7 @@ The record starts as a draft, and the public API does not serve drafts, which is
 
 ### Fetch it from the public API
 
-The public route is typed from the content type, so `fetcher` infers the response, `content` included:
+The public route is typed from the content type, so `fetcher` infers the response:
 
 ```ts
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -455,7 +450,7 @@ const response = await fetcher({
 });
 ```
 
-`module` is `content/` plus the `publicApi.path`. A draft, or a slug that does not exist, answers `404`. The widgets come back as stored, in order; nothing re-validates them.
+`module` is `content/` plus the `publicApi.path`. A draft or unknown slug answers `404`. `content` comes back as stored, in order.
 
 </Step>
 
@@ -463,7 +458,7 @@ const response = await fetcher({
 
 ### Render it on a page
 
-Create `src/pages/site-page.tsx`. It loads the record by slug and renders its widgets in a `ContentZone`:
+Create `src/pages/site-page.tsx`, which loads the record by slug and renders its widgets in a `ContentZone`:
 
 ```tsx title="plugins/newsroom/src/pages/site-page.tsx"
 import { definePluginRoute, type PluginRoutePageProps } from "@vitnode/core/routing";
@@ -526,8 +521,8 @@ Register it in `src/routes.ts`:
 ```
 
 - **`contentPageItem`** turns a missing record into the app's 404 page.
-- **The registry.** A plugin page cannot import the app's `src/blocks.gen.ts`, so it builds a registry from core's widgets and its own with `createBlockRegistry`. A page that lives in the app passes the generated `blocksRegistry` instead.
-- **`ContentZone`** renders the widgets and names the place, so a [visual editor](/docs/dev/widgets/visual-editor) can find it later. `ContentRenderer` from `@vitnode/core/widgets/renderer` renders the same list without a name.
+- **`createBlockRegistry`** builds a registry from core's widgets and yours, because a plugin page cannot import the app's `src/blocks.gen.ts`. A page in the app passes the generated `blocksRegistry` instead.
+- **`ContentZone`** renders the widgets under a name the [visual editor](/docs/dev/widgets/visual-editor) can target. `ContentRenderer` from `@vitnode/core/widgets/renderer` renders the same list without a name.
 
 </Step>
 

@@ -1,29 +1,22 @@
 ---
 title: PayPal
-description: Add Log in with PayPal to VitNode. Enable it on a PayPal REST app, pick sandbox or live, register the HTTPS return URL and wire up the adapter.
+description: Add Log in with PayPal to VitNode with a sandbox or live PayPal REST app, an HTTPS return URL and the PayPal SSO adapter.
 icon: Wallet
 ---
 
-Add a **Continue with PayPal** button that signs people in with their PayPal account. This is **authentication only**. VitNode never touches payments or balances and asks for no payment permissions, so taking payments needs a separate integration.
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **PayPal** button that signs people in with their PayPal account. It's authentication only: VitNode asks for no payment permissions, so taking payments needs [a separate integration](/docs/dev/payments).
 
 ## Before you begin
 
-- A running VitNode app. This page covers only the PayPal parts; [SSO setup](/docs/dev/sso#set-up-your-first-provider) explains the shared steps and [where the API's `.env` and config live](/docs/dev/sso#where-the-files-live).
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
 - A [PayPal developer account](https://developer.paypal.com/).
-- A public **HTTPS** return URL. PayPal's documentation does not say a `localhost` return URL works, so test locally through a tunnel (see [Develop locally](#develop-locally)).
+- A public **HTTPS** return URL. PayPal doesn't document that `localhost` works, so test locally through a [tunnel](#develop-locally).
 
-## Sandbox or live
-
-`environment` has no default, on purpose. Sandbox and live are separate apps with separate credentials, accounts and endpoints:
-
-| `environment` | Sign-in page             | API                                | Who can sign in              |
-| ------------- | ------------------------ | ---------------------------------- | ---------------------------- |
-| `'sandbox'`   | `www.sandbox.paypal.com` | `https://api-m.sandbox.paypal.com` | sandbox test accounts only   |
-| `'live'`      | `www.paypal.com`         | `https://api-m.paypal.com`         | real PayPal accounts         |
-
-Sandbox credentials fail against live, and the other way round. A common pattern is `environment: process.env.PAYPAL_ENVIRONMENT === 'live' ? 'live' : 'sandbox'`.
-
-## Set up Log in with PayPal
+## Create the PayPal app
 
 <Steps>
 <Step>
@@ -38,40 +31,35 @@ In the [PayPal Developer Dashboard](https://developer.paypal.com/dashboard/appli
 
 ### Enable Log in with PayPal
 
-Open the app, scroll to **Features** (or **Other features**) and tick **Log in with PayPal**, then open **Advanced Settings**.
+Open the app, tick **Log in with PayPal** under **Features** (or **Other features**), then open **Advanced Settings**:
+
+| Field                  | Value                                                                    |
+| ---------------------- | ------------------------------------------------------------------------ |
+| Return URL             | `https://your-domain.com/login/sso/paypal`                               |
+| User information       | **Email**, plus the name if offered. Options can differ per dashboard   |
+| Privacy policy URL     | Your privacy policy                                                      |
+| User agreement URL     | Your terms                                                               |
+
+Return URL changes can take a few hours to apply.
 
 </Step>
+</Steps>
 
-<Step>
+## Set the environment variables
 
-### Add the return URL and user information
-
-In **Advanced Settings**:
-
-- **Return URL**: `https://your-domain.com/login/sso/paypal`. VitNode builds it from `VITNODE_WEB_URL`, so it must match exactly.
-- **User information**: select **Email**, plus the name if your dashboard offers it. PayPal's guide names only email, account verification status and PayPal account ID, so the exact options may differ.
-- Add the **Privacy policy URL** and **User agreement URL** PayPal asks for, then save.
-
-</Step>
-
-<Step>
-
-### Copy the credentials
-
-The app page shows the **Client ID** and **Secret** for the environment you chose. Keep them server-side:
+| Variable               | Value                                           |
+| ---------------------- | ----------------------------------------------- |
+| `PAYPAL_CLIENT_ID`     | The app's **Client ID** for the chosen environment |
+| `PAYPAL_CLIENT_SECRET` | The app's **Secret** for the chosen environment    |
 
 ```bash title=".env"
 PAYPAL_CLIENT_ID=AYxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
 PAYPAL_CLIENT_SECRET=EKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
 ```
 
-</Step>
+## Register the adapter
 
-<Step>
-
-### Add the adapter
-
-Add `PayPalSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts` ([where it lives](/docs/dev/sso#where-the-files-live)), next to any adapters you already have. Keep the rest of the config as it is:
+Add `PayPalSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
 
 ```ts title="src/vitnode.api.config.ts (excerpt)"
 import { PayPalSSOApiPlugin } from '@vitnode/api/adapters/sso/paypal' // [!code ++]
@@ -93,26 +81,36 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-No `authorization` block yet? Create one with just `ssoAdapters`, as in the [SSO setup](/docs/dev/sso#add-the-adapter-to-ssoadapters). Then restart the dev server, since `.env` and the API config are only read at start-up.
+`environment` has no default. Sandbox and live are separate apps with separate credentials, and credentials from one fail against the other:
 
-</Step>
+| `environment` | Sign-in page             | API                                | Who can sign in            |
+| ------------- | ------------------------ | ---------------------------------- | -------------------------- |
+| `'sandbox'`   | `www.sandbox.paypal.com` | `https://api-m.sandbox.paypal.com` | Sandbox test accounts only |
+| `'live'`      | `www.paypal.com`         | `https://api-m.paypal.com`         | Real PayPal accounts       |
 
-<Step>
+A common pattern is `environment: process.env.PAYPAL_ENVIRONMENT === 'live' ? 'live' : 'sandbox'`.
 
-### Check the result
+## Check the result
 
-For sandbox, create a personal test account under **Testing tools → Sandbox accounts**. Open `/login` on your HTTPS domain, press the **PayPal** button under **Continue with**, sign in with the test account and agree. You return to `/login/sso/paypal` signed in.
+For sandbox, create a personal test account under **Testing tools → Sandbox accounts**. Open `/login` on your HTTPS domain, press **PayPal** under **Continue with**, sign in with the test account and agree. You return to `/login/sso/paypal` signed in.
 
-</Step>
-</Steps>
+<ImgDocs
+  alt="The login page with provider buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
 
-## Go live
+To go live, repeat the setup with **Live** selected, switch to the live credentials and set `environment: 'live'`. Saving Log in with PayPal on a live app submits it for review, which PayPal says typically takes a few weeks.
 
-Repeat the setup with **Live** selected, switch the variables to the live credentials and set `environment: 'live'`. Saving Log in with PayPal on a live app submits it for review automatically. PayPal says the review typically takes a few weeks and every scope needs its approval; sandbox apps need no review. Changes to the return URL can also take a few hours to apply.
+| Problem                                                  | Cause                                                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `invalid_client`                                         | Sandbox credentials with `environment: 'live'`, or the other way round                        |
+| "We're sorry, things don't appear to be working"         | The return URL differs from `{VITNODE_WEB_URL}/login/sso/paypal`, or isn't HTTPS               |
+| Signed in, but asked to confirm an email                 | **Email** isn't selected under user information, or the PayPal email is unconfirmed           |
+| The button only shows an error toast                     | `PAYPAL_CLIENT_ID` is unset, so the adapter throws `Missing PayPal client ID`                 |
 
 ## Develop locally
 
-Use an HTTPS tunnel (for example Cloudflare Tunnel or ngrok), add its return URL to the sandbox app, and point VitNode at it:
+Use an HTTPS tunnel, such as Cloudflare Tunnel or ngrok. Add its return URL to the sandbox app and point VitNode at it:
 
 ```bash title=".env"
 VITNODE_WEB_URL=https://forum-dev.example.com
@@ -121,23 +119,10 @@ VITNODE_API_URL=https://forum-dev.example.com
 
 ## Scopes and profile fields
 
-| Setting        | Value                                                  |
-| -------------- | ------------------------------------------------------ |
-| Scopes         | `openid email profile`                                 |
-| Token auth     | HTTP Basic with the client ID and secret               |
-| Account ID     | `user_id`                                              |
-| Email trusted  | the primary `emails` entry with `confirmed: true`, otherwise `email` with `email_verified: true` |
-| Profile fields | first name, last name                                  |
-
-## Troubleshooting
-
-- **"invalid_client".** You used sandbox credentials with `environment: 'live'`, or the other way round.
-- **PayPal shows "We're sorry, things don't appear to be working".** The return URL in **Advanced Settings** differs from `{VITNODE_WEB_URL}/login/sso/paypal`, or is not HTTPS.
-- **Signed in, but asked to confirm an email.** **Email** is not selected under the user information, or the PayPal account's email is unconfirmed. See [Email confirmation](/docs/dev/sso/email-confirmation).
-
-## Related
-
-<Cards>
-  <Card title="How SSO works" description="Linking rules and the state" href="/docs/dev/sso" />
-  <Card title="Email confirmation" description="When PayPal shares no confirmed email" href="/docs/dev/sso/email-confirmation" />
-</Cards>
+| Setting        | Value                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Scopes         | `openid email profile`                                                                           |
+| Token auth     | HTTP Basic with the client ID and secret                                                         |
+| Account ID     | `user_id`                                                                                        |
+| Email trusted  | The primary `emails` entry with `confirmed: true`, otherwise `email` with `email_verified: true` |
+| Profile fields | first name, last name                                                                            |

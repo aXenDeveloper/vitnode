@@ -1,15 +1,10 @@
 ---
 title: Architecture
-description: How VitNode combines TanStack Start for UI and isomorphic routing with Hono for API authorization and database access.
+description: Which jobs TanStack Start owns (UI, routing, client cache) and which the Hono API owns (sessions, permissions, database).
 icon: Shapes
 ---
 
-A VitNode app is two layers in one project. TanStack Start renders the pages, and a Hono API answers every request for data. Read this page to know which layer owns a job before you write code for it.
-
-1. **TanStack Start**: the UI, server-side rendering (SSR), routing and the client cache.
-2. **Hono API**: API routes, sessions, staff permissions and database access.
-
-{/* Image prompt: VitNode architectural flow diagram displaying TanStack Start (SSR, route loaders, TanStack Query) communicating across an HTTP/RPC boundary with Hono API (middleware, sessions, Drizzle ORM) and PostgreSQL/Redis storage. Dark theme, 1600x900. */}
+A VitNode app has two layers in one project: TanStack Start renders the pages, and a Hono API answers every data request. Read this page to know which layer owns a job before you write code for it.
 
 ## Who owns what
 
@@ -42,60 +37,47 @@ When a visitor opens a page such as `/blog`:
 
 ## Request middleware
 
-Before a page route matches, every request passes through the middleware that
-`createVitNodeStart` installs in `src/start.ts`, in this order:
+`createVitNodeStart` in `src/start.ts` runs every request through this middleware, in order, before a page route matches:
 
-1. **CSRF**, for server function calls.
-2. **Locale**, for page requests: canonical `308` redirects, the locale cookie,
-   and, on HTML responses, `Cache-Control: private, no-store` plus the security
-   headers.
-3. **Your own** `requestMiddleware`, in the order you list it.
+| Order | Middleware | Applies to |
+| --- | --- | --- |
+| 1 | CSRF protection | Server function calls |
+| 2 | SSO `form_post` callback (Apple), turned into the `GET` the callback page reads | SSO callbacks |
+| 3 | Locale: canonical `308` redirects and the locale cookie. HTML responses also get `Cache-Control: private, no-store` and the security headers | Page requests |
+| 4 | Your own `requestMiddleware`, in the order you list it | Every request |
 
-An app cannot put its own middleware in front of the first two. `/api/*`
-passes through untouched, so the Hono API sees the request exactly as the client
-sent it and keeps its own caching policy. The details, and how to add your own
-middleware, are in [Configuration](/docs/dev/configuration#request-pipeline).
+Your middleware can't run before the built-in ones. `/api/*` passes through untouched, so the Hono API sees the request as the client sent it and keeps its own caching policy. To add your own, see [Configuration](/docs/dev/configuration#request-pipeline).
 
 ## Plugins
 
-Features live in plugins, each a package in `plugins/*` or `node_modules`:
+Features live in plugins, each a package in `plugins/*` or `node_modules`.
 
-- **Separate packages.** A plugin compiles to its own `dist/` folder. Its
-  imports of React, Hono, Drizzle and other packages stay imports, so the app
-  installs them once.
-- **Declared, not wired by hand.** The plugin declares its routes, AdminCP
-  navigation and database tables, and the app's build generates the imports.
-- **Only configured plugins ship.** A plugin that is not listed in
-  `vitnode.config.ts` and `vitnode.api.config.ts` adds no code to the build.
+| Property | What it means |
+| --- | --- |
+| Separate packages | A plugin compiles to its own `dist/`. Its imports of React, Hono, Drizzle and other packages stay imports, so the app installs them once. |
+| Declared, not wired by hand | The plugin declares its routes, AdminCP navigation and database tables, and the app's build generates the imports. |
+| Only configured plugins ship | A plugin not listed in `vitnode.config.ts` and `vitnode.api.config.ts` adds no code to the build. |
 
 ## Packages
 
-VitNode ships the two layers as two npm packages. An API-only project installs
-`@vitnode/api` alone; a web app installs `@vitnode/core`, which depends on
-`@vitnode/api` itself.
+VitNode ships the two layers as two npm packages. An API-only project installs `@vitnode/api` alone. A web app installs `@vitnode/core`, which depends on `@vitnode/api`.
 
 | Package         | Owns                                                                                                   | Installed by                                                              |
 | :-------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
 | `@vitnode/api`  | The Hono API, database schema, Content Engine backend, emails, WebSocket and Cloudflare runtime, the `vitnode` CLI | API apps (runtime), single apps (runtime), web apps and plugins (dev, for the CLI) |
 | `@vitnode/core` | React components, the AdminCP, TanStack Start integration and the Vite plugin                          | Web apps, single apps and plugins                                         |
 
-Shared contracts that both layers read, such as content type definitions,
-staff permissions and the fetcher registry, live in `@vitnode/api` and are
-browser-safe. `@vitnode/core` re-exports the ones plugins already import, so
-`@vitnode/core/content` and `@vitnode/core/lib/staff-permissions` keep working.
+Contracts both layers read, such as content type definitions, staff permissions and the fetcher registry, live in browser-safe `@vitnode/api` subpaths. `@vitnode/core` re-exports the ones plugins already import, such as `@vitnode/core/content` and `@vitnode/core/lib/staff-permissions`.
 
-The built-in plugin keeps the id `@vitnode/core` even though its server code
-ships in `@vitnode/api`. Endpoints stay under `/api/@vitnode/core/...`, calls
-stay `fetcher({ plugin: "@vitnode/core", ... })`, and permissions, events and
-database rows are unchanged.
+The built-in plugin keeps the id `@vitnode/core`, even though its server code ships in `@vitnode/api`. Endpoints stay under `/api/@vitnode/core/...` and calls use `fetcher({ plugin: "@vitnode/core", ... })`. Permissions, events and database rows use the same id.
 
-### Moving imports to `@vitnode/api`
+A widget registered on the API is a schema without a component. Declare it with `defineWidgetSchema` from `@vitnode/api/blocks`, pass it to `buildApiPlugin({ blocks })`, and spread the same schema into `defineWidget` in the browser. See [Widgets](/docs/dev/widgets).
 
-Server code that imported from `@vitnode/core` now imports from
-`@vitnode/api`. There is no compatibility alias for the old paths, so update
-them when you upgrade:
+### Server imports
 
-| Before                                                   | After                                         |
+Server code imports from `@vitnode/api`. The old `@vitnode/core` server paths have no alias, so update them when you upgrade:
+
+| Old import                                               | Import instead                                |
 | :------------------------------------------------------- | :-------------------------------------------- |
 | `@vitnode/core/api/config`                               | `@vitnode/api/config`                         |
 | `@vitnode/core/api/lib/plugin`                           | `@vitnode/api/lib/plugin`                     |
@@ -107,36 +89,4 @@ them when you upgrade:
 | `buildApiConfig` from `@vitnode/core/vitnode.config`     | `buildApiConfig` from `@vitnode/api/vitnode.config` |
 | `@vitnode/core/locales/api/en.json`                      | `@vitnode/api/locales/en.json`                |
 
-Frontend imports, such as `buildConfig`, `@vitnode/core/tanstack/fetcher` and
-`@vitnode/core/routing`, do not change. Add `@vitnode/api` to every package
-that runs `vitnode`: the CLI now ships there.
-
-A widget registered on the API is a schema without a component. Declare it
-with `defineWidgetSchema` from `@vitnode/api/blocks`, pass it to
-`buildApiPlugin({ blocks })`, and spread the same schema into `defineWidget`
-in the browser. See [Widgets](/docs/dev/widgets).
-
-## Related
-
-<Cards>
-  <Card
-    title="Create a Plugin"
-    description="Scaffold and build your first VitNode plugin"
-    href="/docs/dev/plugins/create"
-  />
-  <Card
-    title="Routing"
-    description="TanStack Start file-based and plugin route-tree routing"
-    href="/docs/dev/routing"
-  />
-  <Card
-    title="Fetcher"
-    description="Type-safe RPC communication between frontend and API"
-    href="/docs/dev/fetcher"
-  />
-  <Card
-    title="Configuration"
-    description="The shared config, the server-only companion, and the Start factory"
-    href="/docs/dev/configuration"
-  />
-</Cards>
+Frontend imports, such as `buildConfig`, `@vitnode/core/tanstack/fetcher` and `@vitnode/core/routing`, stay the same. Every package that runs the `vitnode` CLI needs `@vitnode/api` installed.

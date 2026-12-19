@@ -9,11 +9,13 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import languageSelector from "./localization-language-selector.webp";
 import publicPagePl from "./localization-public-page-pl.webp";
 
-Localization stores chosen fields once per language, while every other field stays shared. A bulletin's title and body get a Polish version, but whether it is featured stays one value. Translated values live in a second table, `{tableName}_translations`, with one row per record and language. This guide uses `newsroom.bulletin` from the newsroom plugin.
+Localization stores chosen fields once per language, in a `{tableName}_translations` table, while every other field stays shared. A bulletin's title gets a Polish version, but whether it is featured stays one value.
 
 ## Before you begin
 
-The languages come from your app's `i18n.locales` in `vitnode.config.ts` (see [Languages & Localization](/docs/dev/i18n)) and from the languages created at install. `defaultLocale` must be one of them. A language turned off in the config stays readable in the AdminCP, but nobody can write to it and the public API does not serve it.
+- Languages in your app's `i18n.locales` in `vitnode.config.ts` (see [Languages & Localization](/docs/dev/i18n)) and created at install. `defaultLocale` must be one of them.
+
+A language turned off in the config stays readable in the AdminCP, but nobody can write to it and the public API does not serve it. This guide uses `newsroom.bulletin` from the newsroom plugin.
 
 <Steps>
 
@@ -49,7 +51,9 @@ export const bulletinContentType = defineContentType({
 });
 ```
 
-`text`, `textarea`, `richText`, `slug`, `blocks` and whole `group` fields can be localized. Numbers, booleans, enums, dates, files, users, relations and repeatables are always shared. A slug and its `source` must both be localized or both shared, otherwise every language would get the same URL. `localized: true` without a `localization` block throws, and so does a `localization` block without a localized field.
+- `text`, `textarea`, `richText`, `slug`, `blocks` and whole `group` fields can be localized. Every other kind is always shared.
+- A slug and its `source` must both be localized or both shared, otherwise every language would get the same URL.
+- `localized: true` without a `localization` block throws, and so does a `localization` block without a localized field.
 
 </Step>
 
@@ -88,7 +92,7 @@ npm run db:migrate
 
 </Tabs>
 
-The localized columns move to `newsroom_bulletins_translations`, keyed by `(itemId, languageId)`. That table has its own `version`, `createdAt` and `updatedAt`, plus `status` and `publishedAt` when the type has publication.
+The localized columns move to `newsroom_bulletins_translations`, keyed by `(itemId, languageId)`. It has its own `version`, `createdAt` and `updatedAt`, plus `status` and `publishedAt` with publication.
 
 <Callout type="warn">
   The migration does not copy existing values into the translations table. If
@@ -102,7 +106,7 @@ The localized columns move to `newsroom_bulletins_translations`, keyed by `(item
 
 ## Edit languages in the AdminCP
 
-There are no language tabs. Each localized field carries its own language selector, so an editor can fix the Polish title without leaving the form. The field first shows your AdminCP language if it has text, then the default language, then any language that has text. Shared fields have no selector.
+Each localized field has its own language selector, so an editor can fix the Polish title without leaving the form. The field first shows your AdminCP language if it has text, then the default language, then any language that has text. Shared fields have no selector.
 
 This is the blog plugin's category dialog, where `name` is `field.text({ localized: true })`:
 
@@ -113,11 +117,14 @@ This is the blog plugin's category dialog, where `name` is `field.text({ localiz
   alt="Create Category dialog: the Name input holds Breakfast and its language selector is open with English checked and Polski below"
 />
 
-Saving the form sends the shared fields and every language you typed into in one request: `POST /localized` for a new record, `PUT /{id}/localized` for an existing one. The server writes them in one transaction. A new record must include its default language. A Polish-only edit does not touch the shared row, so it does not bump the record's version or expire the English cache.
+Saving sends the shared fields and every language you typed into in one transaction: `POST /localized` for a new record, `PUT /{id}/localized` for an existing one.
 
-The first time you type into a language, the save creates that translation, so it needs that language's required fields too. If a new translation (other than the default language) is still missing one, the AdminCP leaves that language out, saves everything else and warns "Polish was not saved: fill in Title in this language to save it." With live editing on, the unfinished translation stays in its draft until you finish it.
+- A new record must include its default language.
+- A Polish-only edit does not touch the shared row, so it does not bump the record's version or expire the English cache.
+- Typing into a language for the first time creates that translation, so it needs that language's required fields. If one is missing, the AdminCP saves everything else and warns "Polish was not saved: fill in Title in this language to save it." The default language is never skipped this way.
+- With live editing on, an unfinished translation stays in the draft until you finish it.
 
-When the server refuses a value anyway, nothing is saved. The save answers `400` with a body that names each field and its language, and the AdminCP shows it as "Fill in Title (Polish), then save again.":
+When the server refuses a value, nothing is saved. The save answers `400` with each field and its language, and the AdminCP shows "Fill in Title (Polish), then save again.":
 
 ```json title="PUT /api/@vitnode/blog/admin/content/posts/5/localized → 400"
 {
@@ -127,9 +134,11 @@ When the server refuses a value anyway, nothing is saved. The save answers `400`
 }
 ```
 
-`code` is `required` for a missing value and Zod's own issue code (`too_big`, `invalid_format`, …) otherwise. `locale` is `null` for a shared field. Read the body with `parseContentInvalidInput` from `@vitnode/core/content`. Every admin write route answers invalid input this way, not only the localized ones.
+- `code` is `required` for a missing value, otherwise Zod's issue code (`too_big`, `invalid_format`, …).
+- `locale` is `null` for a shared field.
+- Read the body with `parseContentInvalidInput` from `@vitnode/core/content`. Every admin write route answers invalid input this way.
 
-With publication, each language has its own status. Publishing the record publishes its languages too, and you can then unpublish one language alone. A translation is public only when both the record and that translation are published, and the record is not [hidden](/docs/content-engine/content-visibility). With `editorial`, each language also keeps its own revisions and preview links.
+With publication, each language has its own status. Publishing the record publishes its languages too, and you can then unpublish one language alone. A translation is public only when the record and the translation are both published and the record is not [hidden](/docs/content-engine/content-visibility). With `editorial`, each language also keeps its own revisions and preview links.
 
 <Callout>
   The newsroom plugin registers `newsroom.bulletin` on the API only, so it has
@@ -156,7 +165,7 @@ content-language: pl
 {"title":"Witaj Content Engine","slug":"witaj-content-engine","body":"Jeden rekord, dwa języki.","featured":false,"publishedAt":"2026-10-10T10:57:12.452Z","locale":"pl"}
 ```
 
-The `locale` property says which language the body is in. When the requested translation is missing or unpublished, `fallback: "default"` serves the default language instead, so `"locale"` becomes `"en"`. With `fallback: "none"` (the default), the API returns `404`.
+The `locale` property names the body's language. When the requested translation is missing or unpublished, `fallback: "default"` serves the default language, with `"locale": "en"`. With `fallback: "none"`, the default, the API returns `404`.
 
 In a page loader, pass the route's locale through. This is the newsroom plugin's bulletin page:
 
@@ -186,7 +195,7 @@ Each translation can have its own slug and URL. [Content page](/docs/content-eng
 
 ## Translation routes
 
-`buildContentAdminModule` adds staff routes for each language under the content type's admin path. They use the same staff permissions as the record:
+`buildContentAdminModule` adds per-language staff routes under the content type's admin path, with the same staff permissions as the record:
 
 | Route                                                       | Does                                                         |
 | ----------------------------------------------------------- | ------------------------------------------------------------ |
@@ -199,9 +208,4 @@ Each translation can have its own slug and URL. [Content page](/docs/content-eng
 
 Each translation write emits an event such as `content.newsroom.bulletin.translation_created` or `translation_published`, listed in [Events](/docs/content-engine/events).
 
-## Options
-
-| Name            | Type                    | Required | Default  | Description                                                            |
-| --------------- | ----------------------- | -------- | -------- | ---------------------------------------------------------------------- |
-| `defaultLocale` | `string`                | Yes      |          | A language code such as `"en"` or `"pt-BR"`. Every record starts in it |
-| `fallback`      | `"none"` \| `"default"` | No       | `"none"` | What the public API serves when the requested language is missing      |
+The `localization` options are in the [reference](/docs/content-engine/reference/translation-and-search#localization).

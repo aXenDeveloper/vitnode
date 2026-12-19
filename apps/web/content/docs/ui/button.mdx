@@ -54,28 +54,30 @@ icon: CursorClick
 import { Button } from '@vitnode/core/components/ui/button'
 ```
 
-A press dips the button to `active:scale-97`, so every click feels
-acknowledged. Inside a [Button Group](/docs/ui/button-group) it darkens
-instead, and menu triggers stay put.
+A pressed button scales to 97%. Inside a [Button Group](/docs/ui/button-group)
+it darkens instead, and menu triggers don't move.
 
 ## Variants
 
-Pick the variant by the weight of the action, not your favourite colour:
+Pick the variant by the weight of the action:
 
-- `default` - the one primary action on the screen.
-- `secondary`, `outline`, `ghost` - supporting actions, loudest to quietest.
-- `link` - an action that behaves like navigation.
-- `success` - approves or completes something.
-- `warning` - risky but reversible, like unpublishing.
-- `destructive` - deletes data for good.
+| Variant                         | Use for                                          |
+| ------------------------------- | ------------------------------------------------ |
+| `default`                       | The one primary action on the screen.            |
+| `secondary`, `outline`, `ghost` | Supporting actions, loudest to quietest.         |
+| `link`                          | An action that behaves like navigation.          |
+| `success`                       | Approving or completing something.               |
+| `warning`                       | Risky but reversible actions, like unpublishing. |
+| `destructive`                   | Deleting data for good.                          |
 
 Colour never carries the meaning alone. A green button still says "Approve".
 
 ## Sizes
 
 Icon-only sizes (`icon`, `icon-xs`, `icon-sm`, `icon-lg`) require an
-`aria-label`, and TypeScript will remind you. On touch screens, `icon`,
-`icon-sm` and `icon-xs` get an invisible 44px hit area.
+`aria-label`; TypeScript enforces it. On touch screens every size gets an
+invisible 44px hit area: icon sizes grow to a 44px square, text sizes grow only
+in height.
 
 ## Loading
 
@@ -89,8 +91,7 @@ always wins: `disabled={false}` won't re-enable it, and screen readers hear
 
 ## Disabled with a reason
 
-A greyed-out button with no explanation is a riddle. Add `disabledTooltip` to
-say _why_.
+Add `disabledTooltip` to say why the button is disabled.
 
 ```tsx
 <Button disabled disabledTooltip="You need the Publish permission">

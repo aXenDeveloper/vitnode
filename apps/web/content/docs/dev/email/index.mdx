@@ -19,7 +19,7 @@ Set up delivery once in the app serving your API. Plugins then use `c.get('email
 
 ## Quick start
 
-In the [site-notes plugin](/docs/dev/plugins/create), create this route and [register it in a module](/docs/dev/plugins/api/modules). It queues a message for the signed-in member.
+This [site-notes plugin](/docs/dev/plugins/create) route queues a message for the signed-in member. [Register it in a module](/docs/dev/plugins/api/modules).
 
 ```ts title="plugins/site-notes/src/api/modules/welcome/routes/send.route.ts"
 import { HTTPException } from "hono/http-exception";
@@ -47,11 +47,11 @@ export const sendWelcomeRoute = buildRoute({
 });
 ```
 
-`send()` renders the message during the request. The queue tries delivery after the response and retries failures. A `202` response confirms that VitNode queued the email.
+`send()` renders the message during the request. The queue delivers it after the response and retries failures, so `202` means queued, not delivered.
 
 ## Deliver immediately
 
-To wait for the provider, replace the `send()` call and return statement above with this block. Change the route's success response to `204: { description: 'The provider accepted the email.' }`.
+To wait for the provider, replace the `send()` call and return statement above with this block, and change the success response to `204: { description: 'The provider accepted the email.' }`.
 
 ```ts title="plugins/site-notes/src/api/modules/welcome/routes/send.route.ts"
 const email = await c.get('email').build({
@@ -63,12 +63,12 @@ await c.get('email').deliver(email)
 return c.body(null, 204)
 ```
 
-For retries, pass a stable `idempotencyKey` in the second argument to `deliver()`. Resend forwards the key. SMTP ignores it. See [Notification emails](/docs/dev/notifications/email-and-digests).
+For safe retries, pass a stable `idempotencyKey` as the second argument to `deliver()`, as [notification emails](/docs/dev/notifications/email-and-digests) do. Resend forwards it; SMTP ignores it.
 
 ## Testing email in AdminCP
 
-Open **Debug Panel → Services → Email → Test email** to test the adapter. A queued message can still fail. Check the recipient's inbox and inspect failed `send-email` jobs in **Debug Panel → Queue**.
+Send a test from **AdminCP → Debug Panel → Services → Email → Test email**. A queued message can still fail: check the inbox and failed `send-email` jobs in **Debug Panel → Queue**.
 
-To check the layout before delivery, [preview a template](/docs/dev/email/templates). This example shows the New note email.
+To check the layout before delivery, [preview a template](/docs/dev/email/templates), such as the New note email:
 
 <ImgDocs withoutBackground src={preview} alt="The New note email template rendered in the browser" />

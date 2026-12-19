@@ -8,7 +8,7 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import testEmail from './test-email.webp'
 
-Have a Resend API key with permission to send email and an address on a verified domain ready. Keep the key on the server.
+Send email through Resend's HTTPS API. You need a Resend API key with sending access and a sender address on a verified domain.
 
 <Steps>
 <Step>
@@ -38,7 +38,7 @@ npm install @vitnode/resend@canary
 
 ### Set the environment variables
 
-Add these entries to the API package's local `.env`. Replace both examples and keep the file out of Git.
+Add both values to the API package's `.env`. The key stays on the server; keep the file out of Git.
 
 ```bash title=".env"
 RESEND_API_KEY=re_your_api_key
@@ -50,7 +50,7 @@ RESEND_FROM_EMAIL=hello@your-verified-domain.com
 
 ### Register the adapter
 
-In `src/vitnode.api.config.ts`, add the adapter import and the `email` field to the existing config. This excerpt omits unrelated settings.
+Add the adapter as `email.adapter` in `src/vitnode.api.config.ts`:
 
 ```ts title="src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
@@ -66,15 +66,20 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-Set `from` to the address alone. VitNode uses `metadata.shortTitle ?? metadata.title` as the display name. The adapter sends HTML and forwards the idempotency key when supplied.
+Set `from` to the bare address: the adapter adds your site's short title (or title) as the display name. It sends HTML and forwards the idempotency key when one is given.
 
 </Step>
 </Steps>
 
 ## Check the result
 
-Restart the API. With **View debug panel** and **Send test email**, open **AdminCP → Debug Panel → Services → Email → Test email**. Enter an address you control and select **Send test email**.
+Restart the API. Open **AdminCP → Debug Panel → Services → Email → Test email** (needs the **View debug panel** and **Send test email** permissions), enter an address you control and select **Send test email**.
 
 <ImgDocs className="*:max-w-sm" src={testEmail} alt="Send a test email dialog with recipient, subject and message fields" />
 
-Check the recipient's inbox. If delivery fails, open **Debug Panel → Queue** and inspect the `send-email` task. `Missing Resend configuration` means the key or sender was empty at delivery. For a provider error, check the sender domain and key permissions.
+The message arrives in that inbox. If it doesn't, inspect the `send-email` job in **Debug Panel → Queue**:
+
+| Error | Fix |
+| --- | --- |
+| `Missing Resend configuration` | The key or sender was empty at delivery |
+| A Resend error | Check the sender's domain verification and the key's permissions |

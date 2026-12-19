@@ -1,6 +1,6 @@
 ---
 title: Category access
-description: Make each record of a VitNode content type, such as a blog category, an access scope. A record under several scopes is readable only when all of them allow it.
+description: Make each record of a content type, such as a blog category, an access scope. A record under several scopes is readable only when all allow it.
 icon: Tag
 implementation:
   objective: Let administrators restrict content by the categories (or other records) it is filed under.
@@ -19,13 +19,13 @@ implementation:
 import { ImgDocs } from "@/components/fumadocs/img";
 import categoryNotice from "./access-category-notice.webp";
 
-A content type can hold access scopes of its own: every record gets view, read, comment and download rules, like a forum does. The Blog plugin uses this for categories, and an article is readable only when **every** one of its categories allows it.
+Category access makes each record of a content type, such as a blog category, an access scope with its own view, read, comment and download rules. Use it when the scopes are records you manage in the AdminCP rather than a [container tree](/docs/content-engine/access).
 
-Use it when the scopes are records you already manage in the AdminCP, such as categories or tags, rather than a [container tree](/docs/content-engine/access). The actions, audiences and prerequisites are the same as for containers.
+The actions and audiences are the same as for [containers](/docs/content-engine/access#the-four-actions).
 
 ## Before you begin
 
-You need a content type for the scopes and one filed under them through a relation. In the Blog plugin these are `blog.category` and `blog.post`, whose `categoryId` is a to-many relation to categories.
+You need a content type for the scopes and one filed under them through a relation. The Blog plugin uses `blog.category` and `blog.post`, whose `categoryId` is a to-many relation to categories.
 
 <Steps>
 
@@ -44,7 +44,7 @@ export const blogCategoryContentType = defineContentType({
 });
 ```
 
-Every action starts open to everyone. `{ scope: { defaults: { comment: { mode: "members" } } } }` starts one stricter for every category.
+Every action starts open to everyone. To start one stricter for every category, pass defaults, such as `{ scope: { defaults: { comment: { mode: "members" } } } }`.
 
 </Step>
 
@@ -72,7 +72,7 @@ export const blogPostContentType = defineContentType({
 });
 ```
 
-Comments need nothing: a record that answers a parent through its thread root, like `blog.comment` under its `article`, follows the parent's access.
+Comments need nothing. A record that answers a parent through its thread root, like `blog.comment` under its `article`, follows the parent's access.
 
 </Step>
 
@@ -82,12 +82,12 @@ Comments need nothing: a record that answers a parent through its thread root, l
 
 Open **AdminCP → Categories** (`/admin/blog/categories`). In a category's row, choose **Access** (the lock button beside **Edit**). Turn off **Inherit** under **Read**, untick **Guests** and **Signed-in members**, then open **Roles** and leave only the role you want ticked. Choose **Save access**.
 
-The article editor shows **Who can see this** under the categories field. It asks the server what the selected categories require together, so it is right before you save.
+The article editor shows **Who can see this** under the categories field. It asks the server what the selected categories require together, so it is accurate before you save.
 
 <ImgDocs
   withoutBackground
   src={categoryNotice}
-  alt="The article editor with the categories News and Insiders selected, and the Who can see this panel below: View Everyone, Read, Comment and Download attachments Members with VIP, and a note that a reader has to meet the rule of every category"
+  alt="The article editor with the categories Guides and Insiders selected and the Who can see this popover open under Restricted: View Everyone, Read, Comment and Download attachments Members with Supporter, and a note that a reader has to meet the rule of every category"
 />
 
 </Step>
@@ -96,7 +96,7 @@ The article editor shows **Who can see this** under the categories field. It ask
 
 ## How several categories combine
 
-An article needs **all** of its categories' rules. Inside one category, a member with **any** of the ticked roles gets in; across categories, the rules add up:
+An article needs **all** of its categories' rules. Inside one category, a member with **any** of the ticked roles gets in. Across categories, the rules add up:
 
 | Category A    | Category B    | Who can read the article                |
 | ------------- | ------------- | --------------------------------------- |
@@ -107,14 +107,12 @@ An article needs **all** of its categories' rules. Inside one category, a member
 
 Adding a category can only narrow who reads an article, never widen it. The article editor warns about this under **Who can see this**.
 
-A category a reader may not see is left out of the category list and its counts. An article they can read only ever names categories they can see, because reading it needs every one of them.
+A category a reader may not see is left out of the category list and its counts. An article a reader can read only names categories they can see, because reading it needs every one of them.
 
 ## Check the result
 
-Create two categories, "News" (open) and "Insiders" (**Read**: a role). Publish one article in "News" and one in both. Signed out, `/blog` lists only the first; `/blog/category/insiders` asks you to sign in, and the second article's address does too. Signed in with the role, both articles show, and their comments work as before. Search for the second article's title in both states: only the member with the role finds it.
-
-## Related
-
-- [Access rules](/docs/content-engine/access)
-- [Protected attachments](/docs/content-engine/access-attachments)
-- [Access rules API](/docs/content-engine/access-api)
+1. Create two categories: "News" (open) and "Insiders" (**Read**: a role).
+2. Publish one article in "News" and one in both.
+3. Signed out, `/blog` lists only the first article. `/blog/category/insiders` and the second article's address ask you to sign in.
+4. Signed in with the role, both articles show, and their comments work.
+5. Search for the second article's title in both states. Only the member with the role finds it.

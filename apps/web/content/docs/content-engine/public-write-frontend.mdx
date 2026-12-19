@@ -1,6 +1,6 @@
 ---
 title: Create form
-description: Build a page where members write VitNode Content Engine records with AutoForm and useContentPublicWrite, show server errors and redirect to the right page.
+description: Build a page where members create Content Engine records with AutoForm and useContentPublicWrite, with server errors shown in the form.
 icon: Textbox
 implementation:
   objective: Add a public page where signed-in members create records of an existing content type.
@@ -25,9 +25,9 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { ImgDocs } from "@/components/fumadocs/img";
 import createTaken from "./public-write-create-form.webp";
 
-This page builds `/news/new`, where signed-in members write an article. It takes one form and one request. `useContentPublicWrite` from core sends the request and shows every refusal, so the page only decides what happens after a successful save.
+This page builds `/news/new`, where signed-in members write an article. `useContentPublicWrite` sends the request and shows every refusal, so your page only decides what happens after a save.
 
-This continues the article from [Member writing](/docs/content-engine/public-write), which turned on `publicWrite` with `title` and `body` in `create.fields`.
+It continues [Member writing](/docs/content-engine/public-write), which put `title` and `body` in `create.fields`.
 
 <Steps>
 
@@ -35,7 +35,7 @@ This continues the article from [Member writing](/docs/content-engine/public-wri
 
 ### Add TanStack Query to the plugin
 
-The page refreshes cached lists with `useQueryClient`, so the plugin needs `@tanstack/react-query` as a dependency. Run this from the workspace root:
+The page refreshes cached lists with `useQueryClient`. Add `@tanstack/react-query` to the plugin from the workspace root:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Add TanStack Query">
 
@@ -127,7 +127,7 @@ export const ArticleForm = ({
 };
 ```
 
-The schema checks the values in the browser first, with the same limits as the definition, so members see mistakes before anything is sent. `format="json"` makes the editor produce the document a [rich text field](/docs/content-engine/rich-text) stores. `AutoForm` disables the submit button while `onSubmit` runs, so a double click never posts twice.
+The schema repeats the definition's limits, so members see mistakes before anything is sent. `format="json"` makes the editor produce the document a [rich text field](/docs/content-engine/rich-text) stores. `AutoForm` disables the submit button while `onSubmit` runs, so a double click never posts twice.
 
 </Step>
 
@@ -231,18 +231,17 @@ const ArticleNewPage = () => {
 export default ArticleNewPage;
 ```
 
-- **`write.submit`** sends the request and returns the new record, or `null` after showing why the server said no: an issue on a field appears under it, a taken title appears under **Title** (`uniqueField`), and anything else, such as an expired session, is a toast. The [Form helpers](/docs/content-engine/public-write-form-api#how-answers-are-handled) reference lists every case.
-- **The owner** comes from the server; `values` never includes `author`.
-- **`invalidateQueries`** expires the cached [article list](/docs/content-engine/public-lists), whose query key starts with `[manifest.id, "articles"]`, so the new article shows there at once.
-- **Before navigating**, the page reads two fields of the answer, because a new article can end in three states. Only a published one has a public page; the other two answer `404` there, so the author goes to the edit page with a message that says what happened:
+- **`write.submit`** returns the new record, or `null` after showing why the server said no: a field issue under its field, a taken title under **Title** (`uniqueField`), anything else as a toast. [Form helpers](/docs/content-engine/public-write-form-api#how-answers-are-handled) lists every case.
+- **`values`** never includes `author`. The server sets the owner.
+- **`invalidateQueries`** expires the cached [article list](/docs/content-engine/public-lists), whose key starts with `[manifest.id, "articles"]`, so the new article shows there at once.
 
-  | `status` | `approval` | What the author hears |
-  | --- | --- | --- |
-  | `"published"` | `null` | **Article published**, on the article's page |
-  | `"draft"` | `null` | **Draft saved**. It is private and nobody was asked to review it |
-  | `"draft"` | `{ status: "pending" }` | **Sent for approval**. A moderator reviews it first |
+A new article ends in one of three states. Only a published one has a public page; the others answer `404` there, so the page sends the author to the edit page instead:
 
-  Newsroom articles use `create.status: "published"` and have no container, so members always get the first row. `create.status: "draft"` gives the second. The third only happens for a content type filed in a container whose [publishing rules](/docs/content-engine/container-policies) hold new posts for approval; see [Drafts and approval](/docs/content-engine/approvals#drafts-and-approval).
+| `status` | `approval` | When | What the author sees |
+| --- | --- | --- | --- |
+| `"published"` | `null` | `create.status: "published"`, as on newsroom articles | **Article published**, on the article's page |
+| `"draft"` | `null` | `create.status: "draft"` | **Draft saved**. Private, and nobody was asked to review it |
+| `"draft"` | `{ status: "pending" }` | The container's [publishing rules](/docs/content-engine/container-policies) hold new posts. See [Drafts and approval](/docs/content-engine/approvals#drafts-and-approval) | **Sent for approval**. A moderator reviews it first |
 
 </Step>
 
@@ -263,7 +262,7 @@ Edit `src/routes.ts` and add the page before `/news/:slug`. This is an excerpt:
   page("/news/:slug", {
 ```
 
-`requires: "authenticated"` sends guests to the sign-in page and brings them back afterwards. The static `/news/new` wins over `/news/:slug`, so an article whose slug is `new` would be hidden behind the form; pick another URL, such as `/news/write/article`, if that can happen in your app.
+`requires: "authenticated"` sends guests to the sign-in page and back. The static `/news/new` wins over `/news/:slug`, so an article with the slug `new` would be hidden. Pick another URL, such as `/news/write/article`, if that can happen.
 
 </Step>
 
@@ -296,7 +295,7 @@ Add these keys under `newsroom.articles` in `src/locales/en.json`:
 }
 ```
 
-Error messages come from core and follow the reader's language, so the plugin needs none.
+Error messages come from core in the reader's language, so the plugin needs none.
 
 </Step>
 
@@ -321,7 +320,7 @@ Sign in as a member and open `http://localhost:3000/news/new`:
 
 ## Captcha
 
-With `create.captcha: true` in `publicWrite`, every create needs a [captcha](/docs/dev/captcha) token. Give `ArticleForm` a `captcha` prop that it passes on to `AutoForm`, then forward the token `AutoForm` hands to `onSubmit`:
+With `create.captcha: true`, every create needs a [captcha](/docs/dev/captcha) token. Give `ArticleForm` a `captcha` prop that it passes to `AutoForm`, then forward the token `AutoForm` hands to `onSubmit`:
 
 ```tsx
 const { data: config } = useMiddlewareConfigQuery(); // from @vitnode/core/tanstack/auth
@@ -342,5 +341,3 @@ const onSubmit: AutoFormOnSubmit<ArticleFormSchema> = async (values, form, { cap
 // In ArticleForm: <AutoForm captcha={captcha} ... />
 <ArticleForm captcha={config?.captcha} /* ...the other props */ />;
 ```
-
-Next, let authors fix their articles with an [Edit form](/docs/content-engine/public-write-edit).

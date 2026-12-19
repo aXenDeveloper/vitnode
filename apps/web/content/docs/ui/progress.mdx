@@ -4,6 +4,8 @@ description: A progress bar for uploads, exports and setup steps, with a label, 
 icon: Hourglass
 ---
 
+## Preview
+
 <Playground
   name="progress"
   type={{
@@ -60,9 +62,9 @@ reduced motion it jumps straight to the new value.
 
 ## Indeterminate
 
-Don't know how long it takes? Pass `value={null}`. A segment sweeps across in
-the reading direction. With reduced motion the track shows a static tint
-instead.
+Pass `value={null}` when you don't know how long it takes. A segment sweeps
+across in the reading direction. With reduced motion the track shows a static
+tint instead.
 
 ```tsx
 <Progress value={null}>
@@ -74,8 +76,7 @@ instead.
 
 <Preview name="progress-format" />
 
-Set `min` and `max` for any range. `format` takes `Intl.NumberFormat` options,
-and `ProgressValue` takes a function for full control. Use
+`ProgressValue` takes a function for full control of the text. Use
 `getAriaValueText` when the spoken value needs more context.
 
 ```tsx

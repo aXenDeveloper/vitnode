@@ -1,6 +1,6 @@
 ---
 title: Field suggestions
-description: Add an AI suggestion button to a Content Engine text field in the VitNode AdminCP by pointing its ai option at an AI action. Editors review each suggestion.
+description: Add an AI suggestion button to a Content Engine text field by pointing its ai option at an AI action. Editors review each suggestion.
 icon: Textbox
 ---
 
@@ -9,9 +9,9 @@ import exampleScreen from './ai-role-access.webp'
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-Give a Content Engine `text` or `textarea` field an `ai` option and the AdminCP form shows an **AI** button next to it. The button runs a registered [AI action](/docs/dev/ai/actions) with other fields of the item as input, shows the suggestion for review, and writes nothing until the editor accepts it. You write no route, no button and no form code.
+Give a Content Engine `text` or `textarea` field an `ai` option and the AdminCP form shows an **AI** button next to it. The button runs an [AI action](/docs/dev/ai/actions) on other fields of the item and writes nothing until the editor accepts the suggestion.
 
-On this page the `newsroom` plugin suggests a story teaser (`excerpt`) from the story's title and reference code. It is the real code from the `newsroom` plugin.
+The example is the real `newsroom` plugin code that suggests a story teaser (`excerpt`) from the title and reference code. You write no route, button or form code.
 
 ## Before you begin
 
@@ -78,7 +78,7 @@ export const storyExcerptAiAction = defineAiAction({
 })
 ```
 
-`authorize` asks for the story's own `can_edit`, because the AI permission never replaces access to the content. `languageName` turns the locale code into a language name, because models write better for "Polish" than for "pl".
+`authorize` asks for the story's own `can_edit`, because the AI permission never replaces access to the content. `languageName` turns the locale code into a language name: models write better for "Polish" than for "pl".
 
 </Step>
 
@@ -86,7 +86,7 @@ export const storyExcerptAiAction = defineAiAction({
 
 ### Add the title and description
 
-`title` and `description` are message keys. Add their text under `ai_actions` and the plugin id, next to the plugin's existing messages:
+`title` and `description` are message keys. Add their text under `ai_actions` and the plugin id:
 
 ```json title="plugins/newsroom/src/locales/en.json (excerpt)"
 {
@@ -145,7 +145,7 @@ excerpt: field.textarea({
 
 ### Give editors access
 
-A root role can use the button right away. Any other editor's role needs the action's permission and an AI points allowance. Open **Users → Roles**, edit the role and use its **AI** section. With `defaultGranted: true` the permission is on until a role says otherwise, but the default monthly points are `0`. See [AI access](/docs/dev/ai/admin#ai-access).
+A root role can use the button right away. Other roles need the action's permission and an AI points allowance: open **Users → Roles**, edit the role and use its **AI** section. `defaultGranted: true` turns the permission on, but the default monthly points are `0`. See [AI access](/docs/dev/ai/admin#ai-access).
 
 </Step>
 
@@ -155,20 +155,20 @@ A root role can use the button right away. Any other editor's role needs the act
 
 ## Check the result
 
-Restart the dev server, open the newsroom stories in the AdminCP and create or edit a story. Fill in the title and the code, then click the **AI** button next to the excerpt field.
+Restart the dev server, then create or edit a newsroom story in the AdminCP. Fill in the title and code, and click the **AI** button next to the excerpt field.
 
-1. **Generate** sends the source fields in the language being edited. While a source field is empty it stays disabled and names the field: _"Fill in … first."_
+1. **Generate** sends the source fields in the language being edited. While a source field is empty, it stays disabled and says _"Fill in … first."_
 2. The suggestion appears in a review panel with **Discard**, **Try again** and **Use suggestion**.
-3. **Use suggestion** puts the text into the field, in the edited language only. Nothing is saved until you save the form, which still goes through validation and revisions.
-
-{/* Image prompt: The newsroom story form in the AdminCP with the AI suggestion panel open next to the Excerpt field, showing a one-sentence teaser and the Discard, Try again and Use suggestion buttons. */}
+3. **Use suggestion** fills the field in the edited language only. Nothing is saved until you save the form, which still runs validation and revisions.
 
 The panel warns before stale text replaces anything:
 
-- If **the sources changed** since the suggestion was made, it says _"The text it was written from changed since. Try again for an up-to-date suggestion."_
-- If **the editor typed into the field** after asking, the accept button becomes **Replace my newer text**.
+| When                                      | The panel                                                                                              |
+| :---------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| The sources changed since the suggestion  | Says _"The text it was written from changed since. Try again for an up-to-date suggestion."_           |
+| The editor typed into the field after asking | Renames the accept button to **Replace my newer text**                                              |
 
-The **AI** button appears only when this admin may start the action. That means AI is on, the action is enabled, a configured model can run it, and the admin's roles grant its permission. Each run shows up in **Debug Panel → AI logs**. Core records an accept or discard on the run for statistics only, and it never changes what was charged. Each [error code](/docs/dev/ai/errors#error-codes) has its own message, such as _"The AI provider failed. Nothing was charged to you."_
+The **AI** button appears only when AI is on, the action is enabled, a configured model can run it, and the admin's roles grant its permission. Each run shows in **Debug Panel → AI logs**. Accept and discard are recorded for statistics and never change the charge. Each [error code](/docs/dev/ai/errors#error-codes) has its own message, such as _"The AI provider failed. Nothing was charged to you."_
 
 ## The ai field option
 
@@ -197,7 +197,9 @@ The **AI** button appears only when this admin may start the action. That means 
 
 ### Mistakes fail early
 
-- **When the content type is defined**, `defineContentType()` throws if the key is not `<pluginId>:<localId>`, `mode` is not `"suggestion"`, a source field does not exist, or the field lists itself as a source.
-- **At boot**, VitNode throws if no installed plugin registers the action, or the action is system-only (`actors: ["system"]`).
+| When                    | Throws if                                                                                                    |
+| :---------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `defineContentType()`   | The key is not `<pluginId>:<localId>`, `mode` is not `"suggestion"`, a source field does not exist, or the field lists itself as a source |
+| Boot                    | No installed plugin registers the action, or the action is system-only (`actors: ["system"]`)                |
 
 The input shape is not checked at boot. A mismatch between `sourceFields` and `inputSchema` shows up as `AI_INVALID_INPUT` on the first click.

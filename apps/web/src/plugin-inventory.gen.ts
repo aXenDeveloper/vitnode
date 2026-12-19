@@ -39,7 +39,7 @@ export const frontendPlugins: FrontendPluginInventory = [
     manifest: {
       id: "@vitnode/forum",
       title: "Forum",
-      icon: "messages-square",
+      icon: "chats",
       description: "Community forum for VitNode: structured forums and nested threads, built on the Content Engine.",
       author: {
         name: "VitNode",
@@ -56,7 +56,7 @@ export const frontendPlugins: FrontendPluginInventory = [
     manifest: {
       id: "newsroom",
       title: "Newsroom",
-      icon: "puzzle",
+      icon: "puzzle-piece",
       description: "Newsroom: the VitNode tutorial plugin, grown into a tour of the Content Engine.",
       author: null,
       license: null,

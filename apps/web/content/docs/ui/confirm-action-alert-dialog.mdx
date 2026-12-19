@@ -4,8 +4,8 @@ description: A ready-made Alert Dialog that confirms deletes and other irreversi
 icon: ShieldWarning
 ---
 
-An [Alert Dialog](/docs/ui/alert-dialog) with the boring parts done: async
-submit, spinner, locked Cancel, and a dialog that stays open when things fail.
+An [Alert Dialog](/docs/ui/alert-dialog) with async submit, a spinner, a
+locked Cancel, and a dialog that stays open when the action fails.
 
 ## Preview
 
@@ -62,17 +62,16 @@ import { Button } from '@vitnode/core/components/ui/button'
 import { TrashIcon } from '@phosphor-icons/react/ssr'
 ```
 
-The child opens the dialog. Pass an `icon` to replace the warning symbol above the title.
-
-It also takes every `AlertDialog` prop, such as `open` and `onOpenChange`.
-Default texts are translated.
+The child opens the dialog. It also takes every `AlertDialog` prop, such as
+`open` and `onOpenChange`. Default texts are translated.
 
 ## Async and errors
 
 <Preview name="confirm-action-alert-dialog-async" />
 
-While `onSubmit` runs, the confirm button spins and Cancel is locked. Nothing
-closes until you call `onClose()`, so on an error just show a toast and return.
+While `onSubmit` runs, the confirm button shows a spinner and Cancel is locked.
+The dialog stays open until you call `onClose()`, so on an error show a toast
+and return.
 
 ```tsx
 onSubmit={async ({ onClose }) => {

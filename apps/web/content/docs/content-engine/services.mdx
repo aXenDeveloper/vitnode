@@ -4,14 +4,14 @@ description: Read and write Content Engine records from Hono routes, cron jobs a
 icon: HardDrives
 ---
 
-The generated routes cover the usual reads and writes. When you need something they don't do, such as "the three newest stories in a category" or "publish a digest every Monday", call a **service** from your own code. It is a typed object you get from the model:
+A service reads and writes a content type's records from your own Hono routes, cron jobs and queue tasks. Use one when the generated routes don't cover a case, such as "publish a digest every Monday".
+
+Get it from the model that `createContentModel` returns, passing the Hono context `c`:
 
 ```ts
 const story = await storyContent.service(c).findById(1);
 story?.title; // string, and a typo is a compile error
 ```
-
-`storyContent` is the model from `createContentModel`, and `c` is the Hono context of your route, cron job or queue task.
 
 ## Pick a service
 
@@ -40,7 +40,9 @@ handler: async c => {
 },
 ```
 
-`filters` takes only `publicApi.filterableFields` and `orderBy` only orderable fields. `query` takes the same strings as a list URL, which is why `first` is `"3"`. For one record, use `findBySlug(slug)` or `findById(id)`; both return `null` for anything unpublished.
+- `filters` takes only `publicApi.filterableFields`, and `orderBy` only orderable fields.
+- `query` takes the same strings as a list URL, so `first` is `"3"`.
+- For one record, use `findBySlug(slug)` or `findById(id)`. Both return `null` for anything unpublished.
 
 ## Write from a job
 
@@ -71,7 +73,7 @@ export const weeklyDigestCron = buildCron({
 
 ## Save like the AdminCP
 
-`editorialService` (with [`editorial`](/docs/content-engine/editorial)) writes a revision and refuses to overwrite a newer save. Run the effects after it, so events, search and URLs follow:
+`editorialService` exists with [`editorial`](/docs/content-engine/editorial). It writes a revision and refuses to overwrite a newer save. Run the effects after it, so events, search and URLs follow:
 
 ```ts title="plugins/newsroom/src/api/modules/admin/routes/feature.route.ts"
 import {
@@ -104,9 +106,14 @@ if (outcome) {
 
 - `expectedVersion` is the version the page loaded. A newer save turns the call into a `409 CONTENT_VERSION_CONFLICT`, which `withHttpErrors` answers for you.
 - `resolveContentActor(c)` names the signed-in user on the revision. A job passes `CONTENT_SYSTEM_ACTOR`.
-- Protect a staff route with the content type's generated permission: `adminStaffPermission: contentAdminStaffPermission(manifest.id, storyContentType, "can_edit")`, with `contentAdminStaffPermission` from `@vitnode/core/content`. See [Content Engine permissions](/docs/dev/working-with-users/staff-permission-refs#content-engine-permissions).
+- Protect the staff route with the content type's generated permission: `adminStaffPermission: contentAdminStaffPermission(manifest.id, storyContentType, "can_edit")`, imported from `@vitnode/core/content`. See [Content Engine permissions](/docs/dev/working-with-users/staff-permission-refs#content-engine-permissions).
 
-Hiding and duplicating work the same way, with `hide`, `unhide` and `duplicate` and the `contentVisibilityEffects` and `contentDuplicateEffects` helpers. They exist only when `visibility` or `duplication` is on.
+Hiding and duplicating work the same way:
+
+| Method                | Effects helper             | Exists with   |
+| --------------------- | -------------------------- | ------------- |
+| `hide`, `unhide`      | `contentVisibilityEffects` | `visibility`  |
+| `duplicate`           | `contentDuplicateEffects`  | `duplication` |
 
 ## IDs from a URL
 
@@ -123,7 +130,12 @@ if (id === null) throw new HTTPException(400);
 
 ### Methods
 
-`publicService` reads only: `findMany`, `findById`, `findBySlug`. `editorialService` writes only: `create`, `update`, `delete`, `publish`, `unpublish`, `restore`, `relations`, `repeatable`, plus `hide`, `unhide` and `duplicate` when their option is on. `service` has everything:
+| Service            | Methods                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `publicService`    | Reads only: `findMany`, `findById`, `findBySlug`                                                                                                 |
+| `editorialService` | Writes only: `create`, `update`, `delete`, `publish`, `unpublish`, `restore`, `relations`, `repeatable`, plus `hide`, `unhide` and `duplicate` when their option is on |
+| `service`          | Everything in the table below                                                                                                                    |
+
 
 | Method                                         | Returns                                                                     |
 | ---------------------------------------------- | --------------------------------------------------------------------------- |

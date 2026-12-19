@@ -1,8 +1,10 @@
 ---
 title: Item
-description: A row for lists, settings and menus that lines up media, a title, a description and actions without the CSS headache.
+description: A row for lists, settings and menus that lines up media, a title, a description and actions.
 icon: ListDashes
 ---
+
+## Preview
 
 <Playground
   name="item"
@@ -42,13 +44,14 @@ import {
 } from '@vitnode/core/components/ui/item'
 ```
 
-Every app grows a dozen "icon, text, button on the right" rows. `Item` is that
-row, built once.
+Use `Item` for "icon, text, button at the end" rows.
 
-- `ItemContent` stacks title and description and takes the free space.
-- `ItemTitle` is one line and truncates.
-- `ItemDescription` shows up to two muted lines. Links inside get underlined.
-- `ItemActions` holds buttons, badges or a chevron at the end.
+| Part              | Behavior                                              |
+| ----------------- | ----------------------------------------------------- |
+| `ItemContent`     | Stacks title and description and takes the free space |
+| `ItemTitle`       | One line, truncates                                   |
+| `ItemDescription` | Up to two muted lines. Links inside get underlined    |
+| `ItemActions`     | Buttons, badges or a chevron at the end               |
 
 ## Variants
 

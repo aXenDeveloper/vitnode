@@ -4,7 +4,8 @@ description: A modal that interrupts for an important decision and only closes t
 icon: ChatTeardropText
 ---
 
-Use an alert dialog for a decision that needs an explicit answer. People can choose an action or press <kbd>Escape</kbd>. Clicking outside leaves the dialog open.
+Use an alert dialog for a decision that needs an explicit answer. It closes
+through an action or <kbd>Escape</kbd>, never on an outside click.
 
 ## Preview
 
@@ -58,9 +59,9 @@ logic in the action's `onClick`.
 Both sizes center the icon, title and description. Put fields after the header
 to keep them start-aligned. Use `size="sm"` for a short confirmation.
 
-Waiting on an API call before closing? [Confirm Action Alert
-Dialog](/docs/ui/confirm-action-alert-dialog) handles the spinner and errors
-for you.
+To wait for an API call before closing, use [Confirm Action Alert
+Dialog](/docs/ui/confirm-action-alert-dialog). It handles the spinner and
+errors.
 
 ## Props
 

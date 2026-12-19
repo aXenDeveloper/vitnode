@@ -1,13 +1,13 @@
 ---
 title: Configure account deletion
-description: Set the grace period, handle sign-in while deletion is pending and control IP retention.
+description: Set the account deletion grace period and IP retention, and handle sign-in while a deletion is pending.
 icon: UserMinus
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import requests from './account-deletion-debug.webp'
 
-When a [member requests deletion](/docs/guides/account/privacy#delete-your-account), VitNode revokes their sessions and schedules erasure. [Administrators](/docs/guides/users/account-deletion) can cancel or retry a request. Plugins that store personal data need [export and erasure handlers](/docs/dev/working-with-users/personal-data).
+When a [member requests deletion](/docs/guides/account/privacy#delete-your-account), VitNode revokes their sessions and schedules erasure, which [administrators](/docs/guides/users/account-deletion) can cancel or retry. Plugins that store personal data add [export and erasure handlers](/docs/dev/working-with-users/personal-data).
 
 ## Configure the grace period and IP retention
 
@@ -29,7 +29,7 @@ export const vitNodeApiConfig = buildApiConfig({
 | `accountDeletion.graceDays` | `number` | No       | `14`    | Whole days between the request and the erasure. `0` erases on the next hourly run. Maximum `30`. |
 | `ipRetentionDays`           | `number` | No       | `180`   | Days IP addresses are kept. A daily job deletes older debug logs and clears the IP on older Activity Logs entries and sign-up records. `0` keeps them.       |
 
-The `account-deletion` job runs every hour at minute 25 and `ip-retention` daily at 03:50. Both are ordinary [cron jobs](/docs/dev/cron), so they need a cron adapter or an external trigger like every other job.
+The `account-deletion` job runs hourly at minute 25 and `ip-retention` daily at 03:50. Both are [cron jobs](/docs/dev/cron), so they need a cron adapter or an external trigger.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={requests} alt="Account deletions in the Debug Panel with request IDs and completion dates" />
 
@@ -45,7 +45,7 @@ A valid password, passkey or SSO sign-in returns `403` with a short-lived token 
 }
 ```
 
-A custom front end sends the token only after the member confirms they want to keep their account.
+A custom front end sends the token only after the member confirms they want to keep the account:
 
 ```ts
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -59,13 +59,16 @@ const res = await fetcher({
 });
 ```
 
-The token lasts 10 minutes and works once. An expired or reused token answers `400` with `invalid_hold`, so ask the member to sign in again. No confirmation means no session, so leaving the screen keeps the deletion scheduled.
+The token lasts 10 minutes and works once. An expired or reused token returns `400` with `invalid_hold`; ask the member to sign in again. Leaving the screen without confirming keeps the deletion scheduled.
 
 ## How an account erasure runs
 
 1. Every session of the account is revoked.
 2. Each file the member uploaded is deleted from storage. A file that live content still shows is kept and counted as **files kept** on the request.
-3. In one database transaction, each plugin's `personalData.erase` runs, core removes the member's name and IP from Activity Logs and deletes their debug logs, and the `core_users` row is deleted. Tables with `onDelete: "cascade"` (sessions, passkeys, notifications, warnings) go with it, and `set null` columns (authors, reporters, payments) lose the link.
-4. The request is marked **Erased**, the [`user.deleted`](/docs/dev/events/built-in-events#core-events-vitnodecore) event is emitted and a goodbye email is sent.
+3. In one database transaction:
+   - each plugin's `personalData.erase` runs,
+   - core removes the member's name and IP from Activity Logs and deletes their debug logs,
+   - the `core_users` row is deleted. Tables with `onDelete: "cascade"` (sessions, passkeys, notifications, warnings) go with it, and `set null` columns (authors, reporters, payments) lose the link.
+4. The request is marked **Erased**, the [`user.deleted`](/docs/dev/events/built-in-events/users-and-roles#userdeleted) event is emitted and a goodbye email is sent.
 
-A failure rolls the transaction back, leaves the account in place and stores the error on the request. The hourly job retries it up to five times, then marks it **Failed** and waits for staff. Staff can press **Retry erasure** at any time.
+A failure rolls the transaction back, keeps the account and stores the error on the request. The hourly job retries up to five times, then marks it **Failed**. Staff can press **Retry erasure** at any time.

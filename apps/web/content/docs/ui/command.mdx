@@ -1,6 +1,6 @@
 ---
 title: Command
-description: A command menu with search, groups and keyboard navigation. It's the "just type it" escape hatch for your app.
+description: A command menu with search, groups and keyboard navigation, for finding and running actions by typing.
 icon: Command
 ---
 
@@ -60,8 +60,8 @@ import {
 } from '@vitnode/core/components/ui/command'
 ```
 
-Type and the list filters itself, best matches first. Empty groups hide. Built
-on [cmdk](https://cmdk.paco.me), so every cmdk prop works.
+Typing filters the list, best matches first, and hides empty groups. Command is
+built on [cmdk](https://cmdk.paco.me), so every cmdk prop works.
 
 ## Groups, icons and shortcuts
 
@@ -82,13 +82,12 @@ import { UserIcon } from '@phosphor-icons/react/ssr'
 <CommandSeparator />
 ```
 
-`CommandEmpty` shows only when nothing matches. Make it kind.
+`CommandEmpty` shows only when nothing matches.
 
 ## Selecting items
 
-`onSelect` fires on click and <kbd>Enter</kbd>. `disabled` keeps an item
-visible but skipped. Items match by their text: add `value` when the text isn't
-unique, and `keywords` for other names people might type.
+Items match by their text. Add `value` when the text isn't unique, and
+`keywords` for other names people might type.
 
 ```tsx
 <CommandItem onSelect={() => router.navigate({ to: '/settings' })}>
@@ -134,10 +133,10 @@ React.useEffect(() => {
 ```
 
 <Callout title="Why ⌘J and not ⌘K?">
-  The docs search and the AdminCP already own <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>,
+  The docs search and the AdminCP already use <kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd>,
   so the demo uses <kbd>⌘J</kbd> / <kbd>Ctrl+J</kbd>. Pick a free key and remove
   the listener on unmount. Inside the open palette <kbd>Ctrl+J</kbd> moves down
-  a row, so <kbd>Escape</kbd> is the way out.
+  a row, so <kbd>Escape</kbd> closes it.
 </Callout>
 
 Show the shortcut next to the trigger with [`Kbd`](/docs/ui/kbd), like the demo.
@@ -146,8 +145,8 @@ Show the shortcut next to the trigger with [`Kbd`](/docs/ui/kbd), like the demo.
 
 <Preview name="command-async" />
 
-Searching an API? Set `shouldFilter={false}` and render what your query returns.
-The AdminCP search works this way.
+To search an API, set `shouldFilter={false}` and render what your query
+returns. The AdminCP search works this way.
 
 ```tsx
 <Command label="Search members" shouldFilter={false}>

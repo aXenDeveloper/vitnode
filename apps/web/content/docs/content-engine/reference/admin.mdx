@@ -1,0 +1,75 @@
+---
+title: AdminCP
+description: The admin, duplication and move options of defineContentType, which shape the generated AdminCP screens and their actions.
+icon: Layout
+---
+
+These options shape the AdminCP screens the Content Engine generates for a content type. Guide: [Customize the AdminCP](/docs/content-engine/admincp).
+
+## `admin`
+
+```ts title="plugins/blog/src/content/post.ts"
+admin: {
+  permissionModule: "posts",
+  path: "blog/articles",
+  titleField: "title",
+  create: { mode: "page" },
+  edit: { mode: "page" },
+  list: {
+    columns: ["title", "authorId", "status", "publishedAt", "updatedAt"],
+    searchableFields: ["title"],
+    thumbnailField: "coverImage",
+  },
+},
+```
+
+| Name                    | Type                                   | Default                                                                    | Description                                                                                                                                                                |
+| ----------------------- | -------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`                  | `string`                               | The id with dots as slashes (`newsroom/story`)                             | Screen URL under `/admin/`. Lowercase segments of letters, digits and dashes, starting with a letter, joined by `/`. The first segment cannot be `core`; the last cannot be `create` or `edit` |
+| `permissionModule`      | `string`                               | Derived from the id, see [Names](/docs/content-engine/reference#names)     | Middle part of the permission names. snake_case                                                                                                                            |
+| `titleField`            | field name \| `null`                   | First shared text or textarea field, then first localized one              | Names a record in headings, pickers and toasts. A localized field is shown in the reader's language. `null` means no title                                                 |
+| `colorField`            | field name \| `null`                   | `null`                                                                     | A shared field holding a color, shown as a swatch beside the title                                                                                                         |
+| `create.mode`           | `"dialog"` \| `"sheet"` \| `"page"`   | `"dialog"`                                                                 | Open the create form in a centered dialog, a sheet from the right, or on its own page                                                                                       |
+| `edit.mode`             | `"dialog"` \| `"sheet"` \| `"page"`   | `"dialog"`                                                                 | Same, for the edit form                                                                                                                                                    |
+| `navigation`            | `boolean`                              | `true`                                                                     | `false` hides the AdminCP sidebar entry                                                                                                                                    |
+| `list.columns`          | field names                            | `status` (with publication), every shared single-column field, `updatedAt` | Table columns, in order. Accepts localized fields, system columns and to-many relation or user fields                                                                      |
+| `list.searchableFields` | field names                            | Shared text and textarea fields                                            | Fields the search box matches: text, textarea, richText or slug                                                                                                            |
+| `list.orderableFields`  | field names                            | `[]`                                                                       | Sortable shared fields. System columns are always sortable and need no entry. No localized or file fields                                                                  |
+| `list.defaultOrderBy`   | column name                            | `"updatedAt"`                                                              | A system column or one of `list.orderableFields`                                                                                                                           |
+| `list.defaultOrder`     | `"asc"` \| `"desc"`                    | `"desc"`                                                                   |                                                                                                                                                                            |
+| `list.thumbnailField`   | field name                             |                                                                            | A shared single `field.file()` drawn in the title cell. `titleField` must be one of `list.columns`                                                                         |
+| `form.fields`           | field names                            | Every field except `field.blocks()`, in declaration order                  | Fields in the generated form                                                                                                                                               |
+| `form.sections`         | `{ name: string; fields: string[] }[]` | `[]`                                                                       | Groups the form into titled sections. Cannot be combined with `form.fields`                                                                                                |
+
+A section `name` is lowercase `a-z0-9_` and starts with a letter, because its heading is read from that key. Each field goes in one section only, and no section can be empty.
+
+## `duplication`
+
+Adds a **Duplicate** action and the `POST /{id}/duplicate` staff route. Both copy a record and its translations into a new draft. Guide: [Duplication](/docs/content-engine/duplicate-content).
+
+```ts title="plugins/blog/src/content/post.ts"
+duplication: true,
+```
+
+Pass `true`, or an object to change the title suffix:
+
+| Name          | Type      | Default                                        | Description                                                                             |
+| ------------- | --------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `titleSuffix` | `boolean` | On when `admin.titleField` is a `field.text()` | Adds a localized "(Copy)" to the copy's title. `true` with any other title field throws |
+
+## `move`
+
+Adds a **Move** action for one row or a selection in the AdminCP list, and the `POST /{id}/move` staff route. Both rewrite the one field a record is filed under. With `publicWrite`, the public module gets `POST /{id}/move` too, for moderators. Guide: [Move content](/docs/content-engine/move-content).
+
+```ts title="plugins/forum/src/content/topic.ts"
+move: { field: "forum" },
+```
+
+| Name    | Type     | Required | Default | Description                                                                                                                                  |
+| ------- | -------- | -------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `field` | `string` | Yes      |         | A `field.container()`, or a `field.relation()` that is neither `container: true` nor a self-relation. A `multiple: true` relation is allowed |
+
+The request body is `{ to, expectedVersion? }`. `to` is a container id or the related record's id, and `expectedVersion` guards an editorial record.
+
+- A record in several categories ends up in exactly the one it was moved to.
+- Moving a record where it already is answers `200` with `changed: false`.

@@ -1,6 +1,6 @@
 ---
 title: Reactions
-description: Let members react to VitNode Content Engine records and comments with the reactions option and ReactionBar, and earn their authors reputation.
+description: Let members react to Content Engine records and comments with the reactions option and ReactionBar, earning their authors reputation.
 icon: SmileySticker
 implementation:
   objective: Let members react to records and comments of an existing content type.
@@ -23,11 +23,13 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import article from './reactions-article.webp'
 import picker from './reactions-picker.webp'
 
-`reactions` lets members react to your content with emoji, icons or custom images, and every reaction moves the author's reputation. Agreeing with a post no longer takes a reply that says "this". This page adds reactions to the newsroom's articles and to the comments under them.
+The `reactions` option lets members react to records with emoji, icons or custom images, and each reaction moves the author's reputation. This page adds reactions to newsroom articles and their comments.
 
 ## Before you begin
 
-You need a content type with a [public API](/docs/content-engine/public-api) and a public record page, such as the article page from [Content page](/docs/content-engine/public-pages). For the comment part, you need the comment section from [Threads](/docs/content-engine/threads-frontend). Sign in with a member account to react.
+- A content type with a [public API](/docs/content-engine/public-api) and a record page, such as the article page from [Content page](/docs/content-engine/public-pages).
+- For comments, the comment section from [Threads](/docs/content-engine/threads-frontend).
+- A member account to react with.
 
 <Steps>
 
@@ -35,7 +37,7 @@ You need a content type with a [public API](/docs/content-engine/public-api) and
 
 ### Turn on reactions
 
-Edit `src/content/article.ts` and add `reactions`. This is an excerpt:
+Add `reactions` to `src/content/article.ts`:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
   publicApi: {
@@ -46,15 +48,13 @@ Edit `src/content/article.ts` and add `reactions`. This is an excerpt:
   reactions: true, // [!code ++]
 ```
 
-Reactions live in core tables, so there is nothing to migrate. The content type registers a reaction target named after its id, `newsroom.article`, and `GET /api/newsroom/content/news/permissions` starts answering `canReact`.
-
-`reactions` has one option:
+Reactions live in core tables, so nothing needs migrating. The type registers a reaction target named after its id, `newsroom.article`, and `GET /api/newsroom/content/news/permissions` starts answering `canReact`.
 
 | Name         | Type      | Default                        | Description                                             |
 | ------------ | --------- | ------------------------------ | ------------------------------------------------------- |
 | `reputation` | `boolean` | `true` when there is an author | Move the author's reputation by each reaction's points. |
 
-The author is the `search.authorField`, or else the `publicWrite.ownership` field. A record without either still gets reactions, just no reputation. Whether authors may react to their own records is a role setting, **Can react to own content**, not code.
+Pass `reactions: { reputation: false }` to turn reputation off. The author is the `search.authorField`, else the `publicWrite.ownership` field. A record without either gets reactions but no reputation.
 
 </Step>
 
@@ -62,7 +62,7 @@ The author is the `search.authorField`, or else the `publicWrite.ownership` fiel
 
 ### Add the reaction bar
 
-Edit `src/pages/article-page.tsx`. Import `ReactionBar` and render it below the article body. These are excerpts:
+In `src/pages/article-page.tsx`, import `ReactionBar` and render it below the article body:
 
 ```tsx title="plugins/newsroom/src/pages/article-page.tsx"
 import { contentTarget } from '@vitnode/core/content'
@@ -80,7 +80,7 @@ import { manifest } from '@/manifest.gen'
       /> {/* [!code ++] */}
 ```
 
-`ReactionBar` loads its own messages. On its own it reads the counts and the visitor's own reactions in the browser and shows a skeleton until they arrive; [render reactions on the server](#render-reactions-on-the-server) to have them in the page's HTML. Guests see the counts and, where the picker would be, a button that leads to sign-in and back, so the bar keeps the same size for everyone. They get no "who reacted".
+`ReactionBar` loads its own messages, and reads counts and the visitor's reactions in the browser behind a skeleton. To put them in the HTML, [render reactions on the server](#render-reactions-on-the-server). Guests see the counts and a sign-in button in place of the picker, with no "who reacted".
 
 </Step>
 
@@ -95,14 +95,14 @@ Turn on `reactions` for the comment type too:
   reactions: true, // [!code ++]
 ```
 
-Then pass a `reactions` callback to `useContentComments`, next to `report`. This is an excerpt of `src/pages/article-comments.tsx`:
+Then pass a `reactions` callback to `useContentComments` in `src/pages/article-comments.tsx`, next to `report`:
 
 ```tsx title="plugins/newsroom/src/pages/article-comments.tsx"
     report: id => contentTarget(manifest.id, commentContentType, id),
     reactions: id => contentTarget(manifest.id, commentContentType, id), // [!code ++]
 ```
 
-`ContentComments` draws a reaction bar under every visible comment, next to **Reply**. A page of 50 comments reads all their reactions in one request. If you render comments yourself, read `item.reactionTarget` from `useContentCommentItem` and pass it to `ReactionBar`.
+`ContentComments` draws a reaction bar under every visible comment, next to **Reply**, and reads a page of 50 comments' reactions in one request. In your own comment layout, pass `item.reactionTarget` from `useContentCommentItem` to `ReactionBar`.
 
 </Step>
 
@@ -110,7 +110,7 @@ Then pass a `reactions` callback to `useContentComments`, next to `report`. This
 
 ### Render reactions on the server
 
-Warm the reactions in the route's `load` with `queryReactions`, so the bars and their points arrive with the page's HTML instead of a skeleton. Pass the article's target and one for each comment on the first page. This is an excerpt of `src/pages/article-page.tsx`:
+Warm the reactions in the route's `load` with `queryReactions`, so the bars arrive with the HTML instead of a skeleton. Pass the article's target and one per comment on the first page, in `src/pages/article-page.tsx`:
 
 ```tsx title="plugins/newsroom/src/pages/article-page.tsx"
 import { queryReactions, ReactionBar } from '@vitnode/core/tanstack/reactions' // [!code ++]
@@ -137,7 +137,9 @@ await queryReactions(context.queryClient, [
 ]) // [!code ++]
 ```
 
-Summaries of one content type share one request per 100 targets for the same viewer and query client. A personalized render loads the visitor's own reactions. Both API responses are private even for guests, so `queryReactions` skips prerenders and shared HTML cache renders. The bar shows its skeleton until the browser knows the session and loads the reactions. Failed reads also retry in the browser.
+- Targets of one content type share one request per 100 for the same viewer and query client.
+- The responses are private even for guests, so `queryReactions` skips prerenders and shared HTML cache renders. There, the bar shows its skeleton until the browser loads the reactions.
+- Failed reads retry in the browser.
 
 </Step>
 
@@ -145,36 +147,34 @@ Summaries of one content type share one request per 100 targets for the same vie
 
 ## Check the result
 
-Sign in as a member who did not write the article and open it. A reaction bar shows below the body and under each comment, already there in the page source, with no skeleton. Click the smiley button and pick a reaction:
+Sign in as a member who did not write the article and open it. A reaction bar shows below the body and under each comment, with no skeleton. Click the smiley button and pick a reaction:
 
 <ImgDocs
   src={picker}
-  alt="An article page with the reaction picker open under a comment, showing Like, Love, Haha, Wow, Sad, Thanks and Disagree"
+  alt="A forum topic with the reaction picker open under the post, showing Like, Love, Haha, Wow, Sad, Thanks and Disagree"
 />
 
-The pill appears pressed with a count. Counts of 1,000 and more are shortened, such as 1.2K. Pick another reaction. With the default role settings it replaces the first one, because a member gives one reaction per item. Open the article in a second browser as another member. While the WebSocket runs, their reactions appear in yours without a reload.
+- The pill appears pressed with a count. Counts from 1,000 are shortened, such as 1.2K.
+- Pick another reaction. With default role settings it replaces the first, because a member gives one reaction per item.
+- React as another member in a second browser. While the WebSocket runs, the reaction appears in the first browser without a reload.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={article}
-  alt="The Budget vote tonight article with a hover card over the Like pill naming Member, with Click to remove yours and a See all reactions link"
+  alt="A hover card over the Like pill listing the five members who reacted, with a See all reactions link"
 />
 
-Hover a pill to see who gave that reaction. The card names the first five people and links to the full list, filtered to that reaction. A pill you can't press, such as one on your own article, opens the list when you click it. The author's profile shows their [reputation](/docs/dev/reactions/reputation), and the member's profile timeline lists the reaction.
+- Hover a pill: the card names the first five people and links to the full list for that reaction. Clicking a pill you can't press, such as on your own article, opens the list.
+- The author's profile shows their [reputation](/docs/dev/reactions/reputation), and the reacting member's timeline lists the reaction.
 
 ## What the server checks
 
 `ReactionBar` only hides what will not work. `PUT /api/@vitnode/core/reactions` checks again:
 
-- The member is signed in and can read the record through the public API. A draft or a hidden record answers `404`.
+- The member is signed in and can read the record through the public API. A draft or hidden record answers `404`.
 - One of the member's roles can react and may use this reaction.
-- Authors cannot react to their own records unless one of their roles has **Can react to own content**.
-- The member is under the role's limits: reactions per item, per day in total and per day for this reaction.
+- Authors react to their own records only with the role setting **Can react to own content**.
+- The member is under the role's limits: per item, per day in total and per day for this reaction.
 
-Deleting a record removes its reactions and takes back the reputation they gave.
-
-## Related
-
-- [Manage reactions](/docs/dev/reactions/manage-reactions): add your own reactions and set role limits in the AdminCP.
-- [Custom targets](/docs/dev/reactions/custom-targets): add reactions to items that are not Content Engine records.
+Which reactions exist and the role limits are [AdminCP settings](/docs/dev/reactions/manage-reactions). Deleting a record removes its reactions and takes back their reputation. For items that are not Content Engine records, see [Custom targets](/docs/dev/reactions/custom-targets).

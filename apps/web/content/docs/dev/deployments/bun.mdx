@@ -1,23 +1,21 @@
 ---
 title: Bun
-description: Develop, build and run a VitNode app or API on Bun instead of Node.js - TanStack Start through Nitro's bun preset, and Hono on Bun.serve.
+description: Develop, build and run a VitNode app or standalone API on Bun instead of Node.js.
 icon: Lightning
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-VitNode runs on [Bun](https://bun.com) from the first `dev` to production. The TanStack Start app runs Vite on Bun and builds with Nitro's `bun` preset, and a standalone Hono API runs its TypeScript straight on `Bun.serve` - no compile step. Same app, same plugins, one runtime fewer to install on the server.
+VitNode runs on [Bun](https://bun.com) in development and production. The app builds with Nitro's `bun` preset, and a standalone API runs its TypeScript directly on `Bun.serve` without a compile step.
 
 ## Before you begin
 
-- [Bun](https://bun.com/docs/installation) installed on your machine and on the server. Node.js is optional: when it is missing, `bun run` stands in for it, so the `vitnode` CLI still runs.
-- A PostgreSQL database, as for any VitNode deployment.
-
-For CPU and memory estimates for a prebuilt Bun app, see [server sizing](/docs/dev/deployments/self-hosted#server-sizing).
+- [Bun](https://bun.com/docs/installation) on your machine and the server. Node.js is optional: without it, `bun run` runs the `vitnode` CLI.
+- A PostgreSQL database. For CPU and memory estimates, see [server sizing](/docs/dev/deployments/self-hosted#server-sizing).
 
 ## Create a Bun app
 
-Answer **Bun** to "Where to deploy?" when you create the app. The option shows up only when Bun is installed, and it is the default when you pick Bun as the package manager.
+Answer **Bun** to "Where to deploy?" when you create the app. The option appears only when Bun is installed, and is the default when Bun is your package manager.
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Create a Bun app">
 
@@ -35,17 +33,17 @@ npx create-vitnode-app@canary --deploy bun
 
 </Tabs>
 
-Any package manager can install the packages; the runtime is a separate choice. Here is what the generator changes compared with a Node app:
+Any package manager can install the packages; the runtime is a separate choice. The generator changes these files compared with a Node app:
 
 | Where                | Node app                           | Bun app                                               |
 | -------------------- | ---------------------------------- | ----------------------------------------------------- |
 | App `dev` / `build`  | `vitnode dev`, `vitnode build`     | `bun --bun vitnode dev`, `bun --bun vitnode build`    |
 | App `vite.config.ts` | Nitro's default Node server        | `nitro({ preset: "bun" })`                            |
 | API entry            | `@hono/node-server` and `ws`       | `export default { fetch, websocket }` with `@hono/bun` |
-| API `build`          | `tsc` into `dist`                  | none - Bun runs `src/index.ts`                        |
+| API `build`          | `tsc` into `dist`                  | None, Bun runs `src/index.ts`                         |
 | `package.json`       | `"vitnode": { "runtime": "node" }` | `"vitnode": { "runtime": "bun" }`                     |
 
-`start` stays `vitnode start` in both. It reads the build's preset (or the API's `vitnode.runtime`) and starts the server with Bun or Node to match.
+`start` stays `vitnode start` in both. It reads the build's preset, or the API's `vitnode.runtime`, and starts the server with the matching runtime.
 
 ## Move an existing app to Bun
 
@@ -69,7 +67,7 @@ nitro({
 
 ### Run Vite on Bun
 
-Prefix the app's `dev` and `build` scripts with `bun --bun`, so Vite and the SSR code run on Bun rather than on Node:
+Prefix the app's `dev` and `build` scripts with `bun --bun`, so Vite and the SSR code run on Bun:
 
 ```json title="package.json (excerpt)"
 {
@@ -87,16 +85,20 @@ Prefix the app's `dev` and `build` scripts with `bun --bun`, so Vite and the SSR
 
 ### Serve a standalone API with Bun
 
-Skip this step for a single app - its API is part of the build above.
+Skip this step for a single app: its API is part of the build above. For a standalone API:
 
-A standalone API exports Bun's server object instead of calling `serve` from `@hono/node-server`. Copy the [WebSocket route for Bun](/docs/dev/websocket/setup#on-bun), drop the API's `build` script and set `"vitnode": { "runtime": "bun" }` in its `package.json`. `vitnode dev` then runs `bun --watch src/index.ts` and `vitnode start` runs `bun src/index.ts`. Replace `@hono/node-server` with `@hono/bun` in `dependencies` and add `@types/bun` to `devDependencies`.
+1. Export Bun's server object instead of calling `serve` from `@hono/node-server`. Copy the [WebSocket route for Bun](/docs/dev/websocket/setup#on-bun).
+2. Remove the API's `build` script and set `"vitnode": { "runtime": "bun" }` in its `package.json`.
+3. Replace `@hono/node-server` with `@hono/bun` in `dependencies`, and add `@types/bun` to `devDependencies`.
+
+`vitnode dev` then runs `bun --watch src/index.ts`, and `vitnode start` runs `bun src/index.ts`.
 
 </Step>
 </Steps>
 
 ## Build and run
 
-Deploy exactly as in [Self-hosted](/docs/dev/deployments/self-hosted), with the same four commands:
+Deploy as in [Self-hosted](/docs/dev/deployments/self-hosted), with the same four commands:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Deploy on Bun">
 
@@ -124,32 +126,12 @@ npm start
 </Tabs>
 
 <Callout type="warn" title="Bun reads .env on its own">
-  Bun loads `.env` before your code starts, so every variable in it applies -
-  even one you forgot about. A `REDIS_URL` pointing at a Redis that isn't
-  running makes WebSocket handshakes answer `503` until Redis is up. Comment out
-  what you don't use.
+  Bun loads `.env` before your code starts, so every variable in it applies.
+  A `REDIS_URL` pointing at a Redis that isn't running makes WebSocket
+  handshakes answer `503` until Redis is up. Comment out what you don't use.
 </Callout>
 
 ## Check the result
 
-`vitnode start` prints `Running` once the server accepts connections. To be sure it is Bun answering, list the processes: the server shows up as `bun .output/server/index.mjs` for an app, or `bun src/index.ts` for an API.
+[`vitnode start`](/docs/dev/cli/build) prints `Running` once the server accepts connections. In the process list, the server shows as `bun .output/server/index.mjs` for an app, or `bun src/index.ts` for an API.
 
-## Related
-
-<Cards>
-  <Card
-    title="Self-hosted"
-    description="Environment variables, Nginx and PM2 for any runtime"
-    href="/docs/dev/deployments/self-hosted"
-  />
-  <Card
-    title="WebSocket setup"
-    description="The /api/ws route on Nitro, Node and Bun"
-    href="/docs/dev/websocket/setup"
-  />
-  <Card
-    title="Build and start"
-    description="What vitnode build and vitnode start do"
-    href="/docs/dev/cli/build"
-  />
-</Cards>

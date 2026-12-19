@@ -1,16 +1,16 @@
 ---
 title: SEO reference
-description: Every option of VitNode's seo server config and the withSeo server entry, with types, defaults, sitemap list source shapes and configuration errors.
+description: Every option of VitNode's seo server config and the withSeo server entry, with defaults, sitemap source types and startup errors.
 icon: BookOpen
 ---
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-This page lists the options of `buildServerConfig({ seo })` and `withSeo`. To turn the feature on, follow [Set up SEO](/docs/dev/seo/setup).
+Options of `buildServerConfig({ seo })` and the `withSeo` server entry. To turn the feature on, follow [Set up SEO](/docs/dev/seo/setup).
 
 ## `seo` options
 
-Set in `src/vitnode.server.config.ts`. Read when the server starts.
+Set in `src/vitnode.server.config.ts` and read when the server starts. Leaving `seo` out equals `seo: { indexing: true }`.
 
 <TypeTable
   type={{
@@ -57,11 +57,9 @@ Set in `src/vitnode.server.config.ts`. Read when the server starts.
   }}
 />
 
-Leaving `seo` out is the same as `seo: { indexing: true }`. To serve your own robots.txt and sitemap, leave `withSeo` out of the server entry instead.
-
 ## `withSeo` options
 
-`withSeo(entry, options)` from `@vitnode/core/tanstack/seo/server` wraps the server entry, outside `withPageCache`. Server-only.
+`withSeo(entry, options)` from `@vitnode/core/tanstack/seo/server` wraps the server entry, outside `withPageCache`. It is server-only. Leave it out to serve your own robots.txt and sitemap.
 
 | Name      | Type                             | Required | Default | Description                                                              |
 | --------- | -------------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
@@ -69,7 +67,7 @@ Leaving `seo` out is the same as `seo: { indexing: true }`. To serve your own ro
 | `sitemap` | `SeoSitemapManifest`             | Yes      | -       | `sitemapManifest` from the generated `src/sitemap-sources.gen.ts`.       |
 | `sources` | `readonly SeoSitemapListSource[]` | No       | `[]`    | App-owned URL lists, each published as `/sitemap-{id}-{n}.xml`.          |
 
-`withSeo` answers `/robots.txt`, `/sitemap.xml`, `/sitemap-*.xml` and `POST /api/vitnode/content/revalidate` itself, and passes every other request to `entry`.
+`withSeo` answers `/robots.txt`, `/sitemap.xml`, `/sitemap-*.xml` and `POST /api/vitnode/content/revalidate`, and passes every other request to `entry`.
 
 ## `SeoSitemapListSource`
 
@@ -98,8 +96,3 @@ An invalid `seo` value stops the server at startup with a `SeoConfigError` whose
 | `seo.sitemap.paths entry "..." must be a path on this site` | Start the path with a single `/`.               |
 | `... is under /admin or /api`                    | Remove the path; those are never public pages.             |
 | `... starts with the locale "pl"`                | List the unlocalized path; every language is added for you. |
-
-## Related
-
-- [robots.txt](/docs/dev/seo/robots-txt): what the generated file contains.
-- [Sitemap](/docs/dev/seo/sitemap): how each source is published.

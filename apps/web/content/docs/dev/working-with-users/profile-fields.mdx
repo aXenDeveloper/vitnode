@@ -1,79 +1,92 @@
 ---
 title: Profile fields
-description: How VitNode members set personal information and time zone, which name the public sees, what the profile header shows and how roles limit editing.
+description: The optional profile fields VitNode members edit, their routes, which name the public sees, and how roles and config limit editing.
 icon: IdentificationCard
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import headerImg from './profile-header.webp'
 
-Members fill in a few optional profile fields themselves: first name, last name, phone, headline, the **Show my real name** switch and a time zone. This page covers where they edit them, the routes behind that, which name other people see, and the two controls you have. Role settings decide _who_ may edit, and the API config decides _which fields exist_.
+Members fill in optional profile fields themselves: first name, last name, phone, headline, **Show my real name** and a time zone. Role settings decide who may edit them, and the API config decides which fields exist.
 
 ## Personal information
 
-Members set `firstName`, `lastName`, `phone` and `headline` at **Settings → Overview** (`/settings`). The **Profile** card lists them read-only; **Edit profile** opens one sheet with every field, the **Show my real name** switch and the time zone, saved together with **Save changes**. Every field is optional and stored as `null` when cleared. The session payload carries them, so anything that already reads the session can show them without another request.
+Members edit `firstName`, `lastName`, `phone` and `headline` at **Settings → Overview** (`/settings`). The **Profile** card lists them read-only. **Edit profile** opens one sheet with every field, **Show my real name** and the time zone, saved together with **Save changes**.
+
+Cleared fields are stored as `null`. The session payload carries all of them, so code that reads the session needs no extra request.
 
 | Method  | Path                                 | Who                                             |
 | :------ | :----------------------------------- | :---------------------------------------------- |
 | `GET`   | `/api/@vitnode/core/users/me/policy` | The signed-in user: which fields may they edit? |
 | `PATCH` | `/api/@vitnode/core/users/me`        | The signed-in user, on their own row            |
 
-The `PATCH` body takes any subset of `{ firstName, lastName, phone, headline, showRealName }`. A field left out stays as it is, and a text field sent as `""` or whitespace is cleared. Saving clears the user's cached session and emits [`user.updated`](/docs/dev/events/built-in-events).
+The `PATCH` body takes any subset of `{ firstName, lastName, phone, headline, showRealName }`. Fields left out stay as they are; `""` or whitespace clears a text field. Saving clears the cached session and emits [`user.updated`](/docs/dev/events/built-in-events/users-and-roles#userupdated).
 
-`phone` is the one field with a format: digits plus `+`, spaces, `-`, `(` and `)`, up to 32 characters. The form and the route both reject anything else. It is **not** on the public profile; only the account's own session carries it.
+`phone` accepts only digits, `+`, spaces, `-`, `(` and `)`, up to 32 characters; the form and the route reject anything else. It never appears on the public profile, only in the account's own session.
 
 ## Time zone
 
-`timeZone` sits under **Region** in the same **Edit profile** sheet. It takes any IANA name, like `Europe/Warsaw`, and **Use this device's time zone** fills it from the browser (it still waits for **Save changes**). `null` means "follow my language", then UTC. Notification digests go out in this time zone, and `c.get("user")?.timeZone` is there for anything else that needs local time.
+`timeZone` sits under **Region** in the **Edit profile** sheet. It takes an IANA name such as `Europe/Warsaw`; **Use this device's time zone** fills it from the browser, still saved with **Save changes**. `null` follows the language, then UTC.
+
+Notification digests use this time zone. Read it as `c.get("user")?.timeZone` for anything else that needs local time.
 
 | Method | Path                                    | Who                                  |
 | :----- | :-------------------------------------- | :----------------------------------- |
 | `PUT`  | `/api/@vitnode/core/users/me/time-zone` | The signed-in user, on their own row |
 
-The body is `{ timeZone: string | null }`. An unknown name answers `400`. Saving clears the cached session and emits [`user.updated`](/docs/dev/events/built-in-events).
+The body is `{ timeZone: string | null }`. An unknown name answers `400`. Saving clears the cached session and emits [`user.updated`](/docs/dev/events/built-in-events/users-and-roles#userupdated).
 
 ## Which name the public sees
 
-`showRealName` decides whether a profile is headed by the nickname (`name`) or by `firstName lastName`. The public profile route resolves this **on the server** and returns the result as `name`, so a real name the user has not published never leaves the API. When the switch is on but both halves are empty, the profile falls back to the nickname.
+`showRealName` decides whether a profile shows the nickname (`name`) or `firstName lastName`. The public profile route resolves it on the server and returns the result as `name`, so an unpublished real name never leaves the API. With both halves empty, the profile falls back to the nickname.
 
-People shown in content, such as a post's authors, carry the same answer as `fullName`, which is the real name when it is published and `null` otherwise. [`UserFormat`](/docs/ui/user-format) shows it in place of the nickname. To publish a real name from your own route, use `publicFullNameOf` from `@vitnode/core/lib/user-personal-information`, and never send `firstName` or `lastName` to other people.
+People shown in content, such as post authors, carry `fullName`: the published real name, or `null`. [`UserFormat`](/docs/ui/user-format) shows it instead of the nickname. In your own routes, use `publicFullNameOf` from `@vitnode/core/lib/user-personal-information`, and never send `firstName` or `lastName` to other people.
 
-The AdminCP and search always show `name`, because staff need the name the account is filed under.
+The AdminCP and search always show `name`, the name the account is filed under.
 
 ## What the profile header shows
 
 <ImgDocs
   src={headerImg}
-  alt="A member profile: a wide cover photo, the round avatar rising into its bottom edge beside the name, @handle, role and headline, and the profile card on the right with Follow, Show all content, Content, Followers, Following and Reputation counts, then About, Other roles and Forum sections"
+  alt="A member profile: a wide cover photo, the round avatar rising into its bottom edge beside the name, @handle, role, last seen and join date and headline, and the profile card on the right with Follow, Show all content, Content, Followers, Following and Reputation counts, then the warning points box, Other roles and Forum sections"
   className="*:max-w-full"
   withoutBackground
 />
 
-`GET /api/@vitnode/core/users/profile/{nameCode}` returns everything the header needs: `id`, `name` (already resolved), `nameCode`, `headline`, `avatarUrl`, `coverUrl`, `avatarColor`, `createdAt`, the primary `role` and any `secondaryRoles`. The avatar rises into the cover's bottom edge, with the name beside it and the `@nameCode`, primary role and headline under the name. With no cover photo, the cover shows a gradient in the member's avatar color. The card on the right holds the actions, the content, follower and reputation counts, and the **About** (online status, join date) and **Other roles** sections. **Other roles** lists the secondary roles and is left out when there are none. On a phone the card sits under the name and the sections fold into an **About** row.
+`GET /api/@vitnode/core/users/profile/{nameCode}` returns what the header needs: `id`, `name` (already resolved), `nameCode`, `headline`, `avatarUrl`, `coverUrl`, `avatarColor`, `createdAt`, the primary `role` and `secondaryRoles`.
 
-With `users.personalInformation.headline` set to `false` (see [below](#turn-fields-off-for-the-whole-install)), the route returns `headline: null` for everyone, so turning the field off removes it from public profiles without touching what members wrote.
+| Part | Shows |
+| :-- | :-- |
+| Cover | The cover photo, or a gradient in the member's avatar color |
+| Name area | The avatar over the cover's bottom edge, the name, `@nameCode`, primary role and headline |
+| Card | Actions; content, follower and reputation counts; **About** (online status, join date); **Other roles** (secondary roles, hidden when there are none) |
+| Timeline | The member's activity, under the name |
 
-The **About** section shows the member's online status - **Online now**, **Last seen 5 minutes ago** or **Activity hidden**. It is fetched in the browser on its own, so the profile itself stays cacheable; [User Presence](/docs/dev/working-with-users/presence) covers how it works.
+On a phone the card sits under the name and its sections fold into an **About** row.
 
-**Edit profile** is the card's action slot and shows only on the account's own profile. A host that renders `ProfileContent` itself can pass any `action`: a follow button, a message link, or nothing.
+With `users.personalInformation.headline` set to `false` ([below](#turn-fields-off-for-the-whole-install)), the route returns `headline: null`, hiding it without deleting what members wrote.
 
-Under the name, the timeline lists the member's activity. **Show all content** in the card (or a click on the **Content** count) switches to a list of the member's content types with counts, each opening that type's posts, newest first; the URL keeps it as `?view=all`. Plugins can add [their own tabs](/docs/dev/working-with-users/profile-tabs) and [blocks beside the name, above the timeline or in the card](/docs/dev/working-with-users/profile-blocks).
+The online status in **About** (**Online now**, **Last seen 5 minutes ago** or **Activity hidden**) is fetched separately in the browser, so the profile stays cacheable. See [User Presence](/docs/dev/working-with-users/presence).
+
+**Edit profile** fills the card's action slot on the member's own profile. A host that renders `ProfileContent` itself can pass any `action`, or none.
+
+**Show all content** (or the **Content** count) switches to the member's content types with counts, each opening that type's posts newest first (`?view=all`). Plugins add [tabs](/docs/dev/working-with-users/profile-tabs) and [blocks beside the name, above the timeline or in the card](/docs/dev/working-with-users/profile-blocks).
 
 ## Browse anonymously
 
-The **Privacy** group on **Settings → Privacy & data** (`/settings/privacy`) holds **Browse anonymously**. Turned on, other members see **Activity hidden** instead of the member's online status and last activity, while staff with `users:can_view_hidden_presence` still see it. A role can take the choice away: the switch then stays visible but disabled, with a tooltip saying why. See [User Presence](/docs/dev/working-with-users/presence#role-settings).
+**Browse anonymously** sits in the **Privacy** group at **Settings → Privacy & data** (`/settings/privacy`). When on, other members see **Activity hidden**; staff with `users:can_view_hidden_presence` still see the status. A role can lock the switch, which then shows disabled with a tooltip ([role settings](/docs/dev/working-with-users/presence#role-settings)).
 
 ## Who may edit
 
-Each role has **Allow editing personal information** on its **Profile & privacy** section at **AdminCP → Core → Users → Roles** (`allowEditPersonalInfo`, default `true`). A user may edit only when **every** role they hold allows it; one role that switches it off locks the fields.
+Each role has **Allow editing personal information** in its **Profile & privacy** section at **AdminCP → Core → Users → Roles** (`allowEditPersonalInfo`, default `true`). A user may edit only when **every** role they hold allows it.
 
-That is the opposite of the [image allowances](/docs/dev/working-with-users/avatars#role-settings), which any single role can grant. Since this setting defaults to `true`, "any role grants" would let every other role a member holds quietly undo an administrator who switched it off on one role.
+[Image allowances](/docs/dev/working-with-users/avatars#role-settings) work the other way: any one role grants them. Because this setting defaults to `true`, "any role grants" would let a member's other roles undo a lock set on one role.
 
-A locked member's **Edit profile** sheet shows only the time zone, which everyone may change, and `PATCH /users/me` answers `403` whatever the UI showed. Staff can still edit locked fields from [the AdminCP](/docs/guides/users/add-user).
+A locked member's **Edit profile** sheet shows only the time zone, and `PATCH /users/me` answers `403`. Staff can still edit locked fields from [the AdminCP](/docs/guides/users/add-user).
 
 ## Turn fields off for the whole install
 
-Every field is on unless you set it to `false` under `users.personalInformation` in the API config:
+Every field is on unless you set it to `false` under `users.personalInformation` in the API config. The keys are `firstName`, `lastName`, `phone`, `headline` and `showRealName`.
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -88,6 +101,6 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-The keys are `firstName`, `lastName`, `phone`, `headline` and `showRealName`. A field switched off disappears from the settings card and its form, and `PATCH /users/me` refuses to write it even when a request sends it, so a stale browser tab cannot get around the switch.
+A field switched off disappears from the settings card and form, and `PATCH /users/me` refuses to write it, even from a stale tab. The column keeps its data, so turning it back on restores it.
 
-Switching a field off never deletes data. The column keeps what members had set, and turning it back on restores it. With `showRealName` off, every profile is headed by the nickname. With **every** field off there is nothing left to edit, so the **Edit profile** button disappears too.
+With `showRealName` off, every profile shows the nickname. With every field off, the **Edit profile** button disappears.

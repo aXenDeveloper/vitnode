@@ -1,6 +1,6 @@
 ---
 title: AI actions
-description: Create your first managed AI action in a VitNode plugin with defineAiAction, run it with c.get("ai").run() from an AdminCP route and find it in the AI logs.
+description: Create a managed AI action with defineAiAction, run it with c.get("ai").run() from an AdminCP route and find it in the AI logs.
 icon: MagicWand
 implementation:
   objective: Add an AI feature to a plugin through a registered AI action.
@@ -28,15 +28,9 @@ implementation:
 import { ImgDocs } from '@/components/fumadocs/img'
 import exampleScreen from './ai-actions.webp'
 
-An **AI action** is one AI feature a plugin offers, such as "write an excerpt", "translate a field" or "summarize a topic". Your plugin describes the prompt and the shape of the input and output. VitNode Core runs it. It picks the model, checks permissions, enforces limits, holds budget, calls the provider through the [Vercel AI SDK](https://ai-sdk.dev), validates the answer and records what it cost.
+An **AI action** is one AI feature a plugin offers, such as "summarize a topic". Your plugin writes the prompt and the input and output shapes; Core picks the model, checks permissions and budgets, calls the provider and records the cost.
 
-On this page you add a **Summarize topic** action to the `@vitnode/forum` plugin, run it from an AdminCP route, and find the run in the AI logs.
-
-<Callout type="info" title="Why not call generateText directly?">
-  `generateText` with `c.get("ai").model()` works, but it skips permissions,
-  budgets, AI points and run history. Use an action for anything people can
-  trigger, and keep [direct SDK calls](/docs/dev/ai/usage) for internal tooling.
-</Callout>
+Use an action for anything people can trigger. Calling `generateText` with `c.get("ai").model()` skips permissions, budgets, AI points and run history, so keep [direct SDK calls](/docs/dev/ai/usage) for internal tooling. This page adds a **Summarize topic** action to `@vitnode/forum`.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Registered AI actions grouped by plugin, including Blog and Core" />
 
@@ -44,7 +38,7 @@ On this page you add a **Summarize topic** action to the `@vitnode/forum` plugin
 
 - **A language model with the `text` capability** in `ai.models` of your API config. See [AI setup](/docs/dev/ai).
 - **The `@vitnode/forum` plugin** in your app. Any plugin with an API part (`src/config.api.ts`) works the same way; swap the plugin id, paths and content type.
-- **An AdminCP account with a root role.** Root roles hold every AI permission and have no point cap. Any other role needs the permission, a monthly points allowance (the default is `0`) and a priced model; [AI in the AdminCP](/docs/dev/ai/admin#first-time-setup) walks through that.
+- **An AdminCP account with a root role.** Root roles hold every AI permission and have no point cap. Other roles need the permission, a monthly points allowance (default `0`) and a priced model, see [AI in the AdminCP](/docs/dev/ai/admin#first-time-setup).
 
 ## Build the action
 
@@ -116,7 +110,7 @@ export const SUMMARIZE_TOPIC_AI_ACTION = aiActionRef(
 - `authorize()` asks whether this admin may view forum topics. `topicContentType.permissionModule` is `topic`, derived from the type id `forum.topic`.
 - `aiActionRef()` builds the canonical key and carries the input and output types, so `run()` can check them.
 
-`defineAiAction()` validates the definition when the module loads, so a bad id or a missing `authorize()` throws at boot instead of in production traffic. Every field is listed in [Action options](/docs/dev/ai/action-options).
+`defineAiAction()` validates the definition at boot, so a bad id or a missing `authorize()` fails before any traffic. [Action options](/docs/dev/ai/action-options) lists every field.
 
 </Step>
 
@@ -124,7 +118,7 @@ export const SUMMARIZE_TOPIC_AI_ACTION = aiActionRef(
 
 ### Add the title and description
 
-`title` and `description` are message keys. Add their text to the plugin's messages under the shared `ai_actions` key and your plugin id. Keep the existing keys in the file:
+`title` and `description` are message keys. Add their text under `ai_actions` and your plugin id, next to the existing keys:
 
 ```json title="plugins/forum/src/locales/en.json (excerpt)"
 {
@@ -139,7 +133,7 @@ export const SUMMARIZE_TOPIC_AI_ACTION = aiActionRef(
 }
 ```
 
-The AdminCP, the role form and the member's AI usage page translate these keys in the reader's language.
+The AdminCP, the role form and the member's AI usage page translate them.
 
 </Step>
 
@@ -224,7 +218,7 @@ export const summarizeTopicRoute = buildRoute({
 })
 ```
 
-TypeScript infers `output` as `string` from the action's `outputSchema`. When a run fails, `run()` throws an `AiError` and the route answers with its status and a JSON body. See [AI errors and limits](/docs/dev/ai/errors).
+TypeScript infers `output` as `string` from `outputSchema`. When a run fails, `run()` throws an `AiError` and the route answers with its status and a JSON body, see [Errors and limits](/docs/dev/ai/errors).
 
 </Step>
 
@@ -271,9 +265,9 @@ The route is now served at `POST /api/@vitnode/forum/admin/ai/summarize`.
 
 ## Check the result
 
-Start or restart the dev server so the API loads the new action, then sign in to the AdminCP.
+Restart the dev server so the API loads the action, then sign in to the AdminCP.
 
-1. Open **Artificial Intelligence (AI) → Actions**. A **Summarize topic** row appears with its description and icon. Nothing has been spent yet.
+1. Open **Artificial Intelligence (AI) → Actions**. A **Summarize topic** row appears with its description and icon.
 2. Add a temporary button that calls the route with `fetcher`. Create `src/pages/check-summarize.tsx`:
 
    ```tsx title="plugins/forum/src/pages/check-summarize.tsx"
@@ -320,10 +314,8 @@ Start or restart the dev server so the API loads the new action, then sign in to
    }
    ```
 
-   Render `<CheckSummarize />` on a forum page, such as `src/pages/forum-page.tsx`. The browser sends the AdminCP session cookie from every page, so open that page in the browser you signed in with and press the button. It shows `{"text":"…"}` with a two-sentence summary. This call spends real provider tokens. Remove the button when you are done.
+   Render `<CheckSummarize />` on a forum page, such as `src/pages/forum-page.tsx`, and open it in the browser you signed in with (the AdminCP session cookie goes with every request). Press the button: it shows `{"text":"…"}` with a two-sentence summary. The call spends real provider tokens. Remove the button afterwards.
 
 3. Open **Debug Panel → AI logs**. The newest row is `@vitnode/forum:topic.summarize` with status `succeeded`, the model that answered, the tokens and the cost.
 
-If the call answers an error instead, the body names it, for example `{ "code": "AI_NOT_CONFIGURED", ... }` when `ai.models` is empty. [AI errors and limits](/docs/dev/ai/errors) lists every code and its fix.
-
-Your own React code calls the route the same way, with `fetcher`. See [Fetcher](/docs/dev/fetcher).
+An error answer names its code, such as `{ "code": "AI_NOT_CONFIGURED", ... }` when `ai.models` is empty. [Errors and limits](/docs/dev/ai/errors) lists every code and its fix.

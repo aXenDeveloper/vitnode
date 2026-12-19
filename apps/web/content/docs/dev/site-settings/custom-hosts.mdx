@@ -1,13 +1,13 @@
 ---
 title: Site settings in a custom host
-description: Wire AdminCP → System → General into a customized VitNode web app, a split API and web deployment, prerendered pages and your own components.
+description: Wire the AdminCP site settings into a customized web app, a split API and web deployment, prerendered pages and your own components.
 icon: Wrench
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import general from '../../guides/site/site-general.webp'
 
-New apps already use [the site name, branding and sharing settings](/docs/guides/site/identity). Follow these steps if you replaced the root route or server, or serve the API from a separate origin.
+New apps already use [the site name, branding and sharing settings](/docs/guides/site/identity). Follow this page if you replaced the root route or server, or serve the API from a separate origin.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={general} alt="Site identity in AdminCP with browser tab and shared link previews" />
 
@@ -49,7 +49,7 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
 })
 ```
 
-`loadSiteSettings` makes one request per render, served from the API's cache, and never throws. When the API cannot answer, the page renders with the config values and `Cache-Control: no-store`, so the fallback is never cached.
+`loadSiteSettings` makes one request per render, served from the API's cache, and never throws. When the API can't answer, the page renders with the config values and `Cache-Control: no-store`, so the fallback is never cached.
 
 </Step>
 
@@ -75,7 +75,7 @@ A page that sets its own `theme-color` in its `head` keeps it; `SiteThemeColorMe
 
 ### Serve the manifest
 
-Wrap the server entry with `withSiteManifest`. It answers `GET` and `HEAD` for `/site.webmanifest` and for `/sw.js`, the [web push](/docs/dev/notifications/web-push) service worker, and passes every other request through:
+Wrap the server entry with `withSiteManifest`. It answers `GET` and `HEAD` for `/site.webmanifest` and `/sw.js` (the [web push](/docs/dev/notifications/web-push) service worker) and passes other requests through:
 
 ```ts title="src/server.ts"
 import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'
@@ -95,7 +95,7 @@ The manifest is served as `application/manifest+json` with an `ETag`, so browser
 
 ### Delete the static manifest
 
-Delete `public/site.webmanifest`. Files in `public/` are served before `withSiteManifest` runs, so a static manifest would hide every saved change. Builds leave the file out on Node and Cloudflare, but `vitnode dev` still serves it and prints a warning while it exists.
+Delete `public/site.webmanifest`. Files in `public/` are served before `withSiteManifest` runs, so a static manifest hides every saved change. Builds leave it out on Node and Cloudflare, but `vitnode dev` still serves it and prints a warning.
 
 </Step>
 
@@ -103,7 +103,7 @@ Delete `public/site.webmanifest`. Files in `public/` are served before `withSite
 
 ## Set the config defaults
 
-`webApp` in `src/vitnode.config.ts` is what the site uses for any field the AdminCP leaves unset, and for prerendered pages:
+`webApp` in `src/vitnode.config.ts` fills any field the AdminCP leaves unset, and prerendered pages:
 
 ```ts title="src/vitnode.config.ts"
 export const vitNodeConfig = buildConfig({
@@ -141,13 +141,13 @@ The AdminCP never changes `id`, `start_url`, `scope` or `display`, so an install
 
 ## Prerendered pages
 
-Prerendered HTML is built without the API, so it uses `metadata`, `logo` and `webApp` from the config, and the server sends it as built while nothing is saved in AdminCP → System → General. Once a General setting is saved, the server renders those pages with it instead and keeps them in the [page cache](/docs/dev/cache/pages) until the next save, so they pick up the change without a new build. See [what a prerendered page leaves out](/docs/dev/deployments/prerendering#what-a-prerendered-page-leaves-out).
+Prerendered HTML is built without the API, so it uses `metadata`, `logo` and `webApp` from the config. The server sends it as built until a setting is saved in **AdminCP → Core → System → General**. After that, the server renders those pages with the saved values and keeps them in the [page cache](/docs/dev/cache/pages) until the next save, with no rebuild. See [what a prerendered page leaves out](/docs/dev/deployments/prerendering#what-a-prerendered-page-leaves-out).
 
-With the API on a separate origin, the server cannot check the saved settings and keeps serving the built files until the next build. Pages rendered on request, the manifest and emails pick up a change right away.
+With the API on a separate origin, the server can't check saved settings and serves the built files until the next build. Pages rendered on request, the manifest and emails pick up a change right away.
 
 ## Split API and web deployments
 
-When the API runs on its own origin, a save expires the API's cache at once. The web app learns about it from the [revalidate endpoint](/docs/content-engine/caching#notify-a-separate-front-end): list the web origin in the API config and set the same `CRON_SECRET` on both.
+When the API runs on its own origin, a save expires the API's cache at once. The web app hears about it through the [revalidate endpoint](/docs/content-engine/caching#notify-a-separate-front-end): list the web origin in the API config and set the same `CRON_SECRET` on both.
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -157,15 +157,15 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-On a save, the API posts `{ "kind": "site-settings", "mode": "immediate" }` to `{origin}/api/vitnode/content/revalidate`. A VitNode web app wrapped in `withSeo` handles it: it drops its manifest copy and every [cached page](/docs/dev/cache/pages) that rendered the settings. Without a listed origin, the web app's manifest catches up within 15 seconds, and cached pages when their cache entry expires.
+On a save, the API posts `{ "kind": "site-settings", "mode": "immediate" }` to `{origin}/api/vitnode/content/revalidate`. A web app wrapped in `withSeo` then drops its manifest copy and every [cached page](/docs/dev/cache/pages) that rendered the settings. Without a listed origin, the manifest catches up within 15 seconds, and cached pages when their entry expires.
 
-A front end that is not a VitNode web app reads the settings from `GET /api/@vitnode/core/site/settings`. The endpoint needs no session, returns only public values and answers while the site is offline.
+Other front ends read the settings from `GET /api/@vitnode/core/site/settings`. It needs no session, returns only public values and answers while the site is offline.
 
 ## Published navigation
 
-The menus published in [**AdminCP → System → Navigation**](/docs/dev/navigation-admincp) load with the settings: `loadSiteSettings` asks for `GET /site/settings?include=navigation`, so a server render still makes one request, and the HTML shows the published menus. With nothing published, the header uses `navigation` from the config.
+Menus published in [**AdminCP → Core → System → Navigation**](/docs/dev/navigation-admincp) load with the settings: `loadSiteSettings` requests `GET /site/settings?include=navigation`, still one request per server render. With nothing published, the header uses `navigation` from the config.
 
-A root that does not call `loadSiteSettings` loads the menus on their own. Call `loadSiteNavigation` in the loader of the layout that renders the header:
+A root without `loadSiteSettings` must load the menus itself. Call `loadSiteNavigation` in the loader of the layout that renders the header:
 
 ```tsx title="src/routes/__root.tsx"
 import { loadSiteNavigation } from '@vitnode/core/tanstack/site-navigation'
@@ -177,11 +177,20 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
 })
 ```
 
-Both loaders never throw. A prerender reads nothing: the built HTML ships the menu from config, and the browser fetches the published menus once after the page loads. When the API cannot answer, the page shows the menu from config with `Cache-Control: no-store`, and the browser tries again.
+Neither loader throws.
 
-A front end that is not a VitNode web app reads the menus from `GET /api/@vitnode/core/site/navigation`. It needs no session and is the same for every visitor and language: `{ "mode": "inherit", "revision": 0 }` while the config applies, or `mode: "override"` with `header` and `mobileBottomBar`, each label holding all its translations. The response carries an `ETag` and `Cache-Control: no-cache`, so a request with `If-None-Match` gets `304 Not Modified` until the next save.
+| Situation | Menu shown |
+| --- | --- |
+| Prerendered page | The config menu in the built HTML; the browser fetches the published menus once after load |
+| API can't answer | The config menu, with `Cache-Control: no-store`; the browser tries again |
+| [Split deployment](#split-api-and-web-deployments) | A save posts `{ "kind": "site-navigation", "mode": "immediate" }` to each listed origin, and `withSeo` drops every cached page that rendered the menus |
 
-With a [split deployment](#split-api-and-web-deployments), a save posts `{ "kind": "site-navigation", "mode": "immediate" }` to each listed origin. `withSeo` then drops every cached page that rendered the menus.
+Other front ends read the menus from `GET /api/@vitnode/core/site/navigation`. It needs no session and is the same for every visitor and language:
+
+- `{ "mode": "inherit", "revision": 0 }` while the config applies;
+- `mode: "override"` with `header` and `mobileBottomBar`, each label holding all its translations.
+
+The response carries an `ETag` and `Cache-Control: no-cache`, so `If-None-Match` gets `304 Not Modified` until the next save.
 
 ## Read the settings in your components
 
@@ -203,10 +212,10 @@ export const Footer = () => {
 }
 ```
 
-To react to a save on the server, listen to the [`site.settings.updated` event](/docs/dev/events/built-in-events#site-settings-events).
+To react to a save on the server, listen to the [`site.settings.updated` event](/docs/dev/events/built-in-events/site#site-settings-events).
 
 ## Check the result
 
 1. Open `/site.webmanifest` on the web origin. It answers `200` with `content-type: application/manifest+json`.
-2. Change **Short name** in **AdminCP → System → General** and save.
+2. Change **Short name** in **AdminCP → Core → System → General** and save.
 3. Reload the manifest. `short_name` shows the new value, and a public page's tab title ends with it.

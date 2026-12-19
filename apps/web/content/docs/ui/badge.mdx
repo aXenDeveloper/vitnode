@@ -1,8 +1,10 @@
 ---
 title: Badge
-description: Small labels for status, counts and tags - Published, Pending, 99+ - in eight variants.
+description: Small labels for status, counts and tags, such as Published, Pending or 99+, in eight variants.
 icon: Tag
 ---
+
+## Preview
 
 <Playground
   name="badge"
@@ -50,9 +52,11 @@ badge and a `success` button read as the same idea.
 Icons shrink to 12px. Mark them `data-icon="inline-start"` or
 `data-icon="inline-end"` to tighten the padding on that side.
 
-```tsx
+```ts
 import { SealCheckIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <Badge variant="success">
   <SealCheckIcon aria-hidden data-icon="inline-start" weight="duotone" />
   Verified
@@ -63,7 +67,7 @@ import { SealCheckIcon } from '@phosphor-icons/react/ssr'
 
 <Preview name="badge-counter" />
 
-Numbers are tabular, so counts don't jiggle. Add `min-w-5 px-1` for a round
+Numbers are tabular, so counts don't shift. Add `min-w-5 px-1` for a round
 pill, and `sr-only` text so "8" means something to screen readers.
 
 ```tsx

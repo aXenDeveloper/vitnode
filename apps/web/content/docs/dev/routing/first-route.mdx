@@ -1,17 +1,17 @@
 ---
 title: Add a route
-description: Add a dynamic /site-notes/notes/:id page to a VitNode plugin, with a loader that fetches one note, sets the page title, and answers 404 for a missing note.
+description: Add a /site-notes/notes/:id plugin page whose loader fetches one note, sets the page title and answers 404 for a missing note.
 icon: FilePlus
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-A plugin page with a URL parameter needs three things: a declaration in `routes.ts`, a loader that reads the parameter, and an answer for a record that does not exist. In this guide you add `/site-notes/notes/:id`, which shows one note, uses its title as the page title, and answers `404` for an unknown id.
+In this guide you add `/site-notes/notes/:id` to a plugin: a page that shows one note, uses its title as the page title and answers `404` for an unknown id.
 
 ## Before you begin
 
 - The `/site-notes/notes` page from [Plugin page](/docs/dev/plugins/page).
-- The `GET /api/site-notes/notes/{id}` route from [API routes](/docs/dev/plugins/api/routes), with `pnpm dev` running.
+- The `GET /api/site-notes/notes/{id}` route from [API routes](/docs/dev/plugins/api/routes), with the dev server running.
 
 <Steps>
 
@@ -19,7 +19,7 @@ A plugin page with a URL parameter needs three things: a declaration in `routes.
 
 ### Add the TanStack packages
 
-The page loads the note through TanStack Query (`queryOptions`, `QueryClient`) and throws `notFound()` from TanStack Router. A generated plugin depends on neither, so add both. Run this in the plugin's folder, `plugins/site-notes`:
+The page uses TanStack Query and `notFound()` from TanStack Router. A generated plugin depends on neither. Run this in `plugins/site-notes`:
 
 <Tabs groupId="package-manager" persist items={['bun', 'pnpm', 'npm']} label="Install the TanStack packages">
 
@@ -36,8 +36,6 @@ npm install @tanstack/react-query @tanstack/react-router
 ```
 
 </Tabs>
-
-Both now appear under `dependencies` in `plugins/site-notes/package.json`.
 
 </Step>
 
@@ -123,10 +121,13 @@ const NotePage = ({ loaderData: note }: PluginRoutePageProps<NotePageData>) => {
 export default NotePage;
 ```
 
-- **`params.id`** is the `:id` segment of the URL, always a string. The API expects a positive number, so the loader converts it and answers `notFound()` for anything else instead of sending a request that would fail validation.
-- **`defineRoute`** gives `load` a `context.queryClient`. Loading through the query cache with `staleTime: "static"` means a hover preload and the click that follows share one request. `LOADER_DATA_QUERY_META` tells the cache not to send the note to the browser a second time, because the loader's result already travels with the HTML. See [Preloading](/docs/dev/routing/preloading).
-- **`throw notFound()`** stops the loader and renders the app's 404 page with a real `404` status. A `404` from the API becomes `null`, so it takes the same path.
-- **`head`** runs after `load`, so it can use the note for the `<title>` and description. Declare `load` above `head`, or TypeScript cannot type `loaderData`.
+| Code | What it does |
+| :-- | :-- |
+| `params.id` | The `:id` segment, always a string. The loader converts it and answers `notFound()` for anything that is not a positive integer, so no request fails validation. |
+| `context.queryClient` with `staleTime: "static"` | A hover preload and the click that follows share one request. See [Preloading](/docs/dev/routing/preloading). |
+| `LOADER_DATA_QUERY_META` | Keeps the cache from sending the note to the browser twice, since the loader's result already travels with the HTML. |
+| `throw notFound()` | Renders the app's 404 page with a real `404` status. A `404` from the API becomes `null` and takes the same path. |
+| `head` | Runs after `load` and uses the note for `<title>` and description. Declare `load` above `head`, or TypeScript cannot type `loaderData`. |
 
 </Step>
 
@@ -149,7 +150,7 @@ Open `src/routes.ts` and add the page after `/site-notes/notes`:
   }),
 ```
 
-`:id` marks a dynamic segment. The page reuses the `site-notes.notes` namespace, because its only string sits next to the list's strings.
+`:id` marks a dynamic segment. The page reuses the list's `site-notes.notes` namespace for its one string.
 
 </Step>
 
@@ -157,7 +158,7 @@ Open `src/routes.ts` and add the page after `/site-notes/notes`:
 
 ### Add the string
 
-Add `back` to the `notes` group in `src/locales/en.json`. Keep the keys you already have:
+Add `back` to the `notes` group in `src/locales/en.json`:
 
 ```json title="plugins/site-notes/src/locales/en.json"
 {
@@ -191,7 +192,7 @@ import { HrefLink } from "@vitnode/core/tanstack/link"; // [!code ++]
 </h2>
 ```
 
-A plugin page cannot use the router's typed `<Link to>`, because the app's route tree does not know plugin URLs at compile time. [Navigation](/docs/dev/routing/navigation#link-from-a-plugin-page) explains `HrefLink`.
+A plugin page uses `HrefLink` instead of the typed `<Link to>`, because the app's route tree does not know plugin URLs at compile time. See [Navigation](/docs/dev/routing/navigation#link-from-a-plugin-page).
 
 </Step>
 
@@ -203,7 +204,4 @@ A plugin page cannot use the router's typed `<Link to>`, because the app's route
 2. Click **All notes** to go back to the list.
 3. Open `http://localhost:3000/site-notes/notes/999999` and `http://localhost:3000/site-notes/notes/abc`. Both show the app's not-found page inside the normal header.
 
-## Related
-
-- [Breadcrumbs](/docs/dev/routing/breadcrumbs): show the note's title in the breadcrumb trail.
-- [Route module](/docs/dev/routing/route-module): every option a page module accepts.
+To show the note's title in the trail, see [Breadcrumbs](/docs/dev/routing/breadcrumbs).

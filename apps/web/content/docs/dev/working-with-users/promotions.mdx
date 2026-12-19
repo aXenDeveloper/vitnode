@@ -8,16 +8,16 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import editor from './promotions-editor.webp'
 import list from './promotions-list.webp'
 
-Give **Regular** to members who reach 60 reputation points. You need **View roles list** and **Manage promotion rules**. [Create Regular](/docs/guides/users/create-role) first.
+Give **Regular** automatically to members who reach 60 reputation points. Rules skip staff and suspended members, and can't change roles with staff permissions.
 
-Rules skip staff and suspended members. They can't change roles with staff permissions.
+You need **View roles list**, **Manage promotion rules** and the [Regular role](/docs/guides/users/create-role).
 
 <Steps>
 <Step>
 
 ### Choose who qualifies
 
-Open **AdminCP → Core → Users → Roles → Promotions** and choose **Create rule**. To change a rule, choose **Edit rule** on its row. Under **Who**, leave **Everyone** selected or pick a starting role. Use **Except** to exclude roles.
+Open **AdminCP → Core → Users → Roles → Promotions** and choose **Create rule**, or **Edit rule** on an existing row. Under **Who**, leave **Everyone** or pick a starting role. Use **Except** to exclude roles.
 
 </Step>
 <Step>
@@ -26,7 +26,7 @@ Open **AdminCP → Core → Users → Roles → Promotions** and choose **Create
 
 Under **When**, choose **Condition → Reputation** and set **at least** to **60**. Check the matching member count.
 
-You can combine up to 20 conditions. Select **and** to switch to **or**. Use **Group** to combine alternatives, such as comments on either the forum or the blog.
+Combine up to 20 conditions. Select **and** to switch it to **or**. Use **Group** for alternatives, such as comments on either the forum or the blog.
 
 <ImgDocs className="*:max-w-full sm:max-w-sm" src={editor} alt="An example with 60 reputation, no warning points and a group of comment conditions" />
 
@@ -37,17 +37,19 @@ You can combine up to 20 conditions. Select **and** to switch to **or**. Use **G
 
 Under **What**, choose **Add role → Regular** and **Forever**. Review the sentence and select **Save**.
 
-- **Days** grants a [temporary role](/docs/guides/users/temporary-roles). Members who still qualify after expiry can receive it again.
-- **Set primary** replaces the primary role. During a temporary grant it changes the role that returns later.
-- **Remove role** removes a permanent secondary role.
-- **Take it back when they stop matching** reverses the change if the member stops qualifying.
-- **Skip the rules below** stops later rules from changing the same member in this run.
+| Option | Does |
+| --- | --- |
+| **Days** | Grants a [temporary role](/docs/guides/users/temporary-roles). Members still qualifying after expiry can get it again |
+| **Set primary** | Replaces the primary role. During a temporary grant it changes the role that returns later |
+| **Remove role** | Removes a permanent secondary role |
+| **Take it back when they stop matching** | Reverses the change when the member stops qualifying |
+| **Skip the rules below** | Stops later rules from changing the same member in this run |
 
 </Step>
 </Steps>
 
 ## Check the result
 
-Open the rule's **⋯** menu and choose **Check a member** to see who qualifies. Rules run hourly, from top to bottom, for up to 500 members per rule per run. **Run now** applies changes immediately to matching members. **Promoted members** shows the results.
+In the rule's **⋯** menu, **Check a member** shows whether someone qualifies. Rules run hourly, top to bottom, for up to 500 members per rule; **Run now** applies one immediately. **Promoted members** shows the results.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={list} alt="Promotions list with enabled rules, member counts and an actions menu" />

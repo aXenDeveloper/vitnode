@@ -52,7 +52,9 @@ icon: ShieldStar
   }}
 />
 
-Each role shows a color dot (when it has a color) and its name.
+Each role shows a color dot (when it has a color) and its name. To show a role
+outside a form, use [Role Format](/docs/ui/role-format). For string options, use
+[Combobox](/docs/ui/combobox).
 
 ## Usage
 
@@ -63,8 +65,8 @@ import { AutoFormRoles } from '@vitnode/core/components/form/fields/input-roles'
 import { searchAdminRolesInBrowser } from '@vitnode/core/tanstack/admin/roles'
 ```
 
-`search` is required. In the AdminCP, use `searchAdminRolesInBrowser`: it
-reads the roles list (AdminCP session required) and skips the **guest** role.
+In the AdminCP, pass `searchAdminRolesInBrowser` as `search`. It reads the
+roles list (AdminCP session required) and skips the **guest** role.
 
 `RoleOption` is `{ id, color, name }`, with `name` as
 `{ languageCode, name }[]`.
@@ -160,9 +162,3 @@ import { roleOptionName } from '@vitnode/core/components/form/fields/input-roles
 
 roleOptionName(role, 'pl')
 ```
-
-## See also
-
-- [Role Format](/docs/ui/role-format) - show a role outside a form.
-- [User](/docs/ui/user) - the same idea for people.
-- [Combobox](/docs/ui/combobox) - when the options are strings, not records.

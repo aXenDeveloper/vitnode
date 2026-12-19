@@ -24,8 +24,8 @@ icon: TreeStructure
 ## Usage
 
 When rows belong to a category, like plugins by type or tasks by project, pass
-`groupBy`. Return the category's name from `key`, and the Data Table puts each
-category's rows under a heading that shows its name and how many rows it holds.
+`groupBy`. Return the category's name from `key`. The Data Table puts each
+category's rows under a heading with its name and row count.
 
 ```tsx
 <ContentDataTable
@@ -45,8 +45,8 @@ the plugin that registers it.
 
 ### Change the heading
 
-The heading shows the `key` by default. Pass `label` to render something
-else, such as a translated name or an icon. The row count stays next to it.
+Pass `label` to show something other than the `key`, such as a translated name
+or an icon. The row count stays next to it.
 
 ```tsx
 groupBy={{
@@ -57,10 +57,9 @@ groupBy={{
 
 ### How the groups are ordered
 
-Groups appear in the order their first row does, and rows keep their order
-within a group. To get groups in a particular order, sort the rows by the
-category first, then by anything else. Ordering by category on the API is
-usually enough.
+Groups appear in the order of their first row, and rows keep their order
+within a group. To order the groups, sort the rows by category first, then by
+anything else. Ordering by category in the API route is usually enough.
 
 Grouping happens per page. If a category runs across two pages, its heading
 appears on both, with the count for that page.

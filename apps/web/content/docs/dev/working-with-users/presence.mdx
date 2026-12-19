@@ -1,6 +1,6 @@
 ---
 title: User presence
-description: Read online status, last activity and visibility for the current viewer.
+description: How VitNode tracks online status and last activity, who can see hidden presence, and the presence API endpoints.
 icon: Pulse
 ---
 
@@ -9,11 +9,11 @@ import profileImg from './presence-profile.webp'
 import adminCardImg from './presence-admincp-card.webp'
 import roleSettingsImg from './presence-role-settings.webp'
 
-Use [presence in your plugin](/docs/dev/working-with-users/presence-in-plugins) to display online status or the last activity a viewer may see.
+Presence shows whether a member is online or when they were last active, unless they browse anonymously. To show it in a plugin, see [Presence in plugins](/docs/dev/working-with-users/presence-in-plugins).
 
 ## Where members see it
 
-The public profile shows the status next to the username: **Online now**, or **Last seen 5 minutes ago**.
+The public profile shows **Online now** or **Last seen 5 minutes ago** next to the username.
 
 <ImgDocs
   withoutBackground
@@ -22,7 +22,7 @@ The public profile shows the status next to the username: **Online now**, or **L
   alt="Public profile of Hana Sato with a gray status dot and Last seen 3 days ago"
 />
 
-The AdminCP user page (`/admin/core/users/[id]`) has a **Presence** card with the status, the last activity and whether the member hides it from other members.
+The AdminCP user page (`/admin/core/users/[id]`) has a **Presence** card with the status, last activity and whether the member hides it.
 
 <ImgDocs
   src={adminCardImg}
@@ -31,11 +31,13 @@ The AdminCP user page (`/admin/core/users/[id]`) has a **Presence** card with th
 
 ## How online and offline work
 
-Each visible tab sends a heartbeat every 60 seconds. Tabs in one browser share it through `localStorage`. Background requests and navigation do not count as activity. A hidden tab pauses the heartbeat and sends one when visible again.
-
-With Redis, each session has a 150-second lease in `presence:user:{id}`, keyed by a hash of the session. A member is online while any lease is active. Signing out ends that session's lease. Closing a tab leaves it to expire.
-
-Core advances `core_users.lastSeenAt` at most once per minute per member. Without Redis it uses this timestamp for the same 150-second window. If configured Redis fails, presence reports offline.
+| Rule | Behavior |
+| --- | --- |
+| Heartbeat | Every 60 seconds per visible tab, shared through `localStorage` by tabs in one browser. A hidden tab pauses and sends one when visible again. Background requests and navigation don't count |
+| With Redis | Each session holds a 150-second lease in `presence:user:{id}`, keyed by a session hash. Online while any lease is active. Signing out ends it; a closed tab lets it expire |
+| Without Redis | Online means `core_users.lastSeenAt` is within the same 150 seconds |
+| `lastSeenAt` | Advanced at most once per minute per member |
+| Redis failure | If configured Redis fails, presence reports offline |
 
 ## Browse anonymously
 
@@ -43,20 +45,20 @@ Core advances `core_users.lastSeenAt` at most once per minute per member. Withou
 
 ## Role settings
 
-Under [Profile & privacy](/docs/guides/users/create-role#profile--privacy), **Always browse anonymously** on any role forces hidden status. Otherwise every role must allow anonymous browsing for the member to choose. A forced or disallowed setting returns `403` on update.
+Under [Profile & privacy](/docs/guides/users/create-role#profile--privacy), **Always browse anonymously** on any of the member's roles forces hidden status. Otherwise every role must allow anonymous browsing for the member to choose. Updating a forced or disallowed setting returns `403`.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={roleSettingsImg} alt="Allow browsing anonymously on and Always browse anonymously off" />
 
 ## Staff permission
 
-`users:can_view_hidden_presence` (**See the online status and last activity of members who browse anonymously**) is declared for both kinds of staff, and each side of the site checks its own:
+`users:can_view_hidden_presence` (**See the online status and last activity of members who browse anonymously**) exists for both staff types. Each side of the site checks its own:
 
 | Where                                       | Session              | Grant it in                                                              |
 | :------------------------------------------ | :------------------- | :----------------------------------------------------------------------- |
 | Public site (profiles, plugin pages, batch) | The member's session | **Staff → Moderators**, module **Users**                                 |
 | AdminCP (`/admin/core/users/[id]`)          | The AdminCP session  | **Staff → Administrators**, module **Users** (needs **View users list**) |
 
-Root roles and **Unrestricted** staff have it automatically, like every other staff permission. See [Staff Permissions](/docs/dev/working-with-users/staff-permissions) for how grants work.
+Root roles and **Unrestricted** staff have it automatically. See [Permissions](/docs/dev/working-with-users/staff-permissions) for how grants work.
 
 ## The `UserPresence` shape
 
@@ -73,7 +75,7 @@ type UserPresence =
 
 ## API endpoints
 
-All paths start with `/api/@vitnode/core`. Every presence read sends `Cache-Control: private, no-store`, because the answer depends on who is asking.
+All paths start with `/api/@vitnode/core`. Every presence read sends `Cache-Control: private, no-store`, because the answer depends on the viewer.
 
 | Method | Path                         | Who                         | Does                                                                                              |
 | :----- | :--------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------ |
@@ -84,4 +86,4 @@ All paths start with `/api/@vitnode/core`. Every presence read sends `Cache-Cont
 | `GET`  | `/users/me/policy`           | Signed-in member            | Includes `browseAnonymously`: `allowed`, `forced` or `disallowed`                                 |
 | `GET`  | `/admin/users/{id}/presence` | Staff with `users:can_view` | One member's `UserPresence`, checked against admin permissions                                    |
 
-The heartbeat reads the member and the session from the session cookie. It never accepts a user ID in the body, so nobody can keep somebody else online. The batch route leaves unknown IDs out of the result.
+The heartbeat takes the member from the session cookie, never from the body, so nobody can keep someone else online. The batch route leaves unknown IDs out.

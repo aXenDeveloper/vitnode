@@ -1,17 +1,10 @@
 ---
 title: Fetcher
-description: "Call VitNode API routes with the universal, type-safe fetcher: arguments, errors, captcha, the plugin API registry, built-in queries and freshness constants."
+description: "Call VitNode API routes with the universal, type-safe fetcher: arguments, errors, captcha, the registry, built-in queries and freshness constants."
 icon: ArrowsLeftRight
 ---
 
-import {
-  DatabaseIcon,
-  HardDrivesIcon,
-  MapTrifoldIcon,
-  StackIcon,
-} from '@phosphor-icons/react/ssr'
-
-`fetcher` from `@vitnode/core/tanstack/fetcher` is how app and plugin code calls a VitNode API route. It is universal, so the same call runs during server-side rendering and in the browser. On the server it forwards the visitor's cookies, user agent and IP to the API; in the browser it calls `/api/*` with `credentials: "include"`. TypeScript checks every call against the plugin's routes, so a typo is a compile error.
+`fetcher` from `@vitnode/core/tanstack/fetcher` calls a VitNode API route from app and plugin code, during SSR and in the browser alike. TypeScript checks every call against the plugin's routes, so a typo is a compile error.
 
 ## The universal call
 
@@ -32,7 +25,7 @@ if (response.ok) {
 }
 ```
 
-Inside a plugin, write `plugin: manifest.id` with `import { manifest } from '@/manifest.gen'`, so the id is spelled in one place.
+On the server, `fetcher` forwards the visitor's cookies, user agent and IP to the API. In the browser, it calls `/api/*` with `credentials: "include"`. Inside a plugin, write `plugin: manifest.id` with `import { manifest } from '@/manifest.gen'`.
 
 | Field    | Description                                               | Checked against                       |
 | :------- | :-------------------------------------------------------- | :------------------------------------ |
@@ -43,11 +36,15 @@ Inside a plugin, write `plugin: manifest.id` with `import { manifest } from '@/m
 
 ## Errors and status codes
 
-`fetcher` resolves with the `Response` for every status except `500`, so check `response.ok` or `response.status` before you read the body. It rejects on a `500` (with the response body in the message) and on a network failure. Other `4xx` and `5xx` answers are also logged to the console.
+| Response | What `fetcher` does |
+| :-- | :-- |
+| Any status except `500` | Resolves with the `Response`. Check `response.ok` or `response.status` before reading the body. Other `4xx` and `5xx` answers are also logged to the console. |
+| `500` | Rejects, with the response body in the message. |
+| Network failure | Rejects. |
 
-`response.status` is typed as the union of the statuses the route declares, such as `200 | 404`. Narrowing on `status` or `ok` narrows `response.json()` to that status's schema. The body is typed as JSON arrives, so a `z.date()` field is an ISO `string`; convert it with `new Date(value)` when you need a date.
+`response.status` is typed as the union of the statuses the route declares, such as `200 | 404`. Narrowing on `status` or `ok` narrows `response.json()` to that status's schema. The body is typed as JSON arrives, so a `z.date()` field is an ISO `string`. Convert it with `new Date(value)`.
 
-Inside a `queryFn` or a `mutationFn`, throw when the response is not what you expect, so TanStack Query reports an error instead of caching a failed answer.
+Inside a `queryFn` or `mutationFn`, throw when the response is not what you expect, so TanStack Query reports an error instead of caching a failed answer.
 
 ## Arguments
 
@@ -92,11 +89,11 @@ const response = await fetcher({
 });
 ```
 
-The fetcher sends it in the `x-vitnode-captcha-token` header, from the browser and during SSR alike. An `AutoForm` with captcha turned on hands the solved token to its `onSubmit`; for your own forms, see [Captcha on custom forms](/docs/dev/captcha/custom-adapter).
+The fetcher sends it in the `x-vitnode-captcha-token` header. An `AutoForm` with captcha turned on passes the solved token to its `onSubmit`. For your own forms, see [Captcha on custom forms](/docs/dev/captcha/custom-adapter).
 
 ## How the registry types your calls
 
-TypeScript, not the router, knows which routes exist. Each plugin exports a contract type from its `config.api.ts`. The plugin generator already writes it:
+Each plugin exports a contract type from its `config.api.ts`, which the plugin generator already writes:
 
 ```ts title="plugins/site-notes/src/config.api.ts"
 import type { ApiPluginContract } from '@vitnode/api/lib/plugin'
@@ -106,14 +103,14 @@ export type VitNodeApiPlugin = ApiPluginContract<
 >
 ```
 
-`ApiPluginContract` keeps only what the compiler needs: the plugin id, the module tree, and each route's method, path and schemas. Hono handlers, database code and secrets stay out.
+`ApiPluginContract` keeps the plugin id, the module tree, and each route's method, path and schemas. Handlers, database code and secrets stay out.
 
-Every `vitnode dev` and `vitnode build` rewrites your app's `src/api-registry.gen.ts` with one entry per configured plugin that has an API:
+Every `vitnode dev` and `vitnode build` rewrites your app's `src/api-registry.gen.ts`, with one entry per configured plugin that has an API:
 
 ```ts title="apps/web/src/api-registry.gen.ts"
 import type { VitNodeApiPlugin as ApiPlugin0 } from 'site-notes/config.api'
 
-declare module '@vitnode/core/lib/fetcher/registry' {
+declare module '@vitnode/api/lib/fetcher/registry' {
   interface ApiPluginRegistry {
     'site-notes': ApiPlugin0
   }
@@ -139,10 +136,7 @@ await fetcher({
 
 ## Load data and invalidate it
 
-In a route loader, call the fetcher through TanStack Query, so the page, a hover preload and later navigations share one cached request. After a write, invalidate the query and show a toast. Both patterns have their own guides:
-
-- [Add a route](/docs/dev/routing/first-route): a page whose loader fetches one note.
-- [Cache app data](/docs/dev/cache/app): warm a query in the loader, read it in the page, and invalidate it after a write.
+In a route loader, call the fetcher through TanStack Query, so the page, a hover preload and later navigations share one cached request. See [Add a route](/docs/dev/routing/first-route) for a loader, and [Cache app data](/docs/dev/cache/app) for warming a query and invalidating it after a write.
 
 ## Built-in queries
 
@@ -191,23 +185,19 @@ For records, invalidate the query after a write instead of shortening the stale 
 
 ## Server-only fetcher
 
-`@vitnode/core/tanstack/fetcher/server` exports a fetcher with the same call shape plus three options a browser must never have: `allowSaveCookies`, `additionalHeaders` and `origin`. Use it only in `*.server.ts` files and server functions. [Server functions](/docs/dev/server-functions) explains when you need it.
+`@vitnode/core/tanstack/fetcher/server` exports a fetcher with the same call shape plus three server-only options: `allowSaveCookies`, `additionalHeaders` and `origin`. Use it only in `*.server.ts` files and server functions. See [Server functions](/docs/dev/server-functions).
 
-### SSR skips the network when the API lives next door
+### Where SSR calls go
 
-When your app mounts the API in its own process (the default single app does,
-via `configureInProcessApi` from
-`@vitnode/api/lib/fetcher/in-process-api.server`), server-side calls hand the
-request straight to it - no HTTP round trip, no trip through your proxy or
-CDN, same cookies, headers and signed visitor IP. Set `VITNODE_API_URL` to a
-different origin, or pass `origin` on a call, and the request goes over the
-network as before. Without `VITNODE_API_URL` and without an in-process API,
-that network call goes to `VITNODE_WEB_URL` - never to the incoming request's
-`Host`, which a visitor controls.
+| Setup | Server-side calls go to |
+| :-- | :-- |
+| The app mounts the API in its own process (`configureInProcessApi` from `@vitnode/api/lib/fetcher/in-process-api.server`, the single-app default) | The API directly, with no HTTP round trip. Cookies, headers and the signed visitor IP stay the same. |
+| `VITNODE_API_URL` is set, or the call passes `origin` | That origin, over the network. |
+| Neither | `VITNODE_WEB_URL`, over the network. Never the incoming request's `Host`, which a visitor controls. |
 
 ## Browser-only code with `fetcherClient`
 
-Code that never runs on a server, such as a framework-neutral browser utility, can call `fetcherClient` from `@vitnode/core/lib/fetcher-client`. It takes the same call and infers the same types, sends `credentials: "include"`, and reports a `429` as a `vitnode:rate-limit` window event:
+Code that never runs on a server can call `fetcherClient` from `@vitnode/core/lib/fetcher-client`. It takes the same call and types, sends `credentials: "include"`, and reports a `429` as a `vitnode:rate-limit` window event:
 
 ```ts title="plugins/site-notes/src/lib/count-notes.ts"
 import { fetcherClient } from '@vitnode/core/lib/fetcher-client'
@@ -241,30 +231,3 @@ const response = await fetcher({
 ```
 
 Generated AdminCP content modules have no type to infer from, so they use `rawFetcher` from `@vitnode/core/tanstack/fetcher`. See [Content Engine](/docs/content-engine).
-
-<Cards>
-  <Card
-    icon={<MapTrifoldIcon aria-hidden weight="duotone" />}
-    title="Routing"
-    description="Declare plugin pages and their loaders."
-    href="/docs/dev/routing"
-  />
-  <Card
-    icon={<DatabaseIcon aria-hidden weight="duotone" />}
-    title="Cache"
-    description="Cache in the app, in the API and as rendered HTML."
-    href="/docs/dev/cache"
-  />
-  <Card
-    icon={<HardDrivesIcon aria-hidden weight="duotone" />}
-    title="Server functions"
-    description="Cookie relays and other server-only calls."
-    href="/docs/dev/server-functions"
-  />
-  <Card
-    icon={<StackIcon aria-hidden weight="duotone" />}
-    title="Content Engine"
-    description="Content types with typed public routes."
-    href="/docs/content-engine"
-  />
-</Cards>

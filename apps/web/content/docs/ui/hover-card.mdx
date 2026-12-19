@@ -70,8 +70,8 @@ there like any other link. The card is `w-64` by default, positioned like a
 
 <Preview name="hover-card-mention" />
 
-Mentions and thread links in a post are the classic use. The card opens after
-600ms and closes 300ms after you leave. Tune both on the trigger.
+Use it for mentions and thread links in a post. Tune `delay` and `closeDelay`
+on the trigger.
 
 ```tsx
 <HoverCardTrigger closeDelay={100} delay={200} href="/profile/maya">
@@ -82,8 +82,8 @@ Mentions and thread links in a post are the classic use. The card opens after
 ## Accessibility
 
 - Keyboard focus opens the card too.
-- Touch screens have no hover, so the card never shows there. Keep it a bonus:
-  everything in it must also live on the page the link opens.
+- Touch screens have no hover, so the card never shows there. Everything in it
+  must also be on the page the link opens.
 - Don't put buttons or forms in it. Use a [Popover](/docs/ui/popover) for
   anything interactive.
 

@@ -4,9 +4,9 @@ description: Find VitNode plugin registration, permission and configuration prob
 icon: Stethoscope
 ---
 
-`vitnode doctor` finds plugin mistakes that compile but break at runtime: a module nobody registered, a route guarded by a permission nobody can be granted, two routes on the same URL, a queue task that never runs. `vitnode inspect` lists what each plugin registers. Both read source and build output: no server starts, no job runs and no database is needed.
+`vitnode doctor` finds plugin mistakes that compile but break at runtime, such as an unregistered module or a permission nobody can be granted. `vitnode inspect` lists what each plugin registers. Both read source and build output only, with no server or database.
 
-Run them inside a plugin to check just that plugin. Inside an app, they cover every plugin the app configures plus the workspace's other plugins. To pick one plugin, pass its package name, its name without the npm scope, or its folder name: `pnpm vitnode doctor site-notes`.
+Inside a plugin, they check that plugin. Inside an app, they check every plugin the app configures plus the workspace's other plugins. To pick one, pass its package name, name without the npm scope, or folder name: `pnpm vitnode doctor site-notes`.
 
 ## Check plugins
 
@@ -14,7 +14,7 @@ Run them inside a plugin to check just that plugin. Inside an app, they cover ev
 pnpm vitnode doctor
 ```
 
-This `site-notes` declares its permissions in `src/staff-permissions.ts`, but `config.api.ts` does not pass them to `buildApiPlugin({ permissionStaff })`, and one admin route has no guard:
+Here `site-notes` declares its permissions in `src/staff-permissions.ts`, but `config.api.ts` doesn't pass them to `buildApiPlugin({ permissionStaff })`, and one admin route has no guard (output shortened):
 
 ```txt
 ◆ VitNode
@@ -48,7 +48,7 @@ This `site-notes` declares its permissions in `src/staff-permissions.ts`, but `c
 ✖ 1 plugin with problems: site-notes
 ```
 
-The output above is shortened to two of the five guarded routes. The first checks are the ones [`vitnode plugin validate`](/docs/dev/cli/plugins#validate-plugins) runs, with the same rules. Its **Routes** check counts the plugin's pages; **Endpoints** below counts API routes. Doctor adds:
+The first checks are the ones [`vitnode plugin validate`](/docs/dev/cli/plugins#validate-plugins) runs, with the same rules; its **Routes** counts pages. Doctor adds:
 
 | Check                    | Reads        | Fails or warns when                                                                                                                                                                              |
 | ------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -56,10 +56,10 @@ The output above is shortened to two of the five guarded routes. The first check
 | Fetcher registry         | Source       | Fails: `config.api.ts` does not export `type VitNodeApiPlugin`. Warns: `types/api-registry.gen.d.ts` is missing or not in `tsconfig.json`                                                        |
 | App registration         | Source       | Fails: the app lists the plugin in `vitnode.config.ts` but no `vitnode.api.config.ts` imports `<plugin>/config.api`. Warns the other way round                                                   |
 | Staff permission guards  | Build output | Fails: a route's `adminStaffPermission` or `moderatorStaffPermission` is not declared by the plugin, or is declared for the other staff type. Warns: a route under `admin/` has no `adminStaffPermission` |
-| Endpoints                | Build output | Fails: two routes answer the same method and path, whatever their path parameters are called; only the first one is reachable                                                                   |
+| Endpoints                | Build output | Fails: two API routes answer the same method and path, whatever their path parameters are called; only the first one is reachable                                                               |
 | Background registrations | Build output | Fails: cron jobs, event listeners, queue tasks or WebSockets sit on a nested module, where they never run                                                                                       |
 
-A guard that references another plugin's permission is counted but not checked, and the summary says so. The checks read declarations only: a `checkStaffPermission` call or an ownership rule inside a handler is never verified.
+The checks read declarations only, never a `checkStaffPermission` call or an ownership rule inside a handler. A guard that references another plugin's permission is counted but not checked.
 
 ## Results and exit codes
 
@@ -119,22 +119,24 @@ pnpm vitnode doctor --strict
   --strict fails on warnings too. Fix them, or run vitnode doctor without --strict to fail on errors only.
 ```
 
-Without `--strict` the same plugin passes with `No errors - see the warnings above (--strict fails on them)`. Run doctor after `pnpm build:plugins`: it reads `dist/`, and it cannot tell whether `dist/` is older than `src/`.
+Without `--strict`, the same plugin passes with `No errors - see the warnings above (--strict fails on them)`. Run doctor after `pnpm build:plugins`: it reads `dist/` and can't tell whether it's older than `src/`.
 
 ### Background work on nested modules
 
-`buildApiPlugin` collects content types and notification types from the whole module tree, but cron jobs, event listeners, queue tasks and WebSockets only from the modules passed to it directly. In production, nested ones are silently ignored, and doctor fails **Background registrations**:
+`buildApiPlugin` collects cron jobs, event listeners, queue tasks and WebSockets only from the modules passed to it directly, unlike content and notification types. Production silently ignores nested ones, and doctor fails **Background registrations**:
 
 ```txt
   ✖ Background registrations
       site-notes: queueTasks "announce-note" on nested module "notes/jobs" never run - buildApiPlugin collects queueTasks from top-level modules only. Move it to buildModule({ queueTasks }) of the top-level module "notes".
 ```
 
-In development (`NODE_ENV=development`), `buildApiPlugin` throws instead, starting with `Plugin "site-notes" declares background work on nested modules.`, so the mistake shows up the first time `pnpm dev` loads the API.
+In development (`NODE_ENV=development`), `buildApiPlugin` throws `Plugin "site-notes" declares background work on nested modules.` the first time `pnpm dev` loads the API.
 
 ### When the plugin's factory throws
 
-To read a plugin's API, doctor, `vitnode inspect` and `vitnode plugin validate` call the function that the built `config.api.js` exports. When that call throws, they print the original error under **API definition**, after `dist/src/config.api.js: calling the exported function siteNotesApiPlugin() threw, so no buildApiPlugin({ manifest, ... }) definition could be read:`. **Staff permission guards**, **Endpoints** and **Background registrations** need the definition, so they are blocked with `not run - API definition failed`. Fix the quoted error and build again. A file that exports no factory at all fails with `dist/src/config.api.js exports no buildApiPlugin({ manifest, ... }) factory.` instead.
+Doctor, `vitnode inspect` and `vitnode plugin validate` call the function the built `config.api.js` exports. When it throws, **API definition** shows `dist/src/config.api.js: calling the exported function siteNotesApiPlugin() threw, so no buildApiPlugin({ manifest, ... }) definition could be read:` and the original error. Fix that error and build again.
+
+**Staff permission guards**, **Endpoints** and **Background registrations** are then blocked with `not run - API definition failed`. A file that exports no factory fails with `dist/src/config.api.js exports no buildApiPlugin({ manifest, ... }) factory.` instead.
 
 ## List what plugins register
 
@@ -179,23 +181,8 @@ For example, `inspect jobs` in the newsroom plugin and `inspect events` in the p
   No event definitions in buildApiPlugin({ eventDefinitions }).
 ```
 
-Each command takes the same optional plugin name as doctor. Paths include the plugin id and sit under the app's API base path, `/api` in the starter apps. Generated Content Engine routes are listed too, with the permissions the engine assigned.
-
-The **Staff permission** column shows what `buildRoute` was given in `adminStaffPermission` and `moderatorStaffPermission`. It does not show everything a route checks: a `checkStaffPermission` call or an ownership rule inside the handler, or a custom middleware, is invisible here.
-
-`vitnode inspect` reads each plugin's `dist` folder, so build plugins first (`pnpm build:plugins`, or keep `vitnode dev` running). A plugin that is not built is skipped with a note. A plugin whose API definition fails to load is reported, and the command exits with code `1`. The output holds names, schedules, paths and permission keys only, never environment values, secrets, payloads or request data. There is no JSON output; script against the exit codes of `vitnode doctor`.
-
-## Related
-
-<Cards>
-  <Card
-    title="Plugin commands"
-    description="List and validate plugins"
-    href="/docs/dev/cli/plugins"
-  />
-  <Card
-    title="Generate commands"
-    description="Scaffold modules and routes that are registered from the start"
-    href="/docs/dev/cli/generate"
-  />
-</Cards>
+- Each command takes the same optional plugin name as doctor.
+- Paths include the plugin id, under the app's API base path (`/api` in the starter apps). Generated Content Engine routes are listed with the permissions the engine assigned.
+- **Staff permission** shows only what `buildRoute` got in `adminStaffPermission` and `moderatorStaffPermission`, not checks inside handlers or middleware.
+- It reads each plugin's `dist`, so build first (`pnpm build:plugins`, or keep `vitnode dev` running). An unbuilt plugin is skipped with a note. An API definition that fails to load is reported and exits with code `1`.
+- The output holds names, schedules, paths and permission keys only, never environment values, secrets or request data. There is no JSON output; script against `vitnode doctor`'s exit codes.

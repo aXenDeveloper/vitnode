@@ -74,7 +74,7 @@ The menu matches the trigger's width (at least `min-w-36`). Set a width with
 bind the keys yourself.
 
 Nest `DropdownMenuSub`, `DropdownMenuSubTrigger` and `DropdownMenuSubContent`
-for a submenu. It opens on hover, click or the right arrow.
+for a submenu. It opens on hover, click or the right arrow key.
 `DropdownMenuSubContent` opens to the `right` with `alignOffset={-4}`, so its
 first item lines up with the sub-trigger.
 
@@ -110,10 +110,8 @@ import { DotsThreeIcon, TrashIcon } from '@phosphor-icons/react/ssr'
 
 `DropdownMenuCheckboxItem` toggles on its own. Items in a
 `DropdownMenuRadioGroup` pick one. The check mark sits at the start of the row,
-like in the [Context Menu](/docs/ui/context-menu) and
-[Menubar](/docs/ui/menubar). Add `inset` to labels and plain items in the same
-menu so their text lines up. `DropdownMenuLabel` and `DropdownMenuSubTrigger`
-accept `inset` too.
+so add `inset` to plain items, `DropdownMenuLabel` and `DropdownMenuSubTrigger`
+in the same menu to line up their text.
 
 ```tsx
 <DropdownMenuCheckboxItem checked={showPinned} onCheckedChange={setShowPinned}>
@@ -130,8 +128,8 @@ accept `inset` too.
   <kbd>Escape</kbd> closes the menu and returns focus to the trigger.
 - Rows grow to a 44px tap target on touch screens. Long menus scroll without
   dragging the page.
-- The menu scales in from its trigger in 150ms and leaves in 100ms. Reduced
-  motion turns that off.
+- The menu scales in from its trigger in 150ms and out in 100ms. Reduced motion
+  turns that off.
 
 ## API Reference
 

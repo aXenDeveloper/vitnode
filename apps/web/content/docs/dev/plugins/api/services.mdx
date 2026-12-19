@@ -1,6 +1,6 @@
 ---
 title: Add a service
-description: Generate a plain service factory for a VitNode API module, give it explicit dependencies, and call it from a route or a background job without the Hono context.
+description: Generate a service factory for an API module, give it explicit dependencies, and call it from a route or job without the Hono context.
 icon: FlowArrow
 implementation:
   objective: Move an API module's business logic into a plain service factory that routes, cron jobs and queue tasks can share.
@@ -20,7 +20,7 @@ implementation:
       href: /docs/dev/plugins/api/generate-route
 ---
 
-A service holds a module's business operations, such as listing notes or publishing one, as plain functions with explicit inputs. Routes keep the HTTP work: validating the request, checking permissions and choosing a status code. `vitnode g service` creates the file. There is no base class, decorator or container to register it with.
+A service holds a module's business operations as plain functions with explicit inputs, while routes keep validation, permissions and status codes. `vitnode g service` creates one; there is no base class, decorator or container.
 
 ## Before you begin
 
@@ -37,7 +37,7 @@ A service holds a module's business operations, such as listing notes or publish
 pnpm vitnode g service notes
 ```
 
-This creates `src/api/modules/notes/notes.service.ts` next to `notes.module.ts` and changes nothing else, so existing routes keep working:
+This creates `src/api/modules/notes/notes.service.ts` and changes nothing else:
 
 ```txt
   ✓ created      src/api/modules/notes/notes.service.ts  service for module "notes"
@@ -67,7 +67,7 @@ export const createNotesService = (_deps: NotesServiceDeps) => ({
 });
 ```
 
-The scaffold has no operations yet, so its dependencies are named `_deps` until one uses them. `db` leaves out the driver client (`$client`), so a caller can pass a transaction as well as `c.get("db")`.
+`db` leaves out the driver client (`$client`), so a caller can pass a transaction as well as `c.get("db")`.
 
 </Step>
 
@@ -75,7 +75,7 @@ The scaffold has no operations yet, so its dependencies are named `_deps` until 
 
 ### Add an operation
 
-Rename `_deps` to `{ db }` and replace the comment with operations that take plain, typed arguments. When a route already validates an input with a Zod schema, type the argument with `z.infer<typeof schema>` instead of writing a second interface. This `list` operation reads the `site_notes` table:
+Rename `_deps` to `{ db }` and replace the comment with operations that take plain, typed arguments. When a route already has a Zod schema for an input, type the argument with `z.infer<typeof schema>`. This `list` reads `site_notes`:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/notes.service.ts"
 import type { EnvVariablesVitNode } from "@vitnode/api/middlewares/global.middleware";
@@ -104,7 +104,7 @@ export const createNotesService = ({ db }: NotesServiceDeps) => ({
 
 ### Call it from a route
 
-In `routes/list.route.ts`, import the factory with `import { createNotesService } from "../notes.service";` and build the service inside the handler:
+In `routes/list.route.ts`, add `import { createNotesService } from "../notes.service";` and build the service inside the handler:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
 handler: async c => {
@@ -114,7 +114,7 @@ handler: async c => {
 },
 ```
 
-Replace the route's sample `200` schema with `z.array(z.object({ id: z.number(), title: z.string(), body: z.string() }))`, which is what `list` returns.
+Replace the sample `200` schema with `z.array(z.object({ id: z.number(), title: z.string(), body: z.string() }))`, which is what `list` returns.
 
 </Step>
 
@@ -122,7 +122,7 @@ Replace the route's sample `200` schema with `z.array(z.object({ id: z.number(),
 
 ## Check the result
 
-Reuse the `CheckNotes` button from [Generate an endpoint](/docs/dev/plugins/api/generate-route#call-it-from-a-page), changed to `path: "/"` with no `args`. Pressing it now shows the rows from `site_notes` instead of sample data. If the service returned a shape the `200` schema does not allow, TypeScript would report it in the handler.
+Reuse the `CheckNotes` button from [Generate an endpoint](/docs/dev/plugins/api/generate-route#call-it-from-a-page) with `path: "/"` and no `args`. It now shows the rows from `site_notes`. If the service returns a shape the `200` schema does not allow, TypeScript reports it in the handler.
 
 ## Where dependencies come from
 
@@ -136,14 +136,14 @@ Build a service where its dependencies are, and pass them in:
 | Permission decisions                         | One request                      | Checked in the route (`adminStaffPermission`, `checkStaffPermission`) |
 | A transaction                                | One operation                    | Opened by the service on `db`, or by the caller and passed in place of `db` |
 
-- **Pass values, not the context.** `createNotesService({ db })` works in a route, a [cron job](/docs/dev/cron), a queue task or a script alike, and a caller can hand it a transaction instead of `db`. A service that takes the whole context ties every caller to it.
-- **Type each dependency as narrowly as you use it.** `Pick<EnvVariablesVitNode["events"], "emit">` says the service only emits, and a test can pass a small fake.
-- **Keep request state out of module scope.** A service built once at import time would share one user, or one transaction, between requests. Building it per call is cheap: it is an object of functions.
-- **Pass the actor explicitly** when an operation depends on who does it, rather than reading a session inside the service.
+- **Pass values, not the context.** Then the service works in a route, a [cron job](/docs/dev/cron), a queue task or a script, and takes a transaction in place of `db`.
+- **Type each dependency narrowly.** `Pick<EnvVariablesVitNode["events"], "emit">` says the service only emits, and a test can pass a small fake.
+- **Build it per call, not at module scope.** One built at import time would share a user or transaction between requests. It is only an object of functions.
+- **Pass the actor explicitly** instead of reading a session inside the service.
 
 ## Return results, not HTTP errors
 
-A service does not know it runs behind HTTP, so it never throws `HTTPException`. An expected outcome, such as "that article does not exist", is part of its return type, and the route turns it into a status:
+A service never throws `HTTPException`. An expected outcome, such as "that note does not exist", is part of its return type, and the route turns it into a status:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/notes.service.ts"
 import { desc, eq } from "drizzle-orm"; // [!code highlight]
@@ -176,23 +176,6 @@ handler: async c => {
 },
 ```
 
-The route declares the `404` body in its `responses`, so the fetcher types both outcomes. An unexpected failure, such as a row an insert did not return, can stay a plain `Error` and become a `500`. A service with many callers can also throw its own error class, as the generated [resource stubs](/docs/dev/plugins/api/resources) do with `NotesNotImplementedError`, which their routes map to `501`.
+Declare the `404` body in the route's `responses` so the fetcher types both outcomes. An unexpected failure can stay a plain `Error` and become a `500`. A service can also throw its own error class, as the [resource stubs](/docs/dev/plugins/api/resources) do with `NotesNotImplementedError`, mapped to `501`.
 
-[Write a complete operation](/docs/dev/plugins/api/operation-workflow) puts this together with a transaction, a queued task, the cache and an event.
-
-The generator never rewrites existing handlers to use a service. Which route calls which operation, with which arguments, is your decision.
-
-## Related
-
-<Cards>
-  <Card
-    title="Generate an endpoint"
-    description="Add the routes that call the service"
-    href="/docs/dev/plugins/api/generate-route"
-  />
-  <Card
-    title="Database"
-    description="Create the table the service reads"
-    href="/docs/dev/database"
-  />
-</Cards>
+[Write a complete operation](/docs/dev/plugins/api/operation-workflow) adds a transaction, a queued task, the cache and an event.

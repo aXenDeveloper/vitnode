@@ -7,11 +7,11 @@ icon: UserGear
 import { ImgDocs } from '@/components/fumadocs/img'
 import form from '../../guides/users/add-user.webp'
 
-Use an AdminCP session to call the user routes. To manage accounts in the dashboard, see [Add a user](/docs/guides/users/add-user).
+The `admin/users` routes let an AdminCP plugin create and edit accounts with an AdminCP session. For the dashboard workflow, see [Add a user](/docs/guides/users/add-user).
 
 ## Create a user
 
-Call this helper from an AdminCP form submit handler. Pass the fields the administrator entered.
+Call this helper from an AdminCP form submit handler with the fields the administrator entered.
 
 ```ts title="src/admin/create-user.ts"
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -33,7 +33,13 @@ export const createUser = async (name: string, email: string, password: string) 
 
 ## Who may do it
 
-Reads need `users:can_view`, creating an account needs `users:can_create`, and profile edits need `users:can_edit`, plus `users:can_edit_admin` when the target is staff. A staff target must also sit within your own access. You need every admin and moderator permission they hold, and only a root administrator can edit a root or unrestricted account. [Permissions](/docs/dev/working-with-users/staff-permissions) shows how admins grant these.
+| Action | Staff permission |
+| :-- | :-- |
+| Read | `users:can_view` |
+| Create an account | `users:can_create` |
+| Edit | `users:can_edit`, plus `users:can_edit_admin` when the target is staff |
+
+To edit a staff account, you also need every admin and moderator permission it holds. Only a root administrator can edit a root or unrestricted account. [Permissions](/docs/dev/working-with-users/staff-permissions) shows how admins grant these.
 
 ## API
 
@@ -62,6 +68,6 @@ All routes are under `/api/@vitnode/core/admin/users` and need an AdminCP sessio
 | `POST`   | `/{id}/images/{kind}`                    | `can_edit`     | Uploads an avatar or cover                           |
 | `DELETE` | `/{id}/images/{kind}`                    | `can_edit`     | Removes an avatar or cover                           |
 
-Every `can_edit` route also checks `can_edit_admin` and the access rule above when the target is staff.
+Every `can_edit` route also applies the staff-target rules above.
 
 The `PATCH /{id}` body takes any of `email`, `name`, `nameCode`, `roleId`, `secondaryRoleIds`, `firstName`, `lastName`, `headline`, `phone`, `showRealName`, `birthday` (`YYYY-MM-DD` or `null`), `language`, `timeZone` (`null` for automatic) and `newsletter`. At least one field is required.

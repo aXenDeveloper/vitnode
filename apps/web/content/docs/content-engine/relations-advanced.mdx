@@ -8,13 +8,13 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import advancedPage from "./relations-advanced-article-page.webp";
 import manyPicker from "./relations-many-picker.webp";
 
-[Relations](/docs/content-engine/relations) links one record to one other record. This page covers the shapes that need more than one column: lists of links, groups of fields and repeatable rows. Each one still lands in real Postgres tables, not a JSON blob.
+Advanced fields store lists of links, groups of fields and repeatable rows in real Postgres tables, not a JSON blob. Use them when a [relation](/docs/content-engine/relations) to one record isn't enough.
 
-The examples are excerpts of `newsroom.explainer` in the newsroom plugin, `plugins/newsroom/src/content/explainer.ts`, which uses all of them. Its targets, `newsroom.category` and `newsroom.tag`, live next to it.
+The examples come from `newsroom.explainer` in `plugins/newsroom/src/content/explainer.ts`. [Fields](/docs/content-engine/fields#relation) lists every option.
 
 ## Link to many records
 
-Add `multiple: true` to a relation. The explainer has a set of categories, an ordered list of tags, and an ordered "read next" list that points back at explainers:
+Add `multiple: true` to a relation. The explainer has a set of categories, an ordered list of tags and an ordered "read next" list of explainers:
 
 ```ts title="plugins/newsroom/src/content/explainer.ts (excerpt)"
 categories: field.relation({
@@ -35,11 +35,13 @@ relatedExplainers: field.relation({
 }),
 ```
 
-- `ordered: true` keeps the order editors arrange. Without it, the engine stores the set in ascending id order, so `[9, 2]` and `[2, 9]` are the same value.
-- On a to-many relation, `onDelete: "cascade"` drops the link when the target is deleted, and `"restrict"` refuses the delete.
-- A to-many relation cannot be `required` or `nullable`. Use `min: 1` to demand at least one target.
+| Option | Effect |
+| --- | --- |
+| `ordered: true` | Keeps the editors' order. Without it, the set is stored in ascending id order, so `[9, 2]` and `[2, 9]` are equal |
+| `onDelete` | `"cascade"` drops the link when the target is deleted; `"restrict"` refuses the delete |
+| `min` | A to-many relation can't be `required` or `nullable`. `min: 1` demands at least one target |
 
-Each to-many field gets a junction table with `itemId`, `relatedItemId`, `position` and `createdAt`. Give every one except the `self: true` relation a `references` entry, and export every junction table, or Drizzle Kit leaves it out of the migration:
+Each to-many field gets a junction table with `itemId`, `relatedItemId`, `position` and `createdAt`. Give each a `references` entry, except `self: true`, and export every junction table, or Drizzle Kit leaves it out of the migration:
 
 ```ts title="plugins/newsroom/src/database/explainers.ts (excerpt)"
 export const explainerContent = createContentModel(explainerContentType, {
@@ -58,13 +60,13 @@ export const newsroom_explainers_related_explainers =
   explainerContent.advancedTables.junctions.relatedExplainers;
 ```
 
-In the AdminCP form, a to-many relation shows each target as a chip you can remove. This is the blog plugin's **Categories** field:
+In the AdminCP form, each target is a removable chip, as in the Blog plugin's **Categories** field:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={manyPicker}
-  alt="Categories field with two chips, Kitchen notes and green, each with a remove button"
+  alt="Categories field with two chips, Guides and Origins, each with a color swatch and a remove button"
 />
 
 ## Group related fields
@@ -87,7 +89,10 @@ syndication: field.group({
 }),
 ```
 
-A group adds one column per leaf to the main table: `syndicationIndexable`, `syndicationNoIndex` and `syndicationPriority`. The API reads and writes it as `{ syndication: { indexable, noIndex, priority } }`, and other options refer to a leaf by path, such as `indexes: [{ on: ["syndication.priority"] }]`. Leaves can be `text`, `textarea`, `number`, `boolean`, `enum` or `dateTime` fields. An optional group needs leaves that are nullable or have a default. In the AdminCP, a group renders as a fieldset with its leaf controls.
+- The main table gets one column per leaf: `syndicationIndexable`, `syndicationNoIndex` and `syndicationPriority`.
+- The API reads and writes `{ syndication: { indexable, noIndex, priority } }`. Other options name a leaf by path, such as `indexes: [{ on: ["syndication.priority"] }]`.
+- Leaves can be `text`, `textarea`, `number`, `boolean`, `enum` or `dateTime`. An optional group needs nullable leaves or defaults.
+- The AdminCP renders a group as a fieldset.
 
 ## Add repeatable rows
 
@@ -103,20 +108,20 @@ faq: field.repeatable({
 }),
 ```
 
-The rows go to a child table, `newsroom_explainers_faq`, with `id`, `itemId`, `position`, `createdAt`, `updatedAt` and one column per leaf. Deleting the explainer deletes its rows. Export the child table too:
+The rows go to a child table, `newsroom_explainers_faq`, with `id`, `itemId`, `position`, `createdAt`, `updatedAt` and one column per leaf. Deleting the explainer deletes its rows. Export the child table:
 
 ```ts title="plugins/newsroom/src/database/explainers.ts (excerpt)"
 export const newsroom_explainers_faq =
   explainerContent.advancedTables.repeatables.faq;
 ```
 
-In the AdminCP, a repeatable is a list of rows with move up, move down and remove buttons, plus an **Add** button.
+The AdminCP shows a list of rows with move up, move down and remove buttons, plus **Add**.
 
-After adding any of these fields, build and migrate as in [Relations](/docs/content-engine/relations#build-and-migrate). The migration creates one table per junction and repeatable field.
+After adding any of these fields, [build and migrate](/docs/content-engine/relations#build-and-migrate).
 
 ## Relations across id strategies
 
-A relation can point at a content type with a different [`idStrategy`](/docs/content-engine/id-strategy). The foreign key always takes the type of the key it references. The newsroom plugin's `newsroom.event` uses `bigint` and links to `uuid` tags and `serial` categories:
+A relation can point at a content type with a different [`idStrategy`](/docs/content-engine/id-strategy); the foreign key takes the type of the key it references. `newsroom.event` uses `bigint` and links to `uuid` tags and `serial` categories:
 
 ```ts title="plugins/newsroom/src/content/event.ts (excerpt)"
 import type { ContentRelationTarget } from "@vitnode/core/content";
@@ -157,7 +162,10 @@ fields: {
 | `tags`          | `newsroom_events_tags` with `itemId bigint` and `relatedItemId uuid` |
 | `relatedEvents` | `newsroom_events_related_events` with both columns `bigint`          |
 
-`field.relation()` reads the target's strategy from `target`, so the API takes and returns tag ids as strings and category ids as numbers. When two content type modules import each other, TypeScript cannot infer a type through the cycle and falls back to serial. Annotate the thunk with `ContentRelationTarget<"uuid">` or `ContentRelationTarget<"bigint">`, as `primaryTag` does. At runtime, a `references` entry whose column type disagrees with the target's strategy throws and names the field.
+The API takes and returns tag ids as strings and category ids as numbers, read from the target's strategy.
+
+- When two content type modules import each other, TypeScript falls back to serial. Annotate the thunk with `ContentRelationTarget<"uuid">` or `<"bigint">`, as `primaryTag` does.
+- A `references` entry whose column type disagrees with the target's strategy throws at runtime and names the field.
 
 ## Write related values
 
@@ -178,11 +186,18 @@ A relation takes ids. A to-many relation and a repeatable take the whole list, w
 }
 ```
 
-The API updates a repeatable row that has an `id`, creates a row without one, and deletes the rows you leave out. The API refuses an `id` that belongs to another record with `CONTENT_REPEATABLE_UNKNOWN_CHILD`. To change one link or one row without sending the list, use the [content service](/docs/content-engine/services): `relations.categories.add()`, `.remove()`, `.set()`, `.reorder()` and `.get()`, or `repeatable.faq.create()`, `.update()`, `.delete()`, `.reorder()`, `.set()` and `.list()`.
+A repeatable row with an `id` is updated, one without is created, and rows you leave out are deleted. An `id` from another record fails with `CONTENT_REPEATABLE_UNKNOWN_CHILD`.
+
+To change one link or row without sending the list, use the [content service](/docs/content-engine/services):
+
+| Accessor | Methods |
+| --- | --- |
+| `relations.categories` | `add()`, `remove()`, `set()`, `reorder()`, `get()` |
+| `repeatable.faq` | `create()`, `update()`, `delete()`, `reorder()`, `set()`, `list()` |
 
 ## Check the result
 
-The newsroom plugin gives the explainer API routes but no AdminCP screen, so check it through the API while `pnpm dev` runs. For a published explainer with the slug `how-the-tram-vote-works`, the public API returns the related values like this:
+The explainer has no AdminCP screen, so check it through the public API while the dev server runs. For a published explainer `how-the-tram-vote-works`:
 
 ```bash
 curl "http://localhost:3000/api/newsroom/content/explainers/how-the-tram-vote-works?locale=en"
@@ -212,7 +227,7 @@ curl "http://localhost:3000/api/newsroom/content/explainers/how-the-tram-vote-wo
 }
 ```
 
-A to-many relation comes back as a list of ids, and a single relation as `{ "id": 2 }`. Only the leaves listed in `publicApi.fields`, such as `"faq.question"`, are public. The newsroom plugin's page at `/explainers/how-the-tram-vote-works` renders the FAQ rows:
+A to-many relation returns a list of ids, a single relation `{ "id": 2 }`. Only leaves listed in `publicApi.fields`, such as `"faq.question"`, are public. The page at `/explainers/how-the-tram-vote-works` renders the FAQ rows:
 
 <ImgDocs
   withoutBackground
@@ -220,5 +235,3 @@ A to-many relation comes back as a list of ids, and a single relation as `{ "id"
   src={advancedPage}
   alt="Public How the tram vote works explainer page with a Frequently asked questions section listing two questions and their answers"
 />
-
-The [Fields](/docs/content-engine/fields#relation) reference lists every option of these helpers.

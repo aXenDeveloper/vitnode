@@ -1,6 +1,6 @@
 ---
 title: Plugin nav items
-description: Offer a plugin's pages and features to the site menus with defineNavItem, so admins pick them by name in the AdminCP, and add a button with a count badge to the header.
+description: Offer a plugin's pages and panels to the site menus with defineNavItem, so admins pick them by name in the AdminCP.
 icon: SquaresFour
 ---
 
@@ -8,14 +8,13 @@ import { ImgDocs } from '@/components/fumadocs/img'
 
 import drawer from './navigation-items-drawer.webp'
 
-A plugin can offer **navigation items**: its pages, and features such as an
-inbox, that admins add to the header or the phone bottom bar in
-[**AdminCP → System → Navigation**](/docs/dev/navigation-admincp), in the same
-dialog where they add a custom link. The admin picks an item by its name and never types its address,
-so the menu keeps working when the plugin changes a path, an icon or a label.
+Navigation items are a plugin's pages and panels, such as an inbox, that admins
+add to the header or phone bottom bar in
+[**AdminCP → System → Navigation**](/docs/dev/navigation-admincp). Admins pick
+an item by name, so the menu keeps working when the plugin changes its path,
+icon or label.
 
-There are two kinds of items, both declared with `defineNavItem` from
-`@vitnode/core/lib/plugin`:
+Declare both kinds with `defineNavItem` from `@vitnode/core/lib/plugin`:
 
 | Kind        | What it does                                              | Where admins can put it                     |
 | ----------- | --------------------------------------------------------- | ------------------------------------------- |
@@ -23,16 +22,18 @@ There are two kinds of items, both declared with `defineNavItem` from
 | Action item | A button with a count badge that opens a panel (`action`) | Mobile bottom bar                           |
 
 Core offers the **Home** and **Discover** links and the **Search** and
-**Notifications** actions. This guide adds an **Inbox** link and an unread-messages action to a
-plugin called `@acme/messages`.
+**Notifications** actions. This guide adds an **Inbox** link and an
+unread-messages action to a plugin called `@acme/messages`.
+
+## Add items to a plugin
 
 <Steps>
 <Step>
 
 ### Add the labels to the plugin's messages
 
-An item's `title` and optional `description` are message keys. Put them in the
-plugin's locale file, under the plugin id:
+An item's `title` and optional `description` are message keys in the plugin's
+locale file, under the plugin id:
 
 ```json title="src/locales/en.json"
 {
@@ -47,8 +48,8 @@ plugin's locale file, under the plugin id:
 }
 ```
 
-The admin sees these texts in the picker, and visitors see them in the menu
-unless the admin writes a label of their own.
+Admins see these texts in the picker. Visitors see them in the menu unless an
+admin writes a label of their own.
 
 </Step>
 <Step>
@@ -70,9 +71,9 @@ export const inboxNavItem = defineNavItem({
 })
 ```
 
-`id` identifies the item inside the plugin and is what a saved menu stores, as
-`@acme/messages` + `inbox`. Keep it stable: renaming it drops the item from
-every menu that uses it.
+A saved menu stores the item as plugin id plus `id` (`@acme/messages` +
+`inbox`). Keep `id` stable: renaming it drops the item from every menu that
+uses it.
 
 </Step>
 <Step>
@@ -81,14 +82,11 @@ every menu that uses it.
 
 An action item has an `action` instead of an `href`:
 
-- `useStatus` is a React hook that runs while the button is on screen. Return
-  `null` to hide the button, for example for guests, or a `count` for the
-  badge and an accessible `label`.
-- `panel` is the component the button opens: a popover in the header, a
-  drawer from the bottom in the phone bottom bar.
-- `usePrepare` is optional: a React hook that returns a function loading what
-  the panel needs, so it opens without a skeleton. See
-  [Open a panel without waiting](#open-a-panel-without-waiting).
+| Field        | Required | Description                                                                                                                                                        |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `useStatus`  | Yes      | React hook run while the button is on screen. Returns `null` to hide the button, such as for guests, or `{ count?, label? }` for the badge and accessible name     |
+| `panel`      | Yes      | The component the button opens: a popover in the header, a drawer from the bottom in the phone bottom bar                                                          |
+| `usePrepare` | No       | React hook returning a function that loads what the panel needs, so it opens without a skeleton. See [Open a panel without waiting](#open-a-panel-without-waiting) |
 
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
@@ -125,10 +123,13 @@ badge hides at `0` and shows `99+` above 99.
 
 ### Build the panel
 
-The panel gets three props. `Title` is the surface's accessible title: render
-your heading inside it once. `close()` closes the popover or drawer, so call it
-when the user follows a link. `surface` is `"popover"` or `"drawer"` when the
-layout needs to differ.
+The panel receives `NavItemPanelProps`:
+
+| Prop      | Description                                                        |
+| --------- | ------------------------------------------------------------------ |
+| `Title`   | The surface's accessible title. Render your heading inside it once |
+| `close()` | Closes the popover or drawer. Call it when the user follows a link |
+| `surface` | `"popover"` or `"drawer"`, for layouts that differ                 |
 
 ```tsx title="src/views/messages-panel.tsx"
 import type { NavItemPanelProps } from '@vitnode/core/lib/plugin'
@@ -162,12 +163,11 @@ loads when someone opens it.
 
 #### Open a panel without waiting
 
-A panel with a text field, such as a search, should open ready to type. Phones
-raise the keyboard only when the field is focused during the tap itself, so a
-panel that suspends on open shows its skeleton and opens with the keyboard
-down. Add `usePrepare` to load the panel's data before the tap. The header
-calls it on hover and focus; the phone bottom bar calls it once the page is
-idle and again when the tab is pressed.
+A panel with a text field, such as search, should open ready to type. Phones
+raise the keyboard only when the field is focused during the tap, so a panel
+that suspends on open shows its skeleton with the keyboard down. Add
+`usePrepare` to load the panel's data first. The header calls it on hover and
+focus. The bottom bar calls it once the page is idle and again on press.
 
 ```tsx title="src/navigation.tsx"
 import { useQueryClient } from '@tanstack/react-query'
@@ -188,17 +188,17 @@ const useMessagesPrepare = () => {
 Pass it next to `useStatus` as `usePrepare: useMessagesPrepare`, and return
 the same function on every render. `messagesQueryOptions` stands for your
 plugin's query of the panel's first data. A `React.lazy` panel still shows its
-skeleton for a moment the first time it opens, so import a panel with a
-focused field directly instead.
+skeleton the first time it opens, so import a panel with a focused field
+directly.
 
 </Step>
 <Step>
 
 ### Register the items
 
-List the items in `navigation.items` of `buildPlugin`. Put an action item in
-`headerActions` as well to show it in the header, next to search, on every
-public page:
+List the items in `navigation.items` of `buildPlugin`. To show an action item
+in the header next to search on every public page, also list it in
+`headerActions`:
 
 ```tsx title="src/config.tsx"
 import { buildPlugin } from '@vitnode/core/lib/plugin'
@@ -230,7 +230,7 @@ bottom bar, the header hides its copy on phones.
 
 ## Check the result
 
-1. Run `pnpm dev` and sign in. The header shows the messages button next to the
+1. Start the app and sign in. The header shows the messages button next to the
    bell, with a badge while `useStatus` returns a count above `0`.
 2. Open **AdminCP → System → Navigation** and select **Add shortcut** under
    **Mobile bottom bar**. A **Messages** group lists **Inbox** and **Messages**,
@@ -240,15 +240,15 @@ bottom bar, the header hides its copy on phones.
 
 <ImgDocs
   src={drawer}
-  alt="A phone-width page with the Notifications tab of the bottom bar opened: a drawer from the bottom lists unread notifications under Unread, Mentions and All tabs"
+  alt="A phone-width forum page with the Notifications tab of the bottom bar open: a drawer from the bottom lists unread notifications under Unread, Mentions and All tabs"
 />
 
 The screenshot shows core's **Notifications** action, built the same way.
 
 ## Use an item in the menu from config
 
-The menus in `vitnode.config.ts` can show an item too. Reference it by its
-plugin id and its own id, the same pair a menu saved in the AdminCP stores:
+The menus in `vitnode.config.ts` can show an item too. Reference it by plugin
+id and item id:
 
 ```ts title="src/vitnode.config.ts"
 import { ChatsIcon } from '@phosphor-icons/react/ssr'
@@ -263,9 +263,9 @@ navigation: {
 ```
 
 The label, icon and link or panel come from the plugin. An action item shows
-only in the bottom bar, and an item no installed plugin offers renders
-nothing. While the bar shows an action, its header button hides on phones;
-core's **Search** tab hides the header's search button the same way.
+only in the bottom bar, and an item no installed plugin offers renders nothing.
+While the bar shows an action, its header button hides on phones. Core's
+**Search** tab hides the header's search button the same way.
 
 ## Rules and errors
 

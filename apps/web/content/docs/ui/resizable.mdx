@@ -81,9 +81,11 @@ again, like the terminal in the preview.
 
 The value's type decides the unit:
 
-- a **string** without a unit is a percentage: `"30"` equals `"30%"`;
-- a **number** is pixels: `minSize={180}` is 180px, not 180%;
-- other CSS units work too: `"12rem"`, `"20vw"`.
+| Value                 | Unit       | Example                  |
+| --------------------- | ---------- | ------------------------ |
+| String without a unit | Percentage | `"30"` equals `"30%"`    |
+| Number                | Pixels     | `minSize={180}` is 180px |
+| String with a unit    | That unit  | `"12rem"`, `"20vw"`      |
 
 ```tsx
 <ResizablePanel defaultSize="25%" maxSize="40%" minSize={180}>
@@ -149,9 +151,9 @@ export const RememberedLayout = () => {
 }
 ```
 
-The `null` server snapshot keeps SSR happy: the server renders default sizes,
-then the browser swaps in the saved ones. Save `meta.requestedLayout` when it
-exists. It's what the user asked for, before a small screen squeezed it.
+With the `null` server snapshot, the server renders default sizes and the
+browser then swaps in the saved ones. Save `meta.requestedLayout` when it
+exists: it's what the user asked for, before a small screen squeezed it.
 
 ## Accessibility
 

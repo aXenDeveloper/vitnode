@@ -1,6 +1,6 @@
 ---
 title: Quick Ask
-description: Turn on Quick Ask, the AI popover in the VitNode rich text editor that proofreads, rewrites, changes the tone of, summarizes or continues text next to the cursor.
+description: Turn on Quick Ask, the rich text editor's AI popover that proofreads, rewrites, summarizes or continues text at the cursor.
 icon: MagicWand
 ---
 
@@ -8,12 +8,12 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import quickAskPopover from './quick-ask-popover.webp'
 import quickAskReview from './quick-ask-review.webp'
 
-Quick Ask is the AI popover of VitNode's rich text editor. It opens next to the text you are working on, writes the answer straight into the document and lets you compare, retry or undo it before you move on. It is built into Core and switched off for everyone except root roles until an admin allows it.
+Quick Ask is the rich text editor's AI popover: it writes the answer into the document and lets you compare, retry or undo it. It is built into Core and off for everyone except root roles until an admin allows it.
 
 ## Before you begin
 
-- **A language model with the `text` and `streaming` capabilities** in `ai.models`. Quick Ask always streams, so without a `streaming` model it fails with `AI_MODEL_INCOMPATIBLE`. See [AI setup](/docs/dev/ai#model-capabilities).
-- **A model with `pricing`** if the roles you allow have a points allowance. See [Model pricing](/docs/dev/ai#model-pricing).
+- **A model with the `text` and `streaming` capabilities** in `ai.models`. Quick Ask always streams, so without one it fails with `AI_MODEL_INCOMPATIBLE`. See [Model capabilities](/docs/dev/ai#model-capabilities).
+- **A model with `pricing`** if the roles you allow have a points allowance. See [Model pricing](/docs/dev/ai/costs-and-limits#model-pricing).
 - **An admin with `ai:can_manage`** to change a role's AI access.
 
 ## Turn on Quick Ask for a role
@@ -24,7 +24,7 @@ Quick Ask is the AI popover of VitNode's rich text editor. It opens next to the 
 
 ### Allow the editor.assist permission
 
-Open **Users → Roles**, edit the role and switch to the **Artificial intelligence (AI)** tab. Find the row with **Rewrite selected text** and **Quick Ask** and set it to _Allow_. Both actions share the permission `@vitnode/core:editor.assist`, which has `defaultGranted: false`.
+Open **Users → Roles**, edit the role and open the **Artificial intelligence (AI)** tab. Set the row with **Rewrite selected text** and **Quick Ask** to _Allow_. Both actions share the permission `@vitnode/core:editor.assist` (`defaultGranted: false`).
 
 </Step>
 
@@ -32,7 +32,7 @@ Open **Users → Roles**, edit the role and switch to the **Artificial intellige
 
 ### Give the role AI points
 
-On the same tab, give the role a monthly points allowance or **Unlimited points**. The default allowance is `0`, so a member of an allowed role without points gets `AI_USER_LIMIT_REACHED`. Save the role.
+On the same tab, give the role a monthly points allowance or **Unlimited points**, then save. The default allowance is `0`, so without points a member gets `AI_USER_LIMIT_REACHED`.
 
 </Step>
 
@@ -48,7 +48,7 @@ Sign in with a member of that role and open any form with a rich text field, suc
   withoutBackground
 />
 
-Choose **Proofread**. The corrected text replaces the selection, highlighted, with a bar to review it. The run appears in **Debug Panel → AI logs** as `@vitnode/core:editor.selection.rewrite`.
+Choose **Proofread**. The highlighted correction replaces the selection, with a review bar under it. The run appears in **Debug Panel → AI logs** as `@vitnode/core:editor.selection.rewrite`.
 
 ## Open Quick Ask
 
@@ -58,7 +58,9 @@ Choose **Proofread**. The corrected text replaces the selection, highlighted, wi
 | Type <kbd>/</kbd> at a line start or after a space | At the cursor, with the prompt focused and the editor's block commands in the list.   |
 | Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>J</kbd>  | At the selection or cursor, with the prompt focused.                                  |
 
-Type to filter the list (`key` finds **Key points**). A matching action or block wins <kbd>Enter</kbd>; any other text runs as a free-text request: **Rewrite with AI** with a selection, **Ask AI** at the cursor. <kbd>Esc</kbd> right after <kbd>/</kbd> types a plain `/`. Without AI access the popover still opens from <kbd>/</kbd>, with block commands only.
+Type to filter the list (`key` finds **Key points**). <kbd>Enter</kbd> runs a matching action or block. Other text runs as a free-text request: **Rewrite with AI** with a selection, **Ask AI** at the cursor.
+
+<kbd>Esc</kbd> right after <kbd>/</kbd> types a plain `/`. Without AI access, <kbd>/</kbd> still opens the popover with block commands only.
 
 ## What it can do
 
@@ -76,7 +78,7 @@ Type to filter the list (`key` finds **Key points**). A matching action or block
 | Summarize above                    | At the cursor    | `editor.quick-ask`, `mode: "summarize"`                                           |
 | Free-text request                  | Both             | `editor.quick-ask`, `mode: "custom"`, `instruction` (max 500 characters)          |
 
-Both action keys start with `@vitnode/core:`. The API also keeps the `simplify` operation and the `confident` and `neutral` tones for your own tools. An admin can switch either action off, or give it its own model, on **Artificial Intelligence (AI) → Actions**.
+Both action keys start with `@vitnode/core:`. The API also accepts the `simplify` operation and the `confident` and `neutral` tones for your own tools. An admin can switch either action off, or give it its own model, on **Artificial Intelligence (AI) → Actions**.
 
 ## Review the answer
 
@@ -93,22 +95,27 @@ Both action keys start with `@vitnode/core:`. The API also keeps the `simplify` 
 
 ## How it behaves
 
-- **Bounded context.** It sends the selection (up to 8,000 characters) and up to 1,500 characters before and after it, never the whole document.
-- **Cost shown first.** Once you move into the prompt with a selection, the popover shows the reservation bound, not a price: _"Up to N AI points"_.
-- **Stop is cheap.** **Stop** cancels the stream. Stopping before any text arrives charges nothing; stopping after text has streamed in counts as a run.
-- **No HTML.** The answer becomes paragraphs and hard breaks. Lines that all start with `- ` become a bulleted list and a Markdown table becomes a table, with every cell as plain text. The editor never parses the answer as HTML, so it cannot inject markup, links or scripts.
-- **Feedback.** **Done** on the new text counts the run as accepted; **Undo**, **Retry** or keeping the original counts it as rejected.
-- **Nothing is saved** until you save the form.
-- **Content language.** It writes in the language of the field being edited (the multi-language tab), not the interface language.
-
-Quick Ask calls Core's AdminCP stream routes on `/admin` pages and the member routes everywhere else. See [Streaming](/docs/dev/ai/streaming#built-in-stream-routes).
+| Topic | Behavior |
+| :-- | :-- |
+| Context | The selection (up to 8,000 characters) plus up to 1,500 characters before and after it, never the whole document |
+| Cost | With a selection, the prompt shows the reservation bound, _"Up to N AI points"_, not a price |
+| Stop | Before any text arrives, charges nothing. After text has streamed in, counts as a run |
+| Output | Paragraphs and hard breaks. Lines all starting with `- ` become a bulleted list, a Markdown table becomes a table of plain-text cells. Never parsed as HTML, so no markup, links or scripts |
+| Feedback | **Done** on the new text counts as accepted. **Undo**, **Retry** or keeping the original counts as rejected |
+| Saving | Nothing is saved until you save the form |
+| Language | The language of the field being edited (its language tab), not the interface language |
+| Routes | Core's AdminCP stream routes on `/admin` pages, the member routes elsewhere. See [Streaming](/docs/dev/ai/streaming#built-in-stream-routes) |
 
 ## Build your own editor tool
 
 Your own Tiptap tools can reuse the same pieces:
 
-- `streamAiAction()` and `estimateAiAction()` from `@vitnode/core/lib/ai/stream-client` run and price a text action. See [Streaming](/docs/dev/ai/streaming).
-- From `@vitnode/core/components/tiptap/quick-ask/quick-ask-editor`: `takeQuickAskSnapshot(editor)` captures the selection with its context (`{ before, selection, after, from, to }`), `isQuickAskStale(editor, snapshot)` tells whether the selection changed since, and `applyQuickAskResult(editor, { from, to, mode, text })` inserts the answer as one undoable transaction, with `mode` `"replace"` or `"below"`. It turns list and table answers into list and table nodes.
+| Export | From | Does |
+| :-- | :-- | :-- |
+| `streamAiAction()`, `estimateAiAction()` | `@vitnode/core/lib/ai/stream-client` | Run and price a text action. See [Streaming](/docs/dev/ai/streaming) |
+| `takeQuickAskSnapshot(editor)` | `@vitnode/core/components/tiptap/quick-ask/quick-ask-editor` | Captures the selection with its context: `{ before, selection, after, from, to }` |
+| `isQuickAskStale(editor, snapshot)` | same | Whether the selection changed since the snapshot |
+| `applyQuickAskResult(editor, { from, to, mode, text })` | same | Inserts the answer as one undoable transaction, `mode` `"replace"` or `"below"`. Turns list and table answers into list and table nodes |
 
 ```ts
 import { streamAiAction } from '@vitnode/core/lib/ai/stream-client'
@@ -121,4 +128,4 @@ await streamAiAction({
 })
 ```
 
-`before`, `selection` and `after` come from `takeQuickAskSnapshot(editor)`, `locale` is the content language being edited, and `setPreview` is your component's state setter.
+`before`, `selection` and `after` come from `takeQuickAskSnapshot(editor)`. `locale` is the content language being edited, and `setPreview` is your component's state setter.

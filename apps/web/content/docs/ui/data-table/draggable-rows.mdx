@@ -60,9 +60,9 @@ row gets a grip handle.
   the page still scrolls. With a keyboard, focus a handle, press Space, move
   with the arrows, Space to drop, Escape to cancel. Screen readers hear every
   move.
-- **Plays with the rest.** Open detail panels travel with their row. With
-  `bulkActions`, the handle sits before the checkbox. Reduced motion swaps rows
-  without sliding.
+- **Works with other features.** Open detail panels travel with their row.
+  With `bulkActions`, the handle sits before the checkbox. Reduced motion swaps
+  rows without sliding.
 
 <Callout type="warn" title="Reordering pauses in a filtered view">
   Handles lock while a search, filter or non-default sort is active, because
@@ -72,7 +72,7 @@ row gets a grip handle.
 
 ## Save the order
 
-The table hands you ids. Three pieces make them stick.
+Saving the ids takes three steps.
 
 <Steps>
 <Step>
@@ -169,10 +169,10 @@ export const reorderTasksRoute = buildRoute({
 })
 ```
 
-Declare the permission in the plugin's `src/staff-permissions.ts`, which the
-route imports `staffPermissions` from and `config.api.ts` passes to
+Declare the permission in the plugin's `src/staff-permissions.ts`. The route
+imports `staffPermissions` from it, and `config.api.ts` passes it to
 `buildApiPlugin({ permissionStaff: staffPermissions })`. See
-[Permissions](/docs/dev/working-with-users/staff-permissions):
+[Permissions](/docs/dev/working-with-users/staff-permissions).
 
 ```ts title="plugins/tasks/src/staff-permissions.ts"
 import { defineStaffPermissions } from '@vitnode/core/lib/staff-permissions'

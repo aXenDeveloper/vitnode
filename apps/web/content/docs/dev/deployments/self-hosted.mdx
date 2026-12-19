@@ -1,37 +1,37 @@
 ---
 title: Self-hosted
-description: Build, migrate, and run VitNode on your own server or Docker container with a reverse proxy.
+description: Build, migrate and run VitNode on your own server behind Nginx, and keep it running with PM2.
 icon: HardDrives
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-VitNode compiles into a standard Node.js server and static assets. This guide builds the app on your own server, prepares the database, and keeps it running behind Nginx.
+VitNode compiles into a standard Node.js server and static assets. Use this guide to build and migrate on your own server and keep the app running behind Nginx.
 
 ## Before you begin
 
-- Node.js `22.22` or newer in the 22 line, `24.15` or newer in the 24 line, or `26+`. Running on Bun instead? Follow [Bun](/docs/dev/deployments/bun) first - the commands below stay the same.
-- A PostgreSQL database and its connection string. Redis is optional, for shared caching and running more than one instance.
+- Node.js `^22.22`, `^24.15` or `>=26`. For Bun, follow [Bun](/docs/dev/deployments/bun) first; the commands below stay the same.
+- A PostgreSQL database and its connection string. [Redis](/docs/dev/advanced/redis) is optional, for shared caching and more than one instance.
 - The production `.env` described in [Required environment variables](#required-environment-variables).
 
 ## Server sizing
 
-For a low-traffic site, build in CI and deploy a single app with the API mounted at `/api`. Start with the smallest host that fits the services you run.
+For a low-traffic site, build in CI and deploy a single app with the API mounted at `/api`. Start with the smallest host that fits:
 
 | Production setup | CPU | Host RAM to try |
 | --- | --- | --- |
 | Prebuilt Bun app with PostgreSQL on another host | 1 vCPU | 1 GiB |
 | Prebuilt Bun app and PostgreSQL on the same host | 1 vCPU | 2 GiB |
 
-These are starting estimates. In a Linux test, Bun and PostgreSQL shared one logical CPU. A guest and a signed-in reader browsed the forum in sequence, opened a 45-comment topic and loaded more comments with WebSockets enabled. The app process peaked at about 314 MiB of resident memory (RSS). The test had no hard memory cap. The host also needs space for the OS, database and proxy.
+These are starting estimates from a Linux test without a memory cap. Bun and PostgreSQL shared one logical CPU while a guest and a signed-in reader browsed the forum with WebSockets on. The app process peaked at about 314 MiB RSS. Leave room for the OS, database and proxy.
 
-On a small host, use the built [Docker image](/docs/dev/deployments/docker) and run migrations before starting the new version. The quick start below builds locally and needs extra memory. See [development and build memory](/docs/dev/contribution#memory-for-development-and-builds) if you build on the server.
-
-Check [readiness](/docs/dev/deployments/health-checks), then watch memory and response times under your expected traffic. Repeat with concurrent readers, uploads and background jobs before choosing a production limit. Size a separate API, Redis or Elasticsearch independently.
+- Building on the server needs extra memory. On a small host, use the prebuilt [Docker image](/docs/dev/deployments/docker), or see [development and build memory](/docs/dev/contribution#memory-for-development-and-builds).
+- Before choosing a production limit, watch memory and response times under concurrent readers, uploads and background jobs.
+- Size a separate API, Redis or Elasticsearch on its own.
 
 ## Quick start
 
-Run these 4 commands in the app's folder on your server. For a Turborepo project, run them at the repository root. The root scripts run each app's own script.
+Run these four commands in the app's folder on your server, or at the repository root of a Turborepo project.
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Deploy VitNode">
 
@@ -63,15 +63,13 @@ npm start
   `build` and before `start`, on every deploy.
 </Callout>
 
-`db:migrate` runs `vitnode migrate`, which reads the compiled plugins, generates any missing migrations, applies them and seeds the roles, languages and permissions VitNode needs. That is why it comes after `build`.
+`db:migrate` runs `vitnode migrate`. It reads the compiled plugins, so it comes after `build`. It generates missing [migrations](/docs/dev/database), applies them and seeds roles, languages and permissions.
 
-The first account that signs up on a fresh database becomes the administrator, so register your own account before you share the URL.
-
----
+The first account that signs up on a fresh database becomes the administrator, so register yours before you share the URL.
 
 ## Required environment variables
 
-Configure these in your production `.env` file:
+Set these in your production `.env`:
 
 ```bash title=".env"
 # Database
@@ -95,17 +93,11 @@ REDIS_PASSWORD=change_me_redis_password
 
 ### Where the API lives
 
-A **Single App** answers `/api/*` itself, so leave `VITNODE_API_URL` unset.
-Server-side calls (the session read, every loader) go straight to the API in the
-same process - no HTTP round trip through your proxy or CDN - and the browser
-falls back to the origin the page was served from, so the same build is correct
-on every hostname you point at it.
+A **Single App** answers `/api/*` itself, so leave `VITNODE_API_URL` unset. Server-side calls go straight to the API in the same process, and the browser uses the page's origin. The same build then works on every hostname.
 
-A **split deployment** runs the web app and `apps/api` as two processes, and the
-web app then has to be told where the API is - its own origin has no `/api/*` to
-answer, so an unset value turns every server-side call into a 404, starting with
-the session read on the first render. Set it in the web app's environment, and
-set it before the build: it is compiled into the browser bundle too.
+Never leave a development value in a Single App's production environment: a set value wins over the request origin, so `http://localhost:3000` would point production at the visitor's own machine.
+
+A **split deployment** runs the web app and `apps/api` as two processes. Set `VITNODE_API_URL` in the web app's environment before the build, because it is compiled into the browser bundle. Without it, every server-side call returns 404, starting with the session read.
 
 ```bash title="apps/web/.env"
 VITNODE_API_URL=http://localhost:8000
@@ -116,20 +108,14 @@ In a split deployment, each app runs its own commands from its folder, or both a
 | Step         | `apps/api`                       | `apps/web`        |
 | :----------- | :------------------------------- | :---------------- |
 | Build        | `build`                          | `build`           |
-| Migrate      | `db:migrate` (the API owns the database) | -         |
+| Migrate      | `db:migrate` (the API owns the database) |           |
 | Start        | `start`, port `8000` by default  | `start`, port `3000` by default |
 
 Pass `--port` to `vitnode start` to use another port.
 
-A value set here wins over the request origin, which is why a Single App must
-not carry one - `http://localhost:3000` left over from development would point
-production at the visitor's own machine.
-
----
-
 ## Reverse proxy (Nginx configuration)
 
-Proxy traffic to VitNode while forwarding client headers, keeping connections to the app open between requests, and upgrading only the requests that ask for a WebSocket:
+This config forwards client headers, reuses connections to the app and upgrades only WebSocket requests:
 
 ```nginx title="/etc/nginx/sites-available/vitnode.conf"
 # "upgrade" for WebSocket handshakes, and an empty Connection header for
@@ -179,19 +165,14 @@ server {
 }
 ```
 
-`keepalive 32` plus an empty `Connection` header reuses connections to the app instead of opening a fresh one for every request. Sending `Connection "upgrade"` on every request, as many copy-paste configs do, quietly turns that off.
+- `keepalive 32` with an empty `Connection` header reuses upstream connections. Sending `Connection "upgrade"` on every request, as many configs do, turns that off.
+- Keep `proxy_set_header Host $host;`. VitNode picks a [language domain](/docs/dev/i18n/localized-urls-advanced#behind-a-proxy) from `Host` and ignores `X-Forwarded-Host`, which any visitor can send.
+- Hashed files under `/assets/` already send `Cache-Control: public, max-age=31536000, immutable`.
+- `apps/api` gzips its own JSON responses, so the same config works in front of a split API.
 
-In a split deployment, `apps/api` gzips its own JSON responses, so the same config works in front of it too.
+## Run with PM2
 
-Hashed files under `/assets/` already leave the app with `Cache-Control: public, max-age=31536000, immutable`, so there is nothing to add for them here.
-
-Keep `proxy_set_header Host $host;`. VitNode picks a [language domain](/docs/dev/i18n/localized-urls-advanced#behind-a-proxy) from the `Host` header and deliberately ignores `X-Forwarded-Host`, which any visitor can send.
-
----
-
-## Running with PM2
-
-Keep VitNode running continuously with automatic restarts on crash:
+PM2 keeps VitNode running and restarts it after a crash:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Run VitNode with PM2">
 
@@ -227,23 +208,9 @@ pm2 startup
 
 </Tabs>
 
-For a split deployment without a Turborepo root, start each app from its folder as its own process, for example `pm2 start "pnpm start" --name "vitnode-api" --cwd apps/api` and `pm2 start "pnpm start" --name "vitnode-web" --cwd apps/web`.
+For a split deployment without a Turborepo root, start each app as its own process, for example `pm2 start "pnpm start" --name "vitnode-api" --cwd apps/api` and `pm2 start "pnpm start" --name "vitnode-web" --cwd apps/web`.
 
 ## Check the result
 
-`start` prints `Running` with the URL once the server accepts connections. Point your load balancer or uptime monitor at [`/api/health/ready`](/docs/dev/deployments/health-checks). Open your domain, sign in with the administrator account, and open **Debug Panel → Services** at `/admin/core/debug/services` to see which services the deployment has connected.
+`start` prints `Running` with the URL once the server accepts connections. Point your load balancer or uptime monitor at [`/api/health/ready`](/docs/dev/deployments/health-checks). Sign in as the administrator and open **Debug Panel → Services** (`/admin/core/debug/services`) to see which services are connected.
 
-## Related
-
-<Cards>
-  <Card
-    title="Redis Setup"
-    description="Configure Redis for clustered caching and WebSockets"
-    href="/docs/dev/advanced/redis"
-  />
-  <Card
-    title="Database Migrations"
-    description="Drizzle migration workflows and commands"
-    href="/docs/dev/database"
-  />
-</Cards>

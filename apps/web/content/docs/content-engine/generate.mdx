@@ -1,12 +1,12 @@
 ---
 title: Generate a content type
-description: Scaffold a VitNode Content Engine content type with its model, admin module, AdminCP screen and labels using vitnode generate resource --kind content.
+description: Scaffold a Content Engine content type with its model, admin module, AdminCP screen and labels using vitnode g resource --kind content.
 icon: MagicWand
 ---
 
-`vitnode g resource <name> --kind content` writes the files that [First content type](/docs/content-engine/create-a-content-type) builds by hand: the definition, the model and its table export, the staff API mount, the AdminCP sidebar entry and screen, and the labels. The Content Engine then generates the CRUD routes and permissions, as it does for a hand-written content type. The generator never writes or applies a migration.
+`vitnode g resource <name> --kind content` writes the files that [First content type](/docs/content-engine/create-a-content-type) builds by hand: the definition, model, staff API mount, AdminCP sidebar entry and screen, and labels. Use it to start an AdminCP-only content type; the Content Engine then generates its CRUD routes and permissions.
 
-The result is **administrative only**: staff create and edit records in the AdminCP. It has no public API, member writes, drafts or ownership rules, because each of those changes who can read or write the records. Turn them on in the definition once you decide, following the linked guides.
+The result has no public API, member writes, drafts or ownership rules, because each of those changes who can read or write the records. Add them to the definition later. The generator never writes or applies a migration.
 
 ## Before you begin
 
@@ -19,7 +19,7 @@ The result is **administrative only**: staff create and edit records in the Admi
 
 ### Preview the content type
 
-In the plugin folder, name the resource and list its fields as `name:type`, with `text`, `richText`, `boolean`, `int` or `number`. A `?` after a name makes the field optional. The first required `text` field becomes the title, so the list needs one:
+In the plugin folder, name the resource and list its fields as `name:type`. Types are `text`, `richText`, `boolean`, `int` and `number`. A `?` after a name makes the field optional. The first required `text` field becomes the title, so the list needs one:
 
 ```bash
 pnpm vitnode g resource articles --kind content --fields "title:text,body:richText,featured?:boolean" --singular Article --dry-run
@@ -38,9 +38,7 @@ pnpm vitnode g resource articles --kind content --fields "title:text,body:richTe
   Dry run: 5 files to create, 3 to update. Nothing was written.
 ```
 
-The full diff of each file comes first; the summary above closes the output.
-
-The names are derived, never guessed from meaning:
+The full diff of each file comes before this summary. The names are derived mechanically:
 
 | Value             | Derived as                                            | Override         |
 | ----------------- | ----------------------------------------------------- | ---------------- |
@@ -51,7 +49,7 @@ The names are derived, never guessed from meaning:
 | Id strategy       | `serial`, the Content Engine default                  | `--id-type uuid` or `bigint` |
 | Singular label    | The plural, `Articles`                                | `--singular`     |
 
-The generator declares no permissions. The Content Engine gives the permission module `can_view`, `can_create`, `can_edit` and `can_delete`, but only when the plugin does not declare that module in its [`defineStaffPermissions`](/docs/dev/working-with-users/staff-permission-refs) call. A plugin that already declares `articles` with all four is fine. If it declares only some of them, the generated staff routes would need permissions nobody can be granted, so the command stops before writing:
+The generator declares no permissions. The Content Engine adds `can_view`, `can_create`, `can_edit` and `can_delete` to the permission module only when the plugin does not declare that module in its [`defineStaffPermissions`](/docs/dev/working-with-users/staff-permission-refs) call. If the plugin declares the module with only some of the four, nobody could be granted the rest, so the command stops before writing:
 
 ```txt
 ✖ The plugin declares the permission module "articles" without can_create, can_edit, can_delete.
@@ -66,7 +64,7 @@ The generator declares no permissions. The Content Engine gives the permission m
   Then run the command again.
 ```
 
-It also stops, with the steps to finish by hand, when it cannot read the plugin's permission declarations: `permissionStaff` has to be the exported `defineStaffPermissions(manifest, {...})` result from `src/staff-permissions.ts`, not an inline object.
+It also stops, with steps to finish by hand, when `permissionStaff` is an inline object instead of the exported `defineStaffPermissions(manifest, {...})` result from `src/staff-permissions.ts`.
 
 </Step>
 
@@ -97,7 +95,11 @@ export const articlesContentType = defineContentType({
 });
 ```
 
-In an existing plugin, the generator adds to what is there. The model joins the `contentTypes` of an existing `buildContentAdminModule(...)` in the `admin` module, and the sidebar entry joins `adminNav.contentTypes`. Labels are only added, never overwritten; when `src/locales/en.json` is not plain two-space JSON, the command prints them for you to add by hand. It stops before writing, with the lines to add by hand, when `src/admin/content.tsx` builds its own `adminContent` instead of re-exporting `adminNav`.
+In an existing plugin, the generator adds to what is there:
+
+- The model joins the `contentTypes` of an existing `buildContentAdminModule(...)` in the `admin` module, and the sidebar entry joins `adminNav.contentTypes`.
+- Labels are added, never overwritten. When `src/locales/en.json` is not plain two-space JSON, the command prints them for you to add by hand.
+- When `src/admin/content.tsx` builds its own `adminContent` instead of re-exporting `adminNav`, the command stops before writing and prints the lines to add.
 
 </Step>
 
@@ -114,7 +116,7 @@ pnpm vitnode db generate    # writes the migration for site_notes_articles
 pnpm vitnode db migrate     # applies it, after asking
 ```
 
-Review the migration before you apply it. The root `pnpm db:migrate` script of a Turborepo workspace generates and applies in one go without asking, so it skips that review. See [Database commands](/docs/dev/cli/database).
+Review the migration before you apply it. The root `pnpm db:migrate` script of a Turborepo workspace generates and applies without asking, so it skips that review. See [Database commands](/docs/dev/cli/database).
 
 </Step>
 
@@ -126,19 +128,4 @@ Run `pnpm vitnode plugin validate` in the plugin: **AdminCP navigation** and **D
 
 `pnpm vitnode inspect routes` lists the generated staff routes, such as `POST /site-notes/admin/content/articles` guarded by `admin articles.can_create`. When you edit an administrator's permissions, the four permissions appear under **Site notes → Articles**.
 
-The guides below continue the hand-written `newsroom.article` tutorial; apply their configuration to `articlesContentType` the same way.
-
-## Related
-
-<Cards>
-  <Card
-    title="Drafts & publishing"
-    description="Add a publication workflow to the content type"
-    href="/docs/content-engine/publication"
-  />
-  <Card
-    title="Public API"
-    description="Decide which fields the public may read"
-    href="/docs/content-engine/public-api"
-  />
-</Cards>
+To add drafts or a public API, follow [Drafts & publishing](/docs/content-engine/publication) and [Public API](/docs/content-engine/public-api), applying their configuration to `articlesContentType`.

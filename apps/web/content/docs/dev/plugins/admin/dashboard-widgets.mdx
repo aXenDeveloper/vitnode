@@ -1,31 +1,24 @@
 ---
 title: Dashboard widgets
-description: Add a configurable AdminCP dashboard widget to a VitNode plugin, with real data, a settings form, translated strings, sizing and an optional staff permission.
+description: Add a configurable AdminCP dashboard widget to a plugin, with real data, a settings form, sizing and an optional staff permission.
 icon: SquaresFour
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import notesWidget from "./dashboard-notes-widget.webp";
 
-import { KeyIcon, SlidersHorizontalIcon } from '@phosphor-icons/react/ssr'
-
-A dashboard widget is a card a plugin adds to the AdminCP dashboard. Each
-administrator decides which widgets to show, where, and how big. In this guide
-the `site-notes` plugin gets a **Notes** widget that shows how many notes exist
-and the newest one, with a setting to hide the newest note.
-
+A dashboard widget is a card a plugin adds to the AdminCP dashboard, and each administrator picks which widgets to show, where and how big. Here `site-notes` gets a **Notes** widget with the note count, the newest note and a setting to hide it.
 
 ## Before you begin
 
-- The `site-notes` AdminCP page from [AdminCP page](/docs/dev/plugins/admin). This guide reuses its `src/pages/notes-query.ts`, its `@tanstack/react-query` dependency and its `src/admin/nav.tsx`.
+- The `site-notes` [AdminCP page](/docs/dev/plugins/admin), for its `src/pages/notes-query.ts`, `@tanstack/react-query` dependency and `src/admin/nav.tsx`.
 
 <Steps>
   <Step>
 
 ### Build the widget component
 
-Create `src/admin/notes-widget.tsx`. It reads the same notes query as the
-AdminCP page, so the count is real and refreshes with the list:
+Create `src/admin/notes-widget.tsx`. It reads the AdminCP page's notes query, so the count refreshes with the list:
 
 ```tsx title="plugins/site-notes/src/admin/notes-widget.tsx"
 import type { AdminDashboardWidgetProps } from '@vitnode/core/lib/plugin'
@@ -59,19 +52,16 @@ export const NotesWidget = ({ settings }: AdminDashboardWidgetProps) => {
 }
 ```
 
-`settings` holds what an administrator saved for this copy of the widget, and
-is `{}` until they save anything, so the widget treats a missing `showLatest`
-as on.
+`settings` holds what an administrator saved for this copy of the widget. It is `{}` until the first save, so a missing `showLatest` counts as on.
 
   </Step>
   <Step>
 
 ### Add a settings form
 
-Create `src/admin/notes-widget-settings.tsx`. The dashboard renders it in the
-widget's panel while an administrator edits the layout.
-`useWidgetSettingsDialog()` gives it `save`, which stores the settings, shows a
-toast and refreshes the widget:
+Skip this step, and `settingsComponent` in the next one, if your widget has nothing to configure.
+
+Create `src/admin/notes-widget-settings.tsx`. The dashboard renders it in the widget's panel during layout editing. `save` from `useWidgetSettingsDialog()` stores the settings, shows a toast and refreshes the widget:
 
 ```tsx title="plugins/site-notes/src/admin/notes-widget-settings.tsx"
 import type { AdminDashboardWidgetProps } from '@vitnode/core/lib/plugin'
@@ -110,18 +100,12 @@ export const NotesWidgetSettings = ({ settings }: AdminDashboardWidgetProps) => 
 }
 ```
 
-Skip this step, and `settingsComponent` in the next one, if your widget has
-nothing to configure.
-
   </Step>
   <Step>
 
 ### Register it on the plugin's `adminNav`
 
-Add a `dashboard.widgets` list to the `adminNav` in `src/admin/nav.tsx`, next to
-the sidebar `nav` from the previous lesson. VitNode collects every plugin's
-`adminNav` into the app's generated `admin-nav.gen.ts`, and the AdminCP shell
-hands the widgets to the dashboard.
+Add a `dashboard.widgets` list to `adminNav` in `src/admin/nav.tsx`. VitNode collects every plugin's `adminNav` into the app's generated `admin-nav.gen.ts`, and the AdminCP shell passes the widgets to the dashboard.
 
 ```tsx title="plugins/site-notes/src/admin/nav.tsx"
 import type { AdminNavPluginSource } from '@vitnode/core/lib/plugin'
@@ -156,20 +140,14 @@ export const adminNav = {
 } satisfies AdminNavPluginSource
 ```
 
-The board namespaces the id as `site-notes:notes`, so `notes` never collides
-with another plugin's idea of a notes card. With `defaultEnabled`, the dashboard
-puts the widget at the end of the board for every administrator who has not
-seen it yet. Anyone who removes it keeps it removed.
+The board stores the id as `site-notes:notes`, so it never collides with another plugin's. `defaultEnabled` adds the widget to the end of the board for every administrator who hasn't seen it yet; anyone who removes it keeps it removed.
 
   </Step>
   <Step>
 
 ### Add the strings
 
-The dashboard loads the `site-notes.admin.dashboard.widgets` namespace. The
-widget's title is `notes.title` and its optional `desc` shows in the widget
-panel; the other keys are the ones the two components use. Add them under
-`site-notes.admin` in `src/locales/en.json`, next to `nav` and `notes`:
+The dashboard loads the `site-notes.admin.dashboard.widgets` namespace. `notes.title` is the widget's title and the optional `desc` shows in the widget panel. Add the keys under `site-notes.admin` in `src/locales/en.json`:
 
 ```json title="plugins/site-notes/src/locales/en.json"
 {
@@ -202,11 +180,9 @@ panel; the other keys are the ones the two components use. Add them under
 
 ## Check the result
 
-Let the plugin rebuild (or run its `build:plugins` script), then reload the
-AdminCP dashboard at `/admin/core`.
+Let the plugin rebuild (or run its `build:plugins` script), then reload the AdminCP dashboard at `/admin/core`.
 
-1. A **Notes** card sits at the end of the board, showing the number of notes
-   and "Latest:" with the newest title. With no notes yet it reads `0 notes`.
+1. A **Notes** card at the end of the board shows the note count and "Latest:" with the newest title, or `0 notes` with none.
 
 <ImgDocs
   withoutBackground
@@ -215,11 +191,8 @@ AdminCP dashboard at `/admin/core`.
   alt="The site-notes Notes widget at the end of the AdminCP dashboard, reading 6 notes and Latest: Lift maintenance, next to core's Send a notification widget"
 />
 
-2. Press **Edit layout**, click the card, switch off **Show the newest note** and
-   choose **Save settings**. A toast confirms the save and the card shows only
-   the count.
-3. Create a note on the plugin's AdminCP page, then come back. The count has
-   gone up by one.
+2. Press **Edit layout**, click the card, switch off **Show the newest note** and choose **Save settings**. A toast confirms and the card shows only the count.
+3. Create a note on the plugin's AdminCP page and come back. The count went up by one.
 
 ## Show a widget only to some staff
 
@@ -234,64 +207,51 @@ AdminCP dashboard at `/admin/core`.
 }
 ```
 
-- **It only hides the card.** The data still comes from the API, so a widget
-  that shows private data must read it from a route guarded with
-  `adminStaffPermission`, as the create endpoint in
-  [Permissions](/docs/dev/working-with-users/staff-permissions) is. The notes
-  list is public, so the Notes widget needs no guard.
-- **Use a declared permission.** `staffPermissions` comes from
-  `src/staff-permissions.ts` (import it with
-  `import { staffPermissions } from '@/staff-permissions'`), where `site-notes`
-  already declares `notes.can_create`. A permission the plugin does not
-  register with `buildApiPlugin({ permissionStaff })` cannot be granted in the
-  staff editor, so only root administrators would see the widget. `vitnode plugin validate` checks this for sidebar links, not for
-  widgets.
+- **It only hides the card.** A widget showing private data must read it from a route guarded with `adminStaffPermission`, like the create endpoint in [Permissions](/docs/dev/working-with-users/staff-permissions). The notes list is public, so the Notes widget needs no guard.
+- **Use a registered permission.** Import `staffPermissions` from `@/staff-permissions`, where `site-notes` declares `notes.can_create`. A permission not registered with `buildApiPlugin({ permissionStaff })` can't be granted, so only root administrators would see the widget. `vitnode plugin validate` checks this for sidebar links, not widgets.
 
 ## Widget options
 
-| Name                | Type                                                | Required | Default        | Description                                                                                                                          |
-| :------------------ | :-------------------------------------------------- | :------- | :------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                | `string`                                            | Yes      | -              | Unique within the plugin; the board uses `{pluginId}:{id}`. Also names the strings under `admin.dashboard.widgets.{id}`              |
-| `component`         | `ComponentType<AdminDashboardWidgetProps>`          | Yes      | -              | Renders the widget's body. Gets `settings` and `widgetId` (the id of this copy on the board)                                          |
-| `icon`              | `ReactNode`                                         | No       | -              | Shown in the widget panel                                                                                                            |
-| `defaultSpan`       | `1 \| 2 \| 3`                                       | No       | `minSpan`      | Width in grid columns when first placed                                                                                              |
-| `defaultRows`       | `1 \| 2 \| 3`                                       | No       | `1`            | Height in grid rows when first placed                                                                                                |
-| `minSpan`           | `1 \| 2 \| 3`                                       | No       | `1`            | The narrowest an administrator can resize it to                                                                                      |
-| `defaultEnabled`    | `boolean`                                           | No       | `false`        | Placed automatically for administrators who have never seen it                                                                       |
-| `allowMultiple`     | `boolean`                                           | No       | `false`        | Lets an administrator place more than one copy, each with its own settings                                                           |
-| `flush`             | `boolean`                                           | No       | `false`        | Renders the body edge to edge inside the widget's panel, without its padding. Use it for lists whose rows draw their own dividers      |
-| `category`          | `string`                                            | No       | the plugin     | Groups the widget in the panel, titled by `admin.dashboard.widgets.categories.{category}` (the raw value when that key is missing)   |
-| `permission`        | `{ module, permission }`                            | No       | -              | Hides the widget from administrators without this staff permission of the declaring plugin                                           |
-| `settingsComponent` | `ComponentType<AdminDashboardWidgetProps>`          | No       | -              | A form for this copy's `settings`, shown while an administrator edits the dashboard. Saves with `useWidgetSettingsDialog().save`     |
+| Name | Type | Required | Default | Description |
+| :-- | :-- | :-- | :-- | :-- |
+| `id` | `string` | Yes | - | Unique within the plugin; the board uses `{pluginId}:{id}`. Also names the strings under `admin.dashboard.widgets.{id}` |
+| `component` | `ComponentType<AdminDashboardWidgetProps>` | Yes | - | Renders the widget's body. Gets `settings` and `widgetId` (the id of this copy on the board) |
+| `icon` | `ReactNode` | No | - | Shown in the widget panel |
+| `defaultSpan` | `1 \| 2 \| 3` | No | `minSpan` | Width in grid columns when first placed |
+| `defaultRows` | `1 \| 2 \| 3` | No | `1` | Height in grid rows when first placed |
+| `minSpan` | `1 \| 2 \| 3` | No | `1` | The narrowest an administrator can resize it to |
+| `defaultEnabled` | `boolean` | No | `false` | Placed for administrators who have never seen it |
+| `allowMultiple` | `boolean` | No | `false` | Lets an administrator place more than one copy, each with its own settings |
+| `flush` | `boolean` | No | `false` | Renders the body edge to edge without padding, for lists whose rows draw their own dividers |
+| `category` | `string` | No | the plugin | Groups the widget in the panel, titled by `admin.dashboard.widgets.categories.{category}` (the raw value when that key is missing) |
+| `permission` | `{ module, permission }` | No | - | Hides the widget from administrators without this staff permission of the declaring plugin |
+| `settingsComponent` | `ComponentType<AdminDashboardWidgetProps>` | No | - | A form for this copy's `settings`, shown while an administrator edits the dashboard. Saves with `useWidgetSettingsDialog().save` |
 
 ## Built-in widgets
 
-Core ships these widgets, so your plugin doesn't need to rebuild them. Each one only appears for administrators with the permission it lists.
+Core ships these widgets. Each appears only for administrators with its permission.
 
-| Widget                | What it shows                                                                                                      | Permission                   |
-| :-------------------- | :----------------------------------------------------------------------------------------------------------------- | :--------------------------- |
-| **System updates**    | Newer releases and security fixes for VitNode and your plugins                                                     | `plugins → can_view`         |
-| **New members**       | Daily sign-ups for the last 7, 14 or 30 days as a line, against the period before as a dashed line                 | `users → can_view`           |
-| **AI usage**          | This month's AI spend against the limit, the month-end forecast, and the features that cost the most               | `ai → can_view`              |
-| **Background jobs**   | A one-line verdict on the scheduler and the queue, the jobs running now and the latest failed jobs                 | `cron → can_view`            |
-| **Notes**             | A private scratchpad only its owner can see                                                                        | -                            |
+| Widget | What it shows | Permission |
+| :-- | :-- | :-- |
+| **System updates** | Newer releases and security fixes for VitNode and your plugins | `plugins → can_view` |
+| **New members** | Daily sign-ups for the last 7, 14 or 30 days as a line, against the period before as a dashed line | `users → can_view` |
+| **AI usage** | This month's AI spend against the limit, the month-end forecast, and the features that cost the most | `ai → can_view` |
+| **Background jobs** | A one-line verdict on the scheduler and the queue, the jobs running now and the latest failed jobs | `cron → can_view` |
+| **Notes** | A private scratchpad only its owner can see | - |
 
-New members reads `GET /admin/users/sign-ups` (`days` is `7`, `14` or `30`; the answer covers that many UTC days plus the period before them), and Background jobs reads `GET /admin/advanced/cron/summary`. Both are staff-only.
+New members reads `GET /admin/users/sign-ups` (`days`: `7`, `14` or `30`; returns that many UTC days plus the period before). Background jobs reads `GET /admin/advanced/cron/summary`. Both are staff-only.
 
 ## How admins arrange them
 
-Your widget does not need any code for this - it is what the dashboard does with every widget. Press **Edit layout** and the **Widgets** panel slides in beside the grid.
+The dashboard handles arranging for every widget; your widget needs no code. **Edit layout** opens the **Widgets** panel beside the grid.
 
-| To…                    | Do this                                                                                                                                  |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| **Add a widget**       | Click it in the panel to put it at the end, or drag it onto the grid. While you drag, the grid opens a gap the widget's real size, right where it will land. |
-| **Change your mind**   | Drag it back over the panel and let go. Nothing is added, and the card glides back to where it came from.                                  |
-| **Move a widget**      | Drag the card from anywhere on it, or <kbd>Tab</kbd> to it and use Space and the arrow keys. The spot it came from turns into a dashed slot. |
-| **Resize a widget**    | Grab the little bracket in the card's bottom corner and pull. Sideways snaps the width between 1 and 3 columns, down and up snap the height between 1 and 3 rows, and the other widgets glide out of the way. A dashed outline follows your pointer so you can see where you are pulling. From the keyboard, <kbd>Tab</kbd> to the corner and use the arrow keys. |
-| **Edit a widget**      | Click the card (or <kbd>Tab</kbd> to it and press <kbd>Enter</kbd>). The panel switches to that widget: a width switch, its own settings form if it has one, and a bin in the header. **Save settings** stores the settings straight away and leaves the rest of your unsaved arrangement alone. The arrow at the top goes back to the list. |
-| **Remove a widget**    | The bin on the card's toolbar, or in its panel. |
-| **Finish**             | The panel footer says whether anything changed. **Save** keeps the arrangement; **Cancel** throws it away and leaves edit mode. |
+| To | Do this |
+| :-- | :-- |
+| Add a widget | Click it in the panel to append it, or drag it onto the grid, which opens a gap of the widget's size where it will land. Dropping it back on the panel cancels |
+| Move a widget | Drag the card, or <kbd>Tab</kbd> to it and use Space and the arrow keys |
+| Resize a widget | Drag the bracket in the bottom corner: 1 to 3 columns wide, 1 to 3 rows high. From the keyboard, <kbd>Tab</kbd> to the corner and use the arrow keys |
+| Edit a widget | Click the card or press <kbd>Enter</kbd> on it. The panel shows a width switch, the widget's settings form and a bin. **Save settings** saves immediately without saving the rest of the arrangement |
+| Remove a widget | The bin on the card's toolbar or in its panel |
+| Finish | **Save** keeps the arrangement; **Cancel** discards it and leaves edit mode |
 
-New widgets fade in and scroll into view, and screen readers hear where a widget was picked up and dropped in the admin's own language. With _reduce motion_ turned on in the operating system, all of it happens instantly.
-
-The drop gap uses `defaultSpan` and `defaultRows`, so pick them to match what the widget looks like the moment it is added.
+Moves and drops are announced to screen readers in the admin's language, and _reduce motion_ makes every animation instant. The drop gap uses `defaultSpan` and `defaultRows`, so set them to the size the widget has when added.

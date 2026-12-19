@@ -1,40 +1,24 @@
 ---
 title: Run Legal Documents in Production
-description: What a VitNode deployment needs for versioned Terms of Service and Privacy Policy - the announcement email campaign, cron, caching, split web and API deployments, personal data and upgrading an existing site.
+description: What a VitNode deployment needs for versioned legal documents - email, cron, caching, split web and API deployments, personal data and upgrades.
 icon: HardDrives
 ---
 
-Legal documents need no configuration of their own, but they depend on parts
-of the deployment that do: an email adapter and cron for the announcement
-emails, and `content.revalidateOrigins` when the web app runs apart from the
-API. This page explains each one.
+Legal documents need no configuration of their own. They depend on an email adapter and cron for the announcement emails, and on `content.revalidateOrigins` when the web app runs apart from the API.
 
 ## Announcement emails
 
-Announcing a version is blocked with `EMAIL_UNAVAILABLE` until the API config
-has a transactional [email adapter](/docs/dev/email). The announcement writes
-the version, an email campaign and the first `legal-campaign`
-[queue task](/docs/dev/advanced/queue) in one transaction, so a committed
-version always has its campaign. Core's `process-queue` cron job drains the
-queue, so something must tick [cron](/docs/dev/cron) every minute.
+Announcing a version fails with `EMAIL_UNAVAILABLE` until the API config has a transactional [email adapter](/docs/dev/email). The announcement writes the version, an email campaign and the first `legal-campaign` [queue task](/docs/dev/advanced/queue) in one transaction. Core's `process-queue` cron job drains the queue, so something must tick [cron](/docs/dev/cron) every minute.
 
 Each task run does one bounded step and queues the next:
 
-1. **Fan-out**: adds up to 500 members per step to the delivery table, one row
-   per member and version, by keyset on the user id. Only accounts that
-   existed at announcement qualify.
-2. **Send**: claims up to 50 due deliveries (`FOR UPDATE SKIP LOCKED`, so
-   overlapping workers never take the same row), checks each member again,
-   renders the email in their language and hands it to the adapter.
-3. **Settle**: marks the campaign done once no delivery is open, or queues the
-   next run for the next due retry.
+| Step | What it does |
+| :-- | :-- |
+| **Fan-out** | Adds up to 500 members per step to the delivery table, one row per member and version, by keyset on the user id. Only accounts that existed at announcement qualify |
+| **Send** | Claims up to 50 due deliveries (`FOR UPDATE SKIP LOCKED`, so overlapping workers never share a row), checks each member again, renders the email in their language and hands it to the adapter |
+| **Settle** | Marks the campaign done once no delivery is open, or queues a run for the next due retry |
 
-Every step is idempotent and resumes from what the rows say, so a crash or a
-duplicated run sends nothing twice from VitNode's side. Each delivery passes
-the provider a stable idempotency key, `vitnode-legal-<versionId>-<userId>`.
-Providers that honour keys, such as Resend, drop a duplicate. SMTP ignores
-them, so a worker that crashes after the provider accepted a message can send
-it twice once its 10-minute claim expires.
+Every step is idempotent and resumes from the rows, so a crash or duplicated run sends nothing twice from VitNode's side. Each delivery passes the provider the idempotency key `vitnode-legal-<versionId>-<userId>`. Providers that honour keys, such as Resend, drop duplicates. SMTP ignores them, so a worker that crashes after the provider accepted a message can resend it once its 10-minute claim expires.
 
 | Outcome    | When                                                                                     |
 | :--------- | :--------------------------------------------------------------------------------------- |
@@ -42,39 +26,25 @@ it twice once its 10-minute claim expires.
 | `skipped`  | The account is deleted or pending deletion, or has no email address or an unverified one |
 | `failed`   | The fifth attempt failed. Errors before that back off and retry.                         |
 
-The emails are mandatory transactional mail: notification and newsletter
-preferences do not apply. Staff with `legal:can_retry_deliveries` can queue
-failed deliveries again from the version's **Emails** tab. The
-`legal-campaign-watchdog` cron job (every 15 minutes) restarts any unfinished
-campaign whose chain of runs broke, for example after a run used up its
-attempts during a provider outage.
-
-Delivery rows store no address, email body or provider payload: the address is
-read when sending, and an error is stored only as a short, redacted message.
-Audit log entries for draft saves record which languages and settings changed,
-not the text.
+- The emails are mandatory transactional mail: notification and newsletter preferences don't apply.
+- Staff with `legal:can_retry_deliveries` can queue failed deliveries again from the version's **Emails** tab.
+- The `legal-campaign-watchdog` cron job (every 15 minutes) restarts an unfinished campaign whose chain of runs broke, such as after a provider outage used up a run's attempts.
+- Delivery rows store no address, email body or provider payload. The address is read when sending, and errors are stored as short, redacted messages.
+- Audit log entries for draft saves record which languages and settings changed, not the text.
 
 ## Caching
 
-Status is computed from the database clock on every request, so an upcoming
-version is served the moment it takes effect even if no cache was cleared.
-Caches only have to avoid serving the old text for too long:
+Status comes from the database clock on every request, so an upcoming version takes effect on time even if no cache was cleared. Caches only bound how long old text is served:
 
-- Public legal reads send `public, max-age=N, s-maxage=N` with `N` at most 60
-  seconds and never past the upcoming version's effective time, without
-  stale-while-revalidate. When that time is less than a second away, they send
-  `no-store`.
-- `/terms`, `/privacy` and their histories carry the `core:legal` page-cache
-  tag (`LEGAL_PAGE_CACHE_TAG`). Announcing a version hard-invalidates it.
-- Member state is never shared: the session's `legal` field, the acceptance
-  screen's data and the member's records are `private, no-store`, and a
-  blocked request answers with `no-store`.
+| What | Caching |
+| :-- | :-- |
+| Public legal reads | `public, max-age=N, s-maxage=N`, `N` at most 60 seconds and never past the upcoming version's effective time, no stale-while-revalidate. `no-store` when that time is under a second away |
+| `/terms`, `/privacy` and their histories | The `core:legal` page-cache tag (`LEGAL_PAGE_CACHE_TAG`), hard-invalidated on announcement |
+| Member state (session `legal` field, acceptance screen data, member records) | `private, no-store`. A blocked request also answers `no-store` |
 
 ## Separate web and API deployments
 
-In a single app, announcing invalidates the `core:legal` tag in the same
-process. When the web app runs apart from the API, list the web origin in the
-API config, as for [content caching](/docs/content-engine/caching#notify-a-separate-front-end):
+In a single app, announcing invalidates the `core:legal` tag in the same process. When the web app runs apart from the API, list the web origin in the API config, as for [content caching](/docs/content-engine/caching#notify-a-separate-front-end):
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -84,60 +54,19 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-After an announcement commits, the API posts
-`{ "kind": "legal-documents", "mode": "immediate" }` to
-`{origin}/api/vitnode/content/revalidate`, with `Authorization: Bearer
-<CRON_SECRET>` and a timestamp header. A VitNode web app built with `withSeo`
-answers that request itself: it checks the secret in constant time and
-hard-invalidates `core:legal`. Give the web app the same `CRON_SECRET` as the
-API.
+After an announcement commits, the API posts `{ "kind": "legal-documents", "mode": "immediate" }` to `{origin}/api/vitnode/content/revalidate`, with `Authorization: Bearer <CRON_SECRET>` and a timestamp header. A VitNode web app built with `withSeo` checks the secret in constant time and hard-invalidates `core:legal`. Give the web app the same `CRON_SECRET` as the API.
 
-Outside development, origins must use `https` (plain `http` only on
-`localhost`), and nothing is sent while `CRON_SECRET` is unset or still the
-default. The signal is best effort: a lost one only delays cache eviction up to
-the 60-second limit above, never the activation itself.
+Outside development, origins must use `https` (plain `http` only on `localhost`), and nothing is sent while `CRON_SECRET` is unset or still the default. The signal is best effort: a lost one delays cache eviction by up to 60 seconds, never the activation.
 
 ## Personal data
 
-A member's data download includes two lists from core:
-`legalAcceptances` (kind, version, time, language and source) and
-`legalEmails` (kind, version, delivery status and time). Erasing an account
-deletes both with it. Published versions stay, and the admin who announced or last saved them is
-set to `null`. See [Account deletion and data export](/docs/dev/working-with-users/account-deletion).
+A member's [data download](/docs/dev/working-with-users/account-deletion) includes `legalAcceptances` (kind, version, time, language and source) and `legalEmails` (kind, version, delivery status and time). Erasing the account deletes both. Published versions stay, with the admin who announced or last saved them set to `null`.
 
-Members with a pending acceptance can still export their data, delete their
-account and revoke devices, both in the API and in the UI: `/settings/privacy`
-and `/settings/devices` stay open.
+Members with a pending acceptance can still export their data, delete their account and revoke devices: `/settings/privacy` and `/settings/devices` stay open.
 
 ## Upgrade an existing site
 
-The migration only adds tables and seeds one control row per document. It
-creates no acceptances, so nothing changes for members until staff announce
-the first version:
+The migration adds tables and seeds one control row per document, with no acceptances, so nothing changes for members until staff announce the first version.
 
-- The first Terms version always requires acceptance. Once it takes effect,
-  every existing member is asked to accept it on their next visit to a member
-  page, and their writes are refused until they do. Pick an effective date and
-  tell your community before announcing.
-- The Privacy Policy notification goes only to members who joined before that
-  version was announced. New members see the current policy at sign-up instead.
-
-## Related
-
-<Cards>
-  <Card
-    title="Manual smoke run"
-    href="/docs/dev/legal/smoke-test"
-    description="Check announcements, emails, notifications and the acceptance gate against live services."
-  />
-  <Card
-    title="Queue"
-    href="/docs/dev/advanced/queue"
-    description="How queue tasks run, retry and show up in the Debug Panel."
-  />
-  <Card
-    title="Account deletion and data export"
-    href="/docs/dev/working-with-users/account-deletion"
-    description="What members can download and how an erasure runs."
-  />
-</Cards>
+- The first Terms version always requires acceptance. Once it takes effect, every existing member must accept it on their next member page visit, and their writes are refused until they do. Pick an effective date and tell your community first.
+- The Privacy Policy notification goes only to members who joined before that version was announced. New members see the current policy at sign-up.

@@ -1,33 +1,34 @@
 ---
 title: Queue and scale
-description: How VitNode delivers notifications to large audiences with queue tasks, cron jobs, batched delivery with saved progress, crash recovery and retention.
+description: How VitNode delivers notifications to large audiences with queue tasks, cron jobs, batched delivery, crash recovery and retention.
 icon: Gauge
 ---
 
-Notifications run on VitNode's database-backed [queue](/docs/dev/advanced/queue) and [cron](/docs/dev/cron). No extra service is needed, but the queue worker must run: without a working cron adapter, nothing is delivered in the background.
+Notifications run on VitNode's database-backed [queue](/docs/dev/advanced/queue) and [cron](/docs/dev/cron), with no extra service. Without a working cron adapter, nothing is delivered in the background.
 
 ## Queue tasks and cron jobs
 
-All of these belong to `@vitnode/core`. Tasks appear in **Debug Panel → Queue** (`/admin/core/debug/queue`) and cron jobs in **Debug Panel → Cron & queue** (`/admin/core/debug/cron`).
+All belong to `@vitnode/core`. Tasks appear in **Debug Panel → Queue** (`/admin/core/debug/queue`), cron jobs in **Debug Panel → Cron & queue** (`/admin/core/debug/cron`).
 
-| Name                     | Kind                  | Does                                                                    |
-| ------------------------ | --------------------- | ----------------------------------------------------------------------- |
-| `notifications-fanout`   | Task, 10 attempts     | Delivers one notification to its recipients, batch by batch             |
-| `notifications-email`    | Task, 5 attempts      | Sends due emails and digests                                            |
-| `notifications-cleanup`  | Task, 3 attempts      | Removes notifications older than the retention period                   |
-| `notifications-schedule` | Cron, every 5 minutes | Plans digests, recovers stalled work and queues the email task when due |
-| `notifications-cleanup`  | Cron, daily at 02:00  | Queues the cleanup task                                                 |
+| Name                     | Kind                  | Does                                                                      |
+| ------------------------ | --------------------- | ------------------------------------------------------------------------- |
+| `notifications-fanout`   | Task, 10 attempts     | Delivers one notification to its recipients, batch by batch               |
+| `notifications-email`    | Task, 5 attempts      | Sends due emails and digests                                              |
+| `notifications-push`     | Task, 3 attempts      | Sends [web push](/docs/dev/notifications/web-push) to subscribed browsers |
+| `notifications-cleanup`  | Task, 3 attempts      | Removes notifications older than the retention period                     |
+| `notifications-schedule` | Cron, every 5 minutes | Plans digests, recovers stalled work and queues the email task when due   |
+| `notifications-cleanup`  | Cron, daily at 02:00  | Queues the cleanup task                                                   |
 
-A request that publishes starts delivery right after its response is sent. Anything that misses that, such as a publish from a queue task, waits for the queue worker, which runs every minute.
+A publishing request starts delivery right after its response. Anything else, such as a publish from a queue task, waits for the queue worker, which runs every minute.
 
 ## Batched delivery
 
-The fan-out task walks the recipients in batches of `fanoutBatchSize`, 500 by default. Each batch is one short transaction that filters out deleted users, opted-out members and anyone `access` rejects, then writes inbox items, unread counts and immediate email deliveries, and saves its progress on the event. Realtime updates go out after the batch commits.
+The fan-out task walks the recipients in batches of `fanoutBatchSize`, 500 by default. Each batch is one short transaction: it filters out deleted users, opted-out members and anyone `access` rejects, writes inbox items, unread counts and immediate email deliveries, and saves its progress. Realtime updates go out after the commit.
 
 - **A crash loses at most one batch.** The retry continues after the last saved batch.
-- **A batch that runs twice changes nothing.** Core keeps one receipt per notification and member, and only members without a receipt get an item.
+- **A batch that runs twice changes nothing.** Core keeps one receipt per notification and member, and only members without one get an item.
 - **Large audiences do not block the queue.** One task stops after 20 seconds and queues a new task for the rest.
-- **No deadlocks between writers.** Every inbox write locks the affected members in user id order, so concurrent writers wait for each other instead.
+- **No deadlocks between writers.** Every inbox write locks the affected members in user id order, so concurrent writers wait instead.
 
 ## Recovery
 
@@ -49,7 +50,7 @@ The nightly cleanup removes, in batches:
 
 ## Configure the workers
 
-How much work each run does and how long notifications are kept are deployment settings, so they live in your API config, not in the AdminCP. Add a `notifications` block to `buildApiConfig`:
+Batch sizes and retention are deployment settings in your API config, not the AdminCP. Add a `notifications` block to `buildApiConfig`:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
@@ -73,6 +74,6 @@ export const vitNodeApiConfig = buildApiConfig({
 | `emailBatchSize`   | `number` | No       | `50`    | Emails one worker run picks up, from 1 to 500           |
 | `emailConcurrency` | `number` | No       | `4`     | Emails sent at the same time during a run, from 1 to 20 |
 
-A value outside its range is clamped to the nearest limit, and a value that is not a whole number falls back to the default. Restart the API to apply a change.
+A value outside its range is clamped to the nearest limit; a value that is not a whole number falls back to the default. Restart the API to apply a change.
 
-The defaults suit most sites. Raise `fanoutBatchSize` when one announcement to a huge audience needs too many runs, and `emailConcurrency` when your email provider allows more parallel sends. Lower `emailBatchSize` when a slow provider makes runs time out.
+The defaults suit most sites. Raise `fanoutBatchSize` when one huge announcement needs too many runs, and `emailConcurrency` when your provider allows more parallel sends. Lower `emailBatchSize` when a slow provider makes runs time out.

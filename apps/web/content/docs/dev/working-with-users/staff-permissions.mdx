@@ -1,18 +1,18 @@
 ---
 title: Permissions
-description: Declare a VitNode staff permission with defineStaffPermissions, guard a create endpoint with it and check that a restricted admin is refused until granted.
+description: Declare a staff permission with defineStaffPermissions, guard an admin or moderator route with it and check that a restricted admin is refused.
 icon: ShieldCheck
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import permissionEditor from "./staff-permissions-editor.webp";
 
-Staff permissions decide what each AdminCP administrator or moderator may do. A plugin declares its own, the AdminCP lets you grant them, and routes check them on the server. In this lesson you declare **Create notes** for `site-notes` and add `POST /api/site-notes/admin/notes`, which only administrators holding it can call.
+Staff permissions decide what each administrator or moderator may do: a plugin declares them, the AdminCP grants them and routes check them on the server. In this lesson only administrators holding **Create notes** can call `POST /api/site-notes/admin/notes`.
 
 ## Before you begin
 
 - The `site_notes` table from [Database](/docs/dev/database), with `pnpm dev` running.
-- A second account to restrict. Register one at `/register` in a private window; only the first account became the administrator.
+- A second account to restrict. Register one at `/register` in a private window. Only the first account is an administrator.
 
 <Steps>
 
@@ -20,7 +20,7 @@ Staff permissions decide what each AdminCP administrator or moderator may do. A 
 
 ### Declare the permission
 
-Create `src/staff-permissions.ts`. `defineStaffPermissions` takes the plugin's manifest and the permissions it declares, and returns typed references to them:
+Create `src/staff-permissions.ts`. `defineStaffPermissions` takes the manifest and the declarations, and returns typed references:
 
 ```ts title="plugins/site-notes/src/staff-permissions.ts"
 import { defineStaffPermissions } from "@vitnode/core/lib/staff-permissions";
@@ -32,9 +32,15 @@ export const staffPermissions = defineStaffPermissions(manifest, {
 });
 ```
 
-`admin` holds permissions for AdminCP administrators, `notes` is the permission module, and `can_create` the permission. Together with the plugin id they form `site-notes:notes:can_create`. Nobody can grant a permission that is not declared, so only unrestricted administrators would ever pass its check.
+| Part | Meaning |
+| --- | --- |
+| `admin` | Permissions for AdminCP administrators. `moderator` holds those for moderators |
+| `notes` | The permission module |
+| `can_create` | The permission. With the plugin id it forms `site-notes:notes:can_create` |
 
-Then register the declarations in `src/config.api.ts`. This is an excerpt; keep the rest of the file:
+An undeclared permission can't be granted, so only unrestricted administrators would pass its check.
+
+Register the declarations in `src/config.api.ts` (excerpt):
 
 ```ts title="plugins/site-notes/src/config.api.ts"
 import { staffPermissions } from "@/staff-permissions"; // [!code ++]
@@ -47,9 +53,9 @@ export const siteNotesApiPlugin = () =>
   });
 ```
 
-Keep the declarations in their own file rather than in `config.api.ts`. The file imports no server code, so routes and the AdminCP navigation can import it without a circular import.
+Keep the declarations in their own file. It imports no server code, so routes and the AdminCP navigation can import it without a circular import.
 
-Moderators work on the site, not in the AdminCP, so their permissions go under `moderator`. A plugin can declare both, for example letting moderators delete notes they find on the site:
+Moderators work on the site, not in the AdminCP. A plugin can declare permissions for both:
 
 ```ts title="plugins/site-notes/src/staff-permissions.ts"
 export const staffPermissions = defineStaffPermissions(manifest, {
@@ -58,7 +64,7 @@ export const staffPermissions = defineStaffPermissions(manifest, {
 });
 ```
 
-You grant `site-notes:notes:can_delete` in **Staff → Moderators**, and VitNode checks it against the signed-in member. [Moderator permissions](#moderator-permissions) shows the routes that use it; this lesson continues with `can_create` only.
+You grant `site-notes:notes:can_delete` in **Staff → Moderators**. [Moderator permissions](#moderator-permissions) shows the routes that use it. This lesson continues with `can_create` only.
 
 </Step>
 
@@ -66,7 +72,7 @@ You grant `site-notes:notes:can_delete` in **Staff → Moderators**, and VitNode
 
 ### Label it
 
-Open `src/locales/en.json`. Give the plugin a display name as `title` inside the `site-notes` object, and add the permission labels at the **root**, next to that object rather than inside it. This excerpt shows only the new keys:
+In `src/locales/en.json`, add the plugin name as `title` inside the `site-notes` object. Add the permission labels at the **root**, next to that object, not inside it:
 
 ```json title="plugins/site-notes/src/locales/en.json"
 {
@@ -78,7 +84,7 @@ Open `src/locales/en.json`. Give the plugin a display name as `title` inside the
 }
 ```
 
-The AdminCP permission editor shows these names: **Site Notes** in its plugin list, then **Notes** and **Create notes**. Without them it shows the raw `site-notes` and keys.
+The AdminCP permission editor shows **Site Notes**, **Notes** and **Create notes**. Without these keys it shows the raw ids.
 
 </Step>
 
@@ -86,7 +92,7 @@ The AdminCP permission editor shows these names: **Site Notes** in its plugin li
 
 ### Guard the create route
 
-Admin endpoints live under an `admin` module, so their URLs contain `/admin/`. VitNode requires an AdminCP session for every such URL; `adminStaffPermission` adds the per-permission check. Create `src/api/modules/admin/notes/routes/create.route.ts`:
+Every URL under an `admin` module requires an AdminCP session. `adminStaffPermission` adds the per-permission check. Create `src/api/modules/admin/notes/routes/create.route.ts`:
 
 ```ts title="plugins/site-notes/src/api/modules/admin/notes/routes/create.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -135,7 +141,7 @@ export const createNoteRoute = buildRoute({
 });
 ```
 
-Each declared permission becomes a camelCase reference under its module: `can_create` is `staffPermissions.admin.notes.canCreate`. A typo, or a permission the plugin does not declare, is a compile error. Anyone without the permission gets `403` before the handler runs, and an invalid body gets `400`.
+Each permission becomes a camelCase reference: `can_create` is `staffPermissions.admin.notes.canCreate`. A typo or an undeclared permission is a compile error. Anyone without the permission gets `403` before the handler runs. An invalid body gets `400`.
 
 </Step>
 
@@ -183,7 +189,7 @@ import { adminModule } from "./api/modules/admin/admin.module"; // [!code ++]
 
 ### Restrict the second account
 
-[Add your second account as an administrator](/docs/guides/users/administrators). Keep **Restricted** selected and save without granting any permissions. That account can now sign in to the AdminCP but holds no permissions.
+[Add your second account as an administrator](/docs/guides/users/administrators). Keep **Restricted** selected and save without granting anything. The account can sign in to the AdminCP but holds no permissions.
 
 </Step>
 
@@ -236,7 +242,7 @@ export const CheckCreateNote = () => {
 };
 ```
 
-Render `<CheckCreateNote />` above the list in `src/pages/notes-page.tsx`. The browser sends the AdminCP session cookie from every page, so sign in to the AdminCP as each account, open `/site-notes/notes` in that browser and press the button:
+Render `<CheckCreateNote />` above the list in `src/pages/notes-page.tsx`. The browser sends the AdminCP session cookie from every page. Sign in to the AdminCP as each account, open `/site-notes/notes` and press the button:
 
 | Who                                            | Result                                             |
 | ---------------------------------------------- | -------------------------------------------------- |
@@ -244,20 +250,20 @@ Render `<CheckCreateNote />` above the list in `src/pages/notes-page.tsx`. The b
 | The restricted account                         | `403`                                              |
 | The first account (unrestricted Administrator) | `201`, and the note appears at `/site-notes/notes` |
 
-Now edit the restricted account in **Staff → Administrators**, choose **Site Notes** in the plugin list, tick **Create notes** under **Notes** and save. The same button pressed as that account shows `201`. Remove `CheckCreateNote` when you are done.
+Now edit the restricted account in **Staff → Administrators**, choose **Site Notes**, tick **Create notes** under **Notes** and save. The button now shows `201` for that account. Remove `CheckCreateNote` afterwards.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={permissionEditor}
-  alt="Edit permissions for the restricted administrator Ada Lovelace, with the Site Notes plugin selected and Create notes ticked under the Notes module"
+  alt="Edit permissions for the restricted administrator Nadia Haddad, with the Blog plugin selected and View articles list and Create articles ticked under the Articles module"
 />
 
-The check happens on the server. Hiding a button or a sidebar link only tidies the UI, and the [AdminCP page](/docs/dev/plugins/admin) lesson does both on top of this guard.
+The check happens on the server. Hiding a button or sidebar link only tidies the UI, as the [AdminCP page](/docs/dev/plugins/admin) lesson does on top of this guard.
 
 ## Depend on another permission
 
-When one permission only makes sense with another, declare the dependency. The editor locks the dependent permission until you tick its prerequisite:
+Declare `dependsOn` when one permission only makes sense with another. The editor locks the dependent permission until its prerequisite is ticked:
 
 ```ts title="plugins/site-notes/src/staff-permissions.ts"
 export const staffPermissions = defineStaffPermissions(manifest, {
@@ -271,17 +277,21 @@ export const staffPermissions = defineStaffPermissions(manifest, {
 });
 ```
 
-Each permission you add needs its own label and its own `adminStaffPermission` on the routes it protects. [Permission references](/docs/dev/working-with-users/staff-permission-refs) covers the naming rule, other plugins' permissions and Content Engine permissions.
+Each permission needs its own label and its own `adminStaffPermission` on the routes it protects. [Permission references](/docs/dev/working-with-users/staff-permission-refs) covers naming, other plugins' permissions and Content Engine permissions.
 
 ## Check a permission in code
 
-`adminStaffPermission` and `moderatorStaffPermission` cover a whole route. They decide who may call it, not which notes that person may touch: a guard is not resource authorization. For a decision inside a handler, such as letting staff edit any note but members only their own, call `checkStaffPermission(c, { type, plugin, module, permission })` from `@vitnode/api/lib/check-staff-permission`; it resolves to `true` or `false`. `staffPermissionArgs(ref)` from `@vitnode/core/lib/staff-permissions` turns a reference into those `plugin`, `module` and `permission` fields.
+A route guard decides who may call a route, not which records they may touch. Use these for decisions inside the code, such as staff editing any note but members only their own:
 
-In AdminCP components, `useAdminPermission({ plugin, module, permission })` from `@vitnode/core/tanstack/admin` answers the same question for the signed-in administrator, for showing or hiding controls.
+| Helper | Import from | Does |
+| --- | --- | --- |
+| `checkStaffPermission(c, { type, plugin, module, permission })` | `@vitnode/api/lib/check-staff-permission` | Resolves to `true` or `false` in a handler |
+| `staffPermissionArgs(ref)` | `@vitnode/core/lib/staff-permissions` | Turns a reference into `plugin`, `module` and `permission` |
+| `useAdminPermission({ plugin, module, permission })` | `@vitnode/core/tanstack/admin` | Answers for the signed-in administrator in AdminCP components, to show or hide controls |
 
 ## Moderator permissions
 
-A moderator acts on the site with their normal member session, so moderator routes live in a public module, not under `admin`. These examples declare two moderator permissions:
+A moderator acts on the site with their member session, so moderator routes live in a public module, not under `admin`. These examples use two moderator permissions:
 
 ```ts title="plugins/site-notes/src/staff-permissions.ts"
 export const staffPermissions = defineStaffPermissions(manifest, {
@@ -297,7 +307,7 @@ export const staffPermissions = defineStaffPermissions(manifest, {
 }
 ```
 
-Grant them in **Staff → Moderators** (`/admin/core/staff/moderators`). Choose **Add Moderator**, pick the member and save. The moderator's edit page opens; keep **Restricted**, choose **Site Notes** and tick the permissions.
+Grant them in **Staff → Moderators** (`/admin/core/staff/moderators`): choose **Add Moderator**, pick the member and save. On the edit page that opens, keep **Restricted**, choose **Site Notes** and tick the permissions.
 
 Pick the check by what a missing permission should do:
 
@@ -307,11 +317,11 @@ Pick the check by what a missing permission should do:
 | Refuse one option of a route          | `assertStaffPermission` in the handler     |
 | Answer everyone, moderators with more | `checkStaffPermission` in the handler      |
 
-All three check the signed-in member, and a signed-out visitor never passes.
+All three check the signed-in member. A signed-out visitor never passes.
 
 ### Guard a whole route
 
-`moderatorStaffPermission` works like `adminStaffPermission`, but checks the member's site session and takes a reference from `staffPermissions.moderator`. An admin reference, even one with the same module and name, is a compile error there. Anyone who is not a moderator with **Delete notes** gets `403` before the handler runs:
+`moderatorStaffPermission` works like `adminStaffPermission`, but checks the site session and takes a reference from `staffPermissions.moderator`. An admin reference is a compile error there. Anyone who is not a moderator with **Delete notes** gets `403` before the handler runs:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/delete.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -350,7 +360,7 @@ export const deleteNoteRoute = buildRoute({
 });
 ```
 
-Add it to the `routes` of `notesModule`. Call it with `fetcher`, for example from a **Delete** button on the notes page:
+Add it to the `routes` of `notesModule` and call it with `fetcher`, for example from a **Delete** button:
 
 ```ts
 const response = await fetcher({
@@ -366,7 +376,7 @@ Signed in as the moderator, `response.status` is `204`; for any other member it 
 
 ### Show moderators more
 
-The public note route answers everyone, and adds when the note was written for moderators with **See note details**. `checkStaffPermission` resolves to `true` or `false` instead of refusing:
+This public route answers everyone, and adds `createdAt` for moderators with **See note details**. `checkStaffPermission` returns `false` instead of refusing:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/show.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -422,13 +432,13 @@ export const showNoteRoute = buildRoute({
 });
 ```
 
-- **The extra field is optional in the schema**, so the fetcher types it as `string | undefined` and the page shows it only when it is there.
-- **`staffPermissionArgs`** spreads the reference's `plugin`, `module` and `permission`, so the check names the same declared permission a route guard would. Pass `type` yourself.
-- **Don't cache the moderator's answer for everyone.** A response that depends on who asks must not go into a shared cache entry; cache the public part, then add the extras.
+- The extra field is optional in the schema, so `fetcher` types it as `string | undefined`.
+- `staffPermissionArgs` spreads the reference's `plugin`, `module` and `permission`. Pass `type` yourself.
+- Don't put a response that depends on who asks into a shared cache entry. Cache the public part, then add the extras.
 
 ### Refuse one option
 
-`assertStaffPermission` takes the same arguments and throws `403` instead of returning `false`. Use it when a member asks for something only moderators may have, here the details behind `?details=1`, while the plain request stays public:
+`assertStaffPermission` takes the same arguments and throws `403` instead of returning `false`. Here `?details=1` is moderator-only while the plain request stays public:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/show.route.ts"
 import { assertStaffPermission } from "@vitnode/api/lib/check-staff-permission";
@@ -449,8 +459,10 @@ if (details) {
 }
 ```
 
-Call it before the handler reads or changes anything, so a refused request has no side effects. Add `403` to the route's `responses` too.
+Call it before the handler reads or changes anything, so a refused request has no side effects. Add `403` to the route's `responses`.
 
-Moderator permissions can also be limited to some resources, such as some forum sections, with `scope` on the entry. [Scoped moderator permissions](/docs/dev/moderation/scoped-permissions) covers the scope families and the AdminCP picker. `moderatorStaffPermission` and a check without a `resource` pass only for grants on all resources; to allow a moderator of one section, pass `resource` to `checkStaffPermission` or `assertStaffPermission` in the handler.
+### Scoped grants
 
-Content Engine content types declare their own permissions (`can_view`, `can_create`, `can_edit`, ...). Declaring the same module in `defineStaffPermissions` replaces them, so use your own module names for custom permissions. To guard a route with a content type's generated permission, see [Content Engine permissions](/docs/dev/working-with-users/staff-permission-refs#content-engine-permissions).
+A moderator permission can be limited to some resources, such as some forum sections, with `scope` on the entry. See [Scoped moderator permissions](/docs/dev/moderation/scoped-permissions). `moderatorStaffPermission` and a check without `resource` pass only for grants on all resources. To allow a moderator of one section, pass `resource` to `checkStaffPermission` or `assertStaffPermission`.
+
+Content types declare their own permissions (`can_view`, `can_create`, `can_edit`, ...). Declaring the same module in `defineStaffPermissions` replaces them, so use your own module names. To guard a route with a generated permission, see [Content Engine permissions](/docs/dev/working-with-users/staff-permission-refs#content-engine-permissions).

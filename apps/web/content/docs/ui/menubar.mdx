@@ -70,13 +70,13 @@ import {
 } from '@vitnode/core/components/ui/menubar'
 ```
 
-Each `MenubarMenu` is a trigger plus its content. Open one, then hover the next
-trigger: it opens straight away, like a desktop menu bar.
+Each `MenubarMenu` is a trigger plus its content. While one menu is open,
+hovering another trigger opens it immediately, like a desktop menu bar.
 
 ## Submenus
 
-Nest a `MenubarSub` to tuck actions one level deeper. It opens on hover, click
-or the right arrow.
+Nest a `MenubarSub` to put actions one level deeper. It opens on hover, click
+or the right arrow key.
 
 ```tsx
 <MenubarSub>
@@ -89,8 +89,8 @@ or the right arrow.
 
 ## Checkbox and radio items
 
-Open **View** and **Profiles** above. `MenubarCheckboxItem` toggles on its own,
-items in a `MenubarRadioGroup` pick one. Both work controlled or uncontrolled.
+`MenubarCheckboxItem` toggles on its own. Items in a `MenubarRadioGroup` pick
+one. Both work controlled or uncontrolled.
 
 ```tsx
 <MenubarCheckboxItem checked={showBookmarks} onCheckedChange={setShowBookmarks}>
@@ -101,9 +101,8 @@ items in a `MenubarRadioGroup` pick one. Both work controlled or uncontrolled.
 </MenubarRadioGroup>
 ```
 
-The check mark sits at the start of the row, like in the
-[Dropdown Menu](/docs/ui/dropdown-menu). Add `inset` to plain items, labels and
-sub-triggers in the same menu so their text lines up.
+The check mark sits at the start of the row. Add `inset` to plain items, labels
+and sub-triggers in the same menu so their text lines up.
 
 ## Shortcuts and destructive items
 
@@ -120,10 +119,11 @@ sub-triggers in the same menu so their text lines up.
 
 ## Accessibility
 
-- The bar is one tab stop. Left and right arrows move between menus, and move
-  the open menu with you.
-- Inside a menu, up and down move between items, right opens a submenu, a
-  letter jumps to a match and <kbd>Escape</kbd> returns focus to the trigger.
+- The bar is one tab stop. Left and right arrows move between menus; an open
+  menu follows the focus.
+- Inside a menu, up and down arrows move between items, the right arrow opens a
+  submenu, a letter jumps to a match and <kbd>Escape</kbd> returns focus to the
+  trigger.
 - Triggers and rows grow to a 44px tap target on touch screens.
 - Switching between open menus is instant. Reduced motion turns the scale-in
   off.

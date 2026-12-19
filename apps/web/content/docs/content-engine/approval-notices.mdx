@@ -1,6 +1,6 @@
 ---
 title: Approval notices
-description: Show authors their pending and rejected Content Engine submissions on the edit page, open the form on proposed values and pick the right save message.
+description: Show authors their pending or rejected Content Engine submission on the edit page, with the form opened on their proposal and an honest save toast.
 icon: Hourglass
 implementation:
   objective: Show authors on an edit page whether their change waits for a moderator or was declined.
@@ -23,28 +23,27 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import pending from "./public-write-edit-pending.webp";
 import rejected from "./approval-notices-rejected.webp";
 
-When a container's [publishing rules](/docs/content-engine/container-policies) hold edits for a moderator, a successful save does not mean the change is live. This guide adds what an author needs on the edit page: the form opens on their pending proposal, a notice says what is waiting or why it was declined, and the toast after a save tells the truth.
+When [publishing rules](/docs/content-engine/container-policies) hold edits for a moderator, a successful save is not yet live. This guide makes the edit page say so: the form opens on the pending proposal, a notice explains what waits or why it was declined, and the save toast is accurate.
 
-The example is the Forum plugin's edit page, `plugins/forum/src/pages/topic-edit-page.tsx`. The code below is excerpts from that file.
+The code is excerpted from the Forum plugin's `plugins/forum/src/pages/topic-edit-page.tsx`.
 
 ## Before you begin
 
-Approval only exists for records filed in a container whose definition has `policies`. Check that your content type has all three:
+| You need | In the Forum plugin |
+| --- | --- |
+| A container definition with `policies` | `forumContainers` in `plugins/forum/src/content/forums.ts` sets `policies: { defaults: { ... } }` |
+| A content type filed in it | `forum.topic` has `forum: field.container({ definition: forumContainers, required: true })`. A comment inherits its topic's forum with `field.relation({ target: () => topicContentType, container: true })` |
+| A rule that waits | **AdminCP** `/admin/forum/forums` → a forum's row menu → **Publishing** → **Edits to published posts**: **Wait for approval** for topics → **Save rules** |
+| An edit page | Loads `GET /{id}/edit` and saves with `useContentPublicWrite`, as in the [Edit form](/docs/content-engine/public-write-edit) |
+| A test member | Not a moderator in that forum |
 
-- **A container with policies.** The forum's `forumContainers` in `plugins/forum/src/content/forums.ts` sets `policies: { defaults: { ... } }`.
-- **A record filed in it.** `forum.topic` has `forum: field.container({ definition: forumContainers, required: true })`. A comment can inherit its topic's forum with `field.relation({ target: () => topicContentType, container: true })`.
-- **A rule that waits.** In the AdminCP, open `/admin/forum/forums`, choose **Publishing** in a forum's row menu, set **Edits to published posts** to **Wait for approval** for topics and choose **Save rules**.
+The excerpts use two names from that edit page: `EditableTopic`, the loader's record type (`Extract<TopicEditData, { state: "ready" }>["record"]`, like `EditableArticle` in [Load the editable values](/docs/content-engine/public-write-edit#load-the-editable-values)), and `TopicFormValues`, exported from `plugins/forum/src/pages/topic-form.tsx`.
 
-You also need an edit page that loads `GET /{id}/edit` and saves with `useContentPublicWrite`, like the [Edit form](/docs/content-engine/public-write-edit), and a member who is not a moderator in that forum. The excerpts use two names from such a page:
-
-- **`EditableTopic`** is the record type the loader returns, `Extract<TopicEditData, { state: "ready" }>["record"]`, declared like `EditableArticle` in [Load the editable values](/docs/content-engine/public-write-edit#load-the-editable-values).
-- **`TopicFormValues`** is the values type of the shared form, exported from `plugins/forum/src/pages/topic-form.tsx` like `ArticleFormValues` from the article form.
-
-The newsroom tutorial's articles are not filed in a container, so `approval` is always `null` for them. A content type without a container keeps its drafts as plain drafts, even with `create.status: "draft"`; see [Drafts and approval](/docs/content-engine/approvals#drafts-and-approval).
+Without a container, nothing waits: `approval` is always `null` and drafts stay plain drafts, as for the newsroom tutorial's articles. See [Drafts and approval](/docs/content-engine/approvals#drafts-and-approval).
 
 ## Three kinds of values
 
-With approval on, an edit page handles three different things. Keep them apart, or the author will think a change is live when it is not:
+Keep these apart, or the author will think a change is live when it is not:
 
 | What | Where it comes from | Readers see it |
 | --- | --- | --- |
@@ -58,7 +57,7 @@ With approval on, an edit page handles three different things. Keep them apart, 
 
 ### Open the form on the proposal
 
-When the author reopens a page whose edit is pending, the form should show what they sent, not the live text. `approval.values` is untyped, so parse the fields the form knows and fall back to the live value for the rest:
+A reopened page with a pending edit shows what the author sent, not the live text. `approval.values` is untyped, so parse the fields the form knows and fall back to the live value for the rest:
 
 ```tsx title="plugins/forum/src/pages/topic-edit-page.tsx (excerpt)"
 import { zodRichTextDocument } from "@vitnode/core/content";
@@ -95,7 +94,7 @@ Use `formValuesOf(record)` wherever the basic edit form used `record.values` for
 
 ### Show a notice from the server's answer
 
-`approval` is `null` when nothing waits. Otherwise it is a pending submission, or a rejected one nothing has replaced yet. The notice reads that object and nothing else:
+`approval` is `null` when nothing waits. Otherwise it is a pending submission, or a rejected one not yet replaced. The notice reads only that object:
 
 ```tsx title="plugins/forum/src/pages/topic-edit-page.tsx (excerpt)"
 import type { ContentApprovalState } from "@vitnode/core/content";
@@ -160,12 +159,14 @@ const ApprovalNotice = ({
 };
 ```
 
-- **Rejected** shows the moderator's reason when there is one. The author can edit and save again, which opens a new submission.
-- **Pending edit** needs `status: "pending"` and `kind: "edit"`, and says readers still see the published version.
-- **Pending create** needs `status: "pending"` and `kind: "create"`, which means a new topic waits for its first approval. It links to the author's list of posts awaiting approval, `/forum/me/pending`.
-- **Nothing else.** `approval: null` renders no notice, even for a draft. A draft is not a submission, so the notice never looks at `status`, and it never reads the URL.
+| `approval` | Notice |
+| --- | --- |
+| `status: "rejected"` | The moderator's reason, if any. Saving again opens a new submission |
+| `status: "pending"`, `kind: "edit"` | Readers still see the published version |
+| `status: "pending"`, `kind: "create"` | The new topic waits for its first approval, with a link to `/forum/me/pending` |
+| `null` | None, even for a draft. A draft is not a submission, so the notice never reads `status` or the URL |
 
-The approval state comes from the server. The route's loader awaits `GET /{id}/edit` before the page renders, and its answer carries `approval`. Every save replaces it with the one `PATCH /{id}` returns.
+The loader awaits `GET /{id}/edit` before the page renders, so `approval` is there on first paint. Each save replaces it with the one `PATCH /{id}` returns.
 
 </Step>
 
@@ -173,7 +174,7 @@ The approval state comes from the server. The route's loader awaits `GET /{id}/e
 
 ### Keep the answer's state after a save
 
-`PATCH /{id}` answers with the record's `approval`, `slug` and `status`. Keep them in state, so the notice and the **View topic** link follow every save, and pick the toast from `approval`:
+`PATCH /{id}` answers with the record's `approval`, `slug` and `status`. Keep them in state so the notice and the **View topic** link follow every save, and pick the toast from `approval`:
 
 ```tsx title="plugins/forum/src/pages/topic-edit-page.tsx (excerpt)"
 import { useQueryClient } from "@tanstack/react-query";
@@ -212,7 +213,7 @@ if (updated.approval?.status === "pending") {
 }
 ```
 
-Render `<ApprovalNotice approval={current.approval} />` above `{write.conflict}` and the form. `invalidateForumTopics` refreshes the forum's cached topic lists; in your plugin, invalidate your own list's query key, as the [Edit form](/docs/content-engine/public-write-edit#update-the-form-and-the-cached-lists) does. The server checks a proposal against the record's `version` like any edit, so the conflict alert keeps working.
+Render `<ApprovalNotice approval={current.approval} />` above `{write.conflict}` and the form. `invalidateForumTopics` refreshes the forum's topic lists; invalidate your own list's query key, as the [Edit form](/docs/content-engine/public-write-edit#update-the-form-and-the-cached-lists) does. A proposal is checked against the record's `version` like any edit, so the conflict alert keeps working.
 
 </Step>
 
@@ -220,7 +221,7 @@ Render `<ApprovalNotice approval={current.approval} />` above `{write.conflict}`
 
 ### Add the labels
 
-The forum keeps the notice labels under `topics.approval` and the toast under `topics.edit` in `plugins/forum/src/locales/en.json`:
+Add the notice labels under `topics.approval` and the toasts under `topics.edit`:
 
 ```json title="plugins/forum/src/locales/en.json (excerpt)"
 {
@@ -262,7 +263,7 @@ The forum keeps the notice labels under `topics.approval` and the toast under `t
 
 Sign in as a member who wrote a published topic in the forum that waits for edits, and open `/forum/topics/{id}/edit`.
 
-1. Change the title and click **Save changes**. **Sent for approval** appears, the notice says your changes wait, and the form keeps your new title. The topic's public page still shows the old title.
+1. Change the title and click **Save changes**. The **Sent for approval** toast and the waiting notice appear, and the form keeps your new title. The public page still shows the old one.
 2. Reload the edit page. The form opens on your proposal, not on the live title.
 
 <ImgDocs
@@ -272,14 +273,14 @@ Sign in as a member who wrote a published topic in the forum that waits for edit
   alt="The Forum plugin's Edit topic page with the notice Your changes are waiting for approval above the form, which shows the proposed title, and a Sent for approval toast"
 />
 
-3. As a moderator with `can_approve` in that forum, reject the submission with a reason in the [ModCP](/docs/dev/moderation/review-approvals). Reload the author's edit page. The notice shows the reason, and the form shows the live text again.
+3. As a moderator with `can_approve` in that forum, reject the submission with a reason in the [ModCP](/docs/dev/moderation/review-approvals). Reload the author's edit page: the notice shows the reason, and the form shows the live text.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={rejected}
-  alt="The Forum plugin's Edit topic page with the notice A moderator declined this and the reason Please keep the title about the whole editor, not only the toolbar, above the title and message fields"
+  alt="The Forum plugin's Edit topic page with the notice A moderator declined this and the reason above the title and message fields"
 />
 
-4. Save another change and approve it instead. After a reload the notice is gone, and both the form and the public page show the new title.
-5. Open a topic with nothing pending, then one that staff unpublished in the AdminCP, which is a draft with `approval: null`. Neither shows a notice, even with `?submitted=1` added to the URL. Older Forum links carried that flag, and the edit page now ignores it.
+4. Save another change and approve it. After a reload the notice is gone, and the form and public page show the new title.
+5. Open a topic with nothing pending, then one staff unpublished in the AdminCP (a draft with `approval: null`). Neither shows a notice.

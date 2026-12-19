@@ -57,8 +57,8 @@ import { Toggle } from '@vitnode/core/components/ui/toggle'
 </Toggle>
 ```
 
-A toggle is a button with memory. Screen readers hear it as pressed or not
-pressed, thanks to `aria-pressed`.
+A toggle keeps its pressed state. Screen readers announce it as pressed or not
+pressed through `aria-pressed`.
 
 ## Controlled
 
@@ -76,9 +76,11 @@ need the state.
 The `outline` variant adds a border, so the toggle reads as a control even when
 it's off.
 
-```tsx
+```ts
 import { PushPinIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <Toggle aria-label="Pin topic" variant="outline">
   <PushPinIcon aria-hidden weight="duotone" />
 </Toggle>
@@ -89,9 +91,11 @@ import { PushPinIcon } from '@phosphor-icons/react/ssr'
 Put `data-icon="inline-start"` (or `inline-end`) on the icon to tighten the
 padding on that side.
 
-```tsx
+```ts
 import { BookmarkIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <Toggle variant="outline">
   <BookmarkIcon aria-hidden data-icon="inline-start" weight="duotone" />
   Bookmark
@@ -107,9 +111,9 @@ import { BookmarkIcon } from '@phosphor-icons/react/ssr'
 ## Accessibility
 
 - Icon-only toggles need an `aria-label`.
-- Keep the label the same in both states. "Bold" pressed says it all;
-  swapping it to "Not bold" confuses screen readers.
-- Need several related toggles? Use [Toggle Group](/docs/ui/toggle-group).
+- Keep the label the same in both states. "Bold" plus the pressed state is
+  enough; swapping it to "Not bold" confuses screen readers.
+- For several related toggles, use [Toggle Group](/docs/ui/toggle-group).
 
 ## API Reference
 

@@ -1,177 +1,72 @@
 ---
 title: Logging
-description: Write log lines from a Hono route with c.get('log') - three levels, stored in the database and printed to the server console at the same time.
+description: Write log lines from an API route with c.get('log'), stored in the core_logs table and printed to the server console.
 icon: Scroll
 ---
 
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+Every VitNode request carries a logger, `c.get('log')`. Each call writes a row to the `core_logs` table, shown in the AdminCP [Debug Panel](/docs/dev/debugging#the-debug-panel), and prints the line to the server's stdout.
 
-Every VitNode request carries a logger. Call it and you get two things at once:
-a row in the `core_logs` table, readable in the AdminCP
-[Debug Panel](/docs/dev/debugging#the-debug-panel), and a coloured line on the
-server's stdout. No setup, no adapter, no configuration.
+## Write a log line
 
-## Quick start
+Call it in any handler with a Hono context: a route, a middleware, a cron job, a queue task or an event listener. This excerpt adds a line to the `hello` route of the `site-notes` plugin from [API routes](/docs/dev/plugins/api/routes):
 
-`c.get('log')` is available in any handler that has a Hono context - a route, a
-middleware, a cron job, a queue task, an event listener:
-
-```ts title="plugins/site-notes/src/api/modules/hello/routes/hello.route.ts"
-import { z } from '@hono/zod-openapi'
-
-import { buildRoute } from '@/api/builders'
-import { manifest } from '@/manifest.gen'
-
-export const helloRoute = buildRoute({
-  route: {
-    method: 'get',
-    path: '/',
-    responses: {
-      200: {
-        content: {
-          'application/json': {
-            schema: z.object({ message: z.string() }),
-          },
-        },
-        description: 'A greeting from the plugin.',
-      },
-    },
-  },
+```ts title="plugins/site-notes/src/api/modules/hello/routes/hello.route.ts (excerpt)"
   handler: async c => {
     await c.get('log').debug('Someone said hello') // [!code ++]
 
     return c.json({ message: `Hello from ${manifest.id}!` })
   },
-})
 ```
 
-This is the `hello` route of the `site-notes` plugin from [API routes](/docs/dev/plugins/api/routes); any route works. Open `/api/site-notes/hello`, then **Debug Panel → Log explorer** in the AdminCP
-(`/admin/core/debug/logs`). The line is there, with the plugin, the path,
-the status code and the signed-in user already attached.
+Open `/api/site-notes/hello`, then **Debug Panel → Log explorer** (`/admin/core/debug/logs`). The line is there with the plugin, path, status code and signed-in user attached.
 
-## The three levels
+## Levels
 
-There is no filtering: all three are always written, to both destinations. The
-level is a label for whoever reads the log later, and it decides the badge
-colour in the AdminCP and which `console` method the server uses.
-
-<Tabs id='logging-variants' persist items={['Debug', 'Warn', 'Error']}>
-
-```ts tab="Debug"
+```ts
 await c.get('log').debug('Search index rebuilt in 412ms')
-```
-
-```ts tab="Warn"
 await c.get('log').warn('Storage adapter returned no public URL')
-```
-
-```ts tab="Error"
 await c.get('log').error(`Payment webhook rejected: ${reason}`)
 ```
 
-</Tabs>
+Every level is always written to both destinations; there is no filtering. The level sets the badge color in the AdminCP and the `console` method.
 
-| Level   | Console         | Use it for                                                          |
-| ------- | --------------- | ------------------------------------------------------------------- |
-| `debug` | `console.debug` | Something you want to see once while you work out what happened.    |
-| `warn`  | `console.warn`  | A recoverable surprise - a fallback taken, a retry, a skipped step. |
-| `error` | `console.error` | Something failed and somebody has to know.                          |
+| Level   | Console         | Use it for                                                        |
+| ------- | --------------- | ----------------------------------------------------------------- |
+| `debug` | `console.debug` | Something you want to see once while you work out what happened.  |
+| `warn`  | `console.warn`  | A recoverable surprise: a fallback taken, a retry, a skipped step. |
+| `error` | `console.error` | Something failed and somebody has to know.                        |
 
 ## What every line records
 
-You pass a string. The logger reads the rest off the request, so a log row is
-already an audit record:
+You pass only the message. The logger reads the rest off the request, so don't repeat the path or user in the message:
 
-| Column       | Where it comes from                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| `content`    | Your message.                                                                            |
-| `type`       | The method you called.                                                                   |
-| `pluginId`   | The `pluginId` the route was built with - `core` when there is no plugin on the context. |
-| `method`     | The request method, upper-cased.                                                         |
-| `path`       | The request path.                                                                        |
-| `statusCode` | `c.res.status` **at the moment you call it** - see the gotcha below.                     |
-| `ipAddress`  | The visitor's IP, from the socket address, or from `X-Forwarded-For` when `VITNODE_TRUSTED_PROXY_HOPS` trusts the proxy in front. `127.0.0.1` when it cannot be read. |
-| `userAgent`  | The `User-Agent` header.                                                                 |
-| `userId`     | The signed-in user, or null for a guest.                                                 |
-| `createdAt`  | Now.                                                                                     |
+| Column       | Value                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `content`    | Your message.                                                                                                                          |
+| `type`       | The method you called.                                                                                                                 |
+| `pluginId`   | The `pluginId` the route was built with, or `core` when the context has no plugin.                                                     |
+| `method`     | The request method, upper-cased.                                                                                                       |
+| `path`       | The request path.                                                                                                                      |
+| `statusCode` | `c.res.status` at the moment you log. See [Gotchas](#gotchas).                                                                         |
+| `ipAddress`  | The visitor's IP from the socket, or from `X-Forwarded-For` when `VITNODE_TRUSTED_PROXY_HOPS` trusts the proxy. `127.0.0.1` when it cannot be read. |
+| `userAgent`  | The `User-Agent` header.                                                                                                               |
+| `userId`     | The signed-in user, or null for a guest.                                                                                               |
+| `createdAt`  | Now.                                                                                                                                   |
 
-That is also why you should not build any of it into the message yourself: the
-Debug Panel's detail dialog shows every column, and a message that repeats the
-path just makes the table harder to scan.
+## Read the log
 
-## Read it back
-
-Three ways, in descending order of convenience:
-
-1. **Debug Panel → Log explorer** at `/admin/core/debug/logs` - sortable by
-   type, plugin or date, with a detail dialog per row.
-2. **The server console** - the same lines, live, prefixed
-   `[VitNode] Error (@your/plugin):`.
-3. **The API**, if you want to build your own view:
-   `GET /api/@vitnode/core/admin/debug/logs`, cursor-paginated, `orderBy` one of
-   `type`, `createdAt` or `pluginId`, gated on the `debug.can_view` staff
-   permission.
+| Where                                              | What you get                                                                                                   |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Debug Panel → Log explorer**                     | Sortable by type, plugin or date, with a detail dialog per row.                                                |
+| The server console                                 | The same lines, live, prefixed such as `[VitNode] Error (@your/plugin):`.                                      |
+| `GET /api/@vitnode/core/admin/debug/logs`          | Cursor-paginated, `orderBy` one of `type`, `createdAt` or `pluginId`. Needs the `debug → can_view` staff permission. |
 
 ## Gotchas
 
-<Callout type="warn" title="Nothing prunes core_logs">
-  There is no retention policy and no cleanup job - the hourly `clean` cron
-  removes expired sessions and tokens, and never touches logs. Every call is an
-  `INSERT` that stays. So log events, not requests: a `debug` line in a handler
-  that runs on every page view will outgrow the rest of your database.
-</Callout>
-
-<Callout type="warn" title="Await it">
-  All three methods are `async` because they hit the database. A floating
-  promise can lose the row if the response ends first, and an insert that fails
-  becomes an unhandled rejection instead of an error you can see. `await` every
-  call.
-</Callout>
-
-<Callout type="warn" title="The status code is the status so far">
-  `statusCode` is read off `c.res` when you log, and a Hono response you have
-  not built yet reads as `200`. A line written before `return c.json(…, 400)`
-  records `200`. If the status is the interesting part, log after you know it,
-  or put it in the message.
-</Callout>
-
-<Callout
-  type="info"
-  title="The plugin column follows the route, not the caller"
->
-  It comes from the `pluginId` passed to `buildRoute`, so a plugin's cron job -
-  which runs inside core's cron endpoint - is logged as `@vitnode/core`. Name
-  your plugin in the message when the attribution matters.
-</Callout>
-
-<Callout type="info" title="Unhandled errors are logged for you">
-  Anything a handler throws that is not an `HTTPException` is caught by the
-  API's error handler, written here as `Unhandled error: …`, and answered to the
-  browser as a bare `Internal Server Error` in production. You do not need a
-  `try/catch` just to get a stack into the log.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Debugging"
-    description="The Debug Panel and the devtools"
-    href="/docs/dev/debugging"
-  />
-  <Card
-    title="API routes"
-    description="Where c.get('log') and the rest of the context come from"
-    href="/docs/dev/plugins/api/routes"
-  />
-  <Card
-    title="Events"
-    description="A failing listener reports itself into this same log"
-    href="/docs/dev/events"
-  />
-  <Card
-    title="Queue"
-    description="Background tasks, their attempts and their failures"
-    href="/docs/dev/advanced/queue"
-  />
-</Cards>
+| Gotcha | What to do |
+| --- | --- |
+| Every call is an `INSERT`. The daily `ip-retention` cron deletes rows older than `users.ipRetentionDays` (default `180`, `0` keeps them forever). | Log events, not traffic. A `debug` line on every page view fills the table. Set the retention in [Account deletion](/docs/dev/working-with-users/account-deletion#configure-the-grace-period-and-ip-retention). |
+| All three methods are `async`. A floating promise can lose the row, and a failed insert becomes an unhandled rejection. | `await` every call. |
+| `statusCode` is read when you log, and a response not built yet reads as `200`. A line before `return c.json(…, 400)` records `200`. | Log after you know the status, or put it in the message. |
+| `pluginId` follows the route, not the caller. A plugin's cron job runs inside core's cron endpoint, so it logs as `@vitnode/core`. | Name your plugin in the message when it matters. |
+| Anything a handler throws that is not an `HTTPException` is logged for you as `Unhandled error: …`. In production the browser gets a bare `Internal Server Error`. | Don't add a `try/catch` just to log the error. |

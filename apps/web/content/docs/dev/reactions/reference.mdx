@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: Reactions API reference for VitNode - defineReactionTarget options, the reactions content type option, ReactionBar, routes, limits, live channel and events.
+description: VitNode reactions reference for defineReactionTarget, the content type option, ReactionBar, routes, errors, limits, live channel and events.
 icon: BookOpenText
 ---
 
@@ -12,9 +12,9 @@ Exact options, routes and limits of VitNode reactions. For a walkthrough, start 
 
 | Name         | Type      | Default                        | Description                             |
 | ------------ | --------- | ------------------------------ | --------------------------------------- |
-| `reputation` | `boolean` | `true` when there is an author | Reactions move the author's reputation. |
+| `reputation` | `boolean` | `true` when there is an author | Reactions move the author's reputation |
 
-Any other key throws a `ContentEngineError`. Which reactions exist, who may use them, how many and whether authors may react to their own records are [AdminCP settings](/docs/dev/reactions/manage-reactions).
+Any other key throws a `ContentEngineError`. Which reactions exist, who may use them, how many, and self reactions are [AdminCP settings](/docs/dev/reactions/manage-reactions).
 
 ## `ReactionTargetDefinition`
 
@@ -28,11 +28,11 @@ Any other key throws a `ContentEngineError`. Which reactions exist, who may use 
 | `preview`    | `(c, { ids }) => Promise<Map<string, ReactionTargetPreview>>` | No       | `{ title, url, label }` for timelines. Without it, the target's reactions stay out of timelines.          |
 | `reputation` | `boolean`                                                     | No       | Defaults to `true`.                                                                                       |
 
-`deleteReactions(c, { pluginId, type, ids })` removes every reaction of the given items and takes back their reputation. Content Engine types call it when a record is deleted; a daily cron cleans up records removed by a database cascade.
+`deleteReactions(c, { pluginId, type, ids })` removes every reaction of the given items and takes back their reputation. Content Engine types call it when a record is deleted. A daily cron cleans up records removed by a database cascade.
 
 ## `ReactionBar`
 
-`ReactionBar` from `@vitnode/core/tanstack/reactions` draws a pill per reaction with its count and a picker. Hovering a pill opens a card with the first five people who gave that reaction and a link to the full list; a pill the viewer can't press opens that list on click.
+`ReactionBar` from `@vitnode/core/tanstack/reactions` draws a pill per reaction with its count, plus a picker. Hovering a pill shows the first five people who gave that reaction and a link to the full list. A pill the viewer can't press opens that list on click.
 
 | Name        | Type                                             | Required | Default | Description                                          |
 | ----------- | ------------------------------------------------ | -------- | ------- | ---------------------------------------------------- |
@@ -93,7 +93,14 @@ AdminCP routes live under `/admin/reactions`: list, `/create`, `/{id}`, `/{id}/i
 
 ## Live channel
 
-`reactionsLiveChannel` from `@vitnode/api/lib/reactions/live/protocol` runs on the shared [WebSocket](/docs/dev/websocket). The browser joins one room per item on screen with `{ type: "join", clientId, pluginId, targetType, ids }`; the server checks `access` for the whole batch and answers `joined` with the rooms it refused. Each write sends `{ type: "counts", room, counts, total, seq }`; drop messages with a lower `seq` than you have. Memberships are checked again every minute, and a deleted item sends `revoked`. `ReactionBar` does all of this for you.
+`reactionsLiveChannel` from `@vitnode/api/lib/reactions/live/protocol` runs on the shared [WebSocket](/docs/dev/websocket). `ReactionBar` handles it for you; a custom bar uses `useReactionsLive`.
+
+| Message | Direction | Meaning |
+| --- | --- | --- |
+| `{ type: "join", clientId, pluginId, targetType, ids }` | Browser → server | Join one room per item on screen |
+| `joined` | Server → browser | `access` was checked for the whole batch. Lists the rooms the server refused |
+| `{ type: "counts", room, counts, total, seq }` | Server → browser | Sent on each write. Drop a message whose `seq` is lower than the one you have |
+| `revoked` | Server → browser | The item was deleted, or access was lost at the check that runs every minute |
 
 ## Events
 

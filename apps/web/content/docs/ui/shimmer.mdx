@@ -1,6 +1,6 @@
 ---
 title: Shimmer
-description: A Tailwind CSS utility that sweeps a soft highlight across text, the universal sign for "hang on, I'm working on it".
+description: A Tailwind CSS utility that sweeps a soft highlight across text to show that work is in progress.
 icon: Sparkle
 ---
 
@@ -59,14 +59,14 @@ It ships with the `shadcn` package, which VitNode apps already load in
 @import 'shadcn/tailwind.css';
 ```
 
-The highlight comes from `currentColor`, so it works on any text color, and it
-brightens on its own in dark mode. One sweep takes two seconds, then loops.
-The sweep follows the reading direction, so it runs right to left in RTL.
+The highlight comes from `currentColor`, so it works on any text color and
+brightens on its own in dark mode. It follows the reading direction, so it runs
+right to left in RTL.
 
 ## Play once
 
-`shimmer-once` makes a nice "done!" when streaming finishes. Change the
-element's `key` to replay it.
+Use `shimmer-once` for a single sweep, for example when streaming finishes.
+Change the element's `key` to replay it.
 
 ```tsx
 <p className="shimmer shimmer-once shimmer-duration-1100" key={replays}>
@@ -74,7 +74,7 @@ element's `key` to replay it.
 </p>
 ```
 
-## Turning it off
+## Turn it off
 
 `shimmer-none` wins regardless of class order, so it works with breakpoints and
 state variants:
@@ -115,9 +115,8 @@ only where it works:
   `motion-reduce:shimmer-none` yourself.
 - Shimmer is decoration, not a loading signal. Put real text inside
   `role="status"`, like "Thinking...".
-- Keep it on short status text. A whole sparkling paragraph is more disco than
-  progress.
+- Keep it on short status text, not whole paragraphs.
 
-## Reference
+## API Reference
 
 [shadcn/ui - shimmer](https://ui.shadcn.com/docs/utils/shimmer)

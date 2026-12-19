@@ -1,12 +1,12 @@
 ---
 title: Comments API
-description: 'Reference for @vitnode/core/tanstack/comments: useContentComments, its callbacks and controller, ContentComments, ContentCommentsRoot and comment components.'
+description: 'Reference for @vitnode/core/tanstack/comments: useContentComments, its options and controller, ContentComments, ContentCommentsRoot and the comment components.'
 icon: Function
 ---
 
-`@vitnode/core/tanstack/comments` turns a Content Engine content type with `thread` into a comment section. `useContentComments` holds the thread's state and actions, and the components render them. For a guided setup, follow [Comments](/docs/content-engine/threads), [Comment actions](/docs/content-engine/threads-editing) and [Replies](/docs/content-engine/threads-frontend).
+`@vitnode/core/tanstack/comments` turns a content type with [`thread`](/docs/content-engine/reference/moderation#thread) into a comment section: `useContentComments` holds the state and actions, and the components render them. For a guided setup, follow [Comments](/docs/content-engine/threads).
 
-Everything here is browser code. It calls the Content Engine's own routes for the thread, permissions, writes, deletes, hiding and reports, and those routes decide every permission.
+Everything here is browser code calling the Content Engine's routes, and those routes decide every permission.
 
 ## `useContentComments`
 
@@ -20,53 +20,58 @@ const comments = useContentComments({ queryKey, thread, ...actions })
 
 | Name          | Type                                                | Required | Description                                                                                                                                                                                                                                                             |
 | ------------- | --------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `queryKey`    | `QueryKey`                                          | Yes      | The thread's cache key prefix, unique per root record, e.g. `[manifest.id, "comments", article.id]`. The thread is cached under `[...queryKey, "thread"]` and the permissions under `[...queryKey, "permissions", ...]`, so invalidating `queryKey` refreshes both      |
+| `queryKey`    | `QueryKey`                                          | Yes      | Cache key prefix, unique per root record, e.g. `[manifest.id, "comments", article.id]`. Thread and permissions are cached under it, so invalidating it refreshes both |
 | `thread`      | `({ after, first }) => Promise<Response>`           | Yes      | `GET /thread` with `root`, `first` and `after`                                                                                                                                                                                                                          |
 | `maxDepth`    | `number`                                            | No       | The type's `thread.maxDepth`. Without it the comments are flat and **Reply** never shows                                                                                                                                                                                |
 | `pageSize`    | `number`                                            | No       | Top-level comments per page, 1-50. Defaults to `20`                                                                                                                                                                                                                     |
-| `permissions` | `(ids) => Promise<Response>`                        | No       | `GET /permissions` with `ids` joined by commas. Without it every comment has no actions                                                                                                                                                                                 |
+| `permissions` | `(ids) => Promise<Response>`                        | No       | `GET /permissions` with `ids` joined by commas ([Permissions API](/docs/content-engine/public-permissions-api)). Without it no comment has actions |
 | `create`      | `({ body, parentId }) => Promise<Response>`         | No       | `POST /` with the root record, `body` and `parent: parentId`. Without it there is no composer                                                                                                                                                                           |
 | `edit`        | `{ load(id), save(id, { body, expectedVersion }) }` | No       | `GET /{id}/edit` and `PATCH /{id}`. `expectedVersion` is a number with `editorial` and `undefined` without it                                                                                                                                                           |
 | `delete`      | `(id) => Promise<Response>`                         | No       | `POST /{id}/delete`                                                                                                                                                                                                                                                     |
 | `visibility`  | `{ hide(id, { reason }), unhide(id) }`              | No       | `POST /{id}/hide` with an optional `reason` (`null` when empty, at most 500 characters) and `POST /{id}/unhide`                                                                                                                                                         |
 | `report`      | `(id) => ContentTarget`                             | No       | `contentTarget(manifest.id, commentContentType, id)` from `@vitnode/core/content`                                                                                                                                                                                       |
-| `record`      | `ZodType<TRecord>`                                  | No       | Validates every loaded comment's public record and gives it a type. The thread route types records loosely, so pass it when your own rendering reads their fields                                                                                                       |
+| `reactions`   | `(id) => ContentTarget`                             | No       | The same target, for the reaction bar. Shows only where the server answers `canReact` |
+| `record`      | `ZodType<TRecord>`                                  | No       | Validates and types each loaded comment's record, which the thread route types loosely. Pass it when your own rendering reads record fields. A mismatch fails the page like a refused request |
 | `field`       | `string`                                            | No       | The rich-text field with the comment's text. Defaults to `"body"`                                                                                                                                                                                                       |
 | `onChanged`   | `(queryClient) => void \| Promise<void>`            | No       | Refreshes your other queries after a successful write, such as a comment count elsewhere on the page                                                                                                                                                                    |
-| `branches`    | `(ids) => Promise<Response>`                        | No       | [`GET /thread/branches`](#get-threadbranches) with `root`, plus `ids` joined by commas only when there are any. Writes then re-read only the branch they touched instead of every loaded page. `live` needs it                                                          |
-| `live`        | `{ contentTypeId, rootId }`                         | No       | The comment content type's `id` and the root record's id. Keeps the thread current over the WebSocket while it is mounted; ignored without `branches`. See [Live comments](/docs/content-engine/threads-live)                                                           |
-| `history`     | `{ list(id), entry(id, revisionId) }`               | No       | `GET /{id}/history` and `GET /{id}/history/{revisionId}`, which every type with `editorial` revisions has. An **edited** link next to the date then opens who edited the comment and what changed. Signed-in members only                                               |
-| `closed`      | `boolean`                                           | No       | The root record is [closed](/docs/content-engine/close) to this visitor: it has `closedAt` and its `GET /permissions` answer did not report `canComment`. The composer becomes a **Comments are closed** note, for guests too, and **Reply** hides. Defaults to `false` |
+| `branches`    | `(ids) => Promise<Response>`                        | No       | [`GET /thread/branches`](#get-threadbranches) with `root`, plus `ids` joined by commas when there are any. Writes then re-read only the branch they touched. `live` needs it |
+| `live`        | `{ contentTypeId, rootId }`                         | No       | The comment type's `id` and the root record's id. Keeps the thread current over the WebSocket; ignored without `branches`. See [Live comments](/docs/content-engine/threads-live) |
+| `history`     | `{ list(id), entry(id, revisionId) }`               | No       | `GET /{id}/history` and `GET /{id}/history/{revisionId}` of an `editorial` type. Adds an **edited** link by the date that shows who changed what. Signed-in members only |
+| `allowed`     | `boolean`                                           | No       | The root record's `canComment` from its container, category or `GET /permissions`. `false` swaps the composer for a "no access" note and hides **Reply**. Defaults to `true` |
+| `closed`      | `boolean`                                           | No       | The root record is [closed](/docs/content-engine/close) (it has `closedAt`). The composer becomes a **Comments are closed** note, for guests too, and **Reply** hides, unless `canCommentClosed`. Defaults to `false` |
+| `canCommentClosed` | `boolean \| null`                             | No       | The root's `GET /permissions` answer has `canComment` while closed, as for a moderator with `can_comment_closed`. `null` while loading shows a skeleton. Defaults to `false` |
+| `autoTranslate` | `(record) => AutoTranslateItemRequest \| null`   | No       | Inside an `AutoTranslateScope`, each page arrives with its saved translations. See [Automatic translation](/docs/content-engine/auto-translate#comment-threads) |
 
 ### Callback contract
 
-- **Write each `fetcher` call inline** and return its response unchanged. The plugin, module, path, arguments and answer then stay typed from your routes; the hook infers the comment id type (`number`, or `string` for a [uuid](/docs/content-engine/id-strategy) type) from `thread`.
-- **Don't check the status yourself.** The hook reads `ok` and `status`: a `2xx` is a success, anything else is reported by the section, and a thrown error counts as a failed request.
-- **An action you leave out** never shows. One you wire up still shows only where the server's `can*` answer allows it.
+- **Write each `fetcher` call inline** and return its response unchanged, so everything stays typed. The hook infers the comment id type (`number`, or `string` for a [uuid](/docs/content-engine/id-strategy) type) from `thread`.
+- **Don't check the status yourself.** A `2xx` is a success; the section reports anything else, and a thrown error counts as a failed request.
+- **An action you leave out** never shows. One you wire up shows only where the server's `can*` answer allows it.
 
 ### Controller
 
-`useContentComments` returns the controller every component reads. The fields you are most likely to use in a custom layout:
+`useContentComments` returns the controller every component reads. The fields a custom layout most often uses:
 
 | Name                                           | Description                                                                                                                                                                                                                                                                               |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tree`                                         | The loaded comments as a tree: `ContentCommentTreeNode[]`, replies in `children`                                                                                                                                                                                                          |
 | `items`                                        | The same entries, flat and depth first                                                                                                                                                                                                                                                    |
-| `status`                                       | `"pending"` before the first page, `"error"` when it failed, then `"success"` - also after a failed background refresh, which `refreshError` reports                                                                                                                                      |
+| `status`                                       | `"pending"` before the first page, `"error"` when it failed, else `"success"`, also after a failed background refresh (see `refreshError`) |
 | `hasMore`, `loadMore()`, `isLoadingMore`       | The next page of top-level comments. `loadMore` resolves to `false` when it failed                                                                                                                                                                                                        |
 | `isRefreshing`, `retry()`                      | A refetch over data on screen (not **Load more**), and retrying a failed first load                                                                                                                                                                                                       |
-| `refreshError`, `retryRefresh()`               | A background read of the comments on screen failed, and they stayed as they were. `retryRefresh()` asks again for what it missed and resolves when done                                                                                                                                   |
-| `newCommentIds`                                | With `live`: top-level comments by other people that were added at the end of the thread while it was open, oldest first                                                                                                                                                                  |
+| `refreshError`, `retryRefresh()`               | A background read failed and the comments on screen stayed as they were. `retryRefresh()` asks again and resolves when done |
+| `newCommentIds`                                | With `live`: top-level comments by others added at the end while the thread was open, oldest first |
 | `liveStatus`                                   | `"off"` (no `live`, or no open WebSocket), `"joining"`, `"live"`, or `"denied"` when the server refused or revoked the subscription                                                                                                                                                       |
-| `trackDraft(id, open)`                         | Call with `true` while an edit or reply form is open on `id` and `false` when it closes. A live update that removes that comment keeps it on screen with `removed: true` and its record until then. `useContentCommentItem` calls it for you                                              |
-| `replyCount`, `truncated`                      | Every public comment at any depth, and whether a page held more replies than one answer carries                                                                                                                                                                                           |
+| `trackDraft(id, open)`                         | Marks an edit or reply form open on `id`. A live update that removes that comment keeps it on screen with `removed: true` until the form closes. `useContentCommentItem` calls it for you |
+| `replyCount`, `truncated`                      | Every public comment at any depth, and whether a page held more replies than one answer carries |
 | `permissionsOf(id)`                            | `{ canClose, canComment, canDelete, canEdit, canHide, canReact, canReport, canWarn }`, all `false` until known or after a failed batch                                                                                                                                                    |
-| `canComment`, `canReply(node)`                 | Whether the composer and **Reply** show: signed in, `create` given, not `closed`, under `maxDepth`, not hidden                                                                                                                                                                            |
-| `closed`                                       | The `closed` option, as given                                                                                                                                                                                                                                                             |
+| `canComment`, `canReply(node)`                 | Whether the composer and **Reply** show: signed in, `create` given, `allowed`, not closed (or `canCommentClosed`), and for **Reply** under `maxDepth` and not hidden |
+| `closed`, `closedToViewer`, `closedPending`    | The `closed` option; closed and this visitor may not comment; closed while `canCommentClosed` loads |
+| `commentLocked`                                | Signed in but kept out by `allowed: false` |
 | `features`                                     | Which actions you wired up                                                                                                                                                                                                                                                                |
 | `busy`                                         | The action running right now, `{ action, id }` or `null`. A second action waits for it                                                                                                                                                                                                    |
-| `remove(id)`, `hide(id, reason)`, `unhide(id)` | Run an action and refresh after success - only that comment's branch with `branches`. Resolve to `{ ok: true }` or `{ ok: false, status }`; `status` is `409` when another action was still running and `0` for a network failure                                                         |
-| `bulk(action, ids, { reason })`                | Runs `"hide"`, `"unhide"` or `"delete"` on several comments: one request per comment, so the server checks each one's permissions, replies before the comments they answer, then one refresh of the touched branches. Resolves to `{ succeeded, failed }`, each failure with its `status` |
+| `remove(id)`, `hide(id, reason)`, `unhide(id)` | Run an action, then refresh (only that branch with `branches`). Resolve to `{ ok: true }` or `{ ok: false, status }`: `409` while another action runs, `0` for a network failure |
+| `bulk(action, ids, { reason })`                | Runs `"hide"`, `"unhide"` or `"delete"` with one request per comment, replies first, so the server checks each. One refresh at the end. Resolves to `{ succeeded, failed }`, each failure with its `status` |
 | `refresh()`                                    | Re-reads every loaded page, its permissions and `onChanged`'s queries                                                                                                                                                                                                                     |
 | `userId`                                       | The signed-in visitor's id, or `null`                                                                                                                                                                                                                                                     |
 
@@ -87,7 +92,7 @@ Each entry of `tree` and `items` is a `ContentCommentNode`:
 
 ## `contentCommentsQueryOptions`
 
-The thread's infinite query, for warming the first page in a route's `loader`. It takes the same `queryKey`, `thread`, `pageSize` and `record` as the hook and reads the same cache entry:
+The thread's infinite query, for warming the first page in a route `loader`. It takes the hook's `queryKey`, `thread`, `pageSize` and `record` and shares its cache entry:
 
 ```tsx
 await context.queryClient
@@ -99,16 +104,17 @@ Its `queryFn` throws when the thread route answers anything but `2xx`.
 
 ## `ContentComments`
 
-The complete section, and the look every comment section in VitNode shares - Blog, Newsroom and Forum use it as is:
+The complete section, used as is by Blog, Newsroom and Forum:
 
-- Each top-level comment is a **card**: avatar, author, date and actions menu on a tinted header, then the text, its reactions, **Quote** and **Share**.
-- Its replies sit inside the card in the order they were written, joined by a thin line. A reply to a reply says whom it answers ("In reply to Ada"), so deep conversations stay readable without indenting.
-- A **Write a reply** field closes each card for members who can answer.
-- Readers sort conversations by **Oldest**, **Newest** or **Most points** (each conversation's reaction points). The choice is saved in the `vitnode_comments_sort` cookie for every comment section, and **Newest** moves the composer above the list. A page from the shared cache renders **Oldest** and switches to the saved sort once it loads. Conversations render as a virtual list in the page's scroll, so only those near the screen are mounted; a `#comment-…` link keeps its conversation mounted and scrolls to it.
-- Hidden comments fold behind a notice their author and moderators can open.
-- **Checkboxes** appear on every loaded comment the visitor may hide or delete - for moderators, or members with their own deletable comments - with a **Select all** box above them. Selecting any brings up a bar at the bottom of the screen with **Hide** (with an optional reason), **Unhide** and **Delete**, each counting the selected comments it applies to. It runs on `controller.bulk`, so it needs `visibility` or `delete` wired up, and the server still checks every comment.
-
-Below the conversations come **Load more comments**, the live status and the composer (hidden from guests). It scrolls to and rings the comment a `#comment-...` link points to, loading more pages until it appears.
+| Part | Behavior |
+| --- | --- |
+| Cards | Each top-level comment is a card: avatar, author, date and actions menu on a tinted header, then the text, reactions, **Quote** and **Share** |
+| Replies | Inside the card in written order, joined by a thin line. A reply to a reply says whom it answers ("In reply to Ada") instead of indenting. A **Write a reply** field closes the card for members who can answer |
+| Sorting | **Oldest**, **Newest** or **Most points**, saved in the `vitnode_comments_sort` cookie for every section. **Newest** moves the composer above the list. A shared-cache page renders **Oldest**, then switches |
+| Rendering | A virtual list in the page's scroll. A `#comment-…` link keeps its conversation mounted, loads pages until it appears, scrolls to it and rings it |
+| Hidden comments | Folded behind a notice their author and moderators can open |
+| Bulk actions | Checkboxes and **Select all** on comments the visitor may hide or delete. A bottom bar offers **Hide** (optional reason), **Unhide** and **Delete**. Runs on `controller.bulk`, so it needs `visibility` or `delete` |
+| Footer | **Load more comments**, the live status and the composer (hidden from guests) |
 
 ```tsx
 <ContentComments
@@ -134,12 +140,13 @@ Below the conversations come **Load more comments**, the live status and the com
 | `render.body(record)`    | Replaces the text                                                                                                  |
 | `render.meta(record)`    | Adds details after the date, such as a badge                                                                       |
 | `render.actions(record)` | Adds buttons next to **Quote** and **Share**                                                                       |
+| `id`                     | The section's element id, `comments` by default. `null` when your wrapper carries it, such as one with a scroll margin under a sticky header |
 
-The section's element id is `comments`, so `#comments` links scroll to it. Pass `id` to change it, or `id={null}` when a wrapper of yours carries the id, such as one with a scroll margin that clears a sticky header. Its messages live in the `core.comments` namespace; add it to the page's route `messages` to load them with the page.
+Add the `core.comments` namespace to the route's `messages` to load the section's labels with the page.
 
 ## Your own layout
 
-`ContentCommentsRoot` provides the controller to the building blocks below and renders the dialogs they open. It adds the comment messages to the page's, so your own components inside keep their translations.
+Use these only when the shared look doesn't fit; a section unlike every other one is one more thing for readers to learn. `ContentCommentsRoot` provides the controller and renders the dialogs the blocks open, adding the comment messages to the page's.
 
 ```tsx
 import {
@@ -187,28 +194,29 @@ const MyComment = ({ node }) => {
 | Export                                                             | What it is                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ContentCommentsRoot`                                              | Provides `comments` to the components below; takes a `fallback` shown while the messages load                                                                                                                                                                                                                                                                       |
-| `useContentCommentItem(node)`                                      | One comment's state: `permissions` (the server's answers limited to wired actions), `canReply`, `editing`, `startEditing()`, `stopEditing()`, `isReplying`, `setIsReplying`, `isBusy`, and `isRemoved` when a live update removed the comment under an open form                                                                                                    |
+| `useContentCommentItem(node)`                                      | One comment's state: `permissions` (limited to wired actions), `canReply`, `editing`, `startEditing()`, `stopEditing()`, `isReplying`, `setIsReplying`, `isBusy`, and `isRemoved` after a live removal under an open form |
 | `ContentCommentActions`                                            | The **More actions** menu with the hide-reason prompt. `children` adds your own menu items                                                                                                                                                                                                                                                                          |
-| `ContentCommentComposer`                                           | The comment form, lazy-loaded: `mode="create"` with `parentId` and an optional `initialBody` (a quote, say), or `mode="edit"` with `id` and `editable`. `onDone(outcome, id)` gets what the comment became and its id. `hideLabel` keeps the editor's label for screen readers only. `unavailable` (a translated reason) keeps the text but hides the submit button |
-| `ContentCommentsNewSeparator`                                      | The blue **N new comments** divider. Renders an `<li>`: put it in your thread's list right before the comment whose id is `newCommentIds[0]`                                                                                                                                                                                                                        |
-| `ContentCommentsLiveStatus`                                        | The refresh-failed notice, plus a polite screen reader announcement when new comments arrive. Renders nothing visible while there is nothing to say                                                                                                                                                                                                                 |
+| `ContentCommentComposer`                                           | The lazy-loaded comment form: `mode="create"` with `parentId` and optional `initialBody` (a quote), or `mode="edit"` with `id` and `editable`. `onDone(outcome, id)` gets the result. `hideLabel` hides the editor's label visually. `unavailable` (a translated reason) keeps the text but hides submit |
+| `ContentCommentsNewSeparator`                                      | The **N new comments** divider, an `<li>` to place right before the comment `newCommentIds[0]` |
+| `ContentCommentsLiveStatus`                                        | The refresh-failed notice, plus a polite screen reader announcement of new comments |
 | `ContentCommentItem`                                               | One comment as the default section draws it                                                                                                                                                                                                                                                                                                                         |
 | `ContentCommentPlaceholder`                                        | The anonymous stand-in for a removed comment                                                                                                                                                                                                                                                                                                                        |
-| `ContentCommentsComposer`, `ContentCommentsLoadMore`               | The new-comment card and the load-more button. The card renders nothing for guests; `showTitle={false}` keeps its **Leave a comment** heading for screen readers only, and `hideLabel` does the same for the editor's label                                                                                                                                         |
+| `ContentCommentsComposer`, `ContentCommentsLoadMore`               | The new-comment card (nothing for guests) and the load-more button. `showTitle={false}` and `hideLabel` hide the **Leave a comment** heading and editor label visually |
 | `contentCommentAuthor(record)`, `contentCommentAuthorName(person)` | Read the `author` person and the name to show                                                                                                                                                                                                                                                                                                                       |
 | `useContentCommentErrorToast()`                                    | Shows the section's message for a failed action's status                                                                                                                                                                                                                                                                                                            |
 
-Reach for these only when the shared look really doesn't fit: a comment section that looks different from every other one in the app is one more thing for readers to learn.
-
 ## Outcomes and errors
 
-- **Writes.** The composer posts through [`useContentPublicWrite`](/docs/content-engine/public-write-form-api): a refused write keeps the text and shows the reason, and with `editorial` a stale edit shows the version-conflict alert. A success reads the answer's `status` and `approval`: **Comment posted** only when it is public, **saved as a draft** or **waiting for a moderator** otherwise.
-- **Actions.** Delete, hide and unhide show **Comment deleted**, **Comment hidden** or **Comment visible again** after the server accepts them. When it refuses, the section shows one message for the cause: signed out, not allowed, gone, busy or unknown. A bulk action reports how many comments changed, and how many the server refused with the first refusal's cause; refused comments stay selected.
-- **Loading.** A failed first load shows **Try again**; a failed **Load more** keeps the loaded comments and says it failed. A failed background refresh keeps them too; `ContentCommentsLiveStatus` offers **Try again**.
+| Case | What the section shows |
+| --- | --- |
+| Write | Posts through [`useContentPublicWrite`](/docs/content-engine/public-write-form-api). A refusal keeps the text and shows the reason; a stale `editorial` edit shows the version-conflict alert. A success says **Comment posted** only when public, else **saved as a draft** or **waiting for a moderator** |
+| Action | **Comment deleted**, **Comment hidden** or **Comment visible again**. A refusal shows one message: signed out, not allowed, gone, busy or unknown |
+| Bulk action | How many changed, and how many were refused with the first cause. Refused comments stay selected |
+| Loading | A failed first load shows **Try again**. A failed **Load more** or background refresh keeps the loaded comments; `ContentCommentsLiveStatus` offers **Try again** |
 
 ## `GET /thread/branches`
 
-Every content type with `thread` also gets `GET /{publicApi.path}/thread/branches`. It re-reads a few top-level comments already on screen, each with every reply below it, using the same root check, visibility, placeholders, depth and truncation as `/thread`. `useContentComments` calls it through `branches`.
+Every content type with `thread` gets `GET /{publicApi.path}/thread/branches`. It re-reads a few top-level comments already on screen with all their replies, with the same rules as `/thread`. The hook calls it through `branches`.
 
 ```txt
 GET /api/newsroom/content/article-comments/thread/branches?root=1&ids=4,9
@@ -225,12 +233,6 @@ GET /api/newsroom/content/article-comments/thread/branches?root=1&ids=4,9
 | `items`                                          | The top-level comment first, then every reply below it, as [thread entries](#thread-entries)              |
 | `pageInfo.totalCount`, `replyCount`, `truncated` | The thread's current counts, as on `/thread`                                                              |
 
-`gone` means this reader no longer sees the branch: deleted, hidden or unpublished with no visible reply left, not a top-level comment, or under another root. An unreadable root answers `404`, as on `/thread`; more than 10 or malformed ids answer `400`.
+`gone` means this reader no longer sees the branch: deleted, hidden or unpublished with no visible reply, not top-level, or under another root. An unreadable root answers `404`; more than 10 or malformed ids answer `400`.
 
-Guests and readers who can't see hidden comments get the same answer, served from the [public read cache](/docs/content-engine/caching) with `Cache-Control: no-cache`. Readers who may see hidden comments, and readers of a hidden root, get a `private, no-store` answer.
-
-## Related
-
-- [Comments](/docs/content-engine/threads): the guided setup.
-- [Permissions API](/docs/content-engine/public-permissions-api): `useContentPermissions`, which the hook uses for `permissionsOf`.
-- [thread reference](/docs/content-engine/reference#thread): the `thread` option on the content type.
+Guests and readers who can't see hidden comments share one answer from the [public read cache](/docs/content-engine/caching), with `Cache-Control: no-cache`. Readers who may see hidden comments, or of a hidden root, get `private, no-store`.

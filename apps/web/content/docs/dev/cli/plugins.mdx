@@ -6,9 +6,7 @@ icon: PuzzlePiece
 
 `vitnode plugin list` shows which plugins your app uses and where they come from. `vitnode plugin validate` loads each plugin the way your app will, so a broken plugin fails here with a clear message instead of halfway through a build.
 
-To create a plugin, use the generator, which also registers, installs and builds it. See [Create a plugin](/docs/dev/plugins/create).
-
-Run both commands through your package manager inside an app or plugin folder, for example `cd apps/web && pnpm vitnode plugin list`. The workspace root does not depend on `@vitnode/api`, so `vitnode` is not found there.
+Run both inside an app or plugin folder, such as `cd apps/web && pnpm vitnode plugin list`, since the workspace root has no `vitnode`. To create a plugin, see [Create a plugin](/docs/dev/plugins/create).
 
 ## List plugins
 
@@ -30,16 +28,14 @@ pnpm vitnode plugin list
   4 plugins configured in this app
 ```
 
-The list comes from your app's `vitnode.config.ts`, read by the same loader the app's build uses.
+The list comes from your app's `vitnode.config.ts`, read by the loader the app's build uses. `--verbose` adds each plugin's path and description.
 
 | Value              | Meaning                                                       |
 | ------------------ | ------------------------------------------------------------- |
 | `workspace`        | A package in this repository                                  |
 | `package`          | Installed from a registry into `node_modules`                 |
-| `(not configured)` | A workspace plugin your app does not use yet                  |
+| `(not configured)` | A workspace plugin your app doesn't use yet                   |
 | `not installed`    | The app's config names the plugin, but the package is missing |
-
-`--verbose` adds each plugin's path and description.
 
 ## Validate plugins
 
@@ -64,7 +60,7 @@ pnpm vitnode plugin validate site-notes   # one plugin, by id, package name or f
   ✓ 1 plugin valid
 ```
 
-Validation reads the plugin's build output, the `dist` files your app imports, so build the plugin first (its `build:plugins` script, or `pnpm build:plugins` at the workspace root). Each check runs only when the plugin has that part:
+Validation reads the plugin's `dist` files, so build the plugin first (its `build:plugins` script, or `pnpm build:plugins` at the workspace root). Each check runs only when the plugin has that part:
 
 | Check              | Fails when                                                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
@@ -73,11 +69,9 @@ Validation reads the plugin's build output, the `dist` files your app imports, s
 | Plugin definition  | `dist/src/config.js` exports no `buildPlugin()` factory, or its `pluginId` is not the package name                         |
 | API definition     | `dist/src/config.api.js` exports no working `buildApiPlugin()` factory, or its `pluginId` does not match                   |
 | Routes             | The route tree does not compile, or a `lazy(() => import(...))` page file is missing                                       |
-| Translations       | A locale file is unreadable, lacks the plugin's top-level key, or a route's `messages` namespace is missing                |
+| Translations       | A locale file is unreadable, lacks the plugin's top-level key, or a route's `messages` namespace is missing. Missing keys only warn (`!`), so a half-translated language doesn't block a release |
 | AdminCP navigation | A nav item requires an admin permission the plugin does not register with `buildApiPlugin({ permissionStaff })`, or a moderator permission |
 | Database schema    | A schema module fails to load, or two modules declare the same table                                                       |
-
-A translation file that is only missing some keys gets a `!` warning, not a failure, so a half-translated language does not block a release.
 
 A failure says what is wrong and where:
 
@@ -90,19 +84,4 @@ A failure says what is wrong and where:
 ✖ 1 plugin failed validation: site-notes
 ```
 
-`vitnode plugin validate` exits with code `1` when any plugin is invalid, so it can gate a CI job. An unknown plugin name exits with code `2` and lists the plugins it knows.
-
-## Related
-
-<Cards>
-  <Card
-    title="Create a plugin"
-    description="Scaffold, register and build a new plugin"
-    href="/docs/dev/plugins/create"
-  />
-  <Card
-    title="Use the CLI in CI"
-    description="Validate plugins in a pipeline"
-    href="/docs/dev/cli/ci"
-  />
-</Cards>
+`vitnode plugin validate` exits with code `1` when any plugin is invalid, so it can gate a [CI job](/docs/dev/cli/ci). An unknown plugin name exits with code `2` and lists the known plugins.

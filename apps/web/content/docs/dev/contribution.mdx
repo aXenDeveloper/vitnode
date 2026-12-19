@@ -1,16 +1,15 @@
 ---
 title: Contributing
-description: Set up the VitNode repository locally with Bun and Docker, run the same build, lint and test checks as CI, and submit a pull request.
+description: Set up the VitNode repository with Bun and Docker, run the same build, lint and test checks as CI, and open a pull request.
 icon: HandHeart
 ---
 
-Contributions to VitNode are always welcome, whether it's a bug fix, a new feature or a docs fix. This page sets up the VitNode repository on your machine, lists the checks CI runs, and explains the docs conventions.
+Set up the VitNode repository on your machine to fix a bug, add a feature or improve the docs. Run the checks CI runs before you open a pull request.
 
 ## Before you begin
 
-- **Node.js** `^22.22.0`, `^24.15.0` or `26` and later (the `engines` range in the root `package.json`).
-- **Bun**, as the package manager. The repository is a Bun workspace (`packageManager: bun@1.4.5`, `bun.lock`, `workspaces` in the root `package.json`), and CI uses Bun too, so use it rather than pnpm or npm here. The website in `apps/web` runs on Bun too (`bun --bun`); `apps/api`, the CLI and the tests run on Node.js.
-- Run scripts with `bun run <script>`. `bun test` and `bun build` are Bun's own test runner and bundler, not the repository's scripts.
+- **Node.js** `^22.22.0`, `^24.15.0` or `>=26.0.0` (`engines` in the root `package.json`). The CLI and the tests run on Node.js.
+- **Bun** `1.4.5`, as the package manager, not pnpm or npm. CI uses it too, and `apps/web` and `apps/api` run on it. Run scripts with `bun run <script>`: `bun test` and `bun build` are Bun's own test runner and bundler.
 - **Docker**, for the local PostgreSQL and Redis containers. Without Docker, point `POSTGRES_URL` in `apps/api/.env` and `apps/web/.env` at your own database.
 
 ## Set up the repository
@@ -35,9 +34,9 @@ bun install
 bun run docker:dev
 ```
 
-This starts PostgreSQL, Redis and Elasticsearch in Docker, using `apps/api/docker-compose.yml`. The apps read their connection settings from `apps/web/.env` and `apps/api/.env`; copy each `.env.example` next to it to `.env` if you do not have them yet.
+This starts PostgreSQL, Redis and Elasticsearch from `apps/api/docker-compose.yml`. The apps read their connection settings from `apps/web/.env` and `apps/api/.env`. If they are missing, copy each `.env.example` to `.env` in the same folder.
 
-Search runs on Postgres by default. To use Elasticsearch, set `ELASTICSEARCH_NODE=http://localhost:9200` in `apps/api/.env`, restart the API and [rebuild the index](/docs/dev/search-elasticsearch#rebuild-the-mirror).
+Search runs on Postgres by default. To use Elasticsearch, set `ELASTICSEARCH_NODE=http://localhost:9200` in `apps/api/.env`, restart the API and [rebuild the index](/docs/dev/search-elasticsearch#fill-the-index).
 
 </Step>
 <Step>
@@ -48,9 +47,9 @@ Search runs on Postgres by default. To use Elasticsearch, set `ELASTICSEARCH_NOD
 bun run dev
 ```
 
-`dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. Before any of them starts, Turborepo runs `db:prepare` in `apps/api` once, which generates and applies migrations and seeds the initial data. If you start `apps/web` on its own (`cd apps/web && bun run dev`), run `bun run --filter api db:prepare` first: the schema belongs to `apps/api`.
+`dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. First, Turborepo runs `db:prepare` in `apps/api` once to generate and apply migrations and seed the initial data. If you start `apps/web` alone (`cd apps/web && bun run dev`), run `bun run --filter api db:prepare` first: the schema belongs to `apps/api`.
 
-Choose the smallest set of package watchers that covers your edits. Every profile starts both apps. The first build still checks all packages, with up to two plugin builds running at once. If you edit an unwatched package, restart the profile or use `dev:all` to pick up the change.
+Pick the smallest profile that watches the packages you edit. Every profile starts both apps, and the first build still checks all packages, up to two plugin builds at once. After editing an unwatched package, restart the profile or use `dev:all`.
 
 | Root command | Watched packages in addition to the apps |
 | --- | --- |
@@ -60,18 +59,12 @@ Choose the smallest set of package watchers that covers your edits. Every profil
 | `bun run dev:all` | All six packages with dev scripts |
 | `bun run dev:check` | All six with continuous type checks |
 
-Except for `dev:check`, the repository defaults to [short declaration builds](/docs/dev/cli/dev#run-without-the-type-checker). Set `VITNODE_DEV_TYPECHECK=1` for continuous checks in a focused profile. Add `--dry-run` to inspect the task graph without building or connecting to Postgres.
-
-On macOS or Linux, compare peak memory during the same edits with these commands, one at a time.
-
-```bash
-bun run dev:memory -- bun run dev:light
-bun run dev:memory -- bun run dev:all
-```
-
-The monitor prints the temporary CSV path and samples once a second. It records process IDs, workspace names, roles and RSS. Summing RSS can count shared pages more than once. Compare steady state separately from the initial build.
-
-For API timings, run `VITNODE_DEV_TIMING=1 bun run dev` and inspect the `Server-Timing` response header on an API request. It reports elapsed handler time and the number of Drizzle queries made with the default `postgresDatabase` logger. SQL and parameter values stay private. This diagnostic is disabled in production.
+| Option | Effect |
+| --- | --- |
+| Default (all profiles but `dev:check`) | [Short declaration builds](/docs/dev/cli/dev#run-without-the-type-checker) |
+| `VITNODE_DEV_TYPECHECK=1` | Continuous type checks in a focused profile |
+| `--dry-run` | Prints the task graph without building or connecting to Postgres |
+| `VITNODE_DEV_TIMING=1 bun run dev` | Adds a `Server-Timing` header to API responses with the handler time and the number of Drizzle queries made with the default `postgresDatabase` logger. SQL and parameter values stay private. Disabled in production. |
 
 </Step>
 </Steps>
@@ -80,7 +73,16 @@ Open `http://localhost:3000` for the website, the AdminCP at `/admin` and the li
 
 ## Memory for development and builds
 
-Choose a profile for the code you edit. These Linux measurements cover startup through the first home page request in the VitNode repository with previously built packages. Both the web app and API were running.
+On macOS or Linux, compare peak memory of profiles during the same edits, one at a time:
+
+```bash
+bun run dev:memory -- bun run dev:light
+bun run dev:memory -- bun run dev:all
+```
+
+The monitor samples once a second and prints the path of a temporary CSV with process IDs, workspace names, roles and RSS. Summing RSS can count shared pages more than once, so compare steady state separately from the initial build.
+
+Measured on Linux from startup through the first home page request, with packages already built and both apps running:
 
 | Profile | Peak summed RSS in this run |
 | --- | ---: |
@@ -88,9 +90,9 @@ Choose a profile for the code you edit. These Linux measurements cover startup t
 | `bun run dev` | 2.7 GiB |
 | `bun run dev:check` | 4.9 GiB |
 
-For a small workspace, try 2 CPU cores and 4 GiB available to the development processes with `dev:light`. Leave additional memory for the OS, PostgreSQL, your editor and the browser. For continuous type checking, start with 8 GiB available to the workspace. A long editing session can use more than the first page load.
+For a small workspace, give `dev:light` 2 CPU cores and 4 GiB, plus memory for the OS, PostgreSQL, your editor and the browser. For continuous type checking, start with 8 GiB. A long editing session can use more than the first page load.
 
-The repository's web build on two logical CPUs peaked at 2.9 GiB of summed RSS with plugins already built. Start with 4 GiB available to that build and run other memory-intensive tasks separately. Measure your own build before running it on a [small server](/docs/dev/deployments/self-hosted#server-sizing).
+The web build on two logical CPUs peaked at 2.9 GiB of summed RSS with plugins already built. Give it 4 GiB and run other memory-intensive tasks separately. Measure your own build before running it on a [small server](/docs/dev/deployments/self-hosted#server-sizing):
 
 ```bash
 bun run dev:memory -- bun run --cwd apps/web build
@@ -105,16 +107,17 @@ bun run dev:memory -- bun run --cwd apps/web build
 | `packages/create-vitnode-app`              | The project and plugin generator (`create-vitnode-app`)                                             |
 | `packages/config`                          | `@vitnode/config`, shared TypeScript and lint configuration                                         |
 | `packages/resend`, `packages/nodemailer`   | Email adapters                                                                                      |
+| `packages/stripe`                          | Payments adapter                                                                                    |
 | `packages/s3`, `packages/supabase-storage` | Storage adapters                                                                                    |
 | `packages/node-cron`                       | In-process cron adapter                                                                             |
 | `packages/elasticsearch`                   | Search provider adapter                                                                             |
 | `apps/web`                                 | The TanStack Start website, AdminCP and this documentation                                          |
 | `apps/api`                                 | The standalone Hono API server                                                                      |
-| `plugins/*`                                | First-party plugins (`@vitnode/blog`, `@vitnode/forum`, `newsroom`)                                 |
+| `plugins/*`                                | First-party plugins (`@vitnode/blog`, `@vitnode/forum`, `newsroom`, `payments-demo`)                |
 
 ### Deploy the website to Cloudflare
 
-`apps/web` builds for Bun by default, and `bun run start` serves that build. `bun run build:cloudflare` builds the same app as one Cloudflare Worker - site, API and realtime hub - with the settings in `apps/web/wrangler.jsonc`. Build the CLI and plugins first, as in [Run the checks](#run-the-checks), then from `apps/web`:
+`apps/web` builds for Bun by default, and `bun run start` serves that build. `bun run build:cloudflare` builds it as one Cloudflare Worker (site, API and realtime hub) with the settings in `apps/web/wrangler.jsonc`. Build the CLI and plugins first, as in [Run the checks](#run-the-checks), then from `apps/web`:
 
 ```bash
 bun run build:cloudflare
@@ -123,31 +126,33 @@ bun run preview:cloudflare   # local workerd, reads .dev.vars (copy .dev.vars.ex
 bun run deploy:cloudflare
 ```
 
-For marketing pages managed in code, `VITNODE_STATIC_MARKETING=1 bun run build:cloudflare` lets Cloudflare serve every localized marketing page directly. Use `VITNODE_STATIC_DOCS=1` for direct delivery of the documentation HTML too. Static HTML bypasses content negotiation, so Markdown clients must use the explicit `.md` URLs. Rebuild to change these pages. Leave both flags off when edits in AdminCP must take effect at runtime.
+| Variable | Effect |
+| --- | --- |
+| `VITNODE_STATIC_MARKETING=1` (build) | Cloudflare serves every localized marketing page as static HTML. |
+| `VITNODE_STATIC_DOCS=1` (build) | The same for the documentation HTML. |
+| `VITNODE_WORKER_DB_MAX` (Worker variable) | Database pool size, a string from `1` to `5` (default `5`). Compare latency under load, because queries can queue behind a busy connection. |
 
-For smaller database pools, set the Worker variable `VITNODE_WORKER_DB_MAX` to a string from `1` to `5` (default `5`). Compare latency under load because queries can queue behind a busy connection.
+Static HTML bypasses content negotiation, so Markdown clients must use the `.md` URLs, and changing these pages needs a rebuild. Leave both static flags off when AdminCP edits must take effect at runtime.
 
-Set `POSTGRES_URL`, `VITNODE_WEB_URL` and `CRON_SECRET` once with `npx wrangler secret put <NAME>`, plus the Supabase and Stripe keys the site uses. Leave `REDIS_URL` unset. Run migrations from your machine or CI with `bun run --filter api db:migrate` against the production database before each deploy. Images are stored as uploaded on Workers, because re-encoding needs `sharp`. [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare) explains the Worker itself.
+Set `POSTGRES_URL`, `VITNODE_WEB_URL` and `CRON_SECRET` once with `npx wrangler secret put <NAME>`, plus the Supabase and Stripe keys the site uses. Leave `REDIS_URL` unset. Before each deploy, run `bun run --filter api db:migrate` against the production database from your machine or CI. Workers store images as uploaded, because re-encoding needs `sharp`. See [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare).
 
 ## Run the checks
 
-Before opening a pull request, run what GitHub Actions runs, from the repository root:
+Before opening a pull request, run what GitHub Actions runs, in this order, from the repository root:
 
 | Command                 | What it checks                                                          |
 | :---------------------- | :---------------------------------------------------------------------- |
-| `bun run build:scripts` | Builds the `vitnode` CLI (`packages/vitnode/dist/scripts`)              |
+| `bun run build:scripts` | Builds the `vitnode` CLI (`packages/api/dist/scripts`)                  |
 | `bun run build:plugins` | Builds every plugin and adapter package with tsdown, with type checking |
 | `bun run build`         | Builds every app                                                        |
 | `bun run lint`          | Runs oxlint in every package and checks formatting with oxfmt           |
 | `bun run test`          | Runs every package's tests                                              |
 
-CI runs the build steps in that order, because the apps and tests read the built CLI and plugins. `bun run lint:fix` fixes formatting and most lint errors for you; run it before you commit.
+The apps and tests read the built CLI and plugins, so build first. Run `bun run lint:fix` before you commit: it fixes formatting and most lint errors.
 
 ## Docs for AI agents
 
-The Cloudflare build generates the text files, Markdown bodies, navigation tree and search data ahead of time. On first search, the browser loads the index in a Web Worker. It releases the worker after two idle minutes and falls back to the search endpoint when workers are unavailable.
-
-The documentation portal in `apps/web` speaks Markdown as well as HTML, so agents and LLM tools can read it without scraping:
+The docs in `apps/web` serve Markdown as well as HTML, so agents and LLM tools can read them without scraping:
 
 | URL               | What you get                                                    |
 | :---------------- | :-------------------------------------------------------------- |
@@ -155,7 +160,9 @@ The documentation portal in `apps/web` speaks Markdown as well as HTML, so agent
 | `/llms-full.txt`  | The whole documentation as one Markdown document                |
 | `/docs/<page>.md` | A single page as Markdown, for example `/docs/dev/setup.md`     |
 
-Requesting a docs page with an `Accept: text/markdown` header redirects to its `.md` twin, so a curious agent gets Markdown without asking twice. Every page also has a **Copy Markdown** button and an **Open in** menu for ChatGPT, Claude and friends.
+A docs request with an `Accept: text/markdown` header redirects to the page's `.md` URL. Every page also has a **Copy Markdown** button and an **Open in** menu for AI chat apps such as ChatGPT and Claude.
+
+The Cloudflare build generates these text files, the Markdown bodies, the navigation tree and the search data ahead of time. On first search, the browser loads the index in a Web Worker, releases it after two idle minutes, and falls back to the search endpoint when workers are unavailable.
 
 ### Implementation prompts
 
@@ -197,26 +204,9 @@ The shared workflow (inspect first, skip answered questions, ask dependent quest
 
 To check your prompt, run `bun run dev`, open the guide, and open the preview with the eye button next to **Copy implementation prompt**. Every link should open, and every decision should make sense for a project that has never heard of the guide's example plugin. A typo in the field, such as an unknown key or a link that is not a `/docs/` path, fails the docs build with the file name. YAML reads `key: value` inside a list item as an object, so wrap a line that contains `: ` in single quotes.
 
----
-
 ## Pull request guidelines
 
-1. **Keep it focused.** One feature or bug fix per pull request.
+1. **Keep it focused.** One feature or bug fix per pull request, targeting `canary`, with a Conventional Commits prefix in the title (`feat:`, `fix:`, `docs:`, …).
 2. **Follow the conventions** in `AGENTS.md` at the repository root: no `any`, arrow function components, semantic design tokens, i18n keys from APIs.
-3. **Add regression tests once the feature works.** Tests are there to catch regressions, so write them after the feature is done, following the "Testing" section of `AGENTS.md` (what to test, what not to test, and how to mock).
+3. **Add regression tests once the feature works**, following the "Testing" section of `AGENTS.md`: what to test, what not to test, and which seams to use instead of mocks.
 4. **Document new features** in `apps/web/content/docs`, and run `bun run lint:fix` before you commit.
-
-## Related
-
-<Cards>
-  <Card
-    title="Architecture"
-    description="Understand the TanStack Start and Hono boundary"
-    href="/docs/dev/architecture"
-  />
-  <Card
-    title="Create a Plugin"
-    description="Build first-party or community plugins"
-    href="/docs/dev/plugins/create"
-  />
-</Cards>

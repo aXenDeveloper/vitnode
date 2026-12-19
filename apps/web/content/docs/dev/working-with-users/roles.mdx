@@ -7,11 +7,11 @@ icon: Users
 import { ImgDocs } from '@/components/fumadocs/img'
 import rolesList from './roles-list.webp'
 
-Use `getUserRoleIds` on the server when a feature depends on membership. For admin or moderator actions, [check staff permissions](/docs/dev/working-with-users/staff-permissions).
+Use `getUserRoleIds` on the server when a feature depends on a user's roles. For admin or moderator actions, [check staff permissions](/docs/dev/working-with-users/staff-permissions) instead.
 
 ## Read a user's roles in an API route
 
-In a route handler, `c` is the Hono context. This example returns an empty list for guests.
+In a route handler, `c` is the Hono context. Guests get an empty list.
 
 ```ts title="src/api/modules/notes/routes/list.route.ts"
 import { getUserRoleIds } from '@vitnode/api/lib/check-staff-permission'
@@ -23,9 +23,9 @@ const roleIds = user ? await getUserRoleIds(c, user) : []
 
 ## Primary and secondary roles
 
-The first ID is the primary role (`core_users.roleId`). Secondary roles come from `core_users_secondary_roles`. VitNode removes duplicates and reuses the lookup within the request.
+The first ID is the primary role (`core_users.roleId`), followed by secondary roles from `core_users_secondary_roles`. Duplicates are removed, and the lookup is reused within the request.
 
-[Assign a secondary role](/docs/guides/users/assign-role) to a test account. On its next request, check that `roleIds` includes both IDs.
+To check it, [assign a secondary role](/docs/guides/users/assign-role) to a test account: its next request includes both IDs.
 
 <ImgDocs withoutBackground src={rolesList} alt="AdminCP Roles list with a member count for each role" />
 
@@ -40,25 +40,23 @@ A fresh install gets four protected roles:
 | **Moderator**     | None      | Green (`hsl(122, 80%, 45%)`) | Unrestricted moderator                            |
 | **Administrator** | `root`    | Red (`hsl(0, 100%, 50%)`)    | Unrestricted administrator and moderator (`root`) |
 
-<Callout type="info" title="The first account is the administrator">
-  The first user to register gets the Administrator role.
-</Callout>
+The first user to register gets the Administrator role.
 
 ## Role fields
 
-`core_roles` holds:
+Main `core_roles` columns. [Create a role](/docs/guides/users/create-role) covers every setting, and [Two-factor policy](/docs/dev/working-with-users/two-factor-policy) the sign-in requirement.
 
-- `color`: a CSS colour (`#ff0000`, `hsl(210, 100%, 50%)`) applied to members' names across the UI.
-- `prefix`: an emoji or a Phosphor icon shown before the role name and every member's name. Stored as `emoji:🚀` or `icon:rocket`; the [Emoji & Icon Picker](/docs/ui/emoji-icon-picker) covers the format and the components that read it.
-- `root`: when `true`, members pass every staff permission check.
-- `default`: the role new members get.
-- `guest`: the role used for visitors who are not signed in.
-
-See [Create a role](/docs/guides/users/create-role) for the settings and [Two-factor policy](/docs/dev/working-with-users/two-factor-policy) for sign-in requirements.
+| Column | Description |
+| :-- | :-- |
+| `color` | CSS colour (`#ff0000`, `hsl(210, 100%, 50%)`) applied to members' names |
+| `prefix` | Emoji or Phosphor icon before the role name and members' names, stored as `emoji:🚀` or `icon:rocket` ([format](/docs/ui/emoji-icon-picker)) |
+| `root` | When `true`, members pass every staff permission check |
+| `default` | The role new members get |
+| `guest` | The role for visitors who are not signed in |
 
 ### Editing own content
 
-VitNode combines allowances across all roles. Any role can allow an action. The longest edit window wins, with `null` meaning unlimited. [Container policies](/docs/content-engine/container-policies-api) can narrow that window.
+Allowances combine across all of a member's roles: any role can allow an action, and the longest edit window wins (`null` is unlimited). [Container policies](/docs/content-engine/container-policies-api) can narrow the window.
 
 | Role field | Default | Effect on the author's own content |
 | --- | --- | --- |

@@ -4,10 +4,7 @@ description: EmailButton renders a call-to-action link for VitNode emails, with 
 icon: CursorClick
 ---
 
-`EmailButton` wraps React Email's `Button` with the variants the app's own
-button uses, so a call to action in a mail looks like a call to action on the
-site. It renders an `<a>`, which is the only thing every mail client agrees to
-style.
+`EmailButton` is a call-to-action link for email templates, with the same variants and sizes as the app's button. It renders an `<a>`, the only element every mail client styles.
 
 ## Preview
 
@@ -29,8 +26,7 @@ import { EmailButton } from '@vitnode/api/emails/ui/button'
 <EmailButton href="https://vitnode.com/">Default</EmailButton>
 ```
 
-Centre it the way the framework's own password-reset mail does - a `Section`
-does the alignment, because margins are not to be trusted in email:
+Center it with a `Section`, as the password-reset email does, because email clients handle margins unreliably:
 
 ```tsx
 <Section className="text-center">
@@ -42,7 +38,7 @@ does the alignment, because margins are not to be trusted in email:
 
 ## Props
 
-Everything an `<a>` takes, plus two of its own.
+Everything an `<a>` takes, plus `variant` and `size`.
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
@@ -50,7 +46,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   type={{
     href: {
       description:
-        "Where the button goes. Always absolute - a mail client has no origin to resolve a relative URL against. Optional in the type, because the component takes an anchor's props, but a button without one is a dead link.",
+        "Where the button goes. Always absolute: a mail client has no origin to resolve a relative URL against. Optional in the type, but a button without it is a dead link.",
       type: 'string',
     },
     variant: {
@@ -97,16 +93,5 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 ## Gotchas
 
-<Callout type="warn" title="The colours come from the template">
-  `bg-primary` and friends are defined by `DefaultTemplateEmail`, which wraps
-  your content in a `<Tailwind>` with VitNode's palette. Drop an `EmailButton`
-  into a template that builds its own document and the classes resolve to
-  nothing. [Templates](/docs/dev/email/templates#colour-tokens) lists the
-  tokens.
-</Callout>
-
-<Callout type="info" title="It is a link, not a button">
-  There is no `onClick` and no `type="submit"` to reach for - email has no
-  JavaScript. Every action is a URL, which usually means a signed link into your
-  app.
-</Callout>
+- **Colors come from the template.** `bg-primary` and the other [color tokens](/docs/dev/email/templates#colour-tokens) are defined by `DefaultTemplateEmail`. In a template that builds its own document, the classes resolve to nothing.
+- **It's a link.** Email has no JavaScript, so there's no `onClick` or `type="submit"`. Every action is a URL, usually a signed link into your app.

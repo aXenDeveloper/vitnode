@@ -1,0 +1,240 @@
+---
+title: Site
+description: Events core emits for site status, settings, navigation, legal documents, the queue, page layouts, AI, content translation and payments.
+icon: Gear
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import siteOffline from '../../site-offline-admin.webp'
+
+Core emits these events, with `pluginId: "@vitnode/core"`, when administrators change site-wide settings and when background systems such as AI, translation and payments finish their work.
+
+## Site status events
+
+`@vitnode/api/events/site` exports `siteStatusUpdatedEvent`. It fires after the save commits and the cached status is expired. See [Site offline mode](/docs/dev/site-offline-mode).
+
+```ts
+import { siteStatusUpdatedEvent } from '@vitnode/api/events/site'
+```
+
+| Event                 | Payload                                       | Fires when                                                                                                           |
+| --------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `site.status.updated` | `{ offline, switched, opensAt, changedById }` | An admin switches the site off or on, or edits its message, in the **Site status** card on **AdminCP → Debug Panel** |
+
+`PUT /admin/site/status` emits it. A save that only edits the offline message fires it with `switched: false`.
+
+| Field         | Type             | Description                                                               |
+| ------------- | ---------------- | ------------------------------------------------------------------------- |
+| `offline`     | `boolean`        | Whether the site is offline after this save.                              |
+| `switched`    | `boolean`        | Whether this save flipped `offline`.                                      |
+| `opensAt`     | `string \| null` | The planned opening time as an ISO string, or `null` without a countdown. |
+| `changedById` | `number \| null` | The admin who saved it.                                                   |
+
+Use it to post "We're back!" to a chat webhook when `switched && !offline`.
+
+<ImgDocs
+  src={siteOffline}
+  alt="The Site status card with Take the site offline turned on, a maintenance message and the Turn off site button"
+/>
+
+## Site settings events
+
+```ts
+import { siteSettingsUpdatedEvent } from '@vitnode/api/events/site'
+```
+
+| Event                   | Payload                     | Fires when                                                |
+| ----------------------- | --------------------------- | --------------------------------------------------------- |
+| `site.settings.updated` | `{ revision, updatedById }` | An admin saves a change in **AdminCP → System → General** |
+
+`PUT /admin/site/general` emits it after the save commits and the cached settings are expired. A save that changes nothing does not fire it. `revision` is the settings revision this save stored and grows by one with every save. `updatedById` is the admin, or `null`.
+
+The payload carries no values: read them from `GET /api/@vitnode/core/site/settings`. Use it to purge a CDN in front of a static front end, so its pages pick up the new site name.
+
+## Site navigation events
+
+```ts
+import { siteNavigationUpdatedEvent } from '@vitnode/api/events/site'
+```
+
+| Event                     | Payload                           | Fires when                                                    |
+| ------------------------- | --------------------------------- | ------------------------------------------------------------- |
+| `site.navigation.updated` | `{ revision, mode, updatedById }` | An admin saves the menus in **AdminCP → System → Navigation** |
+
+`PUT /admin/site/navigation` emits it after the save commits and the cached menus, and every cached page that rendered them, are expired. A save that changes nothing does not fire it.
+
+| Field         | Type                      | Description                                                                                                               |
+| ------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `revision`    | `number`                  | The navigation revision this save stored. Grows by one with every save, a restore included.                               |
+| `mode`        | `"inherit" \| "override"` | `override` when menus were published, `inherit` after **Reset to default** brought back the menus in `vitnode.config.ts`. |
+| `updatedById` | `number \| null`          | The admin who saved it.                                                                                                   |
+
+The payload carries no menus: read them from `GET /api/@vitnode/core/site/navigation`. Use it to purge a CDN, so prerendered pages ship the new menu without waiting for hydration.
+
+## Legal document events
+
+Each fires after its write commits. See [Legal documents](/docs/dev/legal).
+
+```ts
+import {
+  legalDraftSavedEvent,
+  legalTermsAcceptedEvent,
+  legalVersionAnnouncedEvent,
+} from '@vitnode/api/events/legal'
+```
+
+| Event                     | Payload                                                                                   | Fires when                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `legal.draft.saved`       | `{ kind, revision, updatedById }`                                                         | An admin saves a draft in **AdminCP → System → Legal documents**                              |
+| `legal.version.announced` | `{ kind, versionId, version, action, announcedAt, effectiveAt, publishedById, replaced }` | An admin announces a Terms of Service or Privacy Policy version, or replaces the upcoming one |
+| `legal.terms.accepted`    | `{ userId, versionId, version, languageCode, source }`                                    | A member accepts a Terms version, at sign-up or on the acceptance screen                      |
+
+`kind` is `"terms"` or `"privacy"`. Admin ids (`updatedById`, `publishedById`) are `number | null`.
+
+### `legal.draft.saved`
+
+`PUT /admin/legal/{kind}/draft` emits it. Drafts are never public, so the payload carries no text: read it with `GET /admin/legal/{kind}/draft`. `revision` grows by one with every save. Use it to tell the legal team a new revision is ready to review.
+
+### `legal.version.announced`
+
+`POST /admin/legal/{kind}/announce` emits it after the version, its email campaign and the audit entry commit. A retried request that returns an existing version does not fire it again. No second event fires when the version takes effect: activation is derived from `effectiveAt`.
+
+| Field         | Type                    | Description                                                                                                                                           |
+| ------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `versionId`   | `number`                | Id of the version row.                                                                                                                                |
+| `version`     | `number`                | The public version number, as in `/terms/versions/3`.                                                                                                 |
+| `action`      | `"inform" \| "require"` | `require` when members must accept it (Terms only). The first Terms version is always `require`.                                                      |
+| `announcedAt` | `string`                | When it was announced, as an ISO string from the database clock.                                                                                      |
+| `effectiveAt` | `string`                | When it takes or took effect, as an ISO string.                                                                                                       |
+| `replaced`    | `boolean`               | `true` when it replaced the upcoming version in place: same `versionId` and number, new text. Members are emailed again only when the admin chose to. |
+
+Use it to post "Terms of Service v3 take effect on 1 March" to an announcement channel.
+
+### `legal.terms.accepted`
+
+`POST /users/sign_up` emits it with `source: "sign_up"`, and `POST /legal/terms/accept` with `source: "prompt"`. It fires once per member and version: a retried acceptance does not fire again. `languageCode` is the language of the accepted text, resolved on the server.
+
+Use it to sync the acceptance to a CRM that keeps consent records.
+
+## Queue events
+
+```ts
+import { queueCleanedEvent } from '@vitnode/api/events/queue'
+```
+
+| Event           | Payload                           | Fires when                                                         |
+| --------------- | --------------------------------- | ------------------------------------------------------------------ |
+| `queue.cleaned` | `{ scope, deleted, cleanedById }` | An admin presses **Clean up** on **AdminCP → Debug Panel → Queue** |
+
+`POST /admin/advanced/queue/clean` emits it after the tasks are deleted. The hourly retention sweep (`queue.retentionDays`) deletes quietly and emits nothing. See [Clean up old tasks](/docs/dev/advanced/queue#clean-up-old-tasks).
+
+| Field         | Type                     | Description                                                          |
+| ------------- | ------------------------ | -------------------------------------------------------------------- |
+| `scope`       | `"failed" \| "finished"` | `failed` removed failed tasks, `finished` completed and failed ones. |
+| `deleted`     | `number`                 | How many tasks were deleted. Can be `0`.                             |
+| `cleanedById` | `number \| null`         | The admin who cleaned it.                                            |
+
+Use it to post "Queue cleaned: 42 failed tasks gone" to the team chat, so nobody wonders where the errors went.
+
+## Page layout events
+
+```ts
+import { pageLayoutUpdatedEvent } from '@vitnode/api/events/pages'
+```
+
+| Event                      | Payload                    | Fires when                                                                            |
+| -------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
+| `core.page-layout.updated` | `{ pageId, changedZones }` | Somebody saves widget changes on an [editable page](/docs/dev/widgets/editable-pages) |
+
+`PUT /pages/layout` emits it after the page's one `core_page_layouts` row is written. A save that changes nothing writes nothing and emits nothing.
+
+| Field          | Type       | Description                                                                                                                                   |
+| -------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pageId`       | `string`   | Id of the editable page, as `defineEditablePage` declared it.                                                                                 |
+| `changedZones` | `string[]` | Zones whose stored override changed, was added or was removed. Not every zone the editor sent, and not zones still on their shipped defaults. |
+
+A layout is stored as overrides only, so saving a zone back to its shipped default removes that override and counts as a change. Core already expires its cached layout on every save. Use it to keep an audit trail or rebuild something derived from the page:
+
+```ts title="plugins/site-notes/src/api/lib/page-layout-audit.listener.ts"
+import { pageLayoutUpdatedEvent } from '@vitnode/api/events/pages'
+import { buildEventListener } from '@vitnode/api/lib/events'
+
+export const pageLayoutAuditListener = buildEventListener({
+  event: pageLayoutUpdatedEvent,
+  name: 'audit-page-layout',
+  handler: async (c, payload, envelope) => {
+    await c
+      .get('log')
+      .debug(
+        `${envelope.actor.type} #${envelope.actor.id ?? '-'} changed ${payload.changedZones.join(', ')} on ${payload.pageId}`,
+      )
+  },
+})
+```
+
+## AI events
+
+The shared AI runner emits the `ai.run.*` events after the run is settled, so its cost and points are already in the history. See [AI errors and limits](/docs/dev/ai/errors#react-to-runs-with-events). A failing listener never breaks the run or the ALT write.
+
+```ts
+import { aiRunCompletedEvent, aiRunFailedEvent } from '@vitnode/api/events/ai'
+import { filesAltUpdatedEvent } from '@vitnode/api/events/files'
+```
+
+| Event               | Payload                                              | Fires when                                                                                               |
+| ------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `ai.run.completed`  | `{ actionKey, actorType, runId, userId }`            | A managed AI run delivered a valid result                                                                |
+| `ai.run.failed`     | `{ actionKey, actorType, errorCode, runId, userId }` | A run ended without a valid result: provider failure, cancel or bad output                               |
+| `files.alt.updated` | `{ fileId, languageCodes, origin }`                  | An image's default ALT text was written, by [automatic ALT text](/docs/dev/ai/automatic-alt) or a person |
+
+`userId` is `null` for system work such as automatic ALT text. Prompts and outputs are never in the payload.
+
+`files.alt.updated` fires after the `core_files_alt` rows are written. `languageCodes` lists only the languages that changed. `origin` is `"ai"` for the background job or `"human"` for `PUT /admin/files/{id}/alt`. Removing a language's ALT text emits nothing.
+
+Use them to post a notice when an AI suggestion fails, count AI usage per plugin, or purge cached pages that render an image whose ALT text changed.
+
+## Content translation events
+
+[Automatic translation](/docs/dev/ai/automatic-translation) emits these. Payloads carry ids and counts, never the text.
+
+```ts
+import {
+  contentTranslationCompletedEvent,
+  contentTranslationFailedEvent,
+  contentTranslationServedEvent,
+} from '@vitnode/api/events/content-translations'
+```
+
+| Event                           | Payload                                                              | Fires when                                                                 |
+| ------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `content.translation.completed` | `{ contentTypeId, recordId, field, targetLocale, latencyMs, runId }` | A new translation was stored. `latencyMs` runs from the first request      |
+| `content.translation.failed`    | `{ contentTypeId, recordId, field, targetLocale, reason, retrying }` | A queued job ended without a result: skipped, stale, gone or a model error |
+| `content.translation.served`    | `{ locale, mode, ready, pending, queued, skipped }`                  | A lookup or request was answered                                           |
+
+`runId` is `null` when another worker had already stored the result. `mode` is `lookup`, `automatic` or `manual`. Budget and AI-slot waits emit nothing: the job runs later.
+
+Use them to compare reused translations with new generations, or alert when failures pile up.
+
+## Payment events
+
+[Payments](/docs/dev/payments) emit these after the new status commits, once per status change. That holds whichever path found the change: the webhook route, a customer's status refresh or the `reconcile-payments` cron job.
+
+```ts
+import {
+  paymentExpiredEvent,
+  paymentFailedEvent,
+  paymentProcessingEvent,
+  paymentSucceededEvent,
+} from '@vitnode/api/events/payments'
+```
+
+| Event                | Payload                                                                    | Fires when                                                                         |
+| -------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `payment.processing` | `{ amount, currency, paymentId, pluginId, providerId, reference, userId }` | The customer finished the checkout, but a delayed payment method has not settled   |
+| `payment.succeeded`  | Same                                                                       | The provider confirmed the payment                                                 |
+| `payment.failed`     | Same                                                                       | The provider reported a final failure, or refused to create the checkout           |
+| `payment.expired`    | Same                                                                       | The checkout closed unpaid, or an attempt whose checkout was never created expired |
+
+`amount` is in minor units. `pluginId` is the plugin that created the payment and `reference` is that plugin's own id, so filter on `pluginId` first. A refused checkout leaves an `errorCode` such as `amount_too_small` on the stored payment.
+
+With the default local adapter, a listener runs inside the request that changed the status, and a failing listener is logged, not retried. Derive what a member owns from the stored payment (`c.get("payments").listByReference()`). Use the events for side effects such as a receipt notification, a post to a sales channel or clearing a cached purchases page.

@@ -1,12 +1,11 @@
 ---
 title: Text Animation
-description: Animate headlines and labels in React with Text Reveal, Text Scramble, Text Sweep and Text Cascade, all respecting reduced motion.
+description: Animate headlines and labels with Text Reveal, Text Sweep, Text Scramble and Text Cascade, all respecting reduced motion.
 icon: TextAa
 ---
 
 Text animations draw attention to a headline or show that a short label
-changed. Reveal and Sweep are for marketing-style headlines. Scramble and
-Cascade animate a label when its value changes.
+changed.
 
 ## Preview
 
@@ -93,7 +92,7 @@ For a loading highlight on text, use the [Shimmer](/docs/ui/shimmer) utility.
 ## Text Reveal
 
 `TextReveal` brings text in word by word. Each word rises into place with a
-spring while its blur clears. Pass an array to put each string on its own line.
+spring while its blur clears.
 
 ```tsx
 <TextReveal
@@ -122,8 +121,8 @@ Long lines still wrap between words, never inside one.
 <Preview name="text-animation-sweep" />
 
 `TextSweep` keeps the start of a sentence fixed and changes its last word. A
-band of color sweeps across each word, the word rests, and the next one
-takes its place.
+band of color sweeps across each word, the word rests, then the next one takes
+its place.
 
 ```tsx
 <TextSweep
@@ -138,9 +137,11 @@ The sentence doesn't wrap, so pick a font size that fits on a phone and grow
 it at a breakpoint, for example `text-lg sm:text-3xl`.
 
 It starts when it scrolls into view. Pass `startOnView={false}` to start on
-mount, and `loop={false}` to stop on the last word. Change the band with
-`colors`. When the text isn't the theme's foreground color, pass that color as
-`textColor`, because the word is painted by a gradient, not by `color`.
+mount, and `loop={false}` to stop on the last word.
+
+The word is painted by a gradient, not by `color`. When the text isn't the
+theme's foreground color, pass that color as `textColor`. Change the band with
+`colors`.
 
 ## Text Scramble
 
@@ -286,23 +287,3 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     className: { description: 'Classes on the root element.', type: 'string' },
   }}
 />
-
-## Related
-
-<Cards>
-  <Card
-    title="Motion"
-    href="/docs/ui/motion"
-    description="Easing, timing, springs and reduced motion."
-  />
-  <Card
-    title="Action Swap"
-    href="/docs/ui/action-swap"
-    description="Swap a button's icon and label when its state changes."
-  />
-  <Card
-    title="Shimmer"
-    href="/docs/ui/shimmer"
-    description="A highlight that sweeps across text while something loads."
-  />
-</Cards>

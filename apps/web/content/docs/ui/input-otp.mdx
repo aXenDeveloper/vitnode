@@ -1,6 +1,6 @@
 ---
 title: Input OTP
-description: A one-time password input with separate slots, a blinking caret and digits that pop into place as you type.
+description: A one-time password input with one slot per character, for verification and backup codes.
 icon: Key
 ---
 
@@ -108,20 +108,20 @@ import {
 </Tabs>
 
 One real `<input>` sits underneath, so paste, password managers and SMS
-autofill just work.
+autofill work.
 
 ## Groups and patterns
 
 <Preview name="input-otp-groups" />
 
-`AutoFormInputOTP` halves even codes of 6+ characters and keeps the rest in
-one group. Pass `groups` to choose.
+Pass `groups` to `AutoFormInputOTP` to choose how many slots each group holds.
 
 ```tsx
 <AutoFormInputOTP {...props} groups={[2, 2, 2]} label="Backup code" />
 ```
 
-Without a schema, set `pattern`. Common regexes are re-exported:
+Without a schema, set `pattern`. `REGEXP_ONLY_DIGITS`, `REGEXP_ONLY_CHARS` and
+`REGEXP_ONLY_DIGITS_AND_CHARS` are re-exported:
 
 ```ts
 import { REGEXP_ONLY_DIGITS } from '@vitnode/core/components/ui/input-otp'
@@ -133,11 +133,9 @@ import { REGEXP_ONLY_DIGITS } from '@vitnode/core/components/ui/input-otp'
 </InputOTP>
 ```
 
-`REGEXP_ONLY_CHARS` and `REGEXP_ONLY_DIGITS_AND_CHARS` too.
-
 ## Submit when complete
 
-`onComplete` fires when every slot is filled, on both components.
+`onComplete` fires on both components when every slot is filled.
 
 ```tsx
 <AutoFormInputOTP {...props} onComplete={(code) => verify(code)} />
@@ -145,8 +143,8 @@ import { REGEXP_ONLY_DIGITS } from '@vitnode/core/components/ui/input-otp'
 
 ## Wrong code
 
-A wrong code comes from your API. `setFormFieldError` turns every slot red
-and shows the message. Try it in the Auto Form example under [Usage](#usage).
+Your API decides when a code is wrong. `setFormFieldError` turns every slot
+red and shows the message, as in the Auto Form example under [Usage](#usage).
 
 ```ts
 import { setFormFieldError } from '@vitnode/core/components/ui/form'

@@ -1,8 +1,10 @@
 ---
 title: Card
-description: A surface that groups a title, content and actions into one tidy block.
+description: A surface that groups a title, content and actions into one block.
 icon: Rectangle
 ---
+
+## Preview
 
 <Playground
   name="card"
@@ -34,14 +36,12 @@ import {
 } from '@vitnode/core/components/ui/card'
 ```
 
-`CardFooter` has a top border and a soft background, so it always reads as the
-"what now?" part. An `img` as the first or last child goes edge to edge with
-rounded corners.
+`CardFooter` has a top border and a soft background. An `img` as the first or
+last child goes edge to edge with rounded corners.
 
 ## Size
 
-Use `size="sm"` in dense grids and sidebars. It reduces the spacing from 20px
-to 16px while keeping the title the same size.
+Use `size="sm"` in dense grids and sidebars. The title keeps its size.
 
 ```tsx
 <Card size="sm">...</Card>
@@ -54,10 +54,6 @@ Add `border-b` to `CardHeader` and it gets matching bottom padding.
 ```tsx
 <CardHeader className="border-b">...</CardHeader>
 ```
-
-## Header and footer
-
-A bordered header plus the footer splits the card into three parts.
 
 ## Border separation
 

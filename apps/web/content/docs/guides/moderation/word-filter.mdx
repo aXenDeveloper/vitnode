@@ -36,17 +36,17 @@ Enter `best casinos online` in **Test text**. The preview should mark the match 
 
 ## Manage many filters
 
-The list is a table you can search and narrow by **Action**, **Match** and **Status**, and sort by word or hits. The search and filters stay in the URL, so a filtered view can be bookmarked or shared with another admin.
+Search the table, narrow it by **Action**, **Match** and **Status**, and sort by word or hits. The search and filters stay in the URL, so you can bookmark or share a filtered view.
 
 - The switch in each row turns a filter on or off.
-- Tick rows to get the bulk bar: **Turn on**, **Turn off**, **Action** (set one action for all), **Export** and **Delete**. Moving filters off **Replace** clears their replacement.
+- Tick rows to get the bulk bar: **Turn on**, **Turn off**, **Action** (one action for all), **Export** and **Delete**. Moving filters off **Replace** clears their replacement.
 - Deleting asks for confirmation. Posts saved earlier stay as they are.
 
 ## Import and export
 
-**Import / export** at the top of the page holds both.
+Both are in **Import / export** at the top of the page.
 
-**Export** downloads the rows the table shows right now, as CSV or JSON: every filter, or only the ones the search and filters leave. Selected rows can be exported from the bulk bar too.
+**Export** downloads the rows the table currently shows, as CSV or JSON. You can also export selected rows from the bulk bar.
 
 **Import** takes pasted text or a dropped file in one of three shapes:
 
@@ -63,15 +63,15 @@ damn,word,replace,d***,true,true
 buy followers,contains,reject,,true,true
 ```
 
-Lines that do not set `action` or `match` take the defaults chosen in the dialog. Before anything is saved, the dialog lists every line as **New**, **Exists**, **Repeated** or **Invalid**, and shows the stored form when it differs from what you typed (look-alikes are folded, so `earn $500` is stored as `earn ssoo`). Filters that already exist with the same word and match are skipped, or take the imported settings with **Update existing**.
+Lines without `action` or `match` take the defaults chosen in the dialog. Before saving, the dialog marks every line **New**, **Exists**, **Repeated** or **Invalid**. It also shows the stored form when it differs from what you typed: look-alikes are folded, so `earn $500` is stored as `earn ssoo`.
 
-An import is all or nothing: if it would pass 500 filters, nothing is saved. **Undo** in the toast deletes what the import added and restores what it changed.
+Filters with the same word and match are skipped, or take the imported settings with **Update existing**. An import is all or nothing: if it would pass 500 filters, nothing is saved. **Undo** in the toast deletes what the import added and restores what it changed.
 
 ## Limit links from new members
 
-A member is trusted once their account is old enough and they have enough published posts: 24 hours and 3 posts. Staff are always trusted.
+A member is trusted once their account is 24 hours old and has 3 published posts. Staff are always trusted.
 
-Until then, each role decides what happens to their posts with links in **AdminCP → Users → Roles → Edit → Posting → Links from new members**:
+Until then, each role decides what happens to their posts with links in **AdminCP → Core → Users → Roles → Edit role → Posting → Links from new members**:
 
 - **Allow**: links are fine.
 - **Send to approval** (the default): the post waits in the queue with **New member link**.

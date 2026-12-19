@@ -1,20 +1,18 @@
 ---
 title: Pet
-description: Tabby, the VitNode pet - an animated SVG mascot with 14 states for welcome screens, loading, empty states and error pages, plus SVG and PNG downloads.
+description: Tabby, the VitNode pet, an animated SVG mascot with 14 states for welcome screens, loading, empty states and error pages.
 icon: Cat
 ---
 
-Tabby is VitNode's pet: a blue paper cat, folded from flat facets like the ones
-in the logo, that ships as one React component with 14 states. Drop it into an
-empty state, a loading screen or an error page and the page instantly feels less
-like a stack trace.
+import { TypeTable } from 'fumadocs-ui/components/type-table'
+
+Tabby is VitNode's pet: a blue paper cat, folded from flat facets like the logo, shipped as one React component with 14 states. Use it in an [empty state](/docs/ui/empty), a loading screen or an error page.
 
 <Preview name="pet" />
 
 ## Use the pet
 
-Import `Pet` from core and pick a `state`. The pet scales to its box, so size it
-with Tailwind classes. Keep roughly a 7:8 width-to-height ratio.
+Import `Pet` from core and pick a `state`. The pet scales to its box, so size it with Tailwind classes at roughly a 7:8 width-to-height ratio.
 
 ```tsx title="welcome.tsx"
 import { Pet } from '@vitnode/core/components/pet/pet'
@@ -28,11 +26,11 @@ export const Welcome = () => <Pet className="h-44 w-40" state="hello" />
 
 Every card has three buttons:
 
-- **Copy** puts the SVG markup on your clipboard, ready to paste into code or a
-  design tool.
-- **SVG** downloads an animated file. The animation styles travel inside it, so
-  Tabby keeps moving wherever you open it.
-- **PNG** downloads a still, 1024 px wide image with a transparent background.
+| Button | Gives you |
+| --- | --- |
+| **Copy** | The SVG markup on your clipboard, for code or a design tool |
+| **SVG** | An animated file with its styles inside, so Tabby keeps moving wherever you open it |
+| **PNG** | A still 1024 px wide image with a transparent background |
 
 | State       | Use it for                     |
 | ----------- | ------------------------------ |
@@ -53,15 +51,9 @@ Every card has three buttons:
 
 ## Error pages
 
-`ErrorContent` draws the status code in huge digits and lets Tabby stand in for
-the middle one: a 404 shows `oops` between the two 4s, and a 500 shows `dizzy`
-between the 5 and the 0. The built-in pages need no extra code. Other codes, such
-as 403, keep all three digits and skip the pet. Screen readers hear the code and
-title together, not the decorative digits.
+`ErrorContent` draws the status code in large digits, with Tabby as the middle one: `oops` between the 4s of a 404, `dizzy` between the 5 and 0 of a 500. The built-in pages need no extra code. Other codes, such as 403, keep all three digits and skip the pet. Screen readers hear the code and title together, not the decorative digits.
 
 ## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
@@ -84,29 +76,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 ## Accessibility
 
-- The pet is decorative by default (`aria-hidden`). When it is the only thing
-  that explains the screen, pass a `label` and it becomes an image with that
-  name.
-- Only parts move: tail, ears, head, blinks, paws and props. The body never
-  floats.
-- All animation stops when the visitor turns on reduced motion.
-
-## Related
-
-<Cards>
-  <Card
-    title="Empty"
-    href="/docs/ui/empty"
-    description="Empty states that a pet fits into."
-  />
-  <Card
-    title="Motion"
-    href="/docs/ui/motion"
-    description="The motion rules the pet follows."
-  />
-  <Card
-    title="Accessibility"
-    href="/docs/ui/accessibility"
-    description="Labels, reduced motion and screen readers."
-  />
-</Cards>
+- The pet is decorative by default (`aria-hidden`). When it is the only thing that explains the screen, pass a `label` and it becomes an image with that name.
+- Only parts move, following the [motion rules](/docs/ui/motion): tail, ears, head, blinks, paws and props. The body never floats.
+- All animation stops when the visitor turns on reduced motion. See [Accessibility](/docs/ui/accessibility).

@@ -385,7 +385,7 @@ const chipClassName =
   "bg-muted text-foreground flex h-6 w-fit max-w-full min-w-0 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-0.5";
 
 const chipRemoveClassName =
-  "text-muted-foreground hover:bg-foreground/10 hover:text-foreground size-5 rounded-sm";
+  "[&_svg_path[opacity]]:hidden text-muted-foreground hover:bg-foreground/10 hover:text-foreground size-5 rounded-sm";
 
 function ComboboxChipList({ children }: { children: React.ReactNode }) {
   return (

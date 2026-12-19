@@ -1,19 +1,14 @@
 ---
 title: Access and retention
-description: Who may read the VitNode admin and moderator logs in AdminCP Staff, how long entries are kept, and how to export them as CSV.
+description: Who may read the VitNode admin and moderator logs, how long entries are kept, and how to export them as CSV.
 icon: ShieldCheck
 ---
 
-The Activity Logs know a lot about who did what, so reading them takes an
-admin permission of its own, and entries expire after a retention period set
-in your API config. The API enforces every rule on this page. The UI only hides
-what you could not open anyway.
+Reading the Activity Logs takes an admin permission of its own, and entries expire after a retention period set in your API config. The API enforces every rule on this page; the UI only hides what you could not open anyway.
 
 ## Permissions
 
-Grant them in **AdminCP → Staff → Administrators**, in the **Activity Logs**
-module, like any other [staff permission](/docs/dev/working-with-users/staff-permissions).
-Every permission except `can_view` depends on `can_view`.
+Grant them in **AdminCP → Staff → Administrators**, in the **Activity Logs** module, like any other [staff permission](/docs/dev/working-with-users/staff-permissions). The other permissions depend on `can_view`.
 
 | Permission (module `activity_logs`) | Label in the editor                     | Allows                                                                                                       |
 | ----------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -21,28 +16,22 @@ Every permission except `can_view` depends on `can_view`.
 | `can_view_sensitive`                | View IP addresses and technical details | IP addresses and request ids in entry details, and the IP address column in exports                          |
 | `can_export`                        | Export activity logs                    | **Export CSV** with the current filters                                                                      |
 
-An unrestricted administrator holds them all. An admin without `can_view` can
-still open the **Activity** panel of a content record when they hold
-`can_view` on that content type.
+An unrestricted administrator holds them all. An admin without `can_view` can still open a content record's **Activity** panel when they hold `can_view` on that content type.
 
 ## Two logs, one table
 
-Both staff logs read the same entries, split by the area they were recorded in:
+Both staff logs read the same entries, split by area:
 
 | Page                                           | Shows                                                                                                          |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | **Admin logs** (Staff → Administrators → Logs) | The `admin`, `public` and `system` areas: AdminCP changes, member writes, scheduled jobs, cron and queue work  |
 | **Moderator logs** (Staff → Moderators → Logs) | The `moderator` area: report workflow steps, approved and rejected submissions, content acted on from a report |
 
-Only the admin log has an **Area** filter. Both logs show the **Area** column
-only when the entries on screen come from more than one area, so the moderator
-log never shows it. Moderators do not get a log in the ModeratorCP. What staff
-did is for the admins who manage them to read.
+Only the admin log has an **Area** filter and, when the entries on screen span more than one area, an **Area** column. Moderators have no log in the ModeratorCP: what staff did is for the admins who manage them.
 
 ## Retention
 
-How long entries are kept is a deployment setting, so it lives in your API
-config, not in the AdminCP. Add an `activityLogs` block to `buildApiConfig`:
+Retention is a deployment setting in your API config, not in the AdminCP. Add an `activityLogs` block to `buildApiConfig`:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
@@ -58,36 +47,23 @@ export const vitNodeApiConfig = buildApiConfig({
 
 | Name            | Type     | Required | Default | Description                                                     |
 | --------------- | -------- | -------- | ------- | --------------------------------------------------------------- |
-| `retentionDays` | `number` | No       | `365`   | Days an entry is kept. `0` keeps everything. A whole number from `0` |
+| `retentionDays` | `number` | No       | `365`   | Days an entry is kept, for both logs. A whole number from `0`; `0` keeps everything, any other value falls back to `365` |
 
-One period applies to both logs. A value that is not a whole number from `0`
-falls back to `365`. Restart the API after changing it.
+Restart the API after changing it.
 
-The `audit-retention` cron job runs once a day (`40 3 * * *`) and deletes
-older entries oldest first, in batches of 5,000 and at most 100 batches per
-run. A bigger backlog waits for the next day. When it removes anything, it
-records one **Deleted expired log entries** entry. No route deletes or edits an
-entry, so the log is append-only.
+The `audit-retention` cron job runs daily (`40 3 * * *`). It deletes expired entries oldest first, in batches of 5,000, at most 100 batches per run; a bigger backlog waits for the next day. When it removes anything, it records one **Deleted expired log entries** entry. No route deletes or edits an entry, so the log is append-only.
 
 ## Export
 
-**Export CSV** downloads up to 10,000 entries matching the current filters of
-the log you are on, newest first, as `activity-logs-YYYY-MM-DD.csv`. Values a
-spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) are
-prefixed with `'`. The IP address column needs `can_view_sensitive`. Every
-export is logged too, as **Exported the activity log**, because sooner or later
-someone asks who downloaded the log.
+**Export CSV** downloads up to 10,000 entries matching the current filters of the log you are on, newest first, as `activity-logs-YYYY-MM-DD.csv`.
+
+- Values a spreadsheet would run as a formula (starting with `=`, `+`, `-` or `@`) are prefixed with `'`.
+- The IP address column needs `can_view_sensitive`.
+- Every export is itself logged as **Exported the activity log**.
 
 ## Privacy
 
-Entries keep the minimum needed to answer "who did what": the actor's id and
-name, the target's id and label, and bounded field changes. When an admin edits
-a user, email addresses, birthdays and other personal fields show up as changed,
-without their values. Passwords and secrets never have their values stored
-either. IP addresses are stored for staff and member actions only, never for
-system entries, and expire with the rest of the entry.
+Entries keep the minimum needed to answer "who did what": the actor's id and name, the target's id and label, and bounded field changes.
 
-## Related
-
-- [Activity Logs](/docs/dev/audit-logs): what is recorded and where to read it
-- [Activity Logs reference](/docs/dev/audit-logs/reference): routes, filters and limits
+- When an admin edits a user, email addresses, birthdays and other personal fields show as changed, without their values. Passwords and secrets never store values either.
+- IP addresses are stored for staff and member actions only, never for system entries, and expire with the rest of the entry.

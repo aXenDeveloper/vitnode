@@ -1,6 +1,6 @@
 ---
 title: useBeforeUnload
-description: Warn people before they close the tab or reload the page with unsaved changes, using the browser's beforeunload prompt.
+description: Warn people with the browser's beforeunload prompt before they close the tab or reload the page with unsaved changes.
 icon: DoorOpen
 ---
 
@@ -22,12 +22,16 @@ useBeforeUnload(isDirty)
 
 While `enabled` is `true`, closing the tab, reloading or typing a new address
 makes the browser ask "Leave site?". Set it back to `false` once the changes are
-saved.
+saved. The browser writes the prompt text itself.
+
+In-app navigation isn't covered: clicking a router `Link` doesn't unload the
+page, so no prompt appears. Use the hook sparingly. A prompt on every page
+teaches people to click "Leave" without reading.
 
 ## Check at the last moment
 
-Pass a function and the hook calls it only when someone tries to leave. Handy
-when the dirty state lives in a ref that doesn't re-render:
+Pass a function and the hook calls it only when someone tries to leave. Use
+this when the dirty state lives in a ref that doesn't re-render:
 
 ```tsx
 const hasUnsavedChanges = React.useRef(false)
@@ -35,16 +39,7 @@ const hasUnsavedChanges = React.useRef(false)
 useBeforeUnload(() => hasUnsavedChanges.current)
 ```
 
-## Good to know
-
-- **The browser writes the message.** Modern browsers ignore custom text.
-  `message` only matters for old ones.
-- **In-app navigation isn't covered.** Clicking a router `Link` doesn't unload
-  the page, so no prompt.
-- **Use it sparingly.** A prompt on every page teaches people to click "Leave"
-  without reading.
-
-## Options
+## Parameters
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 

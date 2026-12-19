@@ -1,30 +1,30 @@
 ---
 title: Warn content authors
-description: Let VitNode moderators warn the author of your plugin's content, with the server resolving authorship and moderation scope, and add the WarnAuthorButton.
+description: Let VitNode moderators warn the author of your plugin's content with WarnAuthorButton, while the server resolves authorship and scope.
 icon: UserMinus
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import exampleScreen from './warning-form.webp'
 
-A content-linked warning names a piece of content, so moderators limited to one section can warn for that section only. This guide adds **Warn author** to your plugin's content.
+A content-linked warning names the post it is about, so a moderator scoped to one section can warn only for content there. This guide adds **Warn author** to your plugin's content.
 
 ## How the server decides
 
-Warnings reuse your content's **report target**. The browser sends only the content's `pluginId`, `targetType`, `targetId` and the member's id. The server then:
+Warnings reuse your content's [report target](/docs/dev/moderation/reference#custom-report-targets). The browser sends only the content's `pluginId`, `targetType`, `targetId` and the member's id. The server then:
 
 1. Finds the report target, and refuses content without one.
 2. Resolves the content's moderation scope with the target's `resolveScope`.
 3. Checks the moderator's `can_warn` in the target's `permissionModule` for that scope.
 4. Reads the current authors with the target's `resolveAuthors`, and refuses the warning unless the member is one of them.
 
-The server never trusts an author or scope sent by the browser. The warning keeps a short title and URL of the content, so it stays readable after the content is deleted or its plugin is removed.
+The warning keeps the content's short title and URL, so it stays readable after the content or its plugin is removed.
 
 ## Content Engine types
 
-A content type with `reports` is warnable with no extra code. Core adds `resolveAuthors`, reading the same author field search and reports use, and adds `can_warn` to the type's moderator permissions next to `can_view_reports`.
+A content type with `reports` is warnable with no extra code. Core adds `resolveAuthors`, reading the author field that search and reports use, and adds `can_warn` next to `can_view_reports`.
 
-The permissions route answers `canWarn` for each record:
+The permissions route answers `canWarn` per record:
 
 ```json title="GET /api/@vitnode/blog/content/comments/permissions?ids=1"
 {
@@ -41,7 +41,7 @@ The permissions route answers `canWarn` for each record:
 }
 ```
 
-Comments rendered with [`ContentCommentActions`](/docs/content-engine/comments-api) show **Warn author** in the **More actions** menu whenever `canWarn` is true and the thread has `report`. The blog's comments get it this way.
+Comments rendered with [`ContentCommentActions`](/docs/content-engine/comments-api), such as the blog's, show **Warn author** under **More actions** when `canWarn` is true and the thread has `report`.
 
 ## Add the button to your own page
 
@@ -62,7 +62,11 @@ import { manifest } from "@/manifest.gen";
 ) : null}
 ```
 
-`WarnDialog` takes the same props plus `open` and `onOpenChange`, for a menu item or a trigger you already have. Both accept `reportId` to link the warning to a report, and `onIssued` to refresh your own data with the server's result.
+| Name | Use |
+| --- | --- |
+| `WarnDialog` | Same props plus `open` and `onOpenChange`, for a menu item or your own trigger |
+| `reportId` | Links the warning to a report |
+| `onIssued` | Refreshes your own data with the server's result |
 
 ## Custom report targets
 
@@ -81,10 +85,10 @@ export const topicTarget = defineReportTarget({
 });
 ```
 
-With `resolveAuthors`, the target's module gets a `can_warn` permission. Without it, the target stays reportable but not warnable.
+With `resolveAuthors`, the target's module gets `can_warn`. Without it, the target is reportable but not warnable.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Moderator warning form with reason, active points and message" />
 
 ## Check the result
 
-Sign in as a moderator with **Warn authors of this content** for your module and open a record written by someone else: **Warn author** appears. Sign in as a moderator without it: the button is gone, and `POST /moderation/warnings` with that content answers `403`.
+Sign in as a moderator with **Warn authors of this content** for your module and open someone else's record: **Warn author** appears. Without that permission the button is gone, and `POST /moderation/warnings` with that content answers `403`.

@@ -1,17 +1,17 @@
 ---
 title: Migrate to typed APIs
-description: Move a VitNode plugin from the removed string-based APIs to typed builders, permission references, schema-defined tasks and events and typed cache entries.
+description: Move a plugin from the removed string-based APIs to typed builders, permission references, schema-defined tasks and events, and cache entries.
 icon: ArrowsLeftRight
 ---
 
-VitNode's plugin APIs now take definitions instead of strings. A queue task, an event, a cache entry and a staff permission are each declared once with a schema or a manifest, and every call site imports that declaration. The string forms are removed, so a plugin written against them stops compiling. This guide maps each removed API to its replacement, in the order that keeps the plugin building, and says what happens to data that already exists.
+Queue tasks, events, cache entries and staff permissions are now declared once with a schema or manifest, and call sites import the declaration; the string forms no longer compile. This guide maps each removed API to its replacement, step by step.
 
-Every code block marked **Removed API** shows code that no longer compiles. Everything else is the current API.
+Code blocks titled **Removed API** show the old code. Everything else is the current API.
 
 ## Before you begin
 
 - Update `@vitnode/core` and `@vitnode/api` in the app and in every plugin to the same version.
-- Commit or stash your work. The steps below touch most API files of a plugin.
+- Commit or stash your work. The steps touch most API files of a plugin.
 
 <Steps>
 
@@ -19,7 +19,7 @@ Every code block marked **Removed API** shows code that no longer compiles. Ever
 
 ### Export all five builders
 
-`src/api/builders.ts` binds the builders to your plugin. Plugins generated before this change export only `buildModule` and `buildRoute`. Add the other three:
+`src/api/builders.ts` binds the builders to your plugin. Older plugins export only `buildModule` and `buildRoute`; add the other three:
 
 ```ts title="plugins/site-notes/src/api/builders.ts"
 import { bindApiPlugin } from "@vitnode/api/lib/bind-api-plugin";
@@ -34,8 +34,6 @@ export const buildQueueTask = apiBuilders.buildQueueTask; // [!code ++]
 export const defineCacheEntry = apiBuilders.defineCacheEntry; // [!code ++]
 export const defineEvent = apiBuilders.defineEvent; // [!code ++]
 ```
-
-`create-vitnode-app --plugin` and `vitnode generate` write this file with all five.
 
 </Step>
 
@@ -54,7 +52,7 @@ export const defineEvent = apiBuilders.defineEvent; // [!code ++]
 | A content type's permission as `{ module: contentType.permissionModule, permission: "can_edit" }` | `contentAdminStaffPermission(manifest.id, contentType, "can_edit")` from `@vitnode/core/content` |
 | A container collection's permission as `{ module: "newsroom_desks", permission: "can_edit" }` | `contentContainerAdminStaffPermission(manifest.id, deskContainers, "can_edit")` from `@vitnode/core/content` |
 
-`defineStaffPermissions` comes from `@vitnode/core/lib/staff-permissions`. Create the file, moving the declarations unchanged:
+Create `src/staff-permissions.ts`, moving the declarations unchanged:
 
 ```ts title="plugins/site-notes/src/staff-permissions.ts"
 import { defineStaffPermissions } from "@vitnode/core/lib/staff-permissions";
@@ -85,13 +83,13 @@ buildRoute({
 });
 ```
 
-What changes for you:
+| Change | Effect |
+| --- | --- |
+| Admin and moderator references are different types | Passing one where the other is expected, including an AdminCP nav item, is a compile error. The old objects silently checked the other staff type's grants. |
+| A reference names its plugin | A guard checks the declaring plugin, not the route's. For core's permissions, import `coreStaffPermissions` from `@vitnode/core/lib/core-staff-permissions`. |
+| Content Engine permissions are checked at load | They exist only once the content type registers, so `contentAdminStaffPermission` and `contentContainerAdminStaffPermission` throw at module load for a permission the type does not generate. |
 
-- **Admin and moderator are different types.** An admin reference in `moderatorStaffPermission`, or a moderator one in `adminStaffPermission` or an AdminCP nav item, is a compile error, even when both declare the same name. Before, both took any `{ module, permission }`, and the wrong kind silently checked the other staff type's grants.
-- **A reference names its plugin.** A guard checks the plugin that declares the permission, not the route's plugin. To guard with core's or another plugin's permission, import that plugin's references, for example `coreStaffPermissions` from `@vitnode/core/lib/core-staff-permissions`.
-- **Generated permissions are a runtime boundary.** Content Engine permissions do not exist until the content type is registered, so the compiler cannot check them. `contentAdminStaffPermission` and `contentContainerAdminStaffPermission` check them when the module loads instead, and throw for a permission the content type does not generate.
-
-Nothing changes in the database. Stored grants, the AdminCP staff editor and the permission keys (`site-notes:notes:can_create`) are the same. `checkStaffPermission`, `assertStaffPermission`, `useAdminPermission` and editable pages' `permission` still take plain `{ plugin, module, permission }` objects; `staffPermissionArgs(ref)` converts a reference. A guard still decides only who may call a route, not which record they may change. See [Permission references](/docs/dev/working-with-users/staff-permission-refs).
+Stored grants, the AdminCP staff editor and permission keys (`site-notes:notes:can_create`) are unchanged. `checkStaffPermission`, `assertStaffPermission`, `useAdminPermission` and editable pages' `permission` still take `{ plugin, module, permission }`; `staffPermissionArgs(ref)` converts a reference. See [Permission references](/docs/dev/working-with-users/staff-permission-refs).
 
 </Step>
 
@@ -144,7 +142,7 @@ export const announceNoteTask = buildQueueTask({
 await c.get("queue").dispatch(announceNoteTask, { noteId: id });
 ```
 
-A task without data takes `payload: z.object({})`. The task now carries its plugin id, so a dispatch from a listener, a cron job or another plugin's request no longer needs `pluginId`. `buildApiPlugin` throws `QueueTaskRegistrationError` for an entry in `queueTasks` that is not a task definition, and `dispatch` throws it for a task that is not registered.
+A task without data takes `payload: z.object({})`. The task carries its plugin id, so no dispatch needs `pluginId`. `buildApiPlugin` throws `QueueTaskRegistrationError` for a `queueTasks` entry that is not a task definition, and `dispatch` throws it for an unregistered task.
 
 </Step>
 
@@ -193,13 +191,13 @@ export const noteCreatedEvent = defineEvent({
 // listen: buildEventListener({ event: noteCreatedEvent, name: "log-new-note", handler });
 ```
 
-Keep the event **names**: listeners in other plugins and external consumers match on them. Delete the `declare module` file and its side-effect import from `config.api.ts`. [Built-in events](/docs/dev/events/built-in-events) lists the definition to import for every core, Content Engine, blog and newsroom event.
+Keep the event **names**, since other plugins and external consumers match on them. Delete the `declare module` file and its side-effect import from `config.api.ts`. [Built-in events](/docs/dev/events/built-in-events) lists the definition for every core, Content Engine and first-party plugin event.
 
-What changes at runtime:
-
-- **Every emit is validated.** A payload the schema rejects now throws `EventPayloadValidationError` in the emitting request, and nothing is delivered. Before, an emit by name was not validated. Listener and adapter failures are still reported in `failures`, never thrown.
-- **Dates travel as ISO strings.** An event payload must be JSON, so a date field uses `eventDate()` from `@vitnode/api/events/wire`: emit an ISO string, and listeners get a `Date`. Core's only dated payload, `moderation.sanction.applied`, now takes `endsAt` as an ISO string; its listeners still receive a `Date`. Content Engine events emitted with `emitContentEvent` take `Date` values and convert them for you.
-- **Delivery is unchanged.** The local adapter runs listeners in the emitting request, once per emit. Events are still not durable and not exactly-once.
+| At runtime | Behavior |
+| --- | --- |
+| Emit | A payload the schema rejects throws `EventPayloadValidationError` in the emitting request, and nothing is delivered. Listener and adapter failures are still returned in `failures`, never thrown. |
+| Dates | Payloads are JSON, so a date field uses `eventDate()` from `@vitnode/api/events/wire`: emit an ISO string, listeners get a `Date`. `moderation.sanction.applied` now takes `endsAt` as an ISO string. `emitContentEvent` takes `Date` values and converts them. |
+| Delivery | Unchanged: the local adapter runs listeners in the emitting request, once per emit, not durable and not exactly-once. |
 
 </Step>
 
@@ -240,7 +238,7 @@ export const yearStatsCache = defineCacheEntry({
 // expire: await c.get("cache").entry(yearStatsCache, year).delete();
 ```
 
-Only `entry()` and `flush()` stay on `c.get("cache")`. A stored `null` is now a hit, where `remember` used to reload it. [Cache API data](/docs/dev/cache/api) walks through the full example.
+Only `entry()` and `flush()` stay on `c.get("cache")`. A stored `null` is now a hit. [Cache API data](/docs/dev/cache/api) has the full example.
 
 </Step>
 
@@ -248,14 +246,14 @@ Only `entry()` and `flush()` stay on `c.get("cache")`. A stored `null` is now a 
 
 ### Update generated services
 
-Services that `vitnode g service` and `vitnode g resource` wrote before this change follow the old stubs. They still compile, but the new shape keeps HTTP out of the service:
+Services from older `vitnode g service` and `vitnode g resource` runs still compile, but the current stubs keep HTTP out of the service:
 
 | Removed stub                                                                   | Current stub                                                                                    |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `createNotesService = (deps: NotesServiceDeps) => ({ deps })`                  | `createNotesService = (_deps: NotesServiceDeps) => ({ /* operations */ })`                      |
 | Resource operations rejecting with `new HTTPException(501, ...)`               | Operations rejecting with `NotesNotImplementedError`; each route maps it to `501` with `{ error: "not_implemented", message }` |
 
-In services you have written, replace a thrown `HTTPException` with a result union or a domain error, and map it to a status in the route. See [Add a service](/docs/dev/plugins/api/services#return-results-not-http-errors).
+In your own services, replace a thrown `HTTPException` with a result union or a domain error, and map it to a status in the route. See [Add a service](/docs/dev/plugins/api/services#return-results-not-http-errors).
 
 </Step>
 
@@ -264,40 +262,31 @@ In services you have written, replace a thrown `HTTPException` with a result uni
 ## Check the result
 
 1. Build the plugin with `pnpm vitnode build`. Type errors point at every remaining string API.
-2. Run `pnpm vitnode doctor --strict` in the plugin. It fails on an undeclared or wrong-type permission, a task, listener or cron job on a nested module, and warns on an admin route without a guard. See [Doctor and inspect](/docs/dev/cli/doctor).
-3. Run `pnpm vitnode inspect jobs` and `pnpm vitnode inspect events`. Every task and listener shows `payload schema` as its contract, with your plugin as the owner of its own tasks and events.
+2. Run `pnpm vitnode doctor --strict` in the plugin. It fails on an undeclared or wrong-type permission and on a task, listener or cron job on a nested module, and warns on an unguarded admin route. See [Doctor and inspect](/docs/dev/cli/doctor).
+3. Run `pnpm vitnode inspect jobs` and `pnpm vitnode inspect events`. Every task and listener shows `payload schema` as its contract, and your plugin owns its own tasks and events.
 
 ## Queued tasks are durable
 
 Rows in `core_queue` survive the upgrade, and the worker parses them with the task's **new** schema before the handler runs:
 
-- **Keep the task's `name` and the plugin id.** Rows are matched to the handler by both. A renamed task leaves its old rows retrying with `No handler registered for queue task "…"` until they run out of attempts.
-- **Write a schema that accepts what you dispatched before.** If your handler parsed the payload by hand, that schema is the answer. New fields need `.optional()` or `.default()`.
-- **A row the schema rejects fails for good.** It becomes **failed** at once with `Invalid payload: <path>: <code>` in `lastError`, without retries, and stays in the table so you can dispatch a corrected task.
+- **Keep the task's `name` and the plugin id**, which match rows to the handler. Old rows of a renamed task retry with `No handler registered for queue task "…"` until out of attempts.
+- **Accept what you dispatched before.** Reuse the schema your handler parsed with by hand; new fields need `.optional()` or `.default()`.
+- **A rejected row fails at once**, without retries, with `Invalid payload: <path>: <code>` in `lastError`. It stays in the table so you can dispatch a corrected task.
 
-Core's own tasks kept their names and accept the rows earlier versions queued. [Change a task payload](/docs/dev/advanced/queue-typed-payloads) covers later schema changes.
+Core's own tasks accept rows earlier versions queued. [Change a task payload](/docs/dev/advanced/queue-typed-payloads) covers later schema changes.
 
 ## Cache entries are disposable
 
-Nothing in the cache needs migrating. After the upgrade:
+Nothing in the cache needs migrating:
 
-- Old string keys under `vitnode:cache:{plugin id}:` are never read again. Keys written with a TTL expire on their own; `c.get("cache").flush()` in one of your routes removes the rest.
-- Without Redis, every restart starts cold, so the first requests after a deploy miss and reload.
-- A stored value the entry's schema rejects is a miss, deleted on the way, and bumping `version` makes every old value a miss at once.
-
-See [Change a cache entry](/docs/dev/cache/typed-entries).
+- Old string keys under `vitnode:cache:{plugin id}:` are never read again. Keys with a TTL expire; `c.get("cache").flush()` in one of your routes removes the rest.
+- A stored value the entry's schema rejects is a miss and is deleted. Bumping `version` makes every old value a miss. See [Change a cache entry](/docs/dev/cache/typed-entries).
 
 ## Custom event adapters and third-party plugins
 
-A custom `EventsApiPlugin` keeps its shape: `publish(c, envelope)` returning an `EventEmitResult`. Two things differ:
+A custom `EventsApiPlugin` keeps `publish(c, envelope)` returning an `EventEmitResult`. Two things differ:
 
-- **`envelope.name` is a `string`**, not a union of known names, and `EventEnvelope<Payload>` is generic over the payload instead of the name.
-- **`envelope.payload` is the schema's output**, validated before `publish` runs. Dated fields hold `Date` values; `JSON.stringify` writes them as ISO strings, which the receiver can parse back with the same definition's `payload` schema.
+- **`envelope.name` is a `string`**, and `EventEnvelope<Payload>` is generic over the payload instead of the name.
+- **`envelope.payload` is the schema's output**, validated before `publish`. Dated fields hold `Date` values, which `JSON.stringify` writes as ISO strings; the receiver parses them back with the definition's `payload` schema. See [Event payloads](/docs/dev/events/schema-events).
 
-Listeners in `c.get("core").events.listeners` still have an `event` name and a `handler(c, payload, envelope)`. A third-party plugin that listened to another plugin's event by name now imports that plugin's definition; when the other plugin does not export one, ask its author to, rather than defining the same name again, which the API refuses at startup.
-
-## Related
-
-- [Write a complete operation](/docs/dev/plugins/api/operation-workflow): every typed API in one feature.
-- [Permission references](/docs/dev/working-with-users/staff-permission-refs): references, staff types and Content Engine permissions.
-- [Event payloads](/docs/dev/events/schema-events): validation, dates and adapters.
+Listeners in `c.get("core").events.listeners` still have an `event` name and `handler(c, payload, envelope)`. A plugin that listened to another plugin's event by name now imports that plugin's definition. If none is exported, ask its author: defining the same name again is refused at startup.

@@ -62,15 +62,15 @@ import {
 
 ## Motion
 
-Click around the preview. Three things move, on the same easing:
+Three parts move, on the same easing:
 
-- **The indicator** slides and resizes to the active tab. `TabsList` renders it
-  for you.
-- **The panels** crossfade and drift in the direction you travelled: pick a tab
-  to the right and the new panel arrives from the right.
-- **The panel area** animates its height, so the page (or dialog) never jumps.
+| Part       | Motion                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| Indicator  | Slides and resizes to the active tab. `TabsList` renders it.                              |
+| Panels     | Crossfade and drift in the direction of travel: a tab to the right enters from the right. |
+| Panel area | Animates its height, so the page or dialog doesn't jump.                                  |
 
-Under reduced motion, nothing slides or resizes. Panels just crossfade.
+With reduced motion, nothing slides or resizes. Panels only crossfade.
 
 ## TabsPanels is required
 
@@ -80,7 +80,7 @@ so focus rings aren't clipped.
 
 ## Line variant
 
-An underline instead of a filled pill. Same motion.
+An underline instead of a filled pill, with the same motion.
 
 ```tsx
 <TabsList variant="line">
@@ -96,8 +96,8 @@ Triggers stack beside the panels. The indicator and panels move up and down.
 
 ## Keep panels mounted
 
-Inactive panels unmount. In forms, a field on a hidden tab must still submit,
-so pass `keepMounted`. [Auto Form](/docs/ui/auto-form) does this for its tabs.
+Inactive panels unmount. In forms, pass `keepMounted` so fields on hidden tabs
+still submit. [Auto Form](/docs/ui/auto-form) does this for its tabs.
 
 ```tsx
 <TabsContent keepMounted value="overview">

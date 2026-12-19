@@ -15,7 +15,7 @@ Add `@vitnode/forum` to a [VitNode 2.0 app](/docs/dev/setup). Stop the dev serve
 
 ### Install the package
 
-Run this in the web app folder. If the API runs in a separate package, install it there too.
+Run this in the web app folder, and in the API package if it is separate.
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install @vitnode/forum">
 
@@ -38,7 +38,7 @@ npm install @vitnode/forum@canary
 
 ### Register the API
 
-In the app serving the API, add this import and append `forumApiPlugin()` to the existing `plugins` array. Keep your other settings.
+In the app serving the API, append `forumApiPlugin()` to the existing `plugins` array:
 
 ```ts title="src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
@@ -54,7 +54,7 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ### Register the web plugin
 
-In the web app, add the import and append `forumPlugin()` to `plugins` in the existing config.
+In the web app, append `forumPlugin()` to `plugins`:
 
 ```ts title="src/vitnode.config.ts"
 import { buildConfig } from '@vitnode/core/vitnode.config'
@@ -70,7 +70,7 @@ export const vitNodeConfig = buildConfig({
 
 ### Migrate and start
 
-Run these commands at the project root. The migration creates the topic, comment and read tracking tables.
+Run at the project root. The migration creates the topic, comment and read tracking tables.
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Migrate and start the forum">
 

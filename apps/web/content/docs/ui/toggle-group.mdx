@@ -81,11 +81,10 @@ import {
 
 <Preview name="toggle-group-single" />
 
-Leave out `multiple` and only one item can be pressed. With the default
-`spacing` of `0`, the group turns into a segmented control that matches
-[Tabs](/docs/ui/tabs): a muted track with a raised pill on the picked item, so
-the choice stands out in light and dark mode alike. The pill glides between
-items, and jumps when the visitor prefers reduced motion.
+Without `multiple`, only one item can be pressed. With the default `spacing` of
+`0`, the group becomes a segmented control that matches [Tabs](/docs/ui/tabs):
+a muted track with a raised pill on the picked item. The pill glides between
+items, and jumps with reduced motion.
 
 ```tsx
 <ToggleGroup defaultValue={['week']} variant="outline">

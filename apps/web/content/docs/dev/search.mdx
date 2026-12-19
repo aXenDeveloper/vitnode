@@ -1,26 +1,25 @@
 ---
 title: Search
-description: Enable site-wide full-text search across plugin content with Postgres or Elasticsearch ranking engines.
+description: Index plugin records for site-wide search on /search and /discover, with Postgres by default or Elasticsearch.
 icon: MagnifyingGlass
 ---
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-VitNode includes a unified site-wide search and discovery engine. Searchable records across all plugins are projected into the `core_search_index` table, powering `/search` and `/discover`.
+import { ImgDocs } from '@/components/fumadocs/img'
+import searchHealth from '../content-engine/production-search-health.webp'
+import searchResults from '../content-engine/search-results.webp'
 
-<Callout type="info" title="Single table filtering">
-  This guide covers **site-wide search**. For search boxes on individual tables,
-  see [Search](/docs/dev/database/search).
-</Callout>
+Site-wide search keeps the searchable records of every plugin in one table, `core_search_index`, which powers `/search`, `/discover` and the [header search dialog](/docs/dev/search-suggestions). For a search box on a single table, see [Table search](/docs/dev/database/search).
 
-## Quick start
+## Index your records
 
 <Steps>
 <Step>
 
 ### Index when a record changes
 
-Call `c.get("search").index()` in the route handler that writes the record, right after the database write succeeds, so the index never points at a row that was rolled back. Calling it again for the same `itemType` and `itemId` updates the document:
+In the route handler that writes the record, call `c.get("search").index()` after the database write succeeds. The index then never points at a row that was rolled back. Indexing the same `itemType` and `itemId` again updates the document.
 
 ```ts
 // [!code ++:10]
@@ -28,7 +27,7 @@ await c.get('search').index({
   itemType: 'article',
   itemId: article.id,
   title: article.title,
-  content: article.content, // HTML automatically stripped to plain text
+  content: article.content, // HTML is stripped to plain text
   url: `/articles/${article.slug}`,
   authorIds: [article.authorId],
   isPublic: article.status === 'published',
@@ -36,14 +35,12 @@ await c.get('search').index({
 })
 ```
 
-`article` is the row your handler just saved. Inside a plugin route the document belongs to that plugin automatically. From a cron job or queue task, which run in Core's request, pass `pluginId: manifest.id` so your plugin owns the document.
+`article` is the row your handler just saved. Inside a plugin route, the document belongs to that plugin. Cron jobs and queue tasks run in core's request, so pass `pluginId: manifest.id` there.
 
 </Step>
 <Step>
 
 ### Delete removed records
-
-When an item is deleted, remove it from the index:
 
 ```ts
 await c.get('search').delete('article', article.id)
@@ -54,12 +51,7 @@ await c.get('search').delete('article', article.id)
 
 ### Register a rebuild indexer
 
-To allow admins to re-index all historical content from the AdminCP, give your plugin a search indexer. It rebuilds one item type page by page: `load` returns the documents for up to `limit` source rows starting at `offset`, plus how many rows it read (`0` ends the rebuild). `count` is optional and powers the coverage report.
-
-<Callout type="info" title="Content types index themselves">
-  A Content Engine type with `search` enabled gets its indexer automatically.
-  Write one only for data of your own.
-</Callout>
+A search indexer lets admins re-index all existing records from the AdminCP. It rebuilds one item type page by page: `load` returns the documents for up to `limit` source rows from `offset`, plus `itemsRead` (`0` ends the rebuild). The optional `count` powers the coverage report. A Content Engine type with `search` enabled gets its indexer automatically, so write one only for data of your own.
 
 ```ts title="plugins/recipes/src/api/indexers/recipe.indexer.ts"
 import type { SearchIndexer } from '@vitnode/api/models/search'
@@ -96,7 +88,7 @@ export const recipeSearchIndexer: SearchIndexer = {
 }
 ```
 
-Register it in `config.api.ts` (a module's `searchIndexers` works too):
+Register it in `config.api.ts`, or in a module's `searchIndexers`. Two indexers for one item type fail at startup.
 
 ```ts title="plugins/recipes/src/config.api.ts"
 export const recipesApiPlugin = () =>
@@ -111,61 +103,42 @@ export const recipesApiPlugin = () =>
 
 ## Search engines
 
-VitNode supports two search engines:
-
-1. **PostgreSQL Full-Text Search (Default)**:
-   - Uses native `tsvector` + GIN indexes with weighted ranking (`title` weighted above `content`).
-   - Zero additional infrastructure required.
-2. **Elasticsearch (`@vitnode/elasticsearch`)**:
-   - Offloads indexing and search to an Elasticsearch or OpenSearch cluster.
-   - Unlocks fuzzy matching, phrase boosts, and decay scoring.
-
-For setup, credentials, configuration, and the first rebuild, follow the
-[Elasticsearch tutorial](/docs/dev/search-elasticsearch).
-
----
+| Engine                                   | Setup                                                                                       | Ranking                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| PostgreSQL full-text search (default)    | None                                                                                        | `tsvector` with GIN indexes, `title` weighted above `content` |
+| Elasticsearch (`@vitnode/elasticsearch`) | An Elasticsearch or OpenSearch cluster, see [Elasticsearch](/docs/dev/search-elasticsearch) | Adds fuzzy matching, phrase boosts and decay scoring          |
 
 ## Filter the search page
 
-`/search` has a filter sidebar next to the results (a **Filters** sheet on phones):
+`/search` shows results on a timeline grouped by month and day, with a filter sidebar beside them (a **Filters** sheet on phones). The public search API takes the same filters:
 
-- **Content** - tick one or more types. Each row shows how many results it would have with the other filters applied.
-- **Date created** - any time, the past 24 hours, week, month or year, or a **Custom range** picked on a calendar.
-- **Authors** - add as many people as you like. A result matches when any of them wrote it, which counts co-authors too.
+| Sidebar filter | API parameter | Example                     | What it does                                                                                                      |
+| -------------- | ------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Content        | `types`       | `forum.topic,forum.comment` | Only these content types. Each sidebar row shows its count with the other filters applied                         |
+| Date created   | `from`, `to`  | `2026-10-01T00:00:00.000Z`  | Created at or after `from`, at or before `to`. The sidebar offers 24 hours, week, month, year or **Custom range** |
+| Authors        | `authorIds`   | `1,7`                       | Written by any of these members, co-authors included. Up to 20                                                    |
 
-Results sit on a timeline grouped by month and day, so you can tell at a glance what happened yesterday and what is from last spring.
-
-The same filters work in the public search API:
-
-| Parameter   | Example                     | What it does                               |
-| ----------- | --------------------------- | ------------------------------------------ |
-| `types`     | `forum.topic,forum.comment` | Only these content types                   |
-| `authorIds` | `1,7`                       | Written by any of these members (up to 20) |
-| `from`      | `2026-10-01T00:00:00.000Z`  | Created at or after this moment            |
-| `to`        | `2026-10-14T23:59:59.999Z`  | Created at or before this moment           |
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={searchResults}
+  alt="The site search page with the query kalita: Content, Date created and Authors filters on the left and 3 results on a timeline with the match highlighted"
+/>
 
 ```bash
 curl "http://localhost:3000/api/@vitnode/core/search?authorIds=1,7&from=2026-10-01T00:00:00.000Z"
 ```
 
-Two small routes feed the sidebar:
+| Route                                             | Returns                                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /api/@vitnode/core/search/authors?search=ax` | Members credited on public content. Without `search`, the most active ones                              |
+| `GET /api/@vitnode/core/search/facets`            | Counts per type, such as `{ "types": { "forum.comment": 4 } }`. Takes the search filters except `types` |
 
-- `GET /api/@vitnode/core/search/authors?search=ax` finds members credited on public content. Without `search` it returns the most active ones.
-- `GET /api/@vitnode/core/search/facets` takes the same filters as the search route (minus `types`) and returns `{ "types": { "forum.comment": 4, ... } }`.
-
-A search engine plugin that can count implements `countByType` and sets `capabilities.facets` to `true`. One that can't returns `types: null`, and the sidebar quietly drops the numbers. Engines should also honour `authorIds`, or the author filter will be more of a suggestion.
-
-Engines that can remove many documents at once can implement `deleteMany(c, itemType, itemIds)`. Deleting a container (say, a forum with all its topics) then costs one call instead of one per child. Skip it and VitNode politely calls `delete` for each item.
-
-Browsing without a search term (a timeline, `/discover`, or the API without `search`) returns the first 1,000 characters of each hit's `content` - plenty for the snippet under the title. Search with a term and you get the whole text, so the snippet can jump to the match.
-
----
+Without a search term (timelines, `/discover`, the API without `search`), the Postgres engine returns the first 1,000 characters of each hit's `content`. With a term it returns the whole text, so the snippet can show the match.
 
 ## Member timelines
 
-Every member gets a timeline: everything credited to them, newest first. It lives on their profile (`/users/{nameCode}`) and on the **Timeline** tab of their AdminCP user page.
-
-Who sees what depends on who's looking:
+Every member has a timeline of everything credited to them, newest first. It shows on their profile (`/users/{nameCode}`) and on the **Timeline** tab of their AdminCP user page.
 
 | Viewer                               | Published | Hidden                                             | Drafts                |
 | ------------------------------------ | --------- | -------------------------------------------------- | --------------------- |
@@ -174,11 +147,9 @@ Who sees what depends on who's looking:
 | The member, on their own profile     | Yes       | Yes, with an eye-off icon                          | Yes, marked **Draft** |
 | Staff, on the AdminCP user page      | Yes       | Yes, with an eye-off icon                          | Yes, marked **Draft** |
 
-The **Hidden** column follows [Who can still see it](/docs/content-engine/content-visibility#who-can-still-see-it). An editor is staff with `can_edit` on the content type.
+The **Hidden** column follows [Who can still see it](/docs/content-engine/content-visibility#who-can-still-see-it). An editor is staff with `can_edit` on the content type. A draft's title is not a link, because it has no public page yet.
 
-A draft has no public page yet, so its title isn't a link. Nobody gets sent to a 404.
-
-Content Engine types opt in with `search.authorField`, which names the `field.user()` that holds the authors. With a multi-author field, every co-author gets the record on their timeline:
+Content Engine types opt in with `search.authorField`, the `field.user()` that holds the authors. With a multi-author field, every co-author gets the record on their timeline:
 
 ```ts title="plugins/blog/src/content/post.ts"
 export const blogPostContentType = defineContentType({
@@ -195,61 +166,59 @@ export const blogPostContentType = defineContentType({
 })
 ```
 
-Every author is shown on the result, in the field's order, on `/search`, `/discover` and timelines alike. It shows overlapping avatars, then the names, such as **admin, devloop_tester and aXen**. Past three authors the list shortens to **admin, devloop_tester and 2 others**. Each hit in the API carries `authorIds` and `authors` (id, name, `nameCode`, avatar) in that order, and `author` stays the first one for code that only needs a single name. After turning `authorField` on for content that already exists, rebuild the index so older records get their authors.
+Results show every author in the field's order, as overlapping avatars and names: **admin, devloop_tester and aXen**. Past three authors it reads **admin, devloop_tester and 2 others**.
 
-The timelines come from two routes:
+Each API hit carries `authorIds` and `authors` (id, name, `nameCode`, avatar) in that order, and `author` is the first one. After turning `authorField` on for existing content, rebuild the index so older records get their authors.
 
-- `GET /api/@vitnode/core/search/timeline/{userId}` is public. It includes drafts only when the signed-in viewer is that member.
-- `GET /api/@vitnode/core/admin/users/{id}/timeline` needs the `users` → `can_view` staff permission and returns every state.
-
----
+| Route                                              | Access                                | Returns                                              |
+| -------------------------------------------------- | ------------------------------------- | ---------------------------------------------------- |
+| `GET /api/@vitnode/core/search/timeline/{userId}`  | Public                                | Drafts only when the signed-in viewer is that member |
+| `GET /api/@vitnode/core/admin/users/{id}/timeline` | Staff permission `users` → `can_view` | Every state                                          |
 
 ## Result URLs for Content Engine types
 
-`search.pathTemplate` is the English route of a result's page, with one `{slug}` placeholder. To turn search on for a content type, see [Content Engine search](/docs/content-engine/search). Leave the language out: VitNode adds the prefix, the domain and any translated segments from your app's [localized URL](/docs/dev/i18n/localized-urls) settings.
+`search.pathTemplate` is the English route of a result's page, with one `{slug}` placeholder. Leave the language out: VitNode adds the prefix, the domain and translated segments from your [localized URL](/docs/dev/i18n/localized-urls) settings. To turn search on for a content type, see [Content Engine search](/docs/content-engine/search).
 
-| `pathTemplate` | English result      | Polish result (`as-needed`) | Polish result (with `domains`)          |
-| :------------- | :------------------ | :-------------------------- | :-------------------------------------- |
-| `/blog/article/{slug}` | `/blog/article/hello-world` | `/pl/blog/article/witaj-swiecie`    | `https://vitnode.pl/blog/article/witaj-swiecie` |
+| `pathTemplate`         | English result              | Polish result (`as-needed`)      | Polish result (with `domains`)                  |
+| :--------------------- | :-------------------------- | :------------------------------- | :---------------------------------------------- |
+| `/blog/article/{slug}` | `/blog/article/hello-world` | `/pl/blog/article/witaj-swiecie` | `https://vitnode.pl/blog/article/witaj-swiecie` |
 
-With `'/blog/article/:slug': '/wpisy/:slug'` in `routePaths.pl`, the Polish result becomes `/pl/wpisy/witaj-swiecie`.
+With `'/blog/article/:slug': '/wpisy/:slug'` in `routePaths.pl`, the Polish result becomes `/pl/wpisy/witaj-swiecie`. Once `domains` is set, every result URL is absolute.
 
-Once `domains` is configured, every result URL is absolute, so a click always opens the right domain.
-
-The rules:
+Rules for `pathTemplate`:
 
 - It starts with `/` and holds exactly one `{slug}`. No other placeholder, empty segment, `..` or whitespace.
-- A page route has to serve it (`{slug}` read as `:slug`). If a plugin exports its content types from `src/content.ts` and none does, `dev` and `build` stop with `content-url-without-page`. See [Content URLs need a page](/docs/dev/i18n/localized-urls-advanced#content-urls-need-a-page).
-- `{locale}` is no longer needed. A legacy leading `/{locale}/` (like `/{locale}/blog/article/{slug}`) is still accepted and stripped.
-- `{locale}` anywhere else fails with: `search.pathTemplate "..." places "{locale}" somewhere other than the start of the path. The language is no longer part of the template: i18n.localePrefix, i18n.domains and i18n.routePaths now place it. Remove "{locale}" (recommended), or keep it only as the first segment ("/{locale}/...").`
-- A content type that isn't localized can't use `{locale}` at all.
+- A page route must serve it (`{slug}` read as `:slug`). If a plugin exports its content types from `src/content.ts` and no route matches, `dev` and `build` stop with `content-url-without-page`. See [Content URLs need a page](/docs/dev/i18n/localized-urls-advanced#content-urls-need-a-page).
+- A leading `/{locale}/` is accepted and stripped. `{locale}` anywhere else fails with `search.pathTemplate "..." places "{locale}" somewhere other than the start of the path`. A content type that isn't localized can't use `{locale}` at all.
 
 <Callout type="warn" title="Rebuild after changing URLs">
   Result URLs are stored when a record is indexed. After you change
   `pathTemplate`, `routePaths`, `domains` or `localePrefix`, rebuild the index
-  below so older results stop pointing at the old addresses.
+  so older results stop pointing at the old addresses.
 </Callout>
 
-A document you index yourself with `c.get('search').index()` keeps its `url` exactly as you pass it, so pass the public URL for that document's language.
-
----
+A document you index yourself keeps its `url` as you pass it, so pass the public URL for that document's language.
 
 ## Manage the search index in the Debug Panel
 
-{/* Image prompt: VitNode AdminCP Debug Panel at /admin/core/debug/search with the "Search" section open in the side menu. Header with a "Rebuild index" button, a row of stat cards (status, engine PostgreSQL, indexed items, last indexed), and a collections table with a search box, indexed counts and a "Reindex" button per row. Dark theme, 1440x900. */}
+Open **Debug Panel → Search** in the AdminCP (`/admin/core/debug/search`), or type "Search index" into the ⌘K admin search. Opening it needs `system → can_view`.
 
-Open **Debug Panel → Search** in the AdminCP (`/admin/core/debug/search`), or type "Search index" into the ⌘K admin search:
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={searchHealth}
+  alt="The Search section of the AdminCP Debug Panel with status, engine, indexed items and last indexed cards above a table of indexed collections with coverage bars"
+/>
 
-- The stat cards show the index status, the engine, how many items are indexed and when the last one was indexed. Recent sync errors appear below them.
-- The collections table lists indexed counts per collection, with a search box to find one. With [Elasticsearch](/docs/dev/search-elasticsearch), a collection whose Elasticsearch count differs from Postgres reads **Stale**, with a line saying how many documents Elasticsearch holds.
-- **Reindex** rebuilds one collection, and **Rebuild index** in the header rebuilds all of them.
-- **Remove documents** shows up instead of **Reindex** on a collection with no rebuild indexer. It clears that collection's documents, and live plugin writes may add them back.
+| Part                 | What it does                                                                                                                                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stat cards           | Index status, engine, indexed items and the last indexing time. Recent sync errors appear below them                                                |
+| Collections table    | Indexed counts per collection. With [Elasticsearch](/docs/dev/search-elasticsearch), a collection whose count differs from Postgres reads **Stale** |
+| **Reindex**          | Rebuilds one collection                                                                                                                             |
+| **Rebuild index**    | Rebuilds every collection                                                                                                                           |
+| **Remove documents** | Replaces **Reindex** on a collection with no rebuild indexer. Clears its documents; live plugin writes may add them back                            |
 
-Opening the section needs `system → can_view`. The rebuild, reindex and remove buttons need `system → can_manage_search`.
-
-A rebuild is a queued job, so it only runs once [cron](/docs/dev/cron) is running. Until then it waits in the queue, patient but unproductive.
-
----
+The buttons need `system → can_manage_search`. A rebuild is a queued job, so it runs only once [cron](/docs/dev/cron) is running.
 
 ## Search document reference
 
@@ -262,7 +231,8 @@ A rebuild is a queued job, so it only runs once [cron](/docs/dev/cron) is runnin
       type: 'string',
     },
     createdAt: {
-      description: 'When the record was created. Sorts timelines and powers the date filter.',
+      description:
+        'When the record was created. Sorts timelines and powers the date filter.',
       required: true,
       type: 'Date',
     },
@@ -340,27 +310,13 @@ A rebuild is a queued job, so it only runs once [cron](/docs/dev/cron) is runnin
   }}
 />
 
-## Learn more
+## Optional engine methods
 
-<Cards>
-  <Card
-    title="Table search"
-    description="Add search filtering to a single database table"
-    href="/docs/dev/database/search"
-  />
-  <Card
-    title="Search suggestions"
-    description="Header search dialog, popular content and popularity signals"
-    href="/docs/dev/search-suggestions"
-  />
-  <Card
-    title="Elasticsearch"
-    description="Install, configure, and rebuild the external search adapter"
-    href="/docs/dev/search-elasticsearch"
-  />
-  <Card
-    title="Content Engine search"
-    description="Automatic search indexing with Content Engine"
-    href="/docs/content-engine/search"
-  />
-</Cards>
+A search engine plugin can implement these to support more features:
+
+| Method or flag                                 | Without it                                                              |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `countByType` with `capabilities.facets: true` | The facets route returns `types: null`, and the sidebar shows no counts |
+| `deleteMany(c, itemType, itemIds)`             | Deleting a container calls `delete` once per child item                 |
+
+An engine should also honour `authorIds`, or the author filter has no effect.

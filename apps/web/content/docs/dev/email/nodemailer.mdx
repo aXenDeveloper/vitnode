@@ -8,7 +8,7 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import testEmail from './test-email.webp'
 
-Use SMTP if your deployment allows connections to the relay. Otherwise, use [Resend](/docs/dev/email/resend).
+Send email through an SMTP relay, or Mailpit locally. If your host blocks outgoing SMTP, use [Resend](/docs/dev/email/resend).
 
 <Steps>
 <Step>
@@ -38,14 +38,14 @@ npm install @vitnode/nodemailer@canary
 
 ### Set the environment variables
 
-For a local test, start Mailpit. The VitNode adapter sends credentials, so allow test credentials only on localhost.
+For a local test, start Mailpit. The adapter always sends credentials, so accept any login, on localhost only.
 
 ```bash
 docker run --rm -p 127.0.0.1:8025:8025 -p 127.0.0.1:1025:1025 \
   -e MP_SMTP_AUTH_ACCEPT_ANY=1 -e MP_SMTP_AUTH_ALLOW_INSECURE=1 axllent/mailpit
 ```
 
-Add these values to the API package's local `.env`. In production, use your relay's credentials, sender and port.
+Add these values to the API package's `.env`. In production, use your relay's host, port, credentials and sender.
 
 ```bash title=".env"
 NODE_MAILER_HOST=localhost
@@ -60,7 +60,7 @@ NODE_MAILER_FROM=hello@localhost
 
 ### Register the adapter
 
-In `src/vitnode.api.config.ts`, add the adapter import and the `email` field to the existing config. This excerpt omits unrelated settings.
+Add the adapter as `email.adapter` in `src/vitnode.api.config.ts`:
 
 ```ts title="src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
@@ -80,15 +80,15 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-The adapter defaults to port `587` and `secure: false`. The example sets `secure: true` for port `465`. Nodemailer reuses up to five SMTP connections and sends HTML and plain text.
+`port` defaults to `587` and `secure` to `false`; the example enables `secure` for port `465`. The adapter pools up to five SMTP connections and sends HTML plus plain text.
 
 </Step>
 </Steps>
 
 ## Check the result
 
-Restart the API. With **View debug panel** and **Send test email**, open **AdminCP → Debug Panel → Services → Email → Test email**. Enter a test address and select **Send test email**.
+Restart the API. Open **AdminCP → Debug Panel → Services → Email → Test email** (needs the **View debug panel** and **Send test email** permissions), enter an address and select **Send test email**.
 
 <ImgDocs className="*:max-w-sm" src={testEmail} alt="Send a test email dialog with recipient, subject and message fields" />
 
-For the local setup, check `http://localhost:8025`. For a live relay, check the recipient's inbox. If **Debug Panel → Queue** shows `Missing nodemailer configuration`, check the host, user, password and sender.
+Locally, the message appears at `http://localhost:8025`; with a live relay, in the inbox. `Missing nodemailer configuration` in **Debug Panel → Queue** means the host, user, password or sender is empty.

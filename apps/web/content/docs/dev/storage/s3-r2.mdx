@@ -1,17 +1,13 @@
 ---
 title: S3 and R2
-description: Store VitNode uploads in an S3-compatible bucket with @vitnode/s3 - one adapter for AWS S3, Cloudflare R2 and anything that speaks the S3 API.
+description: Store VitNode uploads in AWS S3, Cloudflare R2 or any S3-compatible bucket with the @vitnode/s3 storage adapter.
 icon: Cloud
 ---
 
-`@vitnode/s3` puts your uploads in an object store instead of on the API's disk,
-which is what you want the moment there is more than one server - or no server
-you own at all. R2 is S3-compatible, so the same adapter covers both: you add an
-`endpoint` and you are done.
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-| Cloud        | Self-hosted  | Package                                                    |
-| :----------- | :----------- | :--------------------------------------------------------- |
-| ✅ Supported | ✅ Supported | [`@vitnode/s3`](https://www.npmjs.com/package/@vitnode/s3) |
+`@vitnode/s3` stores uploads in an object store instead of the API's disk. Use it when you run more than one server or a serverless host. The same adapter covers AWS S3, Cloudflare R2 and other S3-compatible providers.
 
 ## Quick start
 
@@ -34,13 +30,12 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ## Set it up
 
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
 <Steps>
 <Step>
 
 ### Install the adapter
+
+Install it as a runtime dependency of the app that serves your API. It brings `@aws-sdk/client-s3` with it.
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']}>
 
@@ -58,10 +53,6 @@ npm i @vitnode/s3
 
 </Tabs>
 
-It is a runtime dependency of the app that serves your API, not a dev
-dependency - the API imports it on every boot. `@aws-sdk/client-s3` comes with
-it, so there is nothing else to add.
-
 </Step>
 <Step>
 
@@ -72,7 +63,7 @@ it, so there is nothing else to add.
 <Tab value="AWS S3">
 
 1. In the S3 console, create a bucket and note its **name** and **region**.
-2. In IAM, create a user (or role) with `s3:PutObject`, `s3:DeleteObject` and
+2. In IAM, create a user or role with `s3:PutObject`, `s3:DeleteObject` and
    `s3:GetObject` on `arn:aws:s3:::your-bucket/*`, then create an access key.
 3. Copy the **Access key ID** and **Secret access key**. The secret is shown once.
 
@@ -86,9 +77,7 @@ it, so there is nothing else to add.
 2. Open **Manage R2 API Tokens** and create a token with **Object Read & Write**
    for that bucket.
 3. Copy the **Access Key ID**, the **Secret Access Key** and the
-   **S3 API endpoint** - the last one looks like
-   `https://<account_id>.r2.cloudflarestorage.com` and is what makes R2 work
-   through an S3 client.
+   **S3 API endpoint**, such as `https://<account_id>.r2.cloudflarestorage.com`.
 
 {/* Image prompt: The Cloudflare dashboard R2 API token success screen, showing the "Use the following credentials" panel with Access Key ID, Secret Access Key (masked) and the S3 API endpoint URL https://<account_id>.r2.cloudflarestorage.com clearly readable. Dark theme, 1440x900. */}
 
@@ -101,17 +90,16 @@ it, so there is nothing else to add.
 
 ### Put the credentials in the environment
 
-The adapter takes plain arguments, so the names are yours to choose. These are
-the ones VitNode's own `.env.example` uses, and the ones the snippets here read:
+The adapter takes plain arguments, so you choose the variable names. These match VitNode's `.env.example`:
 
-| Variable               | Required | What it is for                                                                   |
-| :--------------------- | :------- | :------------------------------------------------------------------------------- |
-| `S3_BUCKET`            | Yes      | Bucket name. Missing it fails the first upload with `Missing S3 configuration`   |
-| `S3_ACCESS_KEY_ID`     | Yes      | Access key ID                                                                    |
-| `S3_SECRET_ACCESS_KEY` | Yes      | Secret access key                                                                |
-| `S3_REGION`            | AWS only | Bucket region, e.g. `us-east-1`. Defaults to `auto`, which is what R2 wants      |
-| `S3_ENDPOINT`          | R2 only  | The account's S3 API endpoint. Setting it also switches on path-style addressing |
-| `S3_PUBLIC_URL`        | No       | Base URL public file URLs are built from - a CDN or custom domain                |
+| Variable               | Required | What it is for                                                         |
+| :--------------------- | :------- | :--------------------------------------------------------------------- |
+| `S3_BUCKET`            | Yes      | Bucket name                                                            |
+| `S3_ACCESS_KEY_ID`     | Yes      | Access key ID                                                          |
+| `S3_SECRET_ACCESS_KEY` | Yes      | Secret access key                                                      |
+| `S3_REGION`            | AWS only | Bucket region, such as `us-east-1`. Defaults to `auto`, which R2 wants |
+| `S3_ENDPOINT`          | R2 only  | The account's S3 API endpoint. Also turns on path-style addressing     |
+| `S3_PUBLIC_URL`        | No       | Base for public file URLs, such as a CDN or custom domain              |
 
 ```bash title=".env"
 S3_BUCKET=your-bucket
@@ -129,27 +117,7 @@ S3_SECRET_ACCESS_KEY=your_secret_access_key
 
 ### Register the adapter
 
-For AWS S3, the four values above are all it needs:
-
-```ts title="src/vitnode.api.config.ts"
-import { S3StorageAdapter } from '@vitnode/s3' // [!code ++]
-import { buildApiConfig } from '@vitnode/api/vitnode.config'
-
-export const vitNodeApiConfig = buildApiConfig({
-  storage: {
-    // [!code ++:6]
-    adapter: S3StorageAdapter({
-      bucket: process.env.S3_BUCKET,
-      region: process.env.S3_REGION,
-      accessKeyId: process.env.S3_ACCESS_KEY_ID,
-      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
-    }),
-  },
-})
-```
-
-For Cloudflare R2, keep the same adapter and add the endpoint - the region stays
-at its `auto` default:
+For AWS S3, use the [Quick start](#quick-start) config. For Cloudflare R2, leave `region` at its `auto` default and add the endpoint and public URL:
 
 ```ts title="src/vitnode.api.config.ts"
 adapter: S3StorageAdapter({
@@ -164,28 +132,20 @@ adapter: S3StorageAdapter({
 </Step>
 <Step>
 
-### Upload a test file
+### Check the result
 
-Open **Debug Panel → Services** (`/admin/core/debug/services`).
-The File storage row now reads active; click **Test storage** and upload an image.
+Open **Debug Panel → Services** (`/admin/core/debug/services`). The File storage row reads active. Click **Test storage** and upload an image.
 
-On success the dialog says the image is stored in your adapter, and the object
-appears in the bucket under `{year}/{month}/admin-storage-test/…`. On
-failure, check the API logs: the SDK's own error names the cause, and the two
-usual suspects are a bucket in a different region than `S3_REGION` and a token
-without write permission.
+On success, the object appears in the bucket under `{year}/{month}/admin-storage-test/…`. **AdminCP → Core → System → Files** lists it with its size and pixel dimensions.
 
-The file also shows up in **AdminCP → Core → System → Files** with its size and
-pixel dimensions - proof that both the object and its `core_files` row were
-written.
+On failure, the API log has the SDK's error. Usual causes: a bucket in another region than `S3_REGION`, or a key without write permission.
 
 </Step>
 </Steps>
 
 ## How the public URL is built
 
-`getUrl` never asks the provider - it builds a string, and the first rule that
-applies wins:
+`getUrl` builds a string without calling the provider. The first matching rule wins:
 
 | Condition          | Resulting URL                                      |
 | :----------------- | :------------------------------------------------- |
@@ -193,10 +153,7 @@ applies wins:
 | `endpoint` is set  | `{endpoint}/{bucket}/{key}`                        |
 | Neither            | `https://{bucket}.s3.{region}.amazonaws.com/{key}` |
 
-For R2 that middle row matters: the S3 API endpoint is **not** a public read
-domain, so a bucket without a public `r2.dev` or custom domain gives URLs that
-only your credentials can read. Enable public access on the bucket and put that
-hostname in `publicUrl`.
+The R2 S3 API endpoint is not a public read domain, so the middle row gives URLs only your credentials can read. Enable public access on the R2 bucket, through an `r2.dev` or custom domain, and set that hostname as `publicUrl`.
 
 {/* Image prompt: The Cloudflare R2 bucket "Settings" tab with the "Public Development URL" / custom domain section expanded, showing the r2.dev hostname enabled and a "Connect Domain" button beside it. Dark theme, 1440x900. */}
 
@@ -245,11 +202,9 @@ hostname in `publicUrl`.
 
 ## Keep some files private
 
-[Access rules](/docs/content-engine/access) can restrict who downloads the
-attachments of a forum or category. Those files go to `privateBucket` and are
-served only through a route that checks the reader. Create a second bucket with
-no public policy, no `r2.dev` or custom domain and no CDN in front of it, give
-the access key the same three actions on it, and pass its name:
+[Access rules](/docs/content-engine/access) can restrict who downloads a forum's or category's attachments. Those files go to `privateBucket` and are served only through a route that checks the reader.
+
+Create a second bucket with no public policy, no `r2.dev` or custom domain and no CDN. Give the access key the same three actions on it, and pass its name:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 S3StorageAdapter({
@@ -262,56 +217,9 @@ S3StorageAdapter({
 
 ## Gotchas
 
-<Callout
-  type="warn"
-  title="Misconfiguration surfaces on the first upload, not at boot"
->
-  The S3 client is created lazily, so a missing bucket or key throws `Missing S3
-  configuration` the first time somebody uploads - not when the server starts.
-  The Integrations card only knows an adapter is *registered*. Run **Test
-  storage** after any credential change.
-</Callout>
-
-<Callout type="warn" title="A private `bucket` breaks previews and downloads">
-  VitNode serves the files in `bucket` by URL, and the built-in download routes fetch that URL
-  server-side before re-streaming it. If neither the bucket nor `publicUrl` is
-  publicly readable, thumbnails never load and both download routes turn the
-  refused fetch into a `404`. Front the bucket with CloudFront, an R2 custom
-  domain, or make it public. Files that must stay private belong in
-  `privateBucket` instead.
-</Callout>
-
-<Callout type="warn" title="A provider error reaches the browser as a 500">
-  The adapter lets the SDK's own error propagate, and it is not an
-  `HTTPException` - so a denied `PutObject` or a bucket in the wrong region
-  answers `500`, with the useful sentence in the API log rather than in the
-  uploader. Catch it in your route if the person uploading deserves better than
-  "something went wrong".
-</Callout>
-
-<Callout type="info" title="Objects are overwritten, never appended">
-  Keys contain a UUID, so a collision is not a practical concern - but a
-  `PutObject` to an existing key replaces it. If you enable versioning on the
-  bucket, remember that `deleteFile` removes the current version only; lifecycle
-  rules are how old versions actually go away.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Storage overview"
-    description="upload(), keys, image optimization and deletes."
-    href="/docs/dev/storage"
-  />
-  <Card
-    title="Supabase Storage"
-    description="The other managed option, with a bucket per project."
-    href="/docs/dev/storage/supabase"
-  />
-  <Card
-    title="Deploy to Vercel"
-    description="Where the env vars go on a serverless host."
-    href="/docs/dev/deployments/cloud/vercel"
-  />
-</Cards>
+| Situation                                    | What happens                                                                                                                                                                                                                                    |
+| :------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing bucket or key                        | The client is created lazily, so the first upload throws `Missing S3 configuration`, not the server start. Run **Test storage** after every credential change                                                                                   |
+| `bucket` not publicly readable               | Thumbnails never load, and the built-in download routes, which fetch the file URL server-side, answer `404`. Make the bucket or `publicUrl` public, or front it with CloudFront or an R2 custom domain. Private files belong in `privateBucket` |
+| Provider error, such as a denied `PutObject` | The SDK error is not an `HTTPException`, so the upload answers `500` and only the API log has the reason. Catch it in your route to show a better message                                                                                       |
+| Bucket versioning on                         | A write to an existing key replaces it, and `deleteFile()` removes only the current version. Use lifecycle rules to remove old versions                                                                                                         |

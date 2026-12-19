@@ -7,11 +7,11 @@ icon: Hourglass
 import { ImgDocs } from '@/components/fumadocs/img'
 import grants from './temporary-roles-tab.webp'
 
-Use the admin route to check the administrator's access to both the user and the role. For the dashboard workflow, see [Temporary roles](/docs/guides/users/temporary-roles).
+Grant or extend a temporary role from an AdminCP plugin. For the dashboard workflow, see [Temporary roles](/docs/guides/users/temporary-roles).
 
 ## Grant a role from code
 
-Pass the selected member and role IDs from your AdminCP form. The administrator needs `roles.can_manage_temporary_roles`.
+Pass the member and role IDs from your AdminCP form. The route checks the administrator's access to both, and needs `roles.can_manage_temporary_roles`.
 
 ```ts title="src/admin/grant-role.ts"
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -29,13 +29,13 @@ export const grantWeek = async (userId: number, roleId: number) => {
 }
 ```
 
-The response contains `grantId`, `expiresAt` and `extended`. Calling this twice adds another week. Check the end date in **Temporary roles**.
+The response contains `grantId`, `expiresAt` and `extended`. A second call adds another week. The end date shows in **Temporary roles**:
 
 <ImgDocs withoutBackground src={grants} alt="Temporary roles table with the end date of each grant" />
 
 ## Server model
 
-`RoleGrantsModel` gives, extends and ends temporary roles. It locks the member, writes the role change, the audit entry and the notification in one transaction, then clears the member's permission and session caches and emits a [`role.grant.*` event](/docs/dev/events/built-in-events#temporary-role-events).
+`RoleGrantsModel` gives, extends and ends temporary roles. It writes the role change, audit entry and notification in one transaction with the member locked. Then it clears the member's permission and session caches and emits a [`role.grant.*` event](/docs/dev/events/built-in-events/users-and-roles#temporary-role-events).
 
 | Method                                       | Returns                                   | Behavior                                                                                        |
 | -------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -43,10 +43,25 @@ The response contains `grantId`, `expiresAt` and `extended`. Calling this twice 
 | `extend(grantId, { days } \| { expiresAt })` | `{ expiresAt }`                           | Moves the end date of a running grant                                                           |
 | `end(grantId, { reason })`                   | `{ endReason, restoredRoleId }` or `null` | `reason: "revoked"` restores the previous role, `"permanent"` keeps the role                    |
 
-The methods throw `RoleGrantError` with a `code` and HTTP `status`: `already_has_role` (409) when the member holds the role for good, `primary_grant_active` (409) when another temporary primary role runs and `replacePrimary` is not set, `role_not_assignable` (400) for the guest role or a missing one, `grant_ended` (409), and `invalid_expiry` (400).
+The methods throw `RoleGrantError` with a `code` and HTTP `status`:
+
+| Code | Status | When |
+| :-- | :-- | :-- |
+| `already_has_role` | 409 | The member holds the role permanently |
+| `primary_grant_active` | 409 | Another temporary primary role runs and `replacePrimary` is not set |
+| `role_not_assignable` | 400 | The guest role, or a role that doesn't exist |
+| `grant_ended` | 409 | The grant already ended |
+| `invalid_expiry` | 400 | `days` outside 1-3650, or `expiresAt` missing or past |
 
 ## Changing a primary role
 
 When a temporary primary role is active, send the [administrator's choice](/docs/guides/users/temporary-roles#change-the-primary-role-during-a-temporary-role) as `temporaryPrimaryRole` (`to_secondary`, `end_grant` or `base`) next to `roleId` in `PATCH /admin/users/{id}`. Without it the route answers `409` with `primary_grant_active`.
 
-The `role-grants-expire` job checks expiry every minute. The hourly `role-grants-remind` job sends a reminder three days before expiry for grants lasting at least three days. Notification types are `core.role_granted`, `core.role_expiring` and `core.role_expired`.
+## Jobs and notifications
+
+| Cron job | Runs | Does |
+| :-- | :-- | :-- |
+| `role-grants-expire` | Every minute | Ends grants whose time is up and restores the previous role |
+| `role-grants-remind` | Hourly | Reminds members 3 days before expiry, for grants longer than 3 days |
+
+The notification types are `core.role_granted`, `core.role_expiring` and `core.role_expired`.

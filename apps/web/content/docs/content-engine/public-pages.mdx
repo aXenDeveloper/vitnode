@@ -1,6 +1,6 @@
 ---
 title: Content page
-description: Give every published VitNode Content Engine record its own page and URL with delivery, a plugin route and contentDeliveryPage, with drafts answering 404.
+description: Give every published Content Engine record its own page and URL with delivery and contentDeliveryPage, with drafts answering 404.
 icon: Compass
 implementation:
   objective: Give each published record of an existing content type its own public page and URL.
@@ -17,13 +17,13 @@ implementation:
     - title: Rich text
       href: /docs/content-engine/rich-text
     - title: Delivery reference
-      href: /docs/content-engine/reference#delivery
+      href: /docs/content-engine/reference/public#delivery
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import articlePage from "./public-pages-article.webp";
 
-Delivery gives every published record a page at a stable URL, such as `/news/welcome-to-the-newsroom`. The Content Engine resolves the URL, answers `404` for drafts and unknown slugs, and builds the page's metadata; your plugin owns the page component.
+Delivery gives every published record a page at a stable URL, such as `/news/welcome-to-the-newsroom`. The Content Engine resolves the URL, answers `404` for drafts and unknown slugs, and builds the metadata; your plugin owns the page component.
 
 This continues the article from [Content list](/docs/content-engine/public-lists), whose rows already link to `/news/{slug}`.
 
@@ -44,7 +44,7 @@ Edit `src/content/article.ts` and add `delivery` after `publicApi`:
   delivery: true, // [!code ++]
 ```
 
-`true` uses every default. The page URL is `/{publicApi.path}/:slug`, so articles live at `/news/:slug`. URLs are site-wide, which is why no other plugin's content type may use the same `publicApi.path`. Delivery adds no columns, so there is nothing to migrate.
+`true` uses every default: articles live at `/{publicApi.path}/:slug`, here `/news/:slug`. URLs are site-wide, so no other plugin's content type may use the same `publicApi.path`. Delivery adds no columns, so there is nothing to migrate.
 
 </Step>
 
@@ -52,7 +52,7 @@ Edit `src/content/article.ts` and add `delivery` after `publicApi`:
 
 ### Export the plugin's content types
 
-Create `src/content.ts`. It lists every content type with public URLs:
+Create `src/content.ts` listing every content type with public URLs:
 
 ```ts title="plugins/newsroom/src/content.ts"
 import { articleContentType } from "@/content/article";
@@ -60,7 +60,7 @@ import { articleContentType } from "@/content/article";
 export const contentTypes = [articleContentType];
 ```
 
-VitNode reads this module by its name. It compares these URLs with your plugin's routes, and `dev` and `build` stop with a `content-url-without-page` error while a content URL has no page, so a broken canonical link never ships. [Plugin files](/docs/content-engine/plugin-files) lists every file VitNode reads.
+VitNode compares these URLs with your plugin's routes. `dev` and `build` stop with a `content-url-without-page` error while a content URL has no page. [Plugin files](/docs/content-engine/plugin-files) lists every file VitNode reads.
 
 </Step>
 
@@ -68,9 +68,9 @@ VitNode reads this module by its name. It compares these URLs with your plugin's
 
 ### Claim the URL
 
-Edit `src/routes.ts` and add the page below the list. This is an excerpt:
+Edit `src/routes.ts` and add the page below the list:
 
-```ts title="plugins/newsroom/src/routes.ts"
+```ts title="plugins/newsroom/src/routes.ts (excerpt)"
 export const routes = definePluginRoutes([
   page("/news", {
     component: lazy(() => import("./pages/articles-page")),
@@ -92,7 +92,7 @@ export const routes = definePluginRoutes([
 
 ### Write the page
 
-Create `src/pages/article-page.tsx`. This is the complete file:
+Create `src/pages/article-page.tsx`:
 
 ```tsx title="plugins/newsroom/src/pages/article-page.tsx"
 import { DateFormat } from "@vitnode/core/components/date-format";
@@ -185,10 +185,12 @@ const ArticlePage = ({
 export default ArticlePage;
 ```
 
-- **The loader** asks two public routes at once. `/delivery/resolve/{slug}` says whether the URL is a record, an old slug to redirect, or nothing; `/{slug}` returns the public fields.
-- **`contentDeliveryPage`** returns `{ item, metadata }`. For an unknown slug or a draft it throws the router's not-found, so the app shows its 404 page with a `404` status, and `item` is never `null` in the component.
-- **`zodArticle`** checks the response and types `body` as a rich text document. `RichTextContent` renders it as React elements, on the server and in the browser.
-- **`contentDeliveryPageHead`** builds the head from `metadata`. The `title` option is the fallback while no SEO field is configured.
+| Part                      | What it does                                                                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The loader                | Asks two public routes at once. `/delivery/resolve/{slug}` says whether the URL is a record, an old slug to redirect, or nothing; `/{slug}` returns the public fields |
+| `contentDeliveryPage`     | Returns `{ item, metadata }`. For an unknown slug or a draft it throws the router's not-found, so the app shows its 404 page and `item` is never `null` |
+| `zodArticle`              | Checks the response and types `body` as a rich text document for `RichTextContent`                                                                     |
+| `contentDeliveryPageHead` | Builds the head from `metadata`. `title` is the fallback while no SEO field is configured                                                              |
 
 `load` comes before `head`, so TypeScript infers `loaderData`.
 
@@ -204,11 +206,11 @@ Open `http://localhost:3000/news/welcome-to-the-newsroom`:
   withoutBackground
   className="*:max-w-full"
   src={articlePage}
-  alt="The Welcome to the newsroom article page with its title, publish date and body text"
+  alt="The Welcome to the newsroom article page with its title, publish date, an Edit button and body text"
 />
 
 - The page title is `Welcome to the newsroom - VitNode`.
-- `/news/release-notes-for-october`, the draft, shows the not-found page with status `404`. Publish it in the AdminCP and the same URL works.
+- `/news/release-notes-for-october`, the draft, shows the not-found page with status `404` until you publish it.
 - `/news/no-such-article` answers `404` too.
 
 The loader's first request shows what delivery decided:
@@ -235,27 +237,28 @@ curl http://localhost:3000/api/newsroom/content/news/delivery/resolve/welcome-to
 }
 ```
 
-`seo` is empty because no SEO fields are configured yet.
+`seo` is empty until you set [SEO fields](/docs/content-engine/seo). [Permissions](/docs/content-engine/public-permissions) and [Reports](/docs/content-engine/reports) add Edit and Report buttons next to the title.
 
-## Optional next steps
+## Keep old URLs working
 
-- **Titles, descriptions and the sitemap.** Set `delivery.seo` and `delivery.sitemap`, as [SEO](/docs/content-engine/seo) shows.
-- **Redirects after a slug change.** Add `editorial: true` and `delivery: { redirects: true }`. The old slug is kept in `core_content_slug_history`, and `contentDeliveryPage` turns a visit to it into a `308` redirect to the new URL. While a record is [hidden](/docs/content-engine/content-visibility), its page and old slugs answer `404`.
-- **Edit and Report buttons.** [Permissions](/docs/content-engine/public-permissions) and [Reports](/docs/content-engine/reports) add them next to the title.
-- **A custom URL.** Set `delivery.path`, such as `"/articles/:slug"`. It needs exactly one `:slug` and cannot start with `/admin` or `/api`.
+Add `editorial: true` and `delivery: { redirects: true }`. The old slug is kept in `core_content_slug_history`, and `contentDeliveryPage` turns a visit to it into a `308` redirect to the new URL. While a record is [hidden](/docs/content-engine/content-visibility), its page and old slugs answer `404`.
+
+## Use a custom URL
+
+Set `delivery.path`, such as `"/articles/:slug"`. It needs exactly one `:slug` and cannot start with `/admin` or `/api`. Every `delivery` option is in the [content type reference](/docs/content-engine/reference/public#delivery).
 
 ## Render other fields
 
 The detail route returns each field in `publicApi.fields` in a shape made for rendering. The blog's `plugins/blog/src/pages/post-page.tsx` uses all of them:
 
-| Field kind                       | What `/{slug}` returns                                                             | Render it with                                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Text, textarea, slug             | `string` (or `null` when nullable)                                                 | Plain JSX. React escapes it                                                                        |
-| [Rich text](/docs/content-engine/rich-text) | A ProseMirror document. Validate it with `zodRichTextDocument`          | `RichTextContent` from `@vitnode/core/components/rich-text`                                         |
-| Dates such as `publishedAt`      | An ISO string, or `null`                                                           | `DateFormat` from `@vitnode/core/components/date-format` inside a `<time dateTime>`                 |
-| [Files](/docs/content-engine/plugin-files) | `{ id, url, name, size, mimeType, width?, height?, alts? }`, never the stored file id | An `<img>` with `url`, `width` and `height`; pick the alt text with `resolveImageAlt` from `@vitnode/core/lib/files/resolve-alt` |
-| People from `publicApi.people`   | `{ id, name, fullName, nameCode, avatarColor, avatarUrl, role }`, or `null` for a deleted account | `UserFormat` from `@vitnode/core/components/user-format`, `Avatar` from `@vitnode/core/components/avatar` |
-| To-one relations                 | `{ id }`                                                                            | Load the related record separately when you need more than its id                                   |
+| Field kind                                  | What `/{slug}` returns                                                                            | Render it with                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Text, textarea, slug                        | `string` (or `null` when nullable)                                                                | Plain JSX. React escapes it                                                                                                      |
+| [Rich text](/docs/content-engine/rich-text) | A ProseMirror document. Validate it with `zodRichTextDocument`                                    | `RichTextContent` from `@vitnode/core/components/rich-text`, rendered as React elements without `dangerouslySetInnerHTML`        |
+| Dates such as `publishedAt`                 | An ISO string, or `null`                                                                          | `DateFormat` from `@vitnode/core/components/date-format` inside a `<time dateTime>`                                              |
+| [Files](/docs/content-engine/plugin-files)  | `{ id, url, name, size, mimeType, width?, height?, alts? }`, never the stored file id             | An `<img>` with `url`, `width` and `height`; pick the alt text with `resolveImageAlt` from `@vitnode/core/lib/files/resolve-alt` |
+| People from `publicApi.people`              | `{ id, name, fullName, nameCode, avatarColor, avatarUrl, role }`, or `null` for a deleted account | `UserFormat` from `@vitnode/core/components/user-format`, `Avatar` from `@vitnode/core/components/avatar`. Validate with `zodContentPublicPerson` from `@vitnode/core/content` |
+| To-one relations                            | `{ id }`                                                                                          | Load the related record separately when you need more than its id                                                                |
 
 ```tsx title="plugins/newsroom/src/pages/letter-page.tsx (excerpt)"
 <p className="text-muted-foreground flex flex-wrap items-center gap-2 text-sm leading-relaxed">
@@ -273,11 +276,9 @@ The detail route returns each field in `publicApi.fields` in a shape made for re
 />
 ```
 
-`RichTextContent` renders the document as React elements on the server and in the browser, without `dangerouslySetInnerHTML`. Validate an author with `zodContentPublicPerson` from `@vitnode/core/content` when your page parses the response with Zod.
-
 ## Pages without delivery
 
-Delivery is optional. A content type without it still has `GET /{slug}`, and your page reads it directly. The newsroom plugin's letters do this, in `plugins/newsroom/src/pages/letter-page.tsx`. `contentPageItem` from `@vitnode/core/tanstack/content` throws the router's not-found for a `null` record, like `contentDeliveryPage` does:
+A content type without delivery still has `GET /{slug}`, and your page reads it directly, as the newsroom plugin's letters do. `contentPageItem` from `@vitnode/core/tanstack/content` throws the router's not-found for a `null` record:
 
 ```ts title="plugins/newsroom/src/pages/letter-page.tsx (excerpt)"
 const detail = await fetcher({
@@ -293,11 +294,11 @@ const item = contentPageItem(
 );
 ```
 
-Without delivery there are no slug redirects, no canonical metadata and no sitemap entries, so write `head` yourself. The [SEO guide](/docs/content-engine/seo) covers the head helpers.
+Without delivery there are no slug redirects, canonical metadata or sitemap entries, so write `head` yourself.
 
 ## Localized URLs
 
-Every URL delivery builds follows the app's [localized URL rules](/docs/dev/i18n/localized-urls): language prefixes, per-language domains and translated route segments. The blog plugin's posts are a working example. They are [localized](/docs/content-engine/localization) and live at `/blog/article/:slug`, and the web app translates that route for Polish:
+Delivery URLs follow the app's [localized URL rules](/docs/dev/i18n/localized-urls): language prefixes, per-language domains and translated route segments. The blog's [localized](/docs/content-engine/localization) posts live at `/blog/article/:slug`, and the web app translates that route for Polish:
 
 ```ts title="apps/web/src/vitnode.config.ts"
 i18n: {
@@ -309,6 +310,4 @@ i18n: {
 },
 ```
 
-The blog's sitemap then lists `/blog/article/english-title` for English and `/pl/wpisy/polish-title` for Polish, and only published translations become `hreflang` alternates. Every `delivery` option is in the [content type reference](/docs/content-engine/reference#delivery).
-
-Next, show the newest articles under each one with an [Embedded list](/docs/content-engine/public-lists-embed).
+The blog's sitemap then lists `/blog/article/english-title` for English and `/pl/wpisy/polish-title` for Polish. Only published translations become `hreflang` alternates.

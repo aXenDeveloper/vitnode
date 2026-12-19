@@ -153,8 +153,7 @@ const categories = ['General', 'Support', 'Showcase']
 ## Groups and clear button
 
 Give options a `group` to sort them under headings. Groups follow the order they
-first appear in `labels`; ungrouped options sit at the top. `showClear` adds an
-× that empties the field.
+first appear in `labels`; ungrouped options sit at the top.
 
 ```tsx
 <AutoFormCombobox
@@ -171,9 +170,8 @@ first appear in `labels`; ungrouped options sit at the top. `showClear` adds an
 
 <Preview name="combobox-async" />
 
-`fetchData` loads options from your API as people type (debounced by 500ms). It
-needs a stable `id` and a `queryKey` for caching. Each picked value is a
-`{ value, label }` object, not a string.
+`fetchData` loads options from your API as people type, debounced by 500ms.
+Each picked value is a `{ value, label }` object, not a string.
 
 ```tsx
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -210,8 +208,6 @@ const formSchema = z.object({
 />
 ```
 
-`renderItem` customizes each async option, like adding an avatar.
-
 ## Multiple
 
 Add `multiple` and use an array in the schema. Picks become chips, and the box
@@ -231,12 +227,9 @@ const formSchema = z.object({
 <AutoFormCombobox {...props} labels={topics} maxVisibleChips={3} multiple />
 ```
 
-- `maxVisibleChips` shows the first few chips plus "+N more". Every pick is
-  still saved.
-- `renderChip` customizes each chip.
+- `maxVisibleChips` hides chips from view only; every pick is still saved.
 - <kbd>Backspace</kbd> in an empty search removes the last chip.
-  <kbd>Escape</kbd> with the list closed clears every pick, so mind that second
-  Escape.
+- <kbd>Escape</kbd> with the list closed clears every pick.
 - Reduced motion turns off the chip and chevron animations.
 
 For a manual multi-select, wrap chips in `ComboboxChips` and anchor the popup to

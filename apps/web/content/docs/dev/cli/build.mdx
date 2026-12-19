@@ -4,7 +4,7 @@ description: Build a VitNode app, API app or plugin with vitnode build, then run
 icon: Package
 ---
 
-`vitnode build` runs your project's real production build and reports the size of every file it wrote. `vitnode start` then runs the server that build produced, and tells you once it accepts connections.
+`vitnode build` runs your project's production build and reports the size of every file it wrote. `vitnode start` then runs that build and tells you once it accepts connections.
 
 ```bash
 vitnode build
@@ -42,15 +42,13 @@ Server  .output/server
   Run pnpm start to serve it.
 ```
 
-The last line names your app's `start` script, run with the package manager you use - `pnpm start`, `bun start`, `yarn start` or `npm start`. An app without a `start` script is told to run `vitnode start` instead.
-
-The steps are the build environments your app really has. For a TanStack Start app with Nitro, that is the client, the server, then Nitro's packaged server. VitNode's Vite plugin generates plugin routes and registries while the configuration loads.
-
-The symbols mark how a file compares with its size budget: `✓` is fine, `!` is worth a look and `▲` is large. From the second build on, you also see what grew or shrank since the last one. [Bundle size report](/docs/dev/cli/bundle-size) explains the thresholds, the comparison and `--analyze`.
+- The steps are your app's real build environments. For TanStack Start with Nitro: client, server, then Nitro's packaged server. Plugin routes and registries are generated while the configuration loads.
+- `✓`, `!` and `▲` compare each file with its size budget. From the second build on, the report also shows what grew or shrank. See [Bundle size report](/docs/dev/cli/bundle-size).
+- The last line names your app's `start` script with your package manager, or `vitnode start` when there is no `start` script.
 
 ### See how each page is served
 
-The build ends with every page route your app serves - your own route files and the pages of core and every plugin - with how it is rendered and whether its HTML is reused:
+The build ends with every page route your app serves, from your own files, core and every plugin:
 
 ```txt title="vitnode build (end of the output, shortened)"
 Routes
@@ -74,23 +72,25 @@ Routes
   Page cache storage: memory - one copy per server process, emptied on restart.
 ```
 
-- **Rendering** is `Static` when every language has a prerendered file, `Partial` when only some URLs of the route do, and `SSR` otherwise. A route with a parameter, such as `/solutions/:slug`, is partial once any of its values is prerendered. Its row shows the pattern, and the `prerendered` lines under it are the concrete URLs the build wrote, each page followed by its translations.
-- **Page cache** shows the [page cache](/docs/dev/cache/pages) policy the server applies after your app's overrides: `TTL 5m · SWR 1m`, or `None`. `(app)` marks a policy set in `vitNodeConfig.pageCache.routes`, and `None (disabled by app)` a plugin policy your app turned off. The `pattern` lines are the same route in your other languages and domains, which the cache keys separately.
-- In a color terminal, static output is green, cached SSR is blue and uncached SSR keeps the normal text color.
+| Column or line | Meaning |
+| --- | --- |
+| Rendering | `Static` when every language has a prerendered file, `Partial` when only some URLs of the route do (a route with a parameter is partial once any value is prerendered), `SSR` otherwise |
+| `prerendered` | A concrete URL the build wrote, each page followed by its translations |
+| Page cache | The [page cache](/docs/dev/cache/pages) policy after your app's overrides: `TTL 5m · SWR 1m` or `None`. `(app)` marks a policy from `vitNodeConfig.pageCache.routes`; `None (disabled by app)` a plugin policy your app turned off |
+| `pattern` | The same route in your other languages and domains, which the cache keys separately |
+| Page cache storage | The storage, when the build can tell. Redis shows as runtime-dependent, because the server reads `REDIS_URL` only on start |
 
-The last line names the storage when the build can tell it. Redis is reported as runtime-dependent, because the server connects to `REDIS_URL` only when it starts. If routes declare a policy but `src/server.ts` does not use `withPageCache`, the build warns that nothing is cached. The report describes configuration, not how often the cache is hit.
+In a color terminal, static output is green, cached SSR blue and uncached SSR plain. If routes declare a policy but `src/server.ts` doesn't use `withPageCache`, the build warns that nothing is cached. The report shows configuration, not cache hit rates.
 
-The AdminCP is never prerendered or cached, so its routes share one line unless you pass `--verbose`. Nothing is static until you ask for it: [Prerender static pages](/docs/dev/deployments/prerendering) shows how.
+AdminCP routes are never prerendered or cached, so they share one line unless you pass `--verbose`. Nothing is static until you ask: see [Prerender static pages](/docs/dev/deployments/prerendering).
 
 ## Build an API app or a plugin
-
-The same command builds other project types:
 
 | Project        | What `vitnode build` does                                                         |
 | -------------- | --------------------------------------------------------------------------------- |
 | API app (Node) | Compiles `src` into `dist` with tsdown while `tsc` checks types, then lists the output |
 | API app (Bun)  | Nothing: Bun runs `src/index.ts` directly                                         |
-| Plugin package | Compiles `src` into `dist/src` with tsdown; `tsc` checks types and writes the declarations |
+| Plugin package | Compiles `src` into `dist/src` with tsdown; `tsc` checks types and writes the declarations (`.d.ts`) |
 
 ```txt title="vitnode build in a plugin package"
 ◆ VitNode
@@ -103,11 +103,13 @@ The same command builds other project types:
   ✓ Built in 8.0s
 ```
 
-Compiling and type checking run at the same time, and both must pass. In a plugin package the type check also writes the declarations (`.d.ts`).
+Compiling and type checking run in parallel, and both must pass. A Node API app and a plugin both need `tsdown` in `devDependencies`; `create-vitnode-app` adds it. [Build and watch a plugin](/docs/dev/plugins/build) explains what ends up in `dist`.
 
-An API app's build compiles every script under `src`, not only what `src/index.ts` imports, and keeps the name `tsc` would give it: `src/job.mts` becomes `dist/job.mjs`. Files that are not code, such as JSON or templates, are copied to the same place under `dist`, so `readFile(new URL("./data.json", import.meta.url))` and `import data from "./data.json" with { type: "json" }` both find them. Tests are left out, and a `.cts` source is not compiled because the output is ES modules only.
+An API app's build compiles every script under `src`, not only what `src/index.ts` imports:
 
-An API app on Node needs `tsdown` in its `devDependencies`, as a plugin package does. Projects from `create-vitnode-app` have it. In an older API app, add it and remove `tsc-alias`, which `vitnode build` no longer runs. [Build and watch a plugin](/docs/dev/plugins/build) explains what ends up in `dist`.
+- File names follow `tsc`: `src/job.mts` becomes `dist/job.mjs`.
+- Non-code files, such as JSON or templates, are copied to the same place under `dist`, so `new URL("./data.json", import.meta.url)` and JSON imports find them.
+- Tests are left out, and `.cts` files aren't compiled, because the output is ES modules only.
 
 ## When a build fails
 
@@ -120,7 +122,7 @@ An API app on Node needs `tsdown` in its `devDependencies`, as a plugin package 
   Missing export: title
 ```
 
-`Plugin` appears when the failing file belongs to a VitNode plugin package, and `File` and `Step` when the bundler reported them. Below them you get the bundler's message and a code frame, then the last 60 lines of build output. Run with `--verbose` for the full output and stack trace.
+`Plugin` appears when the file belongs to a VitNode plugin, `File` and `Step` when the bundler reports them. Then come the bundler's message, a code frame and the last 60 lines of build output. Run with `--verbose` for the full output and stack trace.
 
 ## Start the production server
 
@@ -135,35 +137,22 @@ vitnode start
   ● Running  http://localhost:3000
 ```
 
-`vitnode start` is not a second server. It runs your build's own entry, exactly as `node <entry>` would, and adds two things: "Running" appears only once the server accepts connections, and <kbd>Ctrl</kbd>+<kbd>C</kbd> gives the server time to close cleanly.
+`vitnode start` runs your build's own entry, as `node <entry>` would. It prints "Running" only once the server accepts connections, and <kbd>Ctrl</kbd>+<kbd>C</kbd> lets the server close cleanly.
 
 | Project        | Entry it runs                                                     | Default port |
 | -------------- | ----------------------------------------------------------------- | ------------ |
-| App            | Nitro's server entry, usually `.output/server/index.mjs`, on Node - or on Bun when it was built with Nitro's `bun` preset | `3000`       |
+| App            | Nitro's server entry, usually `.output/server/index.mjs`, on Node, or on Bun when built with Nitro's `bun` preset | `3000`       |
 | API app (Node) | `dist/index.js` on Node                                           | `8000`       |
 | API app (Bun)  | `src/index.ts` on Bun                                             | `8000`       |
 
-`--port` and `--host` set the `PORT` and `HOST` variables your server already reads. The port falls back to `PORT`, then the default above. `NODE_ENV` is set to `production` unless you set it yourself.
+`--port` and `--host` set `PORT` and `HOST`. The port falls back to `PORT`, then the default above. `NODE_ENV` is `production` unless you set it.
 
 `vitnode start` stops with an error when:
 
 - there is no build yet: run `vitnode build` first
-- the app was built for a hosting platform, such as the `vercel` Nitro preset, because that platform runs it
+- the app was built for a hosting platform, such as Nitro's `vercel` preset, which runs it itself
 - something already listens on the port
-- the runtime is missing, for example Bun on a server that only has Node
-- the server exits before it is ready, or does not listen within 60 seconds
+- the runtime is missing, such as Bun on a Node-only server
+- the server exits before it's ready, or doesn't listen within 60 seconds
 
-## Related
-
-<Cards>
-  <Card
-    title="Bundle size report"
-    description="Thresholds, build comparison and bundle analysis"
-    href="/docs/dev/cli/bundle-size"
-  />
-  <Card
-    title="Self-hosted deployment"
-    description="Build, migrate and run on your own server"
-    href="/docs/dev/deployments/self-hosted"
-  />
-</Cards>
+For a full server setup, see [Self-hosted deployment](/docs/dev/deployments/self-hosted).

@@ -17,14 +17,12 @@ implementation:
     - title: Notifications
       href: /docs/content-engine/notifications
     - title: thread reference
-      href: /docs/content-engine/reference#thread
+      href: /docs/content-engine/reference/moderation#thread
 ---
 
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-Replies let a comment answer another comment, so a conversation can branch. The thread route already returns each top-level comment followed by every answer below it, and the shared section draws each conversation as a card. This page raises the depth limit and tells the section about it, which turns on **Reply**.
-
-This continues the comment section from [Comments](/docs/content-engine/threads). Replies work with or without [Comment actions](/docs/content-engine/threads-editing).
+Replies let a comment answer another comment, so a conversation can branch. Raise the depth limit on the comment type from [Comments](/docs/content-engine/threads) and pass it to the section to turn on **Reply**.
 
 <Steps>
 
@@ -32,7 +30,7 @@ This continues the comment section from [Comments](/docs/content-engine/threads)
 
 ### Raise the depth
 
-Edit `src/content/comment.ts`. Export the limit, so the section uses the same number as the server. These are excerpts:
+In `src/content/comment.ts`, export the limit so the section uses the same number as the server:
 
 ```ts title="plugins/newsroom/src/content/comment.ts"
 /** How deep replies nest. The section hides **Reply** at this depth. */ // [!code ++:2]
@@ -45,7 +43,7 @@ export const commentContentType = defineContentType({
 });
 ```
 
-A top-level comment sits at depth 1, a reply to it at 2, and so on. With `4`, a comment at depth 4 can't be answered. The limit is a rule of the API, not a database setting, so rebuild the plugin and skip migrating:
+A top-level comment sits at depth 1, a reply to it at 2. With `4`, a comment at depth 4 can't be answered. The limit (1 to 32) is an API rule, so rebuild without migrating:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build the plugin">
 
@@ -79,7 +77,7 @@ import { COMMENT_MAX_DEPTH } from "@/content/comment"; // [!code ++]
     maxDepth: COMMENT_MAX_DEPTH, // [!code ++]
 ```
 
-That is the whole change. `create` already sends `parent: parentId`, which is now the comment being answered instead of `null`. The section shows **Reply** under every comment above the limit and a **Write a reply** field at the bottom of each conversation. Replies sit inside their conversation's card in the order they were written, and a reply to a reply names whom it answers - no indenting, so deep conversations stay readable on a phone.
+`create` already sends `parent: parentId`, now the comment being answered. The section shows **Reply** under every comment above the limit and **Write a reply** at the bottom of each conversation. Replies sit in their conversation's card in written order, without indenting; a reply to a reply names whom it answers.
 
 </Step>
 
@@ -90,28 +88,25 @@ That is the whole change. `create` already sends `parent: parentId`, which is no
 Open an article with a comment and sign in as a member:
 
 1. Click **Write a reply** under the comment, write an answer and click **Post comment**. **Comment posted** appears and the answer shows inside the comment's card.
-2. Reply to the reply with its **Reply** button, and again, until a reply sits at depth 4. That reply has no **Reply** button, and each answer says "In reply to" whom.
+2. Reply to the reply, and again, until a reply sits at depth 4. That reply has no **Reply** button, and each answer says "In reply to" whom.
 3. Reload. The tree comes back the same way.
 
 {/* Image prompt: A VitNode article's comment section in light theme: a card for Ada Lovelace's comment with a tinted header, her text, a reaction pill and Quote/Share icons, then inside the same card a reply by Grace Hopper and a reply to that reply marked "In reply to Grace Hopper", joined by a thin vertical line, and a "Write a reply" field at the bottom of the card. Oldest / Newest / Most points toggle above. 1440x900. */}
 
 ## Long conversations
 
-- **Pages are top-level comments.** The section asks for 20 top-level comments at a time, and each comes with every reply below it, so replies never split across pages. **Load more comments** adds the next ones.
-- **Truncated pages.** One page holds at most 500 comments in total. When deep replies don't fit, the section says that some deeper comments aren't shown, instead of pretending the conversation ends there.
-- **New top-level comments** land at the end, because comments are oldest first. While pages remain, **Load more comments** reaches them.
-- **Permissions** with [Comment actions](/docs/content-engine/threads-editing) cover every loaded comment, in batches of 50, so a long thread keeps its menus.
+- A page holds 20 top-level comments, each with every reply below it, so replies never split across pages.
+- One page holds at most 500 comments in total. When deep replies don't fit, the section says some deeper comments aren't shown.
+- Comments are oldest first, so new top-level comments land at the end, behind **Load more comments** while pages remain.
 
-## Removed and hidden comments in a tree
+## Removed and hidden comments
 
-- **Deleted with replies.** A top-level comment deleted while it has replies keeps its card, with a note instead of its text and author: "Comment deleted by user" or "Comment removed by a moderator". Its replies keep their place, and you can still answer them.
-- **Hidden with replies.** Readers who can't see a hidden comment get the same note, so the conversation below it stays readable. Its author and moderators see the real comment folded behind "This comment was hidden." with **Show comment**. The section offers no **Reply** on a hidden comment.
-- **Removed without replies.** The comment disappears. There's no branch below it to hold up.
+| Comment | Readers see |
+| --- | --- |
+| Deleted, with replies | Its card with "Comment deleted by user" or "Comment removed by a moderator" instead of text and author. Replies keep their place and can still be answered |
+| Hidden, with replies | The same note. Its author and moderators see it folded behind "This comment was hidden." with **Show comment**, and no **Reply** |
+| Deleted or hidden, without replies | Nothing |
 
-The server keeps the tree valid on every write, in the AdminCP too: the parent must exist, be public and belong to the same article, a comment never answers itself or one of its own answers, and nothing nests deeper than `maxDepth`. A reply that breaks a rule answers `400`, and the composer keeps its text.
+## Server checks
 
-## Related
-
-- [Notifications](/docs/content-engine/notifications): optional. Tell members about replies to their comments, sent by the server with no change to the section.
-- [Comments API](/docs/content-engine/comments-api): every `ContentComments` option, and the building blocks for a layout of your own.
-- [thread reference](/docs/content-engine/reference#thread): every `thread` option.
+On every write, the AdminCP included, the parent must exist, be public and belong to the same article. A comment never answers itself or its own answers, and nothing nests deeper than `maxDepth`. A broken rule answers `400`, and the composer keeps its text. [Notifications](/docs/content-engine/notifications) can tell members about replies with no change to the section.

@@ -57,13 +57,15 @@ The child is the trigger. Any button that forwards its ref and props works.
 
 ## What's inside
 
-- **The link** in a read-only field that selects itself on focus, with a [Copy Button](/docs/ui/copy-button) at the end.
-- **One-click sharing** to X, Bluesky, Facebook, Reddit and LinkedIn, plus email. Each opens in a new tab with the link (and `title`, where the network takes text) filled in, and the popover closes behind it.
-- **More options…** opens the device's own share sheet, with Messages, WhatsApp, AirDrop and friends. It only shows up in browsers that have one (most phones, Safari, Edge), so nobody gets a button that does nothing.
+| Part              | What it does                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Link field        | Read-only, selects itself on focus, with a [Copy Button](/docs/ui/copy-button) at the end.                                                                          |
+| Network buttons   | X, Bluesky, Facebook, Reddit, LinkedIn and email. Each opens a new tab with the link (and `title`, where the network takes text) filled in, and closes the popover. |
+| **More options…** | Opens the device's share sheet (Messages, WhatsApp, AirDrop, ...). Shown only in browsers that support it, such as most phones, Safari and Edge.                    |
 
 ## Relative links
 
-`url` can be root-relative, or just a hash. It's resolved against the current page when the popover opens, so it renders fine on the server, where there's no `window` to ask.
+`url` can be root-relative or a bare hash. It's resolved against the current page when the popover opens, so server rendering works without `window`.
 
 ```tsx
 <SharePopover
@@ -78,15 +80,10 @@ The child is the trigger. Any button that forwards its ref and props works.
 </SharePopover>
 ```
 
-Blog comments use exactly this, so a shared comment lands on its spot in the thread.
+Blog comments use this, so a shared link opens at the comment in the thread.
 
 ## Accessibility
 
-- Each network button is labelled "Share on X" (and so on), with a tooltip that glides between them.
+- Each network button is labelled "Share on X" (and so on), with a tooltip that glides between buttons.
 - Network links open in a new tab with `rel="noopener noreferrer"`.
-- Canceling the native share sheet stays quiet. A real failure shows an error toast.
-
-## Related
-
-- [Copy Button](/docs/ui/copy-button)
-- [Popover](/docs/ui/popover)
+- Canceling the native share sheet shows nothing. A real failure shows an error toast.

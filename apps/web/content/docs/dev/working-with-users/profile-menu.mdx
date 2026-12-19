@@ -1,26 +1,26 @@
 ---
 title: Profile menu items
-description: Add your plugin's own items to the "⋯" menu on member profiles, next to Ignore and Block, as a link, an action or a dialog.
+description: Add your plugin's items to the "⋯" menu on member profiles, above Ignore and Block, as a link, an action or a dialog.
 icon: DotsThree
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import exampleScreen from './profile-more.webp'
 
-A plugin can add items to the **⋯** menu beside a member's name on their profile. Your items appear above **Ignore** and **Block**, separated by a line. The menu shows only to a signed-in member looking at someone else's profile.
-
-This guide adds a **Report** item for a plugin called `@acme/reports`. It opens a dialog that asks for a reason.
+A plugin can add items to the **⋯** menu beside a member's name on their profile, above **Ignore** and **Block**. The menu shows only to a signed-in member on someone else's profile.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="The default profile menu before adding the Report action" />
 
 ## Add a Report item
+
+This example adds a **Report** item to a plugin called `@acme/reports`. It opens a confirmation dialog.
 
 <Steps>
 <Step>
 
 ### Add the labels
 
-Add the item's label and the dialog's strings to the plugin's locale file:
+Add the item's label and the dialog's strings to the locale file:
 
 ```json title="src/locales/en.json"
 {
@@ -92,7 +92,7 @@ export const ReportDialog = ({
 }
 ```
 
-Core mounts the dialog the first time someone picks the item and keeps it mounted afterwards, so it can animate out.
+Core mounts the dialog the first time someone picks the item and keeps it mounted, so it can animate out.
 
 </Step>
 <Step>
@@ -114,14 +114,14 @@ export const reportItem = defineProfileMenuItem({
 })
 ```
 
-`title` is a full message key. `messages` lists the namespaces the dialog reads; core loads them together with the title's namespace and `core.global`.
+`title` is a full message key. `messages` lists the namespaces the dialog reads. Core loads them with the title's namespace and `core.global`.
 
 </Step>
 <Step>
 
 ### Register it
 
-Pass the item to `buildPlugin` in the plugin's frontend config:
+Pass the item to `buildPlugin` in `src/config.tsx`:
 
 ```tsx title="src/config.tsx"
 import { buildPlugin } from '@vitnode/core/lib/plugin'
@@ -146,7 +146,7 @@ Items from several plugins appear in the order of `buildConfig({ plugins })`.
 
 ## Check the result
 
-Sign in, open another member's profile at `/users/{nameCode}` and press **⋯**. **Report** sits above **Ignore** and **Block**. Pick it and the dialog opens with the member's name in the title. On your own profile the menu isn't there.
+Sign in, open another member's profile at `/users/{nameCode}` and press **⋯**. **Report** sits above **Ignore** and **Block**, and opens the dialog with the member's name in the title. Your own profile has no menu.
 
 ## Item options
 

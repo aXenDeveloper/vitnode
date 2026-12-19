@@ -1,26 +1,16 @@
 ---
 title: Variants
-description: A VitNode widget variant is how one instance looks, stored beside its data. Declare a few with defineWidget and the editor adds a picker for free.
+description: A widget variant sets how one instance looks, stored beside its data. Declare variants in defineWidget and the editor adds a picker.
 icon: Shapes
 ---
 
-Sooner or later somebody asks for "the same callout, but smaller". You have three options: a second widget type, a `size` field in the middle of the copy, or a **variant**.
-
-Variants are the third one, and they exist because the first two both lie about what changed. The words did not change. The shape did.
-
-```text
-data     what the widget says          "Ships on Friday"
-variant  how this instance says it     "grid" | "list" | "compact"
-layout   how widgets sit together      an Area's job, not a widget's
-```
-
-Keep those three apart and every screen that touches a widget stays honest. Mix them and a widget definition slowly turns into a settings page.
+A variant is a named look for one widget instance, such as `grid`, `list` or `compact`, stored beside its data. Use it when the same content needs another arrangement, instead of a second widget type or a styling field.
 
 {/* Image prompt: Three side-by-side cards showing the same three feature items rendered three ways - as a 3-column grid of cards, as a stacked list with one item per row, and as a dense two-line summary. Above them a single shared data panel with the words "Data (one copy)" connected by three arrows to the three renderings, each labelled grid, list and compact. Clean dark UI, blue accents, 1600x900. */}
 
-## Declaring them
+## Declare variants
 
-Two optional keys on `defineWidget`:
+Add `variants` and, optionally, `defaultVariant` to `defineWidget`:
 
 ```tsx title="plugins/newsroom/src/widgets/features.tsx (excerpt)"
 import { SparkleIcon } from '@phosphor-icons/react/ssr'
@@ -46,18 +36,18 @@ export const featuresWidget = defineWidget({
 })
 ```
 
-| Key              | Rule                                                                                                                                                                          |
-| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variants`       | A list of `{ id, label?, description? }`. Leave it off entirely if the widget has one look - `variants: []` is refused, because a picker of nothing is worse than no picker. |
-| `defaultVariant` | Must name one of them. Setting it without `variants` is refused too.                                                                                                          |
-| `id`             | Lowercase letters, digits and single hyphens, up to 32 characters. It is written into every instance that picks it, so it has to survive the round trip unchanged.            |
-| `label`          | What the editor shows. Falls back to the id, so a one-word variant needs no label at all.                                                                                     |
+| Key              | Rule                                                                                                                       |
+| :--------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `variants`       | A list of `{ id, label?, description? }`. Leave it off for a widget with one look: `variants: []` throws                   |
+| `defaultVariant` | Must name a declared variant. Setting it without `variants` throws                                                         |
+| `id`             | Lowercase letters, digits and single hyphens, up to 32 characters. Unique within the widget, because instances store only the id |
+| `label`          | What the editor shows. Defaults to the id in sentence case, so `grid` shows as `Grid`                                      |
 
-Two variants sharing an id is refused: a stored instance names its variant by id alone, so the two could never be told apart.
+`defineWidget` throws a `BlockError` for each broken rule.
 
-## Reading it in the component
+## Read the variant in the component
 
-The variant arrives as a prop, next to the data rather than inside it:
+The component receives `variant` as a prop next to `data`:
 
 ```tsx
 const Features = ({ data, variant }: WidgetComponentProps<FeaturesData>) => (
@@ -68,11 +58,11 @@ const Features = ({ data, variant }: WidgetComponentProps<FeaturesData>) => (
 )
 ```
 
-`variant` is `string | undefined`. Undefined means "nobody picked one", which is exactly when `defaultVariant` applies - so a component that wants a single answer can start with `const shape = variant ?? "grid"`.
+`variant` is `string | undefined`. It is `undefined` only when nobody picked one and the widget has no `defaultVariant`, so `variant ?? 'grid'` gives a single answer.
 
-## The stored shape
+## Stored shape
 
-A variant is one more key on the instance, beside `data` and never in it:
+`variant` is an optional key on the instance, a sibling of `data`:
 
 ```json
 {
@@ -86,13 +76,9 @@ A variant is one more key on the instance, beside `data` and never in it:
 }
 ```
 
-That placement is the whole feature. Because `variant` is a sibling of `data`:
+Switching the variant never touches or re-validates `data`. An instance without the key, including one stored before the widget declared variants, takes the `defaultVariant`.
 
-- switching it never touches, re-validates or re-saves the content,
-- the widget's fields describe only its **content**, never a styling token,
-- and a block that drops a variant later does not need a data migration to get rid of it.
-
-## How a variant resolves
+## Resolution
 
 ```ts
 import { resolveWidgetVariant } from '@vitnode/core/widgets'
@@ -102,48 +88,26 @@ resolveWidgetVariant(featuresWidget, 'list') // { kind: "resolved", variant: "li
 resolveWidgetVariant(featuresWidget, 'carousel') // { kind: "unknown",  variant: "carousel" }
 ```
 
-| Stored       | Declared                 | Result                                                     |
-| :----------- | :----------------------- | :--------------------------------------------------------- |
-| nothing      | `defaultVariant: "grid"` | The component is given `"grid"`.                           |
-| nothing      | no default               | The component is given `undefined` and decides for itself. |
-| `"list"`     | `"list"` is declared     | The component is given `"list"`.                           |
-| `"carousel"` | not declared             | **Unknown.** The block is not rendered with a guess.       |
+| Stored       | Declared                 | Result                                         |
+| :----------- | :----------------------- | :--------------------------------------------- |
+| nothing      | `defaultVariant: "grid"` | The component gets `"grid"`                    |
+| nothing      | no default               | The component gets `undefined`                 |
+| `"list"`     | `"list"` is declared     | The component gets `"list"`                    |
+| `"carousel"` | not declared             | **Unknown.** The page shows a fallback instead |
 
-An unknown variant is treated the way unreadable data is: the page shows a fallback rather than inventing a look, and the properties panel says which variant is stored and offers the ones the block does declare, so somebody can fix it in one click. Nothing is deleted on your behalf.
-
-<Callout title="Why not just fall back to the default?">
-  Because "carousel" meant something to whoever chose it. Silently rendering a
-  grid would ship a page that looks fine to everybody except the person who
-  asked for a carousel, and nothing anywhere would say it had been overruled. A
-  visible fallback is a worse-looking page for an hour; a silent one is a wrong
-  page forever.
-</Callout>
+An unknown variant, for example after a widget drops one, is never replaced by the default and never deleted. The properties panel shows the stored value and offers the declared variants, so an editor can fix it in one click. The API refuses to save an unknown variant, naming the ones the widget offers.
 
 ## In the editor
 
-Select a block that declares more than one variant and a **Variant** picker sits above its fields in the properties panel.
+Select a widget with more than one variant, and a **Variant** picker appears above its fields in the properties panel. Picking one updates the page, marks the zone unsaved and keeps the instance's id and `data`. A widget with one variant or none shows no picker, unless its stored variant is unknown.
 
-Picking one is a single action - it updates the page immediately, marks the zone unsaved, keeps the instance's id, and leaves `data` byte for byte as it was. It is not an edit of the block's content, and the fields do not reset while you try the options.
+## Variant, widget type, Area or field
 
-A block with one variant, or none, shows no picker at all. There is nothing to decide.
+| You want                                                   | Use                                                    |
+| :--------------------------------------------------------- | :----------------------------------------------------- |
+| The same content in a different arrangement                | A variant                                              |
+| Different content, or a field only one look has            | Two widget types                                       |
+| Widgets side by side in columns                            | An [Area](/docs/dev/widgets/layout-areas)              |
+| Something an editor types, such as prose, a URL or a number | A field                                               |
 
-## Backward compatibility
-
-Nothing was migrated when variants landed, and nothing needs to be.
-
-- An instance stored **before** variants existed has no `variant` key. It resolves to the block's `defaultVariant`, or to `undefined` if the block declares none - which is exactly how it rendered yesterday.
-- A block that **adds** `variants` later keeps rendering every instance already stored. They simply all take the default until somebody picks something else.
-- A block that **removes** a variant does not break its zone: the instances holding it are flagged as unknown and fixable, not dropped.
-
-`variant` is optional in the stored shape, in the API's validation and in the type. A zone full of `{ id, type, data }` is a perfectly valid zone.
-
-## When a variant is the wrong answer
-
-| You want                                                   | Use                                                                                                 |
-| :--------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| The same content in a different arrangement                | A **variant**.                                                                                      |
-| Different content, or a field the other look does not have | Two **block types**. A variant that needs its own fields is two blocks wearing one coat.            |
-| Blocks side by side in columns                             | An [**Area**](/docs/dev/widgets/layout-areas). Arranging _several_ blocks is never one block's job. |
-| Something an editor should type                            | A **field**. If the answer is prose, a URL or a number, it is content.                              |
-
-The smell test: if changing the option would make you want to re-word the copy, it is data. If the copy reads the same either way, it is a variant.
+If changing the option makes you want to reword the copy, it is data. If the copy reads the same either way, it is a variant.

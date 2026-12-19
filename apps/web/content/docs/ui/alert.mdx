@@ -42,39 +42,29 @@ import {
 } from '@vitnode/core/components/ui/alert'
 ```
 
-Alerts match the callouts in these docs and the
-[Editor](/docs/ui/editor#panels) panels, so a warning reads the same
-everywhere.
+Alerts look the same as the callouts in these docs and the
+[Editor](/docs/ui/editor#panels) panels. For results that don't block the
+page, use a [toast](/docs/ui/toast).
 
 ## Variants
 
-- `default` - a neutral note on a plain card, with no icon.
-- `info` - useful context.
-- `success` - something finished and went well.
-- `warning` - a non-blocking caution worth acting on.
-- `destructive` - an error or a failed action.
-
-Every variant except `default` brings its own icon.
-
-## Screen readers
-
-`warning` and `destructive` get `role="alert"`, so screen readers interrupt to
-read them. The rest use `role="status"` and wait their turn. For a static hint
-that's on the page from the start, pass `role="note"`:
-
-```tsx
-<Alert role="note" variant="warning">
-  <AlertTitle>Exports run nightly</AlertTitle>
-</Alert>
-```
+| Variant       | Use for                                 |
+| ------------- | --------------------------------------- |
+| `default`     | A neutral note on a plain card, no icon |
+| `info`        | Useful context                          |
+| `success`     | Something finished and went well        |
+| `warning`     | A non-blocking caution worth acting on  |
+| `destructive` | An error or a failed action             |
 
 ## Custom icon
 
 Pass any icon to `icon`, or `null` for none.
 
-```tsx
+```ts
 import { HardDriveIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <Alert icon={<HardDriveIcon aria-hidden weight="duotone" />} variant="info">
   <AlertTitle>Storage is connected</AlertTitle>
 </Alert>
@@ -87,9 +77,11 @@ import { HardDriveIcon } from '@phosphor-icons/react/ssr'
 `AlertAction` pins a control to the top end corner, and the alert makes room
 for it.
 
-```tsx
+```ts
 import { XIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <Alert variant="warning">
   <AlertTitle>Maintenance tonight at 22:00</AlertTitle>
   <AlertAction>
@@ -104,9 +96,8 @@ import { XIcon } from '@phosphor-icons/react/ssr'
 
 <Preview name="alert-reveal" />
 
-An alert that pops in pushes the form below it down in one jump. `AlertReveal`
-fades it in and slides the content along instead, and shakes it when an attempt
-fails.
+`AlertReveal` fades an alert in and slides the content below it along, so the
+form doesn't jump. It can also shake the alert when an attempt fails.
 
 ```ts
 import { AlertReveal } from '@vitnode/core/components/ui/alert-reveal'
@@ -131,6 +122,18 @@ import { AlertReveal } from '@vitnode/core/components/ui/alert-reveal'
   parent appears at once and the form jumps.
 
 With reduced motion on, the alert only fades.
+
+## Accessibility
+
+`warning` and `destructive` get `role="alert"`, so screen readers interrupt to
+read them. The rest use `role="status"` and wait their turn. For a static hint
+that's on the page from the start, pass `role="note"`:
+
+```tsx
+<Alert role="note" variant="warning">
+  <AlertTitle>Exports run nightly</AlertTitle>
+</Alert>
+```
 
 ## Props
 
@@ -157,18 +160,3 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
   }}
 />
-
-## Related
-
-<Cards>
-  <Card
-    title="Motion"
-    href="/docs/ui/motion"
-    description="Timing, easing and reduced motion."
-  />
-  <Card
-    title="Toast"
-    href="/docs/ui/toast"
-    description="Toasts for results that don't block the page."
-  />
-</Cards>
