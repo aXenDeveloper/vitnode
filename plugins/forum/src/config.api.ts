@@ -27,6 +27,9 @@ import { staffPermissions } from "@/staff-permissions";
 export const forumApiPlugin = () =>
   buildApiPlugin({
     manifest,
+    // Moderators can pin a notice to a forum (and, optionally, everything
+    // below it); grants live in the `forum_forums` moderator module.
+    announcements: { containers: [forumContainers] },
     contentNotifications: [commentNotifications, topicNotifications],
     editablePages: [
       forumHomePage,

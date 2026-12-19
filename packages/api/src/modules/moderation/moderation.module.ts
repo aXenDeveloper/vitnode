@@ -1,5 +1,15 @@
 import { buildModule } from "@/builders";
 
+import { listAnnouncementPlacementsRoute } from "./routes/list-announcement-placements.route";
+import { listAnnouncementRolesRoute } from "./routes/list-announcement-roles.route";
+import { listAnnouncementsRoute } from "./routes/list-announcements.route";
+import { showAnnouncementAccessRoute } from "./routes/show-announcement-access.route";
+import { showAnnouncementRoute } from "./routes/show-announcement.route";
+import {
+  changeAnnouncementStatusRoute,
+  createAnnouncementRoute,
+  updateAnnouncementRoute,
+} from "./routes/write-announcement.route";
 import { approveApprovalRoute } from "./routes/approve-approval.route";
 import { assignReportRoute } from "./routes/assign-report.route";
 import { claimReportRoute } from "./routes/claim-report.route";
@@ -67,6 +77,15 @@ export const moderationModule = buildModule({
     accountStatusRoute,
     accountStatusHistoryRoute,
     markSpammerRoute,
+    // Static paths before `/announcements/{id}`.
+    showAnnouncementAccessRoute,
+    listAnnouncementRolesRoute,
+    listAnnouncementPlacementsRoute,
+    listAnnouncementsRoute,
+    showAnnouncementRoute,
+    createAnnouncementRoute,
+    updateAnnouncementRoute,
+    changeAnnouncementStatusRoute,
   ],
   queueTasks: [spamHideContentQueueTask],
 });

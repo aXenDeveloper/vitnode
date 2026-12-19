@@ -75,6 +75,7 @@ import type { InstalledPluginRegistry } from "../lib/installed-plugins";
 import type { MentionsRegistry } from "../lib/mentions/targets";
 import type { VitNodeMetadata } from "../lib/metadata";
 import type { ResolvedTwoFactorConfig } from "../lib/mfa/config";
+import type { AnnouncementRegistry } from "../lib/announcements/registry";
 import type { ModerationRegistry } from "../lib/moderation/registry";
 import type { NotificationWorkerSettings } from "../lib/notifications/preferences";
 import type { NotificationRegistry } from "../lib/notifications/registry";
@@ -112,6 +113,7 @@ import {
 } from "../lib/logger-middleware";
 import { validateMentionsRegistry } from "../lib/mentions/targets";
 import { resolveTwoFactorConfig } from "../lib/mfa/config";
+import { validateAnnouncementRegistry } from "../lib/announcements/registry";
 import { validateModerationRegistry } from "../lib/moderation/registry";
 import { resolveNotificationWorkerSettings } from "../lib/notifications/preferences";
 import { createNotificationRegistry } from "../lib/notifications/registry";
@@ -272,6 +274,8 @@ export interface EnvVariablesVitNode {
     mentions: MentionsRegistry;
     metadata: VitNodeMetadata;
     moderation: ModerationRegistry;
+    /** Placement families scoped announcements can target, from every plugin. */
+    announcements: AnnouncementRegistry;
     /** Web push for notifications; `null` while `notifications.push` is off. */
     notificationPush?: null | ResolvedNotificationPushConfig;
     notifications?: NotificationRegistry;
@@ -674,6 +678,17 @@ export const globalMiddleware = ({
     ),
   });
 
+  const announcementsMetadata: AnnouncementRegistry =
+    validateAnnouncementRegistry({
+      moderation: moderationMetadata,
+      placements: plugins.flatMap(plugin =>
+        (plugin.announcements?.placements ?? []).map(definition => ({
+          definition,
+          pluginId: plugin.pluginId,
+        })),
+      ),
+    });
+
   const mentionsMetadata = validateMentionsRegistry(
     plugins.flatMap(plugin =>
       (plugin.mentions?.targets ?? []).map(definition => ({
@@ -746,6 +761,7 @@ export const globalMiddleware = ({
       webSockets: webSocketsMetadata,
       permissionStaff: permissionStaffMetadata,
       moderation: moderationMetadata,
+      announcements: announcementsMetadata,
       notifications: notificationsMetadata,
       mentions: mentionsMetadata,
       reactions: reactionsMetadata,

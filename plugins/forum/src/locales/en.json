@@ -460,5 +460,9 @@
   "@vitnode/forum:forum_forums:can_edit": "Edit, move and set policies of forums",
   "@vitnode/forum:forum_forums:can_delete": "Delete forums",
   "@vitnode/forum:widgets": "Widgets",
-  "@vitnode/forum:widgets:can_edit": "Edit forum page widgets"
+  "@vitnode/forum:widgets:can_edit": "Edit forum page widgets",
+  "@vitnode/forum:forum_forums:can_view_announcements": "View announcements in forums",
+  "@vitnode/forum:forum_forums:can_manage_announcements": "Create and edit draft announcements in forums",
+  "@vitnode/forum:forum_forums:can_publish_announcements": "Publish, schedule, pause and edit live announcements in forums",
+  "@vitnode/forum:forum_forums:can_archive_announcements": "Archive announcements in forums"
 }

@@ -6,6 +6,7 @@ import { manifest } from "@/manifest";
 import { settingsPage } from "@/modules/pages/settings-page";
 
 import { aiEventDefinitions } from "./events/ai";
+import { announcementEventDefinitions } from "./events/announcements";
 import { contentAccessEventDefinitions } from "./events/content-access";
 import { contentApprovalEventDefinitions } from "./events/content-approvals";
 import { contentContainerEventDefinitions } from "./events/content-containers";
@@ -37,6 +38,7 @@ import { contentTranslateAiAction } from "./lib/content-translation/action";
 import { buildApiPlugin } from "./lib/plugin";
 import { adminModule } from "./modules/admin/admin.module";
 import { aiModule } from "./modules/ai/ai.module";
+import { announcementsModule } from "./modules/announcements/announcements.module";
 import { contentModule } from "./modules/content/content.module";
 import { cronModule } from "./modules/cron/cron.module";
 import { legalModule } from "./modules/legal/legal.module";
@@ -66,6 +68,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
   editablePages: [settingsPage],
   eventDefinitions: [
     ...aiEventDefinitions,
+    ...announcementEventDefinitions,
     ...contentAccessEventDefinitions,
     ...contentApprovalEventDefinitions,
     ...contentContainerEventDefinitions,
@@ -93,6 +96,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ogModule,
     adminModule,
     aiModule,
+    announcementsModule,
     contentModule,
     cronModule,
     legalModule,
