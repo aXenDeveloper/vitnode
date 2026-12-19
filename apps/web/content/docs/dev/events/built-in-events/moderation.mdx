@@ -1,6 +1,6 @@
 ---
 title: Moderation
-description: Events core emits for reports, report reasons, warnings, suspensions, word filters and spammers.
+description: Events core emits for reports, report reasons, warnings, suspensions, word filters, spammers and announcements.
 icon: ShieldWarning
 ---
 
@@ -119,3 +119,23 @@ import {
 Marking a spammer also emits `moderation.sanction.applied` with `source: "manual"`.
 
 Use these events to alert a staff channel when a member is marked as a spammer, or count filtered posts per content type.
+
+## Announcement events
+
+Core emits these after a moderator's announcement write commits. The actor is the moderator.
+
+```ts
+import {
+  announcementCreatedEvent,
+  announcementStatusChangedEvent,
+  announcementUpdatedEvent,
+} from '@vitnode/api/events/announcements'
+```
+
+| Event                         | Payload                                                                                    | Fires when                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `announcement.created`        | `{ announcementId, actorId, placement, targets, status, contentRevision }`                 | A moderator saves a new announcement, as a draft or published      |
+| `announcement.updated`        | The same, plus `material`                                                                  | A moderator edits one. `material` is `true` for copy, button or tone changes |
+| `announcement.status_changed` | The same, plus `action`: `published`, `paused`, `resumed` or `archived`                    | A moderator publishes, pauses, resumes or archives one             |
+
+`placement` is `site` or `scoped`; `targets` lists `{ family, resourceId, includeDescendants }` and is empty for a site-wide notice. A scheduled notice going live or a live one expiring fires nothing, because the status is derived from the clock when a page asks. Listen to `announcement.status_changed` to post newly published notices to a staff channel. See the [Announcements reference](/docs/dev/moderation/reference/announcements).
