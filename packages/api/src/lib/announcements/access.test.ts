@@ -57,14 +57,17 @@ const RESOURCES: AnnouncementPlacementResource[] = [
 
 const forumPlacement: RegisteredAnnouncementPlacement = {
   definition: defineAnnouncementPlacement({
-    find: async (_, ids) => RESOURCES.filter(item => ids.includes(item.id)),
+    find: async (_, ids) =>
+      await Promise.resolve(RESOURCES.filter(item => ids.includes(item.id))),
     hierarchical: true,
     id: FAMILY,
     label: "forums",
-    list: async () => RESOURCES,
+    list: async () => await Promise.resolve(RESOURCES),
     permissionModule: MODULE,
     resolveViewer: async (_, id) =>
-      RESOURCES.find(item => item.id === id)?.chain ?? null,
+      await Promise.resolve(
+        RESOURCES.find(item => item.id === id)?.chain ?? null,
+      ),
   }),
   pluginId: PLUGIN,
 };

@@ -60,16 +60,19 @@ const RESOURCES: AnnouncementPlacementResource[] = [
 const forumPlacement = (hiddenForGuests = new Set(["8"])) =>
   ({
     definition: defineAnnouncementPlacement({
-      find: async (_, ids) => RESOURCES.filter(item => ids.includes(item.id)),
+      find: async (_, ids) =>
+        await Promise.resolve(RESOURCES.filter(item => ids.includes(item.id))),
       hierarchical: true,
       id: FAMILY,
       label: "forums",
-      list: async () => RESOURCES,
+      list: async () => await Promise.resolve(RESOURCES),
       permissionModule: MODULE,
       resolveViewer: async (c, id) =>
-        !c.get("user") && hiddenForGuests.has(id)
-          ? null
-          : (RESOURCES.find(item => item.id === id)?.chain ?? null),
+        await Promise.resolve(
+          !c.get("user") && hiddenForGuests.has(id)
+            ? null
+            : (RESOURCES.find(item => item.id === id)?.chain ?? null),
+        ),
     }),
     pluginId: PLUGIN,
   }) satisfies RegisteredAnnouncementPlacement;
@@ -115,9 +118,10 @@ const contextFor = (user: null | { id: number; roleId: number }): Context => {
     events: {
       emit: async (definition: { name: string }, payload: unknown) => {
         events.push({ name: definition.name, payload });
+        await Promise.resolve();
       },
     },
-    log: { warn: async () => undefined },
+    log: { warn: async () => await Promise.resolve() },
     user,
   };
 
@@ -132,7 +136,7 @@ const contextFor = (user: null | { id: number; roleId: number }): Context => {
 
 const actorOf = async (
   user: { id: number; roleId: number },
-  permissions: PermissionsStaffArgs[] | "root",
+  permissions: "root" | PermissionsStaffArgs[],
 ): Promise<AnnouncementActor> => {
   const set =
     permissions === "root"
@@ -477,7 +481,7 @@ describe("changeAnnouncementStatus", () => {
 describe("deliverAnnouncements", () => {
   const publish = async (
     user: { id: number; roleId: number },
-    grants: PermissionsStaffArgs[] | "root",
+    grants: "root" | PermissionsStaffArgs[],
     overrides: Partial<AnnouncementInput>,
   ) =>
     okOf(
