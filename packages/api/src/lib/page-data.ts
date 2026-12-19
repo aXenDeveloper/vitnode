@@ -2,6 +2,7 @@ import type { Context, ExecutionContext, MiddlewareHandler } from "hono";
 
 import type { InProcessApiHandler } from "./fetcher/in-process-api.server";
 
+import { CONTENT_HIDDEN_HEADER } from "../content/const";
 import { IN_PROCESS_REQUEST_SCOPE, requestScopeOf } from "./request-scope";
 
 declare module "hono" {
@@ -33,7 +34,9 @@ export interface PagePart {
  * Pass server-defined paths only. Parameters must be encoded path segments
  * or URLSearchParams. A missing optional part falls back to its normal query.
  * The outer route must return private, no-store. Only successful JSON is
- * included. Child reads run the normal auth, rate limits and access checks.
+ * included, and never a hidden record: a part carries no headers, so its page
+ * would lose `CONTENT_HIDDEN_HEADER` and show it as visible. Child reads run
+ * the normal auth, rate limits and access checks.
  */
 export const readPagePart = async (
   c: Context,
@@ -73,7 +76,8 @@ export const readPagePart = async (
   if (
     response.status !== 200 ||
     !response.headers.get("content-type")?.startsWith("application/json") ||
-    response.headers.has("set-cookie")
+    response.headers.has("set-cookie") ||
+    response.headers.has(CONTENT_HIDDEN_HEADER)
   ) {
     await response.body?.cancel();
     return null;

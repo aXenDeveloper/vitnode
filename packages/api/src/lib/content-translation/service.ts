@@ -10,11 +10,13 @@ import type {
   zodAutoTranslateLookupBody,
   zodAutoTranslateRequestBody,
 } from "../../content/auto-translate/schemas";
+import type { AutoTranslateSource } from "../../content/auto-translate/segments";
 import type { EnvVitNode } from "../../middlewares/global.middleware";
 import type { ContentTranslationSettings } from "./settings";
 import type { AutoTranslateFieldSource, AutoTranslateTarget } from "./targets";
 
 import { AUTO_TRANSLATE_REASONS } from "../../content/auto-translate/schemas";
+import { autoTranslateSource } from "../../content/auto-translate/segments";
 import {
   core_content_ai_translation_jobs,
   core_content_ai_translations,
@@ -56,6 +58,13 @@ const TRANSIENT_SKIPS: ReadonlySet<string> = new Set([
   "stale",
 ]);
 
+const collapseSpace = (text: string) => text.replace(/\s+/gu, " ").trim();
+
+const samePlainText = (
+  a: AutoTranslateSource,
+  b: AutoTranslateSource,
+): boolean => collapseSpace(a.plain) === collapseSpace(b.plain);
+
 /**
  * Decides one field's state without side effects: a stale client, the site
  * switch and allowlist, a saved translation, the skip rules, the language,
@@ -95,6 +104,17 @@ export const decideAutoTranslateField = ({
     return { ...base, reason: "locale", state: "skipped" };
   }
   if (stored) {
+    // The model hands back text already in the reader's language unchanged
+    // ("solved" into English). Kept so it is not asked again, but it is the
+    // original, not a translation to offer.
+    if (samePlainText(autoTranslateSource(stored.value), field.source)) {
+      return {
+        ...base,
+        sourceLocale: stored.sourceLocale ?? target,
+        state: "original",
+      };
+    }
+
     return {
       ...base,
       sourceLocale: stored.sourceLocale,

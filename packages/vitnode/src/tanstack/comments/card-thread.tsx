@@ -65,6 +65,11 @@ export interface ContentCommentsDisplay<TRecord> {
    */
   authorIds?: readonly number[];
   /**
+   * Comments outlined in green where they are, such as a topic's accepted
+   * answer. The outline fades in and out as the list changes.
+   */
+  outlinedIds?: readonly ContentId[];
+  /**
    * The link on a comment's date, and what **Share** shares. Gets the element
    * id, e.g. `comment-42`. Defaults to `#comment-42` on the current page.
    */
@@ -75,19 +80,65 @@ export interface ContentCommentsDisplay<TRecord> {
    * default.
    */
   points?: boolean;
-  /** Replaces parts of a comment. Each gets the comment's public record. */
+  /**
+   * Replaces parts of a comment, or adds to them. Each gets the comment's
+   * public record; `actions`, `leading` and `meta` also get its
+   * {@link ContentCommentRenderState}, so a plugin can leave a hidden comment
+   * alone. They render only for a comment with a record, never for the
+   * placeholder of a removed one.
+   *
+   * @example
+   * ```tsx
+   * // A plugin's own badge and button, without core knowing about them.
+   * render={{
+   *   meta: record =>
+   *     record.id === answerId ? <Badge variant="success">Solution</Badge> : null,
+   *   leading: (record, { hidden }) =>
+   *     hidden ? null : <MarkAnswerButton commentId={record.id} />,
+   * }}
+   * ```
+   */
   render?: {
-    /** Extra buttons in the row under the comment, next to **Reply**. */
-    actions?: (record: TRecord) => React.ReactNode;
+    /**
+     * Extra buttons in the row under the comment, next to **Reply** and
+     * before the share and edit-history buttons.
+     */
+    actions?: (
+      record: TRecord,
+      state: ContentCommentRenderState,
+    ) => React.ReactNode;
     /** The author's name; defaults to the `author` field's person. */
     author?: (record: TRecord) => React.ReactNode;
     /** The text; defaults to the rich-text `field`. */
     body?: (record: TRecord) => React.ReactNode;
-    /** Extra details after the date, such as a badge. */
-    meta?: (record: TRecord) => React.ReactNode;
+    /**
+     * One button at the start of the row under the comment, before its
+     * reactions - for the comment's main action, such as **Mark as answer**.
+     */
+    leading?: (
+      record: TRecord,
+      state: ContentCommentRenderState,
+    ) => React.ReactNode;
+    /** Extra details after the date and edit marker, such as a badge. */
+    meta?: (
+      record: TRecord,
+      state: ContentCommentRenderState,
+    ) => React.ReactNode;
   };
   /** The title **Share** sends along, usually the commented record's. */
   shareTitle?: string;
+}
+
+/**
+ * What a `render.actions`, `render.leading` or `render.meta` slot knows
+ * about the comment beyond its record.
+ */
+export interface ContentCommentRenderState {
+  /**
+   * Hidden by a moderator: only readers who may see hidden comments get it,
+   * dimmed. Leave out actions meant for public comments.
+   */
+  hidden: boolean;
 }
 
 export type AnyCommentsDisplay = ContentCommentsDisplay<unknown>;
@@ -99,6 +150,8 @@ export interface CardThreadContextValue {
   authorIds: ReadonlySet<number>;
   display: AnyCommentsDisplay;
   highlightedId: null | string;
+  /** `outlinedIds` as strings, so numeric and string ids compare alike. */
+  outlinedIds: ReadonlySet<string>;
   postedReplyId: ContentId | null;
   setPostedReplyId: (id: ContentId | null) => void;
   signedIn: boolean;
@@ -184,6 +237,7 @@ const useEntry = (node: CommentTreeNode) => {
     body: body?.success ? body.data : null,
     isRecordAuthor: !!author && thread.authorIds.has(author.id),
     isHighlighted: anchorId !== null && anchorId === thread.highlightedId,
+    isOutlined: record !== null && thread.outlinedIds.has(String(node.id)),
     isSelected: useIsCommentSelected(node),
     item,
     node,
@@ -422,7 +476,7 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
             {t("visibility.hidden_label")}
           </span>
         ) : null}
-        {render?.meta?.(record)}
+        {render?.meta?.(record, { hidden: entry.node.hidden })}
       </div>
       <div className="-me-2 flex shrink-0 items-center gap-1">
         {/* How the comment landed, beside who wrote it - kept out of the
@@ -508,11 +562,25 @@ const Reactions = ({ entry }: { entry: Entry }) => {
   );
 };
 
+/** `render.leading` and the reactions, wrapping together on narrow cards. */
+const LeadingAndReactions = ({ entry }: { entry: Entry }) => {
+  const leading = entry.thread.display.render?.leading;
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {entry.record && leading
+        ? leading(entry.record, { hidden: entry.node.hidden })
+        : null}
+      <Reactions entry={entry} />
+    </div>
+  );
+};
+
 const ExtraActions = ({ entry }: { entry: Entry }) => {
   const actions = entry.thread.display.render?.actions;
   if (!entry.record || !actions) return null;
 
-  return <>{actions(entry.record)}</>;
+  return <>{actions(entry.record, { hidden: entry.node.hidden })}</>;
 };
 
 const ReplyForm = ({
@@ -710,7 +778,11 @@ const ReplyRow = ({
         <HiddenGate entry={entry}>
           <div
             className={cn(
-              "px-4 transition-colors duration-150 ease-out motion-reduce:transition-none",
+              "px-4 transition-[color,background-color,box-shadow,outline-color] duration-200 ease-out motion-reduce:transition-none",
+              // An input's focus look in green: the line on the edge, the
+              // soft ring just inside it, since the card clips anything outside.
+              entry.isOutlined &&
+                "bg-success/5 ring-success outline-success/25 dark:outline-success/40 ring-1 outline-3 -outline-offset-4 ring-inset",
               (entry.isHighlighted || entry.isSelected) && "bg-primary/5",
               entry.isHighlighted && "ring-primary/50 ring-2 ring-inset",
             )}
@@ -763,7 +835,7 @@ const ReplyRow = ({
                     </div>
                     <CommentBody entry={entry} />
                     <div className="-ms-2 flex min-h-8 items-center justify-between gap-2">
-                      <Reactions entry={entry} />
+                      <LeadingAndReactions entry={entry} />
                       <div className="ms-auto -me-2 flex items-center">
                         <ExtraActions entry={entry} />
                         <TooltipGroup>
@@ -902,7 +974,7 @@ const ThreadHead = ({
       <div className="flex flex-col gap-2 px-4 pt-3 pb-3">
         <CommentBody entry={entry} />
         <div className="-ms-1 flex min-h-8 items-center justify-between gap-2">
-          <Reactions entry={entry} />
+          <LeadingAndReactions entry={entry} />
           <div className="ms-auto -me-2 flex items-center gap-2">
             {replyCount > 0 ? (
               <span className="text-muted-foreground inline-flex items-center gap-1 text-sm tabular-nums">
@@ -985,7 +1057,10 @@ const CardConversation = React.memo(({ node }: { node: CommentTreeNode }) => {
   return (
     <div
       className={cn(
-        "text-card-foreground overflow-hidden rounded-lg border",
+        "text-card-foreground overflow-hidden rounded-lg border transition-[border-color,box-shadow] duration-200 ease-out motion-reduce:transition-none",
+        // An input's focus look in green: a solid border and a soft ring.
+        entry.isOutlined &&
+          "border-success ring-success/25 dark:ring-success/40 ring-3",
         entry.isHighlighted && "ring-primary/50 ring-2",
       )}
     >

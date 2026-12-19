@@ -2,9 +2,14 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { queryOptions } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
-import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
+import {
+  CONTENT_HIDDEN_HEADER,
+  contentTarget,
+  zodRichTextDocument,
+} from "@vitnode/core/content";
 import { richTextPreview } from "@vitnode/core/content/rich-text";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+import { sessionQueryOptions } from "@vitnode/core/tanstack/auth";
 import {
   autoTranslateItem,
   loadAutoTranslateSnapshot,
@@ -40,10 +45,16 @@ import {
   topicPinnedQueryOptions,
 } from "./forum-queries";
 import {
+  queryTopicCommentPermissions,
   topicCommentAutoTranslateItem,
   topicCommentsQueryOptions,
 } from "./topic-comments";
 import { topicFollowConfig } from "./topic-follow-button";
+import {
+  queryCommentsThroughAnswer,
+  topicSolutionControlsQueryOptions,
+  topicSolutionQueryOptions,
+} from "./topic-solution-data";
 
 const DESCRIPTION_MAX_LENGTH = 160;
 
@@ -108,6 +119,8 @@ const topicQueryOptions = (slug: string, read = fetcher) =>
       }
 
       return {
+        // Only its author and moderators get a hidden topic; readers a 404.
+        hidden: res.headers.get(CONTENT_HIDDEN_HEADER) === "true",
         shared: isSharedResponse(res),
         topic: zodTopic.parse(await res.json()),
       };
@@ -198,6 +211,10 @@ export const loadTopic = async (
     }
     const controls = viewer?.fetcher ?? fetcher;
     const shared = isSharedRenderRequest();
+    const userId = shared
+      ? null
+      : ((await queryClient.query(sessionQueryOptions()).catch(() => null))
+          ?.user?.id ?? null);
     const [forum, , comments, ogImage, forumStats] = await Promise.all([
       queryForum(queryClient, String(topic.forum), locale, read).catch(
         () => null,
@@ -213,6 +230,30 @@ export const loadTopic = async (
       // the page.
       queryClient
         .infiniteQuery(topicCommentsQueryOptions(topic.id, read))
+        // The answer renders in its place, never behind Load more comments.
+        .then(async first => {
+          const answer = await queryClient
+            .query(topicSolutionQueryOptions(topic.id, read))
+            .catch(() => null);
+          return (
+            (await queryCommentsThroughAnswer(
+              queryClient,
+              topicCommentsQueryOptions(topic.id, read),
+              answer?.solution?.commentId ?? null,
+            )) ?? first
+          );
+        })
+        .then(async loaded => {
+          // A moderator's checkboxes and Select all, in the server HTML.
+          await queryTopicCommentPermissions(
+            queryClient,
+            topic.id,
+            loaded.pages,
+            controls,
+          );
+
+          return loaded;
+        })
         .catch(() => null),
       queryClient
         .query(topicOgImageQueryOptions(topic.id, read))
@@ -228,6 +269,19 @@ export const loadTopic = async (
       queryContentFollow(queryClient, topicFollowConfig(topic.id, controls)),
       // Never throws: without a layout the page renders without its zones.
       loadPageWidgets(queryClient, forumTopicPage, read),
+      // The answer's summary is the same for every reader, so it renders on
+      // the server; a failure leaves the page without it.
+      queryClient
+        .query(topicSolutionQueryOptions(topic.id, read))
+        .catch(() => null),
+      // The member's own solution buttons, only outside shared renders.
+      userId === null
+        ? null
+        : queryClient
+            .query(
+              topicSolutionControlsQueryOptions(userId, topic.id, controls),
+            )
+            .catch(() => null),
     ]);
 
     const trail = forum ? [...forum.ancestors, forum.container] : [];
@@ -283,6 +337,8 @@ export const loadTopic = async (
             topics: forumSummary.topics,
           }
         : null,
+      /** Hidden from readers: a notice says so to the author or moderator. */
+      hidden: "hidden" in loaded && loaded.hidden === true,
       locale,
       ogImage,
       topic,

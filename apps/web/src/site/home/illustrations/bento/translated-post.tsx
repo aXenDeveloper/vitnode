@@ -1,4 +1,4 @@
-import { DotsThreeIcon, TranslateIcon } from '@phosphor-icons/react/ssr'
+import { DotsThreeOutlineIcon, TranslateIcon } from '@phosphor-icons/react/ssr'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -34,7 +34,7 @@ export const TranslatedPostScene = () => {
           />
           <span className="text-sm font-semibold">{t('author')}</span>
           <span className="text-muted-foreground text-xs">{t('time')}</span>
-          <DotsThreeIcon
+          <DotsThreeOutlineIcon
             aria-hidden
             className="text-muted-foreground ml-auto size-4 shrink-0"
             weight="duotone"

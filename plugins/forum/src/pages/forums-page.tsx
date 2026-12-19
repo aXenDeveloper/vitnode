@@ -192,10 +192,19 @@ const ForumsPage = ({
             <h2 className="sr-only" id="forum-feed">
               {t("feed.title")}
             </h2>
-            <FeedSortNav hrefFor={feedHref} search={search} />
+            <FeedSortNav
+              hrefFor={feedHref}
+              search={search}
+              solutions={feed.solutions}
+            />
             {/* A hidden virtual list must not adjust the directory's scroll position. */}
             <React.Activity mode={narrow && browse ? "hidden" : "visible"}>
-              <TopicFeed forums={forumsById} request={search} state={feed} />
+              <TopicFeed
+                forums={forumsById}
+                hrefFor={feedHref}
+                request={search}
+                state={feed}
+              />
             </React.Activity>
           </section>
         </div>

@@ -9,6 +9,7 @@ import { PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicActionsMenu } from "./topic-actions-menu";
 import { TopicLabels } from "./topic-labels";
 import { TopicDetails } from "./topic-rail";
+import { TopicSolutionBadge } from "./topic-solution";
 
 /** Links the post's `<article>` to the page's heading. */
 export const TOPIC_TITLE_ID = "topic-title";
@@ -18,16 +19,20 @@ const EDITED_AFTER_MS = 60_000;
 
 /**
  * The topic's header: the title with its pinned and closed icons, the
- * author's row with More actions, and below `lg` the rail's Details block.
+ * **Answered by …** pill once it has an answer, the author's row with More
+ * actions, and below `lg` the rail's Details block.
  * Share and Follow live in the rail; below `lg` Share sits beside Details and
  * Follow is in its drawer.
  */
 export const TopicHeader = ({
+  hidden,
   permissions,
   railProps,
   title,
   topic,
 }: {
+  /** Hidden from readers, so More actions offers Unhide. */
+  hidden: boolean;
   permissions?: ContentPermissions;
   railProps: TopicRailProps;
   /** The title as shown: its automatic translation while one is on screen. */
@@ -43,14 +48,18 @@ export const TopicHeader = ({
 
   return (
     <header className="flex flex-col gap-4 border-b pb-6">
-      <div className="flex items-start gap-3">
-        <TopicLabels closed={closed} topicId={topic.id} />
-        <h1
-          className="text-foreground min-w-0 flex-1 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl"
-          id={TOPIC_TITLE_ID}
-        >
-          {title}
-        </h1>
+      {/* No gap: the pill's folding part brings its own space above. */}
+      <div className="flex flex-col">
+        <div className="flex items-start gap-3">
+          <TopicLabels closed={closed} topicId={topic.id} />
+          <h1
+            className="text-foreground min-w-0 flex-1 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl"
+            id={TOPIC_TITLE_ID}
+          >
+            {title}
+          </h1>
+        </div>
+        <TopicSolutionBadge topicId={topic.id} />
       </div>
       {/* The title keeps the full width; the actions sit on the author's row. */}
       <div className="flex items-center justify-between gap-3">
@@ -77,6 +86,8 @@ export const TopicHeader = ({
             author={topic.author}
             closed={closed}
             forumId={topic.forum}
+            forumSlug={railProps.trail.at(-1)?.slug}
+            hidden={hidden}
             permissions={permissions}
             title={topic.title}
             topicId={topic.id}

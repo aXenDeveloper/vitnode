@@ -7,6 +7,7 @@ import { topicContent } from "@/database/topics";
 import { loadReplies, zodTopicReplies } from "../lib/feed-replies";
 import { json } from "../lib/json-response";
 import { parseTopicIds, zodTopicIdsQuery } from "../lib/reads";
+import { loadEffectiveSolutions } from "../lib/solution-eligibility";
 import { forumStatsHeaders, iso, loadTopicStats } from "../lib/stats";
 
 /**
@@ -32,6 +33,8 @@ export const feedLiveRoute = buildRoute({
               id: z.number(),
               lastActivityAt: z.string().nullable(),
               replies: zodTopicReplies,
+              /** Has a public solution now. */
+              solved: z.boolean(),
             }),
           ),
         }),
@@ -51,9 +54,10 @@ export const feedLiveRoute = buildRoute({
       select: ["id", "publishedAt"],
     });
     const ids = rows.map(row => row.id);
-    const [stats, replies, headers] = await Promise.all([
+    const [stats, replies, solved, headers] = await Promise.all([
       loadTopicStats(c, ids),
       loadReplies(c, ids),
+      loadEffectiveSolutions(c, ids),
       forumStatsHeaders(c),
     ]);
     const statsById = new Map(stats.map(item => [item.topicId, item]));
@@ -69,6 +73,7 @@ export const feedLiveRoute = buildRoute({
             // Like the ranking: the last comment, or the topic itself.
             lastActivityAt: stat?.lastCommentAt ?? iso(row.publishedAt),
             replies: replies.get(row.id) ?? { first: null, latest: [] },
+            solved: solved.has(row.id),
           };
         }),
       },

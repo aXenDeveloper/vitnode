@@ -1,5 +1,5 @@
 import {
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   PencilIcon,
   PlayIcon,
   PlusIcon,
@@ -225,7 +225,7 @@ const RuleCard = ({
                 />
               }
             >
-              <DotsThreeIcon aria-hidden="true" weight="duotone" />
+              <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem disabled={isRunDisabled} onClick={onRun}>

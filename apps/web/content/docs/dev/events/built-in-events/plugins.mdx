@@ -74,6 +74,22 @@ Saving the state a topic already has emits nothing. `forumId` is the forum the t
 
 Use them to write an audit trail, tell the author their topic was pinned, or announce a pinned topic in a chat channel.
 
+A topic's [solution](/docs/guides/forum/solutions) is kept beside it the same way, with two events:
+
+```ts
+import {
+  forumTopicSolutionClearedEvent,
+  forumTopicSolutionSelectedEvent,
+} from '@vitnode/forum/api/event-definitions'
+```
+
+| Event                           | Fires when                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `forum.topic.solution_selected` | The starter or a moderator marks a reply as the answer, or replaces the answer, after the write |
+| `forum.topic.solution_cleared`  | The answer is removed by hand, or by the forum when the reply is hidden, unpublished or deleted |
+
+Both carry `{ topicId, forumId, commentId, previousCommentId, actorId, byModerator, version }`. `commentId` is `null` once cleared. `actorId` is `null` when the forum cleared it after a moderation change to the reply; `byModerator` is `true` when the actor used `can_manage_solutions` rather than owning the topic. Choosing the reply that is already the answer emits nothing. A permanently deleted reply is cleared by the database without an event; listen to `content.forum.comment.deleted` if you need it.
+
 <ImgDocs
   src={actions}
   alt="A forum topic with its moderator menu open, showing Pin, Close, Move, Edit and Report"

@@ -1,0 +1,306 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bd3ea64b-f232-4736-9b55-a3f150c14192",
+  "prevIds": [
+    "db8883a7-ff1b-4d99-a58f-2e18db79fa33"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_solutions"
+      ],
+      "writes": [
+        "s|tbl|public.forum_topic_solutions",
+        "n|tbl|public.forum_topic_solutions",
+        "e|tbl|public.forum_topic_solutions",
+        "n|rel|public.forum_topic_solutions",
+        "n|type|public.forum_topic_solutions",
+        "n|rel|public.forum_topic_solutions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "forum_topic_solutions",
+        "forum_topic_solutions_comment_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.forum_topic_solutions_comment_id_idx",
+        "n|idx|public.forum_topic_solutions_comment_id_idx",
+        "e|idx|public.forum_topic_solutions_comment_id_idx",
+        "n|rel|public.forum_topic_solutions_comment_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_solutions",
+        "n|sch|public",
+        "n|col|public.forum_topic_solutions.commentId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_solutions"
+      ],
+      "writes": [
+        "s|fk|public.forum_topic_solutions.forum_topic_solutions_topicId_forum_topics_id_fkey",
+        "n|fk|public.forum_topic_solutions.forum_topic_solutions_topicId_forum_topics_id_fkey",
+        "e|fk|public.forum_topic_solutions.forum_topic_solutions_topicId_forum_topics_id_fkey",
+        "n|con|public.forum_topic_solutions.forum_topic_solutions_topicId_forum_topics_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_solutions",
+        "n|sch|public",
+        "n|tbl|public.forum_topics",
+        "n|sch|public",
+        "n|col|public.forum_topic_solutions.topicId",
+        "n|col|public.forum_topics.id",
+        "e|uniqueness|public.forum_topics.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_solutions"
+      ],
+      "writes": [
+        "s|fk|public.forum_topic_solutions.forum_topic_solutions_commentId_forum_comments_id_fkey",
+        "n|fk|public.forum_topic_solutions.forum_topic_solutions_commentId_forum_comments_id_fkey",
+        "e|fk|public.forum_topic_solutions.forum_topic_solutions_commentId_forum_comments_id_fkey",
+        "n|con|public.forum_topic_solutions.forum_topic_solutions_commentId_forum_comments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_solutions",
+        "n|sch|public",
+        "n|tbl|public.forum_comments",
+        "n|sch|public",
+        "n|col|public.forum_topic_solutions.commentId",
+        "n|col|public.forum_comments.id",
+        "e|uniqueness|public.forum_comments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "forum_topic_solutions"
+      ],
+      "writes": [
+        "s|fk|public.forum_topic_solutions.forum_topic_solutions_selectedById_core_users_id_fkey",
+        "n|fk|public.forum_topic_solutions.forum_topic_solutions_selectedById_core_users_id_fkey",
+        "e|fk|public.forum_topic_solutions.forum_topic_solutions_selectedById_core_users_id_fkey",
+        "n|con|public.forum_topic_solutions.forum_topic_solutions_selectedById_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.forum_topic_solutions",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.forum_topic_solutions.selectedById",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "forum_topic_solutions",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "topicId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "commentId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "selectedById",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "selectedAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "forum_topic_solutions_comment_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "commentId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "forum_topic_solutions_topicId_forum_topics_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "topicId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_topics",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "forum_topic_solutions_commentId_forum_comments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "commentId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "forum_comments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "forum_topic_solutions_selectedById_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "selectedById"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "forum_topic_solutions",
+        "name": "forum_topic_solutions_pkey",
+        "columns": [
+          "topicId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

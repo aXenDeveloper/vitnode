@@ -240,33 +240,24 @@ const TopicNewPage = ({
           formSchema={formSchema}
           layout={fields => (
             <div className="flex flex-col gap-6">
-              <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div className="flex min-w-0 flex-col gap-1.5">
-                  <HrefLink
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
-                    href={FORUM_HREF}
-                  >
-                    <ArrowLeftIcon
-                      aria-hidden="true"
-                      className="size-4"
-                      weight="duotone"
-                    />
-                    {t("new.back")}
-                  </HrefLink>
-                  <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
-                    {t("new.title")}
-                  </h1>
-                  <p className="text-muted-foreground leading-relaxed text-pretty">
-                    {t("new.desc")}
-                  </p>
-                </div>
-                <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
-                  <PreviewDialog forums={forums} />
-                  <AutoFormSubmitButton disabled={isLeaving}>
-                    <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
-                    {t("new.submit")}
-                  </AutoFormSubmitButton>
-                </div>
+              <header className="flex min-w-0 flex-col items-start gap-1.5">
+                <HrefLink
+                  className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
+                  href={FORUM_HREF}
+                >
+                  <ArrowLeftIcon
+                    aria-hidden="true"
+                    className="size-4"
+                    weight="duotone"
+                  />
+                  {t("new.back")}
+                </HrefLink>
+                <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
+                  {t("new.title")}
+                </h1>
+                <p className="text-muted-foreground leading-relaxed text-pretty">
+                  {t("new.desc")}
+                </p>
               </header>
 
               <PageWidgetsZone
@@ -274,7 +265,7 @@ const TopicNewPage = ({
                 id={FORUM_NEW_TOPIC_ZONE_IDS.header}
               />
 
-              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
                 <ComposerFrame
                   description={
                     user ? t("new.posting_as", { name: user.name }) : undefined
@@ -289,7 +280,7 @@ const TopicNewPage = ({
                   {fields.body}
                 </ComposerFrame>
 
-                <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
+                <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                   <PageWidgetsZone
                     className="flex flex-col gap-4"
                     id={FORUM_NEW_TOPIC_ZONE_IDS.sidebarTop}
@@ -306,6 +297,16 @@ const TopicNewPage = ({
                     id={FORUM_NEW_TOPIC_ZONE_IDS.sidebarBottom}
                   />
                 </aside>
+
+                {/* Under the editor on wide screens; last on phones, after the
+                    forum picker the post needs. */}
+                <div className="flex items-center justify-end gap-2 max-sm:*:flex-1 lg:col-start-1">
+                  <PreviewDialog forums={forums} />
+                  <AutoFormSubmitButton disabled={isLeaving}>
+                    <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
+                    {t("new.submit")}
+                  </AutoFormSubmitButton>
+                </div>
               </div>
             </div>
           )}

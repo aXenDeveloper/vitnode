@@ -153,6 +153,7 @@ export const forumDemo = defineDemoModule<ForumState>({
               color: forum.color,
               description: forum.description,
               icon: forum.icon,
+              ...(forum.solutions ? { solutions: forum.solutions } : {}),
             },
             translations: {
               pl: {

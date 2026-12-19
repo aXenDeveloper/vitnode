@@ -3,7 +3,7 @@ import type { FilterAction } from "@vitnode/api/lib/moderation/spam/const";
 import {
   ArrowsDownUpIcon,
   CaretDownIcon,
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   DownloadIcon,
   FileJsIcon,
   FileXlsIcon,
@@ -596,7 +596,7 @@ export const WordFilterContent = ({
                     />
                   }
                 >
-                  <DotsThreeIcon aria-hidden="true" weight="duotone" />
+                  <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem

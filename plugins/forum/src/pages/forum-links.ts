@@ -1,9 +1,14 @@
-import type { ForumFeedSort, ForumFeedTopWindow } from "@/feed-sorts";
+import type {
+  ForumFeedSolutionFilter,
+  ForumFeedSort,
+  ForumFeedTopWindow,
+} from "@/feed-sorts";
 
 import {
   FORUM_FEED_DEFAULT_SORT,
   FORUM_FEED_DEFAULT_TOP_WINDOW,
   FORUM_FEED_MAX_PAGES,
+  isForumFeedSolutionFilter,
   isForumFeedSort,
   isForumFeedTopWindow,
   isWindowedForumFeedSort,
@@ -28,11 +33,13 @@ const isTrue = (raw: unknown): boolean =>
 
 /**
  * The feed's place in the URL: `/forum` and `/forum/:slug` both take
- * `?sort=top&t=month&page=2`. Defaults stay out of the URL, so the plain
- * address is the canonical one.
+ * `?sort=top&t=month&solution=solved&page=2`. Defaults stay out of the URL,
+ * so the plain address is the canonical one.
  */
 export interface ForumSearch {
   page?: number;
+  /** Only solved or unsolved topics; see `ForumFeedSolutionFilter`. */
+  solution?: Exclude<ForumFeedSolutionFilter, "all">;
   sort?: ForumFeedSort;
   t?: ForumFeedTopWindow;
 }
@@ -48,6 +55,9 @@ export const forumSearch = (input: Record<string, unknown>): ForumSearch => {
   ) {
     search.t = input.t;
   }
+  if (isForumFeedSolutionFilter(input.solution) && input.solution !== "all") {
+    search.solution = input.solution;
+  }
   const page = positiveId(input.page);
   if (page !== undefined && page > 1 && page <= FORUM_FEED_MAX_PAGES) {
     search.page = page;
@@ -56,7 +66,7 @@ export const forumSearch = (input: Record<string, unknown>): ForumSearch => {
   return search;
 };
 
-const feedQueryString = ({ page, sort, t }: ForumSearch): string => {
+const feedQueryString = ({ page, solution, sort, t }: ForumSearch): string => {
   const params = new URLSearchParams();
   if (sort && sort !== FORUM_FEED_DEFAULT_SORT) params.set("sort", sort);
   if (
@@ -66,6 +76,7 @@ const feedQueryString = ({ page, sort, t }: ForumSearch): string => {
   ) {
     params.set("t", t);
   }
+  if (solution) params.set("solution", solution);
   if (page && page > 1) params.set("page", String(page));
   const query = params.toString();
 

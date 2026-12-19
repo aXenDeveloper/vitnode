@@ -33,3 +33,12 @@ Open the topic and choose **More topic actions** beside the title.
 - **Pin** keeps the topic first in its own forum. It requires **Edit** and leaves the combined feed unchanged. Choose **Unpin** to restore normal sorting.
 - **Close** stops replies. Moderators need **Close and reopen topics**. Those with **Comment in closed topics** can still reply.
 - **Reopen** allows replies again. Authors with **Allow closing own content** can reopen only topics they closed themselves.
+
+## Correct a topic's answer
+
+Moderators correct an answer the starter chose by mistake, or choose one for an abandoned question. [Turn on best answers](/docs/guides/forum/solutions#turn-on-best-answers-for-a-forum) for the forum first.
+
+1. In **AdminCP → Staff → Moderators**, give the moderator **Solutions → Choose, replace and remove the best answer of topics**. Limit it to one forum or include its subforums.
+2. On the topic, choose **Mark as answer**, **Replace answer** or **Remove answer** on a reply, then confirm.
+
+Moderators can do this in closed topics too, where the starter no longer can. Each change goes to the moderator log in **AdminCP → Staff → Moderators → Logs**, scoped to the forum, and the new answer's author is notified. A moderator out of the grant's forums sees no buttons and gets `403` from the API.

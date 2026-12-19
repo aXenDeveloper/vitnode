@@ -2,11 +2,26 @@ import type { SQL } from "drizzle-orm";
 import type { Context } from "hono";
 
 import { core_content_views } from "@vitnode/api/database/content-views";
-import { and, count, desc, eq, gte, inArray, max, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  max,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
-import type { ForumFeedSort, ForumFeedTopWindow } from "@/feed-sorts";
+import type {
+  ForumFeedSolutionFilter,
+  ForumFeedSort,
+  ForumFeedTopWindow,
+} from "@/feed-sorts";
 
 import { defineCacheEntry } from "@/api/builders";
 import {
@@ -20,6 +35,7 @@ import { topicContent } from "@/database/topics";
 
 import { publicComment, publicTopic } from "./public-condition";
 import { reactionPointsSubquery } from "./reaction-points";
+import { solvedTopicIdsQuery } from "./solution-eligibility";
 import { iso } from "./stats";
 
 /**
@@ -70,7 +86,7 @@ type RankedTopic = z.infer<typeof zodRankedTopic>;
  */
 const feedRankingCache = defineCacheEntry({
   name: "feed.ranking",
-  version: 5,
+  version: 6,
   key: (
     generation: string,
     limit: number,
@@ -78,24 +94,45 @@ const feedRankingCache = defineCacheEntry({
     sort: ForumFeedSort,
     window: ForumFeedTopWindow,
     scope: string,
-  ) => [generation, limit, bucket, sort, window, scope],
+    solution: string,
+  ) => [generation, limit, bucket, sort, window, scope, solution],
   schema: z.array(zodRankedTopic),
   ttlSeconds: FEED_BUCKET_SECONDS * 2,
 });
+
+/**
+ * Narrows a feed's candidate topics to `solved` or `unsolved` ones, with the
+ * one rule every solution surface shares (`effectiveSolutionsQuery`). Forums
+ * with solutions off are in neither subset.
+ */
+export const feedSolutionCondition = (
+  db: Context["var"]["db"],
+  solution: ForumFeedSolutionFilter,
+  solutionForumIds: ReadonlySet<number>,
+): SQL | undefined => {
+  if (solution === "all") return undefined;
+  if (solutionForumIds.size === 0) return sql`false`;
+  const source = topicContent.table;
+  const solved = solvedTopicIdsQuery(db, solutionForumIds);
+
+  return solution === "solved"
+    ? inArray(source.id, solved)
+    : and(
+        inArray(source.forum, [...solutionForumIds]),
+        notInArray(source.id, solved),
+      );
+};
 
 const rankTopics = async (
   c: Context,
   {
     forumIds,
     limit,
+    solution,
+    solutionForumIds,
     sort,
     window,
-  }: {
-    forumIds: null | number[];
-    limit: number;
-    sort: ForumFeedSort;
-    window: ForumFeedTopWindow;
-  },
+  }: FeedRankingOptions,
 ): Promise<RankedTopic[]> => {
   const db = c.get("db");
   const source = topicContent.table;
@@ -109,7 +146,8 @@ const rankTopics = async (
   // Restrict both aggregates to the same eligible topics. Newest-first
   // needs no engagement data to rank, so even the candidate set is bounded.
   // Leave global, all-time aggregates alone to avoid a redundant semi-join.
-  const scoped = pinsFirst || windowed || sort === "new";
+  const filtered = solution !== "all";
+  const scoped = pinsFirst || windowed || filtered || sort === "new";
   const candidates = db
     .select({
       forum: source.forum,
@@ -122,6 +160,7 @@ const rankTopics = async (
     .where(
       and(
         publicTopic(),
+        feedSolutionCondition(db, solution, solutionForumIds),
         pinsFirst ? inArray(source.forum, forumIds) : undefined,
         windowed
           ? or(
@@ -259,15 +298,21 @@ const feedScopeKey = async (
   return createHash("sha256").update(pins.join(",")).digest("base64url");
 };
 
+interface FeedRankingOptions {
+  forumIds: null | number[];
+  limit: number;
+  /** Applied before ranking and paging; see `ForumFeedSolutionFilter`. */
+  solution: ForumFeedSolutionFilter;
+  /** The forums that take solutions, resolved for this request. */
+  solutionForumIds: ReadonlySet<number>;
+  sort: ForumFeedSort;
+  window: ForumFeedTopWindow;
+}
+
 /** The ranked topics of one feed, cached for everybody (see {@link feedRankingCache}). */
 export const loadFeedRanking = async (
   c: Context,
-  options: {
-    forumIds: null | number[];
-    limit: number;
-    sort: ForumFeedSort;
-    window: ForumFeedTopWindow;
-  },
+  options: FeedRankingOptions,
 ): Promise<RankedTopic[]> => {
   const [generation, scope] = await Promise.all([
     readForumStatsGeneration(c),
@@ -289,6 +334,14 @@ export const loadFeedRanking = async (
       options.sort,
       window,
       scope,
+      // A forum turning solutions on or off changes both subsets at once.
+      options.solution === "all"
+        ? "all"
+        : `${options.solution}:${createHash("sha256")
+            .update(
+              [...options.solutionForumIds].sort((a, b) => a - b).join(","),
+            )
+            .digest("base64url")}`,
     )
     .remember(async () => await rankTopics(c, { ...options, window }));
 };

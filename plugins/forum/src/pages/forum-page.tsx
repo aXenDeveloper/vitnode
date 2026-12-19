@@ -278,13 +278,18 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
           <>
             <div className="bg-background text-foreground sticky top-14 z-10 flex min-h-14 min-w-0 items-center justify-between gap-2 py-1 sm:top-16">
               <div className="min-w-0 max-sm:w-full max-sm:[&_[role=tab]]:px-1 max-sm:[&_[role=tablist]]:gap-0">
-                <FeedSortNav hrefFor={hrefFor} search={search} />
+                <FeedSortNav
+                  hrefFor={hrefFor}
+                  search={search}
+                  solutions={feed.solutions}
+                />
               </div>
               {selectAll}
             </div>
             <TopicFeed
               forumId={container.id}
               forums={indexBy([container, ...children], item => item.id)}
+              hrefFor={hrefFor}
               request={request}
               selectTopic={selectTopic}
               state={feed}

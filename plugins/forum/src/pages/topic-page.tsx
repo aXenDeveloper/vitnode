@@ -1,7 +1,13 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { IgnoredContent } from "@vitnode/core/components/ignored-content";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@vitnode/core/components/ui/alert";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   AutoTranslateNote,
@@ -35,6 +41,7 @@ import type { TopicSearch } from "./forum-links";
 import type { TopicPageData } from "./topic-data";
 
 import { useMarkTopicRead } from "./feed-reads";
+import { FoldReveal } from "./fold-reveal";
 import { forumColor } from "./forum-cover";
 import { FORUM_HREF, topicHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
@@ -44,6 +51,10 @@ import { TopicFollowButton } from "./topic-follow-button";
 import { TOPIC_TITLE_ID, TopicHeader } from "./topic-header";
 import { TopicJsonLd } from "./topic-json-ld";
 import { TopicRail } from "./topic-rail";
+import {
+  TopicSolutionClosedNote,
+  TopicSolutionSummary,
+} from "./topic-solution";
 
 export const route = defineRoute<TopicPageData, TopicSearch>({
   load: async ({ context, params }) =>
@@ -194,12 +205,26 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
         id={FORUM_TOPIC_ZONE_IDS.header}
       />
 
-      <TopicHeader
-        permissions={topicPermissions}
-        railProps={railProps}
-        title={translation.values.title}
-        topic={topic}
-      />
+      {/* The hidden notice belongs to the header: it opens below it when a
+        moderator hides the topic and folds away again on Unhide. */}
+      <div className="flex flex-col">
+        <TopicHeader
+          hidden={loaderData.hidden}
+          permissions={topicPermissions}
+          railProps={railProps}
+          title={translation.values.title}
+          topic={topic}
+        />
+        <FoldReveal className="pt-6" open={loaderData.hidden}>
+          <Alert
+            icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+            variant="warning"
+          >
+            <AlertTitle>{t("hidden_notice.title")}</AlertTitle>
+            <AlertDescription>{t("hidden_notice.desc")}</AlertDescription>
+          </Alert>
+        </FoldReveal>
+      </div>
 
       {/* Not `items-start`: the aside stretches to the post and comments'
         height, which is the room its sticky rail travels in. */}
@@ -210,29 +235,43 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
             className="flex min-w-0 flex-col gap-6"
             ref={elementRef}
           >
-            {/* An ignored or blocked starter's post folds to one line, its
+            {/* No gap: the answer summary's folding part brings its own
+              space above. */}
+            <div className="flex min-w-0 flex-col">
+              {/* An ignored or blocked starter's post folds to one line, its
               reactions with it; the title above stays. */}
-            <IgnoredContent
-              authorId={topic.author?.id}
-              className="rounded-lg border border-dashed px-4"
-            >
-              <RichTextContent
-                className="text-foreground leading-relaxed text-pretty"
-                content={translation.values.body}
-              />
-              <AutoTranslateNote translation={translation} />
-
-              {/* The `#reactions` target of the points; clears the sticky site
-                header and takes focus after the jump, like `#comments`. */}
-              <footer
-                className="border-border flex scroll-mt-24 flex-wrap items-center gap-3 border-t pt-4 outline-none"
-                id="reactions"
-                tabIndex={-1}
+              <IgnoredContent
+                authorId={topic.author?.id}
+                className="rounded-lg border border-dashed px-4"
               >
-                <ReactionBar target={topicTarget(topic.id)} />
-              </footer>
-            </IgnoredContent>
+                <RichTextContent
+                  className="text-foreground leading-relaxed text-pretty"
+                  content={translation.values.body}
+                />
+                <AutoTranslateNote translation={translation} />
+
+                {/* The `#reactions` target of the points; clears the sticky site
+                header and takes focus after the jump, like `#comments`. */}
+                <footer
+                  className="border-border flex scroll-mt-24 flex-wrap items-center gap-3 border-t pt-4 outline-none"
+                  id="reactions"
+                  tabIndex={-1}
+                >
+                  <ReactionBar target={topicTarget(topic.id)} />
+                </footer>
+              </IgnoredContent>
+
+              {/* The answer in short, closing the question; its link leads to
+              the answer in its place in the replies. */}
+              <TopicSolutionSummary topicId={topic.id} />
+            </div>
           </article>
+
+          <TopicSolutionClosedNote
+            closed={closed}
+            starterId={topic.author?.id ?? null}
+            topicId={topic.id}
+          />
 
           <PageWidgetsZone id={FORUM_TOPIC_ZONE_IDS.afterPost} />
 

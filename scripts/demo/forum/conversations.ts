@@ -32,6 +32,11 @@ export interface DemoForum {
   key: string;
   name: string;
   namePl: string;
+  /**
+   * Lets topic starters mark a best answer here. Unset forums inherit from
+   * their parent, and the top level defaults to off.
+   */
+  solutions?: "disabled" | "enabled";
 }
 
 /**
@@ -138,6 +143,8 @@ export const DEMO_FORUMS: DemoForum[] = [
     descriptionPl: "Przepisy, technika i rozwiązywanie problemów.",
     icon: "emoji:☕",
     color: "hsl(30, 90%, 38%)",
+    // Troubleshooting questions: starters mark the reply that fixed it.
+    solutions: "enabled",
     children: [
       {
         key: "espresso",
@@ -176,6 +183,7 @@ export const DEMO_FORUMS: DemoForum[] = [
     descriptionPl: "Porady przed zakupem i pomoc po nim.",
     icon: "emoji:⚙️",
     color: "hsl(218, 4%, 48%)",
+    solutions: "enabled",
     children: [
       {
         key: "grinders",

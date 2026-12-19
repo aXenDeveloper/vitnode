@@ -1,5 +1,5 @@
 import {
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   FlagIcon,
   LinkIcon,
   PencilIcon,
@@ -31,7 +31,7 @@ export default function DropdownMenuActionsExample() {
         <DropdownMenuTrigger
           render={
             <Button aria-label="Post actions" size="icon-sm" variant="ghost">
-              <DotsThreeIcon aria-hidden weight="duotone" />
+              <DotsThreeOutlineIcon aria-hidden weight="duotone" />
             </Button>
           }
         />

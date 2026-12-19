@@ -10,6 +10,7 @@ import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
 
 import {
+  FORUM_FEED_DEFAULT_SOLUTION_FILTER,
   FORUM_FEED_DEFAULT_SORT,
   FORUM_FEED_DEFAULT_TOP_WINDOW,
   isWindowedForumFeedSort,
@@ -55,6 +56,12 @@ export const forumQueryKeys = {
   topicPinned: (topicId: number) =>
     [...topicDetails, "pinned", topicId] as const,
   topicPinStates: () => [...all, "pin"] as const,
+  /** A topic's public solution; under `topicDetails`, so topic writes expire it. */
+  topicSolution: (topicId: number) =>
+    [...topicDetails, "solution", topicId] as const,
+  topicSolutionControls: (userId: number, topicId: number) =>
+    [...all, "solution-controls", userId, topicId] as const,
+  topicSolutionControlStates: () => [...all, "solution-controls"] as const,
   topicPin: (userId: number, topicId: number) =>
     [...all, "pin", userId, topicId] as const,
   topicFeed: (request: FeedRequest) =>
@@ -78,6 +85,7 @@ const createLiveTopics = () =>
       id: true,
       lastActivityAt: true,
       replies: true,
+      solved: true,
     }),
   );
 let liveTopics: ReturnType<typeof createLiveTopics> | undefined;
@@ -100,6 +108,7 @@ export const fetchFeedPage = async (
           : { forumId: request.forumId, children: "1" as const }),
         ...(latestOnly ? { latestOnly: "1" as const } : {}),
         page,
+        solution: request.solution ?? FORUM_FEED_DEFAULT_SOLUTION_FILTER,
         sort: request.sort ?? FORUM_FEED_DEFAULT_SORT,
         t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW,
       },
@@ -108,10 +117,16 @@ export const fetchFeedPage = async (
 
   if (res.status !== 200) throw new Error("Loading the topics failed.");
 
-  const { items, pageInfo, latestIds } = await res.json();
+  const { items, pageInfo, latestIds, solutions } = await res.json();
 
   feedTopics ??= z.array(zodFeedTopic);
-  return { pageInfo, latestIds, topics: feedTopics.parse(items) };
+  return {
+    pageInfo,
+    latestIds,
+    /** Whether the Solved and Unsolved filters apply to this feed. */
+    solutions,
+    topics: feedTopics.parse(items),
+  };
 };
 
 /**
@@ -126,6 +141,8 @@ export const feedInfiniteQueryOptions = (request: FeedRequest) => {
     ...(isWindowedForumFeedSort(request.sort)
       ? { t: request.t ?? FORUM_FEED_DEFAULT_TOP_WINDOW }
       : {}),
+    // Part of the key, like the sort: each subset is its own feed.
+    ...(request.solution ? { solution: request.solution } : {}),
   };
 
   return infiniteQueryOptions({
@@ -419,6 +436,46 @@ export const saveTopicClosed = async (topicId: number, close: boolean) => {
   if (res.status !== 200) throw new Error(String(res.status));
 
   return close;
+};
+
+/** Hides the topic from readers, with an optional reason, or shows it again. */
+export const saveTopicHidden = async (
+  topicId: number,
+  hide: false | { reason: null | string },
+) => {
+  const res = hide
+    ? await fetcher({
+        plugin: manifest.id,
+        method: "post",
+        module: "content/topics",
+        path: "/{id}/hide",
+        args: {
+          params: { id: topicId },
+          body: hide.reason === null ? {} : { reason: hide.reason },
+        },
+      })
+    : await fetcher({
+        plugin: manifest.id,
+        method: "post",
+        module: "content/topics",
+        path: "/{id}/unhide",
+        args: { params: { id: topicId } },
+      });
+  if (res.status !== 200) throw new Error(String(res.status));
+
+  return hide !== false;
+};
+
+/** Deletes the topic with its replies. */
+export const deleteTopic = async (topicId: number) => {
+  const res = await fetcher({
+    plugin: manifest.id,
+    method: "post",
+    module: "content/topics",
+    path: "/{id}/delete",
+    args: { params: { id: topicId } },
+  });
+  if (res.status !== 200) throw new Error(String(res.status));
 };
 
 /** Move one topic through the Content Engine, which also checks the destination. */

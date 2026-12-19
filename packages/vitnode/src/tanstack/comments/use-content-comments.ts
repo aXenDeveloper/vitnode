@@ -32,7 +32,10 @@ import type {
 import { useSessionQuery } from "../auth/session-query";
 import { useAutoTranslateContext } from "../auto-translate/scope";
 import { useContentLiveRefresh } from "../content/live-refresh";
-import { useContentPermissions } from "../content/permissions";
+import {
+  queryContentPermissions,
+  useContentPermissions,
+} from "../content/permissions";
 import { invalidateContentFollows } from "../follow/query";
 import { contentCommentAuthor } from "./author";
 import { ContentCommentsRequestError, createContentCommentsLive } from "./live";
@@ -347,6 +350,60 @@ export const contentCommentsQueryOptions = <
         ? 10_000
         : 0,
   });
+
+/**
+ * Warms what `useContentComments` asks `permissions` for the comments a
+ * loader already fetched, so a moderator's checkboxes, **Select all** and
+ * comment actions render on the server instead of appearing after hydration.
+ * Pass the pages `contentCommentsQueryOptions` returned and the same
+ * `queryKey` and `permissions` as the hook. Does nothing during a render
+ * shared by every visitor; never throws.
+ *
+ * @example
+ * ```ts
+ * const comments = await queryClient
+ *   .infiniteQuery(contentCommentsQueryOptions(thread))
+ *   .catch(() => null);
+ * await queryContentCommentPermissions(queryClient, {
+ *   pages: comments?.pages,
+ *   permissions: thread.permissions,
+ *   queryKey: thread.queryKey,
+ * });
+ * ```
+ */
+const readPermissions = async <TId extends ContentId>(
+  res: ContentCommentsApiResponse,
+) => {
+  if (!res.ok) throw new Error("Loading permissions failed.");
+
+  // The typed response's `2xx` member is the permissions route's answer.
+  return (await res.json()) as ContentPermissionsResponse<TId>;
+};
+
+export const queryContentCommentPermissions = async <TId extends ContentId>(
+  queryClient: QueryClient,
+  {
+    pages = [],
+    permissions,
+    queryKey,
+  }: {
+    pages?: readonly Pick<ContentCommentsThreadPage<unknown, TId>, "items">[];
+    permissions: (ids: TId[]) => Promise<ContentCommentsApiResponse>;
+    queryKey: QueryKey;
+  },
+): Promise<void> => {
+  // The same ids, in the same order, as the hook asks for.
+  const ids = pages.flatMap(page =>
+    page.items.flatMap(item => (item.record ? [item.id] : [])),
+  );
+  if (ids.length === 0) return;
+
+  await queryContentPermissions(queryClient, {
+    ids,
+    queryKey,
+    fetch: async batch => await readPermissions<TId>(await permissions(batch)),
+  });
+};
 
 type PrepareRecords<TRecord> = (records: TRecord[]) => Promise<void>;
 
@@ -907,11 +964,8 @@ export const useContentComments = <
     queryKey,
     fetch: async ids => {
       if (!requestPermissions) return { items: [] };
-      const res = await requestPermissions(ids);
-      if (!res.ok) throw new Error("Loading permissions failed.");
 
-      // The typed response's `2xx` member is the permissions route's answer.
-      return (await res.json()) as ContentPermissionsResponse<TId>;
+      return await readPermissions<TId>(await requestPermissions(ids));
     },
   });
 

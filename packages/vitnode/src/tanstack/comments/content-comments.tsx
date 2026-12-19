@@ -92,6 +92,7 @@ const EDITED_AFTER_MS = 60_000;
 
 export { CONTENT_COMMENT_ANCHOR_PREFIX };
 
+export type { ContentCommentRenderState } from "./card-thread";
 export type { ContentCommentsDisplay };
 
 type AnyDisplay = AnyCommentsDisplay;
@@ -296,7 +297,7 @@ export const ContentCommentItem = <TRecord,>({
                   </span>
                 ) : null}
               </span>
-              {options.render?.meta?.(record)}
+              {options.render?.meta?.(record, { hidden: node.hidden })}
             </header>
             <div className={cn(node.hidden && "opacity-70")}>
               {options.render?.body ? (
@@ -313,6 +314,7 @@ export const ContentCommentItem = <TRecord,>({
           </article>
 
           <div className="flex flex-wrap items-center gap-1 ps-2">
+            {options.render?.leading?.(record, { hidden: node.hidden })}
             {item.reactionTarget && !node.hidden ? (
               <ReactionBar className="me-1" target={item.reactionTarget} />
             ) : null}
@@ -338,7 +340,7 @@ export const ContentCommentItem = <TRecord,>({
                 {t("reply")}
               </Button>
             ) : null}
-            {options.render?.actions?.(record)}
+            {options.render?.actions?.(record, { hidden: node.hidden })}
             <ContentCommentActions item={item} node={node} />
           </div>
 
@@ -836,6 +838,202 @@ const ConversationRowCard = ({
   );
 };
 
+const SORT_ANIMATION_ID = "vitnode-comments-sort";
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE_IN_OUT = "cubic-bezier(0.645, 0.045, 0.355, 1)";
+
+/** Conversations already on screen glide to the place a new sort gives them. */
+const SORT_MOVE: KeyframeAnimationOptions = {
+  duration: 300,
+  easing: EASE_IN_OUT,
+  id: SORT_ANIMATION_ID,
+};
+/** Conversations a new sort brings on screen fade in where they land. */
+const SORT_ENTER: KeyframeAnimationOptions = {
+  duration: 200,
+  easing: EASE_OUT,
+  id: SORT_ANIMATION_ID,
+};
+/** The composer arriving above the list (Newest). */
+const COMPOSER_ENTER: KeyframeAnimationOptions = {
+  duration: 250,
+  easing: EASE_OUT,
+};
+/** The composer leaving the top: quicker than it came. */
+const COMPOSER_EXIT: KeyframeAnimationOptions = {
+  duration: 150,
+  easing: EASE_OUT,
+  fill: "forwards",
+};
+
+const sortRows = (list: HTMLElement) =>
+  list.querySelectorAll<HTMLElement>(":scope > [data-sort-key]");
+
+/** The composer while Newest puts it above the list, or `null`. */
+const topComposer = (list: HTMLElement) =>
+  list.parentElement?.querySelector<HTMLElement>(
+    ":scope > [data-sort-composer]",
+  ) ?? null;
+
+/**
+ * Where each mounted conversation sits on screen. On screen, not in the list:
+ * Newest moves the composer above the list, and the cards in view should
+ * glide down to make room rather than jump. The composer is drawn above the
+ * list, so they slide out from under it.
+ */
+const sortRowOffsets = (list: HTMLElement) =>
+  new Map(
+    [...sortRows(list)].map(row => [
+      row.dataset.sortKey ?? "",
+      row.getBoundingClientRect().top,
+    ]),
+  );
+
+/** Stops the moves still running, so the cards sit at their real places. */
+const cancelRowMoves = (list: HTMLElement) => {
+  for (const row of sortRows(list)) {
+    for (const running of row.getAnimations()) {
+      if (running.id === SORT_ANIMATION_ID) running.cancel();
+    }
+  }
+};
+
+/**
+ * Moves each mounted conversation from where it was (`from`, screen tops by
+ * key) to where it is now: ease-in-out, transform only. Cards new on screen
+ * fade in when `fadeNew`. Running moves are cancelled first, so a change
+ * mid-way starts from where the cards are.
+ */
+const playRowMoves = (
+  list: HTMLElement,
+  from: ReadonlyMap<string, number>,
+  reduce: boolean,
+  fadeNew: boolean,
+) => {
+  const limit = window.innerHeight;
+  cancelRowMoves(list);
+  const now = sortRowOffsets(list);
+  for (const row of sortRows(list)) {
+    const key = row.dataset.sortKey ?? "";
+    const top = from.get(key);
+    if (top === undefined) {
+      if (fadeNew) row.animate([{ opacity: 0 }, { opacity: 1 }], SORT_ENTER);
+      continue;
+    }
+    if (reduce) continue;
+    // A card from far away starts just off screen, so the motion stays short.
+    const offset = Math.max(
+      -limit,
+      Math.min(limit, top - (now.get(key) ?? top)),
+    );
+    if (Math.abs(offset) < 1) continue;
+    row.animate(
+      [{ transform: `translateY(${offset}px)` }, { transform: "none" }],
+      SORT_MOVE,
+    );
+  }
+};
+
+interface SortSnapshot {
+  /** A still copy of the composer on top, to play its exit. */
+  composer: HTMLElement | null;
+  reduce: boolean;
+  tops: Map<string, number>;
+}
+
+/**
+ * Leaves a still, inert copy of the composer where it was and fades it out:
+ * its card first, then the solid backdrop over the time the cards take to
+ * slide up, so they come into view instead of showing through it.
+ */
+const playComposerExit = (copy: HTMLElement, reduce: boolean) => {
+  const card = copy.firstElementChild;
+  card?.animate(
+    reduce
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [
+          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: "translateY(-8px)" },
+        ],
+    COMPOSER_EXIT,
+  );
+  const backdrop = copy.animate([{ opacity: 1 }, { opacity: 0 }], {
+    ...SORT_MOVE,
+    fill: "forwards",
+    id: undefined,
+  });
+  void backdrop.finished.finally(() => {
+    copy.remove();
+  });
+};
+
+/**
+ * Animates a change of sort (FLIP), transform and opacity only, ease-in-out
+ * for things already on screen: `capture` the mounted conversations and the
+ * composer right before the sort changes, and the commit with the new `sort`
+ * moves each card from there; the composer fades in or out where Newest puts
+ * it. A second change mid-way starts from where the cards are. Reduced motion
+ * keeps only short fades.
+ */
+const useSortAnimation = (
+  listRef: React.RefObject<HTMLElement | null>,
+  sort: CommentSort,
+) => {
+  const before = React.useRef<null | SortSnapshot>(null);
+
+  React.useLayoutEffect(() => {
+    const snapshot = before.current;
+    before.current = null;
+    const list = listRef.current;
+    if (!snapshot || !list) return;
+    const { reduce, tops } = snapshot;
+
+    const composer = topComposer(list);
+    if (snapshot.composer && !composer) {
+      list.parentElement?.append(snapshot.composer);
+      playComposerExit(snapshot.composer, reduce);
+    } else if (composer && !snapshot.composer) {
+      composer.firstElementChild?.animate(
+        reduce
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: "translateY(-8px)" },
+              { opacity: 1, transform: "none" },
+            ],
+        COMPOSER_ENTER,
+      );
+    }
+
+    playRowMoves(list, tops, reduce, true);
+  }, [listRef, sort]);
+
+  return () => {
+    const list = listRef.current;
+    if (!list) return;
+    const composer = topComposer(list);
+    let copy: HTMLElement | null = null;
+    if (composer) {
+      const root = list.parentElement;
+      copy = composer.cloneNode(true) as HTMLElement;
+      copy.removeAttribute("data-sort-composer");
+      copy.removeAttribute("id");
+      copy.setAttribute("aria-hidden", "true");
+      copy.inert = true;
+      Object.assign(copy.style, {
+        insetInline: "0",
+        pointerEvents: "none",
+        position: "absolute",
+        top: `${composer.getBoundingClientRect().top - (root?.getBoundingClientRect().top ?? 0)}px`,
+      });
+    }
+    before.current = {
+      composer: copy,
+      reduce: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      tops: sortRowOffsets(list),
+    };
+  };
+};
+
 const NO_POINTS: PointTotals = new Map();
 
 const SORT_ICONS = {
@@ -920,10 +1118,12 @@ const CommentList = ({
     },
     keepMounted: targetIndex,
   });
+  const captureSort = useSortAnimation(list.listProps.ref, sort);
 
   const pick = async (next: CommentSort) => {
     if (next === sort || isRanking) return;
     if (next !== "top") {
+      captureSort();
       saveCommentSort(next);
 
       return;
@@ -932,6 +1132,7 @@ const CommentList = ({
     try {
       // Fresh points each time Most points is picked.
       await queryClient.query({ ...pointsOptions, staleTime: 0 });
+      captureSort();
       saveCommentSort("top");
     } finally {
       setIsPicking(false);
@@ -939,7 +1140,7 @@ const CommentList = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
+    <div className="relative flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
         <ContentCommentsSelectToolbar />
         {tree.length > 1 ? (
@@ -997,6 +1198,7 @@ const CommentList = ({
               />
             ) : (
               <ConversationRowCard
+                data-sort-key={item.key}
                 key={item.key}
                 node={row.node}
                 {...list.rowProps(item)}
@@ -1097,7 +1299,14 @@ const ContentCommentsSection = ({
     comments.status === "success" &&
     comments.tree.length > 0;
   const composer = (
-    <div className="empty:hidden">
+    // Above the list, the cards a new sort moves slide out from under it.
+    <div
+      className={cn(
+        "empty:hidden",
+        composerOnTop && "bg-background relative z-10",
+      )}
+      data-sort-composer={composerOnTop ? "" : undefined}
+    >
       <ContentCommentsComposer hideLabel showTitle={false} />
     </div>
   );
@@ -1107,6 +1316,12 @@ const ContentCommentsSection = ({
   const authorIds = React.useMemo(
     () => new Set(display.authorIds ?? []),
     [display.authorIds],
+  );
+  // Keyed by content, so a new array with the same ids keeps the set.
+  const outlinedKey = (display.outlinedIds ?? []).map(String).join(",");
+  const outlinedIds = React.useMemo<ReadonlySet<string>>(
+    () => new Set(outlinedKey ? outlinedKey.split(",") : []),
+    [outlinedKey],
   );
   const anchor = useRevealHashTarget({
     hasMore: comments.hasMore,
@@ -1123,6 +1338,7 @@ const ContentCommentsSection = ({
       authorIds,
       display,
       highlightedId,
+      outlinedIds,
       postedReplyId,
       setPostedReplyId,
       signedIn: comments.userId !== null,
@@ -1133,6 +1349,7 @@ const ContentCommentsSection = ({
       comments.userId,
       display,
       highlightedId,
+      outlinedIds,
       postedReplyId,
     ],
   );

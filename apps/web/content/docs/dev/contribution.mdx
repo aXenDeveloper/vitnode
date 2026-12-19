@@ -49,14 +49,14 @@ bun run dev
 
 `dev` builds the CLI scripts and the plugins, then starts every app with Turborepo. First, Turborepo runs `db:prepare` in `apps/api` once to generate and apply migrations and seed the initial data. If you start `apps/web` alone (`cd apps/web && bun run dev`), run `bun run --filter api db:prepare` first: the schema belongs to `apps/api`.
 
-Pick the smallest profile that watches the packages you edit. Every profile starts both apps, and the first build still checks all packages, up to two plugin builds at once. After editing an unwatched package, restart the profile or use `dev:all`.
+Pick the smallest profile that watches the packages you edit. Every profile starts both apps, and the first build still checks all packages, up to two plugin builds at once. After editing an unwatched package, restart the profile or use `dev`.
 
 | Root command | Watched packages in addition to the apps |
 | --- | --- |
-| `bun run dev` or `bun run dev:core` | `@vitnode/core` and `@vitnode/api` |
+| `bun run dev:core` | `@vitnode/core` and `@vitnode/api` |
 | `bun run dev:light` | None. Also skips TanStack Devtools and lets Vite discover heavy dependencies on demand. The first visit to an editor or chart may reload the page. |
 | `bun run dev:forum` or `bun run dev:blog` | Only the named plugin |
-| `bun run dev:all` | All six packages with dev scripts |
+| `bun run dev` or `bun run dev:all` | All six packages with dev scripts, including every plugin |
 | `bun run dev:check` | All six with continuous type checks |
 
 | Option | Effect |
@@ -77,7 +77,7 @@ On macOS or Linux, compare peak memory of profiles during the same edits, one at
 
 ```bash
 bun run dev:memory -- bun run dev:light
-bun run dev:memory -- bun run dev:all
+bun run dev:memory -- bun run dev
 ```
 
 The monitor samples once a second and prints the path of a temporary CSV with process IDs, workspace names, roles and RSS. Summing RSS can count shared pages more than once, so compare steady state separately from the initial build.
@@ -87,7 +87,7 @@ Measured on Linux from startup through the first home page request, with package
 | Profile | Peak summed RSS in this run |
 | --- | ---: |
 | `bun run dev:light` | 1.5 GiB |
-| `bun run dev` | 2.7 GiB |
+| `bun run dev:core` | 2.7 GiB |
 | `bun run dev:check` | 4.9 GiB |
 
 For a small workspace, give `dev:light` 2 CPU cores and 4 GiB, plus memory for the OS, PostgreSQL, your editor and the browser. For continuous type checking, start with 8 GiB. A long editing session can use more than the first page load.

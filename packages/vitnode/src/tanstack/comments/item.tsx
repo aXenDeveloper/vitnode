@@ -1,5 +1,5 @@
 import {
-  DotsThreeIcon,
+  DotsThreeOutlineIcon,
   EyeIcon,
   EyeSlashIcon,
   FlagIcon,
@@ -27,6 +27,7 @@ import { trackPromise } from "@/lib/track-promise";
 
 import type * as ComposerModule from "./composer-form";
 import type { ContentCommentComposerFormProps } from "./composer-form";
+import type * as HideFormModule from "./hide-form";
 import type { ContentCommentHideFormProps } from "./hide-form";
 import type { ContentCommentNode } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
@@ -93,10 +94,26 @@ export const ContentCommentComposer = (
   </div>
 );
 
-export const loadHideForm = async () => await import("./hide-form");
-const HideForm = React.lazy(loadHideForm);
+let hideFormModule: React.ReactPromise<typeof HideFormModule> | undefined;
 
-/** The hide reason form, loaded on first use with a skeleton of its size. */
+/**
+ * Starts loading the hide reason form, e.g. when the pointer reaches its menu.
+ * Once it settles, the form renders at once, without its skeleton.
+ */
+export const loadHideForm = () =>
+  (hideFormModule ??= trackPromise(import("./hide-form")));
+
+const HideForm = (props: ContentCommentHideFormProps) => {
+  const { default: Form } = React.use(loadHideForm());
+
+  return <Form {...props} />;
+};
+
+/**
+ * The hide reason form, loaded on first use with a skeleton of its size. Put
+ * it in a popover under a `PopoverTitle`; it also fits a record that is not a
+ * comment, such as a forum topic. Needs `CONTENT_COMMENTS_NAMESPACES`.
+ */
 export const LazyHideForm = (props: ContentCommentHideFormProps) => (
   <React.Suspense
     fallback={
@@ -284,7 +301,7 @@ export const ContentCommentActions = ({
             />
           }
         >
-          <DotsThreeIcon aria-hidden="true" weight="duotone" />
+          <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-44" ref={menuRef}>
           {children}
@@ -419,7 +436,7 @@ const DropdownMenuShell = ({
         />
       }
     >
-      <DotsThreeIcon aria-hidden="true" weight="duotone" />
+      <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
     </DropdownMenuTrigger>
     <DropdownMenuContent className="min-w-44">{children}</DropdownMenuContent>
   </DropdownMenu>

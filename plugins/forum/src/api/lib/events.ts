@@ -2,6 +2,7 @@ import { contentEvent } from "@vitnode/api/content";
 import { contentContainerDeletedEvent } from "@vitnode/api/events/content-containers";
 import { buildEventListener } from "@vitnode/api/lib/events";
 
+import { clearSolutionsForComments } from "@/api/modules/forum/lib/solutions";
 import { commentContentType } from "@/content/comment";
 import { forumContainers } from "@/content/forums";
 import { topicContentType } from "@/content/topic";
@@ -114,3 +115,40 @@ export const forumFeedLiveEventListeners = (
     },
   }),
 );
+
+const solutionDescription =
+  "Clears the topic solution a reply was marked as once it stops being public";
+
+/**
+ * A reply that stops being public stops being an answer for good: readers
+ * stopped seeing it the moment that change committed (see
+ * `effectiveSolutionsQuery`), and these clear the selection so restoring the
+ * reply never brings it back. A permanently deleted reply is cleared by the
+ * database itself. A hidden topic or parent reply only suppresses the answer
+ * while it lasts, so it has no listener here.
+ */
+export const forumSolutionEventListeners = [
+  ...(["hidden", "unpublished", "deleted"] as const).map(action =>
+    buildEventListener({
+      event: contentEvent(commentContentType, action),
+      name: `forum-solution-comment-${action}`,
+      description: solutionDescription,
+      handler: async (c, payload) => {
+        await clearSolutionsForComments(c, [payload.contentId]);
+      },
+    }),
+  ),
+  ...(["updated", "restored"] as const).map(action =>
+    buildEventListener({
+      event: contentEvent(commentContentType, action),
+      name: `forum-solution-comment-${action}`,
+      description: solutionDescription,
+      handler: async (c, payload) => {
+        // Only a reply filed under another topic stops answering this one.
+        if (!payload.changedFields.includes("topic")) return;
+
+        await clearSolutionsForComments(c, [payload.contentId]);
+      },
+    }),
+  ),
+];

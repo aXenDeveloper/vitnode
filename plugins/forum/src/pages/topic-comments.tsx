@@ -1,3 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
+import type { ContentCommentsThreadPage } from "@vitnode/core/tanstack/comments";
+
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
 import {
@@ -8,6 +11,7 @@ import {
 import {
   ContentComments,
   contentCommentsQueryOptions,
+  queryContentCommentPermissions,
   useContentComments,
 } from "@vitnode/core/tanstack/comments";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -19,6 +23,7 @@ import { manifest } from "@/manifest.gen";
 import { zodPerson, zodRelationId } from "./forum-data";
 import { topicHref } from "./forum-links";
 import { forumQueryKeys, invalidateForumCounts } from "./forum-queries";
+import { useSolutionComments } from "./topic-solution";
 
 export { zodRelationId };
 
@@ -73,6 +78,14 @@ const topicCommentsThread = (topicId: number, read = fetcher) => ({
         query: { root: String(topicId), first, ...(after ? { after } : {}) },
       },
     }),
+  permissions: async (ids: number[]) =>
+    await read({
+      plugin: manifest.id,
+      method: "get",
+      module: "content/comments",
+      path: "/permissions",
+      args: { query: { ids: ids.join(",") } },
+    }),
 });
 
 /** Warms the first page of comments in the topic page's loader. */
@@ -80,10 +93,27 @@ export const topicCommentsQueryOptions = (topicId: number, read = fetcher) =>
   contentCommentsQueryOptions(topicCommentsThread(topicId, read));
 
 /**
+ * Warms the reader's permissions for the loaded comments, so a moderator's
+ * checkboxes and **Select all** render on the server.
+ */
+export const queryTopicCommentPermissions = async (
+  queryClient: QueryClient,
+  topicId: number,
+  pages: readonly Pick<ContentCommentsThreadPage<unknown, number>, "items">[],
+  read = fetcher,
+) => {
+  await queryContentCommentPermissions(queryClient, {
+    ...topicCommentsThread(topicId, read),
+    pages,
+  });
+};
+
+/**
  * A topic's comments in the shared Content Engine look - the same cards as
  * blog and news comments - with each comment's points from reactions, the
- * topic starter's **Author** badge and the edit history. Writes also refresh
- * the forum's counts and topic lists.
+ * topic starter's **Author** badge, the edit history and, in forums that take
+ * solutions, the **Solution** badge and its actions. Writes also refresh the
+ * forum's counts, topic lists and the topic's solution.
  */
 export const TopicComments = ({
   canComment,
@@ -105,6 +135,8 @@ export const TopicComments = ({
   topicSlug: string;
   topicTitle: string;
 }) => {
+  // Hiding, deleting or restoring a reply can change the topic's answer.
+  const solution = useSolutionComments({ topicId });
   const comments = useContentComments({
     ...topicCommentsThread(topicId),
     allowed: canComment,
@@ -126,15 +158,12 @@ export const TopicComments = ({
         },
       }),
     live: { contentTypeId: commentRef.id, rootId: topicId },
-    permissions: async ids =>
-      await fetcher({
-        plugin: manifest.id,
-        method: "get",
-        module: "content/comments",
-        path: "/permissions",
-        args: { query: { ids: ids.join(",") } },
-      }),
-    onChanged: invalidateForumCounts,
+    onChanged: async queryClient => {
+      await Promise.all([
+        invalidateForumCounts(queryClient),
+        solution.refresh(),
+      ]);
+    },
     create: async ({ body, parentId }) =>
       await fetcher({
         plugin: manifest.id,
@@ -211,18 +240,27 @@ export const TopicComments = ({
   });
 
   return (
-    <ContentComments
-      anchorKey={comment => comment.slug}
-      authorIds={starterId === null ? [] : [starterId]}
-      comments={comments}
-      // The rail and the Details line already show how many replies there are.
-      hideTitle
-      // The topic page's wrapper carries `id="comments"`.
-      id={null}
-      permalink={anchorId => `${topicHref(topicSlug)}#${anchorId}`}
-      points
-      render={{ body: comment => <TranslatedCommentBody comment={comment} /> }}
-      shareTitle={topicTitle}
-    />
+    <>
+      {solution.dialog}
+      <ContentComments
+        anchorKey={comment => comment.slug}
+        authorIds={starterId === null ? [] : [starterId]}
+        comments={comments}
+        // The rail and the Details line already show how many replies there are.
+        hideTitle
+        // The topic page's wrapper carries `id="comments"`.
+        id={null}
+        // The answer stays in its place, outlined.
+        outlinedIds={solution.answerId === null ? [] : [solution.answerId]}
+        permalink={anchorId => `${topicHref(topicSlug)}#${anchorId}`}
+        points
+        render={{
+          leading: solution.actions,
+          body: comment => <TranslatedCommentBody comment={comment} />,
+          meta: solution.meta,
+        }}
+        shareTitle={topicTitle}
+      />
+    </>
   );
 };
