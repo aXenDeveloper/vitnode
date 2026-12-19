@@ -1,5 +1,6 @@
 import type { LocaleRouting } from "@vitnode/api/lib/i18n/locale-routing";
 
+import { CONTENT_FEED_MEDIA_TYPES } from "@vitnode/api/content/feed-url";
 import { CONFIG } from "@vitnode/api/lib/config";
 
 import { getIntlRuntime } from "../i18n/runtime";
@@ -11,6 +12,19 @@ export interface RouteHeadLink {
   href: string;
   hrefLang?: string;
   rel: "alternate" | "canonical";
+  /** A feed link's human-readable name. */
+  title?: string;
+  /** A feed link's media type, e.g. `application/rss+xml`. */
+  type?: string;
+}
+
+/** One feed a page announces with `<link rel="alternate">` for readers to discover. */
+export interface RouteHeadFeed {
+  format: "atom" | "rss";
+  /** The feed's internal path, e.g. `/feeds/blog.rss`. Localized like the page. */
+  path: string;
+  /** What a reader shows when it offers the feed, e.g. "VitNode Blog (RSS)". */
+  title: string;
 }
 
 /** A page's internal (unprefixed) path per locale code, e.g. `{ en: "/blog/hello" }`. */
@@ -153,4 +167,49 @@ export const declaredLocaleAlternates = (
   }
 
   return undefined;
+};
+
+/**
+ * `<link rel="alternate" type="application/rss+xml">` (or Atom) for each feed
+ * a page announces, as absolute URLs in `locale`'s prefix or domain - the way
+ * browsers and feed readers discover a page's feeds. Feeds whose path is not
+ * internal are skipped. Universal.
+ */
+export const feedAlternateLinks = ({
+  feeds,
+  locale,
+  localeRouting: routing,
+  webOrigin,
+}: {
+  feeds: readonly RouteHeadFeed[];
+  locale: string;
+  localeRouting?: LocaleRouting;
+  webOrigin?: string | URL;
+}): RouteHeadLink[] => {
+  const localeRouting = routing ?? getIntlRuntime().localeRouting;
+  const fallbackOrigin = () => webOrigin ?? CONFIG.web;
+  const target = localeRouting.isSupportedLocale(locale)
+    ? locale
+    : localeRouting.defaultLocale;
+
+  return feeds.flatMap(feed => {
+    if (!isInternalPathname(feed.path) || feed.title.trim() === "") return [];
+    const url = localeRouting.canonicalUrlFor(feed.path, target);
+    const { origin } = url;
+    const href = absoluteHref(
+      origin === undefined ? fallbackOrigin : () => origin,
+      url.pathname,
+    );
+
+    return href === undefined
+      ? []
+      : [
+          {
+            href,
+            rel: "alternate" as const,
+            title: feed.title,
+            type: CONTENT_FEED_MEDIA_TYPES[feed.format],
+          },
+        ];
+  });
 };

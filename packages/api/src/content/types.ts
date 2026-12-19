@@ -1856,6 +1856,59 @@ export interface ContentDeliverySitemapConfig {
 }
 
 /**
+ * Publishes the content type's newest public records as RSS 2.0 and Atom 1.0
+ * feeds at `/feeds/{key}.rss` and `/feeds/{key}.atom` (and, with
+ * `scopeField`, `/feeds/{key}/{scopeId}.rss|atom`). Needs `publication`
+ * and the fields below in `publicApi.fields`; items are newest first by
+ * `publishedAt`. Feeds are always read as a guest: hidden, pending,
+ * scheduled, trashed and access-restricted records never appear.
+ */
+export interface ContentDeliveryFeedConfig<
+  TTitle extends string = string,
+  TDescription extends string = string,
+> {
+  /**
+   * The stable, site-wide feed name in the URL: lowercase letters, digits and
+   * single dashes, unique across every plugin. Changing it breaks every
+   * subscription, so pick it once.
+   */
+  key: string;
+  /**
+   * The internal path of the HTML list the feed mirrors, e.g. `/blog`. The
+   * feed's `<link>` and Atom `alternate` point at it. Defaults to the scope
+   * container's `delivery.indexPath`, else `/`.
+   */
+  path?: string;
+  /**
+   * A field whose value narrows the feed to one scope: the content type's
+   * `access.from` relation (a category) or a `field.container()` (a forum).
+   * It has to be in `publicApi.filterableFields`. Leave it out for a feed
+   * with no scoped variants.
+   */
+  scopeField?: string;
+  /**
+   * The internal path of one scope's page, with `:slug` filled from the
+   * scope's slug in the feed's language, e.g. `/blog/category/:slug`.
+   * Defaults to the scope container's `delivery.path`; without either a
+   * scoped feed links to `path`.
+   */
+  scopePath?: string;
+  /**
+   * The public field each item's plain-text summary is built from. Rich text
+   * is flattened and cut at `CONTENT_FEED_SUMMARY_MAX_LENGTH` characters;
+   * full HTML bodies are never published.
+   */
+  summaryField: TDescription;
+  /**
+   * The feed's own name after the site's, e.g. `"Blog"` gives "VitNode -
+   * Blog". At most 80 characters. Defaults to the key with a capital letter.
+   */
+  title?: string;
+  /** The public field each item's title comes from. */
+  titleField: TTitle;
+}
+
+/**
  * `x-default` for a localized content type.
  *
  * `"defaultLocale"` is the only supported mapping, and that is deliberate: an
@@ -1888,6 +1941,11 @@ export interface ContentDeliveryConfig<
   TDescription extends string = string,
   TNoIndex extends string = string,
 > {
+  /**
+   * Publishes RSS 2.0 and Atom 1.0 feeds of the newest public records. Needs
+   * `publication`. Off unless set. See {@link ContentDeliveryFeedConfig}.
+   */
+  feed?: ContentDeliveryFeedConfig<TTitle, TDescription>;
   /** Emit an `x-default` alternate. Needs `localization`. */
   hreflang?: ContentDeliveryHreflangConfig;
   /**
@@ -1941,11 +1999,27 @@ export interface ResolvedContentDeliverySeoConfig {
   titleField: null | string;
 }
 
+/** `delivery.feed` after `defineContentType` has validated it. */
+export interface ResolvedContentDeliveryFeedConfig {
+  key: string;
+  /** `null` to use the scope container's `delivery.indexPath`, else `/`. */
+  path: null | string;
+  /** The field that selects a scope, and what kind of scope it is. */
+  scope: null | { field: string; kind: "container" | "relation" };
+  /** `null` to use the scope container's `delivery.path`. */
+  scopePath: null | string;
+  summaryField: string;
+  title: string;
+  titleField: string;
+}
+
 /** `delivery` after `defineContentType` has filled in every default. */
 export interface ResolvedContentDeliveryConfig<
   TEnabled extends boolean = boolean,
 > {
   enabled: TEnabled;
+  /** `delivery.feed`, or `null` when the content type publishes no feed. */
+  feed: null | ResolvedContentDeliveryFeedConfig;
   hreflang: { xDefault: "defaultLocale" | null };
   path: string;
   redirects: { enabled: boolean };

@@ -10,6 +10,7 @@ import {
   zodContentAccessFlags,
 } from "@vitnode/api/content";
 import {
+  CONTENT_ACCESS_GUEST,
   contentListHiddenAccess,
   contentListPageCacheTags,
   contentLocaleHeaders,
@@ -44,6 +45,11 @@ export const zodBlogCategorySummary = z.object({
   access: zodContentAccessFlags,
   articleCount: z.number().int(),
   color: z.string().nullable(),
+  /**
+   * Whether a guest may read the category, whoever is asking. The category's
+   * feed is offered only then, since feeds are always read as a guest.
+   */
+  guestCanRead: z.boolean(),
   id: z.number(),
   /** In the requested locale, or the default locale's when it has none. */
   name: z.string(),
@@ -53,7 +59,7 @@ export const zodBlogCategorySummary = z.object({
 
 type LocalizedBlogCategory = Omit<
   z.infer<typeof zodBlogCategorySummary>,
-  "access" | "articleCount"
+  "access" | "articleCount" | "guestCanRead"
 >;
 
 interface BlogArticleCounts {
@@ -247,22 +253,22 @@ export const publicCategoriesRoute = buildRoute({
     }
 
     // A category the viewer may not see is left out, name and all.
-    const flags = await flagsForAccessGroups(
-      c,
-      new Map(
-        names.map(({ id }) => [
-          id,
-          [{ family: family.id, scopeId: String(id) }],
-        ]),
-      ),
+    const scopes = new Map(
+      names.map(({ id }) => [id, [{ family: family.id, scopeId: String(id) }]]),
     );
+    const [flags, guest] = await Promise.all([
+      flagsForAccessGroups(c, scopes),
+      flagsForAccessGroups(c, scopes, CONTENT_ACCESS_GUEST),
+    ]);
     const items: z.infer<typeof zodBlogCategorySummary>[] = [];
     for (const category of names) {
       const access = flags.get(category.id);
       if (!access?.canView) continue;
+      const asGuest = guest.get(category.id);
       items.push({
         ...category,
         access,
+        guestCanRead: asGuest?.canView === true && asGuest.canRead,
         articleCount: access.canRead
           ? (counts.byCategory[category.id] ?? 0)
           : 0,

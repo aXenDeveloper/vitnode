@@ -19,6 +19,7 @@ export type {
   PluginRouteBreadcrumbGroup,
   PluginRouteBreadcrumbProps,
   PluginRouteContext,
+  PluginRouteFeed,
   PluginRouteHead,
   PluginRouteHeadArgs,
   PluginRouteLayoutModule,

@@ -21,6 +21,7 @@ import {
   ContentListPagination,
   useContentViewCounts,
 } from "@vitnode/core/tanstack/content";
+import { ContentFeedSubscribe } from "@vitnode/core/tanstack/feeds";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -264,23 +265,35 @@ export const BlogIndex = ({
 
   return (
     <div className="container mx-auto flex max-w-7xl flex-col gap-5 px-4 py-6">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-foreground flex items-center gap-2 text-xl font-semibold tracking-tight text-balance">
-          {selected ? (
-            <BlogCategorySwatch
-              category={selected}
-              className="size-5 rounded-md"
-            />
-          ) : null}
-          {selected?.name ?? t("title")}
-        </h1>
-        <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
-          {selected
-            ? selected.access.canRead
-              ? t("article_count", { count: selected.articleCount })
-              : null
-            : t("desc")}
-        </p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="flex min-w-0 flex-col gap-3">
+          <h1 className="text-foreground flex items-center gap-2 text-xl font-semibold tracking-tight text-balance">
+            {selected ? (
+              <BlogCategorySwatch
+                category={selected}
+                className="size-5 rounded-md"
+              />
+            ) : null}
+            {selected?.name ?? t("title")}
+          </h1>
+          <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
+            {selected
+              ? selected.access.canRead
+                ? t("article_count", { count: selected.articleCount })
+                : null
+              : t("desc")}
+          </p>
+        </div>
+        {/* Feeds are read as a guest, so a category only a member can read
+            has none to offer. */}
+        {!selected || selected.guestCanRead ? (
+          <ContentFeedSubscribe
+            className="shrink-0 self-start"
+            feedKey={blogPostRef.feed.key}
+            name={selected?.name ?? t("title")}
+            scope={selected?.id ?? null}
+          />
+        ) : null}
       </header>
 
       {hasTop ? (

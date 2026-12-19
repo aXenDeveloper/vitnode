@@ -26,7 +26,7 @@ export const routes = definePluginRoutes([
     // stored page through the Content Engine's tags.
     cache: { maxAge: 300, staleWhileRevalidate: 60 },
     component: lazy(() => import("./pages/blog-page")),
-    messages: ["@vitnode/blog.list", "core.views"],
+    messages: ["@vitnode/blog.list", "core.feeds", "core.views"],
     pendingComponent: BlogPendingSkeleton,
     search: blogListSearch,
   }),
@@ -34,7 +34,7 @@ export const routes = definePluginRoutes([
   page("/blog/category/:slug", {
     cache: { maxAge: 300, staleWhileRevalidate: 60 },
     component: lazy(() => import("./pages/blog-category-page")),
-    messages: ["@vitnode/blog.list", "core.views"],
+    messages: ["@vitnode/blog.list", "core.feeds", "core.views"],
     pendingComponent: BlogCategoryPendingSkeleton,
     search: blogCategoryListSearch,
   }),

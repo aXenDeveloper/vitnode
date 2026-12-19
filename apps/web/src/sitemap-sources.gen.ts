@@ -5,8 +5,9 @@
 // It is rewritten by the `vitnode:plugin-routes` Vite plugin on every
 // `vite dev` and `vite build`: every content type of a configured plugin that
 // lists its records in the sitemap (`delivery.sitemap`), with the public
-// route the site's `/sitemap.xml` reads them from. `src/server.ts` hands it
-// to `withSeo`.
+// route the site's `/sitemap.xml` reads them from, and every one that
+// publishes RSS and Atom feeds (`delivery.feed`), served at `/feeds/*`.
+// `src/server.ts` hands it to `withSeo`.
 //
 // `sitemapManifest.revision` is replaced at build time with an id unique to
 // that build, so two deployments sharing one cache never serve each other's
@@ -23,6 +24,10 @@ declare global {
 }
 
 export const sitemapManifest: SeoSitemapManifest = {
+  feeds: [
+    { contentTypeId: 'blog.post', key: 'blog', localized: true, module: 'content/blog', path: '/delivery/feed', pluginId: '@vitnode/blog', scoped: true },
+    { contentTypeId: 'forum.topic', key: 'forum', localized: false, module: 'content/topics', path: '/delivery/feed', pluginId: '@vitnode/forum', scoped: true },
+  ],
   revision: import.meta.env.VITNODE_BUILD_ID,
   sources: [
     { contentTypeId: 'blog.post', file: 'blog', localized: true, module: 'content/blog', path: '/delivery/sitemap', pluginId: '@vitnode/blog' },

@@ -100,6 +100,8 @@ export {
   contentDeliveryInvalidation,
 } from "./delivery-effects";
 export type { ContentDeliveryEffectsResult } from "./delivery-effects";
+export { readContentDeliveryFeed } from "./delivery-feed";
+export type { ContentDeliveryFeedArgs } from "./delivery-feed";
 export { buildContentDeliveryRoutes } from "./delivery-routes";
 export { createContentDeliveryService } from "./delivery-service";
 export type {

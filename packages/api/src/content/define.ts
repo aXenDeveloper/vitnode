@@ -787,6 +787,10 @@ export const defineContentType = <
   // off the field partition, and after `publicApi`, because every canonical path
   // and every SEO field is stated in terms of the resolved public allowlist.
   const resolvedDelivery = resolveContentDelivery({
+    accessFrom:
+      typeof access === "object" && access !== null && "from" in access
+        ? access.from
+        : null,
     delivery: delivery as boolean | ContentDeliveryConfig | undefined,
     // Read off the *resolved* editorial config rather than the argument, so the
     // redirect check sees exactly what `resolveEditorial` decided.

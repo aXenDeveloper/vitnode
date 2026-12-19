@@ -4,8 +4,11 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 import { redirect } from "@tanstack/react-router";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { contentListPageHead } from "@vitnode/core/tanstack/content";
+import { contentFeedLinks } from "@vitnode/core/tanstack/feeds";
 import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+
+import { blogPostRef } from "@/content/refs";
 
 import type { BlogListSearch } from "./blog-list";
 import type { BlogCategories } from "./blog-queries";
@@ -64,15 +67,21 @@ export const route = defineRoute<BlogPageData, BlogListSearch>({
     // The page the API actually served: past the last one it answers the last.
     const page = loaderData?.posts?.pageInfo.currentPage ?? search.page ?? 1;
 
-    return contentListPageHead({
-      description: t("@vitnode/blog.list.desc"),
-      pathname: BLOG_HREF,
-      search,
-      title:
-        page > 1
-          ? t("@vitnode/blog.list.title_page", { page })
-          : t("@vitnode/blog.list.title"),
-    });
+    return {
+      ...contentListPageHead({
+        description: t("@vitnode/blog.list.desc"),
+        pathname: BLOG_HREF,
+        search,
+        title:
+          page > 1
+            ? t("@vitnode/blog.list.title_page", { page })
+            : t("@vitnode/blog.list.title"),
+      }),
+      feeds: contentFeedLinks({
+        feedKey: blogPostRef.feed.key,
+        name: t("@vitnode/blog.list.title"),
+      }),
+    };
   },
 });
 

@@ -64,6 +64,7 @@ import {
   routeDeclarationsFromRoutesModule,
 } from "../plugin-routes";
 import {
+  contentFeedSourcesFrom,
   contentSitemapSourcesFrom,
   generateSitemapSourcesSource,
 } from "../sitemap-sources";
@@ -610,6 +611,7 @@ const discover = async (
     contentUrls,
     locales: i18n?.locales.map(locale => locale.code) ?? [],
   });
+  const feedSources = contentFeedSourcesFrom({ contentUrls });
 
   return {
     adminNav: adminNav.modules,
@@ -621,6 +623,7 @@ const discover = async (
       specifier,
     })),
     contentRegistry: contentRegistry.modules,
+    feedSources,
     hostRoutes,
     i18n,
     inventory,
@@ -667,6 +670,7 @@ const writeGenerated = async (
     compiled,
     contentModules,
     contentRegistry,
+    feedSources,
     hostRoutes,
     i18n,
     inventory,
@@ -706,7 +710,7 @@ const writeGenerated = async (
     ),
     writeIfChanged(
       paths.sitemapSources,
-      generateSitemapSourcesSource(sitemapSources),
+      generateSitemapSourcesSource(sitemapSources, feedSources),
     ),
     removeIfPresent(paths.staleManifest),
   ]);
@@ -754,7 +758,10 @@ const shadowedSeoAssets = (appRoot: string): string[] => {
   if (!existsSync(publicDir)) return [];
 
   return readdirSync(publicDir).filter(
-    name => name === "robots.txt" || /^sitemap.*\.xml$/.test(name),
+    name =>
+      name === "robots.txt" ||
+      name === "feeds" ||
+      /^sitemap.*\.xml$/.test(name),
   );
 };
 

@@ -99,3 +99,7 @@ npm run dev
 Open `/forum`. An empty list is normal on a fresh install. Sign in as an administrator and [create a forum](/docs/guides/forum) under **Forum → Forums**.
 
 <ImgDocs className="*:max-w-sm" src={editor} alt="Create Forum with a name, slug and parent selector" />
+
+## Feeds
+
+The plugin publishes RSS and Atom feeds of its newest topics (never replies): `/feeds/forum.rss` and `/feeds/forum.atom` for everything, and `/feeds/forum/{id}.rss` for one forum a guest can read. The list pages announce them in `<head>` and offer a **Subscribe** button. See [Feeds](/docs/content-engine/feeds) for what each feed contains, and [Subscribe to feeds](/docs/guides/feeds) for readers.

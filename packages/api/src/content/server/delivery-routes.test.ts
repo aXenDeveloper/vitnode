@@ -34,6 +34,7 @@ const harness = () => {
     history: vi.fn(),
     resolvePath: vi.fn(),
     resolveSlug: vi.fn(),
+    feed: vi.fn(),
     sitemap: vi.fn(),
   };
 

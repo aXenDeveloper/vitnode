@@ -2,6 +2,8 @@
 export const blogPostRef = {
   id: "blog.post",
   delivery: { path: "/blog/article/:slug" },
+  /** `delivery.feed.key`: `/feeds/blog.rss`, `/feeds/blog/{categoryId}.atom`. */
+  feed: { key: "blog" },
 } as const;
 export const blogCommentRef = { id: "blog.comment" } as const;
 export const BLOG_COMMENT_MAX_DEPTH = 6;

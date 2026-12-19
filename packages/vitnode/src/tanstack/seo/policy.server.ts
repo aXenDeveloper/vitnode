@@ -17,6 +17,11 @@ export interface SeoCrawlerRule {
 
 export interface ResolvedSeoPolicy {
   crawlers: readonly SeoCrawlerRule[];
+  feeds: {
+    enabled: boolean;
+    /** `null` to use the web origin's host. */
+    idNamespace: null | string;
+  };
   indexing: boolean;
   sitemap: {
     enabled: boolean;
@@ -30,10 +35,35 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const SEO_KEYS: ReadonlySet<string> = new Set([
   "crawlers",
+  "feeds",
   "indexing",
   "sitemap",
 ]);
 const SITEMAP_KEYS: ReadonlySet<string> = new Set(["enabled", "paths"]);
+const FEEDS_KEYS: ReadonlySet<string> = new Set(["enabled", "idNamespace"]);
+
+const resolveFeeds = (value: unknown): ResolvedSeoPolicy["feeds"] => {
+  if (value === undefined) return { enabled: true, idNamespace: null };
+  if (!isRecord(value)) {
+    throw new SeoConfigError("`seo.feeds` must be an object.");
+  }
+  assertKeys(value, FEEDS_KEYS, "seo.feeds");
+  const { idNamespace } = value;
+  if (
+    idNamespace !== undefined &&
+    (typeof idNamespace !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9.:-]{0,127}$/.test(idNamespace))
+  ) {
+    throw new SeoConfigError(
+      "`seo.feeds.idNamespace` must be 1-128 letters, digits, dots, dashes or colons - a host name such as `example.com`.",
+    );
+  }
+
+  return {
+    enabled: optionalBoolean(value.enabled, "seo.feeds.enabled") ?? true,
+    idNamespace: idNamespace ?? null,
+  };
+};
 const CRAWLERS_KEYS: ReadonlySet<string> = new Set([
   "anthropic",
   "googleExtended",
@@ -207,6 +237,7 @@ export const resolveSeoPolicy = (
 
   return {
     crawlers: resolveCrawlers(value.crawlers),
+    feeds: resolveFeeds(value.feeds),
     indexing,
     // Indexing off wins: a sitemap invites crawlers to index what it lists.
     sitemap: { enabled: indexing && sitemapEnabled, paths },

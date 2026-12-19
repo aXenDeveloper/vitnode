@@ -1,0 +1,150 @@
+---
+title: Feeds
+description: Publish RSS 2.0 and Atom 1.0 feeds of a content type's newest public records, globally or per category or forum, with delivery.feed and withSeo.
+icon: Rss
+---
+
+`delivery.feed` publishes a content type's newest published records as RSS 2.0 and Atom 1.0 feeds. `withSeo` serves them at `/feeds/{key}.rss` and `/feeds/{key}.atom`, plus one pair per category or forum a guest can read. The Blog (`blog`) and Forum (`forum`) plugins ship with feeds on.
+
+## Before you begin
+
+- The content type has [public pages](/docs/content-engine/public-pages): `publication`, `publicApi` and `delivery`.
+- The app's `src/server.ts` wraps its entry in `withSeo`, as generated apps do. See [Set up SEO](/docs/dev/seo/setup).
+
+## Add a feed to a content type
+
+<Steps>
+<Step>
+
+### Describe the feed
+
+Add `feed` to `delivery`. The title and summary fields must be in `publicApi.fields`:
+
+```ts title="plugins/blog/src/content/post.ts (excerpt)"
+delivery: {
+  path: "/blog/article/:slug",
+  feed: {
+    key: "blog",
+    title: "Blog",
+    titleField: "title",
+    summaryField: "content",
+    scopeField: "categoryId",
+    path: "/blog",
+    scopePath: "/blog/category/:slug",
+  },
+},
+```
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `key` | `string` | Yes | | The URL name: 1-40 lowercase letters, digits and dashes, unique across all plugins. Changing it breaks subscriptions. |
+| `titleField` | `string` | Yes | | A public text field for each item's title. |
+| `summaryField` | `string` | Yes | | A public text, textarea or rich text field for each item's summary. |
+| `title` | `string` | No | the key, capitalized | The feed name after the site name, e.g. "Blog - VitNode". |
+| `scopeField` | `string` | No | | A `field.container()`, or the relation named by `access.from`, in `publicApi.filterableFields`. Adds `/feeds/{key}/{id}.rss`. |
+| `path` | `string` | No | the container's `indexPath`, else `/` | The HTML list the feed links to. |
+| `scopePath` | `string` | No | the container's `delivery.path` | One scope's page, with `:slug`. |
+
+The definition throws at startup for an invalid key, a field outside the public API, a wrong field kind or another scope field. Two content types with one key fail both the build (`vitnode dev`/`vitnode build`) and API startup.
+
+</Step>
+<Step>
+
+### Announce it on the list pages
+
+In the list route's `head`, add the feed links. Pass `available: false` for a scope a guest cannot read:
+
+```ts title="plugins/forum/src/pages/forum-page.tsx (excerpt)"
+import { contentFeedLinks } from "@vitnode/core/tanstack/feeds";
+
+head: ({ loaderData, t }) => ({
+  title: loaderData?.container.name,
+  feeds: loaderData
+    ? contentFeedLinks({
+        available: loaderData.container.guestCanRead,
+        feedKey: "forum",
+        name: `${t("@vitnode/forum.forums.title")}: ${loaderData.container.name}`,
+        scope: loaderData.container.id,
+      })
+    : [],
+}),
+```
+
+Container records and Blog categories report `guestCanRead`. The page then gets `<link rel="alternate" type="application/rss+xml">` and an Atom link, localized like the page.
+
+</Step>
+<Step>
+
+### Add the Subscribe button
+
+Render `ContentFeedSubscribe` where the feed exists, and add `core.feeds` to the route's `messages`:
+
+```tsx title="plugins/forum/src/pages/forum-page.tsx (excerpt)"
+import { ContentFeedSubscribe } from "@vitnode/core/tanstack/feeds";
+
+{container.guestCanRead ? (
+  <ContentFeedSubscribe feedKey="forum" name={container.name} scope={container.id} />
+) : null}
+```
+
+The menu's code loads on the first hover, focus or tap. It offers RSS or Atom, the feed URL, **Copy URL** (selecting the URL when the clipboard is unavailable) and **Open feed**.
+
+</Step>
+</Steps>
+
+## What a feed contains
+
+| | RSS 2.0 | Atom 1.0 |
+| --- | --- | --- |
+| URL | `/feeds/blog.rss`, `/feeds/blog/3.rss` | `/feeds/blog.atom`, `/feeds/blog/3.atom` |
+| Media type | `application/rss+xml` | `application/atom+xml` |
+| Feed | title, link, description, language, `lastBuildDate`, `atom:link rel="self"` | id, title, subtitle, updated, the site as author, `self` and `alternate` links |
+| Item | title, link, description, `guid isPermaLink="false"`, `pubDate` | id, title, link, published, updated, `summary type="text"` |
+
+- **Audience.** Every feed is read as a guest, whoever requests it. An item is published, not hidden, not trashed, not scheduled for later, and readable by guests under the current [access rules](/docs/content-engine/access). A Blog article needs every one of its categories to be open. Access and scope apply before the limit.
+- **Size and order.** The newest 25 items by `publishedAt`, then by id. The API route accepts `limit` up to 50.
+- **Language.** A localized type has one feed per language, in the site's usual locale form (`/pl/feeds/blog.rss`). Items follow the public [translation fallback](/docs/content-engine/localization); an unpublished translation falls back like it does on the page, and links to the language actually shown.
+- **Summary.** Plain text, at most 400 characters, cut at a word with `…`. Rich text is flattened; no HTML, images, files, emails or author names are published. Characters XML forbids are dropped.
+- **Ids.** Each item's id is a `urn:uuid:` derived from `seo.feeds.idNamespace`, the content type, the record id and the language. Edits, slug changes and moves keep it.
+- **Errors.** An unknown key, a scope that is missing or private, and a malformed scope (`/feeds/blog/03.rss`) answer `404` alike. A query string answers `400`. An offline site answers `503`, for staff too.
+
+## Caching and validators
+
+Each response is built from the API's current answer; nothing is stored between requests. The `ETag` is a hash of the exact bytes, and `If-None-Match` is compared only after the feed is rebuilt, so a `304` never survives a publish, edit, move, translation or access change. There is no `Last-Modified`, since no date covers access changes. Responses carry `Cache-Control: public, no-cache`, so a shared cache must revalidate before reusing one.
+
+To turn feeds off, set `seo: { feeds: { enabled: false } }` in `vitnode.server.config.ts`. Remove the `Subscribe` button and head links from the pages as well.
+
+## Check the result
+
+With the app running, fetch both formats and check the headers:
+
+```bash
+curl -sI http://localhost:3000/feeds/blog.rss
+curl -s http://localhost:3000/feeds/blog.atom | xmllint --noout - && echo valid
+```
+
+The first prints `200` with `content-type: application/rss+xml; charset=utf-8` and an `etag`. Send the `etag` back as `If-None-Match` and the answer is `304` until the feed changes. The API route shows the raw items:
+
+```ts
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+const page = await fetcher({
+  plugin: "@vitnode/blog",
+  module: "content/blog",
+  method: "get",
+  path: "/delivery/feed",
+  args: { query: { scope: "3" } },
+});
+```
+
+## Why an item may be absent
+
+- It is a draft, scheduled for later, hidden, trashed or awaiting approval.
+- One of its categories, or its forum or a parent forum, is not readable by guests.
+- It is older than the newest 25.
+- In a language feed, neither its translation nor the default language's is published.
+
+## Related
+
+- [Subscribe to feeds](/docs/guides/feeds): the reader's side.
+- [SEO reference](/docs/dev/seo/reference): the `seo.feeds` options.

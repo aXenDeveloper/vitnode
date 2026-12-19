@@ -448,6 +448,19 @@ export const isContentSitemapChangeFrequency = (
 
 export const CONTENT_SITEMAP_MAX_URLS = 50_000;
 
+/** Items in a feed when the request names no `limit`. */
+export const CONTENT_FEED_DEFAULT_LIMIT = 25;
+
+/** The most items one feed request may ask for. */
+export const CONTENT_FEED_MAX_LIMIT = 50;
+
+/** Characters of plain text in one feed item's summary, ellipsis included. */
+export const CONTENT_FEED_SUMMARY_MAX_LENGTH = 400;
+
+/** A feed key: lowercase letters, digits and single dashes, at most 40 characters. */
+export const CONTENT_FEED_KEY_PATTERN =
+  /^(?=.{1,40}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export const CONTENT_SITEMAP_DEFAULT_PAGE_SIZE = 1_000;
 
 export const CONTENT_DELIVERY_REDIRECT_STATUS = 308;

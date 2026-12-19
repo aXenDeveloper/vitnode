@@ -2,6 +2,7 @@ import type { PluginRouteHead, PluginRouteRobots } from "@/routing";
 
 import type {
   LocaleAlternates,
+  RouteHeadFeed,
   RouteHeadOptions,
   RouteOpenGraph,
   RouteOpenGraphImage,
@@ -96,14 +97,38 @@ const asOpenGraph = (value: unknown): RouteOpenGraph | undefined => {
   return openGraph;
 };
 
+const asFeeds = (value: unknown): RouteHeadFeed[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const feeds = value.flatMap((feed: unknown): RouteHeadFeed[] => {
+    if (typeof feed !== "object" || feed === null) return [];
+    const { format, path, title } = feed as Record<string, unknown>;
+    const name = asText(title);
+
+    return (format === "rss" || format === "atom") &&
+      isInternalPathname(path) &&
+      name !== undefined
+      ? [{ format, path, title: name }]
+      : [];
+  });
+
+  return feeds.length > 0 ? feeds : undefined;
+};
+
 /** A plugin route's declared head, reduced to the fields a host will render. */
 export const normalizePluginRouteHead = (
   declared: unknown,
 ): RouteHeadOptions => {
   if (typeof declared !== "object" || declared === null) return {};
 
-  const { alternates, canonical, description, openGraph, robots, title } =
-    declared as PluginRouteHead;
+  const {
+    alternates,
+    canonical,
+    description,
+    feeds,
+    openGraph,
+    robots,
+    title,
+  } = declared as PluginRouteHead;
   const head: RouteHeadOptions = {};
 
   const pageTitle = asText(title);
@@ -111,10 +136,12 @@ export const normalizePluginRouteHead = (
   const pageAlternates = asAlternates(alternates);
   const pageCanonical = asUrl(canonical);
   const pageOpenGraph = asOpenGraph(openGraph);
+  const pageFeeds = asFeeds(feeds);
 
   if (pageAlternates !== undefined) head.alternates = pageAlternates;
   if (pageCanonical !== undefined) head.canonical = pageCanonical;
   if (pageDescription !== undefined) head.description = pageDescription;
+  if (pageFeeds !== undefined) head.feeds = pageFeeds;
   if (pageOpenGraph !== undefined) head.openGraph = pageOpenGraph;
   if (isRobots(robots)) head.robots = robots;
   if (pageTitle !== undefined) head.title = pageTitle;

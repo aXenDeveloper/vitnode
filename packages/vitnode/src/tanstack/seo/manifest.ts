@@ -21,8 +21,32 @@ export interface SeoContentSitemapSource {
   pluginId: string;
 }
 
+/**
+ * One content type with `delivery.feed`, as the VitNode Vite plugin writes it
+ * into `src/sitemap-sources.gen.ts`: `withSeo` serves its RSS and Atom feeds
+ * at `/feeds/{key}.rss|atom`.
+ */
+export interface SeoContentFeedSource {
+  /** The content type's id, e.g. `blog.post`. */
+  contentTypeId: string;
+  /** `delivery.feed.key`, unique in the app. */
+  key: string;
+  /** Whether each locale is its own feed, read with `?locale=`. */
+  localized: boolean;
+  /** The public API module, `content/<publicApi.path>`. */
+  module: string;
+  /** The delivery feed route within `module`. */
+  path: "/delivery/feed";
+  /** The plugin id the module is mounted under, e.g. `@vitnode/blog`. */
+  pluginId: string;
+  /** Whether `/feeds/{key}/{scopeId}.rss` exists (`delivery.feed.scopeField`). */
+  scoped: boolean;
+}
+
 /** What `src/sitemap-sources.gen.ts` exports. */
 export interface SeoSitemapManifest {
+  /** Content types that publish RSS and Atom feeds. Absent in older generated files. */
+  feeds?: readonly SeoContentFeedSource[];
   /** Changes with every build, so a deployment never serves another's XML. */
   revision: string;
   sources: readonly SeoContentSitemapSource[];

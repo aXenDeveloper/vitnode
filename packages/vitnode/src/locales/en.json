@@ -4804,6 +4804,23 @@
         "desc": "Check your connection and try again.",
         "retry": "Try again"
       }
+    },
+    "feeds": {
+      "subscribe": "Subscribe",
+      "subscribe_label": "Subscribe to {name} in a feed reader",
+      "title": "Subscribe to {name}",
+      "desc": "New posts appear in any feed reader. Follow, which sends notifications on this site, works separately.",
+      "format": "Feed format",
+      "rss": "RSS",
+      "atom": "Atom",
+      "url_label": "Feed URL",
+      "hint": "Paste this URL into your feed reader to subscribe.",
+      "copy": "Copy URL",
+      "copied": "Copied",
+      "copied_desc": "Paste it into your feed reader to subscribe.",
+      "copy_failed": "Couldn't copy. The URL is selected: press Ctrl+C or ⌘C.",
+      "open": "Open feed",
+      "close": "Close"
     }
   },
   "admin": {

@@ -65,6 +65,7 @@ describe("delivery definition validation", () => {
   it("defaults to disabled, so a Stage 1-7 content type is unchanged", () => {
     expect(plainType.delivery).toStrictEqual({
       enabled: false,
+      feed: null,
       hreflang: { xDefault: null },
       path: "",
       redirects: { enabled: false },

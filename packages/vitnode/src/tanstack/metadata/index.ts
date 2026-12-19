@@ -16,20 +16,30 @@ import { xHandleMeta } from "@vitnode/api/lib/site-identity";
 
 import { getVitNodeConfig } from "@/vitnode.config";
 
-import type { LocaleAlternates, RouteHeadLink } from "./alternates";
+import type {
+  LocaleAlternates,
+  RouteHeadFeed,
+  RouteHeadLink,
+} from "./alternates";
 
 import { currentSiteSettings } from "../site-settings/current";
 import { resolveSiteMetadata } from "../site-settings/web-app";
-import { localeAlternateLinks, X_DEFAULT_HREFLANG } from "./alternates";
+import {
+  feedAlternateLinks,
+  localeAlternateLinks,
+  X_DEFAULT_HREFLANG,
+} from "./alternates";
 import { OG_LOCALE_ALTERNATE_NAME_PREFIX } from "./og-locale-alternate";
 
 export type {
   LocaleAlternateLinksOptions,
   LocaleAlternates,
+  RouteHeadFeed,
   RouteHeadLink,
 } from "./alternates";
 export {
   declaredLocaleAlternates,
+  feedAlternateLinks,
   localeAlternateLinks,
   X_DEFAULT_HREFLANG,
 } from "./alternates";
@@ -112,6 +122,11 @@ export interface RouteHeadOptions {
   canonical?: string;
   /** The `<meta name="description">`, when the page has one. */
   description?: string;
+  /**
+   * RSS and Atom feeds the page announces, as `<link rel="alternate">` with
+   * the feed's media type. Needs `locale`, which localizes their URLs.
+   */
+  feeds?: readonly RouteHeadFeed[];
   /**
    * Marks the site's home page. When the site has a home title
    * (`metadata.homeTitle`, or the one saved in AdminCP → System → General),
@@ -409,6 +424,7 @@ export const routeHead = (
     alternates,
     canonical,
     description,
+    feeds,
     home,
     locale,
     openGraph,
@@ -439,6 +455,9 @@ export const routeHead = (
   );
 
   const homeTitle = home ? nonEmpty(metadata.homeTitle?.trim()) : undefined;
+  if (feeds && feeds.length > 0 && locale) {
+    links.push(...feedAlternateLinks({ feeds, locale }));
+  }
 
   return {
     ...(links.length > 0 ? { links } : {}),

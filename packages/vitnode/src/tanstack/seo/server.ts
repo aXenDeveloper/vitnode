@@ -11,6 +11,7 @@ import type { VitNodeServerConfig } from "@/vitnode.config";
 
 import type { SeoSitemapCache } from "./cache.server";
 import type { SeoContentSitemapFetch } from "./content-transport.server";
+import type { SeoContentFeedFetch } from "./feeds.server";
 import type { SeoSitemapManifest } from "./manifest";
 import type {
   SeoBackground,
@@ -20,6 +21,7 @@ import type {
 
 import { createSeoSitemapCache } from "./cache.server";
 import { createContentSitemapFetch } from "./content-transport.server";
+import { createContentFeedFetch, createSeoFeedHandler } from "./feeds.server";
 import {
   isHtmlResponse,
   withNoIndexDocument,
@@ -31,7 +33,11 @@ import { handleContentRevalidation } from "./revalidate.server";
 import { seoRobotsTxt } from "./robots.server";
 import { createSeoSitemapEngine } from "./sitemap.server";
 
-export type { SeoContentSitemapSource, SeoSitemapManifest } from "./manifest";
+export type {
+  SeoContentFeedSource,
+  SeoContentSitemapSource,
+  SeoSitemapManifest,
+} from "./manifest";
 export { SeoConfigError } from "./policy.server";
 export type {
   SeoSitemapAlternate,
@@ -42,6 +48,7 @@ export type {
   VitNodeSeoConfig,
   VitNodeSeoCrawlerPair,
   VitNodeSeoCrawlersConfig,
+  VitNodeSeoFeedsConfig,
   VitNodeSeoSitemapConfig,
 } from "./types";
 
@@ -77,6 +84,7 @@ export interface SeoHandlerOptions<
  */
 export interface SeoHandlerInternals {
   cache?: SeoSitemapCache;
+  fetchFeed?: SeoContentFeedFetch;
   fetchPage?: SeoContentSitemapFetch;
   /** Replaces `VITNODE_WEB_URL`. */
   webOrigin?: string;
@@ -187,10 +195,35 @@ export const createSeoHandler = <AppLocales extends LocaleConfig[]>(
     internals.webOrigin === undefined
       ? CONFIG.web.origin
       : new URL(internals.webOrigin).origin;
+  const feedSources = sitemap.feeds ?? [];
+  const feeds =
+    policy.feeds.enabled && feedSources.length > 0
+      ? createSeoFeedHandler({
+          fetchFeed:
+            internals.fetchFeed ??
+            createContentFeedFetch({
+              localTransport: async request => await render(request),
+            }),
+          namespace: policy.feeds.idNamespace ?? new URL(webOriginOf()).host,
+          routing,
+          sources: feedSources,
+        })
+      : null;
 
   return async (request, ...rest) => {
     const url = new URL(request.url);
     const { pathname } = url;
+
+    if (feeds !== null) {
+      const webOrigin = webOriginOf();
+      const response = await feeds({
+        origin: trustedOriginFor(url, routing, webOrigin),
+        request,
+        url,
+        webOrigin,
+      });
+      if (response !== null) return response;
+    }
 
     if (request.method === "GET" || request.method === "HEAD") {
       if (pathname === "/robots.txt") {
@@ -269,6 +302,11 @@ export interface SeoServerEntry {
  *   with `delivery.sitemap`, read as a guest. Cached with the page cache's
  *   store and expired by content changes. `404` while the sitemap is off,
  *   `503` while no complete generation can be served.
+ * - `/feeds/{key}.rss|atom` and `/feeds/{key}/{scopeId}.rss|atom`: RSS 2.0
+ *   and Atom 1.0 feeds of every content type with `delivery.feed`, read as a
+ *   guest on every request, with an `ETag` of the exact bytes and `304` only
+ *   after the current feed is rebuilt. `seo.feeds.enabled: false` turns them
+ *   off.
  * - `indexing: false`: `X-Robots-Tag: noindex` on HTML responses, and a robots
  *   `<meta>` in prerendered pages.
  * - `POST /api/vitnode/content/revalidate`: expires sitemap files when a

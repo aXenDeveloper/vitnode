@@ -18,6 +18,10 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import { contentContainerTree } from "@vitnode/core/content";
+import {
+  contentFeedLinks,
+  ContentFeedSubscribe,
+} from "@vitnode/core/tanstack/feeds";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
@@ -29,6 +33,7 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { topicRef } from "@/content/refs";
 import {
   FORUM_HOME_ZONE_IDS,
   forumHomePage,
@@ -76,6 +81,10 @@ export const route = defineRoute<ForumsPageData, ForumSearch>({
 
   head: ({ t }) => ({
     description: t("@vitnode/forum.forums.desc"),
+    feeds: contentFeedLinks({
+      feedKey: topicRef.feed.key,
+      name: t("@vitnode/forum.forums.title"),
+    }),
     title: t("@vitnode/forum.forums.title"),
   }),
 });
@@ -155,7 +164,11 @@ const ForumsPage = ({
             <h1 className="text-foreground text-xl font-semibold tracking-tight text-balance">
               {t("title")}
             </h1>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <ContentFeedSubscribe
+                feedKey={topicRef.feed.key}
+                name={t("title")}
+              />
               <MarkAllReadButton reads={feed.reads} />
               <HrefLink className={buttonVariants()} href={topicNewHref()}>
                 <NotePencilIcon aria-hidden="true" weight="duotone" />

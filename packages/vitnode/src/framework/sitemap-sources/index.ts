@@ -1,4 +1,5 @@
 export {
+  contentFeedSourcesFrom,
   contentSitemapSourcesFrom,
   generateSitemapSourcesSource,
   SitemapSourcesError,

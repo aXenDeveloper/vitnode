@@ -1,0 +1,55 @@
+---
+title: Subscribe to feeds
+description: Follow new Blog articles or Forum topics in a feed reader with RSS or Atom, for the whole site or one category or forum.
+icon: Rss
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import subscribe from './feeds-subscribe.webp'
+
+A feed lets you read new Blog articles or Forum topics in a feed reader (such as NetNewsWire, Feedly or Thunderbird) without visiting the site. Feeds are public: they list what any visitor can read, so they work without an account.
+
+## Copy a feed URL
+
+<Steps>
+<Step>
+
+### Open the list you want to follow
+
+Open **Blog** for every article, or one category such as **Blog → Guides**. For topics, open **Forum** or one forum such as **Espresso**.
+
+</Step>
+<Step>
+
+### Choose Subscribe
+
+Select **Subscribe** at the top of the list. On a phone the options open in a sheet at the bottom of the screen.
+
+<ImgDocs className="*:max-w-sm" src={subscribe} alt="The Subscribe menu of the Guides category with RSS selected, the feed URL, Copy URL and Open feed" />
+
+</Step>
+<Step>
+
+### Pick a format and copy the URL
+
+Keep **RSS** or choose **Atom**; most readers accept both. Select **Copy URL**, then paste it into your reader's "Add feed" or "Subscribe" field.
+
+If the browser does not allow copying, the URL is selected for you: press `Ctrl+C` (`⌘C` on a Mac) or long-press it.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Select **Open feed** to see the feed itself. Your reader shows the newest items with their title, a short summary and a link to the full article or topic. New items appear the next time the reader checks the feed.
+
+## Why something is missing
+
+- **No Subscribe button:** the category or forum is not open to guests, so it has no feed. Members-only areas are never published in a feed.
+- **A topic or article is missing:** it is not published yet, is scheduled for later, was hidden by a moderator, or sits in a category or forum guests cannot read.
+- **Replies are missing:** feeds list new topics and articles, not comments.
+- **Follow is a different feature:** **Follow** sends notifications on this site and by email. A feed does not need an account and does not notify you.
+
+## Related
+
+- [Feeds](/docs/content-engine/feeds) for developers: URLs, contents and caching.

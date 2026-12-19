@@ -13,6 +13,7 @@ import {
   CONTENT_ACCESS_OPEN_FLAGS,
   zodContentAccessFlags,
 } from "../../access/policy";
+import { CONTENT_ACCESS_GUEST } from "../../access/server/actor";
 import {
   contentAccessFlagsForScopes,
   flagsForAccessGroups,
@@ -121,9 +122,14 @@ export const buildContentContainerPublicRoutes = <
   // rules every flag is `true`.
   const record = definition.schemas.publicRecord.extend({
     access: zodContentAccessFlags,
+    // What a guest may do, whoever is asking: the same for every viewer, so
+    // it never makes a response private. Feeds are offered only when it is
+    // `true`, since a feed is always read as a guest.
+    guestCanRead: z.boolean(),
   }) as unknown as z.ZodType<
     ContentContainerPublicRecord<TDefinition> & {
       access: ContentAccessFlags;
+      guestCanRead: boolean;
     }
   >;
   const service = (c: Parameters<typeof createContentContainerService>[0]) =>
@@ -142,6 +148,7 @@ export const buildContentContainerPublicRoutes = <
     all: Item[],
   ): Promise<{
     flags: Map<number, ContentAccessFlags>;
+    guest: Map<number, ContentAccessFlags>;
     items: Item[];
     shareable: boolean;
   }> => {
@@ -149,22 +156,23 @@ export const buildContentContainerPublicRoutes = <
       ? findContentAccessFamily(c, definition.id)
       : undefined;
     if (!family) {
-      return {
-        flags: new Map(all.map(item => [item.id, CONTENT_ACCESS_OPEN_FLAGS])),
-        items: all,
-        shareable: true,
-      };
+      const open = new Map(
+        all.map(item => [item.id, CONTENT_ACCESS_OPEN_FLAGS]),
+      );
+      return { flags: open, guest: open, items: all, shareable: true };
     }
 
-    const flags = await flagsForAccessGroups(
-      c,
-      new Map(
-        all.map(({ id }) => [id, [{ family: family.id, scopeId: String(id) }]]),
-      ),
+    const scopes = new Map(
+      all.map(({ id }) => [id, [{ family: family.id, scopeId: String(id) }]]),
     );
+    const [flags, guest] = await Promise.all([
+      flagsForAccessGroups(c, scopes),
+      flagsForAccessGroups(c, scopes, CONTENT_ACCESS_GUEST),
+    ]);
 
     return {
       flags,
+      guest,
       items: all.filter(item => flags.get(item.id)?.canView === true),
       shareable: await isContentAccessFamilyOpen(c, family),
     };
@@ -173,13 +181,21 @@ export const buildContentContainerPublicRoutes = <
   const withAccess =
     (
       containers: ReturnType<typeof service>,
-      flags: Map<number, ContentAccessFlags>,
+      {
+        flags,
+        guest,
+      }: Pick<Awaited<ReturnType<typeof visibleContainers>>, "flags" | "guest">,
       locale: string | undefined,
     ) =>
-    (item: Item) => ({
-      ...containers.toPublic(item, locale),
-      access: flags.get(item.id) ?? CONTENT_ACCESS_OPEN_FLAGS,
-    });
+    (item: Item) => {
+      const asGuest = guest.get(item.id) ?? CONTENT_ACCESS_OPEN_FLAGS;
+
+      return {
+        ...containers.toPublic(item, locale),
+        access: flags.get(item.id) ?? CONTENT_ACCESS_OPEN_FLAGS,
+        guestCanRead: asGuest.canView && asGuest.canRead,
+      };
+    };
 
   type ResolvedLocale = NonNullable<
     Awaited<ReturnType<typeof resolveContentRequestLocale>>
@@ -256,11 +272,8 @@ export const buildContentContainerPublicRoutes = <
       const { parent } = c.req.valid("query");
       const locale = await localeFor(c);
       const containers = service(c);
-      const {
-        flags,
-        items: all,
-        shareable,
-      } = await visibleContainers(c, await containers.list());
+      const visible = await visibleContainers(c, await containers.list());
+      const { items: all, shareable } = visible;
       let items = all;
 
       if (parent === "root") {
@@ -274,7 +287,7 @@ export const buildContentContainerPublicRoutes = <
 
       return respond(
         c,
-        { items: items.map(withAccess(containers, flags, locale.locale)) },
+        { items: items.map(withAccess(containers, visible, locale.locale)) },
         shareable,
         locale,
       );
@@ -315,11 +328,8 @@ export const buildContentContainerPublicRoutes = <
       const { idOrSlug } = c.req.valid("param");
       const locale = await localeFor(c);
       const containers = service(c);
-      const {
-        flags,
-        items: all,
-        shareable,
-      } = await visibleContainers(c, await containers.list());
+      const visible = await visibleContainers(c, await containers.list());
+      const { items: all, shareable } = visible;
       // A container the viewer may not see is not found, like one that never
       // existed - its slug and id answer the same.
       const container = NUMERIC_ID.test(idOrSlug)
@@ -330,7 +340,7 @@ export const buildContentContainerPublicRoutes = <
       }
 
       const ancestors = contentContainerAncestors(all, container.id);
-      const toPublic = withAccess(containers, flags, locale.locale);
+      const toPublic = withAccess(containers, visible, locale.locale);
 
       return respond(
         c,

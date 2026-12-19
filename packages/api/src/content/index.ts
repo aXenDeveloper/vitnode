@@ -572,6 +572,7 @@ export type {
   ContentDeliveryConfig,
   ContentDeliveryDescriptionField,
   ContentDeliveryEnabled,
+  ContentDeliveryFeedConfig,
   ContentDeliveryHreflangConfig,
   ContentDeliveryInput,
   ContentDeliveryNoIndexField,

@@ -32,6 +32,15 @@ export interface PluginRouteOpenGraph {
   type?: "article" | "profile" | "website";
 }
 
+/** One feed a plugin page announces in its `head`. */
+export interface PluginRouteFeed {
+  format: "atom" | "rss";
+  /** The feed's internal path, e.g. `/feeds/blog.rss`. */
+  path: string;
+  /** The name a reader shows for it. */
+  title: string;
+}
+
 export interface PluginRouteHead {
   alternates?: Readonly<Record<string, string>>;
   /**
@@ -41,6 +50,12 @@ export interface PluginRouteHead {
   canonical?: string;
   /** The `<meta name="description">`, when the page has one. */
   description?: string;
+  /**
+   * RSS and Atom feeds the page announces as `<link rel="alternate">`, each
+   * an internal path (`/feeds/blog.rss`) localized like the page. Announce
+   * only feeds a guest can read - see `contentFeedLinks`.
+   */
+  feeds?: readonly PluginRouteFeed[];
   /** Open Graph overrides: title, description, type and image. */
   openGraph?: PluginRouteOpenGraph;
 

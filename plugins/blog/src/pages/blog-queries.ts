@@ -115,14 +115,17 @@ export type BlogCategory = BlogCategories["items"][number];
 
 /** The index needs one locale and only the read flag. Keep the full query for redirects and other pages. */
 export const blogIndexCategories = ({ items, total }: BlogCategories) => ({
-  items: items.map(({ access, articleCount, color, id, name, slug }) => ({
-    access: { canRead: access.canRead },
-    articleCount,
-    color,
-    id,
-    name,
-    slug,
-  })),
+  items: items.map(
+    ({ access, articleCount, color, guestCanRead, id, name, slug }) => ({
+      access: { canRead: access.canRead },
+      articleCount,
+      color,
+      guestCanRead,
+      id,
+      name,
+      slug,
+    }),
+  ),
   total,
 });
 

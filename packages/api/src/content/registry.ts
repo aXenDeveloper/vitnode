@@ -181,6 +181,8 @@ export const validateContentTypes = (
    */
   const byAdminPath = new Map<string, RegisteredContentType>();
   const byIndexName = new Map<string, IndexOwner>();
+  /** Feed keys: `/feeds/{key}.rss` has no plugin id in it, so it is site-wide. */
+  const byFeedKey = new Map<string, RegisteredContentType>();
 
   for (const entry of entries) {
     const { definition, pluginId } = entry;
@@ -280,6 +282,18 @@ export const validateContentTypes = (
           );
         }
         byDeliveryPath.set(path, entry);
+
+        const feed = definition.delivery.feed;
+        if (feed) {
+          const duplicateFeed = byFeedKey.get(feed.key);
+          if (duplicateFeed) {
+            throw new ContentEngineError(
+              `Feed key "${feed.key}" is claimed by both ${describe(duplicateFeed)} and ${describe(entry)}. /feeds/${feed.key}.rss is one site-wide URL - give one of them a different \`delivery.feed.key\`.`,
+              { contentTypeId: definition.id },
+            );
+          }
+          byFeedKey.set(feed.key, entry);
+        }
       }
     }
 

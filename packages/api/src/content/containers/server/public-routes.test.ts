@@ -162,6 +162,7 @@ describe("GET /{idOrSlug}", () => {
           canView: true,
         },
         depth: 2,
+        guestCanRead: true,
         id: BOARD.NEWS,
         metadata: { color: "#ffffff", description: "About news" },
         name: "news",

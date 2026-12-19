@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 
 import type { ContentUrlSource } from "../plugin-routes/content-urls.js";
 
-import { contentSitemapSourcesFrom, SitemapSourcesError } from "./generate.js";
+import {
+  contentFeedSourcesFrom,
+  contentSitemapSourcesFrom,
+  generateSitemapSourcesSource,
+  SitemapSourcesError,
+} from "./generate.js";
 
 const contentType = ({
   delivery = true,
@@ -177,5 +182,74 @@ describe("contentSitemapSourcesFrom", () => {
 
     expect(ids([docs, blog])).toEqual(["blog.a", "blog.z", "docs.page"]);
     expect(ids([blog, docs])).toEqual(ids([docs, blog]));
+  });
+});
+
+const feedType = (id: string, key: string) =>
+  defineContentType({
+    id,
+    tableName: id.replace(/\W/g, "_"),
+    fields: {
+      title: field.text({ required: true, maxLength: 200 }),
+      slug: field.slug({ source: "title" }),
+    },
+    publication: true,
+    publicApi: {
+      path: id.split(".")[1] ?? id,
+      fields: ["id", "title", "slug", "publishedAt"],
+      defaultOrderBy: "publishedAt",
+    },
+    delivery: {
+      feed: { key, summaryField: "title", titleField: "title" },
+    },
+  });
+
+describe("contentFeedSourcesFrom", () => {
+  it("lists every type with delivery.feed, sorted by key", () => {
+    const sources = contentFeedSourcesFrom({
+      contentUrls: [
+        plugin("@vitnode/forum", feedType("forum.topic", "forum")),
+        plugin(
+          "@vitnode/blog",
+          feedType("blog.post", "blog"),
+          contentType({ id: "blog.page", publicPath: "pages" }),
+        ),
+      ],
+    });
+
+    expect(sources).toEqual([
+      {
+        contentTypeId: "blog.post",
+        key: "blog",
+        localized: false,
+        module: "content/post",
+        path: "/delivery/feed",
+        pluginId: "@vitnode/blog",
+        scoped: false,
+      },
+      {
+        contentTypeId: "forum.topic",
+        key: "forum",
+        localized: false,
+        module: "content/topic",
+        path: "/delivery/feed",
+        pluginId: "@vitnode/forum",
+        scoped: false,
+      },
+    ]);
+    expect(generateSitemapSourcesSource([], sources)).toContain(
+      "key: 'blog', localized: false, module: 'content/post', path: '/delivery/feed', pluginId: '@vitnode/blog', scoped: false",
+    );
+  });
+
+  it("fails the build when two plugins claim one feed key", () => {
+    expect(() =>
+      contentFeedSourcesFrom({
+        contentUrls: [
+          plugin("@vitnode/a", feedType("a.post", "news")),
+          plugin("@vitnode/b", feedType("b.item", "news")),
+        ],
+      }),
+    ).toThrow(SitemapSourcesError);
   });
 });

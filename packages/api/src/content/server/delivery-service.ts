@@ -7,9 +7,11 @@ import type {
   ContentDeliveryRobots,
   ContentDeliverySeo,
 } from "../delivery";
+import type { ContentFeedPage } from "../feed";
 import type { ContentId, ContentIdOf } from "../ids";
 import type { ContentSitemapEntry } from "../sitemap";
 import type { AnyContentTypeDefinition } from "../types";
+import type { ContentDeliveryFeedArgs } from "./delivery-feed";
 import type { ContentDeliverySitemapPage } from "./delivery-sitemap";
 import type { ContentModel } from "./model";
 import type { ContentSlugHistoryEntry } from "./slug-history-model";
@@ -30,6 +32,7 @@ import { parseContentId } from "../ids";
 import { contentLocalesMatch, normalizeContentLocale } from "../locale";
 import { contentPublicHref } from "../public-url";
 import { readDeliveryAlternates } from "./delivery-alternates";
+import { readContentDeliveryFeed } from "./delivery-feed";
 import {
   contentGeneratedOgImage,
   contentOwnOgImage,
@@ -94,6 +97,11 @@ export interface ContentDeliverySitemapArgs {
 
 export interface ContentDeliveryService {
   alternates: (itemId: ContentId) => Promise<ContentDeliveryAlternate[]>;
+  /**
+   * The newest public records for `delivery.feed`, always read as a guest.
+   * `null` for an unknown or non-public scope and an unserved language.
+   */
+  feed: (args?: ContentDeliveryFeedArgs) => Promise<ContentFeedPage | null>;
   /** Delivery metadata by identifier, honouring the content type's fallback. */
   findById: (
     itemId: ContentId,
@@ -535,6 +543,8 @@ export const createContentDeliveryService = <
 
     resolveSlug: async (slug, options) => await resolve(slug, options),
 
+    feed: async (args = {}) =>
+      await readContentDeliveryFeed({ args, c, model }),
     sitemap: async (args = {}) =>
       await readContentDeliverySitemapPage({ args, c, model }),
   };

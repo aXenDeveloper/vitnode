@@ -79,6 +79,15 @@ export const topicContentType = defineContentType({
       openGraph: {},
     },
     sitemap: { changeFrequency: "daily", priority: 0.6 },
+    // `/feeds/forum.rss` and `.atom` - new topics, never replies - and one pair
+    // per forum a guest may read. Links come from the forum's own pages.
+    feed: {
+      key: topicRef.feed.key,
+      title: "Forum",
+      titleField: "title",
+      summaryField: "body",
+      scopeField: "forum",
+    },
   },
 
   search: {

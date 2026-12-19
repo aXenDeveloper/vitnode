@@ -162,6 +162,17 @@ export const blogPostContentType = defineContentType({
     },
     sitemap: { changeFrequency: "weekly", priority: 0.7 },
     hreflang: { xDefault: "defaultLocale" },
+    // `/feeds/blog.rss` and `.atom`, and one pair per category a guest may
+    // read. Summaries are plain text cut from the article body.
+    feed: {
+      key: blogPostRef.feed.key,
+      title: "Blog",
+      titleField: "title",
+      summaryField: "content",
+      scopeField: "categoryId",
+      path: "/blog",
+      scopePath: "/blog/category/:slug",
+    },
   },
 
   indexes: [{ on: ["status", "createdAt"] }],

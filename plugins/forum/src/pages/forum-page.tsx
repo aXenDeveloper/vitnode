@@ -25,6 +25,10 @@ import {
   ContentAccessRequired,
   contentPageItem,
 } from "@vitnode/core/tanstack/content";
+import {
+  contentFeedLinks,
+  ContentFeedSubscribe,
+} from "@vitnode/core/tanstack/feeds";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
@@ -36,6 +40,7 @@ import { cn } from "cn";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 
+import { topicRef } from "@/content/refs";
 import { FORUM_PAGE_ZONE_IDS, forumPage } from "@/editable-pages/forum-page";
 
 import type { ForumTreeStats } from "./forum-data";
@@ -146,6 +151,15 @@ export const route = defineRoute<ForumPageData, ForumSearch>({
       t("@vitnode/forum.forums.forum_desc_fallback", {
         name: loaderData?.container.name ?? "",
       }),
+    // A forum a guest cannot read has no feed: feeds are read as a guest.
+    feeds: loaderData
+      ? contentFeedLinks({
+          available: loaderData.container.guestCanRead,
+          feedKey: topicRef.feed.key,
+          name: `${t("@vitnode/forum.forums.title")}: ${loaderData.container.name}`,
+          scope: loaderData.container.id,
+        })
+      : [],
     title: loaderData?.container.name,
   }),
 
@@ -243,16 +257,27 @@ const ForumHeader = ({
             </div>
           ) : null}
         </div>
-        {canRead ? (
+        {canRead || container.guestCanRead ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-end">
-            <ForumFollowButton forumId={container.id} />
-            <HrefLink
-              className={buttonVariants()}
-              href={topicNewHref(container.id)}
-            >
-              <NotePencilIcon aria-hidden="true" weight="duotone" />
-              {t("new_topic")}
-            </HrefLink>
+            {container.guestCanRead ? (
+              <ContentFeedSubscribe
+                feedKey={topicRef.feed.key}
+                name={container.name}
+                scope={container.id}
+              />
+            ) : null}
+            {canRead ? (
+              <>
+                <ForumFollowButton forumId={container.id} />
+                <HrefLink
+                  className={buttonVariants()}
+                  href={topicNewHref(container.id)}
+                >
+                  <NotePencilIcon aria-hidden="true" weight="duotone" />
+                  {t("new_topic")}
+                </HrefLink>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>

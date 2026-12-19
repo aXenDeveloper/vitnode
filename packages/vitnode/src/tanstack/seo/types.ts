@@ -51,6 +51,23 @@ export interface VitNodeSeoSitemapConfig {
 }
 
 /**
+ * RSS 2.0 and Atom 1.0 feeds of content types with `delivery.feed`, served by
+ * `withSeo` at `/feeds/{key}.rss` and `/feeds/{key}.atom`. Independent of
+ * `indexing`: a staging site can still be subscribed to.
+ */
+export interface VitNodeSeoFeedsConfig {
+  /** Serves `/feeds/*`. Defaults to `true`. */
+  enabled?: boolean;
+  /**
+   * The permanent root of every feed and item id (`urn:uuid:` values readers
+   * use to tell items apart). Defaults to the host of `VITNODE_WEB_URL`. Set
+   * it once - to the site's first host, say - before moving to another
+   * domain, or every reader shows every item again as new.
+   */
+  idNamespace?: string;
+}
+
+/**
  * Site-wide search indexing, sitemap and crawler policy, set in
  * `buildServerConfig({ seo })` and served by `withSeo` from
  * `@vitnode/core/tanstack/seo/server`. Changes apply on the next deployment.
@@ -70,6 +87,8 @@ export interface VitNodeSeoSitemapConfig {
 export interface VitNodeSeoConfig {
   /** Per-bot rules. Each omitted bot follows `User-agent: *`. */
   crawlers?: VitNodeSeoCrawlersConfig;
+  /** RSS and Atom feeds at `/feeds/*`. See {@link VitNodeSeoFeedsConfig}. */
+  feeds?: VitNodeSeoFeedsConfig;
   /**
    * `true` lets search engines index the site. `false` adds
    * `X-Robots-Tag: noindex` to every HTML response (and a robots `<meta>` to

@@ -2,12 +2,14 @@ import type { ContentLocaleRouting, ContentPublicUrl } from "./public-url";
 import type {
   AnyContentTypeDefinition,
   ContentDeliveryConfig,
+  ContentDeliveryFeedConfig,
   ContentDeliverySitemapConfig,
   ContentFieldDescriptor,
   ContentFieldMap,
   ContentSitemapChangeFrequency,
   DeliverableContentTypeDefinition,
   ResolvedContentDeliveryConfig,
+  ResolvedContentDeliveryFeedConfig,
   ResolvedContentPublicApiConfig,
 } from "./types";
 
@@ -17,6 +19,7 @@ import {
   CONTENT_DELIVERY_NO_INDEX_KINDS,
   CONTENT_DELIVERY_PATH_MAX_LENGTH,
   CONTENT_DELIVERY_TITLE_KINDS,
+  CONTENT_FEED_KEY_PATTERN,
   isContentSitemapChangeFrequency,
 } from "./const";
 import { contentOptionConfig, resolveFieldTarget } from "./define-shared";
@@ -39,6 +42,7 @@ const noIndexKinds: ReadonlySet<string> = new Set(
 /** The disabled default every content type without `delivery` carries. */
 export const contentDeliveryDisabled: ResolvedContentDeliveryConfig<false> = {
   enabled: false,
+  feed: null,
   hreflang: { xDefault: null },
   path: "",
   redirects: { enabled: false },
@@ -227,7 +231,171 @@ export const resolveContentDeliveryPath = ({
   return parsed.path;
 };
 
+/**
+ * Validates `delivery.feed`: a valid key, a title and a summary field that are
+ * public and of a text kind, and a scope field that is either the type's `access.from` relation or a
+ * `field.container()` the public API can filter by.
+ */
+export const resolveContentDeliveryFeed = ({
+  accessFrom,
+  feed,
+  fields,
+  id,
+  localizedFields,
+  publicApi,
+  publication,
+}: {
+  accessFrom: null | string;
+  feed: ContentDeliveryFeedConfig | undefined;
+  fields: ContentFieldMap;
+  id: string;
+  localizedFields: ContentFieldMap;
+  publicApi: ResolvedContentPublicApiConfig;
+  publication: boolean;
+}): null | ResolvedContentDeliveryFeedConfig => {
+  if (feed === undefined) return null;
+
+  if (typeof feed !== "object" || feed === null) {
+    throw new ContentEngineError(
+      "delivery.feed must be an object: `{ key, titleField, summaryField }`.",
+      { contentTypeId: id },
+    );
+  }
+
+  if (
+    typeof feed.key !== "string" ||
+    !CONTENT_FEED_KEY_PATTERN.test(feed.key)
+  ) {
+    throw new ContentEngineError(
+      `delivery.feed.key "${feed.key}" must be 1-40 lowercase letters, digits and single dashes. It is the public URL /feeds/{key}.rss, so it has to be stable and URL-safe.`,
+      { contentTypeId: id },
+    );
+  }
+
+  const title =
+    feed.title === undefined
+      ? `${feed.key.charAt(0).toUpperCase()}${feed.key.slice(1).replaceAll("-", " ")}`
+      : feed.title.trim();
+  if (title === "" || title.length > 80) {
+    throw new ContentEngineError(
+      "delivery.feed.title must be 1-80 characters.",
+      { contentTypeId: id },
+    );
+  }
+
+  const pagePath = (
+    label: string,
+    value: string | undefined,
+    slug: boolean,
+  ): null | string => {
+    if (value === undefined) return null;
+    const parsed = typeof value === "string" ? parseRoutePath(value) : null;
+    const params = parsed?.ok
+      ? parsed.segments.filter(segment => segment.kind !== "static")
+      : [];
+    const valid =
+      parsed?.ok === true &&
+      (slug
+        ? params.length === 1 &&
+          params[0].kind === "param" &&
+          params[0].name === "slug"
+        : params.length === 0) &&
+      !(
+        parsed.segments[0]?.kind === "static" &&
+        RESERVED_DELIVERY_PREFIXES.has(parsed.segments[0].value)
+      );
+    if (!valid || !parsed?.ok) {
+      throw new ContentEngineError(
+        `${label} "${value}" must be a page path${slug ? ' with exactly one ":slug"' : " with no parameters"}, outside /admin and /api.`,
+        { contentTypeId: id },
+      );
+    }
+
+    return parsed.path;
+  };
+  const listPath = pagePath("delivery.feed.path", feed.path, false);
+  const scopePath = pagePath("delivery.feed.scopePath", feed.scopePath, true);
+  if (scopePath !== null && feed.scopeField === undefined) {
+    throw new ContentEngineError(
+      "delivery.feed.scopePath is set without `scopeField`, so there is no scope for it to link to.",
+      { contentTypeId: id },
+    );
+  }
+
+  if (!publication) {
+    throw new ContentEngineError(
+      "delivery.feed needs `publication: true`. A feed lists what was published and when, and without the lifecycle there is neither.",
+      { contentTypeId: id },
+    );
+  }
+
+  const exposed = new Set(publicApi.fields);
+  assertSeoField({
+    exposed,
+    fields,
+    id,
+    kinds: titleKinds,
+    label: "delivery.feed.titleField",
+    localizedFields,
+    name: feed.titleField,
+  });
+  assertSeoField({
+    exposed,
+    fields,
+    id,
+    kinds: descriptionKinds,
+    label: "delivery.feed.summaryField",
+    localizedFields,
+    name: feed.summaryField,
+  });
+
+  if (feed.scopeField === undefined) {
+    return {
+      key: feed.key,
+      path: listPath,
+      scope: null,
+      scopePath: null,
+      summaryField: feed.summaryField,
+      title,
+      titleField: feed.titleField,
+    };
+  }
+
+  const scopeField = feed.scopeField;
+  const descriptor = fields[scopeField] as ContentFieldDescriptor | undefined;
+  const kind =
+    descriptor?.kind === "container"
+      ? "container"
+      : descriptor?.kind === "relation" && scopeField === accessFrom
+        ? "relation"
+        : null;
+  if (kind === null) {
+    throw new ContentEngineError(
+      `delivery.feed.scopeField "${scopeField}" must be a \`field.container()\` or the relation named by \`access.from\`. A scoped feed is only ever as public as its scope, so the scope has to be one the access rules know.`,
+      { contentTypeId: id },
+    );
+  }
+
+  if (!publicApi.filterableFields.includes(scopeField)) {
+    throw new ContentEngineError(
+      `delivery.feed.scopeField "${scopeField}" is not in publicApi.filterableFields. A scoped feed is the public list filtered by it.`,
+      { contentTypeId: id },
+    );
+  }
+
+  return {
+    key: feed.key,
+    path: listPath,
+    scope: { field: scopeField, kind },
+    scopePath,
+    summaryField: feed.summaryField,
+    title,
+    titleField: feed.titleField,
+  };
+};
+
 export const resolveContentDelivery = ({
+  accessFrom = null,
   delivery: deliveryOption,
   editorial,
   fields,
@@ -237,6 +405,8 @@ export const resolveContentDelivery = ({
   publicApi,
   publication,
 }: {
+  /** The relation named by `access.from`, the only relation a feed may be scoped by. */
+  accessFrom?: null | string;
   delivery: boolean | ContentDeliveryConfig | undefined;
   /** Whether the content type opted into the editorial workflow. */
   editorial: boolean;
@@ -454,8 +624,19 @@ export const resolveContentDelivery = ({
     );
   }
 
+  const feed = resolveContentDeliveryFeed({
+    accessFrom,
+    feed: delivery.feed,
+    fields,
+    id,
+    localizedFields,
+    publicApi,
+    publication,
+  });
+
   return {
     enabled: true,
+    feed,
     hreflang: { xDefault: delivery.hreflang?.xDefault ?? null },
     path,
     redirects: { enabled: redirects },

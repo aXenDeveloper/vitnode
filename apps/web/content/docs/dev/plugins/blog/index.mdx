@@ -100,6 +100,10 @@ Open `/blog`. An empty list is normal on a fresh install. Sign in as an administ
 
 <ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Create Article in AdminCP after registering Blog" />
 
+
+## Feeds
+
+The plugin publishes RSS and Atom feeds of its newest articles: `/feeds/blog.rss` and `/feeds/blog.atom` for everything, and `/feeds/blog/{id}.rss` for one category a guest can read. The list pages announce them in `<head>` and offer a **Subscribe** button. See [Feeds](/docs/content-engine/feeds) for what each feed contains, and [Subscribe to feeds](/docs/guides/feeds) for readers.
 ## Upgrade an existing blog
 
 Before migrating, copy any **Excerpt** text you want to keep: the migration drops that column, and search results and meta descriptions use the start of the article instead.

@@ -16,6 +16,7 @@ import {
 } from "../../lib/og-image";
 import { setPageCacheTags } from "../../lib/page-cache";
 import { buildRoute } from "../../lib/route";
+import { loadSiteStatus } from "../../lib/site-status.server";
 import {
   CONTENT_ACCESS_PRIVATE_HEADERS,
   contentAccessPageCacheTags,
@@ -24,6 +25,7 @@ import {
 import { contentTypeName } from "../admin/labels";
 import {
   CONTENT_DELIVERY_REDIRECT_STATUS,
+  CONTENT_FEED_MAX_LIMIT,
   CONTENT_LOCALE_MAX_LENGTH,
   CONTENT_SITEMAP_DEFAULT_PAGE_SIZE,
   CONTENT_SITEMAP_MAX_URLS,
@@ -323,6 +325,108 @@ export const buildContentDeliveryRoutes = <
     },
   });
 
+  const zodFeedUrl = z.object({
+    origin: z.string().optional(),
+    path: z.string(),
+  });
+
+  const feedQuery = z
+    .object({
+      ...localeQuery,
+      limit: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(CONTENT_FEED_MAX_LIMIT)
+        .optional(),
+      // Shaped like an id or nothing; the service decides whether it is one a
+      // guest may read, and answers 404 the same way when it is not.
+      scope: z
+        .string()
+        .regex(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?$/)
+        .optional(),
+    })
+    .strict();
+
+  const feed = buildRoute({
+    pluginId,
+    route: {
+      method: "get",
+      path: "/delivery/feed",
+      description: `The newest public ${name} records for the RSS and Atom feeds, read as a guest whoever asks`,
+      request: { query: feedQuery },
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              schema: z.object({
+                contentTypeId: z.string(),
+                items: z.array(
+                  z.object({
+                    itemId: z.string(),
+                    locale: z.string().nullable(),
+                    publishedAt: z.string(),
+                    summary: z.string().nullable(),
+                    title: z.string(),
+                    updatedAt: z.string(),
+                    url: zodFeedUrl,
+                  }),
+                ),
+                link: zodFeedUrl.nullable(),
+                locale: z.string().nullable(),
+                scope: z
+                  .object({ id: z.string(), title: z.string() })
+                  .nullable(),
+                site: z.object({
+                  description: z.string().nullable(),
+                  name: z.string(),
+                }),
+                title: z.string(),
+              }),
+            },
+          },
+          description: `Up to ${CONTENT_FEED_MAX_LIMIT} items, newest first`,
+        },
+        400: { description: "Invalid or unknown query parameters" },
+        404: {
+          description:
+            "No such feed scope, one a guest may not read, or a language this install does not serve",
+        },
+        503: { description: "The site is offline" },
+      },
+    },
+    handler: async c => {
+      const parsed = feedQuery.safeParse(c.req.query());
+      // `?scope=1&scope=2` reads as one value to Hono; the raw list says two.
+      if (
+        !parsed.success ||
+        Object.values(c.req.queries()).some(values => (values?.length ?? 0) > 1)
+      ) {
+        throw new HTTPException(400, { message: "Invalid feed query." });
+      }
+
+      // A feed is what a guest sees, so an offline site has none - even when
+      // staff, who may browse the offline site, ask for it.
+      const status = await loadSiteStatus(c).catch(() => null);
+      if (status?.offline) {
+        return c.json({ error: "site_offline" as const }, 503, {
+          "Cache-Control": "no-store",
+        });
+      }
+
+      const { limit, scope } = parsed.data;
+      const locale = (parsed.data as { locale?: string }).locale;
+      const page = await service(c).feed({
+        limit,
+        ...(locale === undefined ? {} : { locale }),
+        scope: scope ?? null,
+      });
+      if (!page) throw notFound(name);
+
+      return c.json(page, 200, { "Cache-Control": "no-store" });
+    },
+  });
+
   const ogImage = buildRoute({
     pluginId,
     route: {
@@ -402,6 +506,7 @@ export const buildContentDeliveryRoutes = <
     resolve,
     item,
     ...(definition.delivery.sitemap.enabled ? [sitemap] : []),
+    ...(definition.delivery.feed ? [feed] : []),
     ...(definition.delivery.seo.openGraph?.generateImage ? [ogImage] : []),
   ];
 };

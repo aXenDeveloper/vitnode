@@ -8356,6 +8356,23 @@
     },
     "errors": {
       "content_filtered": "Część tego, co napisano, jest tu niedozwolona."
+    },
+    "feeds": {
+      "subscribe": "Subskrybuj",
+      "subscribe_label": "Subskrybuj {name} w czytniku kanałów",
+      "title": "Subskrybuj {name}",
+      "desc": "Nowe wpisy pojawią się w dowolnym czytniku kanałów. Obserwowanie, które wysyła powiadomienia w serwisie, działa niezależnie.",
+      "format": "Format kanału",
+      "rss": "RSS",
+      "atom": "Atom",
+      "url_label": "Adres kanału",
+      "hint": "Wklej ten adres w czytniku kanałów, aby subskrybować.",
+      "copy": "Kopiuj adres",
+      "copied": "Skopiowano",
+      "copied_desc": "Wklej go w czytniku kanałów, aby subskrybować.",
+      "copy_failed": "Nie udało się skopiować. Adres jest zaznaczony: naciśnij Ctrl+C lub ⌘C.",
+      "open": "Otwórz kanał",
+      "close": "Zamknij"
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",

@@ -54,6 +54,16 @@ Set in `src/vitnode.server.config.ts` and read when the server starts. Leaving `
       type: 'boolean',
       default: 'follows *',
     },
+    'feeds.enabled': {
+      description: 'false stops serving /feeds/*. Independent of indexing. See Feeds.',
+      type: 'boolean',
+      default: 'true',
+    },
+    'feeds.idNamespace': {
+      description: 'The permanent root of every feed and item id. Set it to the first public host before moving domains.',
+      type: 'string',
+      default: 'host of VITNODE_WEB_URL',
+    },
   }}
 />
 

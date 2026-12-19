@@ -4,8 +4,11 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 import { notFound, redirect } from "@tanstack/react-router";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
 import { contentListPageHead } from "@vitnode/core/tanstack/content";
+import { contentFeedLinks } from "@vitnode/core/tanstack/feeds";
 import { localizeHref } from "@vitnode/core/tanstack/i18n";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+
+import { blogPostRef } from "@/content/refs";
 
 import type { BlogCategoryListSearch } from "./blog-list";
 
@@ -94,6 +97,13 @@ export const route = defineRoute<BlogCategoryPageData, BlogCategoryListSearch>({
               page,
             })
           : t("@vitnode/blog.list.category_title", { name: selected.name }),
+    });
+
+    head.feeds = contentFeedLinks({
+      available: selected.guestCanRead,
+      feedKey: blogPostRef.feed.key,
+      name: `${t("@vitnode/blog.list.title")}: ${selected.name}`,
+      scope: selected.id,
     });
 
     if (head.alternates) {
