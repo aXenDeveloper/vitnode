@@ -1,0 +1,103 @@
+---
+title: Post announcements
+description: Show a short notice to the whole site or to selected forums from the Moderator CP, with an audience, a schedule and dismissal.
+icon: Megaphone
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import list from './announcements-modcp.webp'
+import editor from './announcements-editor.webp'
+import mobile from './announcements-mobile.webp'
+
+An announcement is a short notice shown above the page: a title, one line of plain text and an optional button. Moderators write, schedule, pause and archive them in **Moderator CP → Announcements**, signed in with their ordinary account. Administrators only grant the permissions.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={list} alt="Moderator CP Announcements list with live, scheduled, paused and draft notices, their placement, schedule and author" />
+
+## Before you begin
+
+You need one of these grants, set in [Configure moderators](/docs/dev/moderation/configure-moderators#grant-announcement-permissions):
+
+- **Site-wide announcements**: the core **Announcements** permissions.
+- **Notices in some forums**: the forum's announcement permissions, limited to the forums you moderate.
+
+**Announcements** appears in the Moderator CP navigation only when you hold at least one of them.
+
+## Publish a site-wide notice
+
+<Steps>
+<Step>
+
+### Write the message
+
+Go to **Moderator CP → Announcements → New announcement**. Enter **Title** `Scheduled maintenance on Sunday` and **Message** `The forum is read-only from 02:00 to 04:00 UTC.` Switch the language next to a field to add a translation.
+
+Optionally add a **Button label** and a **Button link**. The link must be a path on this site, such as `/forum/announcements`. It is only where the button goes; it does not change where the notice shows.
+
+</Step>
+<Step>
+
+### Choose the schedule
+
+Under **Schedule**, the editor shows your time zone and saves times in UTC. Leave **Starts** empty to start on publish, or pick a later time to schedule it. Leave **Ends** empty to keep it up until you pause or archive it.
+
+</Step>
+<Step>
+
+### Choose placement and audience
+
+Keep **Placement** on **Site-wide** and **Audience** on **Everyone**. Select **Publish now**. A dialog names everyone who will see it; choose **Publish site-wide**.
+
+</Step>
+</Steps>
+
+## Publish a notice in a forum
+
+Choose **Selected forums** under **Placement** and tick the forums. A forum with subforums offers **Include subforums**, when your grant covers them. Forums where you may only save drafts show **Draft only**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Announcement editor with the Europe/Warsaw time zone, Selected forums with Espresso ticked, Brewing marked Draft only, and a live preview showing the title, message and Join the thread button" />
+
+The **Preview** shows the notice as readers will see it, with a summary of where it shows and who sees it. Topics show the notices of their forum.
+
+## Check the result
+
+Open the forum in a private window. The notice sits under the header, with its button and, when it is dismissible, a close button.
+
+<ImgDocs className="*:max-w-xs" src={mobile} alt="Espresso forum on a phone in dark mode with the Espresso calibration night notice, a Join the thread button and a close button above the forum header" />
+
+## How notices are chosen
+
+- **Time window**: a notice shows from **Starts**, inclusive, until **Ends**, exclusive. A notice ending at 12:00 is gone at 12:00:00. No background job has to run.
+- **One at a time**: the most specific placement wins: the forum's own notice, then a parent forum's notice that includes subforums, then site-wide. Then higher **Priority** (0 to 100), then the newest start. After a dismissal the next one shows.
+- **Audience**: **Guests only** is never shown to signed-in members; **Selected roles** matches a member's primary or secondary roles. A member still needs access to the forum to see its notices.
+- **Where never**: the AdminCP, the Moderator CP, sign-in, registration, Terms acceptance and two-factor setup.
+
+## Dismissal
+
+A signed-in member's dismissal is stored on their account and holds on every device. It ends when you change the notice's text, button or tone, so the notice shows once more. Changing the schedule, priority, audience or placement does not bring it back. A guest's dismissal lasts until the browser tab closes. Turn off **Readers can dismiss it** for a notice nobody should close.
+
+## Pause, edit and archive
+
+Expand a row to see the preview and its actions.
+
+- **Pause** hides a live or scheduled notice at once; **Resume** shows it again. Resuming one whose end has passed asks for a new end.
+- Editing a published notice needs the publish permission for every forum it shows in, old and new.
+- **Archive** stops it for good and deletes members' dismissals of it. Archived notices can't be edited.
+
+If someone saved the notice while you were editing, the editor keeps your text and offers **Reload latest version**.
+
+## Diagnose a missing notice
+
+| What you see                                    | Why                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Scheduled** in the list                       | Its start is still ahead. Check **Shows** against the time zone shown in the editor.                          |
+| **Expired** or **Paused**                       | Edit the end, or choose **Resume**.                                                                           |
+| **Not showing** warning in the expanded row     | Whoever published it no longer holds the publish permission there. Publish it again.                          |
+| Visible to you but not in a private window      | The audience is **Signed-in members** or **Selected roles**, or the forum is hidden from guests.             |
+| Missing on one forum only                       | A more specific or higher-priority notice wins there, or you dismissed it.                                    |
+| **Removed forum** in the placement              | The forum was deleted. The notice no longer shows anywhere; edit its placement or archive it.                 |
+| Missing on a page cached for guests             | Cached guest pages refresh within a minute; the browser asks again when the tab becomes visible.              |
+
+## Related
+
+- [Configure moderators](/docs/dev/moderation/configure-moderators#grant-announcement-permissions)
+- [Announcements reference](/docs/dev/moderation/reference/announcements)

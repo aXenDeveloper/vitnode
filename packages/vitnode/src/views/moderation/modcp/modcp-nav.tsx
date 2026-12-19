@@ -1,6 +1,7 @@
 import {
   ClipboardTextIcon,
   FlagIcon,
+  MegaphoneIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
@@ -10,9 +11,14 @@ import { useTranslations } from "use-intl";
 
 import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
 
+import { announcementAccessQueryOptions } from "../announcements/announcements-api";
 import { modcpNavCountsQueryOptions } from "./modcp-query";
 
-export type ModcpNavKey = "approvals" | "reports" | "warnings";
+export type ModcpNavKey =
+  | "announcements"
+  | "approvals"
+  | "reports"
+  | "warnings";
 
 interface ModcpNavItem {
   href: string;
@@ -24,7 +30,17 @@ export const MODCP_NAV_ITEMS: readonly ModcpNavItem[] = [
   { href: "/modcp/reports", icon: FlagIcon, key: "reports" },
   { href: "/modcp/approvals", icon: ClipboardTextIcon, key: "approvals" },
   { href: "/modcp/warnings", icon: WarningIcon, key: "warnings" },
+  { href: "/modcp/announcements", icon: MegaphoneIcon, key: "announcements" },
 ];
+
+/** The items this moderator may open: Announcements only with an announcement grant. */
+const useModcpNavItems = (): readonly ModcpNavItem[] => {
+  const access = useQuery(announcementAccessQueryOptions());
+
+  return access.isSuccess
+    ? MODCP_NAV_ITEMS
+    : MODCP_NAV_ITEMS.filter(item => item.key !== "announcements");
+};
 
 export const isModcpNavItemActive = (
   item: ModcpNavItem,
@@ -74,6 +90,7 @@ const ModcpNavChip = ({
 export const ModcpNavContent = ({ pathname }: { pathname: string }) => {
   const t = useTranslations("core.moderation.modcp");
   const counts = useNavCounts();
+  const items = useModcpNavItems();
 
   return (
     <>
@@ -82,7 +99,7 @@ export const ModcpNavContent = ({ pathname }: { pathname: string }) => {
         className="-mx-4 overflow-x-auto px-4 md:hidden"
       >
         <ul className="flex w-max gap-2">
-          {MODCP_NAV_ITEMS.map(item => (
+          {items.map(item => (
             <li key={item.key}>
               <ModcpNavChip
                 count={counts[item.key]}
@@ -96,7 +113,7 @@ export const ModcpNavContent = ({ pathname }: { pathname: string }) => {
 
       <SideNav aria-label={t("title")} className="max-md:hidden">
         <SideNavList>
-          {MODCP_NAV_ITEMS.map(item => (
+          {items.map(item => (
             <SideNavLink
               count={counts[item.key]}
               icon={item.icon}

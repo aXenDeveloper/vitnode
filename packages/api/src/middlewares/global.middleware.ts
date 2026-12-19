@@ -66,6 +66,7 @@ import { StorageModel } from "@/models/storage";
 import { realtime, runWithRealtimeKeepAlive } from "@/ws/registry";
 
 import type { AiActionRegistry } from "../lib/ai/registry";
+import type { AnnouncementRegistry } from "../lib/announcements/registry";
 import type { RegisteredAuditAction } from "../lib/audit/registry";
 import type { BuildCronReturn } from "../lib/cron";
 import type { RegisteredEditablePage } from "../lib/editable-pages";
@@ -96,6 +97,7 @@ import type { SSOApiPlugin } from "../models/sso";
 
 import { assertAiModelPricing } from "../lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "../lib/ai/registry";
+import { validateAnnouncementRegistry } from "../lib/announcements/registry";
 import { collectAuditActions } from "../lib/audit/registry";
 import { resolveAuditRetentionDays } from "../lib/audit/settings";
 import { resolveClientIp } from "../lib/client-ip";
@@ -216,6 +218,8 @@ export interface EnvVariablesVitNode {
   core: {
     ai?: VitNodeApiConfig["ai"];
     aiActions: AiActionRegistry;
+    /** Placement families scoped announcements can target, from every plugin. */
+    announcements: AnnouncementRegistry;
     /** Every declared audit action - core's, the Content Engine's and each plugin's. */
     auditActions: RegisteredAuditAction[];
     /** Days an Activity Logs entry is kept (`activityLogs.retentionDays`); `0` keeps everything. */
@@ -235,13 +239,13 @@ export interface EnvVariablesVitNode {
       ssoAdapters: SSOApiPlugin[];
       twoFactor: ResolvedTwoFactorConfig;
     };
-    captcha?: Pick<VitNodeApiConfig, "captcha">["captcha"];
 
+    captcha?: Pick<VitNodeApiConfig, "captcha">["captcha"];
     contentContainers: RegisteredContentContainer[];
     contentModels: RegisteredContentModel[];
+
     /** Content notification rules of every plugin. */
     contentNotifications?: ContentNotificationRegistry;
-
     contentPreviewSecret?: string;
     /** Web origins the background cache bridge posts to. */
     contentRevalidateOrigins?: string[];
@@ -674,6 +678,17 @@ export const globalMiddleware = ({
     ),
   });
 
+  const announcementsMetadata: AnnouncementRegistry =
+    validateAnnouncementRegistry({
+      moderation: moderationMetadata,
+      placements: plugins.flatMap(plugin =>
+        (plugin.announcements?.placements ?? []).map(definition => ({
+          definition,
+          pluginId: plugin.pluginId,
+        })),
+      ),
+    });
+
   const mentionsMetadata = validateMentionsRegistry(
     plugins.flatMap(plugin =>
       (plugin.mentions?.targets ?? []).map(definition => ({
@@ -746,6 +761,7 @@ export const globalMiddleware = ({
       webSockets: webSocketsMetadata,
       permissionStaff: permissionStaffMetadata,
       moderation: moderationMetadata,
+      announcements: announcementsMetadata,
       notifications: notificationsMetadata,
       mentions: mentionsMetadata,
       reactions: reactionsMetadata,

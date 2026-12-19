@@ -46,6 +46,21 @@ Tick **Apply to every scoped permission in this module** to copy the same scope 
 
 Choose **Save changes**. The moderator can open **Moderator CP → Reports** from their account menu on the public site.
 
+## Grant announcement permissions
+
+Announcements are managed in the Moderator CP, so they are moderator permissions, not admin ones. An administrator can't use their AdminCP session in their place.
+
+| Grant                       | Where in the editor                                    | Permissions                                                                                                            |
+| --------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Site-wide notices           | **Core → Announcements**                               | **View**, **Create and edit draft**, **Publish, schedule, pause and edit live**, **Archive** site-wide announcements    |
+| Notices in selected forums  | **Forum → Forums**, then **Change** to pick the forums | **View**, **Create and edit draft**, **Publish, schedule, pause and edit live**, **Archive** announcements in forums     |
+
+For a moderator of the Espresso forum, open **Forum → Forums**, enable the four announcement permissions and choose **Change** to select **Espresso**. Selecting an entry such as **Brewing › \*** also covers its subforums and lets the moderator use **Include subforums**.
+
+A scoped permission is narrowed to the forums its dependency covers. To let someone draft in a whole category but publish in one forum, keep that forum selected for **Create and edit draft** as well.
+
+Grant only **Create and edit draft** to someone who writes notices for another moderator to publish. Removing a publish permission also stops the notices that person published until someone else publishes them again. See [Post announcements](/docs/guides/moderation/announcements).
+
 ## When saving is refused
 
 Each problem is shown under the permission it belongs to:

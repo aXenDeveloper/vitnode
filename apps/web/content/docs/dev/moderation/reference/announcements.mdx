@@ -1,0 +1,144 @@
+---
+title: Announcements
+description: Reference for VitNode moderator announcements, from placement families and permissions to API routes, delivery, dismissals, caching, events and storage.
+icon: Megaphone
+---
+
+Exact behavior of core's moderator announcements. For the moderator workflow, see [Post announcements](/docs/guides/moderation/announcements).
+
+## Let a plugin carry scoped notices
+
+A **placement family** is a set of resources a scoped notice can target, such as forums. Register it in the plugin's API config. A container collection needs `policies`, because its moderation scope family is what moderator grants are limited by.
+
+```ts title="plugins/forum/src/config.api.ts"
+import { buildApiPlugin } from "@vitnode/api/lib/plugin";
+
+import { forumContainers } from "@/content/forums";
+import { manifest } from "@/manifest.gen";
+
+export const forumApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    announcements: { containers: [forumContainers] },
+    // modules, permissionStaff, ...
+  });
+```
+
+Then tell the page which resource it shows. Return `announcementPlacement` from the route's loader and warm the notices so they are in the HTML:
+
+```ts title="plugins/forum/src/pages/forum-page.tsx"
+import { loadAnnouncements } from "@vitnode/core/tanstack/announcements";
+
+const announcementPlacement = {
+  family: forumRef.id, // "forum.forums"
+  resourceId: String(container.id),
+};
+await loadAnnouncements({ locale, queryClient }, announcementPlacement);
+
+return { ...pageData, announcementPlacement };
+```
+
+`ThemeLayoutContent` renders the notice between the header and the breadcrumb. It reads `announcementPlacement` from the deepest route that returns one, and asks for site-wide notices everywhere else. The server checks the resource again: a family no plugin registers, a missing resource or one hidden from the viewer leaves only site-wide notices.
+
+### Custom placement families
+
+For resources that are not containers, pass `placements` with `defineAnnouncementPlacement` from `@vitnode/api/lib/announcements/placements`. Its `id` must also be a registered [moderation scope family](/docs/dev/moderation/scoped-permissions).
+
+| Name               | Type                                        | Description                                                                                                         |
+| ------------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `id`               | `string`                                    | The moderation scope family id, e.g. `forum.forums`                                                                 |
+| `label`            | `string`                                    | i18n key of the family name in the editor                                                                           |
+| `permissionModule` | `string`                                    | The plugin's moderator module the scoped grants are added to                                                        |
+| `hierarchical`     | `boolean`                                   | Whether targets may include descendants                                                                             |
+| `list(c)`          | `Promise<AnnouncementPlacementResource[]>`  | Every resource in display order: `{ id, label, context, chain, hasChildren }`, `chain` self first, then ancestors |
+| `find(c, ids)`     | `Promise<AnnouncementPlacementResource[]>`  | The resources among `ids` that exist                                                                                |
+| `resolveViewer(c, id)` | `Promise<string[] \| null>`             | The resource's chain when the current viewer may see its page, else `null`                                         |
+
+## Permissions
+
+| Module (plugin)                                 | Permission                   | Scoped           | Allows                                                        |
+| ----------------------------------------------- | ---------------------------- | ---------------- | ------------------------------------------------------------- |
+| `announcements` (`@vitnode/core`)               | `can_view`                   | No               | See site-wide notices in the Moderator CP                     |
+|                                                 | `can_manage`                 | No               | Create and edit site-wide drafts                              |
+|                                                 | `can_publish`                | No               | Publish, schedule, pause, resume and edit live site-wide ones |
+|                                                 | `can_archive`                | No               | Archive site-wide ones                                        |
+| A family's `permissionModule` (owning plugin)   | `can_view_announcements`     | By the family    | See notices whose every target is inside the grant            |
+|                                                 | `can_manage_announcements`   | By the family    | Drafts on the granted resources                               |
+|                                                 | `can_publish_announcements`  | By the family    | Publish and live edits there                                  |
+|                                                 | `can_archive_announcements`  | By the family    | Archive there                                                 |
+
+Every check uses the member session and moderator grants; root roles pass. A target without descendants is covered by its id or any ancestor's subtree (`"4:tree"`); a target with descendants only by a subtree grant. Editing checks both the old and the new placement, and needs publish on both once the notice was published.
+
+## Status
+
+The status is derived from `publishedAt`, `pausedAt`, `archivedAt`, `startsAt`, `endsAt` and the server clock, in this order: **archived**, **draft** (never published), **paused**, **expired** (`now >= endsAt`), **scheduled** (`now < startsAt`), **live**. Nothing runs at a transition.
+
+## API routes
+
+ModeratorCP routes are under `/api/@vitnode/core/moderation`; delivery under `/api/@vitnode/core/announcements`.
+
+| Method and path                                  | Who                         | Body, query or answer                                                                                                     |
+| ------------------------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `GET /announcements/access`                      | Any announcement permission | Site actions and, per family, whether the moderator holds each action on at least one resource                            |
+| `GET /announcements`                             | Any announcement permission | Query `status`, `scope` (`site` or a family), `authorId`, `search`, `from`, `to`, `page`, `pageSize`. Hidden rows are left out |
+| `GET /announcements/{id}`                        | Viewer of the row           | The notice with target labels and `permissions: { edit, publish, archive, reason }`. `404` outside the moderator's view    |
+| `POST /announcements`                            | Manage on the placement     | `{ announcement, intent: "draft" \| "publish", requestKey }`. A repeated `requestKey` returns the first notice            |
+| `PUT /announcements/{id}`                        | Manage (and publish)        | `{ announcement, intent, version }`                                                                                       |
+| `POST /announcements/{id}/status`                | Publish, or archive         | `{ action: "publish" \| "pause" \| "resume" \| "archive", version, endsAt? }`                                             |
+| `GET /announcements/placements/{family}`         | Any announcement permission | Resources the moderator may manage, with `manage`, `manageTree`, `publish`, `publishTree`                                 |
+| `GET /announcements/roles`                       | Any announcement permission | Roles for a `roles` audience                                                                                              |
+| `GET /active`                                    | Anyone                      | Query `locale`, `family`, `resourceId`. Up to 5 notices, best first, and `nextTransitionAt`                               |
+| `POST /{id}/dismiss`                             | Signed-in member            | `{ contentRevision }`                                                                                                     |
+
+Errors answer `{ error, denied?, currentVersion? }`: `announcement_scope_denied` (403), `announcement_publish_required` (403), `announcement_unknown_target` (400), `announcement_expired_needs_end` (400), `announcement_conflict` (409 with `currentVersion`), `announcement_archived` (409).
+
+Read the notices of a page with the typed fetcher:
+
+```ts
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+const response = await fetcher({
+  plugin: "@vitnode/core",
+  method: "get",
+  module: "announcements",
+  path: "/active",
+  args: { query: { locale: "en", family: "forum.forums", resourceId: "5" } },
+});
+const { items, nextTransitionAt } = await response.json();
+```
+
+## Input limits
+
+| Field                      | Limit                                                                       |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `title`, `body`, `ctaLabel` | `{ languageCode, value }[]`, plain text, 120, 280 and 40 characters        |
+| `ctaHref`                  | An internal path starting with one `/`, at most 500 characters              |
+| `priority`                 | 0 to 100                                                                    |
+| `targets`                  | 1 to 25 for `scoped`, none for `site`                                       |
+| `roleIds`                  | 1 to 50 for the `roles` audience                                            |
+| `endsAt`                   | After `startsAt`; publishing needs it in the future                        |
+
+## Delivery and caching
+
+Delivery ranks applicable notices by specificity (the page's own resource, then nearer ancestors' subtrees, then site-wide), then `priority`, newest `startsAt` and higher id. A notice shows only while its publisher still holds the publish permission that put it on the page.
+
+A guest's answer is the same for every guest of that page and locale, so a shared (cached) render may keep it, tagged `core:announcements`; every write invalidates that tag. A member's answer is `Cache-Control: private, no-store` and lives in their own query entry. The browser asks again at `nextTransitionAt` and when the tab becomes visible, without polling. Build-time prerenders skip notices.
+
+## Dismissals
+
+A member's dismissal is one row in `core_announcements_dismissals` per member and notice, with the content revision it hid. A material edit (copy, button or tone) raises `contentRevision`, so the notice shows once more. Rows are deleted with the account and when the notice is archived. Guests keep dismissals in `sessionStorage` for the tab's lifetime.
+
+## Activity log and events
+
+Writes record `announcement.created`, `.updated`, `.published`, `.paused`, `.resumed` and `.archived` in the Activity Logs with area `moderator`, scoped to the first target. Changed copy is recorded as changed, not copied. Events are listed in [Moderation events](/docs/dev/events/built-in-events/moderation#announcement-events).
+
+## Storage
+
+| Table                           | Holds                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `core_announcements`            | Copy per language, button, tone, audience, window, lifecycle timestamps, revision and version |
+| `core_announcements_targets`    | `family`, `resourceId`, `includeDescendants` per scoped target; no foreign key |
+| `core_announcements_roles`      | Roles of a `roles` audience                                                    |
+| `core_announcements_dismissals` | Members' dismissals                                                            |
+
+The migration only adds these tables. To stop showing every notice without deleting anything, archive them, or remove the moderator permissions and the publishers' grants; a notice whose publisher lost the grant stops showing.

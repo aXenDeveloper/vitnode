@@ -7245,6 +7245,9 @@
         },
         "warnings": {
           "title": "Ostrzeżenia"
+        },
+        "announcements": {
+          "title": "Ogłoszenia"
         }
       },
       "warn": {
@@ -7567,6 +7570,165 @@
           "self": "Nie możesz oznaczyć samego siebie.",
           "unknown": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
         }
+      },
+      "announcements": {
+        "title": "Ogłoszenia",
+        "desc": "Krótkie komunikaty dla całej witryny lub wybranych forów, z odbiorcami i harmonogramem.",
+        "statuses": {
+          "draft": "Szkic",
+          "scheduled": "Zaplanowane",
+          "live": "Aktywne",
+          "paused": "Wstrzymane",
+          "expired": "Wygasłe",
+          "archived": "Zarchiwizowane"
+        },
+        "tones": {
+          "info": "Informacja",
+          "success": "Dobra wiadomość",
+          "warning": "Ostrzeżenie",
+          "critical": "Krytyczne"
+        },
+        "audience": {
+          "everyone": "Wszyscy",
+          "guests": "Tylko goście",
+          "members": "Zalogowani użytkownicy",
+          "roles": "Wybrane role"
+        },
+        "audience_desc": {
+          "everyone": "Goście i użytkownicy.",
+          "guests": "Osoby, które nie są zalogowane.",
+          "members": "Każdy zalogowany, niezależnie od ról.",
+          "roles": "Użytkownicy z co najmniej jedną z ról, główną lub dodatkową."
+        },
+        "placement": {
+          "site": "Cała witryna",
+          "scoped": "Wybrane fora",
+          "removed_target": "Usunięte",
+          "with_descendants": "i niżej"
+        },
+        "list": {
+          "status_label": "Status",
+          "all": "Wszystkie",
+          "untitled": "Ogłoszenie bez tytułu",
+          "on_publish": "Po publikacji",
+          "no_end": "Bez końca",
+          "publisher_lost_title": "Niewyświetlane",
+          "publisher_lost_desc": "Osoba, która je opublikowała, nie ma już uprawnienia do publikacji w tym miejscu. Opublikuj je ponownie, aby wróciło.",
+          "placement": "Miejsce",
+          "editor": "Ostatnio edytował(a)",
+          "scope_filter": "Miejsce",
+          "all_scopes": "Wszystkie miejsca",
+          "title_column": "Ogłoszenie",
+          "status": "Status",
+          "window": "Wyświetlanie",
+          "author": "Autor",
+          "create": "Nowe ogłoszenie",
+          "empty_title": "Brak ogłoszeń",
+          "empty_desc": "Tu pojawią się ogłoszenia, które możesz zobaczyć. Utwórz jedno, aby poinformować czytelników o zmianie.",
+          "search": "Szukaj w tytułach"
+        },
+        "unavailable": {
+          "scope_denied": "Możesz zobaczyć to ogłoszenie, ale nie edytować: jedno z jego forów jest poza Twoimi uprawnieniami.",
+          "publish_required": "Ogłoszenie jest opublikowane, więc jego edycja wymaga uprawnienia do publikacji w każdym forum, w którym się wyświetla.",
+          "site_denied": "Ogłoszenia dla całej witryny wymagają uprawnienia do ogłoszeń witryny."
+        },
+        "actions": {
+          "edit": "Edytuj",
+          "publish": "Opublikuj",
+          "pause": "Wstrzymaj",
+          "resume": "Wznów",
+          "archive": "Archiwizuj",
+          "archive_confirm_title": "Zarchiwizować to ogłoszenie?",
+          "archive_confirm_desc": "Przestanie się wyświetlać od razu i nie będzie można go edytować. Zamknięcia tego ogłoszenia przez użytkowników zostaną usunięte.",
+          "error": "Ogłoszenie nie zostało zmienione",
+          "done_desc": "Czytelnicy zobaczą zmianę przy następnym wyświetleniu strony.",
+          "publish_done": "Ogłoszenie opublikowane",
+          "pause_done": "Ogłoszenie wstrzymane",
+          "resume_done": "Ogłoszenie wznowione",
+          "archive_done": "Ogłoszenie zarchiwizowane"
+        },
+        "errors": {
+          "announcement_archived": "Jest zarchiwizowane i nie może się już zmienić.",
+          "announcement_conflict": "Ktoś je zmienił podczas Twojej edycji.",
+          "announcement_expired_needs_end": "Koniec już minął. Wybierz nowy koniec w przyszłości.",
+          "announcement_not_dismissible": "Tego ogłoszenia nie można zamknąć.",
+          "announcement_publish_required": "Potrzebujesz uprawnienia do publikacji w każdym wybranym miejscu.",
+          "announcement_scope_denied": "Jedno z wybranych miejsc jest poza Twoimi uprawnieniami.",
+          "announcement_unknown_target": "Jedno z wybranych forów już nie istnieje.",
+          "invalid_roles": "Jedna z wybranych ról już nie istnieje.",
+          "not_found": "Ogłoszenie zniknęło lub jest poza Twoimi uprawnieniami.",
+          "unknown": "Coś poszło nie tak. Spróbuj ponownie."
+        },
+        "editor": {
+          "desc": "Napisz krótki komunikat, wybierz, gdzie się wyświetla i kto go widzi, a potem opublikuj od razu lub zaplanuj.",
+          "create_title": "Nowe ogłoszenie",
+          "edit_title": "Edytuj ogłoszenie",
+          "edit_crumb": "Ogłoszenie #{id}",
+          "preview": "Podgląd",
+          "preview_empty": "Tu pojawi się tytuł",
+          "summary_where": "Wyświetla się:",
+          "summary_who": "Widzą je:",
+          "summary_no_targets": "wybierz co najmniej jedno forum",
+          "summary_targets": "{count, plural, one {# miejsce} few {# miejsca} many {# miejsc} other {# miejsca}}: {families}",
+          "summary_roles": "{count, plural, one {użytkownicy # roli} other {użytkownicy # ról}}",
+          "save_draft": "Zapisz szkic",
+          "save_live": "Zapisz zmiany",
+          "publish": "Opublikuj teraz",
+          "cta_href_invalid": "Użyj ścieżki w tej witrynie, zaczynającej się od /.",
+          "ends_before_start": "Koniec musi być po początku.",
+          "cta_label_required": "Dodaj etykietę przycisku dla linku.",
+          "roles_required": "Wybierz co najmniej jedną rolę.",
+          "targets_required": "Wybierz co najmniej jedno forum.",
+          "save_error": "Ogłoszenie nie zostało zapisane",
+          "scheduled": "Ogłoszenie zaplanowane",
+          "published": "Ogłoszenie opublikowane",
+          "saved": "Ogłoszenie zapisane",
+          "conflict_title": "Ktoś inny zapisał to ogłoszenie",
+          "conflict_desc": "Twoje zmiany są nadal w formularzu. Skopiuj to, czego potrzebujesz, a potem wczytaj najnowszą wersję.",
+          "conflict_reload": "Wczytaj najnowszą wersję",
+          "denied_targets": "Niedozwolone: {names}",
+          "title": "Tytuł",
+          "body": "Treść",
+          "body_desc": "Zwykły tekst, do {max} znaków.",
+          "cta_label": "Etykieta przycisku",
+          "cta_href": "Link przycisku",
+          "cta_href_tip": "Strona w tej witrynie, np. /forum/rules. Linki zewnętrzne są niedozwolone. Link to tylko cel: nie zmienia miejsca, w którym wyświetla się ogłoszenie.",
+          "tone": "Ton",
+          "dismissible": "Czytelnicy mogą je zamknąć",
+          "dismissible_desc": "Zamknięte ogłoszenie wróci raz, jeśli zmienisz jego tekst, link lub ton.",
+          "priority": "Priorytet",
+          "priority_tip": "Od 0 do 100. Gdy na stronie pasuje kilka ogłoszeń, wygrywa najbardziej szczegółowe miejsce, potem wyższy priorytet, potem najnowszy początek.",
+          "starts_at": "Początek",
+          "starts_desc": "Puste rozpoczyna je w chwili publikacji.",
+          "ends_at": "Koniec",
+          "ends_desc": "Puste zostawia je do czasu wstrzymania lub archiwizacji.",
+          "audience": "Odbiorcy",
+          "roles": "Role",
+          "placement": "Miejsce",
+          "placement_site_desc": "Każda zwykła strona, poza panelem administratora, panelem moderatora i logowaniem.",
+          "placement_scoped_desc": "Tylko wybrane fora - nigdy cała witryna.",
+          "targets": "Fora",
+          "targets_desc": "Lista zawiera tylko fora, w których możesz zarządzać ogłoszeniami.",
+          "section_message": "Komunikat",
+          "section_placement": "Miejsce i odbiorcy",
+          "section_schedule": "Harmonogram",
+          "timezone": "Godziny są w Twojej strefie czasowej, {zone}, i zapisywane w UTC.",
+          "timezone_utc": "Godziny są zapisywane w UTC.",
+          "confirm_site_title": "Opublikować w całej witrynie?",
+          "confirm_site_desc": "To ogłoszenie wyświetli się na każdej zwykłej stronie dla: {audience}.",
+          "confirm_cancel": "Anuluj",
+          "confirm_site_submit": "Opublikuj w całej witrynie",
+          "selected_targets": "Wybrane fora",
+          "removed_target": "Usunięte forum",
+          "with_descendants": "i niżej",
+          "remove_target": "Usuń {name}",
+          "family": "Rodzaj miejsca",
+          "search_targets": "Szukaj forów",
+          "targets_error": "Nie udało się wczytać forów. Spróbuj ponownie.",
+          "no_targets": "Brak forów, w których możesz zarządzać ogłoszeniami.",
+          "draft_only": "Tylko szkic",
+          "include_descendants": "Z podforami"
+        }
       }
     },
     "activity_logs": {
@@ -7797,6 +7959,14 @@
           "created": "Dodano filtr słów",
           "updated": "Zmieniono filtr słów",
           "deleted": "Usunięto filtr słów"
+        },
+        "announcement": {
+          "created": "Utworzono ogłoszenie",
+          "updated": "Edytowano ogłoszenie",
+          "published": "Opublikowano ogłoszenie",
+          "paused": "Wstrzymano ogłoszenie",
+          "resumed": "Wznowiono ogłoszenie",
+          "archived": "Zarchiwizowano ogłoszenie"
         }
       },
       "fields": {
@@ -8356,6 +8526,10 @@
     },
     "errors": {
       "content_filtered": "Część tego, co napisano, jest tu niedozwolona."
+    },
+    "announcements": {
+      "region_label": "Ogłoszenie",
+      "dismiss": "Zamknij ogłoszenie: {title}"
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
@@ -8419,5 +8593,10 @@
   "@vitnode/core:legal:can_retry_deliveries": "Ponawianie nieudanych e-maili z ogłoszeniem",
   "@vitnode/core:word_filters": "Filtr słów",
   "@vitnode/core:word_filters:can_view": "Wyświetlanie filtra słów",
-  "@vitnode/core:word_filters:can_manage": "Dodawanie, edytowanie i usuwanie filtrów słów"
+  "@vitnode/core:word_filters:can_manage": "Dodawanie, edytowanie i usuwanie filtrów słów",
+  "@vitnode/core:announcements": "Ogłoszenia",
+  "@vitnode/core:announcements:can_view": "Wyświetlanie ogłoszeń dla całej witryny",
+  "@vitnode/core:announcements:can_manage": "Tworzenie i edycja szkiców ogłoszeń dla całej witryny",
+  "@vitnode/core:announcements:can_publish": "Publikowanie, planowanie, wstrzymywanie i edycja aktywnych ogłoszeń dla całej witryny",
+  "@vitnode/core:announcements:can_archive": "Archiwizowanie ogłoszeń dla całej witryny"
 }

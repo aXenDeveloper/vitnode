@@ -8,6 +8,9 @@ import { createReportRoute } from "./routes/create-report.route";
 import { deleteReportNoteRoute } from "./routes/delete-report-note.route";
 import { issueWarningRoute } from "./routes/issue-warning.route";
 import { accountStatusHistoryRoute } from "./routes/list-account-status-history.route";
+import { listAnnouncementPlacementsRoute } from "./routes/list-announcement-placements.route";
+import { listAnnouncementRolesRoute } from "./routes/list-announcement-roles.route";
+import { listAnnouncementsRoute } from "./routes/list-announcements.route";
 import { listApprovalsRoute } from "./routes/list-approvals.route";
 import { memberLogRoute } from "./routes/list-member-log.route";
 import { myApprovalsRoute } from "./routes/list-my-approvals.route";
@@ -26,11 +29,18 @@ import { revokeWarningRoute } from "./routes/revoke-warning.route";
 import { reportActionRoute } from "./routes/run-report-action.route";
 import { searchMembersRoute } from "./routes/search-members.route";
 import { accountStatusRoute } from "./routes/show-account-status.route";
+import { showAnnouncementAccessRoute } from "./routes/show-announcement-access.route";
+import { showAnnouncementRoute } from "./routes/show-announcement.route";
 import { approvalFiltersRoute } from "./routes/show-approval-filters.route";
 import { showApprovalRoute } from "./routes/show-approval.route";
 import { memberStandingRoute } from "./routes/show-member-standing.route";
 import { showReportRoute } from "./routes/show-report.route";
 import { editReportNoteRoute } from "./routes/update-report-note.route";
+import {
+  changeAnnouncementStatusRoute,
+  createAnnouncementRoute,
+  updateAnnouncementRoute,
+} from "./routes/write-announcement.route";
 import { spamHideContentQueueTask } from "./tasks/spam-hide-content.task";
 
 export const moderationModule = buildModule({
@@ -67,6 +77,15 @@ export const moderationModule = buildModule({
     accountStatusRoute,
     accountStatusHistoryRoute,
     markSpammerRoute,
+    // Static paths before `/announcements/{id}`.
+    showAnnouncementAccessRoute,
+    listAnnouncementRolesRoute,
+    listAnnouncementPlacementsRoute,
+    listAnnouncementsRoute,
+    showAnnouncementRoute,
+    createAnnouncementRoute,
+    updateAnnouncementRoute,
+    changeAnnouncementStatusRoute,
   ],
   queueTasks: [spamHideContentQueueTask],
 });

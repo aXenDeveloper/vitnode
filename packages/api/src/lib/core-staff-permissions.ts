@@ -12,6 +12,14 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
     users: ["can_edit", "can_view_hidden_presence"],
     widgets: ["can_edit"],
     site_status: ["can_access_offline"],
+    // Site-wide announcements. Scoped ones (a forum, a category) are granted
+    // per placement family in the owning plugin's module, limited by scope.
+    announcements: [
+      "can_view",
+      { permission: "can_manage", dependsOn: ["can_view"] },
+      { permission: "can_publish", dependsOn: ["can_manage"] },
+      { permission: "can_archive", dependsOn: ["can_manage"] },
+    ],
     warnings: [
       "can_view",
       "can_warn",

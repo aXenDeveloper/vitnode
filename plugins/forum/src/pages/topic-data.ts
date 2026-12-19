@@ -5,6 +5,7 @@ import { redirect } from "@tanstack/react-router";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
 import { richTextPreview } from "@vitnode/core/content/rich-text";
 import { LOADER_DATA_QUERY_META } from "@vitnode/core/lib/query-client";
+import { loadAnnouncements } from "@vitnode/core/tanstack/announcements";
 import {
   autoTranslateItem,
   loadAutoTranslateSnapshot,
@@ -23,7 +24,7 @@ import {
 } from "@vitnode/core/tanstack/widgets";
 import { z } from "zod";
 
-import { commentRef, topicRef } from "@/content/refs";
+import { commentRef, forumRef, topicRef } from "@/content/refs";
 import { forumTopicPage } from "@/editable-pages/forum-topic";
 import { manifest } from "@/manifest.gen";
 
@@ -198,6 +199,11 @@ export const loadTopic = async (
     }
     const controls = viewer?.fetcher ?? fetcher;
     const shared = isSharedRenderRequest();
+    // A topic shows its forum's notices, as a page inside that forum.
+    const announcementPlacement = {
+      family: forumRef.id,
+      resourceId: String(topic.forum),
+    };
     const [forum, , comments, ogImage, forumStats] = await Promise.all([
       queryForum(queryClient, String(topic.forum), locale, read).catch(
         () => null,
@@ -228,6 +234,7 @@ export const loadTopic = async (
       queryContentFollow(queryClient, topicFollowConfig(topic.id, controls)),
       // Never throws: without a layout the page renders without its zones.
       loadPageWidgets(queryClient, forumTopicPage, read),
+      loadAnnouncements({ locale, queryClient }, announcementPlacement),
     ]);
 
     const trail = forum ? [...forum.ancestors, forum.container] : [];
@@ -267,6 +274,7 @@ export const loadTopic = async (
 
     return {
       accessRequired: false as const,
+      announcementPlacement,
       canComment: forum?.container.access.canComment ?? true,
       canonicalUrl,
       commentCount: comments?.pages.at(-1)?.replyCount ?? 0,

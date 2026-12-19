@@ -26,6 +26,7 @@ import { navigationOutsideBottomBar } from "@/views/layouts/theme/header/mobile-
 import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
 import { getVitNodeConfig } from "@/vitnode.config";
 
+import { loadSiteAnnouncements } from "../announcements/load";
 import {
   DEFERRED_MIDDLEWARE_CONFIG,
   middlewareConfigQueryOptions,
@@ -289,6 +290,8 @@ export const loadMainShell = async (
       isPrerenderRequest() || !location
         ? undefined
         : loadSiteStatusGate(context, location.pathname),
+      // A guest's notices: what every visitor of this shared page may see.
+      location ? loadSiteAnnouncements(context, location.pathname) : undefined,
     ]);
 
     return;
@@ -309,6 +312,9 @@ export const loadMainShell = async (
   if (location) {
     redirectSuspendedSession(context.queryClient, location.pathname);
     redirectPendingTerms(context.queryClient, location);
-    await loadSiteStatusGate(context, location.pathname);
+    await Promise.all([
+      loadSiteStatusGate(context, location.pathname),
+      loadSiteAnnouncements(context, location.pathname),
+    ]);
   }
 };
