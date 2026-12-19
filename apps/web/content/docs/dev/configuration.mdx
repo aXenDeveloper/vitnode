@@ -52,6 +52,7 @@ export const vitNodeConfig = buildConfig({
 | `i18n`            | object                  | Yes      | -            | Languages and locale routing. See [Languages & Localization](/docs/dev/i18n)                                                                                                                                                                                                                                                                   |
 | `metadata`        | object                  | Yes      | -            | Site title, used in page titles as `{page} - {shortTitle ?? title}`. `metadata.homeTitle` is the home page's whole title, see [Page metadata](/docs/dev/seo/page-metadata#set-the-home-page-title). `metadata.ogImage` sets the default social image and `metadata.twitterSite` the X handle, see [Social images](/docs/dev/seo/social-images) |
 | `plugins`         | `buildPlugin()` results | Yes      | -            | The installed plugins' frontend factories. See [Enabled plugins](#enabled-plugins)                                                                                                                                                                                                                                                             |
+| `documentSecurity` | object | No | [Built-in defaults](#security-headers-on-every-page) | Security headers and optional strict CSP for HTML documents |
 | `editor`          | object                  | No       | -            | Settings shared by every `Editor` in the app                                                                                                                                                                                                                                                                                                   |
 | `logo`            | component               | No       | VitNode logo | The header logo. See [Logo](#logo)                                                                                                                                                                                                                                                                                                             |
 | `navigation`      | object                  | No       | -            | The header menu and the phone bottom bar. See [Navigation](#navigation)                                                                                                                                                                                                                                                                        |
@@ -274,7 +275,7 @@ export const startInstance = createVitNodeStart({ config: vitNodeConfig })
 | :------------------ | :-------------------------------- | :------- | :------ | :----------------------------------------------------------- |
 | `config`            | `vitNodeConfig`                   | Yes      | -       | The shared config; its `i18n` drives the locale redirects    |
 | `requestMiddleware` | TanStack Start middleware array   | No       | `[]`    | Your own middleware, run after the built-in ones             |
-| `securityHeaders`   | `Record<string, string \| false>` | No       | -       | Adds, changes or (`false`) removes a default security header |
+| `securityHeaders`   | `Record<string, string \| false>` | No       | -       | Overrides a runtime header or removes it with `false` |
 
 <Callout type="warn" title="Don't build the pipeline by hand">
   TanStack Start adds its own CSRF middleware only when an app declares no
@@ -291,27 +292,46 @@ Every rendered page streams a dehydrated TanStack Query cache into its HTML, and
 
 ### Security headers on every page
 
-Every HTML response also gets these security headers:
+VitNode adds these defaults to HTML rendered on the server and to prerendered pages served by Nitro. Cloudflare builds with prerendered HTML also write the defaults to the static asset directory.
 
-| Header                    | Value                             | Why                                                       |
-| :------------------------ | :-------------------------------- | :-------------------------------------------------------- |
-| `Content-Security-Policy` | `frame-ancestors 'self'`          | Other sites cannot frame your pages (clickjacking)        |
-| `X-Frame-Options`         | `SAMEORIGIN`                      | The same, for browsers that predate `frame-ancestors`     |
-| `X-Content-Type-Options`  | `nosniff`                         | The browser trusts the declared content type              |
-| `Referrer-Policy`         | `strict-origin-when-cross-origin` | Paths and query strings stay out of other sites' logs     |
+| Header | Default | Effect |
+| :----- | :------ | :----- |
+| `Content-Security-Policy` | `frame-ancestors 'self'; object-src 'none'; base-uri 'self'` | Limits framing and base URLs to the same origin and blocks embedded objects |
+| `X-Frame-Options` | `SAMEORIGIN` | Limits framing in older browsers |
+| `X-Content-Type-Options` | `nosniff` | Prevents MIME type sniffing |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` | Keeps paths and queries out of cross-origin referrers |
+| `Permissions-Policy` | `camera=(), microphone=(), geolocation=()` | Disables camera, microphone and location access |
 
-There is no script policy and no HSTS by default: a strict script CSP breaks plugins, and HSTS fits only once your domain is HTTPS for good. A header a route sets for itself always wins. To add, change or remove (`false`) one install-wide, pass `securityHeaders`:
+Set `documentSecurity` in the object you pass to `buildConfig`. The example allows same-origin camera access and enables HTTP Strict Transport Security (HSTS) for five minutes. Omit the HSTS line unless the host can always serve HTTPS. Increase the lifetime after testing and check every subdomain before adding `includeSubDomains`.
 
-```ts title="apps/web/src/start.ts"
-export const startInstance = createVitNodeStart({
-  config: vitNodeConfig,
-  // [!code ++:4]
-  securityHeaders: {
-    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-    'Referrer-Policy': 'no-referrer',
+```ts title="src/vitnode.config.ts"
+documentSecurity: {
+  headers: {
+    'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
+    'Strict-Transport-Security': 'max-age=300',
   },
-})
+},
 ```
+
+Pass `documentSecurity: vitNodeConfig.documentSecurity` to `vitnode()` in `vite.config.ts` too. Rebuild after changes. Header names are case-insensitive. Set a value to `false` to remove a default. For server renders, `createVitNodeStart({ securityHeaders })` overrides the shared values and a route's own headers take precedence. Static files bypass this middleware.
+
+### Strict CSP
+
+Set `documentSecurity.strictCsp` to `true` to restrict scripts. It defaults to off. The strict policy applies alongside any other CSP. Test sign-in, embeds and plugin scripts in a production build before enabling it on your site.
+
+- Server renders use a fresh nonce for each request. The shared HTML [page cache](/docs/dev/cache/pages) is disabled to prevent nonce reuse. API caching is unchanged.
+- Prerendering hashes inline scripts marked by the renderer and puts the script policy in the head of each HTML file. Static caching still works. Load external scripts through a trusted loader. Rewriting inline scripts at the CDN invalidates their hashes.
+- Only give the nonce to scripts you control. Never add it to user content.
+
+New starter apps already pass the nonce to the router and theme. In an existing app, import `getDocumentNonce` from `@vitnode/core/tanstack/layout` and add this option inside `createTanStackRouter` in `getRouter()`.
+
+```tsx title="src/router.tsx"
+ssr: vitNodeConfig.documentSecurity?.strictCsp
+  ? { nonce: getDocumentNonce() }
+  : undefined,
+```
+
+In `RootDocument`, import `useRouter` from `@tanstack/react-router`, read `const nonce = useRouter().options.ssr?.nonce` and pass it to `<ThemeScript {...theme} nonce={nonce} />`. Verify two fresh server renders have different nonces and check the browser console for blocked scripts. See [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare#check-the-result) for static checks.
 
 ### Add your own middleware
 
@@ -371,6 +391,7 @@ A generated app also adds `devtools()` from `@tanstack/devtools-vite`, and a sin
 | `appRoot`              | `string`                                           | Yes      | -                                                         | The app folder, where `src/vitnode.config.ts` lives. Always `import.meta.dirname`                 |
 | `clientEnv`            | `string[]`                                         | No       | `[]`                                                      | Environment variables published to the browser, besides `VITNODE_API_URL` and `VITNODE_WEB_URL`   |
 | `hostRoutesDir`        | `string \| null`                                   | No       | `routesDirectory` in `tsr.config.json`, else `src/routes` | Where the app's own route files are, checked for collisions with plugin routes; `null` reads none |
+| `documentSecurity` | object | No | Built-in defaults | Pass `vitNodeConfig.documentSecurity` to apply the [document policy](#security-headers-on-every-page) at build time |
 | `staticPrerenderPaths` | `string[]`                                         | No       | -                                                         | Exact public paths, each locale included, served as static assets after prerendering. AdminCP menu or general settings changes need a rebuild for them |
 | `webSocket`            | `boolean \| { transport: 'cloudflare' \| 'node' }` | No       | `false`                                                   | Serves `/api/ws` from this app, for an app that embeds the API. `true` uses the Node/Bun process; `{ transport: 'cloudflare' }` a Durable Object hub on Cloudflare Workers |
 

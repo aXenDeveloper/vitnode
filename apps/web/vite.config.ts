@@ -31,6 +31,7 @@ const config = defineConfig({
   plugins: [
     vitnode({
       appRoot: import.meta.dirname,
+      documentSecurity: vitNodeConfig.documentSecurity,
       staticPrerenderPaths: CLOUDFLARE
         ? [
             ...(process.env.VITNODE_STATIC_MARKETING === '1'
@@ -46,6 +47,14 @@ const config = defineConfig({
       preset: CLOUDFLARE ? 'cloudflare-module' : 'bun',
       // Wrangler uploads Nitro's modules as they are, so they are minified here.
       minify: CLOUDFLARE,
+      // workerd treats every named export as an entry point. Keep shared
+      // chunk constants out of the Worker entry.
+      rolldownConfig: CLOUDFLARE
+        ? {
+            preserveEntrySignatures: 'strict',
+            output: { strictExecutionOrder: true },
+          }
+        : {},
       modules: CLOUDFLARE ? [docsMarkdownAssets] : [],
       prerender: {
         failOnError: true,

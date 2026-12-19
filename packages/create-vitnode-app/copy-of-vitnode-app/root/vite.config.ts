@@ -6,11 +6,16 @@ import { vitnode } from "@vitnode/core/framework/vite";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
+import { vitNodeConfig } from "./src/vitnode.config.ts";
+
 const config = defineConfig({
   resolve: { tsconfigPaths: true },
   server: { strictPort: true },
   plugins: [
-    vitnode({ appRoot: import.meta.dirname }),
+    vitnode({
+      appRoot: import.meta.dirname,
+      documentSecurity: vitNodeConfig.documentSecurity,
+    }),
     nitro({ rollupConfig: { external: [/^@sentry\//] } }),
     devtools(),
     tailwindcss(),

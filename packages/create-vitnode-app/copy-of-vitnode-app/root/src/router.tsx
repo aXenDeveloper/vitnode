@@ -7,6 +7,7 @@ import { createLocaleRewrite } from "@vitnode/core/tanstack/i18n";
 import { setupPhosphorIconSsr } from "@vitnode/core/tanstack/icons";
 import {
   ErrorActions,
+  getDocumentNonce,
   NotFound,
   RouteErrorPage,
 } from "@vitnode/core/tanstack/layout";
@@ -50,6 +51,7 @@ export function getRouter() {
 
   const router = createTanStackRouter({
     context: { queryClient },
+    ssr: vitNodeConfig.documentSecurity?.strictCsp ? { nonce: getDocumentNonce() } : undefined,
     // The suspense fallback of a route without its own `pendingComponent`.
     defaultPendingComponent: RoutePendingSpinner,
     // Client navigations keep the current page on screen; `NavigationProgress`

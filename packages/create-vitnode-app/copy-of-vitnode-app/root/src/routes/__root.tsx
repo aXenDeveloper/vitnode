@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Outlet, useRouter } from "@tanstack/react-router";
 import { ThemeScript } from "@vitnode/core/components/theme-script";
 import {
   intlQueryOptions,
@@ -84,6 +84,7 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const nonce = useRouter().options.ssr?.nonce;
   const locale = useLocale();
 
   return (
@@ -91,7 +92,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <DocumentHead />
         <SiteThemeColorMeta />
-        <ThemeScript {...theme} />
+        <ThemeScript {...theme} nonce={nonce ?? theme?.nonce} />
       </head>
 
       <body suppressHydrationWarning>

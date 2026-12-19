@@ -1,3 +1,4 @@
+import { CSPProvider } from "@base-ui/react/csp-provider";
 import { useRouter } from "@tanstack/react-router";
 
 import type { VitNodeProvidersConfig } from "@/views/layouts/providers";
@@ -41,17 +42,19 @@ export const VitNodeRootProviders = ({
     <PhosphorIconCollectorContext.Provider
       value={phosphorIconCollectorOf(router)}
     >
-      <RouteMessages>
-        <VitNodeProviders config={{ ...config, logo }} toaster={toaster}>
-          <VitNodeWebSocketProvider>
-            <RealtimeListeners />
-            <RememberUrlLocale />
-            <NavigationProgress />
-            <IdentityConfirmationHost />
-            <UserPreviewProvider>{children}</UserPreviewProvider>
-          </VitNodeWebSocketProvider>
-        </VitNodeProviders>
-      </RouteMessages>
+      <CSPProvider nonce={router.options.ssr?.nonce}>
+        <RouteMessages>
+          <VitNodeProviders config={{ ...config, logo }} toaster={toaster}>
+            <VitNodeWebSocketProvider>
+              <RealtimeListeners />
+              <RememberUrlLocale />
+              <NavigationProgress />
+              <IdentityConfirmationHost />
+              <UserPreviewProvider>{children}</UserPreviewProvider>
+            </VitNodeWebSocketProvider>
+          </VitNodeProviders>
+        </RouteMessages>
+      </CSPProvider>
     </PhosphorIconCollectorContext.Provider>
   );
 };

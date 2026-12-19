@@ -284,7 +284,22 @@ If the app prerenders pages, also set `"assets": { "html_handling": "drop-traili
 - **Rate limiter:** each category allows up to 10,000 live counters with a bounded total key length. When full, new keys get `429` until space frees up. A zero-duration counter needs explicit deletion or an isolate restart.
 - **Static prerendered pages:** to serve selected prerendered pages without checking AdminCP settings, pass their exact public paths to `vitnode({ appRoot: import.meta.dirname, staticPrerenderPaths: ['/about', '/pl/about'] })`, and list the same paths in Nitro's `prerender.routes`. Those files keep the build's menus and settings, so omit pages that need runtime updates.
 
+## Static security headers
+
+When Nitro prerenders HTML, VitNode adds a single `/*` rule to the build's `_headers` file. Cloudflare applies it to all static assets, including localized pages, without invoking the Worker. SSR uses [VitNode's document policy](/docs/dev/configuration#security-headers-on-every-page) directly.
+
+The generated rule covers the five default headers and optional HSTS. Keep unrelated rules in `public/_headers`. An existing global value wins. To manage a header by path, disable its shared default with `false` and supply the full set of rules yourself. Cloudflare combines duplicate values, so the build rejects conflicting scoped rules.
+
 ## Check the result
+
+Compare the homepage with a server-rendered page in your preview. Substitute your own paths if needed.
+
+```bash
+curl -sS -D - -o /dev/null http://localhost:8787/
+curl -sS -D - -o /dev/null http://localhost:8787/login
+```
+
+Both HTML responses should include the five defaults. With strict CSP enabled, check the prerendered HTML for a `Content-Security-Policy` meta tag with script hashes. The HTTP header still controls framing.
 
 With `npx wrangler dev` running, [`http://localhost:8787/api/health/ready`](/docs/dev/deployments/health-checks) answers `200` with `{"status":"ok"}`. If it answers `503`, the Worker cannot reach `POSTGRES_URL`. `wrangler deploy --dry-run` prints the Worker's size as `Total Upload: … / gzip: …`. To check WebSockets end to end, follow [Cloudflare WebSockets](/docs/dev/websocket/cloudflare#check-the-result).
 
