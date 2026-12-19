@@ -1,10 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
-  camelCase,
-  index,
-  primaryKey,
-  uniqueIndex,
-} from "drizzle-orm/pg-core";
+import { camelCase, index, primaryKey, uniqueIndex } from "drizzle-orm/pg-core";
 
 import type {
   AnnouncementAudience,
@@ -119,10 +114,7 @@ export const core_announcements_targets = camelCase.table.withRLS(
   }),
   t => [
     primaryKey({ columns: [t.announcementId, t.family, t.resourceId] }),
-    index("core_announcements_targets_resource_idx").on(
-      t.family,
-      t.resourceId,
-    ),
+    index("core_announcements_targets_resource_idx").on(t.family, t.resourceId),
   ],
 );
 

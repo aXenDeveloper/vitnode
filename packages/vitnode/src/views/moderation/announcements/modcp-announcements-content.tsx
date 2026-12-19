@@ -1,4 +1,3 @@
-
 import { MegaphoneIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -44,7 +43,11 @@ const STATUS_TABS = [
   "archived",
 ] as const;
 
-const StatusTabs = ({ status }: { status: ModcpAnnouncementsFilter["status"] }) => {
+const StatusTabs = ({
+  status,
+}: {
+  status: ModcpAnnouncementsFilter["status"];
+}) => {
   const t = useTranslations("core.moderation.announcements");
   const { navigate, searchParams } = useDataTableUrl();
 
@@ -101,7 +104,9 @@ export const PlacementSummary = ({
       {announcement.targets.map(target => (
         <span key={`${target.family}|${target.resourceId}`}>
           {target.label ?? t("placement.removed_target")}
-          {target.includeDescendants ? ` ${t("placement.with_descendants")}` : ""}
+          {target.includeDescendants
+            ? ` ${t("placement.with_descendants")}`
+            : ""}
         </span>
       ))}
     </span>
@@ -136,7 +141,11 @@ const WindowCell = ({ row }: { row: ModcpAnnouncement }) => {
   return (
     <span className="text-muted-foreground flex flex-col text-sm whitespace-nowrap tabular-nums">
       <span>
-        {row.startsAt ? <DateFormat date={row.startsAt} showFullDate /> : t("list.on_publish")}
+        {row.startsAt ? (
+          <DateFormat date={row.startsAt} showFullDate />
+        ) : (
+          t("list.on_publish")
+        )}
       </span>
       <span>
         {row.endsAt ? (
@@ -172,7 +181,11 @@ const Expanded = ({ row }: { row: ModcpAnnouncement }) => {
         </h3>
         <AnnouncementNotice
           body={pickAnnouncementText(row.body, locale)}
-          cta={row.ctaHref && ctaLabel ? { href: row.ctaHref, label: ctaLabel } : null}
+          cta={
+            row.ctaHref && ctaLabel
+              ? { href: row.ctaHref, label: ctaLabel }
+              : null
+          }
           dismissLabel=""
           previewDismiss={row.dismissible}
           regionLabel={tPublic("region_label")}
@@ -182,17 +195,23 @@ const Expanded = ({ row }: { row: ModcpAnnouncement }) => {
       </section>
       <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground text-xs">{t("list.placement")}</dt>
+          <dt className="text-muted-foreground text-xs">
+            {t("list.placement")}
+          </dt>
           <dd>
             <PlacementSummary announcement={row} />
           </dd>
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground text-xs">{t("editor.audience")}</dt>
+          <dt className="text-muted-foreground text-xs">
+            {t("editor.audience")}
+          </dt>
           <dd>{t(`audience.${row.audience}`)}</dd>
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-muted-foreground text-xs">{t("editor.priority")}</dt>
+          <dt className="text-muted-foreground text-xs">
+            {t("editor.priority")}
+          </dt>
           <dd className="tabular-nums">{row.priority}</dd>
         </div>
         <div className="flex flex-col gap-0.5">
@@ -300,7 +319,10 @@ export const ModcpAnnouncementsContent = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle className="mb-0" desc={description} h1={title} />
         {canCreate ? (
-          <Button nativeButton={false} render={<Link to="/modcp/announcements/new" />}>
+          <Button
+            nativeButton={false}
+            render={<Link to="/modcp/announcements/new" />}
+          >
             <PlusIcon aria-hidden="true" weight="duotone" />
             {t("list.create")}
           </Button>
@@ -308,7 +330,10 @@ export const ModcpAnnouncementsContent = ({
       </div>
       <div
         aria-busy={isPending}
-        className={cn("motion-safe:transition-opacity", isPending && "opacity-60")}
+        className={cn(
+          "motion-safe:transition-opacity",
+          isPending && "opacity-60",
+        )}
       >
         <ContentDataTable<ModcpAnnouncement>
           aria-label={title}
@@ -346,4 +371,3 @@ export const ModcpAnnouncementsContent = ({
     </div>
   );
 };
-

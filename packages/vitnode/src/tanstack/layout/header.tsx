@@ -26,6 +26,7 @@ import { navigationOutsideBottomBar } from "@/views/layouts/theme/header/mobile-
 import { NavActionHeaderButton } from "@/views/layouts/theme/header/nav-action";
 import { getVitNodeConfig } from "@/vitnode.config";
 
+import { loadSiteAnnouncements } from "../announcements/load";
 import {
   DEFERRED_MIDDLEWARE_CONFIG,
   middlewareConfigQueryOptions,
@@ -49,7 +50,6 @@ import {
   registeredHeaderActions,
 } from "../site-navigation/items";
 import { siteNavigationModel } from "../site-navigation/resolve";
-import { loadSiteAnnouncements } from "../announcements/load";
 import { loadSiteStatusGate } from "../site-status/load";
 import { MobileUserMenu } from "./mobile-user-menu";
 

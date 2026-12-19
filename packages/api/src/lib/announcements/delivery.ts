@@ -33,14 +33,8 @@ import {
 import { core_users } from "../../database/users";
 import { resolveStaffPermissions } from "../check-staff-permission";
 import { hasText } from "../helpers/lang-value";
-import {
-  canOnAnnouncementTarget,
-  canOnSiteAnnouncements,
-} from "./access";
-import {
-  ANNOUNCEMENT_LIMITS,
-  isInternalAnnouncementHref,
-} from "./const";
+import { canOnAnnouncementTarget, canOnSiteAnnouncements } from "./access";
+import { ANNOUNCEMENT_LIMITS, isInternalAnnouncementHref } from "./const";
 import { findAnnouncementPlacement } from "./placements";
 
 /** A published, unpaused, unarchived notice that has not ended. */
@@ -81,7 +75,7 @@ export interface AnnouncementViewer {
  */
 export const announcementSpecificity = (
   candidate: Pick<AnnouncementCandidate, "placement" | "targets">,
-  page: { chain: readonly string[]; family: string } | null,
+  page: null | { chain: readonly string[]; family: string },
 ): number => {
   if (candidate.placement === "site") return 0;
   if (!page) return -1;
@@ -165,7 +159,10 @@ export const pickAnnouncementText = (
 const publisherStillAllowed = async (
   c: Context,
   candidate: AnnouncementCandidate,
-  page: { chain: readonly string[]; placement: RegisteredAnnouncementPlacement } | null,
+  page: null | {
+    chain: readonly string[];
+    placement: RegisteredAnnouncementPlacement;
+  },
   sets: Map<number, Promise<ResolvedStaffPermissionSet>>,
 ): Promise<boolean> => {
   const { publishedById, publisherRoleId } = candidate;
@@ -213,7 +210,7 @@ export const loadAnnouncementCandidates = async (
     page,
   }: {
     now: Date;
-    page: { chain: readonly string[]; family: string } | null;
+    page: null | { chain: readonly string[]; family: string };
   },
 ): Promise<AnnouncementCandidate[]> => {
   const db = c.get("db");
@@ -262,7 +259,10 @@ export const loadAnnouncementCandidates = async (
         isNull(table.pausedAt),
         or(isNull(table.endsAt), gt(table.endsAt, now)),
         onPage
-          ? or(eq(table.placement, "site"), and(eq(table.placement, "scoped"), onPage))
+          ? or(
+              eq(table.placement, "site"),
+              and(eq(table.placement, "scoped"), onPage),
+            )
           : eq(table.placement, "site"),
       ),
     )
@@ -334,11 +334,11 @@ export const deliverAnnouncements = async (
   const user = c.get("user");
   const defaultLocale = c.get("core").i18n.defaultLocale;
 
-  let page: {
+  let page: null | {
     chain: string[];
     family: string;
     placement: RegisteredAnnouncementPlacement;
-  } | null = null;
+  } = null;
   if (context.family !== null) {
     const placement = findAnnouncementPlacement(c, context.family);
     const chain = placement
@@ -363,7 +363,8 @@ export const deliverAnnouncements = async (
     }))
     .filter(
       candidate =>
-        candidate.specificity >= 0 && isInAnnouncementAudience(candidate, viewer),
+        candidate.specificity >= 0 &&
+        isInAnnouncementAudience(candidate, viewer),
     );
 
   const startsLater = (candidate: AnnouncementCandidate) =>
@@ -388,7 +389,9 @@ export const deliverAnnouncements = async (
           ),
         ),
       );
-    dismissed = new Map(rows.map(row => [row.announcementId, row.contentRevision]));
+    dismissed = new Map(
+      rows.map(row => [row.announcementId, row.contentRevision]),
+    );
   }
 
   const sets = new Map<number, Promise<ResolvedStaffPermissionSet>>();

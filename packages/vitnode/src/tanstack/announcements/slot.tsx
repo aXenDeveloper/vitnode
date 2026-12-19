@@ -15,10 +15,10 @@ import { AnnouncementNotice } from "@/views/announcements/announcement-notice";
 import type { ActiveAnnouncement, AnnouncementQueryContext } from "./query";
 
 import { useSessionQuery } from "../auth/session-query";
-import { pluginRouteLoaderData } from "../plugin-routes/loader-data";
 import { fetcher } from "../fetcher";
 import { useLocale } from "../i18n/locale";
 import { RouteMessages } from "../i18n/route-messages";
+import { pluginRouteLoaderData } from "../plugin-routes/loader-data";
 import {
   dismissForGuest,
   guestDismissalsServerSnapshot,
@@ -70,7 +70,7 @@ const useAnnouncementContext = (): AnnouncementQueryContext =>
 
 /** Re-asks at the next transition the server named, without polling in between. */
 const useRefetchAtTransition = (
-  data: { nextTransitionAt: null | string; serverNow: string } | undefined,
+  data: undefined | { nextTransitionAt: null | string; serverNow: string },
   dataUpdatedAt: number,
   refetch: () => unknown,
 ) => {
@@ -81,7 +81,10 @@ const useRefetchAtTransition = (
       Date.parse(data.serverNow) -
       (Date.now() - dataUpdatedAt);
     if (remaining > MAX_TIMEOUT_MS) return;
-    const timer = setTimeout(() => void refetch(), Math.max(remaining, 0) + 250);
+    const timer = setTimeout(
+      () => void refetch(),
+      Math.max(remaining, 0) + 250,
+    );
 
     return () => clearTimeout(timer);
   }, [data, dataUpdatedAt, refetch]);

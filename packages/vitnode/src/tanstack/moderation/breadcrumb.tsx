@@ -58,6 +58,10 @@ export const ModcpAnnouncementEditorBreadcrumb = ({
   const t = useTranslations("core.moderation.announcements.editor");
 
   return (
-    <>{loaderData?.id ? t("edit_crumb", { id: loaderData.id }) : t("create_title")}</>
+    <>
+      {loaderData?.id
+        ? t("edit_crumb", { id: loaderData.id })
+        : t("create_title")}
+    </>
   );
 };

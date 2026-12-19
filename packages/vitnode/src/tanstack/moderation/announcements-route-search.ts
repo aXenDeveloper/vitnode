@@ -20,8 +20,8 @@ export interface ModcpAnnouncementsRouteSearch {
   author?: number;
   first?: number;
   page?: number;
-  search?: string;
   scope?: string;
+  search?: string;
   status?: (typeof STATUSES)[number];
 }
 

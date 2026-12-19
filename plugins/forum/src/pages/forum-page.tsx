@@ -21,12 +21,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { loadAnnouncements } from "@vitnode/core/tanstack/announcements";
 import {
   ContentAccessRequired,
   contentPageItem,
 } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { loadAnnouncements } from "@vitnode/core/tanstack/announcements";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import {
   loadPageWidgets,

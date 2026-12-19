@@ -68,9 +68,7 @@ export const announcementViewSchema = z.object({
     publish: z.boolean(),
     archive: z.boolean(),
     /** Why `edit` is `false` when it is: an i18n key suffix. */
-    reason: z
-      .enum(["archived", "publish_required", "scope_denied"])
-      .nullable(),
+    reason: z.enum(["archived", "publish_required", "scope_denied"]).nullable(),
   }),
 });
 

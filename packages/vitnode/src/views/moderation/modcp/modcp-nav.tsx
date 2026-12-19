@@ -14,7 +14,11 @@ import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
 import { announcementAccessQueryOptions } from "../announcements/announcements-api";
 import { modcpNavCountsQueryOptions } from "./modcp-query";
 
-export type ModcpNavKey = "announcements" | "approvals" | "reports" | "warnings";
+export type ModcpNavKey =
+  | "announcements"
+  | "approvals"
+  | "reports"
+  | "warnings";
 
 interface ModcpNavItem {
   href: string;

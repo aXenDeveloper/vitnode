@@ -40,13 +40,10 @@ const table = core_announcements;
 
 /** The SQL of one derived status at `now` - the same rules as `deriveAnnouncementStatus`. */
 export const announcementStatusCondition = (
-  status: AnnouncementStatus | "all",
+  status: "all" | AnnouncementStatus,
   now: Date,
 ): SQL | undefined => {
-  const published = and(
-    isNotNull(table.publishedAt),
-    isNull(table.archivedAt),
-  );
+  const published = and(isNotNull(table.publishedAt), isNull(table.archivedAt));
   const running = and(published, isNull(table.pausedAt));
   const notEnded = or(isNull(table.endsAt), gt(table.endsAt, now));
   switch (status) {
@@ -128,9 +125,7 @@ export const listAnnouncementsRoute = buildRoute({
       announcementStatusCondition(query.status, now),
       scopeCondition,
       query.authorId ? eq(table.authorId, query.authorId) : undefined,
-      needle
-        ? sql`${table.title}::text ilike ${`%${needle}%`}`
-        : undefined,
+      needle ? sql`${table.title}::text ilike ${`%${needle}%`}` : undefined,
       query.from ? gte(table.startsAt, new Date(query.from)) : undefined,
       query.to ? lte(table.startsAt, new Date(query.to)) : undefined,
     );

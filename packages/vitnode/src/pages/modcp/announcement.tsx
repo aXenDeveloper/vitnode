@@ -13,12 +13,18 @@ const ModcpAnnouncementEditPage = ({
   <ModcpAnnouncementEditorRouteContent {...loaderData} />
 );
 
-export const route = defineAuthenticatedRoute<ModcpAnnouncementEditorRouteData>({
-  load: async ({ context, params, t }) =>
-    await loadModcpAnnouncementEditorRoute({ ...context, id: params.id ?? "", t }),
-  head: ({ loaderData }) => ({ robots: "noindex, nofollow", ...loaderData }),
+export const route = defineAuthenticatedRoute<ModcpAnnouncementEditorRouteData>(
+  {
+    load: async ({ context, params, t }) =>
+      await loadModcpAnnouncementEditorRoute({
+        ...context,
+        id: params.id ?? "",
+        t,
+      }),
+    head: ({ loaderData }) => ({ robots: "noindex, nofollow", ...loaderData }),
 
-  breadcrumb: ModcpAnnouncementEditorBreadcrumb,
-});
+    breadcrumb: ModcpAnnouncementEditorBreadcrumb,
+  },
+);
 
 export default ModcpAnnouncementEditPage;

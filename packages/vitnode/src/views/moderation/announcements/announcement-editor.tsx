@@ -10,7 +10,11 @@ import {
   RocketLaunchIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
-import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   ANNOUNCEMENT_AUDIENCES,
@@ -33,6 +37,7 @@ import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormRoles } from "@/components/form/fields/input-roles";
 import { AutoFormNumber } from "@/components/form/fields/number";
 import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
+import { roleOptionName } from "@/components/form/fields/roles";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -47,26 +52,28 @@ import {
 import { Button } from "@/components/ui/button";
 import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
-import { roleOptionName } from "@/components/form/fields/roles";
 import { AnnouncementNotice } from "@/views/announcements/announcement-notice";
 
-import type { ModcpAnnouncement, ModcpAnnouncementAccess } from "./announcements-api";
 import type { KnownTarget } from "./announcement-target-picker";
+import type {
+  ModcpAnnouncement,
+  ModcpAnnouncementAccess,
+} from "./announcements-api";
 
-import { useFamilyLabel } from "./modcp-announcements-content";
 import { useAnnouncementErrorMessage } from "./announcement-errors";
 import { AnnouncementStatusBadge } from "./announcement-status-badge";
 import { AnnouncementTargetPicker } from "./announcement-target-picker";
 import { pickAnnouncementText } from "./announcement-text";
 import {
-  ANNOUNCEMENTS_MODCP_ROOT,
   announcementAccessQueryOptions,
   announcementQueryOptions,
   announcementRolesQueryOptions,
+  ANNOUNCEMENTS_MODCP_ROOT,
   createAnnouncementRequest,
   searchAnnouncementRoles,
   updateAnnouncementRequest,
 } from "./announcements-api";
+import { useFamilyLabel } from "./modcp-announcements-content";
 
 const zodTarget = z.object({
   family: z.string(),
@@ -96,7 +103,11 @@ const newRequestKey = () =>
   globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 32);
 
 /** The live preview: the notice as readers will see it, in the language being edited first. */
-const LivePreview = ({ familyLabel }: { familyLabel: (family: string) => string }) => {
+const LivePreview = ({
+  familyLabel,
+}: {
+  familyLabel: (family: string) => string;
+}) => {
   const t = useTranslations("core.moderation.announcements");
   const tPublic = useTranslations("core.announcements");
   const locale = useLocale();
@@ -154,7 +165,11 @@ const LivePreview = ({ familyLabel }: { familyLabel: (family: string) => string 
                 : t("editor.summary_targets", {
                     count: values.targets.length,
                     families: [
-                      ...new Set(values.targets.map(target => familyLabel(target.family))),
+                      ...new Set(
+                        values.targets.map(target =>
+                          familyLabel(target.family),
+                        ),
+                      ),
                     ].join(", "),
                   })}
           </dd>
@@ -246,14 +261,16 @@ const AnnouncementEditorForm = ({
     code: string;
     denied: string[];
   }>(null);
-  const [confirmSite, setConfirmSite] = React.useState<null | (() => Promise<void>)>(
-    null,
-  );
+  const [confirmSite, setConfirmSite] = React.useState<
+    (() => Promise<void>) | null
+  >(null);
   const [confirming, setConfirming] = React.useState(false);
-  const [confirmRelease, setConfirmRelease] = React.useState<null | (() => void)>(
-    null,
+  const [confirmRelease, setConfirmRelease] = React.useState<
+    (() => void) | null
+  >(null);
+  const roles = useQuery(
+    announcementRolesQueryOptions(announcement?.roleIds ?? []),
   );
-  const roles = useQuery(announcementRolesQueryOptions(announcement?.roleIds ?? []));
 
   const canSite = access.site.manage;
   const canScoped = access.families.some(family => family.manage);
@@ -278,9 +295,9 @@ const AnnouncementEditorForm = ({
           message: tErrors("field_required"),
         })
         .default(announcement?.title ?? []),
-      body: multiLangValueSchema({ maxLength: ANNOUNCEMENT_LIMITS.bodyMax }).default(
-        announcement?.body ?? [],
-      ),
+      body: multiLangValueSchema({
+        maxLength: ANNOUNCEMENT_LIMITS.bodyMax,
+      }).default(announcement?.body ?? []),
       ctaLabel: multiLangValueSchema({
         maxLength: ANNOUNCEMENT_LIMITS.ctaLabelMax,
       }).default(announcement?.ctaLabel ?? []),
@@ -300,8 +317,14 @@ const AnnouncementEditorForm = ({
         .min(ANNOUNCEMENT_LIMITS.priorityMin)
         .max(ANNOUNCEMENT_LIMITS.priorityMax)
         .default(announcement?.priority ?? 0),
-      startsAt: z.string().nullable().default(announcement?.startsAt ?? null),
-      endsAt: z.string().nullable().default(announcement?.endsAt ?? null),
+      startsAt: z
+        .string()
+        .nullable()
+        .default(announcement?.startsAt ?? null),
+      endsAt: z
+        .string()
+        .nullable()
+        .default(announcement?.endsAt ?? null),
       audience: z
         .enum(ANNOUNCEMENT_AUDIENCES)
         .default(announcement?.audience ?? "everyone"),
@@ -326,7 +349,11 @@ const AnnouncementEditorForm = ({
         ),
     })
     .superRefine((value, ctx) => {
-      if (value.startsAt && value.endsAt && Date.parse(value.endsAt) <= Date.parse(value.startsAt)) {
+      if (
+        value.startsAt &&
+        value.endsAt &&
+        Date.parse(value.endsAt) <= Date.parse(value.startsAt)
+      ) {
         ctx.addIssue({
           code: "custom",
           message: t("editor.ends_before_start"),
@@ -384,7 +411,11 @@ const AnnouncementEditorForm = ({
           intent,
           version: announcement.version,
         })
-      : await createAnnouncementRequest({ announcement: input, intent, requestKey });
+      : await createAnnouncementRequest({
+          announcement: input,
+          intent,
+          requestKey,
+        });
 
     if ("error" in result) {
       if (result.error.code === "announcement_conflict") {
@@ -449,7 +480,9 @@ const AnnouncementEditorForm = ({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle className="mb-0" desc={description} h1={title} />
-        {announcement ? <AnnouncementStatusBadge status={announcement.status} /> : null}
+        {announcement ? (
+          <AnnouncementStatusBadge status={announcement.status} />
+        ) : null}
       </div>
 
       {conflict ? (
@@ -499,7 +532,9 @@ const AnnouncementEditorForm = ({
             component: props => (
               <AutoFormTextarea
                 {...props}
-                description={t("editor.body_desc", { max: ANNOUNCEMENT_LIMITS.bodyMax })}
+                description={t("editor.body_desc", {
+                  max: ANNOUNCEMENT_LIMITS.bodyMax,
+                })}
                 label={t("editor.body")}
                 multiLang
               />
@@ -508,7 +543,11 @@ const AnnouncementEditorForm = ({
           {
             id: "ctaLabel",
             component: props => (
-              <AutoFormInput {...props} label={t("editor.cta_label")} multiLang />
+              <AutoFormInput
+                {...props}
+                label={t("editor.cta_label")}
+                multiLang
+              />
             ),
           },
           {
@@ -597,10 +636,8 @@ const AnnouncementEditorForm = ({
                 {...props}
                 label={t("editor.roles")}
                 multiple
-                search={async value =>
-                  (await searchAnnouncementRoles(value)) as RoleOption[]
-                }
-                selected={(roles.data ?? []) as RoleOption[]}
+                search={async value => await searchAnnouncementRoles(value)}
+                selected={roles.data ?? []}
               />
             ),
           },
@@ -645,7 +682,9 @@ const AnnouncementEditorForm = ({
           },
         ]}
         formSchema={formSchema}
-        id={announcement ? `announcement-${announcement.id}` : "announcement-new"}
+        id={
+          announcement ? `announcement-${announcement.id}` : "announcement-new"
+        }
         layout={rendered => (
           <>
             <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -657,8 +696,12 @@ const AnnouncementEditorForm = ({
                   {rendered.title}
                   {rendered.body}
                   <div className="grid gap-5 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2">{rendered.ctaLabel}</div>
-                    <div className="flex flex-col gap-2">{rendered.ctaHref}</div>
+                    <div className="flex flex-col gap-2">
+                      {rendered.ctaLabel}
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      {rendered.ctaHref}
+                    </div>
                   </div>
                   {rendered.tone}
                   {rendered.dismissible}
@@ -677,7 +720,11 @@ const AnnouncementEditorForm = ({
                     {t("editor.section_schedule")}
                   </legend>
                   <p className="text-muted-foreground flex min-h-6 items-center gap-2 text-sm leading-relaxed">
-                    <GlobeIcon aria-hidden="true" className="size-4 shrink-0" weight="duotone" />
+                    <GlobeIcon
+                      aria-hidden="true"
+                      className="size-4 shrink-0"
+                      weight="duotone"
+                    />
                     <span>
                       {timeZone
                         ? t("editor.timezone", { zone: timeZone })
@@ -685,7 +732,9 @@ const AnnouncementEditorForm = ({
                     </span>
                   </p>
                   <div className="grid gap-5 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2">{rendered.startsAt}</div>
+                    <div className="flex flex-col gap-2">
+                      {rendered.startsAt}
+                    </div>
                     <div className="flex flex-col gap-2">{rendered.endsAt}</div>
                   </div>
                   {rendered.priority}
@@ -707,7 +756,9 @@ const AnnouncementEditorForm = ({
             >
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>{t("editor.confirm_site_title")}</AlertDialogTitle>
+                  <AlertDialogTitle>
+                    {t("editor.confirm_site_title")}
+                  </AlertDialogTitle>
                   <ConfirmSiteDescription audienceText={audienceText} />
                 </AlertDialogHeader>
                 <AlertDialogFooter>

@@ -66,6 +66,7 @@ import { StorageModel } from "@/models/storage";
 import { realtime, runWithRealtimeKeepAlive } from "@/ws/registry";
 
 import type { AiActionRegistry } from "../lib/ai/registry";
+import type { AnnouncementRegistry } from "../lib/announcements/registry";
 import type { RegisteredAuditAction } from "../lib/audit/registry";
 import type { BuildCronReturn } from "../lib/cron";
 import type { RegisteredEditablePage } from "../lib/editable-pages";
@@ -75,7 +76,6 @@ import type { InstalledPluginRegistry } from "../lib/installed-plugins";
 import type { MentionsRegistry } from "../lib/mentions/targets";
 import type { VitNodeMetadata } from "../lib/metadata";
 import type { ResolvedTwoFactorConfig } from "../lib/mfa/config";
-import type { AnnouncementRegistry } from "../lib/announcements/registry";
 import type { ModerationRegistry } from "../lib/moderation/registry";
 import type { NotificationWorkerSettings } from "../lib/notifications/preferences";
 import type { NotificationRegistry } from "../lib/notifications/registry";
@@ -97,6 +97,7 @@ import type { SSOApiPlugin } from "../models/sso";
 
 import { assertAiModelPricing } from "../lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "../lib/ai/registry";
+import { validateAnnouncementRegistry } from "../lib/announcements/registry";
 import { collectAuditActions } from "../lib/audit/registry";
 import { resolveAuditRetentionDays } from "../lib/audit/settings";
 import { resolveClientIp } from "../lib/client-ip";
@@ -113,7 +114,6 @@ import {
 } from "../lib/logger-middleware";
 import { validateMentionsRegistry } from "../lib/mentions/targets";
 import { resolveTwoFactorConfig } from "../lib/mfa/config";
-import { validateAnnouncementRegistry } from "../lib/announcements/registry";
 import { validateModerationRegistry } from "../lib/moderation/registry";
 import { resolveNotificationWorkerSettings } from "../lib/notifications/preferences";
 import { createNotificationRegistry } from "../lib/notifications/registry";
@@ -218,6 +218,8 @@ export interface EnvVariablesVitNode {
   core: {
     ai?: VitNodeApiConfig["ai"];
     aiActions: AiActionRegistry;
+    /** Placement families scoped announcements can target, from every plugin. */
+    announcements: AnnouncementRegistry;
     /** Every declared audit action - core's, the Content Engine's and each plugin's. */
     auditActions: RegisteredAuditAction[];
     /** Days an Activity Logs entry is kept (`activityLogs.retentionDays`); `0` keeps everything. */
@@ -237,13 +239,13 @@ export interface EnvVariablesVitNode {
       ssoAdapters: SSOApiPlugin[];
       twoFactor: ResolvedTwoFactorConfig;
     };
-    captcha?: Pick<VitNodeApiConfig, "captcha">["captcha"];
 
+    captcha?: Pick<VitNodeApiConfig, "captcha">["captcha"];
     contentContainers: RegisteredContentContainer[];
     contentModels: RegisteredContentModel[];
+
     /** Content notification rules of every plugin. */
     contentNotifications?: ContentNotificationRegistry;
-
     contentPreviewSecret?: string;
     /** Web origins the background cache bridge posts to. */
     contentRevalidateOrigins?: string[];
@@ -274,8 +276,6 @@ export interface EnvVariablesVitNode {
     mentions: MentionsRegistry;
     metadata: VitNodeMetadata;
     moderation: ModerationRegistry;
-    /** Placement families scoped announcements can target, from every plugin. */
-    announcements: AnnouncementRegistry;
     /** Web push for notifications; `null` while `notifications.push` is off. */
     notificationPush?: null | ResolvedNotificationPushConfig;
     notifications?: NotificationRegistry;

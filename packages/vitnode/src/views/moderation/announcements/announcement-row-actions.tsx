@@ -17,11 +17,11 @@ import { Button } from "@/components/ui/button";
 
 import type { ModcpAnnouncement } from "./announcements-api";
 
+import { useAnnouncementErrorMessage } from "./announcement-errors";
 import {
   ANNOUNCEMENTS_MODCP_ROOT,
   changeAnnouncementStatusRequest,
 } from "./announcements-api";
-import { useAnnouncementErrorMessage } from "./announcement-errors";
 
 /**
  * Edit, publish, pause or resume, and archive one announcement. Each button
@@ -73,9 +73,7 @@ export const AnnouncementRowActions = ({
         <Button
           disabled={busy}
           nativeButton={false}
-          render={
-<Link to={`/modcp/announcements/${announcement.id}`} />
-          }
+          render={<Link to={`/modcp/announcements/${announcement.id}`} />}
           size="sm"
           variant="outline"
         >

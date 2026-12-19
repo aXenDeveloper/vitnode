@@ -15,9 +15,7 @@ import type { AuthenticatedState } from "../auth/state";
 import type { ModcpAnnouncementsRouteSearch } from "./announcements-route-search";
 import type { ModcpRouteData } from "./route";
 
-import {
-  modcpAnnouncementsFilter,
-} from "./announcements-route-search";
+import { modcpAnnouncementsFilter } from "./announcements-route-search";
 import { requireModeratorRoute, warmModcpNavCounts } from "./route";
 
 export * from "./announcements-route-search";

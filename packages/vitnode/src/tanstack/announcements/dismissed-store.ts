@@ -6,7 +6,7 @@
 const STORAGE_KEY = "vitnode:announcements:dismissed";
 const EMPTY: Readonly<Record<string, number>> = Object.freeze({});
 
-let cache: Readonly<Record<string, number>> | null = null;
+let cache: null | Readonly<Record<string, number>> = null;
 const listeners = new Set<() => void>();
 
 const read = (): Readonly<Record<string, number>> => {

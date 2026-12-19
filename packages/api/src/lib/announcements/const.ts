@@ -99,7 +99,13 @@ export interface AnnouncementLifecycle {
  * paused, then the time window.
  */
 export const deriveAnnouncementStatus = (
-  { archivedAt, endsAt, pausedAt, publishedAt, startsAt }: AnnouncementLifecycle,
+  {
+    archivedAt,
+    endsAt,
+    pausedAt,
+    publishedAt,
+    startsAt,
+  }: AnnouncementLifecycle,
   now: Date,
 ): AnnouncementStatus => {
   if (archivedAt) return "archived";
@@ -127,7 +133,13 @@ export const nextAnnouncementTransition = (
   return null;
 };
 
-const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f\\]/;
+/** A backslash, or any C0 control character or DEL. */
+const hasUnsafeCharacter = (value: string): boolean =>
+  [...value].some(char => {
+    const code = char.codePointAt(0) ?? 0;
+
+    return char === "\\" || code < 0x20 || code === 0x7f;
+  });
 
 /**
  * Whether `href` is a destination inside this site: a path starting with one
@@ -139,7 +151,7 @@ export const isInternalAnnouncementHref = (href: string): boolean => {
     return false;
   }
   if (!href.startsWith("/") || href.startsWith("//")) return false;
-  if (CONTROL_CHARACTERS.test(href)) return false;
+  if (hasUnsafeCharacter(href)) return false;
 
   try {
     const base = "https://vitnode.invalid";
@@ -214,7 +226,11 @@ export const zodAnnouncementInput = z
   })
   .superRefine((value, ctx) => {
     if (!value.title.some(item => item.value.trim() !== "")) {
-      ctx.addIssue({ code: "custom", message: "title_required", path: ["title"] });
+      ctx.addIssue({
+        code: "custom",
+        message: "title_required",
+        path: ["title"],
+      });
     }
     if (
       value.startsAt &&
@@ -331,8 +347,8 @@ export interface PublicAnnouncement {
  * of a registered placement family (a forum, a blog category).
  */
 export type AnnouncementPageContext =
-  | { family: string; resourceId: string }
-  | { family: null; resourceId: null };
+  | { family: null; resourceId: null }
+  | { family: string; resourceId: string };
 
 /** Paths whose pages never show an ordinary notice: management surfaces and blocking account flows. */
 export const ANNOUNCEMENT_EXCLUDED_PATH_PREFIXES = [

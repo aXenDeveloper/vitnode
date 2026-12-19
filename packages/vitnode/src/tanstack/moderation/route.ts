@@ -5,6 +5,7 @@ import { notFound } from "@tanstack/react-router";
 import type { PluginRouteTranslator } from "@/routing";
 import type { BoardPerson } from "@/views/moderation/modcp/board/board-moves";
 
+import { announcementAccessQueryOptions } from "@/views/moderation/announcements/announcements-api";
 import {
   MODCP_BOARD_STATUSES,
   modcpApprovalFiltersQueryOptions,
@@ -16,7 +17,6 @@ import {
   modcpReportQueryOptions,
   ModcpRequestError,
 } from "@/views/moderation/modcp/modcp-query";
-import { announcementAccessQueryOptions } from "@/views/moderation/announcements/announcements-api";
 import { reportReasonsQueryOptions } from "@/views/moderation/report-reasons-query";
 
 import type { AuthenticatedState } from "../auth/state";

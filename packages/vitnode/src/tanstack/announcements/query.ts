@@ -15,7 +15,10 @@ export const SITE_ANNOUNCEMENT_CONTEXT: AnnouncementQueryContext = {
   resourceId: null,
 };
 
-export const announcementsQueryKey = ["@vitnode/core", "announcements"] as const;
+export const announcementsQueryKey = [
+  "@vitnode/core",
+  "announcements",
+] as const;
 
 const fetchActiveAnnouncements = async (
   context: AnnouncementQueryContext,

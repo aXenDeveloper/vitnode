@@ -58,7 +58,8 @@ export const listAnnouncementPlacementsRoute = buildRoute({
       )
       .map(resource => {
         const can = (action: "manage" | "publish", tree: boolean) =>
-          (!tree || (placement.definition.hierarchical && resource.hasChildren)) &&
+          (!tree ||
+            (placement.definition.hierarchical && resource.hasChildren)) &&
           canOnAnnouncementTarget(actor.set, placement, {
             action,
             chain: resource.chain,

@@ -24,8 +24,8 @@ import {
   announcementStatusChangedEvent,
   announcementUpdatedEvent,
 } from "../../events/announcements";
-import { invalidatePageCacheTags } from "../page-cache";
 import { writeAuditLog } from "../audit/write";
+import { invalidatePageCacheTags } from "../page-cache";
 import { checkAnnouncementPlacement } from "./access";
 import {
   ANNOUNCEMENT_ERROR_CODES,
@@ -44,11 +44,11 @@ export interface AnnouncementRecord extends AnnouncementRow {
 
 /** A refusal the routes turn into a JSON error with this status. */
 export interface AnnouncementFailure {
-  code: AnnouncementErrorCode | "not_found" | "invalid_roles";
-  /** Targets behind a `scope_denied` or `unknown_target`. */
-  denied?: AnnouncementTarget[];
+  code: "invalid_roles" | "not_found" | AnnouncementErrorCode;
   /** The live version, after a `conflict`. */
   currentVersion?: number;
+  /** Targets behind a `scope_denied` or `unknown_target`. */
+  denied?: AnnouncementTarget[];
   status: 400 | 403 | 404 | 409;
 }
 
@@ -91,7 +91,9 @@ export const loadAnnouncementRecords = async (
     return [
       {
         ...row,
-        roleIds: (rolesOf.get(id) ?? []).map(role => role.roleId).sort(),
+        roleIds: (rolesOf.get(id) ?? [])
+          .map(role => role.roleId)
+          .sort((a, b) => a - b),
         targets: (targetsOf.get(id) ?? [])
           .map(({ family, includeDescendants, resourceId }) => ({
             family,
@@ -153,9 +155,7 @@ const afterCommit = async (
   } catch (error) {
     await c
       .get("log")
-      .warn(
-        `[Announcements] Page cache invalidation failed: ${String(error)}`,
-      );
+      .warn(`[Announcements] Page cache invalidation failed: ${String(error)}`);
   }
   await emit();
 };
@@ -214,7 +214,7 @@ const changedFields = (
   }
   if (
     JSON.stringify(before.roleIds) !==
-    JSON.stringify([...new Set(after.roleIds)].sort())
+    JSON.stringify([...new Set(after.roleIds)].sort((a, b) => a - b))
   ) {
     changes.roleIds = { from: before.roleIds, to: after.roleIds };
   }
@@ -271,12 +271,15 @@ const columnsOf = (input: AnnouncementInput) => ({
 const publishWindow = (
   input: { endsAt: Date | null; startsAt: Date | null },
   now: Date,
-): { endsAt: Date | null; startsAt: Date } | null => {
+): null | { endsAt: Date | null; startsAt: Date } => {
   const startsAt =
     input.startsAt && input.startsAt.getTime() > now.getTime()
       ? input.startsAt
       : (input.startsAt ?? now);
-  if (input.endsAt && input.endsAt.getTime() <= Math.max(now.getTime(), startsAt.getTime())) {
+  if (
+    input.endsAt &&
+    input.endsAt.getTime() <= Math.max(now.getTime(), startsAt.getTime())
+  ) {
     return null;
   }
 
@@ -400,9 +403,10 @@ export const createAnnouncement = async (
     };
     await c.get("events").emit(announcementCreatedEvent, payload);
     if (intent === "publish") {
-      await c
-        .get("events")
-        .emit(announcementStatusChangedEvent, { ...payload, action: "published" });
+      await c.get("events").emit(announcementStatusChangedEvent, {
+        ...payload,
+        action: "published",
+      });
     }
   });
 
@@ -415,7 +419,7 @@ const checkBothPlacements = async (
   before: AnnouncementRecord,
   input: Pick<AnnouncementInput, "placement" | "targets">,
   action: "manage" | "publish",
-): Promise<{ error: AnnouncementFailure } | null> => {
+): Promise<null | { error: AnnouncementFailure }> => {
   // The old placement is checked as it is now - a target that vanished since
   // is not the actor's to answer for - and the new one in full.
   const old = await checkAnnouncementPlacement(c, actor.set, {
@@ -489,7 +493,13 @@ export const updateAnnouncement = async (
   }
 
   const published = before.publishedAt !== null;
-  const manageError = await checkBothPlacements(c, actor, before, input, "manage");
+  const manageError = await checkBothPlacements(
+    c,
+    actor,
+    before,
+    input,
+    "manage",
+  );
   if (manageError) return manageError;
   if (published || intent === "publish") {
     const publishError = await checkBothPlacements(
@@ -534,7 +544,10 @@ export const updateAnnouncement = async (
         editorId: actor.user.id,
         version: before.version + 1,
         ...(publishing || published
-          ? { publishedAt: before.publishedAt ?? now, publishedById: actor.user.id }
+          ? {
+              publishedAt: before.publishedAt ?? now,
+              publishedById: actor.user.id,
+            }
           : {}),
       })
       .where(
@@ -584,9 +597,10 @@ export const updateAnnouncement = async (
       .get("events")
       .emit(announcementUpdatedEvent, { ...payload, material });
     if (publishing) {
-      await c
-        .get("events")
-        .emit(announcementStatusChangedEvent, { ...payload, action: "published" });
+      await c.get("events").emit(announcementStatusChangedEvent, {
+        ...payload,
+        action: "published",
+      });
     }
   });
 
@@ -644,10 +658,14 @@ export const changeAnnouncementStatus = async (
     // An archive must stay possible after a target vanished.
     (action === "archive" &&
       check.denied.length === 0 &&
-      (before.placement === "site" || check.resolved.length > 0 || actor.set.root));
+      (before.placement === "site" ||
+        check.resolved.length > 0 ||
+        actor.set.root));
   if (!allowed) {
     return action === "archive"
-      ? fail(403, ANNOUNCEMENT_ERROR_CODES.scopeDenied, { denied: check.denied })
+      ? fail(403, ANNOUNCEMENT_ERROR_CODES.scopeDenied, {
+          denied: check.denied,
+        })
       : check.unknown.length > 0
         ? placementDenied(check)
         : fail(403, ANNOUNCEMENT_ERROR_CODES.publishRequired, {
@@ -679,7 +697,12 @@ export const changeAnnouncementStatus = async (
       }
       const window = publishWindow(
         {
-          endsAt: endsAt === undefined ? before.endsAt : endsAt ? new Date(endsAt) : null,
+          endsAt:
+            endsAt === undefined
+              ? before.endsAt
+              : endsAt
+                ? new Date(endsAt)
+                : null,
           startsAt: before.startsAt,
         },
         now,

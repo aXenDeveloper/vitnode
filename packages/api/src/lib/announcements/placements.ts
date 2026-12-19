@@ -5,14 +5,14 @@ import { eq } from "drizzle-orm";
 import type { AnyContentContainerDefinition } from "../../content/containers/types";
 import type { PermissionStaffEntryInput } from "../permission-staff";
 
-import { core_content_containers } from "../../database/content-containers";
-import { contentContainerI18nKeys } from "../../content/admin/containers";
 import { contentAccessFlagsForScopes } from "../../content/access/server/decide";
 import { findContentAccessFamily } from "../../content/access/server/families";
+import { contentContainerI18nKeys } from "../../content/admin/containers";
 import {
   contentContainerAncestors,
   orderContentContainers,
 } from "../../content/containers/tree";
+import { core_content_containers } from "../../database/content-containers";
 import { MODERATION_IDENTIFIER_PATTERN } from "../moderation/const";
 import { ModerationRegistryError } from "../moderation/scopes";
 import { ANNOUNCEMENT_TREE_SUFFIX } from "./const";
@@ -250,6 +250,6 @@ export const findAnnouncementPlacement = (
   c: Context,
   family: string,
 ): RegisteredAnnouncementPlacement | undefined =>
-  c.get("core").announcements?.placements.find(
-    entry => entry.definition.id === family,
-  );
+  c
+    .get("core")
+    .announcements?.placements.find(entry => entry.definition.id === family);

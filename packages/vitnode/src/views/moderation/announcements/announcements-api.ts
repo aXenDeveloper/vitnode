@@ -171,7 +171,11 @@ export const announcementRolesQueryOptions = (ids: readonly number[]) =>
 
       return (await response.json()).items;
     },
-    queryKey: [...ANNOUNCEMENTS_MODCP_ROOT, "roles", [...ids].sort()],
+    queryKey: [
+      ...ANNOUNCEMENTS_MODCP_ROOT,
+      "roles",
+      [...ids].sort((a, b) => a - b),
+    ],
     retry: false,
     staleTime: 60_000,
   });
@@ -182,18 +186,28 @@ export type AnnouncementWriteResult =
       error: {
         code: string;
         currentVersion?: number;
-        denied?: { family: string; includeDescendants: boolean; resourceId: string }[];
+        denied?: {
+          family: string;
+          includeDescendants: boolean;
+          resourceId: string;
+        }[];
         status: number;
       };
     }
   | { ok: ModcpAnnouncement };
 
-const readWrite = async (response: Response): Promise<AnnouncementWriteResult> => {
+const readWrite = async (
+  response: Response,
+): Promise<AnnouncementWriteResult> => {
   const body: unknown = await response.json().catch(() => ({}));
   if (response.ok) return { ok: body as ModcpAnnouncement };
   const error = (body ?? {}) as {
     currentVersion?: number;
-    denied?: { family: string; includeDescendants: boolean; resourceId: string }[];
+    denied?: {
+      family: string;
+      includeDescendants: boolean;
+      resourceId: string;
+    }[];
     error?: string;
   };
 

@@ -66,7 +66,9 @@ export const AnnouncementTargetPicker = ({
     enabled: family !== "",
   });
 
-  const value = (Array.isArray(field.value) ? field.value : []) as AnnouncementTarget[];
+  const value = (
+    Array.isArray(field.value) ? field.value : []
+  ) as AnnouncementTarget[];
   const selected = new Map(value.map(target => [keyOf(target), target]));
 
   const toggle = (
@@ -82,12 +84,21 @@ export const AnnouncementTargetPicker = ({
     }));
     field.onChange(
       checked
-        ? [...value, { family, includeDescendants: false, resourceId: resource.id }]
-        : value.filter(target => keyOf(target) !== keyOf({ family, resourceId: resource.id })),
+        ? [
+            ...value,
+            { family, includeDescendants: false, resourceId: resource.id },
+          ]
+        : value.filter(
+            target =>
+              keyOf(target) !== keyOf({ family, resourceId: resource.id }),
+          ),
     );
   };
 
-  const setDescendants = (target: AnnouncementTarget, includeDescendants: boolean) => {
+  const setDescendants = (
+    target: AnnouncementTarget,
+    includeDescendants: boolean,
+  ) => {
     field.onChange(
       value.map(item =>
         keyOf(item) === keyOf(target) ? { ...item, includeDescendants } : item,
@@ -100,7 +111,9 @@ export const AnnouncementTargetPicker = ({
   return (
     <div className="flex flex-col gap-3">
       {label ? (
-        <AutoFormLabel isOptional={otherProps.isOptional}>{label}</AutoFormLabel>
+        <AutoFormLabel isOptional={otherProps.isOptional}>
+          {label}
+        </AutoFormLabel>
       ) : null}
       {description ? <AutoFormDesc>{description}</AutoFormDesc> : null}
 
@@ -114,7 +127,9 @@ export const AnnouncementTargetPicker = ({
                 <Badge className="h-8 gap-1.5 ps-3 pe-1" variant="secondary">
                   <span className="max-w-56 truncate">
                     {info?.label ?? t("removed_target")}
-                    {target.includeDescendants ? ` ${t("with_descendants")}` : ""}
+                    {target.includeDescendants
+                      ? ` ${t("with_descendants")}`
+                      : ""}
                   </span>
                   <Button
                     aria-label={t("remove_target", {
@@ -197,7 +212,9 @@ export const AnnouncementTargetPicker = ({
         ) : (
           <ul className="divide-border flex flex-col divide-y">
             {resources.data.map(resource => {
-              const target = selected.get(keyOf({ family, resourceId: resource.id }));
+              const target = selected.get(
+                keyOf({ family, resourceId: resource.id }),
+              );
               const checkboxId = `${listId}-${resource.id}`;
 
               return (
@@ -213,7 +230,7 @@ export const AnnouncementTargetPicker = ({
                       checked={target !== undefined}
                       id={checkboxId}
                       onCheckedChange={checked => {
-                        toggle(resource, checked === true);
+                        toggle(resource, checked);
                       }}
                     />
                     <span className="flex min-w-0 flex-col">

@@ -15,9 +15,7 @@ export const dismissAnnouncementRoute = buildRoute({
       params: z.object({
         id: z.coerce.number().int().positive().max(2_147_483_647),
       }),
-      ...body(
-        z.object({ contentRevision: z.number().int().positive() }),
-      ),
+      ...body(z.object({ contentRevision: z.number().int().positive() })),
     },
     responses: {
       200: json(z.object({ id: z.number() }), "Dismissed"),

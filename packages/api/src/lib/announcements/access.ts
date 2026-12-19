@@ -143,10 +143,10 @@ export interface ResolvedAnnouncementTarget extends AnnouncementTarget {
 }
 
 export interface AnnouncementPlacementCheck {
-  /** Every target, in the order given, when all of them are known. */
-  resolved: ResolvedAnnouncementTarget[];
   /** Targets the actor may not use for the action. */
   denied: AnnouncementTarget[];
+  /** Every target, in the order given, when all of them are known. */
+  resolved: ResolvedAnnouncementTarget[];
   /** Targets naming an unregistered family, a missing resource, or descendants of a flat family. */
   unknown: AnnouncementTarget[];
 }
@@ -253,8 +253,7 @@ export const checkAnnouncementPlacement = async (
     }));
 
   return {
-    allowed:
-      targets.length > 0 && unknown.length === 0 && denied.length === 0,
+    allowed: targets.length > 0 && unknown.length === 0 && denied.length === 0,
     denied,
     resolved,
     unknown,
@@ -316,8 +315,7 @@ export const viewableAnnouncementsCondition = async (
     allowedTarget.push(
       resources === "all"
         ? ofFamily
-        : (and(ofFamily, inArray(targets.resourceId, resources)) ??
-            sql`false`),
+        : (and(ofFamily, inArray(targets.resourceId, resources)) ?? sql`false`),
     );
   }
 

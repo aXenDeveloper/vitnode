@@ -7,10 +7,7 @@ import type { AnnouncementQueryContext } from "./query";
 import { sessionQueryOptions } from "../auth/session-query";
 import { intlQueryOptions } from "../i18n/query";
 import { isPrerenderRequest, isSharedRenderRequest } from "../prerender";
-import {
-  announcementsQueryOptions,
-  SITE_ANNOUNCEMENT_CONTEXT,
-} from "./query";
+import { announcementsQueryOptions, SITE_ANNOUNCEMENT_CONTEXT } from "./query";
 
 /**
  * Warms the notices of a page so they are in the HTML and nothing moves when
@@ -37,8 +34,8 @@ export const loadAnnouncements = async (
   if (isPrerenderRequest()) return;
   const viewerId = isSharedRenderRequest()
     ? null
-    : ((await queryClient.query(sessionQueryOptions()).catch(() => null))
-        ?.user?.id ?? null);
+    : ((await queryClient.query(sessionQueryOptions()).catch(() => null))?.user
+        ?.id ?? null);
 
   const data = await queryClient
     .query({

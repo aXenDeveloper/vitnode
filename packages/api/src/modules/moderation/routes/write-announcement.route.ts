@@ -30,8 +30,8 @@ import {
   announcementViewSchema,
 } from "../announcements.schema";
 import { serializeAnnouncements } from "../lib/announcements-view";
-import { body } from "../warnings.schema";
 import { json } from "../moderation.schema";
+import { body } from "../warnings.schema";
 
 const failureBody = (error: AnnouncementFailure) => ({
   error: error.code,

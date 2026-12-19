@@ -2,10 +2,6 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 
 import type { BlockPluginSource } from "@/blocks/types";
 import type { AnyContentContainerDefinition } from "@/content/containers/types";
-import type {
-  AnnouncementPlacementDefinition,
-  AnnouncementsPluginConfig,
-} from "./announcements/placements";
 import type { AnyEditablePageDefinition } from "@/content/editor/types";
 import type { RegisteredContentType } from "@/content/registry";
 import type { AnyContentModel } from "@/content/server/model";
@@ -46,6 +42,10 @@ import { assertPluginManifest } from "@/lib/plugin-manifest";
 
 import type { SearchIndexer } from "../models/search";
 import type { AnyAiActionDefinition } from "./ai/action";
+import type {
+  AnnouncementPlacementDefinition,
+  AnnouncementsPluginConfig,
+} from "./announcements/placements";
 import type { CronJobConfig } from "./cron";
 import type { RegisteredEditablePage } from "./editable-pages";
 import type { EventDefinition } from "./event-definition";
@@ -70,13 +70,13 @@ import type { WebSocketConfig } from "./websocket";
 
 import { validateSearchIndexers } from "../models/search";
 import { collectAiActions } from "./ai/registry";
-import { checkPluginId } from "./check-plugin-id";
-import { registerEditablePage, validateEditablePages } from "./editable-pages";
-import { collectEventDefinitions } from "./event-definition";
 import {
   announcementPermissionEntries,
   contentContainerAnnouncementPlacement,
 } from "./announcements/placements";
+import { checkPluginId } from "./check-plugin-id";
+import { registerEditablePage, validateEditablePages } from "./editable-pages";
+import { collectEventDefinitions } from "./event-definition";
 import { withModerationPermissions } from "./moderation/registry";
 import {
   describeNestedRegistration,
@@ -506,17 +506,17 @@ export function buildApiPlugin<
     // unless the plugin declared that module itself.
     permissionStaff: withAnnouncementPermissions(
       withModerationPermissions(
-      withContainerPermissions(
-        withContentPermissions(
-          permissionStaff?.config,
-          registered,
-          publicContentTypes,
+        withContainerPermissions(
+          withContentPermissions(
+            permissionStaff?.config,
+            registered,
+            publicContentTypes,
+          ),
+          registeredContainers,
         ),
-        registeredContainers,
+        reportTargets,
+        new Set(Object.keys(permissionStaff?.config.moderator ?? {})),
       ),
-      reportTargets,
-      new Set(Object.keys(permissionStaff?.config.moderator ?? {})),
-    ),
       announcementPlacements,
     ),
     mentions: { targets: mentionTargets },

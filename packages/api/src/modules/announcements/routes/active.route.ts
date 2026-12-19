@@ -2,7 +2,10 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { CONTENT_ACCESS_PRIVATE_HEADERS } from "@/content/access/server/http";
-import { ANNOUNCEMENTS_PAGE_CACHE_TAG, ANNOUNCEMENT_TONES } from "@/lib/announcements/const";
+import {
+  ANNOUNCEMENT_TONES,
+  ANNOUNCEMENTS_PAGE_CACHE_TAG,
+} from "@/lib/announcements/const";
 import { deliverAnnouncements } from "@/lib/announcements/delivery";
 import { setPageCacheTags } from "@/lib/page-cache";
 import { json } from "@/modules/moderation/moderation.schema";
