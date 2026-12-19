@@ -75,6 +75,7 @@ import {
   resolveContentAuditLabel,
   withContentDuplicateAudit,
 } from "./audit";
+import { deleteContentBookmarks } from "./bookmarks";
 import { buildContentCollections } from "./collection-api";
 import { runContentDuplicate } from "./duplicate";
 import { assertContentFileReferences } from "./files";
@@ -1067,6 +1068,7 @@ export const createContentService = <
         await cancelContentSubmissions(database, definition, id);
         await cancelCascadedContentSubmissions(c, database, cascaded);
         await deleteContentFollows(database, definition, id);
+        await deleteContentBookmarks(database, definition, id);
         await deleteContentViews(database, definition, id);
         await recordContentNotificationCleanup(c, database, {
           definition,
@@ -1084,10 +1086,12 @@ export const createContentService = <
 
       // The cleanup intent must commit with the delete, so a type with
       // content notifications always deletes in a transaction.
-      // So must the follow cleanup, and the submissions of cascaded content.
+      // So must the follow and bookmark cleanup, and the submissions of
+      // cascaded content.
       return hasContentNotificationDependents(c, definition) ||
         hasCascadingContent(c, definition) ||
-        definition.follow.enabled
+        definition.follow.enabled ||
+        definition.bookmarks.enabled
         ? await inTransaction(options, remove)
         : await auditedTransaction(options, remove);
     },

@@ -362,6 +362,7 @@
           "people": "{count, plural, one {# person} other {# people}} in this topic",
           "others": "{count, plural, one {# more person} other {# more people}}",
           "follow_hint": "Follow to hear about new replies in this topic.",
+          "bookmark_hint": "Save keeps it in your private Bookmarks without following.",
           "details": "Details",
           "details_title": "About this topic",
           "details_desc": "The forum, points, replies and people in this topic."

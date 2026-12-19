@@ -5,6 +5,7 @@ import type {
   ContentAdminConfig,
   ContentAuditInput,
   ContentAutoTranslateInput,
+  ContentBookmarksInput,
   ContentDeliveryConfig,
   ContentDeliveryDescriptionField,
   ContentDeliveryEnabled,
@@ -72,6 +73,7 @@ import {
 import { resolveContentTypeAccess } from "./define-access";
 import { resolveAdmin } from "./define-admin";
 import { resolveAutoTranslate } from "./define-auto-translate";
+import { resolveBookmarks } from "./define-bookmarks";
 import { resolveClose } from "./define-close";
 import { resolveEditorial } from "./define-editorial";
 import {
@@ -326,6 +328,7 @@ export const defineContentType = <
   admin = {},
   audit,
   autoTranslate,
+  bookmarks,
   close,
   delivery,
   duplication,
@@ -387,6 +390,17 @@ export const defineContentType = <
   autoTranslate?: ContentAutoTranslateInput<
     ContentFieldNamesOfKind<TFields, "richText" | "text">
   >;
+
+  /**
+   * Lets signed-in members privately save a record and find it later under
+   * Bookmarks (`/bookmarks`), whatever language they read it in. Private: it
+   * never follows, notifies or counts toward anything public. Needs
+   * `publicApi` and a link to the record (`delivery`, `search.pathTemplate` or
+   * `bookmarks.pathTemplate`). `true` takes the card's title and thumbnail from
+   * `delivery.seo` and `search`; pass `{ titleField, imageField, pathTemplate }`
+   * to choose them. Defaults to `false`.
+   */
+  bookmarks?: ContentBookmarksInput<keyof TFields & string>;
 
   /**
    * Lets a record be closed to new comments and replies in its thread (a forum
@@ -839,6 +853,15 @@ export const defineContentType = <
     publicApi: resolvedPublicApi,
   });
 
+  const resolvedBookmarks = resolveBookmarks(id, bookmarks, {
+    admin: resolvedAdmin,
+    delivery: resolvedDelivery,
+    fields: fieldMap,
+    localization: resolvedLocalization,
+    publicApi: resolvedPublicApi,
+    search: resolvedSearch,
+  });
+
   const resolvedClose = resolveClose<TClose>(id, close, {
     fields: fieldMap,
     publicApi: resolvedPublicApi,
@@ -891,6 +914,7 @@ export const defineContentType = <
     }),
     advanced: resolvedAdvanced,
     audit: resolveContentAudit(id, audit, fieldNames),
+    bookmarks: resolvedBookmarks,
     delivery: resolvedDelivery as ResolvedContentDeliveryConfig<
       ContentDeliveryEnabled<TDelivery>
     >,

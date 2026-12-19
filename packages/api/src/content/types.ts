@@ -1098,6 +1098,53 @@ export interface ResolvedContentFollowConfig<
 }
 
 /**
+ * How a bookmark card shows a record, when the defaults do not fit. Every
+ * field is optional and must be a `publicApi.fields` entry.
+ */
+export interface ContentBookmarksOptions<TFieldName extends string = string> {
+  /**
+   * A shared `field.file()` used as the card's thumbnail. Defaults to
+   * `search.imageField`, then the Open Graph image of `delivery.seo`.
+   */
+  imageField?: TFieldName;
+  /**
+   * The card's link, `/path/{slug}`, for a content type without `delivery`.
+   * Defaults to the delivery path, then `search.pathTemplate`. Not for
+   * localized content types: they link through `delivery`, per language.
+   */
+  pathTemplate?: string;
+  /**
+   * A text field shown as the card's title. Defaults to `delivery.seo`'s
+   * title field, then `search.titleField`, then `admin.titleField`.
+   */
+  titleField?: TFieldName;
+}
+
+/**
+ * `true` lets signed-in members privately save records of this type and find
+ * them under Bookmarks. Needs `publicApi` and a link (`delivery`,
+ * `search.pathTemplate` or `pathTemplate` here).
+ */
+export type ContentBookmarksInput<TFieldName extends string = string> =
+  | boolean
+  | ContentBookmarksOptions<TFieldName>;
+
+/** `bookmarks` after `defineContentType` has filled in every default. */
+export type ResolvedContentBookmarksConfig =
+  | {
+      enabled: false;
+    }
+  | {
+      enabled: true;
+      /** A public shared file field, or `null` for a card without thumbnail. */
+      imageField: null | string;
+      /** An explicit link template; `null` links like delivery or search. */
+      pathTemplate: null | string;
+      /** A public text field. */
+      titleField: string;
+    };
+
+/**
  * `true` lets moderators - and authors, when a role allows it - close a record
  * to new comments and replies in its thread. Needs `publicApi`.
  */
@@ -2275,6 +2322,8 @@ export interface ContentTypeDefinition<
   audit: ResolvedContentAuditConfig;
   /** Fields readers may get machine-translated, or the disabled default. */
   autoTranslate: ResolvedContentAutoTranslateConfig;
+  /** Private member bookmarks, or the disabled default when `bookmarks` is omitted. */
+  bookmarks: ResolvedContentBookmarksConfig;
   /** Closing records to new comments and replies, or the disabled default. */
   close: ResolvedContentCloseConfig;
 

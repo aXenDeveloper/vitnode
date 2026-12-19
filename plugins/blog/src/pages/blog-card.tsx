@@ -5,11 +5,14 @@ import { Avatar } from "@vitnode/core/components/avatar";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
+import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
+
+import { blogPostRef } from "@/content/refs";
 
 import type { BlogIndexCategory, BlogPostCardData } from "./blog-queries";
 
@@ -401,12 +404,22 @@ export const BlogPostCard = ({
           <PostHiddenIcon className="size-5" post={post} />
           <PostTitleLink className="decoration-foreground/30" post={post} />
         </h3>
-        <BlogPostByline
-          className="text-muted-foreground mt-auto pt-1"
-          post={post}
-          ringClassName="ring-card"
-          viewCount={viewCount}
-        />
+        <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+          <BlogPostByline
+            className="text-muted-foreground min-w-0"
+            post={post}
+            ringClassName="ring-card"
+            viewCount={viewCount}
+          />
+          {/* Above the card's stretched link; a press never opens it. */}
+          <ContentBookmarkButton
+            className="-me-2 -mb-1"
+            contentTypeId={blogPostRef.id}
+            display="icon"
+            itemId={post.id}
+            variant="ghost"
+          />
+        </div>
       </div>
     </article>
   );

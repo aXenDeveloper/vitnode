@@ -82,6 +82,12 @@ export type {
 export { CONTENT_SYSTEM_ACTOR, resolveContentActor } from "./actor";
 export { bindContentPlugin } from "./bind-content-plugin";
 export {
+  deleteContentBookmarks,
+  readContentBookmarks,
+  removeContentBookmark,
+  saveContentBookmark,
+} from "./bookmarks";
+export {
   buildContentColumn,
   buildEditorialColumns,
   buildPublicationColumns,

@@ -13,6 +13,7 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { ContainerIcon } from "@vitnode/core/components/ui/container-icon";
 import { UserPreview } from "@vitnode/core/components/user-preview";
 import { contentTarget } from "@vitnode/core/content";
+import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
@@ -411,6 +412,12 @@ export const TopicRail = ({
           <div className="flex min-w-0 flex-1 *:w-full [&>[data-slot=button-group]>*:first-child]:flex-1 [&>a]:justify-center [&>button]:justify-center">
             {props.follow}
           </div>
+          {/* Private and independent of Follow: saving never notifies. */}
+          <ContentBookmarkButton
+            contentTypeId={topicRef.id}
+            display="icon"
+            itemId={props.topicId}
+          />
           {inDrawer ? null : (
             <TopicShareButton
               topicSlug={props.topicSlug}
@@ -420,7 +427,7 @@ export const TopicRail = ({
           )}
         </div>
         <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
-          {t("follow_hint")}
+          {t("follow_hint")} {t("bookmark_hint")}
         </p>
       </div>
     </div>

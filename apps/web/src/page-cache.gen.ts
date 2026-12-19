@@ -130,6 +130,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/admin/:section/*' },
   { path: '/admin' },
   { path: '/blog', maxAge: 300, staleWhileRevalidate: 60 },
+  { path: '/bookmarks' },
   { path: '/desks' },
   { path: '/discover' },
   { path: '/files' },

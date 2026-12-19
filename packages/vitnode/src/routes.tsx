@@ -82,6 +82,11 @@ import {
   normalizeVerifyEmailSearch,
   VERIFY_EMAIL_NAMESPACES,
 } from "./tanstack/auth/verify-email";
+import { BookmarksPendingSkeleton } from "./tanstack/bookmarks/pending";
+import {
+  BOOKMARKS_NAMESPACES,
+  normalizeBookmarksSearch,
+} from "./tanstack/bookmarks/route-search";
 import {
   MY_FILES_NAMESPACES,
   normalizeMyFilesRouteSearch,
@@ -148,6 +153,14 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/discover")),
     messages: DISCOVER_NAMESPACES,
     pendingComponent: DiscoverPendingSkeleton,
+  }),
+
+  page("/bookmarks", {
+    component: lazy(() => import("./pages/bookmarks")),
+    messages: BOOKMARKS_NAMESPACES,
+    pendingComponent: BookmarksPendingSkeleton,
+    requires: "authenticated",
+    search: normalizeBookmarksSearch,
   }),
 
   page("/search", {

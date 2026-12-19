@@ -18,6 +18,7 @@ import {
   loadAutoTranslateSnapshot,
   useAutoTranslation,
 } from "@vitnode/core/tanstack/auto-translate";
+import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
 import { contentCommentRecords } from "@vitnode/core/tanstack/comments";
 import {
   ContentAccessRequired,
@@ -262,6 +263,11 @@ const BlogPostArticle = ({
               {typeof metadata.itemId === "number" ? (
                 <BlogPostFollowButton postId={metadata.itemId} />
               ) : null}
+              {/* One bookmark per article, whatever language it is read in. */}
+              <ContentBookmarkButton
+                contentTypeId={blogPostRef.id}
+                itemId={metadata.itemId}
+              />
               <TooltipGroup>
                 <SharePopover
                   title={item.title}

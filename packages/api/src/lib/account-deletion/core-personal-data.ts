@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
+import { exportContentBookmarks } from "@/content/server/bookmark-cards";
 import { core_users_deletions } from "@/database/account-deletions";
 import { core_audit_logs } from "@/database/audit";
 import { core_files } from "@/database/files";
@@ -253,6 +254,8 @@ export const corePersonalData = definePersonalData({
         followedAt: iso(row.followedAt),
         unfollowedAt: iso(row.unfollowedAt),
       })),
+      // Private saves; titles and links only for what is still readable.
+      contentBookmarks: await exportContentBookmarks(c, userId),
       ...legal,
       // When two-factor sign-in was turned on; the secret and recovery codes
       // are credentials, never exported.

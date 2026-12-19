@@ -757,6 +757,7 @@
       },
       "user_bar": {
         "my_profile": "My Profile",
+        "bookmarks": "Bookmarks",
         "edit_widgets": "Edit widgets",
         "log_out": "Log out",
         "mod_cp": "Moderator CP",
@@ -4712,6 +4713,55 @@
           "gone": "This member is no longer available.",
           "load": "Your follow didn't load.",
           "forbidden": "This member doesn't accept new followers, or you follow as many members as your account allows."
+        }
+      }
+    },
+    "bookmarks": {
+      "save": "Save",
+      "saved": "Saved",
+      "save_label": "Save to Bookmarks",
+      "saved_label": "Saved to Bookmarks",
+      "tooltip_save": "Save privately to your Bookmarks",
+      "tooltip_saved": "In your Bookmarks. Only you can see it",
+      "sign_in_to_save": "Sign in to save",
+      "toast": {
+        "saved_title": "Saved to Bookmarks",
+        "saved_desc": "Find it any time under Bookmarks in your account menu. Nobody else is told.",
+        "removed_title": "Removed from Bookmarks",
+        "removed_desc": "It's no longer in your Bookmarks. Following, if any, is unchanged."
+      },
+      "errors": {
+        "title": "Couldn't update Bookmarks",
+        "save": "Saving didn't work. Try again in a moment.",
+        "remove": "Removing didn't work. Try again in a moment.",
+        "unavailable": "This can't be saved right now. It may have been removed or you may no longer have access.",
+        "restore_unavailable": "This can't be saved again. It may have been removed or you may no longer have access.",
+        "limit_reached": "Your Bookmarks are full. Remove a few saves to add new ones."
+      },
+      "page": {
+        "title": "Bookmarks",
+        "desc": "Topics and articles you saved. Private to you: saving never follows, notifies anyone or shows on your profile.",
+        "filters": "Filter bookmarks",
+        "all": "All",
+        "list": "Saved items",
+        "saved_on": "Saved <date></date>",
+        "remove": "Remove",
+        "remove_label": "Remove “{title}” from Bookmarks",
+        "removed": "<title></title> was removed from Bookmarks.",
+        "undo": "Undo",
+        "load_more": "Load more",
+        "skipped": "Nothing you can open on this page. Load more to see older saves.",
+        "retry": "Try again",
+        "empty_title": "Nothing saved yet",
+        "empty_filtered_title": "Nothing saved here yet",
+        "empty_desc": "Use Save on a topic or an article to keep it here for later.",
+        "load_error": {
+          "title": "Couldn't load your Bookmarks",
+          "desc": "Check your connection and try again."
+        },
+        "refresh_error": {
+          "title": "Couldn't refresh your Bookmarks",
+          "desc": "You're seeing what was loaded before."
         }
       }
     },
