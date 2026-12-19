@@ -1,18 +1,15 @@
 ---
 title: API routes
-description: Add a route with a validated path parameter to the site-notes VitNode plugin, answer 404 for a missing note, and see how invalid input is refused.
+description: Add a plugin route that validates a note ID and returns 200, 400 or 404.
 icon: Path
 ---
 
-Each route declares its inputs and outputs with Zod, and VitNode validates the request before your handler runs. In this lesson you add `GET /api/site-notes/notes/{id}`, which returns one note, refuses an id that is not a positive number, and answers `404` when no note has that id.
+import { ImgDocs } from '@/components/fumadocs/img'
+import notes from '../page-notes-list.webp'
 
-<Callout type="idea" title="Prefer to generate it?">
-  `pnpm vitnode g route notes/show --id-type number` scaffolds a starter for this route (sample data, no `404` handling yet) and registers it. See [Generate an endpoint](/docs/dev/plugins/api/generate-route).
-</Callout>
+A route is one endpoint in a module. Here you add `GET /api/site-notes/notes/{id}` to the [notes module](/docs/dev/plugins/api/modules), reading the same sample data as the list.
 
-## Before you begin
-
-- The `notes` module from [API modules](/docs/dev/plugins/api/modules), still returning the sample notes in `lib/sample-notes.ts`.
+<ImgDocs withoutBackground className="*:max-w-full" src={notes} alt="The notes list containing the second sample record, Office closed on Friday" />
 
 <Steps>
 
@@ -20,7 +17,7 @@ Each route declares its inputs and outputs with Zod, and VitNode validates the r
 
 ### Create the route
 
-Create `src/api/modules/notes/routes/show.route.ts`, next to the list route:
+Create `src/api/modules/notes/routes/show.route.ts` by hand, or scaffold it with the [route generator](/docs/dev/plugins/api/generate-route):
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/show.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -55,12 +52,14 @@ export const showNoteRoute = buildRoute({
 });
 ```
 
-- **`path: "/{id}"`** uses OpenAPI's parameter syntax. It is also the `path` a page passes to the fetcher.
-- **`request.params`** validates the URL segment. Path parameters arrive as strings, so `z.coerce.number()` turns `"2"` into `2`, and `.int().positive()` refuses everything else.
-- **`c.req.valid("param")`** returns the parsed, typed value. Read inputs through `c.req.valid()`, never from the raw request.
-- **List every status the handler returns in `responses`.** That is what lets the fetcher type both outcomes for the caller.
+| Part | What it does |
+| --- | --- |
+| `path: "/{id}"` | OpenAPI parameter syntax. Pages pass the same `path` to the fetcher. |
+| `request.params` | Validates the URL segment. It arrives as a string, so `z.coerce.number()` turns `"2"` into `2` and `.int().positive()` refuses the rest. |
+| `c.req.valid("param")` | Returns the parsed, typed value. Read inputs this way, never from the raw request. |
+| `responses` | Lists every status the handler returns, so the fetcher types each outcome. |
 
-Body and query parameters work the same way, through `request.body` and `request.query`; the [Permissions](/docs/dev/working-with-users/staff-permissions) lesson adds a validated body.
+`request.body` and `request.query` work the same way. The [Permissions](/docs/dev/working-with-users/staff-permissions) lesson adds a validated body.
 
 </Step>
 
@@ -68,7 +67,7 @@ Body and query parameters work the same way, through `request.body` and `request
 
 ### Add it to the module
 
-Open `src/api/modules/notes/notes.module.ts` and add the route after the list route. Keep `listNotesRoute`:
+In `src/api/modules/notes/notes.module.ts`, add the route after `listNotesRoute`:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/notes.module.ts"
 import { buildModule } from "@/api/builders";
@@ -103,4 +102,4 @@ curl -i http://localhost:3000/api/site-notes/notes/abc
 | `/notes/9` | `404` | empty |
 | `/notes/abc` | `400` | `{ "success": false, "error": { "name": "ZodError", ... } }` |
 
-The `400` comes from validation, so your handler never ran.
+Validation returns the `400` before your handler runs.

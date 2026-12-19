@@ -1,12 +1,53 @@
 ---
 title: Shimmer
-description: A Tailwind CSS utility that sweeps a soft highlight across text, the universal sign for "hang on, I'm working on it".
+description: A Tailwind CSS utility that sweeps a soft highlight across text to show that work is in progress.
 icon: Sparkle
 ---
 
 ## Preview
 
-<Preview name="shimmer" />
+<Playground
+  name="shimmer"
+  type={{
+    shimmer: {
+      description: 'Turns the effect on',
+      type: 'class',
+      required: true,
+    },
+    'shimmer-color-<color>': {
+      description: 'Highlight color: theme color, `/opacity` or `[#378ADD]`',
+      type: 'class',
+      default: 'currentColor',
+    },
+    'shimmer-duration-<ms>': {
+      description: 'One sweep in milliseconds',
+      type: 'class',
+      default: '2000',
+    },
+    'shimmer-spread-<number>': {
+      description: 'Band width on the spacing scale, or `[30%]`',
+      type: 'class',
+      default: '3ch + 40px',
+    },
+    'shimmer-angle-<number>': {
+      description: 'Band tilt in degrees',
+      type: 'class',
+      default: '20',
+    },
+    'shimmer-reverse': {
+      description: 'Sweeps against the reading direction',
+      type: 'class',
+    },
+    'shimmer-once': {
+      description: 'Plays a single sweep',
+      type: 'class',
+    },
+    'shimmer-none': {
+      description: 'Turns it off, in any class order',
+      type: 'class',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -18,34 +59,14 @@ It ships with the `shadcn` package, which VitNode apps already load in
 @import 'shadcn/tailwind.css';
 ```
 
-```tsx
-<p className="shimmer text-muted-foreground">Generating response...</p>
-```
-
-The highlight comes from `currentColor`, so it works on any text color, and it
-brightens on its own in dark mode. One sweep takes two seconds, then loops.
-
-## Variants
-
-<Preview name="shimmer-variants" />
-
-| Class                     | What it does                                                     |
-| ------------------------- | ---------------------------------------------------------------- |
-| `shimmer`                 | Turns the effect on                                              |
-| `shimmer-color-<color>`   | Highlight color: theme color, `/opacity` or `[#378ADD]`          |
-| `shimmer-duration-<ms>`   | One sweep in milliseconds (default 2000)                         |
-| `shimmer-spread-<number>` | Band width on the spacing scale, or `[30%]` (default 3ch + 40px) |
-| `shimmer-angle-<number>`  | Band tilt in degrees (default 20)                                |
-| `shimmer-reverse`         | Sweeps against the reading direction                             |
-| `shimmer-once`            | Plays a single sweep                                             |
-| `shimmer-none`            | Turns it off, in any class order                                 |
-
-The sweep follows the reading direction, so it runs right to left in RTL.
+The highlight comes from `currentColor`, so it works on any text color and
+brightens on its own in dark mode. It follows the reading direction, so it runs
+right to left in RTL.
 
 ## Play once
 
-`shimmer-once` makes a nice "done!" when streaming finishes. Change the
-element's `key` to replay it.
+Use `shimmer-once` for a single sweep, for example when streaming finishes.
+Change the element's `key` to replay it.
 
 ```tsx
 <p className="shimmer shimmer-once shimmer-duration-1100" key={replays}>
@@ -53,7 +74,7 @@ element's `key` to replay it.
 </p>
 ```
 
-## Turning it off
+## Turn it off
 
 `shimmer-none` wins regardless of class order, so it works with breakpoints and
 state variants:
@@ -94,9 +115,8 @@ only where it works:
   `motion-reduce:shimmer-none` yourself.
 - Shimmer is decoration, not a loading signal. Put real text inside
   `role="status"`, like "Thinking...".
-- Keep it on short status text. A whole sparkling paragraph is more disco than
-  progress.
+- Keep it on short status text, not whole paragraphs.
 
-## Reference
+## API Reference
 
 [shadcn/ui - shimmer](https://ui.shadcn.com/docs/utils/shimmer)

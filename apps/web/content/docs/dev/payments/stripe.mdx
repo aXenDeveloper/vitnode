@@ -1,18 +1,22 @@
 ---
 title: Stripe
-description: "Take one-time payments with Stripe Checkout in VitNode: install @vitnode/stripe, set test keys, forward webhooks with the Stripe CLI and check a test payment."
+description: "Take one-time payments with Stripe Checkout: install @vitnode/stripe, set test keys, forward webhooks with the Stripe CLI and make a test purchase."
 icon: CreditCard
 ---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 `@vitnode/stripe` connects VitNode payments to
 [Stripe Checkout](https://docs.stripe.com/payments/checkout), Stripe's hosted
 payment page. This guide sets it up in test mode, so no real money moves, and
-ends with a test purchase through the `payments-demo` plugin.
+ends with a test purchase.
 
 ## Before you begin
 
-- A VitNode app with a database. The VitNode repository's `apps/web` already
-  includes the `payments-demo` plugin used in the check at the end.
+- A VitNode app with a database. The test purchase uses the
+  [`payments-demo` plugin](/docs/dev/payments/plugin), already in the VitNode
+  repository's `apps/web`.
 - A Stripe account. Everything below uses its test mode (a sandbox).
 - The [Stripe CLI](https://docs.stripe.com/stripe-cli), to forward webhooks to
   your machine.
@@ -24,9 +28,7 @@ ends with a test purchase through the `payments-demo` plugin.
 
 ### Install the adapter
 
-The `stripe` SDK comes with the adapter.
-
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+The adapter includes the `stripe` SDK.
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Install the Stripe adapter'>
 
@@ -50,7 +52,7 @@ npm i @vitnode/stripe
 ### Register a provider instance
 
 Add the instance to `payments.providers` in your API config. Its `id` is stored
-on every payment and is the last segment of its webhook URL, so pick it once:
+on every payment and ends its webhook URL, so don't change it later:
 
 ```ts title="src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
@@ -70,34 +72,34 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-The adapter refuses to start without both secrets, rather than running half
-configured. To keep the app bootable on machines without Stripe keys, add the
-instance only when `STRIPE_SECRET_KEY` is set, as `apps/web` does.
+The adapter refuses to start without both secrets. To keep the app bootable on
+machines without Stripe keys, add the instance only when `STRIPE_SECRET_KEY` is
+set, as `apps/web` does.
 
 </Step>
 <Step>
 
 ### Add the secret key
 
-In the Stripe Dashboard, switch to test mode and copy the secret key, which
-starts with `sk_test_`. A restricted key (`rk_test_`) with write access to
-Checkout Sessions works too.
+In the Stripe Dashboard, switch to test mode and copy the secret key
+(`sk_test_`). A restricted key (`rk_test_`) with write access to Checkout
+Sessions works too.
 
 ```bash title=".env"
 STRIPE_SECRET_KEY=sk_test_your_key
 ```
 
-The key decides the mode: `sk_test_` takes test payments and accepts only
-test-mode webhooks; `sk_live_` the opposite. A webhook from the other mode is
-answered `400`.
+The key decides the mode. A test key takes test payments and accepts only
+test-mode webhooks, a live key only live ones. A webhook from the other mode
+gets `400`.
 
 </Step>
 <Step>
 
 ### Forward webhooks with the Stripe CLI
 
-Log in once, then forward the four Checkout events to your instance's webhook
-URL. The URL is `{VITNODE_API_URL}/api/@vitnode/core/payments/webhooks/{id}`:
+Log in once, then forward the four Checkout events to the instance's webhook
+URL, `{VITNODE_API_URL}/api/@vitnode/core/payments/webhooks/{id}`:
 
 ```bash
 stripe login
@@ -106,15 +108,15 @@ stripe listen \
   --forward-to localhost:3000/api/@vitnode/core/payments/webhooks/stripe-main
 ```
 
-`stripe listen` prints a signing secret starting with `whsec_`. Put it in
-`.env`, then restart the app:
+`stripe listen` prints a signing secret (`whsec_`). Put it in `.env` and
+restart the app:
 
 ```bash title=".env"
 STRIPE_WEBHOOK_SECRET=whsec_from_stripe_listen
 ```
 
-Keep `stripe listen` running while you test. Its secret differs from the one a
-Dashboard endpoint gets, so production uses its own value.
+Keep `stripe listen` running while you test. A Dashboard endpoint gets a
+different secret, so production needs its own value.
 
 </Step>
 <Step>
@@ -141,9 +143,9 @@ npm run db:migrate
 
 </Tabs>
 
-`db:migrate` writes the migration in the app that owns the database and applies
-it; commit that folder. `pnpm dev` does the same when it starts. See
-[database](/docs/dev/database) for the details.
+`db:migrate` writes the migration in the app that owns the database and
+applies it; commit that folder. `dev` does the same on start. See
+[database](/docs/dev/database).
 
 </Step>
 </Steps>
@@ -155,18 +157,16 @@ it; commit that folder. `pnpm dev` does the same when it starts. See
 2. Pay with the test card `4242 4242 4242 4242`, any future expiry date and any
    CVC. Stripe sends you back to `/payments-demo/purchases/{id}`.
 3. The page shows **Payment confirmed** once the webhook is processed, usually
-   within seconds. `stripe listen` logs a `200` response for
+   within seconds. `stripe listen` logs a `200` for
    `checkout.session.completed`.
-4. Check a failure: start another purchase as a different member and pay with
-   `4000 0000 0000 0002`. Stripe declines the card on its page and the session
-   stays open, so VitNode keeps the payment `pending`, not `failed`.
+4. To check a decline, start another purchase as a different member and pay
+   with `4000 0000 0000 0002`. Stripe declines the card on its page and the
+   session stays open, so the payment stays `pending`, not `failed`.
 
-A redelivered event answers `{"outcome":"duplicate"}` and changes nothing, so
-resending one from the Dashboard is always safe.
-
-Events from `stripe trigger` are answered `{"outcome":"ignored"}`: they
-describe sessions VitNode did not create, so they carry no VitNode metadata.
-Test through the demo instead.
+Resending an event from the Dashboard is safe: a redelivery answers
+`{"outcome":"duplicate"}` and changes nothing. Events from `stripe trigger`
+answer `{"outcome":"ignored"}`, because they describe sessions VitNode didn't
+create. Test through the demo instead.
 
 ## How Stripe events map to statuses
 
@@ -178,16 +178,14 @@ Test through the demo instead.
 | `checkout.session.async_payment_failed`    | delayed payment failed        | `failed`       |
 | `checkout.session.expired`                 | closed without payment        | `expired`      |
 
-Delayed payment methods, such as bank debits, complete the session before the
-money settles. The customer sees **Payment processing** until Stripe sends the
-second event, which can take days. Card payments are `paid` at completion.
+Card payments are `paid` at completion. Delayed methods, such as bank debits,
+complete the session before the money settles, so the customer sees **Payment
+processing** until the second event, which can take days.
 
 Every other event type is acknowledged and ignored, as are sessions created by
-another instance that shares the Stripe account.
+another instance on the same Stripe account.
 
 ## Options
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
@@ -215,26 +213,26 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   }}
 />
 
-The adapter pins Stripe API version `STRIPE_API_VERSION` (exported from
-`@vitnode/stripe`), the version of its `stripe` SDK. Choose the same version
-for a Dashboard webhook endpoint.
+The adapter pins the Stripe API version of its `stripe` SDK, exported as
+`STRIPE_API_VERSION` from `@vitnode/stripe`. Choose the same version for a
+Dashboard webhook endpoint.
 
 ## Going live
 
-- Create a webhook endpoint in the Dashboard for
+- Create a Dashboard webhook endpoint for
   `https://your-site.example/api/@vitnode/core/payments/webhooks/stripe-main`
   with the four events above, and use its signing secret.
-- Use live keys only in production, and test keys everywhere else. A second
-  instance id per account keeps test and live data apart in one database.
+- Use live keys only in production. A separate instance id per account keeps
+  test and live data apart in one database.
 - Run a [cron adapter or external cron](/docs/dev/cron) so
   `reconcile-payments` can recover missed webhooks.
 - The webhook route spends only the [safety cap](/docs/dev/advanced/rate-limiter),
-  not the per-IP write budget, so a burst of Stripe deliveries is not refused.
-  Its signature check is what keeps other callers out.
+  not the per-IP write budget, so a burst of Stripe deliveries isn't refused.
+  The signature check keeps other callers out.
 
 <Callout type="warn" title="Local tests are not production proof">
-  A green test purchase shows the wiring works. It does not prove your Stripe
-  account, payment methods, tax duties or live webhook endpoint are ready.
+  A test purchase proves the wiring, not that your Stripe account, payment
+  methods, tax duties or live webhook endpoint are ready.
 </Callout>
 
 ## Troubleshooting
@@ -247,18 +245,3 @@ for a Dashboard webhook endpoint.
 | Webhook answers `404`                         | The last URL segment is not a configured instance id                                      |
 | Buy answers `provider_unavailable`            | Stripe unreachable or the key was rejected; the API log names the Stripe error            |
 | Page stays on **Waiting for payment**         | No webhook arrived; check `stripe listen`. The page re-checks Stripe every 15 seconds     |
-
-## Related
-
-<Cards>
-  <Card
-    title="Plugin checkout"
-    description="The code behind the demo: trusted prices, checkout and status"
-    href="/docs/dev/payments/plugin"
-  />
-  <Card
-    title="Payments overview"
-    description="Statuses, provider instances and limitations"
-    href="/docs/dev/payments"
-  />
-</Cards>

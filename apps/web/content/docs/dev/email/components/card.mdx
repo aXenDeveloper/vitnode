@@ -4,10 +4,7 @@ description: EmailCard gives a VitNode email a bordered container with header, t
 icon: Stack
 ---
 
-`EmailCard` is the container the framework's own mail puts its message in: a
-white panel with a border, a rounded corner and consistent padding. Six
-components, each a thin wrapper over a React Email primitive, so they compose
-like the app's card does.
+`EmailCard` is a bordered, rounded panel for an email's message, as VitNode's own emails use. Its six parts wrap React Email primitives and compose like the app's card.
 
 ## Preview
 
@@ -50,8 +47,7 @@ import { Text } from 'react-email'
 </EmailCard>
 ```
 
-Every part is optional. A card with nothing but `EmailCardContent` inside it is
-a perfectly good panel.
+Every part is optional; `EmailCardContent` alone makes a plain panel.
 
 ## Components
 
@@ -66,8 +62,7 @@ a perfectly good panel.
 
 ## Props
 
-Each component takes the props of the primitive it renders - so `className`,
-`style` and children, plus the table or paragraph attributes underneath.
+Each component takes the props of the primitive it renders: `className`, `style`, children and the table or paragraph attributes.
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
@@ -87,42 +82,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 ## Gotchas
 
-<Callout type="warn" title="The colours come from the template">
-  `bg-card`, `border-border` and `text-muted-foreground` are defined by
-  `DefaultTemplateEmail`, which wraps your content in a `<Tailwind>` carrying
-  VitNode's palette. In a template that builds its own document, those classes
-  resolve to nothing. [Templates](/docs/dev/email/templates#colour-tokens) lists
-  the tokens.
-</Callout>
-
-<Callout type="info" title="Reset the paragraph margins">
-  A React Email `Text` renders a `<p>` with its own margins, which stack oddly
-  inside a padded section. That is why the snippets above pass `m-0` on the
-  paragraphs they place directly in a card.
-</Callout>
-
-<Callout type="info" title="Sections are tables">
-  Each of these renders a `<table>`, because that is what survives Outlook.
-  Nesting them is fine and expected; floating or absolutely positioning them is
-  not a thing email can do.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Button"
-    description="The call-to-action link that usually sits in the card content"
-    href="/docs/dev/email/components/button"
-  />
-  <Card
-    title="Templates"
-    description="Where the Tailwind palette and the layout come from"
-    href="/docs/dev/email/templates"
-  />
-  <Card
-    title="React Email components"
-    description="Section, Row, Column and the rest of the primitives"
-    href="https://react.email/docs/components"
-  />
-</Cards>
+- **Colors come from the template.** `bg-card`, `border-border` and `text-muted-foreground` are [color tokens](/docs/dev/email/templates#colour-tokens) from `DefaultTemplateEmail`. In a template that builds its own document, they resolve to nothing.
+- **Reset paragraph margins.** A React Email `Text` renders a `<p>` with margins that stack oddly in a padded section, so pass `m-0` to paragraphs placed directly in a card.
+- **Sections are tables.** Each part renders a `<table>`, which survives Outlook. Nest them freely; email can't float or absolutely position them.

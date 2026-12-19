@@ -1,6 +1,6 @@
 import {
-  DeviceMobileIcon as SmartphoneIcon,
   MonitorIcon,
+  DeviceMobileIcon as SmartphoneIcon,
 } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { useIsMobile } from '@vitnode/core/hooks/use-mobile'

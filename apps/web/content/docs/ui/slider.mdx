@@ -1,12 +1,56 @@
 ---
 title: Slider
-description: A draggable control for picking a number or a range, with an optional value bubble that rolls to each new value, plus an AutoForm field.
+description: A draggable control for picking a number or a range, with an optional value bubble and an AutoForm field.
 icon: SlidersHorizontal
 ---
 
 ## Preview
 
-<Preview name="slider" />
+<Playground
+  name="slider"
+  type={{
+    defaultValue: {
+      description:
+        'The starting value when uncontrolled. Pass an array for one thumb per entry.',
+      type: 'number | number[]',
+    },
+    showValue: {
+      description:
+        "Shows each thumb's value in a bubble while it's hovered, focused with the keyboard or dragged.",
+      type: 'boolean',
+      default: '`false`, `true` in AutoFormSlider',
+    },
+    format: {
+      description: 'Formats the bubble and the announced value.',
+      type: 'Intl.NumberFormatOptions',
+    },
+    orientation: {
+      description: 'Direction of the track.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    min: {
+      description: 'Lowest value.',
+      type: 'number',
+      default: '0',
+    },
+    max: {
+      description: 'Highest value.',
+      type: 'number',
+      default: '100',
+    },
+    step: {
+      description: 'Snaps the value to multiples of this amount.',
+      type: 'number',
+      default: '1',
+    },
+    disabled: {
+      description: 'Dims the slider and ignores input.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -48,7 +92,7 @@ const formSchema = z.object({
 
 A `z.number()` field gets one thumb. A `z.array(z.number())` field gets one
 thumb per entry, so give it a `.default()` with both ends. Pass the same `min`
-and `max` as the schema: the schema validates, the props limit the track.
+and `max` as the schema: the schema validates, and the props limit the track.
 
 `AutoFormSlider` names the slider from `label`, links `description` and errors
 to it, and shows the value bubble by default. Turn the bubble off with
@@ -61,20 +105,15 @@ to it, and shows the value bubble by default. Turn the bubble off with
 import { Slider } from '@vitnode/core/components/ui/slider'
 ```
 
-```tsx
-<Slider aria-label="Volume" defaultValue={40} showValue />
-```
-
-Name every slider. Use `aria-label`, or point `aria-labelledby` at a visible
-label. The name reaches each thumb's range input, which is what screen readers
-announce.
+Name every slider with `aria-label`, or point `aria-labelledby` at a visible
+label. Screen readers announce the name on each thumb's range input.
 
   </Tab>
 </Tabs>
 
 ## Motion
 
-- Pressing the track glides the thumb and fill to the new value in 200ms with
+- Pressing the track moves the thumb and fill to the new value in 200ms with
   `ease-fluid`.
 - Dragging and the arrow keys move the thumb instantly, so it never trails the
   pointer.
@@ -89,9 +128,8 @@ fades. See [Motion](/docs/ui/motion).
 
 <Preview name="slider-range" />
 
-Pass an array to get one thumb per entry. `format` takes
-`Intl.NumberFormat` options and applies to the bubble and to the value screen
-readers announce. `minStepsBetweenValues` stops the thumbs from crossing.
+Pass an array to get one thumb per entry. `format` takes `Intl.NumberFormat`
+options. `minStepsBetweenValues` keeps a minimum gap so the thumbs can't cross.
 
 ```tsx
 <Label id="price">Price</Label>
@@ -105,15 +143,10 @@ readers announce. `minStepsBetweenValues` stops the thumbs from crossing.
 />
 ```
 
-## States
+## Vertical
 
-<Preview name="slider-states" />
-
-- `step` snaps the value. Combine it with `min` and `max` for small scales,
-  like a 1–5 rating.
-- `disabled` dims the slider and ignores input.
-- `orientation="vertical"` fills the parent's height. The bubble sits on the
-  inline-end side.
+`orientation="vertical"` fills the parent's height, and the bubble sits on the
+inline-end side.
 
 ```tsx
 <div className="h-40">
@@ -124,7 +157,7 @@ readers announce. `minStepsBetweenValues` stops the thumbs from crossing.
 ## Controlled
 
 Use `value` and `onValueChange` to own the state. `onValueChange` fires on
-every move; `onValueCommitted` fires once on release, which suits saving.
+every move; `onValueCommitted` fires once on release, so use it for saving.
 
 ```tsx
 const [zoom, setZoom] = React.useState(1)
@@ -145,12 +178,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
-    showValue: {
-      description:
-        "Shows each thumb's value in a bubble while it's hovered, focused with the keyboard or dragged.",
-      type: 'boolean',
-      default: '`false`, `true` in AutoFormSlider',
-    },
     label: {
       description:
         'AutoFormSlider only. Shown above the slider and used as its name.',
@@ -160,48 +187,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description: 'AutoFormSlider only. Shown below the slider.',
       type: 'ReactNode',
     },
-    format: {
-      description: 'Formats the bubble and the announced value.',
-      type: 'Intl.NumberFormatOptions',
-    },
-    orientation: {
-      description: 'Direction of the track.',
-      type: '"horizontal" | "vertical"',
-      default: '"horizontal"',
-    },
-    min: {
-      description: 'Lowest value.',
-      type: 'number',
-      default: '0',
-    },
-    max: {
-      description: 'Highest value.',
-      type: 'number',
-      default: '100',
-    },
   }}
 />
 
-Every [Base UI Slider](https://base-ui.com/react/components/slider#api-reference)
-root prop works too. Thumbs align to the track's edge (`thumbAlignment="edge"`),
-so the thumb never overhangs the ends.
+Every Base UI Slider root prop works too. Thumbs align to the track's edge
+(`thumbAlignment="edge"`), so the thumb never overhangs the ends.
 
-## Related
+## API Reference
 
-<Cards>
-  <Card
-    title="Number Field"
-    href="/docs/ui/number-field"
-    description="Type an exact number, with step buttons."
-  />
-  <Card
-    title="Progress"
-    href="/docs/ui/progress"
-    description="Show progress the user doesn't control."
-  />
-  <Card
-    title="Motion"
-    href="/docs/ui/motion"
-    description="Easing, timing and reduced motion in VitNode."
-  />
-</Cards>
+[Base UI Slider](https://base-ui.com/react/components/slider#api-reference)

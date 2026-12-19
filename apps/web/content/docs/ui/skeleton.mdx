@@ -1,10 +1,21 @@
 ---
 title: Skeleton
-description: Pulsing placeholders shaped like the content that's on its way, for calmer loading states.
+description: Pulsing placeholders shaped like the content that's on its way.
 icon: Selection
 ---
 
-<Preview name="skeleton" />
+## Preview
+
+<Playground
+  name="skeleton"
+  type={{
+    className: {
+      description:
+        'Size and shape. The block is muted with rounded corners and nothing else.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -16,9 +27,6 @@ import { Skeleton } from '@vitnode/core/components/ui/skeleton'
 <Skeleton className="size-12 rounded-full" />
 <Skeleton className="h-4 w-full" />
 ```
-
-Size and shape it with `className`. It's a muted block with rounded corners
-and nothing else.
 
 ## Match the real layout
 

@@ -5,14 +5,8 @@
   "pages": [
     "index",
     "enable-reports",
-    "manage-report-reasons",
     "scoped-permissions",
-    "configure-moderators",
-    "process-reports",
-    "review-approvals",
     "warnings",
-    "configure-warnings",
-    "issue-warnings",
     "warn-content",
     "word-filter",
     "reference"

@@ -1,14 +1,10 @@
 ---
 title: Configuration
-description: Reference for vitnode.config.ts, vitnode.server.config.ts, start.ts and vite.config.ts, the files that configure a VitNode web app, with every option.
+description: Reference for vitnode.config.ts, vitnode.server.config.ts, start.ts and vite.config.ts, the four files that configure a VitNode web app.
 icon: GearSix
 ---
 
-This page is the reference for the files that configure a VitNode web app:
-what goes in each one, which options it takes and what Core does with them.
-Use it when you change the site's languages, logo, menus or plugins, add
-request middleware, or tune the Vite build. A new app already has all four
-files, filled in with working defaults.
+Four files configure a VitNode web app, and a new app has all of them with working defaults. Use this reference when you change the site's languages, logo, menus or plugins, add request middleware, or tune the Vite build.
 
 | File                           | Holds                                                  | Runs in                                 | Section                               |
 | :----------------------------- | :----------------------------------------------------- | :-------------------------------------- | :------------------------------------ |
@@ -17,9 +13,7 @@ files, filled in with working defaults.
 | `src/start.ts`                 | The request middleware                                 | Server                                  | [Request pipeline](#request-pipeline) |
 | `vite.config.ts`               | The `vitnode()` Vite plugin and its options            | Vite (dev and build)                    | [Vite config](#vite-config)           |
 
-The line between the first two is one question: **may a browser hold this?**
-The API has its own `src/vitnode.api.config.ts`, covered in the callout under
-[Server config](#server-config).
+The shared and server configs split on one question: **may a browser hold this?** The API has its own `src/vitnode.api.config.ts`; see [Server config](#server-config).
 
 ## Shared config
 
@@ -66,29 +60,24 @@ export const vitNodeConfig = buildConfig({
 | `viewTransitions` | `boolean`               | No       | `true`       | `false` turns off the page fade and header morph. See [View transitions](#view-transitions)                                                                                                                                                                                                                                                    |
 | `webApp`          | object                  | No       | -            | Favicons, manifest icons and colors of the installed web app. See [Site settings in a custom host](/docs/dev/site-settings/custom-hosts#set-the-config-defaults)                                                                                                                                                                               |
 
-Admins can override `metadata` (name, short name, description, X profile), `logo` and `webApp` at runtime in **AdminCP → System → General**. The config stays the default for every field they leave unset, and for prerendered pages.
+Admins can override `metadata` (name, short name, description, X profile), `logo` and `webApp` in **AdminCP → System → General**. The config stays the default for every field they leave unset, and for prerendered pages.
 
 ### Who reads it
 
-Three very different readers depend on this file:
-
-1. **The document shell** renders `metadata`, `logo` and `theme`, in the browser
-   as well as on the server.
-2. **The locale runtime** derives routing from `i18n`.
-3. **Your Vite build** loads it with `jiti` while Vite is still resolving its
-   own config, to find out which plugins to generate route, navigation and
-   content-registry imports for.
+| Reader | Uses |
+| :-- | :-- |
+| The document shell, in the browser and on the server | `metadata`, `logo` and `theme` |
+| The locale runtime | `i18n`, for routing |
+| Your Vite build, through `jiti` while Vite resolves its config | `plugins`, to generate route, navigation and content-registry imports |
 
 <Callout type="warn" title="Plain data only">
-  Because of reader 3, this file is executed at build time; because of reader 1
-  it is bundled for a browser. So it holds plain data and plugin *identity* -
-  never a `() => import(...)` message loader, and never a module that reaches a
-  database. The one exception is `logo`: a small, self-contained component.
+  The file runs at build time and is bundled for the browser. Keep it to plain
+  data and plugin identity: never a `() => import(...)` message loader or a
+  module that reaches a database. The one exception is `logo`, a small,
+  self-contained component.
 </Callout>
 
-`buildConfig` keeps `locales` a tuple of literal types, so a `Locale` derived
-from it is `'en' | 'pl'` rather than `string`, and `defaultLocale` is checked
-against the list right beside it:
+`buildConfig` keeps `locales` a tuple of literal types, so a derived `Locale` is `'en' | 'pl'` rather than `string`, and `defaultLocale` is checked against the list:
 
 ```ts title="apps/web/src/vitnode.config.ts"
 export type Locale = (typeof vitNodeConfig.i18n.locales)[number]['code']
@@ -96,9 +85,7 @@ export type Locale = (typeof vitNodeConfig.i18n.locales)[number]['code']
 
 ### Logo
 
-`logo` is the component the site header shows in its home link. Leave it out
-and you get the VitNode logo - which is lovely, but it is probably not your
-brand.
+`logo` is the component in the site header's home link. Without it, the header shows the VitNode logo.
 
 ```tsx title="src/components/logo.tsx"
 export const Logo = () => (
@@ -121,16 +108,11 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-A header logo saved in **AdminCP → System → General** replaces this component on pages rendered on request.
-
-Pass the component itself, not `<Logo />`. Keep it lean: your Vite build
-executes this file too, so a logo that imports half your UI makes every
-regeneration pass slower.
+Pass the component itself, not `<Logo />`, and keep it lean: the Vite build runs this file on every regeneration pass. A logo saved in **AdminCP → System → General** replaces it on pages rendered on request.
 
 ### Navigation
 
-`navigation` holds the header menu and the phone bottom bar. Each link is an
-`href`, a `title` message key and an optional icon component:
+`navigation` holds the header menu and the phone bottom bar. Each link has an `href`, a `title` message key and an optional icon component:
 
 ```ts title="src/vitnode.config.ts"
 import { CompassIcon } from '@phosphor-icons/react/ssr'
@@ -148,13 +130,11 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-See [Main Navigation](/docs/dev/navigation) for dropdowns, translations and
-the checks that run at startup.
+See [Main Navigation](/docs/dev/navigation) for dropdowns, translations and startup checks.
 
 ### View transitions
 
-Navigations crossfade and the header morphs between layouts by default. Set
-`viewTransitions` to `false` to swap pages instantly instead:
+By default, navigations crossfade and the header morphs between layouts. Set `viewTransitions` to `false` to swap pages instantly:
 
 ```ts title="src/vitnode.config.ts"
 export const vitNodeConfig = buildConfig({
@@ -178,16 +158,9 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-[`create-vitnode-app --plugin`](/docs/dev/plugins/create) adds this line for
-you when it generates a plugin.
+[`create-vitnode-app --plugin`](/docs/dev/plugins/create) adds this line when it generates a plugin.
 
-The factory carries the plugin's identity, its locale barrel and its route
-declarations - plain data, and nothing that renders. Its AdminCP navigation and
-its Content Engine screens live in the plugin's `admin/nav` and `admin/content`
-modules instead, and they never pass through this object.
-
-What a TanStack Start app **renders** comes back through generated projections
-of those modules, and that is the part worth knowing:
+The factory carries plain data: the plugin's identity, its locale barrel and its route declarations. AdminCP navigation and Content Engine screens live in the plugin's `admin/nav` and `admin/content` modules and never pass through it. The app reaches them through generated files:
 
 | Generated file                | From                              | Loaded                                                         |
 | :---------------------------- | :-------------------------------- | :------------------------------------------------------------- |
@@ -202,41 +175,22 @@ of those modules, and that is the part worth knowing:
 | `src/api-registry.gen.ts`     | the plugin's `config.api`         | never. Type-only, it teaches the fetcher which plugins exist   |
 | `src/plugin-inventory.gen.ts` | the factory's `metadata`          | by the API only, through `buildApiConfig({ frontendPlugins })` |
 
-The Vite plugin rewrites these files on every `vite dev` and `vite build`, so
-never edit them by hand. A generated app lists `src/*.gen.ts` in its
-`.gitignore`.
+The Vite plugin rewrites these files on every `vite dev` and `vite build`, so never edit them. A generated app lists `src/*.gen.ts` in its `.gitignore`. The inventory is what [the AdminCP plugin catalog](/docs/dev/plugins/catalog) lists.
 
-One literal import per configured plugin, written at build time. So a content
-type's editing screen - a Tiptap field, a form layout, a table cell - arrives
-with the route that renders it, not with the config that the document shell
-imports. Spreading `admin/content` into the factory undoes exactly that: the
-whole editing stack rides along with every public page. See
-[Plugin routes](/docs/dev/routing) and
-[Plugin frontend modules](/docs/content-engine/plugin-files). The inventory is
-what [the AdminCP plugin catalog](/docs/dev/plugins/catalog) lists.
+Each file has one literal import per configured plugin, so a content type's editing screen arrives with the route that renders it, not with the document shell. Spreading `admin/content` into the factory would ship the whole editing stack with every public page. See [Plugin routes](/docs/dev/routing) and [Plugin frontend modules](/docs/content-engine/plugin-files).
 
-<Callout type="info" title="Where its locale files come from">
-  The `messages` a factory carries is the plugin's own locale barrel, which loads
-  its JSON with `import('./en.json', { with: { type: 'json' } })` - a specifier
-  no bundler follows. The factory's `localeFiles` is the same list spelled as
-  package subpaths, and that is what your app's translations are loaded from:
-  your build writes the loaders into `src/package-messages.gen.ts` for you.
-  [Languages & Localization](/docs/dev/i18n) has the detail.
-</Callout>
+A factory's `messages` is the plugin's locale barrel, which loads JSON with `import('./en.json', { with: { type: 'json' } })`, a specifier no bundler follows. Its `localeFiles` lists the same files as package subpaths, and your build writes loaders for them into `src/package-messages.gen.ts`. See [Languages & Localization](/docs/dev/i18n).
 
 <Callout type="warn" title="Build-time cost">
-  Your Vite build executes this file with `jiti` on every regeneration pass to
-  discover the plugin list, so everything a plugin factory imports runs in Node
-  each time. Keep factories to plain data (`buildPlugin({ manifest, routes,
-  messages, localeFiles })`). A factory that pulls in a large registration
-  graph makes the dev watcher slower with every plugin you add.
+  The Vite build runs this file with `jiti` on every regeneration pass, so
+  everything a plugin factory imports runs in Node each time. Keep factories to
+  plain data (`buildPlugin({ manifest, routes, messages, localeFiles })`), or
+  the dev watcher slows down with every plugin you add.
 </Callout>
 
 ## Server config
 
-`src/vitnode.server.config.ts` is the server-only companion of the shared config.
-Message loaders read JSON out of a package's build output, which is exactly what
-the shared config cannot carry. They go here instead:
+`src/vitnode.server.config.ts` holds what the browser must not: message loaders, which read JSON from package build output, and the SEO policy.
 
 ```ts title="apps/web/src/vitnode.server.config.ts"
 import '@tanstack/react-start/server-only'
@@ -253,9 +207,7 @@ export const vitNodeServerConfig = buildServerConfig({
 })
 ```
 
-It **holds** the shared config rather than repeating any of it, so the locale
-list your message loaders are resolved against is the same object the router and
-the document shell read. Hand the whole thing to the loader:
+It wraps the shared config instead of repeating it, so message loaders resolve against the same locale list as the router and the document shell. Pass it to the messages loader:
 
 ```ts title="apps/web/src/server/messages.server.ts"
 import { createIntlMessagesLoader } from '@vitnode/core/tanstack/i18n/server'
@@ -265,9 +217,7 @@ import { vitNodeServerConfig } from '@/vitnode.server.config'
 export const loadIntlMessages = createIntlMessagesLoader(vitNodeServerConfig)
 ```
 
-`packageMessages` is generated from the plugins you configured, and `messages` is
-where you reword a string a package translates differently to how you want it.
-[Languages & Localization](/docs/dev/i18n) covers both.
+`packageMessages` is generated from your configured plugins. Use `messages` to reword a package's string. [Languages & Localization](/docs/dev/i18n) covers both.
 
 ### Options
 
@@ -278,7 +228,7 @@ where you reword a string a package translates differently to how you want it.
 | `packageMessages` | `Record<string, LocaleMessagesMap>` | No       | -                    | The generated `src/package-messages.gen.ts`.                                              |
 | `seo`             | `VitNodeSeoConfig`                  | No       | `{ indexing: true }` | Search indexing, `/robots.txt`, `/sitemap.xml` and AI crawler rules, served by `withSeo`. |
 
-`seo` is served by `withSeo` in `src/server.ts` and defaults `indexing` to `true`:
+For example, list static paths in the sitemap:
 
 ```ts title="apps/web/src/vitnode.server.config.ts"
 export const vitNodeServerConfig = buildServerConfig({
@@ -289,17 +239,14 @@ export const vitNodeServerConfig = buildServerConfig({
 })
 ```
 
-[Set up SEO](/docs/dev/seo/setup) turns it on, and the [SEO reference](/docs/dev/seo/reference)
-lists every option.
+See [Set up SEO](/docs/dev/seo/setup) and the [SEO reference](/docs/dev/seo/reference) for every option.
 
 <Callout type="info" title="The API has its own config">
-  `src/vitnode.api.config.ts` configures the Hono app at `/api/*` - the
-  database, storage, email, Redis. In a single app it reads `vitNodeConfig.i18n`
-  so the site and its emails agree on which languages exist. In a split
-  deployment the API is a separate package and declares its own list - and its
-  own `localePrefix`, `domains` and `routePaths`, which must mirror the web
-  app's so the content URLs it builds match. See [Localized
-  URLs](/docs/dev/i18n/localized-urls).
+  `src/vitnode.api.config.ts` configures the Hono app at `/api/*`: database,
+  storage, email and Redis. In a single app it reads `vitNodeConfig.i18n`, so
+  the site and its emails share one language list. A separate API package
+  declares its own list, `localePrefix`, `domains` and `routePaths`, which must
+  mirror the web app's. See [Localized URLs](/docs/dev/i18n/localized-urls).
 </Callout>
 
 ## Request pipeline
@@ -314,65 +261,46 @@ import { vitNodeConfig } from '@/vitnode.config'
 export const startInstance = createVitNodeStart({ config: vitNodeConfig })
 ```
 
-`createVitNodeStart` installs two middleware before any of yours, and neither is
-optional:
+`createVitNodeStart` installs its middleware before any of yours, and none of it is optional:
 
-| Order | Middleware | What it does                                                                                                                                                |
-| :---- | :--------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | **CSRF**   | Rejects cross-site requests to server functions (`handlerType === 'serverFn'`)                                                                              |
-| 2     | **Locale** | Canonical `308` redirects and the remembered-locale cookie; on every HTML response, forces `Cache-Control: private, no-store` and adds the security headers |
-| 3     | Your own   | Whatever `requestMiddleware` lists, in order                                                                                                                |
+| Order | Middleware   | What it does                                                                                                                                                |
+| :---- | :----------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | **CSRF**     | Rejects cross-site requests to server functions (`handlerType === 'serverFn'`)                                                                              |
+| 2     | **SSO form post** | Turns a provider's `form_post` sign-in callback (Apple) into the `GET` the callback page reads                                                         |
+| 3     | **Locale**   | Canonical `308` redirects and the remembered-locale cookie; on every HTML response, forces `Cache-Control: private, no-store` and adds the security headers |
+| 4     | Your own     | Whatever `requestMiddleware` lists, in order                                                                                                                |
 
 | Option              | Type                              | Required | Default | Description                                                  |
 | :------------------ | :-------------------------------- | :------- | :------ | :----------------------------------------------------------- |
 | `config`            | `vitNodeConfig`                   | Yes      | -       | The shared config; its `i18n` drives the locale redirects    |
-| `requestMiddleware` | TanStack Start middleware array   | No       | `[]`    | Your own middleware, run after CSRF and locale handling      |
+| `requestMiddleware` | TanStack Start middleware array   | No       | `[]`    | Your own middleware, run after the built-in ones             |
 | `securityHeaders`   | `Record<string, string \| false>` | No       | -       | Adds, changes or (`false`) removes a default security header |
 
-<Callout type="warn" title="Why the factory exists">
-  Start installs its own CSRF middleware *only* while an app declares no
-  `requestMiddleware` at all. The moment an app writes its own list, that
-  default is replaced by whatever the list holds - so an app that hand-rolls the
-  pipeline and forgets CSRF exposes every server function as an unauthenticated
-  cross-site endpoint, silently. Core owns the list so you cannot.
+<Callout type="warn" title="Don't build the pipeline by hand">
+  TanStack Start adds its own CSRF middleware only when an app declares no
+  `requestMiddleware`. A hand-written list that forgets CSRF silently exposes
+  every server function to cross-site requests. `createVitNodeStart` always
+  includes it.
 </Callout>
 
 ### Why documents are never shared-cacheable
 
-Every page VitNode renders streams a dehydrated TanStack Query cache into its
-HTML, and that cache always holds the visitor's own session - inside `/admin`,
-an administrator's entire permission set. So the directive is **forced**, not
-defaulted: a route that sets `public, max-age=60` is overwritten rather than
-obeyed, because the route is not in a position to know what is in the body it
-would be publishing.
+Every rendered page streams a dehydrated TanStack Query cache into its HTML, and that cache holds the visitor's session, in `/admin` an administrator's whole permission set. So `private, no-store` is forced: a route that sets `public, max-age=60` is overwritten. Only `text/html` responses are touched.
 
-Only `text/html` responses are touched. Everything else keeps what it had.
-
-<Callout type="info" title="API caching stays the API's">
-  `/api/*` is served by the Hono bridge through this same middleware and passes
-  through untouched: no locale redirect, no rewrite, and no cache directive on
-  the JSON it answers with. The API decides its own policy with `c.get("cache")`
-  - see [Caching](/docs/dev/cache). The one exception proves the rule rather
-  than bending it: Swagger UI at `/api/swagger` is HTML, so it gets the document
-  directive like any other page an operator reads.
-</Callout>
+`/api/*` passes through this middleware untouched: no locale redirect, no rewrite and no cache directive on JSON. The API sets its own policy with `c.get("cache")`; see [Caching](/docs/dev/cache). Swagger UI at `/api/swagger` is HTML, so it gets the document directive.
 
 ### Security headers on every page
 
-Every HTML response also gets a small, conservative set of security headers:
+Every HTML response also gets these security headers:
 
 | Header                    | Value                             | Why                                                       |
 | :------------------------ | :-------------------------------- | :-------------------------------------------------------- |
-| `Content-Security-Policy` | `frame-ancestors 'self'`          | Other sites cannot frame your pages (hello, clickjacking) |
+| `Content-Security-Policy` | `frame-ancestors 'self'`          | Other sites cannot frame your pages (clickjacking)        |
 | `X-Frame-Options`         | `SAMEORIGIN`                      | The same, for browsers that predate `frame-ancestors`     |
 | `X-Content-Type-Options`  | `nosniff`                         | The browser trusts the declared content type              |
 | `Referrer-Policy`         | `strict-origin-when-cross-origin` | Paths and query strings stay out of other sites' logs     |
 
-There is no script policy and no HSTS by default - a strict script CSP breaks
-plugins in creative ways, and HSTS is a promise you should only make once your
-domain is HTTPS for good. A header a route sets for itself always wins. To add,
-change or drop one install-wide, pass `securityHeaders` (`false` removes a
-default):
+There is no script policy and no HSTS by default: a strict script CSP breaks plugins, and HSTS fits only once your domain is HTTPS for good. A header a route sets for itself always wins. To add, change or remove (`false`) one install-wide, pass `securityHeaders`:
 
 ```ts title="apps/web/src/start.ts"
 export const startInstance = createVitNodeStart({
@@ -387,8 +315,7 @@ export const startInstance = createVitNodeStart({
 
 ### Add your own middleware
 
-For things your installation genuinely owns - a request id, a tracing span, a
-maintenance-mode gate:
+Add middleware for things your installation owns, such as a request id, a tracing span or a maintenance gate:
 
 ```ts title="apps/web/src/start.ts"
 import { createMiddleware } from '@tanstack/react-start'
@@ -409,20 +336,11 @@ export const startInstance = createVitNodeStart({
 })
 ```
 
-**Ordering is guaranteed:** CSRF first, then locale handling, then your list in
-the order you declared it. You cannot get in front of either. That is not
-tidiness - a locale redirect _ends_ the request, so middleware running before it
-would run twice for every visitor who arrives at a non-canonical URL, once for
-the redirect and once for the page.
+Your list always runs after the built-in middleware, in the order you declare it. A locale redirect ends the request, so middleware running before it would run twice for a visitor arriving at a non-canonical URL.
 
 ## Vite config
 
-`vite.config.ts` needs one VitNode plugin, `vitnode()`, followed by `nitro()`,
-the server your app runs on. `vitnode()` bundles the environment handling, the
-dev server's dependency pre-bundling, the SSR externals, the Tailwind source
-list, the plugin route generator, the development error page and the WebSocket
-route, in the order they have to run. Add it first, then `nitro()`, then
-`tanstackStart()`:
+`vite.config.ts` needs `vitnode()` first, then `nitro()` (the server your app runs on), then `tanstackStart()`. `vitnode()` bundles environment handling, dependency pre-bundling, SSR externals, Tailwind sources, the plugin route generator, the development error page and the WebSocket route:
 
 ```ts title="apps/web/vite.config.ts"
 import tailwindcss from '@tailwindcss/vite'
@@ -444,23 +362,21 @@ export default defineConfig({
 })
 ```
 
-A generated app also adds `devtools()` from `@tanstack/devtools-vite`, and a
-single app that embeds the API passes `webSocket: true`.
+A generated app also adds `devtools()` from `@tanstack/devtools-vite`, and a single app that embeds the API passes `webSocket: true`. `appRoot` must be `import.meta.dirname`, because Vite loads the config with the working directory of the command, often the monorepo root.
 
 ### `vitnode()` options
 
-| Name            | Type             | Required | Default                                                   | Description                                                                                       |
-| :-------------- | :--------------- | :------- | :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `appRoot`       | `string`         | Yes      | -                                                         | The app folder, where `src/vitnode.config.ts` lives. Always `import.meta.dirname`                 |
-| `clientEnv`     | `string[]`       | No       | `[]`                                                      | Extra environment variables published to the browser                                              |
-| `hostRoutesDir` | `string \| null` | No       | `routesDirectory` in `tsr.config.json`, else `src/routes` | Where the app's own route files are, checked for collisions with plugin routes; `null` reads none |
-| `webSocket`     | `boolean`        | No       | `false`                                                   | Mounts the WebSocket route, so the app serves `/api/ws` itself. For an app that embeds the API    |
+| Name                   | Type                                               | Required | Default                                                   | Description                                                                                       |
+| :--------------------- | :------------------------------------------------- | :------- | :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `appRoot`              | `string`                                           | Yes      | -                                                         | The app folder, where `src/vitnode.config.ts` lives. Always `import.meta.dirname`                 |
+| `clientEnv`            | `string[]`                                         | No       | `[]`                                                      | Environment variables published to the browser, besides `VITNODE_API_URL` and `VITNODE_WEB_URL`   |
+| `hostRoutesDir`        | `string \| null`                                   | No       | `routesDirectory` in `tsr.config.json`, else `src/routes` | Where the app's own route files are, checked for collisions with plugin routes; `null` reads none |
+| `staticPrerenderPaths` | `string[]`                                         | No       | -                                                         | Exact public paths, each locale included, served as static assets after prerendering. AdminCP menu or general settings changes need a rebuild for them |
+| `webSocket`            | `boolean \| { transport: 'cloudflare' \| 'node' }` | No       | `false`                                                   | Serves `/api/ws` from this app, for an app that embeds the API. `true` uses the Node/Bun process; `{ transport: 'cloudflare' }` a Durable Object hub on Cloudflare Workers |
 
 ### Nitro
 
-Nitro's own options go to `nitro()` from `nitro/vite` - a deployment `preset`,
-`routeRules`, extra `handlers`, anything from
-[Nitro's config](https://nitro.build/config). Keep it right after `vitnode()`:
+Pass Nitro's own options, such as `preset`, `routeRules` or `handlers`, to `nitro()` from `nitro/vite` (see [Nitro's config](https://nitro.build/config)). Keep it right after `vitnode()`:
 
 ```ts title="apps/web/vite.config.ts"
 vitnode({ appRoot: import.meta.dirname }),
@@ -471,25 +387,11 @@ nitro({
 }),
 ```
 
-VitNode adds its own Nitro settings under yours: the SSR externals in a build,
-the development error page in `vite dev`, the `/api/ws` route when `webSocket`
-is `true`, and `features.fastResponse: false`. Your values win, and lists such
-as `handlers` are merged, so yours and VitNode's both run. The build stops with
-an error when `nitro()` is missing or comes before `vitnode()`.
+VitNode adds its own Nitro settings under yours: the SSR externals in a build, the development error page in `vite dev`, the `/api/ws` route with `webSocket`, and `features.fastResponse: false`. Your values win, and lists such as `handlers` are merged. The build fails when `nitro()` is missing or comes before `vitnode()`.
 
-The Node server from `pnpm start` sends static files and HTML uncompressed. Put
-a reverse proxy, a CDN or a platform such as Vercel in front of it and let that
-layer compress responses.
+The server from the app's `start` script sends static files and HTML uncompressed. Let a reverse proxy, a CDN or a platform such as Vercel compress responses.
 
-Nitro's `compressPublicAssets` can write a `.br` and a `.gz` twin next to every
-built asset instead, but it stays off unless you turn it on in `nitro()` yourself.
-It compresses every file in the output at once, and on a 2-core, 8 GB build
-machine that is enough to run out of memory. The twins only help when Nitro
-itself serves the files: behind a CDN they are never read.
-
-`appRoot` has to be `import.meta.dirname`: a Vite config is loaded with the
-working directory set to wherever the command ran, which in a monorepo is
-regularly the repository root.
+Nitro's `compressPublicAssets` writes `.br` and `.gz` copies of every built asset, but it is off unless you enable it in `nitro()`. It compresses the whole output at once, which can run a 2-core, 8 GB build machine out of memory. The copies only help when Nitro serves the files, not behind a CDN.
 
 ### Browser environment variables
 
@@ -499,43 +401,26 @@ Publish an extra key to the browser with `clientEnv`:
 vitnode({ appRoot: import.meta.dirname, clientEnv: ['VITNODE_MAP_KEY'] })
 ```
 
-Everything named there is compiled into JavaScript anyone can read, so add a key
-only when something in the browser genuinely reads it.
+Its values are compiled into JavaScript anyone can read, so never list a secret.
 
-If you ever need to drop or reorder one of the plugins inside `vitnode()`,
-`@vitnode/core/framework/vite` also exports each of them: `vitNodeEnv`,
-`vitNodeOptimizeDeps`, `vitNodeSsrExternals`, `vitNodeTailwindSources`,
-`vitNodePluginRoutes`, `vitNodeDevError` and `vitNodeWebSocket`. The same entry
-exports `prerenderRoutes`, which builds Nitro's prerender
-list (see [Prerendering](/docs/dev/deployments/prerendering)).
+To drop or reorder one plugin inside `vitnode()`, `@vitnode/core/framework/vite` exports each one: `vitNodeEnv`, `vitNodeOptimizeDeps`, `vitNodeSsrExternals`, `vitNodeTailwindSources`, `vitNodePluginRoutes`, `vitNodeDevError` and `vitNodeWebSocket`. It also exports `prerenderRoutes`, which builds Nitro's prerender list (see [Prerendering](/docs/dev/deployments/prerendering)).
 
 ### What gets externalised from the server render
 
-You do not write an `ssr.external` list, because the right answer changes
-between the two commands:
+You don't write an `ssr.external` list. `vitnode()` sets it per command:
 
 | Command      | `@vitnode/core`, `@vitnode/api` and your plugins | Why                                                                               |
 | ------------ | ------------------------------------------------ | --------------------------------------------------------------------------------- |
 | `vite dev`   | inlined                                          | Vite owns the modules, so a rebuilt package reaches the server render immediately |
 | `vite build` | external                                         | the built package goes into the output as it is, rather than being bundled again  |
 
-Externalising in dev is the tempting mistake, and it fails quietly: an external
-module is imported by Node, whose module cache lives as long as the process. The
-browser hot-reloads your edit, the server render keeps the copy it loaded at
-startup, and React reports a hydration mismatch on markup you already fixed. Only
-a restart clears it - which is exactly the loop this plugin removes.
+Don't externalise them in dev: Node's module cache keeps the copy loaded at startup, so the browser hot-reloads your edit while the server render doesn't, and React reports a hydration mismatch until you restart.
 
-The build list is `@vitnode/core`, `@vitnode/api`, every plugin in your
-`vitnode.config.ts` and `tslib`. It comes from the same configured plugin list the route generator reads,
-so removing a plugin from your config is one edit, not two.
+The build list is `@vitnode/core`, `@vitnode/api`, every plugin in your `vitnode.config.ts` and `tslib`, read from the same plugin list as the route generator.
 
 ### Which files Tailwind scans
 
-You do not write `@source` lines for VitNode packages either. Tailwind only
-generates a utility it has seen spelled out somewhere, and the components that
-ship inside `@vitnode/core`, `@vitnode/api` and your plugins live in `node_modules`, which
-Tailwind skips by default. So the plugin appends one `@source` per package to
-every stylesheet that imports Tailwind:
+You don't write `@source` lines for VitNode packages either. Tailwind skips `node_modules`, so `vitnode()` appends one `@source` per package to every stylesheet that imports Tailwind:
 
 ```css title="what your styles.css effectively becomes"
 @import 'tailwindcss';
@@ -545,33 +430,6 @@ every stylesheet that imports Tailwind:
 @source "<app>/node_modules/site-notes/dist/src/**/*.js";
 ```
 
-The list is `@vitnode/core`, `@vitnode/api` (a widget area's grid classes ship
-there) and every plugin in your `vitnode.config.ts`, and it covers each
-package's whole build output. Installing a plugin is therefore still
-one edit: its styles work the moment it is configured.
+The list is `@vitnode/core`, `@vitnode/api` (it ships a widget area's grid classes) and every plugin in your `vitnode.config.ts`, covering each package's whole build output. A plugin's styles work as soon as it is configured.
 
-This one fails quietly in a way worth recognising, because nothing errors. The
-class name lands in the DOM and hot reloading works perfectly - the element just
-has no styling, and reloading the page does not help, because the rule was never
-generated. If you ever see that for a package of your own, it is missing from the
-scan, not broken.
-
-## Related
-
-<Cards>
-  <Card
-    title="Languages & Localization"
-    description="Where locale metadata lives, and where message loaders go"
-    href="/docs/dev/i18n"
-  />
-  <Card
-    title="Architecture"
-    description="How TanStack Start and Hono split the work"
-    href="/docs/dev/architecture"
-  />
-  <Card
-    title="Caching"
-    description="What the API caches, and what invalidates it"
-    href="/docs/dev/cache"
-  />
-</Cards>
+If a class from your own package lands in the DOM with no styling, even after a reload, the package is missing from the scan.

@@ -5,24 +5,45 @@ icon: Eyedropper
 ---
 
 `ColorPicker` is a pill button that shows the current color and opens a
-popover for picking a new one. Use it through `AutoFormColor` in forms, or on
-its own as a controlled component.
+picker popover. Use it through `AutoFormColor` in forms, or on its own as a
+controlled component.
 
 ## Preview
 
-<Preview name="color" />
+<Playground
+  name="color"
+  type={{
+    label: { description: 'Label above the field.', type: 'string' },
+    description: { description: 'Help text below the field.', type: 'string' },
+    placeholder: {
+      description: 'Trigger text when empty.',
+      type: 'string',
+      default: '"Pick a color"',
+    },
+    allowRemoveColor: {
+      description: 'Show a "Remove" button that clears the value to `""`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description:
+        'Disables the trigger. Other props go to the trigger button too.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 The popover holds, from top to bottom:
 
-- a saturation and brightness area,
-- a hue slider, with an eyedropper button in browsers that support the
-  [EyeDropper API](https://developer.mozilla.org/en-US/docs/Web/API/EyeDropper),
-- a hex field, or R/G/B or H/S/L fields (the format button cycles them), and
-  a copy button,
-- the [preset palette](#preset-palette).
+| Part            | Notes                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Saturation area | Saturation and brightness                                                                                                            |
+| Hue slider      | With an eyedropper button in browsers that support the [EyeDropper API](https://developer.mozilla.org/en-US/docs/Web/API/EyeDropper) |
+| Fields          | Hex, R/G/B or H/S/L (the format button cycles them), plus a copy button                                                              |
+| Presets         | The [preset palette](#preset-palette)                                                                                                |
 
 While you drag a thumb, a loupe above it shows the picked color. With reduced
-motion turned on, the thumbs jump instead of gliding and the loupe stays hidden.
+motion, the thumbs jump instead of gliding and the loupe stays hidden.
 
 ## Usage
 
@@ -82,14 +103,14 @@ The copy button copies the color in the format the fields show:
 | RGB    | `rgb(34, 117, 232)`  |
 | HSL    | `hsl(215, 81%, 52%)` |
 
-Paste a color anywhere in the popover, in any field or on a slider, to apply
-it. The fields switch to the format you pasted. The picker reads:
+Paste a color anywhere in the popover, in a field or on a slider, to apply it.
+The fields switch to the format you pasted.
 
-- hex with 3 or 6 digits, like `#2275e8` or `#27e`; six digits also work
-  without the `#`,
-- `rgb()`, `rgba()`, `hsl()` and `hsla()`, with commas or spaces, like
-  `rgb(34 117 232)` or `hsl(215deg 81% 52%)`,
-- `oklch()`, like `oklch(0.58 0.19 258)`.
+| Pasted format                                          | Example                                  |
+| ------------------------------------------------------ | ---------------------------------------- |
+| Hex, 3 or 6 digits (`#` optional for 6)                | `#2275e8`, `#27e`, `2275e8`              |
+| `rgb()`, `rgba()`, `hsl()`, `hsla()`, commas or spaces | `rgb(34 117 232)`, `hsl(215deg 81% 52%)` |
+| `oklch()`                                              | `oklch(0.58 0.19 258)`                   |
 
 Alpha values are dropped. Text that isn't a color pastes as plain text.
 
@@ -97,9 +118,9 @@ Alpha values are dropped. Text that isn't a color pastes as plain text.
 
 <Preview name="color-presets" />
 
-A default swatch plus seven hues and gray, in up to three tones. The default
-stores `""` and renders in the theme's text color. Every tone keeps 3:1
-contrast on light and dark backgrounds, and a unit test enforces it.
+The palette has a default swatch plus seven hues and gray, in up to three tones.
+The default stores `""` and renders in the theme's text color. Every tone keeps
+3:1 contrast on light and dark backgrounds, enforced by a unit test.
 
 For the palette alone, use `ColorPresetPicker`. The values live in
 `@vitnode/core/components/ui/color-presets`.
@@ -113,7 +134,7 @@ import { ColorPresetPicker } from '@vitnode/core/components/ui/color-preset-pick
 ```
 
 The swatches are one radio group, so arrow keys move between them. A ring
-marks the chosen swatch and glides to the next one.
+marks the chosen swatch and moves to the next one.
 
 ## Output format
 
@@ -127,35 +148,7 @@ The hex field accepts 3 or 6 digits. Six digits update the color as you type.
 Press Enter or leave the field to apply 3 digits. Anything else makes the field
 shake and puts back the current color.
 
-## Clearing
-
-`allowRemoveColor` adds a "Remove" button that sets `""`. The
-[preview](#preview) has it on.
-
 ## Editor text color
 
 The [editor](/docs/ui/editor)'s text color action uses the same preset palette,
 with no free-form picker. Its popover ends with a "Remove color" button.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    label: { description: 'Label above the field.', type: 'string' },
-    description: { description: 'Help text below the field.', type: 'string' },
-    placeholder: {
-      description: 'Trigger text when empty.',
-      type: 'string',
-      default: '"Pick a color"',
-    },
-    allowRemoveColor: {
-      description: 'Show a "Remove" button that clears the value to `""`.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>
-
-Other props, like `disabled`, go to the trigger button.

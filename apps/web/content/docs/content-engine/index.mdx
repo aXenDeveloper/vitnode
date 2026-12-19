@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: The VitNode Content Engine turns one TypeScript definition into a Postgres table, validation, a staff API, permissions, AdminCP screens and public routes.
+description: The Content Engine turns one TypeScript definition into a Postgres table, validation, staff API, permissions, AdminCP screens and public routes.
 icon: Stack
 ---
 
@@ -8,11 +8,11 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import articlesList from "./create-a-content-type-articles-list.webp";
 import newsList from "./public-lists-news.webp";
 
-The Content Engine turns one TypeScript definition into structured content for your plugin. You describe the fields of a content type, such as an article, and VitNode generates its database table, validation, staff API routes, staff permissions and AdminCP screens. Optional blocks add drafts, a public API, member writing, reports, comments, revisions and more.
+The Content Engine turns one TypeScript definition of a content type, such as an article, into its database table, validation, staff API, permissions and AdminCP screens. Optional blocks add drafts, a public API, member writing, comments, revisions and more.
 
 ## Start here
 
-The beginner tutorial builds one small newsroom, step by step, with an article that has a title, a slug and a body. Each page continues the previous one:
+The beginner tutorial builds a small newsroom with an article that has a title, a slug and a body. Each page continues the previous one:
 
 1. [First content type](/docs/content-engine/create-a-content-type): define the article and manage it in the AdminCP.
 2. [Drafts & publishing](/docs/content-engine/publication): keep unfinished articles private until staff publish them.
@@ -20,7 +20,7 @@ The beginner tutorial builds one small newsroom, step by step, with an article t
 4. [Content list](/docs/content-engine/public-lists): show the articles at `/news`, a page at a time.
 5. [Content page](/docs/content-engine/public-pages): give every article its own page at `/news/:slug`.
 
-After that, [Embedded list](/docs/content-engine/public-lists-embed) puts the newest articles under each one, and every guide below builds on the same article.
+Every other guide starts from that article, says what it needs at the top and ends with something you can try.
 
 <ImgDocs
   withoutBackground
@@ -31,7 +31,7 @@ After that, [Embedded list](/docs/content-engine/public-lists-embed) puts the ne
 
 ## What is generated and what you write
 
-The Content Engine owns the data and the rules, and your plugin owns every page readers see:
+The Content Engine owns the data and the rules. Your plugin owns every page readers see.
 
 | You build | The Content Engine provides | Your plugin writes |
 | --- | --- | --- |
@@ -42,23 +42,7 @@ The Content Engine owns the data and the rules, and your plugin owns every page 
 | Edit and Report buttons | `canEdit` and `canReport` per visitor, `useContentPermissions`, `ReportButton` | Where the buttons go |
 | Comments | The thread route and its placement rules | The comment section, its composer and its refresh |
 
-The page helpers come from `@vitnode/core/tanstack/content`, and every request goes through the typed [`fetcher`](/docs/dev/fetcher) with `module: "content/<publicApi.path>"`. Public pages are the same for every reader, so they can be cached. The browser asks for anything that depends on the visitor, such as an **Edit** button, and the server checks every write again.
-
-## Add a feature
-
-Each guide starts from a content type you already have, says what it needs at the top, and ends with something you can try. [Reports](/docs/content-engine/reports) and [Relations](/docs/content-engine/relations), for example, only need the beginner path. Comments also need [Member writing](/docs/content-engine/public-write).
-
-| Area | Guides |
-| --- | --- |
-| Public content | [Embedded list](/docs/content-engine/public-lists-embed) |
-| Member content | [Member writing](/docs/content-engine/public-write), [Create form](/docs/content-engine/public-write-frontend), [Edit form](/docs/content-engine/public-write-edit), [Permissions](/docs/content-engine/public-permissions) |
-| Interactions | [Reports](/docs/content-engine/reports), [Comments](/docs/content-engine/threads), [Comment actions](/docs/content-engine/threads-editing), [Replies](/docs/content-engine/threads-frontend) |
-| Organization | [Relations](/docs/content-engine/relations), [Advanced fields](/docs/content-engine/relations-advanced), [Containers](/docs/content-engine/containers), [Container pages](/docs/content-engine/container-frontend) |
-| Moderation | [Approvals](/docs/content-engine/approvals), [Approval notices](/docs/content-engine/approval-notices), [Publishing rules](/docs/content-engine/container-policies), [Visibility](/docs/content-engine/content-visibility) |
-| Content features | [Rich text](/docs/content-engine/rich-text), [Translations](/docs/content-engine/localization), [Search](/docs/content-engine/search), [SEO](/docs/content-engine/seo) |
-| Editorial | [Revisions](/docs/content-engine/editorial), [Previews](/docs/content-engine/editorial-previews), [Scheduling](/docs/content-engine/editorial-scheduling), [Live editing](/docs/content-engine/live-editing), [Duplication](/docs/content-engine/duplicate-content) |
-| Customization | [AdminCP](/docs/content-engine/admincp), [Services](/docs/content-engine/services), [Events](/docs/content-engine/events) |
-| Deployment | [Migrations](/docs/content-engine/database), [Caching](/docs/content-engine/caching), [Production](/docs/content-engine/production) |
+Page helpers come from `@vitnode/core/tanstack/content`. Requests go through the typed [`fetcher`](/docs/dev/fetcher) with `module: "content/<publicApi.path>"`. Public pages are the same for every reader, so they can be cached. The browser asks separately for anything that depends on the visitor, such as an **Edit** button, and the server checks every write again.
 
 <ImgDocs
   withoutBackground
@@ -69,28 +53,24 @@ Each guide starts from a content type you already have, says what it needs at th
 
 ## What each option adds
 
-| From the definition | VitNode generates                                                                      |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| `fields`            | A Postgres table with system columns and indexes, Zod schemas and a typed service      |
-| `admin`             | An AdminCP list with search, sorting and bulk actions, plus create and edit forms      |
-| Every content type  | Staff routes and the `can_view`, `can_create`, `can_edit` and `can_delete` permissions |
-| `publication`       | Draft and published states, a `can_publish` permission and **Publish** buttons         |
-| `publicApi`         | Read-only public routes that return only the fields you list                           |
-| `publicWrite`       | Create and edit routes for signed-in members, with server-set ownership                |
-| `reports`           | A **Report** button readers use and a moderators' queue                                |
-| `thread`            | Nested replies with a route that returns the tree a page at a time                    |
-| `delivery`          | Page URLs, SEO metadata, slug redirects and sitemap entries                            |
-| `editorial`         | Revisions with restore, preview links and scheduling                                   |
-| `liveEditing`       | Field locks, an autosaved shared draft and presence in the AdminCP edit form           |
-| `localization`      | A translations table and per-language fields and publishing                            |
-| `search`            | Records in the site [search](/docs/content-engine/search) index                        |
-| `visibility`        | **Hide** and **Unhide** actions and a `can_hide` permission                            |
-| `duplication`       | A **Duplicate** action that copies a record into a new draft                           |
+| From the definition | VitNode generates | Guide |
+| --- | --- | --- |
+| `fields` | A Postgres table with system columns and indexes, Zod schemas and a typed service | [Fields](/docs/content-engine/fields) |
+| `admin` | An AdminCP list with search, sorting and bulk actions, plus create and edit forms | [AdminCP](/docs/content-engine/admincp) |
+| Every content type | Staff routes and the `can_view`, `can_create`, `can_edit` and `can_delete` permissions | [First content type](/docs/content-engine/create-a-content-type) |
+| `publication` | Draft and published states, a `can_publish` permission and **Publish** buttons | [Drafts & publishing](/docs/content-engine/publication) |
+| `publicApi` | Read-only public routes that return only the fields you list | [Public API](/docs/content-engine/public-api) |
+| `publicWrite` | Create and edit routes for signed-in members, with server-set ownership | [Member writing](/docs/content-engine/public-write) |
+| `reports` | A **Report** button readers use and a moderators' queue | [Reports](/docs/content-engine/reports) |
+| `thread` | Nested replies with a route that returns the tree a page at a time | [Comments](/docs/content-engine/threads) |
+| `delivery` | Page URLs, SEO metadata, slug redirects and sitemap entries | [SEO](/docs/content-engine/seo) |
+| `editorial` | Revisions with restore, preview links and scheduling | [Revisions](/docs/content-engine/editorial) |
+| `liveEditing` | Field locks, an autosaved shared draft and presence in the AdminCP edit form | [Live editing](/docs/content-engine/live-editing) |
+| `localization` | A translations table and per-language fields and publishing | [Translations](/docs/content-engine/localization) |
+| `search` | Records in the site search index | [Search](/docs/content-engine/search) |
+| `visibility` | **Hide** and **Unhide** actions and a `can_hide` permission | [Visibility](/docs/content-engine/content-visibility) |
+| `duplication` | A **Duplicate** action that copies a record into a new draft | [Duplication](/docs/content-engine/duplicate-content) |
 
 Content types live in code and in your migrations, not in the database. There is no screen for creating a content type at runtime.
 
-## Reference
-
-- [Options](/docs/content-engine/reference): every `defineContentType` option and how the options depend on each other.
-- [Fields](/docs/content-engine/fields): every `field.*` helper with its options, column type and form control.
-- [Plugin files](/docs/content-engine/plugin-files): the files and exports the app and the API read from your plugin.
+Look up exact options in [Options](/docs/content-engine/reference), field helpers in [Fields](/docs/content-engine/fields), and the files the app reads from your plugin in [Plugin files](/docs/content-engine/plugin-files).

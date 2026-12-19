@@ -4,19 +4,19 @@ description: Add Phosphor Duotone icons to VitNode buttons and menus, render sav
 icon: Shapes
 ---
 
-VitNode uses [Phosphor Duotone](https://phosphoricons.com/). For a static
-icon, import the named component from `@phosphor-icons/react/ssr` and set
-`weight="duotone"`. The same component works on the server and in the browser
-without an icon provider. For a choice saved by a user, render the name with
-[DynamicIcon](#icons-by-name).
+VitNode uses [Phosphor Duotone](https://phosphoricons.com/) icons. Import a
+static icon from `@phosphor-icons/react/ssr` and set `weight="duotone"`; render
+an icon name saved by a user with [DynamicIcon](#icons-by-name).
 
 ## Size scale
 
 <Preview name="icons-sizes" className="*:max-w-full" />
 
-Use `size-4` next to `text-sm` in buttons, menus and inputs. Go up for
-navigation and empty states, down for badges. Outside a component that
-sizes its icons, a Phosphor component defaults to `1em`, the current font size.
+Use `size-4` next to `text-sm` in buttons, menus and inputs, larger sizes for
+navigation and empty states, and smaller ones for badges. Outside a component
+that sizes its icons, a Phosphor icon defaults to `1em`, the current font size.
+The `/ssr` components work on the server and in the browser without an icon
+provider.
 
 ## Icons in components
 
@@ -46,17 +46,16 @@ Duotone weight when it renders the link.
 
 <Preview name="icons-duotone" className="*:max-w-full" />
 
-The icon inherits the text color. The lighter layer uses the same color at
-20% opacity. Apply a text color to the parent to tint the icon and label
-together. Both layers use filled paths, so you can leave `strokeWidth` unset.
+The icon inherits the text color, and its lighter layer uses the same color at
+20% opacity. Set a text color on the parent to tint the icon and label
+together. Both layers use filled paths, so leave `strokeWidth` unset.
 
 ## Icons by name
 
 <Preview name="icons-dynamic" />
 
-Pass a kebab-case name such as `shield-check` to `DynamicIcon`. It loads the
-Duotone paths for you. An unknown name renders nothing by default. Use
-`missing` to display an alternative.
+Pass a kebab-case name such as `shield-check` to `DynamicIcon` and it loads the
+Duotone paths. An unknown name renders nothing unless you pass `missing`.
 
 ```tsx
 import { QuestionIcon } from '@phosphor-icons/react/ssr'
@@ -72,10 +71,11 @@ export const MenuItemIcon = ({ name }: { name: string }) => (
 ```
 
 The [Emoji & Icon Picker](/docs/ui/emoji-icon-picker) returns the icon name
-in the selection's `value` field. The generated app calls
-`setupPhosphorIconSsr({ router })` in `getRouter()` so a saved icon appears
-in the initial HTML. To check this, open the page source and look for the
-icon's SVG, for example `phosphor-shield-check`.
+in the selection's `value` field.
+
+The generated app calls `setupPhosphorIconSsr({ router })` in `getRouter()` so
+a saved icon appears in the initial HTML. To check, look for the icon's SVG in
+the page source, for example `phosphor-shield-check`.
 
 ## Accessibility
 
@@ -85,23 +85,3 @@ icon's SVG, for example `phosphor-shield-check`.
 - Give icon-only buttons an `aria-label` that describes the action, such as
   `Delete post`.
 - For a branded action, use the actual brand mark and the service name.
-
-## Related
-
-<Cards>
-  <Card
-    title="Emoji & Icon Picker"
-    href="/docs/ui/emoji-icon-picker"
-    description="Let users pick an emoji or a Phosphor icon."
-  />
-  <Card
-    title="Typography"
-    href="/docs/ui/typography"
-    description="The text sizes your icons line up with."
-  />
-  <Card
-    title="Accessibility"
-    href="/docs/ui/accessibility"
-    description="Labels, focus and screen readers."
-  />
-</Cards>

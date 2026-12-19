@@ -1,0 +1,74 @@
+---
+title: Read and moderate topics
+description: Fetch a forum feed, pin a topic and track unread replies.
+icon: BracketsCurly
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import feed from '../../../guides/forum/forum-feed.webp'
+
+[Install Forum](/docs/dev/plugins/forum) and [create a topic](/docs/guides/forum/topics) before trying the loader.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={feed} alt="Forum feed sorted by points for the current month" />
+
+## Read the feed
+
+This loader call lists this month's top topics. Add `forumId` to limit it to one forum.
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const res = await fetcher({
+  plugin: '@vitnode/forum',
+  method: 'get',
+  module: 'forum',
+  path: '/feed',
+  args: { query: { page: 1, sort: 'top', t: 'month' } },
+})
+if (res.status !== 200) throw new Error(`Feed request failed (${res.status})`)
+const feed = await res.json()
+```
+
+Each topic has its first public comment in `replies.first` and its two latest in `replies.latest`. Fetch a single topic for the full body.
+
+## Pin a topic
+
+Call this from a moderator action with the selected topic ID. The moderator needs **Edit** on topics in that forum.
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const res = await fetcher({
+  plugin: '@vitnode/forum',
+  method: 'put',
+  module: 'forum',
+  path: '/topics/{id}/pin',
+  args: { params: { id: 42 }, body: { pinned: true } },
+})
+```
+
+A moderator without access gets `403`. `GET` on the same path returns whether the topic is pinned and whether the viewer may pin it. Each change emits [`forum.topic.pinned` or `forum.topic.unpinned`](/docs/dev/events/built-in-events/plugins#forum-events).
+
+## Read tracking
+
+Read state is private to each member and never cached for others:
+
+| Route                                      | What it does                                              |
+| ------------------------------------------ | --------------------------------------------------------- |
+| `GET /api/@vitnode/forum/forum/reads`      | For `?ids=1,2`, how many comments of each topic were read |
+| `POST /api/@vitnode/forum/forum/reads`     | Marks the topics in `{ "ids": [1, 2] }` read, up to now   |
+| `POST /api/@vitnode/forum/forum/reads/all` | Mark all read                                             |
+
+All three answer `401` to guests. A topic missing from the `GET` answer is unread; one whose comment count exceeds its `readCount` has new replies.
+
+## Live updates and caching
+
+The `@vitnode/forum_forum_feed` notification carries no topic content, so reload the feed with the reader's permissions. For visible cards, `GET /api/@vitnode/forum/forum/feed/live?ids=1,2` refreshes counts and previews.
+
+With `REDIS_URL`, topic and comment counts expire on writes or after five minutes.
+
+## Search and URLs
+
+- A renamed topic redirects to its new canonical URL. Topic pages include `DiscussionForumPosting` with the comment count.
+- Use `/api/@vitnode/forum/content/topics/delivery/sitemap` for the [public sitemap](/docs/content-engine/seo). Pending topics stay out of public lists and search.
+- Topics and comments appear in search, Discover and author timelines. Comments [use the topic title](/docs/content-engine/search#borrow-the-title-from-a-related-record) and follow its visibility. After upgrading an existing forum, rebuild the index in **Debug Panel → Search**.

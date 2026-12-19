@@ -1,6 +1,6 @@
 ---
 title: Mentions
-description: Let members @mention each other in VitNode rich text, notify them once they can read the post, and turn mentions off for a field or a role.
+description: How @mentions in rich text notify members, how to turn them off for a field or a role, and how to add them to your own tables.
 icon: At
 ---
 
@@ -8,25 +8,28 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import popup from './mentions-editor-popup.webp'
 import roleSettings from './mentions-role-settings.webp'
 
-Mentions let members type `@` and the first three letters of a name in any rich-text editor, pick someone, and notify them. They are on by default: every `field.richText()` in the Content Engine and every `AutoFormEditor` supports them without any code. This page explains what notifies whom, how to turn mentions off, and how to use them in your own tables.
+Members type `@` and the first three letters of a name in a rich-text editor, pick someone, and notify them. Mentions work without code in every Content Engine `field.richText()` and every `AutoFormEditor`.
 
 ## How mentions work
 
-Typing `@` and a few letters opens a list of members. Arrow keys move through it, **Enter** or **Tab** inserts the mention. Members only see the list when they are signed in and one of their roles may mention.
+Typing `@` and three letters opens a list of members. Arrow keys move through it, and **Enter** or **Tab** inserts the mention. The list shows only for signed-in members with a role that may mention.
 
 <ImgDocs
   src={popup}
-  alt="A forum post editor with 'Hi @bar' typed and a popup offering Bartek @bartek"
+  alt="The Message editor of a new forum topic with 'Hi @Hana' typed and a popup offering Hana Sato @Hana-Sato"
   withoutBackground
 />
 
 The editor stores a `mention` node with the member's id and a snapshot of their name:
 
 ```json
-{ "type": "mention", "attrs": { "id": 3, "label": "Bartek", "nameCode": "bartek" } }
+{
+  "type": "mention",
+  "attrs": { "id": 3, "label": "Bartek", "nameCode": "bartek" }
+}
 ```
 
-`RichTextContent` renders it as a link to the member's profile with the user preview card. It looks up the member's current name by id, so a renamed member still gets the right link. A deleted member shows as plain `@name` text. Plain text, excerpts and search use `@name` too.
+`RichTextContent` renders it as a profile link with the user preview card. It looks up the current name by id, so a renamed member keeps the right link. A deleted member shows as plain `@name`, as do plain text, excerpts and search.
 
 A mention notifies the member with **Mentions** (`core.mention`) when all of these are true:
 
@@ -35,11 +38,17 @@ A mention notifies the member with **Mentions** (`core.mention`) when all of the
 - One of the author's roles allows mentioning, and the post hasn't reached that role's cap.
 - The member isn't the author, and isn't already told about the same reply by a thread notification (the topic author and the author of the comment being answered).
 
-Editing a post notifies only members who are newly mentioned. Removing a mention takes its notification out of the member's inbox, read or not. Every mention is its own item, so three comments that mention you show up as three notifications. The notification is in-app and sends an email right away by default; members change that in **Settings → Notifications**.
+| Event                             | Result                                                  |
+| --------------------------------- | ------------------------------------------------------- |
+| A post is edited                  | Only newly mentioned members are notified               |
+| A mention is removed              | Its notification leaves the member's inbox, read or not |
+| Three comments mention one member | Three notifications, one per mention                    |
+
+The notification is in-app and emails right away by default. Members change that in **Settings → Notifications**.
 
 ## Turn mentions off for a field
 
-Set `mentions: false` on the field, and `mentions={false}` on the editor that edits it. The form can't read the server's field options, so both are needed:
+Set `mentions: false` on the field to stop notifications, and `mentions={false}` on its editor to hide the `@` list. The form can't read the server's field options, so set both:
 
 ```ts title="plugins/newsroom/src/content/letter.ts"
 fields: {
@@ -51,11 +60,11 @@ fields: {
 <AutoFormEditor format="json" mentions={false} {...props} />
 ```
 
-The server option stops notifications. The editor option hides the `@` list. If you forget the editor side, members can still insert a mention, but it notifies nobody.
+Without the editor side, members can still insert a mention, but it notifies nobody.
 
 ## Set who can mention
 
-Open **AdminCP → Users → Roles**, edit a role and open the **Content** tab.
+Open **AdminCP → Users → Roles**, edit a role and open **Community → Mentions**.
 
 <ImgDocs
   src={roleSettings}
@@ -63,14 +72,16 @@ Open **AdminCP → Users → Roles**, edit a role and open the **Content** tab.
   withoutBackground
 />
 
-- **Allow mentioning members** shows the `@` list and lets the role's posts notify. It is on for every role except guests.
-- **Members notified per post** caps how many members one post notifies, 25 by default, or **Unlimited**. More mentions still show as links, without a notification.
+| Setting                       | Default               | Effect                                                                                        |
+| ----------------------------- | --------------------- | --------------------------------------------------------------------------------------------- |
+| **Allow mentioning members**  | On, except for guests | Shows the `@` list and lets the role's posts notify                                           |
+| **Members notified per post** | 25                    | Caps how many members one post notifies, or **Unlimited**. Extra mentions still show as links |
 
-A member with several roles gets the most generous setting of them all.
+A member with several roles gets the most generous setting.
 
 ## Mention from your own tables
 
-Content Engine records need nothing more. For rich text your plugin stores in its own table, register a mention target and call `syncMentions` after each write. The example below uses a `guestbook_entries` table with a rich-text `body` column, readable by everyone.
+For rich text your plugin stores in its own table, register a mention target and call `syncMentions` after each write. This example uses a `guestbook_entries` table with a rich-text `body` column, readable by everyone.
 
 <Steps>
 
@@ -78,7 +89,7 @@ Content Engine records need nothing more. For rich text your plugin stores in it
 
 ### Define the target
 
-A target tells core who may read an item. Core asks before notifying, before each email and each time an inbox shows the notification:
+A target tells core who may read an item. Core checks it before notifying, before each email and whenever an inbox shows the notification:
 
 ```ts title="src/api/lib/mentions.ts"
 import { defineMentionTarget } from '@vitnode/api/mentions'
@@ -117,7 +128,7 @@ export const guestbookApiPlugin = () =>
 
 ### Sync after every write
 
-In the routes that create and edit an entry, call `syncMentions` after the write commits. It stores new mentions, notifies them, and retracts the ones the text no longer has. Calling it again with the same text changes nothing:
+In the create and edit routes, call `syncMentions` after the write commits. It stores and notifies new mentions, and retracts the ones the text no longer has. Calling it again with the same text changes nothing:
 
 ```ts title="Your create and edit route handlers"
 import { syncMentions } from '@vitnode/api/mentions'
@@ -161,18 +172,15 @@ await deleteMentions({
 
 ## Check the result
 
-Sign in as one member, post `Hi @` plus another member's name, and pick them from the list. Sign in as the other member: the bell shows that you were mentioned, with the post's title, like … mentioned you in "Welcome to the newsroom", and the notification opens the post. Edit the post to remove the mention, and the notification leaves their inbox.
+1. Sign in as one member, post `Hi @` plus another member's name, and pick them from the list.
+2. Sign in as the other member. The bell shows a notification such as … mentioned you in "Welcome to the newsroom", which opens the post.
+3. Edit the post to remove the mention. The notification leaves their inbox.
 
 ## Reference
 
-| Route | Who | Returns |
-| --- | --- | --- |
+| Route                                | Who                                                                                        | Returns                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /users/mentions?search=&limit=` | Signed-in members whose role may mention; `401` for guests, `403` without the role setting | Up to 10 members (6 by default) matching the start of their URL name or name, then names containing it. The member asking is left out. |
-| `GET /users/mentioned?ids=1,2,3` | Everyone | The current `name` and `nameCode` of up to 50 members. Deleted members are left out. |
+| `GET /users/mentioned?ids=1,2,3`     | Everyone                                                                                   | The current `name` and `nameCode` of up to 50 members. Deleted members are left out.                                                   |
 
-The session (`GET /users/session`) includes `canMention`. Mention events are listed in [Built-in events](/docs/dev/events/built-in-events#mention-events).
-
-## Related
-
-- [Notification types](/docs/dev/notifications/notification-types)
-- [Built-in events](/docs/dev/events/built-in-events#mention-events)
+The session (`GET /users/session`) includes `canMention`. Mention events are listed in [Built-in events](/docs/dev/events/built-in-events/community#mention-events).

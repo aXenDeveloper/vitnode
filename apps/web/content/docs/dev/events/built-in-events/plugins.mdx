@@ -1,0 +1,94 @@
+---
+title: Plugins
+description: Events the first-party blog, forum and newsroom plugins emit on top of their Content Engine events.
+icon: PuzzlePiece
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import actions from '../../../guides/forum/forum-actions.webp'
+
+The blog, forum and newsroom plugins emit the [Content Engine events](/docs/dev/events/built-in-events/content-engine#content-engine-events) for their content types, plus the plugin events below.
+
+## Blog events
+
+```ts
+import {
+  blogCategoryCreatedEvent,
+  blogCategoryDeletedEvent,
+  blogCategoryUpdatedEvent,
+  blogPostCreatedEvent,
+  blogPostDeletedEvent,
+  blogPostUpdatedEvent,
+} from '@vitnode/blog/api/event-definitions'
+```
+
+| Event                   | Payload                   | Re-emitted from                 |
+| ----------------------- | ------------------------- | ------------------------------- |
+| `blog.post.created`     | `{ postId, categoryId }`  | `content.blog.post.created`     |
+| `blog.post.updated`     | `{ postId, categoryId }`  | `content.blog.post.updated`     |
+| `blog.post.deleted`     | `{ postId }`              | `content.blog.post.deleted`     |
+| `blog.category.created` | `{ categoryId }`          | `content.blog.category.created` |
+| `blog.category.updated` | `{ categoryId }`          | `content.blog.category.updated` |
+| `blog.category.deleted` | `{ categoryId, postIds }` | `content.blog.category.deleted` |
+
+<Callout type="warn" title="These six names are compatibility adapters">
+  Listeners on the blog's own `admin` module re-emit them from
+  `content.blog.post.*` and `content.blog.category.*`, so existing consumers
+  keep working. For anything new, listen to the `content.*` events through
+  `contentEvent()`: they carry changed fields, revision ids, publication
+  transitions, per-locale translation events and slug history.
+</Callout>
+
+A duplicated article re-emits `blog.post.created` once. `duplicated`, `hidden` and `unhidden` have no blog adapter.
+
+| Field        | Events                                   | Description                                                                                                                                                                                                           |
+| ------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `postId`     | `blog.post.*`                            | Id of the post.                                                                                                                                                                                                       |
+| `categoryId` | `blog.post.created`, `blog.post.updated` | The post's first category. An article can be in many categories, and this payload has room for one: read the full set from the article's relations.                                                                   |
+| `categoryId` | `blog.category.*`                        | Id of the category.                                                                                                                                                                                                   |
+| `postIds`    | `blog.category.deleted`                  | Always empty. Memberships live in the `blog_posts_category_id` junction table, which references the category with `ON DELETE RESTRICT`, so a successful delete had nothing to cascade. Kept so old listeners compile. |
+
+- `blog.post.created` and `blog.post.updated`: the adapter reads the article's categories back to fill `categoryId`. A record deleted in between, or one with no categories yet, is not announced.
+- `blog.post.deleted` has no `categoryId`: the row is gone, and a guessed id would put a wrong value in an audit trail. To know the category, watch `content.blog.post.deleted` and keep your own index.
+- `blog.category.deleted` never needs to fan out to posts, because a category with posts cannot be deleted.
+
+Use the post events to push a realtime "new post" notification, share a post from a queue task, or keep related posts in sync. Use the category events to keep a cached navigation tree or an external CMS taxonomy in sync.
+
+## Forum events
+
+Topics and comments emit `content.forum.topic.*` and `content.forum.comment.*`. Pinning is a moderation flag kept beside the topic, not a field, so it opens no revision and emits no `content.forum.topic.updated`. It has its own events:
+
+```ts
+import {
+  forumTopicPinnedEvent,
+  forumTopicUnpinnedEvent,
+} from '@vitnode/forum/api/event-definitions'
+```
+
+| Event                  | Payload                         | Fires when                                                        |
+| ---------------------- | ------------------------------- | ----------------------------------------------------------------- |
+| `forum.topic.pinned`   | `{ topicId, forumId, actorId }` | A moderator pins a topic to the top of its forum, after the write |
+| `forum.topic.unpinned` | `{ topicId, forumId, actorId }` | A moderator unpins a topic, after the write                       |
+
+Saving the state a topic already has emits nothing. `forumId` is the forum the topic is in, and so pinned in. `actorId` is the moderator: a user with the topic's `can_edit` moderator permission for that forum.
+
+Use them to write an audit trail, tell the author their topic was pinned, or announce a pinned topic in a chat channel.
+
+<ImgDocs
+  src={actions}
+  alt="A forum topic with its moderator menu open, showing Pin, Close, Move, Edit and Report"
+/>
+
+## Newsroom events
+
+The newsroom demo plugin defines one event in `plugins/newsroom/src/api/events.ts` and registers it with `buildApiPlugin({ eventDefinitions })`.
+
+```ts
+import { correctionFiledEvent } from 'newsroom/api/events'
+```
+
+| Event                       | Payload                       | Fires when                                                                |
+| --------------------------- | ----------------------------- | ------------------------------------------------------------------------- |
+| `newsroom.correction.filed` | `{ articleId, correctionId }` | An editor files a correction on an article, after its transaction commits |
+
+`correctionId` is the new row in `newsroom_corrections`. Use it to notify the article's author or post the correction to a newsroom channel. [Write a complete operation](/docs/dev/plugins/api/operation-workflow) shows the route and service that emit it.

@@ -1,12 +1,44 @@
 ---
 title: Checkbox
-description: A checkbox for yes-or-no choices like accepting rules or picking items, with checked, indeterminate, disabled and invalid states.
+description: A checkbox for yes-or-no choices like accepting rules or picking items, with indeterminate, disabled and invalid states.
 icon: CheckSquare
 ---
 
 ## Preview
 
-<Preview name="checkbox" />
+<Playground
+  name="checkbox"
+  type={{
+    checked: {
+      description:
+        'Whether it is ticked (controlled). Pair it with `onCheckedChange`.',
+      type: 'boolean',
+    },
+    defaultChecked: {
+      description: 'Whether it starts ticked when uncontrolled.',
+      type: 'boolean',
+      default: 'false',
+    },
+    onCheckedChange: {
+      description: 'Called with the new state when it is toggled.',
+      type: '(checked: boolean, eventDetails) => void',
+    },
+    indeterminate: {
+      description: 'Draws a dash, for "some selected".',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description: 'Dims it and blocks interaction.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'Turns it red. Point `aria-describedby` at the error.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,6 +46,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="checkbox" />
 
 ```tsx
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
@@ -61,12 +95,9 @@ import { Label } from '@vitnode/core/components/ui/label'
 
 ## States
 
-<Preview name="checkbox-states" />
-
-- `indeterminate` draws a dash, for "some selected".
-- `disabled` dims it. Add `data-disabled` to the parent [Field](/docs/ui/field)
-  to dim the label too.
-- `aria-invalid` turns it red. Point `aria-describedby` at the error.
+To dim the label of a `disabled` checkbox too, add `data-disabled` to the
+parent [Field](/docs/ui/field). For an error, set `aria-invalid` and point
+`aria-describedby` at the message.
 
 ```tsx
 <Field data-invalid orientation="horizontal">
@@ -78,8 +109,8 @@ import { Label } from '@vitnode/core/components/ui/label'
 </Field>
 ```
 
-Every checkbox needs a label. The hit area reaches beyond the box, so it's
-easy to tap on a phone.
+Every checkbox needs a label. The hit area reaches beyond the box for easier
+tapping on phones.
 
 ## Props
 

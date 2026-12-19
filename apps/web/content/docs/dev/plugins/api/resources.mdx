@@ -1,15 +1,15 @@
 ---
 title: Generate an API resource
-description: Scaffold a VitNode API resource with vitnode generate resource, including a module, Zod schemas, service stubs and list, show, create, update and delete routes.
+description: Scaffold a CRUD API resource with vitnode generate resource, which creates a module, Zod schemas, service stubs and five routes.
 icon: Stack
 ---
 
-`vitnode g resource <name> --kind api` writes a wired set of CRUD endpoints: a module, shared Zod schemas, a service with one typed function per operation, and five routes that call it. Nothing is stored yet. Every route answers `501 Not Implemented` until you implement the service, so the scaffold never returns made-up data.
+`vitnode g resource <name> --kind api` writes a module, shared Zod schemas, a service with one typed stub per operation, and five CRUD routes that call it. Every route answers `501 Not Implemented` until you implement the service.
 
 ## Before you begin
 
 - A plugin made with [Create plugin](/docs/dev/plugins/create), with `pnpm dev` running at the workspace root and a terminal in `plugins/site-notes`.
-- No `notes` module with routes. A resource needs a new or empty module, so if you followed the earlier generator guides, start from a fresh plugin or pick another name.
+- No `notes` module with routes. A resource needs a new or empty module, so after the other generator guides, use a fresh plugin or another name.
 
 <Steps>
 
@@ -17,7 +17,7 @@ icon: Stack
 
 ### Generate the resource
 
-Describe the fields with `--fields name:type`, using `string`, `number`, `int` or `boolean`. A `?` after the name makes a field optional. `--id-type number` makes the id a positive integer instead of a string:
+Describe the fields with `--fields name:type`, using `string`, `number`, `int` or `boolean`; `?` after the name makes one optional. `--id-type number` makes the id a positive integer instead of a string:
 
 ```bash
 pnpm vitnode g resource notes --kind api --fields "title:string,body:string,pinned?:boolean" --id-type number
@@ -35,7 +35,7 @@ pnpm vitnode g resource notes --kind api --fields "title:string,body:string,pinn
   ✓ updated      src/config.api.ts  register notesModule in buildApiPlugin
 ```
 
-The module, schemas and service sit together in `src/api/modules/notes/`. Each route has its own file in `routes/` and imports `../notes.schema` and `../notes.service`. Without `--fields`, an interactive terminal asks for them. In CI the schemas model only the `id`, with a comment in `notes.schema.ts` that says to add the rest. The generator never guesses fields such as `title` from a name.
+Without `--fields`, an interactive terminal asks for them. In CI the schemas model only the `id`, with a comment in `notes.schema.ts` to add the rest. The generator never guesses fields from a name.
 
 </Step>
 
@@ -43,7 +43,7 @@ The module, schemas and service sit together in `src/api/modules/notes/`. Each r
 
 ### Read the contract
 
-`notes.schema.ts` is the single source of the resource's shape. The routes validate with these schemas, and the service's types are inferred from them, so there are no parallel interfaces to keep in sync:
+`notes.schema.ts` is the single source of the resource's shape. The routes validate with these schemas, and the service's types are inferred from them:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/notes.schema.ts"
 import { z } from "@hono/zod-openapi";
@@ -85,7 +85,7 @@ export type NotesUpdateInput = z.infer<typeof zodNotesUpdateBody>;
 
 ### Implement the service
 
-Each operation in `notes.service.ts` is a typed stub that rejects with `NotesNotImplementedError`. The service knows nothing about HTTP:
+Each operation in `notes.service.ts` is a typed stub that rejects with `NotesNotImplementedError`:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/notes.service.ts"
 /** Rejected by an operation that is not implemented yet. The routes answer it with 501. */
@@ -109,7 +109,7 @@ export const createNotesService = (_deps: NotesServiceDeps) => ({
 });
 ```
 
-Each route catches that error and maps it to a typed `501` response, which it declares in `responses`:
+Each route maps that error to a typed `501` response declared in `responses`:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
 handler: async c => {
@@ -127,7 +127,7 @@ handler: async c => {
 },
 ```
 
-Keep the signatures and replace the bodies, one operation at a time. Rename `_deps` to `{ db }` once an operation queries. The routes already answer `404` when `get` or `update` resolves `null`, or `remove` resolves `false`. With the `site_notes` table from the [Database](/docs/dev/database) lesson, `list` becomes:
+Keep the signatures and replace the bodies one at a time, renaming `_deps` to `{ db }` once one queries. The routes already answer `404` when `get` or `update` resolves `null`, or `remove` resolves `false`. With the `site_notes` table from [Database](/docs/dev/database), `list` becomes:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/notes.service.ts"
 export const createNotesService = ({ db }: NotesServiceDeps) => ({
@@ -139,9 +139,7 @@ export const createNotesService = ({ db }: NotesServiceDeps) => ({
 });
 ```
 
-When every operation is implemented, drop the `catch` blocks, the `501` responses and `NotesNotImplementedError`, as each route's comment says.
-
-Import `site_notes` from `@/database/notes`. The generator does not create the table or a migration. [Add a service](/docs/dev/plugins/api/services) explains where the service's dependencies come from.
+Import `site_notes` from `@/database/notes`; the generator creates no table or migration. When every operation works, drop the `catch` blocks, the `501` responses and `NotesNotImplementedError`. [Add a service](/docs/dev/plugins/api/services) covers the service's dependencies.
 
 </Step>
 
@@ -149,11 +147,13 @@ Import `site_notes` from `@/database/notes`. The generator does not create the t
 
 ## Check the result
 
-Call `GET /notes` with the temporary `fetcher` button from [Generate an endpoint](/docs/dev/plugins/api/generate-route#call-it-from-a-page), using `module: "notes"` and `path: "/"` with no `args`. Before you implement `list`, it answers `501` with `{"error":"not_implemented","message":"notes: list is not implemented yet. Implement it in notes.service.ts."}`. Afterwards it returns the rows. Invalid input answers `400` either way, because validation runs before the service. Through `fetcher`, TypeScript already rejects a body such as `{ "title": 1 }` at compile time.
+Call `GET /notes` with the temporary `fetcher` button from [Generate an endpoint](/docs/dev/plugins/api/generate-route#call-it-from-a-page), using `module: "notes"`, `path: "/"` and no `args`. Before you implement `list`, it answers `501` with `{"error":"not_implemented","message":"notes: list is not implemented yet. Implement it in notes.service.ts."}`. Afterwards it returns the rows.
+
+Invalid input answers `400` either way, because validation runs first. Through `fetcher`, a body such as `{ "title": 1 }` is already a compile error.
 
 ## Admin resources
 
-`--admin` generates the resource under `admin/` and guards each operation with its own staff permission, so `can_create` never guards a delete:
+`--admin` generates the resource under `admin/` and guards each operation with its own staff permission:
 
 ```bash
 pnpm vitnode g resource notes --admin --kind api --permission-module notes --declare-permission --parents
@@ -175,19 +175,6 @@ Without `--declare-permission`, the command lists the permissions missing from t
   Pass --declare-permission to add them (and their labels).
 ```
 
-With it, they are added to `src/staff-permissions.ts`, which the generator creates and passes to `buildApiPlugin({ permissionStaff })` when the plugin has none, with their AdminCP labels. Each route guards with its reference, such as `staffPermissions.admin.notes.canView`. A staff permission decides who may call an operation, not which entries they may change. Check ownership in the service or handler when it matters.
+With it, they and their AdminCP labels go into `src/staff-permissions.ts`, created and passed to `buildApiPlugin({ permissionStaff })` if missing. Each route guards with its reference, such as `staffPermissions.admin.notes.canView`.
 
-## Related
-
-<Cards>
-  <Card
-    title="Add a service"
-    description="Dependencies, lifecycle and errors for services"
-    href="/docs/dev/plugins/api/services"
-  />
-  <Card
-    title="Generate commands"
-    description="Every option and safety rule"
-    href="/docs/dev/cli/generate"
-  />
-</Cards>
+A staff permission decides who may call an operation, not which entries they may change. Check ownership in the service or handler when it matters.

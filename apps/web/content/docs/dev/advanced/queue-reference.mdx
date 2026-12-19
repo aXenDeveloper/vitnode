@@ -1,16 +1,16 @@
 ---
 title: Queue reference
-description: Options, types, errors and JSON rules of VitNode's queue API - buildQueueTask, dispatch(task, payload, options), QueueTaskInput and QueueTaskPayload.
+description: Options, types, errors and JSON payload rules of VitNode's queue API, including buildQueueTask, dispatch() and the QueueTask types.
 icon: BookOpenText
 ---
 
 import { TypeTable } from "fumadocs-ui/components/type-table";
 
-Signatures, options, types and errors of the background task queue. For a walkthrough, start with [Queue](/docs/dev/advanced/queue).
+Signatures, options, types and errors of the background task queue. For a walkthrough, see [Queue](/docs/dev/advanced/queue).
 
 ## `buildQueueTask`
 
-Server-only. Import it from your plugin's `@/api/builders` (`bindApiPlugin(manifest).buildQueueTask`), which fills in `pluginId`. It returns a `QueueTaskDefinition<Plugin, Name, Schema>`. The unbound `buildQueueTask` from `@vitnode/api/lib/queue` takes the same options plus a required `pluginId`.
+Server-only. Import it from your plugin's `@/api/builders` (`bindApiPlugin(manifest).buildQueueTask`), which fills in `pluginId`, and register the result in a top-level module's `queueTasks`. It returns a `QueueTaskDefinition<Plugin, Name, Schema>`. The unbound `buildQueueTask` from `@vitnode/api/lib/queue` also needs `pluginId`.
 
 <TypeTable
   type={{
@@ -51,17 +51,15 @@ Server-only. Import it from your plugin's `@/api/builders` (`bindApiPlugin(manif
   }}
 />
 
-Register the task in a top-level module's `queueTasks` array.
-
 ## `dispatch()`
 
-`c.get("queue").dispatch()` resolves to `{ deduplicated: boolean; id: number | null }` and only inserts a row.
+`c.get("queue").dispatch()` only inserts a row and resolves to `{ deduplicated: boolean; id: number | null }`.
 
 ```ts
 dispatch(task: QueueTaskDefinition, payload: QueueTaskInput<typeof task>, options?: QueueDispatchOptions)
 ```
 
-The row is stored under the definition's `pluginId` and `name`, whichever plugin's request dispatches it; the options cannot override them. The payload is checked at compile time against the schema's input, then validated at runtime. `dispatch` throws when the task is not registered or another task holds its name.
+The row is stored under the definition's `pluginId` and `name`, whichever plugin's request dispatches it. Options can't override them. The payload is type-checked against the schema's input, then validated at runtime. See [Errors](#errors) for what `dispatch` throws.
 
 <TypeTable
   type={{
@@ -100,11 +98,9 @@ The row is stored under the definition's `pluginId` and `name`, whichever plugin
 
 ## API config
 
-| Option                | Type     | Default | Description                                                                                       |
-| --------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `queue.retentionDays` | `number` | `30`    | Days a completed or failed task is kept before the hourly `clean` job deletes it. `0` keeps all. |
-
-See [Clean up old tasks](/docs/dev/advanced/queue#clean-up-old-tasks).
+| Option                | Type     | Default | Description                                                                                                                                      |
+| --------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `queue.retentionDays` | `number` | `30`    | Days a completed or failed task is kept before the hourly `clean` job deletes it. `0` keeps all. See [Clean up old tasks](/docs/dev/advanced/queue#clean-up-old-tasks). |
 
 ## Types
 
@@ -122,13 +118,15 @@ Input and output differ when the schema transforms. With `at: z.iso.datetime().t
 
 ## JSON payloads
 
-A payload is stored as JSON in `core_queue.payload` and parsed back for the handler. Before validating, `dispatch` copies the payload to JSON and throws `QueuePayloadValidationError` instead of letting `JSON.stringify` change it:
+A payload is stored as JSON in `core_queue.payload` and parsed again for the handler. Before validating, `dispatch` converts the payload to JSON and throws `QueuePayloadValidationError` rather than let `JSON.stringify` change it:
 
-- **Rejected:** `Date`, `Map`, `Set` and other class instances, `NaN`, `Infinity`, `bigint`, functions, circular references, and `undefined` or missing (sparse) array items.
-- **Omitted:** object properties set to `undefined`, exactly as JSON drops them. Make such fields `.optional()`.
-- **Stored:** the JSON input, never the schema's output. The worker parses it again, so a transform runs on every attempt and stored rows stay readable after a transform changes.
+| Value | Result |
+| --- | --- |
+| `Date`, `Map`, `Set` and other class instances, `NaN`, `Infinity`, `bigint`, functions, circular references, `undefined` or missing (sparse) array items | Rejected |
+| Object properties set to `undefined` | Omitted, as JSON drops them. Make such fields `.optional()`. |
+| Everything else | Stored as the JSON input, never the schema's output. The worker parses it again, so a transform runs on every attempt and old rows stay readable after a transform changes. |
 
-The schema's input type must be JSON, so `z.date()` or `z.map()` in a payload schema is a compile error. Use `z.iso.datetime()`, optionally with a `.transform()`.
+`z.date()` or `z.map()` in a payload schema is a compile error, because the input must be JSON. Use `z.iso.datetime()`, optionally with a `.transform()`.
 
 ## Errors
 
@@ -138,9 +136,4 @@ The schema's input type must be JSON, so `z.date()` or `z.map()` in a payload sc
 | `QueueTaskRegistrationError`  | `dispatch(task, ...)` | The task is not registered, or a different task is registered under its name.                              | No       |
 | `QueueTaskRegistrationError`  | `buildApiPlugin`      | An entry in `queueTasks` is not a task definition, a task is registered by another plugin, or two different tasks of one plugin share a name. | -        |
 
-When the worker finds a stored payload its task's schema rejects, the row becomes **failed** at once with `Invalid payload: …` in `lastError`; it is not retried and is kept. A row whose task is not registered is retried with `No handler registered for queue task "…"` until it runs out of attempts.
-
-## Related
-
-- [Change a task payload](/docs/dev/advanced/queue-typed-payloads)
-- [Queue](/docs/dev/advanced/queue)
+When the worker finds a stored payload the schema rejects, the row becomes **failed** at once with `Invalid payload: …` in `lastError`. It is kept and not retried. A row whose task is not registered is retried with `No handler registered for queue task "…"` until it runs out of attempts. See [Change a task payload](/docs/dev/advanced/queue-typed-payloads).

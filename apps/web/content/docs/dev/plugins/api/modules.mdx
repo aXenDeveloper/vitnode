@@ -1,18 +1,19 @@
 ---
 title: API modules
-description: Add a notes module to the site-notes VitNode plugin, register it in config.api.ts, and call its typed endpoint through the host API.
+description: Group plugin routes in a module and return two notes at GET /api/site-notes/notes.
 icon: Cube
 ---
 
-An API module groups a plugin's Hono routes under one URL segment. In this lesson you add a `notes` module to `site-notes` whose endpoint returns two sample notes. A later lesson swaps the sample data for a database table.
+import { ImgDocs } from '@/components/fumadocs/img'
+import notes from '../page-notes-list.webp'
 
-<Callout type="idea" title="Prefer to generate it?">
-  `pnpm vitnode g module notes` creates and registers an empty module in one step. See [Generate a module](/docs/dev/plugins/api/generate-module). This lesson writes it by hand so you see every part.
-</Callout>
+A module groups a plugin's routes under one URL segment. Here the `site-notes` plugin gets a `notes` module, whose two records the [notes page](/docs/dev/plugins/page) shows.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={notes} alt="Site notes page displaying Welcome to site notes and Office closed on Friday from the notes module" />
 
 ## Before you begin
 
-- The `site-notes` plugin from [Create plugin](/docs/dev/plugins/create), with `pnpm dev` running at the workspace root. `dev` rebuilds the plugin every time you save.
+[Create the plugin](/docs/dev/plugins/create) and leave the dev server running. The steps below work by hand; the [module generator](/docs/dev/plugins/api/generate-module) scaffolds the same files.
 
 <Steps>
 
@@ -20,7 +21,7 @@ An API module groups a plugin's Hono routes under one URL segment. In this lesso
 
 ### Describe a note
 
-Create `src/api/modules/notes/notes.schema.ts`. The schema is the response shape, and OpenAPI documents it too:
+Create `src/api/modules/notes/notes.schema.ts`. The schema is the response shape, and OpenAPI documents it:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/notes.schema.ts"
 import { z } from "@hono/zod-openapi";
@@ -32,7 +33,7 @@ export const zodNote = z.object({
 });
 ```
 
-Then create the sample data the endpoint returns for now. Helpers that are not routes go in the module's `lib/` folder:
+Add sample data in the module's `lib/` folder, where helpers that are not routes go:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/lib/sample-notes.ts"
 /** Placeholder notes until the Database lesson stores real ones. */
@@ -48,7 +49,7 @@ export const sampleNotes = [
 
 ### Create the list route
 
-Create `src/api/modules/notes/routes/list.route.ts`. Each endpoint gets its own file in the module's `routes/` folder. `buildRoute` comes from the plugin's own `src/api/builders.ts`, which the generator wrote, so the route is tied to `site-notes` without naming it:
+Create `src/api/modules/notes/routes/list.route.ts`, one file per endpoint. `buildRoute` comes from the plugin's generated `src/api/builders.ts`, which ties the route to `site-notes`:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -73,7 +74,7 @@ export const listNotesRoute = buildRoute({
 });
 ```
 
-The `responses` schema is a contract. `c.json()` only accepts a body and status that match it.
+`c.json()` only accepts a body and status that match `responses`.
 
 </Step>
 
@@ -100,7 +101,7 @@ export const notesModule = buildModule({
 
 ### Register the module
 
-Open `src/config.api.ts` and add `notesModule` next to the generated `helloModule`. This is an excerpt; keep the rest of the file, including the `VitNodeApiPlugin` type at the bottom:
+In `src/config.api.ts`, add `notesModule` next to the generated `helloModule`. Keep the rest of the file, including the `VitNodeApiPlugin` type at the bottom:
 
 ```ts title="plugins/site-notes/src/config.api.ts"
 import { helloModule } from "./api/modules/hello/hello.module";
@@ -114,7 +115,7 @@ export const siteNotesApiPlugin = () =>
   });
 ```
 
-The generator already added a `siteNotesApiPlugin()` call to the app's `vitnode.api.config.ts`. Every module you list here is served under `/api/site-notes/`, so nothing changes in the app.
+The app's `vitnode.api.config.ts` already calls `siteNotesApiPlugin()`, so every module listed here is served under `/api/site-notes/` with no app change.
 
 </Step>
 
@@ -133,13 +134,13 @@ curl http://localhost:3000/api/site-notes/notes
 ]
 ```
 
-The endpoint also appears in the app's API reference; see [Swagger](/docs/dev/swagger).
-
 ## How the fetcher knows your routes
 
-Pages call plugin APIs through the [fetcher](/docs/dev/fetcher), which infers `module`, `path`, the arguments and the response from a registry of plugin types. You never edit that registry by hand:
+The [fetcher](/docs/dev/fetcher) reads the plugin ID, module, paths and response types from generated registries. [Swagger](/docs/dev/swagger) lists the endpoint too.
 
-- **In the plugin**, every `vitnode build` and `vitnode dev` (both run by `pnpm dev`) writes `types/api-registry.gen.d.ts`. It registers only this plugin, as a type import of `VitNodeApiPlugin` from `src/config.api.ts`, so the plugin's own pages type-check before any app installs it. The plugin's `tsconfig.json` includes `types/`, `.npmignore` keeps the folder out of the published package, and you commit it like `src/manifest.gen.ts`.
-- **In the app**, `vitnode dev` and `vitnode build` write `src/api-registry.gen.ts` from the plugins the app configured. That file, not the plugin's, decides what the app's pages can call.
+| Generated file | Used by |
+| --- | --- |
+| `types/api-registry.gen.d.ts` in the plugin | Plugin pages, even before installation |
+| `src/api-registry.gen.ts` in the app | Host pages calling any configured plugin |
 
-The `VitNodeApiPlugin` type at the bottom of `config.api.ts` is the link between the two. It keeps the plugin id, module paths and route definitions and drops the Hono app, database and listener code, so a type-only import never pulls server code into a browser build. The generator writes it; keep it when you edit the file.
+`vitnode dev` and `vitnode build` regenerate both files, which needs the `VitNodeApiPlugin` type in `config.api.ts`. Commit the plugin's declaration file and exclude it from the published package with `.npmignore`.

@@ -1,13 +1,13 @@
 ---
 title: Notifications
-description: Send persistent notifications from a VitNode plugin, with an inbox under the bell, a live unread count, email and daily or weekly digests.
+description: Send stored notifications from a VitNode plugin, with an inbox under the bell, a live unread count, email and digests.
 icon: Bell
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import bell from "./notifications-bell.webp";
 
-VitNode notifications give every member an inbox under the bell in the site header. A plugin calls `c.get("notifications").publish()` from an API route. Core then stores the notification, delivers it to each recipient, updates their unread count live and sends email to members who asked for it.
+Notifications give every member an inbox under the bell in the site header. A plugin calls `c.get("notifications").publish()` from an API route, and core stores, delivers, counts and emails the notification.
 
 <ImgDocs
   src={bell}
@@ -16,7 +16,7 @@ VitNode notifications give every member an inbox under the bell in the site head
 
 ## What your plugin does and what core does
 
-Your plugin decides who might care about something. Core decides who actually receives it, and how.
+Your plugin decides who might care. Core decides who actually receives it, and how.
 
 | Your plugin                                               | Core                                                                                               |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -28,7 +28,7 @@ Your plugin decides who might care about something. Core decides who actually re
 
 ## Notification or toast?
 
-A notification is stored until the member reads or archives it. A toast is a short message sent over the WebSocket to open tabs, and it is gone after a reload.
+A notification stays until the member reads or archives it. A toast goes over the WebSocket to open tabs and is gone after a reload.
 
 | You want to                                                                     | Use                                                                                 |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -37,16 +37,15 @@ A notification is stored until the member reads or archives it. A toast is a sho
 
 ## Pick a guide
 
-| You want to                                                  | Guide                                                                                      |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Send your first notification from a plugin                   | [Publish notifications](/docs/dev/notifications/publishing)                                |
-| Notify authors about comments, replies and moderation        | [Content Engine notifications](/docs/content-engine/notifications)                         |
-| Hide notifications from members who cannot see the content   | [Limit who sees a notification](/docs/dev/notifications/access)                            |
-| Send a notification by email or in a daily or weekly digest  | [Email and digests](/docs/dev/notifications/email-and-digests)                             |
-| Replace a plugin's toasts with stored notifications          | [Move from toasts to notifications](/docs/dev/notifications/migration-and-troubleshooting) |
-| Change what members get by default, or pause everything      | [Notifications in the AdminCP](/docs/dev/notifications/admincp)                            |
-| Fix a bell that does not update, or email that never arrives | [Troubleshooting](/docs/dev/notifications/troubleshooting)                                 |
-| Look up every option of `buildNotificationType`              | [Notification types](/docs/dev/notifications/notification-types)                           |
-| Look up `publish()`, `remove()` and the REST endpoints       | [Notifications API reference](/docs/dev/notifications/reference)                           |
-
-To understand what happens after `publish()`, read [Inbox and realtime](/docs/dev/notifications/inbox-and-realtime), [Preferences](/docs/dev/notifications/preferences) and [Queue and scale](/docs/dev/notifications/queue-and-scale).
+| You want to                                                  | Guide                                                                |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Send your first notification from a plugin                   | [Publish notifications](/docs/dev/notifications/publishing)          |
+| Notify authors about comments, replies and moderation        | [Content Engine notifications](/docs/content-engine/notifications)   |
+| Hide notifications from members who cannot see the content   | [Limit access](/docs/dev/notifications/access)                       |
+| Send a notification by email or in a daily or weekly digest  | [Email and digests](/docs/dev/notifications/email-and-digests)       |
+| Send notifications as system notifications                   | [Web push](/docs/dev/notifications/web-push)                         |
+| Replace a plugin's toasts with stored notifications          | [From toasts](/docs/dev/notifications/migration-and-troubleshooting) |
+| Change what members get by default, or pause everything      | [Manage notifications](/docs/dev/notifications/admincp)              |
+| Fix a bell that does not update, or email that never arrives | [Troubleshooting](/docs/dev/notifications/troubleshooting)           |
+| Look up every option of `buildNotificationType`              | [Notification types](/docs/dev/notifications/notification-types)     |
+| Look up `publish()`, `remove()` and the REST endpoints       | [API reference](/docs/dev/notifications/reference)                   |

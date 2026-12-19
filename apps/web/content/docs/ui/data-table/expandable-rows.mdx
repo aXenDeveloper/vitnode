@@ -6,12 +6,31 @@ icon: ArrowsOutLineVertical
 
 ## Preview
 
-<Preview name="data-table-expandable" withoutBackground />
+<Playground
+  name="data-table-expandable-rows"
+  type={{
+    render: {
+      description: 'Renders the detail panel for an open row.',
+      required: true,
+      type: '(row: T) => ReactNode',
+    },
+    canExpand: {
+      description:
+        "Return false to hide a row's chevron. All rows expand by default.",
+      type: '(row: T) => boolean',
+    },
+    defaultExpanded: {
+      description: 'Row ids open on the first render.',
+      type: 'number[]',
+    },
+  }}
+/>
 
 ## Usage
 
-For rows with more to say than a cell holds, like an order's line items or a
-job's error log. Each row gets a chevron that opens a panel in place.
+Use `expandable` when a row has more to show than a cell holds, like an
+order's line items or a job's error log. Each row gets a chevron that opens a
+panel in place.
 
 ```tsx
 <ContentDataTable
@@ -33,34 +52,11 @@ job's error log. Each row gets a chevron that opens a panel in place.
 - **The chevron is a real button** with `aria-expanded` and `aria-controls`.
   Enter and Space work, and `rowOpens` clicks still work on the rest of the row.
 - **Works with `bulkActions`.** The chevron sits right after the checkbox.
-- **Polite motion.** The panel springs open in about 300ms. With reduced motion
-  it only fades.
+- **Motion.** The panel springs open in about 300ms. With reduced motion it
+  only fades.
 
 <Callout type="info" title="Fetch heavy details in the panel">
   `render` runs only while a row is open. If the panel needs data the list
-  didn't load, fetch it inside the panel with TanStack Query, so re-opening is
+  didn't load, fetch it inside the panel with TanStack Query, so reopening is
   instant.
 </Callout>
-
-## API
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    render: {
-      description: 'Renders the detail panel for an open row.',
-      required: true,
-      type: '(row: T) => ReactNode',
-    },
-    canExpand: {
-      description:
-        "Return false to hide a row's chevron. All rows expand by default.",
-      type: '(row: T) => boolean',
-    },
-    defaultExpanded: {
-      description: 'Row ids open on the first render.',
-      type: 'number[]',
-    },
-  }}
-/>

@@ -1,23 +1,28 @@
 ---
 title: Twitch
-description: Add Twitch sign-in to VitNode using OpenID Connect. Register a Twitch application, add the redirect URL and wire up the Twitch SSO adapter.
+description: Add Twitch sign-in to VitNode with OpenID Connect, a Twitch Developer Console application and the Twitch SSO adapter.
 icon: Television
 ---
 
-Add a **Continue with Twitch** button. The adapter uses Twitch's OpenID Connect flow: it validates the ID token, then reads the email and avatar from Twitch's UserInfo endpoint.
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **Twitch** button. The adapter uses Twitch's OpenID Connect flow: it validates the ID token, then reads the email and avatar from Twitch's UserInfo endpoint.
 
 ## Before you begin
 
-- A running VitNode app. This page covers only the Twitch parts; [SSO setup](/docs/dev/sso#set-up-your-first-provider) explains the shared steps and [where the API's `.env` and config live](/docs/dev/sso#where-the-files-live).
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+- A Twitch account with two-factor authentication on.
 
-## Set up the application
+## Create the Twitch app
 
 <Steps>
 <Step>
 
 ### Register an application
 
-Open the [Twitch Developer Console](https://dev.twitch.tv/console/apps) (two-factor authentication must be on), press **Register Your Application**, pick a category that fits your site (such as **Website Integration**), and choose the **Confidential** client type.
+Open the [Twitch Developer Console](https://dev.twitch.tv/console/apps) and press **Register Your Application**. Pick a category such as **Website Integration** and the **Confidential** client type.
 
 </Step>
 
@@ -32,7 +37,7 @@ Add one entry per environment:
 | Development (`VITNODE_WEB_URL` unset) | `http://localhost:3000/login/sso/twitch`   |
 | Production                            | `https://your-domain.com/login/sso/twitch` |
 
-Twitch's own examples use `http://localhost:3000`; use `localhost` rather than `127.0.0.1`. VitNode builds the URL from `VITNODE_WEB_URL`, so it must match exactly.
+Use `localhost`, as Twitch's own examples do, rather than `127.0.0.1`.
 
 </Step>
 
@@ -40,20 +45,26 @@ Twitch's own examples use `http://localhost:3000`; use `localhost` rather than `
 
 ### Copy the credentials
 
-Open the application under **Manage**, copy the **Client ID**, press **New Secret** and copy the **Client Secret**:
+Open the application under **Manage**, copy the **Client ID**, then press **New Secret** and copy the **Client Secret**.
+
+</Step>
+</Steps>
+
+## Set the environment variables
+
+| Variable               | Value                                   |
+| ---------------------- | --------------------------------------- |
+| `TWITCH_CLIENT_ID`     | The application's **Client ID**         |
+| `TWITCH_CLIENT_SECRET` | The **Client Secret** from **New Secret** |
 
 ```bash title=".env"
 TWITCH_CLIENT_ID=abcdefghijklmnopqrstuvwxyz0123 # [!code ++]
 TWITCH_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
 ```
 
-</Step>
+## Register the adapter
 
-<Step>
-
-### Add the adapter
-
-Add `TwitchSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts` ([where it lives](/docs/dev/sso#where-the-files-live)), next to any adapters you already have. Keep the rest of the config as it is:
+Add `TwitchSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
 
 ```ts title="src/vitnode.api.config.ts (excerpt)"
 import { TwitchSSOApiPlugin } from '@vitnode/api/adapters/sso/twitch' // [!code ++]
@@ -74,41 +85,31 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-No `authorization` block yet? Create one with just `ssoAdapters`, as in the [SSO setup](/docs/dev/sso#add-the-adapter-to-ssoadapters). Then restart the dev server, since `.env` and the API config are only read at start-up.
+## Check the result
 
-</Step>
+Open `/login`, press **Twitch** under **Continue with** and **Authorize**. You return to `/login/sso/twitch` signed in.
 
-<Step>
+<ImgDocs
+  alt="The login page with provider buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
 
-### Check the result
-
-Open `/login`, press the **Twitch** button under **Continue with** and **Authorize**. You return to `/login/sso/twitch` signed in.
-
-</Step>
-</Steps>
+| Problem                                 | Cause                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| `redirect_mismatch`                     | The OAuth Redirect URL differs from `{VITNODE_WEB_URL}/login/sso/twitch`       |
+| "invalid client secret"                 | **New Secret** replaced the old one; update `TWITCH_CLIENT_SECRET`             |
+| Asked to confirm an email               | The Twitch account has no verified email yet                                   |
+| The button only shows an error toast    | `TWITCH_CLIENT_ID` is unset, so the adapter throws `Missing Twitch client ID`  |
 
 ## Scopes and profile fields
 
-| Setting        | Value                                                                  |
-| -------------- | ---------------------------------------------------------------------- |
-| Scopes         | `openid user:read:email`                                               |
+| Setting        | Value                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| Scopes         | `openid user:read:email`                                                                           |
 | Claims         | `email`, `email_verified`, `picture`, `preferred_username` (requested with the `claims` parameter) |
-| ID token       | RS256 signature, issuer `https://id.twitch.tv/oauth2`, audience, expiry, nonce |
-| Account ID     | `sub` (the Twitch user ID)                                             |
-| Email trusted  | only with `email_verified: true`                                       |
-| Profile fields | avatar                                                                 |
+| ID token       | RS256 signature, issuer `https://id.twitch.tv/oauth2`, audience, expiry, nonce                     |
+| Account ID     | `sub`, the Twitch user ID                                                                          |
+| Email trusted  | only with `email_verified: true`                                                                   |
+| Profile fields | avatar                                                                                             |
 
-`user:read:email` is required for the email claims. Twitch leaves the email out until the account has verified it; a new member then [confirms an address by email](/docs/dev/sso/email-confirmation), and a returning member signs in by their Twitch ID. Twitch has no first or last name.
-
-## Troubleshooting
-
-- **"redirect_mismatch".** The OAuth Redirect URL differs from `{VITNODE_WEB_URL}/login/sso/twitch`.
-- **"invalid client secret".** A **New Secret** replaces the old one; update `TWITCH_CLIENT_SECRET`.
-- **Asked to confirm an email.** The Twitch account has no verified email yet.
-
-## Related
-
-<Cards>
-  <Card title="Kick" description="Another streaming provider" href="/docs/dev/sso/kick" />
-  <Card title="How SSO works" description="Linking rules and the state" href="/docs/dev/sso" />
-</Cards>
+`user:read:email` is required for the email claims. Twitch leaves the email out until the account has verified it. A new member then [confirms an address by email](/docs/dev/sso/email-confirmation), and a returning member signs in by their Twitch ID. Twitch has no first or last name.

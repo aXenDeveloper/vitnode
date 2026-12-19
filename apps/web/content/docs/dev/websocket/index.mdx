@@ -1,19 +1,19 @@
 ---
 title: WebSocket
-description: Push real-time updates and notifications from Hono routes to the browser over a multiplexed, cookie-authenticated WebSocket connection.
+description: Push real-time updates from Hono routes to the browser over one shared, cookie-authenticated WebSocket connection at /api/ws.
 icon: Radio
 ---
 
-VitNode provides one shared WebSocket connection at `/api/ws`. Browsers share a single connection across tabs, authenticated by session cookies, and every feature multiplexes its messages over it. Use it to push live updates from Hono routes: a toast for one user, a counter for everyone, or a message for one [room](/docs/dev/websocket/rooms).
+VitNode opens one WebSocket at `/api/ws` per browser, shared by every tab and every feature. Use it to push live updates from Hono routes: a toast for one user, a counter for everyone, or a message for one [room](/docs/dev/websocket/rooms).
 
 ## Before you begin
 
-- The `/api/ws` endpoint. A single app turns it on with `webSocket: true`, Vercel included; a standalone API mounts it next to its HTTP server. See [Set up the endpoint](/docs/dev/websocket/setup).
-- `REDIS_URL`, only if you run more than one API instance. Without it, pushes reach clients connected to the same instance. On Cloudflare Workers a Durable Object hub owns every socket instead; see [Cloudflare](/docs/dev/websocket/cloudflare).
+- The `/api/ws` endpoint. A single app turns it on with `webSocket: true`; a standalone API mounts it next to its HTTP server. See [Setup](/docs/dev/websocket/setup).
+- `REDIS_URL`, only with more than one API instance. On Cloudflare Workers a Durable Object hub owns every socket instead, see [Cloudflare](/docs/dev/websocket/cloudflare).
 
 ## Send a toast to a user
 
-Push a transient toast to any signed-in user from any Hono route or service:
+From any Hono route or service:
 
 ```ts
 import { notificationsChannel } from "@vitnode/api/ws/notifications"
@@ -25,20 +25,17 @@ c.get("realtime").sendToUser(userId, notificationsChannel, {
 })
 ```
 
-The user receives an immediate `sonner` toast in all open tabs across devices.
+The user sees a `sonner` toast in every open tab, on all devices.
 
 <Callout type="info" title="Need it to stick around? Use notifications">
-  `notificationsChannel` is for transient toasts: they reach open tabs only and
-  are gone on reload. For anything users should find later - with an inbox,
-  unread count, email and preferences - publish a persistent notification with
-  `c.get("notifications").publish()`. See
-  [Notifications](/docs/dev/notifications). The bell's unread count travels over
-  this same connection on `notificationsStateChannel`.
+  Toasts reach open tabs only and are gone on reload. For an inbox entry with
+  unread count, email and preferences, use `c.get("notifications").publish()`
+  from [Notifications](/docs/dev/notifications).
 </Callout>
 
 ## Define a channel
 
-A channel is a typed id that the server and the browser both import. Create your plugin's channels in one file:
+A channel is a typed id that the server and the browser both import. Keep your plugin's channels in one file:
 
 ```ts title="plugins/acme-chat/src/ws/chat.channel.ts"
 import { createWebSocketChannel } from "@vitnode/api/ws/types"
@@ -66,7 +63,7 @@ The first type parameter is what the browser sends, the second what it receives.
 
 ## Push to everyone
 
-Broadcast a live update to every connected visitor, signed in or not:
+Broadcast to every connected visitor, signed in or not:
 
 ```ts
 import { visitorsChannel } from "@/ws/chat.channel"
@@ -99,52 +96,28 @@ export const VisitorsBadge = () => {
 }
 ```
 
-The hook also returns `{ connectionId, readyState, send }`. `send` talks to a server socket built with `buildWebSocket`, and `connectionId` changes on every reconnect. [Rooms](/docs/dev/websocket/rooms) uses both.
+The hook also returns `{ connectionId, readyState, send }`. `send` talks to a server socket built with `buildWebSocket`. `connectionId` changes on every reconnect. [Rooms](/docs/dev/websocket/rooms) uses both.
 
 ## `c.get("realtime")` methods
 
-| Method | Behavior |
+| Method | Reaches |
 | --- | --- |
 | `sendToUser(userId, channel, data)` | Every open connection of one user, on all their devices |
 | `sendToUsers(channel, messages)` | A different payload per user, from `{ userId, data }` items |
 | `broadcast(channel, data)` | Every open connection, guests included |
-| `toRoom(room, channel, data)` | The connections that joined `room`, see [Rooms](/docs/dev/websocket/rooms) |
+| `toRoom(room, channel, data)` | The connections that joined `room` |
 | `closeUserConnections(userId, deviceId?)` | Closes a user's sockets, or only one device's |
 
 Every method returns nothing and does not wait. A client that is not connected misses the message.
 
-## How the connection behaves
+## Connection behavior
 
-- **One connection**: Only one `/api/ws` socket is opened per client. All features share it via message multiplexing.
-- **Tab leader election**: When a user opens multiple tabs, a Web Lock elects one leader tab to hold the socket, and it passes messages to the other tabs over `BroadcastChannel`.
-- **Automatic reconnect**: A dropped connection retries after about a second, then backs off (with a little jitter) up to 30 seconds, so a restarted server is not stampeded by every open tab.
-- **Offline aware**: When the browser goes offline, the socket closes and stops retrying. It reconnects the moment the network comes back, or when a tab becomes visible again after sleep, without waiting for the backoff.
-- **Heartbeat, both ways**: The server pings every socket every 30 seconds and closes the ones that stopped answering, so vanished clients do not linger (the standalone API's `ws` server and Nitro's crossws both do). The browser sends its own ping every 25 seconds and reconnects when no reply arrives within 10 seconds, so a half-dead connection after a Wi-Fi drop never pretends to be online.
-- **No replay**: Messages sent while a socket is down are not queued. A feature that must not miss updates reloads its state when the socket opens again - see [Reconnects and missed messages](/docs/dev/websocket/reconnects).
-- **Closed on revoke**: A socket is tied to the session and device that opened it. Revoking sessions (signing out a device, changing or resetting a password, an admin revoke) closes those sockets on every instance through `closeUserConnections`, so a revoked device stops receiving the user's pushes.
-- **Multiple instances**: With `REDIS_URL` set, `sendToUser`, `broadcast` and `toRoom` are relayed to every API instance over Redis pub/sub. Without Redis they only reach clients connected to the same instance. On [Cloudflare](/docs/dev/websocket/cloudflare) they go to the installation's hub.
-
-## Related
-
-<Cards>
-  <Card
-    title="Rooms"
-    description="Send messages only to the tabs that joined a room"
-    href="/docs/dev/websocket/rooms"
-  />
-  <Card
-    title="Set up the endpoint"
-    description="Serve /api/ws from a single app, Vercel included, or a standalone API"
-    href="/docs/dev/websocket/setup"
-  />
-  <Card
-    title="Reconnects and missed messages"
-    description="Restore rooms and reload state after the socket comes back"
-    href="/docs/dev/websocket/reconnects"
-  />
-  <Card
-    title="Notifications"
-    description="Persistent inbox, unread count, email and digests"
-    href="/docs/dev/notifications"
-  />
-</Cards>
+| Behavior | Detail |
+| --- | --- |
+| One socket per browser | A Web Lock elects one leader tab to hold it. The leader passes messages to other tabs over `BroadcastChannel` |
+| Reconnect | After about 1 s, then exponential backoff with jitter up to 30 s |
+| Offline | The socket closes and stops retrying. It reconnects when the network returns or a tab becomes visible again |
+| Heartbeat | The server pings every 30 s and drops sockets that stopped answering. The browser pings every 25 s and reconnects when no reply arrives within 10 s |
+| No replay | Messages sent while a socket is down are lost. See [Reconnects](/docs/dev/websocket/reconnects) |
+| Revoked sessions | Signing out a device, changing or resetting a password, or an admin revoke closes that device's sockets on every instance |
+| Several instances | With `REDIS_URL`, pushes reach every instance over Redis pub/sub. Without it, only clients on the same instance. On Cloudflare they go to the hub |

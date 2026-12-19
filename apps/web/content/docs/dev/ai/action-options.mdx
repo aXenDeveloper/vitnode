@@ -1,19 +1,22 @@
 ---
 title: Action options
-description: "Reference for defineAiAction in VitNode: every AI action field, default and limit, the run(), runAsSystem() and stream() options, the result and check order."
+description: "Reference for defineAiAction: every AI action field, default and limit, plus the options, result and check order of run(), runAsSystem() and stream()."
 icon: ListChecks
 ---
 
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './ai-action-sheet.webp'
+
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-This page lists everything an AI action can declare and everything a run accepts and returns. Use it when you change an action you already built; to build your first one, follow [AI actions](/docs/dev/ai/actions). The examples continue that page's `@vitnode/forum` **Summarize topic** action.
+Everything an AI action can declare, and everything a run accepts and returns. To build your first action, follow [AI actions](/docs/dev/ai/actions); the examples here extend its **Summarize topic** action.
 
 ```ts
 import { defineAiAction } from '@vitnode/api/lib/ai/action'
 import { aiActionRef } from '@vitnode/api/lib/ai/registry'
 ```
 
-`defineAiAction(definition)` validates the definition when the module loads and fills in defaults. Anything invalid throws an `AiActionDefinitionError` at boot. Register the result in `buildApiPlugin({ aiActions: [...] })`.
+`defineAiAction(definition)` validates the definition when the module loads and fills in defaults; anything invalid throws an `AiActionDefinitionError` at boot. Register the result in `buildApiPlugin({ aiActions: [...] })`.
 
 ## Definition fields
 
@@ -116,19 +119,23 @@ Core stores an action under its **canonical key**, `<pluginId>:<id>`:
 @vitnode/blog:article.review
 ```
 
-Two plugins may both have a `topic.summarize`, because their canonical keys differ. The same canonical key twice throws at boot. Settings, history, limits and field `ai` options all use the canonical key.
+Two plugins may both have a `topic.summarize`; the same canonical key twice throws at boot. Settings, history, limits and field `ai` options all use the canonical key.
 
-`aiActionRef(pluginId, action)` returns the canonical key typed with the action's input and output. Pass it to `run()` and TypeScript checks `input` and infers `output`. A plain string key also works, but its output is `unknown`.
+`aiActionRef(pluginId, action)` returns the canonical key typed with the action's input and output. Pass it to `run()` so TypeScript checks `input` and infers `output`. A plain string key works too, with `unknown` output.
 
 ## Title, description and icon
 
-Every action appears on **Artificial Intelligence (AI) → Actions**, on the role form's **Artificial intelligence (AI)** tab and on the member's AI usage page. `title` and `description` are message keys such as `ai_actions.@vitnode/forum.topic_summarize.title`. The API returns them untranslated and each page translates them, falling back to the default language. Keep them in your plugin's `src/locales/en.json` under `ai_actions` → your plugin id, and translate them like any other [plugin message](/docs/dev/i18n/messages).
+Every action appears on **Artificial Intelligence (AI) → Actions**, on the role form's **Artificial intelligence (AI)** tab and on the member's AI usage page.
 
-A value that is not a message key is shown as written and never translated, which is handy while prototyping. A blank title or description, or an icon that is not a kebab-case name, throws at boot.
+- `title` and `description` are message keys such as `ai_actions.@vitnode/forum.topic_summarize.title`, kept in `src/locales/en.json` under `ai_actions` → your plugin id. Each page translates them, falling back to the default language. See [plugin messages](/docs/dev/i18n/messages).
+- A value that is not a message key is shown as written, which is handy while prototyping.
+- A blank title or description, or an icon that is not a kebab-case name, throws at boot.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={exampleScreen} alt="Review article settings for models, editorial instructions and action limits" />
 
 ## Prompt and instructions
 
-`buildPrompt(input, { instructions })` returns either `{ prompt, system? }` or `{ messages, system? }`, the same prompt shapes the AI SDK takes. `instructions` is extra guidance an admin set for this action in the AdminCP, or `null`. Append it to the system prompt:
+`buildPrompt(input, { instructions })` returns `{ prompt, system? }` or `{ messages, system? }`, the AI SDK's prompt shapes. `instructions` is the admin's extra guidance for this action from the AdminCP, or `null`. Append it to the system prompt:
 
 ```ts
 buildPrompt: (input, { instructions }) => ({
@@ -139,16 +146,18 @@ buildPrompt: (input, { instructions }) => ({
 }),
 ```
 
-`promptVersion` is stored with every run, so the AI logs show which prompt produced which result.
+`promptVersion` is stored with every run, so the AI logs show which prompt produced each result.
 
 ## Input and output
 
-- **`inputSchema`** validates the input first. Invalid input fails with `AI_INVALID_INPUT`.
-- **`measureInput(input)`** returns the characters counted against `maxInputCharacters`. Override it when only part of the input reaches the prompt. The blog's article review counts the title and at most 30,000 characters of the article.
-- **`output: "text"`**: the model returns text, `parseText(text, input)` turns it into your value, then `outputSchema` checks it.
-- **`output: "object"`**: the model returns JSON through the AI SDK's `Output.object`, and `outputSchema` validates it. The action must require `structured-output`, and it cannot be streamed.
+| Field                      | Behavior                                                                                                     |
+| :------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `inputSchema`              | Validates the input first. Invalid input fails with `AI_INVALID_INPUT`                                       |
+| `measureInput(input)`      | Characters counted against `maxInputCharacters`. Override it when only part of the input reaches the prompt, as the blog's article review does (the title plus at most 30,000 characters) |
+| `output: "text"`           | The model returns text, `parseText(text, input)` turns it into your value, then `outputSchema` checks it     |
+| `output: "object"`         | The model returns JSON through the AI SDK's `Output.object`, checked by `outputSchema`. Requires `structured-output`; cannot be streamed |
 
-An empty answer, a `parseText()` that throws or a schema mismatch fails with `AI_INVALID_OUTPUT`, and the user is not charged.
+An empty answer, a throwing `parseText()` or a schema mismatch fails with `AI_INVALID_OUTPUT`, and the user is not charged. An object action next to **Summarize topic**, reusing that file's imports:
 
 ```ts title="plugins/forum/src/api/ai/actions.ts (excerpt)"
 const topicTitleIdeasAiAction = defineAiAction({
@@ -176,11 +185,11 @@ const topicTitleIdeasAiAction = defineAiAction({
 })
 ```
 
-It sits next to **Summarize topic** and reuses that file's imports. Both actions use the `summarize` permission, so they share one role switch and one daily counter. Actions that share a key must declare the same `defaultGranted`, or boot fails.
+Both actions use the `summarize` permission, so they share one role switch and one daily counter. Actions that share a key must declare the same `defaultGranted`, or boot fails.
 
 ### Images
 
-For a vision action, require `image-input` and pass the image bytes as a `file` part. Read them server-side, for example with `c.get("storage").readBytes(key, maxBytes)`, so no private file has to be made public for the provider:
+For a vision action, require `image-input` and pass the image bytes as a `file` part. Read them on the server, for example with `c.get("storage").readBytes(key, maxBytes)`, so no private file has to be made public:
 
 ```ts
 buildPrompt: (input) => ({
@@ -196,11 +205,11 @@ buildPrompt: (input) => ({
 }),
 ```
 
-`maxImages` defaults to `1` for these actions and bounds how many images one run may send. Only models that declare `image-input` run them. See [Model capabilities](/docs/dev/ai#model-capabilities).
+`maxImages` (default `1` here) bounds the images one run may send. Only models that declare `image-input` run these actions, see [Model capabilities](/docs/dev/ai#model-capabilities).
 
 ## Permissions and authorize()
 
-Every action names a **permission**, which admins grant per role on the **Artificial intelligence (AI)** tab of the role form:
+Every action names a **permission**, which admins grant per role on the role form's **Artificial intelligence (AI)** tab:
 
 ```ts
 permission: 'summarize' // same as { key: 'summarize', defaultGranted: false }
@@ -209,7 +218,9 @@ permission: { key: 'summarize', defaultGranted: true }
 
 `defaultGranted` applies while no role has a setting for the key. The stored permission is `<pluginId>:<key>`, for example `@vitnode/forum:summarize`.
 
-`authorize()` is required for actions users can run. The AI permission says "this role may use AI summaries"; `authorize()` says "this user may read this topic". Both must pass, or the run fails with `AI_UNAUTHORIZED`. It receives `{ c, input, resource, userId }`, where `resource` is the optional `{ type, id }` the caller passed to `run()`.
+`authorize()` is required for actions users can run. The AI permission says "this role may use AI summaries"; `authorize()` says "this user may read this topic". Both must pass, or the run fails with `AI_UNAUTHORIZED`.
+
+`authorize()` receives `{ c, input, resource, userId }`. `resource` is the optional `{ type, id }` the caller passed to `run()`.
 
 ## Actors
 
@@ -220,29 +231,23 @@ permission: { key: 'summarize', defaultGranted: true }
 | `user`   | `c.get("ai").run()`         | The site budget and the user's AI points       |
 | `system` | `c.get("ai").runAsSystem()` | The site budget and the optional system budget |
 
-`run()` uses the signed-in AdminCP user first, then the site user, and fails with `AI_UNAUTHORIZED` when there is neither. A `system`-only action (`actors: ['system']`) needs no `authorize()`. Call `runAsSystem()` only from trusted server code such as cron jobs, queue tasks and event listeners; [Run an action in a background job](/docs/dev/ai/errors#run-an-action-in-a-background-job) shows one.
+- `run()` uses the signed-in AdminCP user first, then the site user, and fails with `AI_UNAUTHORIZED` when there is neither.
+- A `system`-only action (`actors: ['system']`) needs no `authorize()`.
+- Call `runAsSystem()` only from trusted server code such as cron jobs, queue tasks and event listeners. See [Run an action in a background job](/docs/dev/ai/errors#run-an-action-in-a-background-job).
 
 ## Defaults and limits
 
-`defaults` sets an action's limits. Admins can override most of them per action on **Artificial Intelligence (AI) → Actions**. A value outside its range throws at boot.
+`defaults` sets an action's limits. Admins can override all but `maxImages` per action on **Artificial Intelligence (AI) → Actions**, where they can also switch it off, assign a model and a fallback, and add `instructions`. A value outside its range throws at boot.
 
-| Field                | Required | Default                          | Range           |
-| :------------------- | :------- | :------------------------------- | :-------------- |
-| `maxInputCharacters` | Yes      | -                                | 1 – 1,000,000   |
-| `maxOutputTokens`    | Yes      | -                                | 1 – 200,000     |
-| `timeoutMs`          | Yes      | -                                | 1,000 – 600,000 |
-| `maxRetries`         | No       | `0`                              | 0 – 3           |
-| `maxSteps`           | No       | `1`                              | 1 – 10          |
-| `maxImages`          | No       | `1` with `image-input`, else `0` | 0 – 10          |
-| `dailyLimit`         | No       | `null` (no limit)                | 0 – 100,000     |
-
-- `timeoutMs` applies to each attempt.
-- `maxRetries` is extra attempts on the same model after a failed provider call.
-- `maxSteps` is model round trips inside one attempt (tool loops). Each step is billed as its own call.
-- `dailyLimit` counts runs per user per day for the action's permission key. A role's daily limit wins over the admin's action setting, which wins over this default.
-- Admins cannot change `maxImages`, because it bounds the budget reserved for images.
-
-Admins can also switch an action off, assign it a model and a fallback model, and add `instructions`.
+| Field                | Required | Default                          | Range           | Meaning                                                                 |
+| :------------------- | :------- | :------------------------------- | :-------------- | :---------------------------------------------------------------------- |
+| `maxInputCharacters` | Yes      | -                                | 1 – 1,000,000   | Longest input, as measured by `measureInput`                            |
+| `maxOutputTokens`    | Yes      | -                                | 1 – 200,000     | Longest answer                                                          |
+| `timeoutMs`          | Yes      | -                                | 1,000 – 600,000 | Time limit for each attempt                                             |
+| `maxRetries`         | No       | `0`                              | 0 – 3           | Extra attempts on the same model after a failed provider call           |
+| `maxSteps`           | No       | `1`                              | 1 – 10          | Model round trips in one attempt (tool loops), each billed as a call    |
+| `maxImages`          | No       | `1` with `image-input`, else `0` | 0 – 10          | Images per run. Admins can't change it: it bounds the reserved budget   |
+| `dailyLimit`         | No       | `null` (no limit)                | 0 – 100,000     | Runs per user per day for the permission key. A role's limit wins over the admin's action setting, which wins over this default |
 
 ## Run options
 
@@ -320,4 +325,4 @@ Admins can also switch an action off, assign it a model and a fallback model, an
 11. **Settle**: charge the real cost and release the rest of the reservation.
 12. Emit `ai.run.completed` or `ai.run.failed`.
 
-A canceled run stops at once. An invalid answer is not retried on the same model, but the fallback model still gets one try. Nothing before step 8 costs anything. [Costs and budgets](/docs/dev/ai/costs-and-limits) explains steps 8 and 11.
+Nothing before step 8 costs anything. A canceled run stops at once. An invalid answer is not retried on the same model, but the fallback model gets one try. [Costs and budgets](/docs/dev/ai/costs-and-limits) explains steps 8 and 11.

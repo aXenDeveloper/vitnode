@@ -1,31 +1,26 @@
 ---
 title: Vercel
-description: 'Deploy a VitNode app to Vercel: the settings that work, the features that need a server which stays up, and where migrations have to run instead.'
+description: 'Deploy a VitNode app to Vercel: the project settings, what serverless cannot run, and where to run migrations.'
 icon: Cloud
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-A VitNode app builds with Nitro, and Nitro knows Vercel. Push the repository,
-point a project at it, and the site plus the Hono API mounted at `/api/*` come
-up as one serverless function - no adapter, no `vercel.json`.
-
-Serverless is the catch, not the build. Two things VitNode can do need a
-process that is still alive between requests, and Vercel does not have one - and
-nothing there will run your migrations either. WebSockets are not one of them:
-they run on Vercel Functions, with a time limit per connection.
+Nitro builds a VitNode app for Vercel with no adapter or `vercel.json`: the site and the Hono API at `/api/*` run as one serverless function. Local disk and in-process cron need a server that stays up, and nothing on Vercel runs your migrations.
 
 ## What works, and what does not
 
-| Feature                                                | On Vercel      | Why                                                                         |
-| ------------------------------------------------------ | -------------- | --------------------------------------------------------------------------- |
-| The site, SSR, and `/api/*`                            | ✅ Works       | One Nitro function answers every route.                                     |
-| Postgres, [Redis](/docs/dev/advanced/redis), email, AI | ✅ Works       | All reached over the network. Bring managed ones.                           |
-| [S3 / R2](/docs/dev/storage/s3-r2) or Supabase storage | ✅ Works       | Uploads go straight to the bucket.                                          |
-| [Local file storage](/docs/dev/storage/local)          | ❌ Not durable | The adapter writes to `public/uploads` on a filesystem that disappears.     |
-| [WebSockets](/docs/dev/websocket)                      | ✅ Works       | Nitro serves `/api/ws`. See [WebSockets](#websockets) for the limits.       |
-| [In-process cron](/docs/dev/cron/node-cron)            | ❌ Unsupported | The adapter runs a `*/1 * * * *` timer inside the process.                  |
-| Migrating on deploy                                    | ⚠️ Your job    | Nothing on Vercel runs `db:migrate` for you. See [Migrations](#migrations). |
+| Feature                                                | On Vercel   | Why                                                                         |
+| ------------------------------------------------------ | ----------- | --------------------------------------------------------------------------- |
+| The site, SSR, and `/api/*`                            | Works       | One Nitro function answers every route.                                     |
+| Postgres, [Redis](/docs/dev/advanced/redis), email, AI | Works       | All reached over the network. Bring managed ones.                           |
+| [S3 / R2](/docs/dev/storage/s3-r2) or Supabase storage | Works       | Uploads go straight to the bucket.                                          |
+| [WebSockets](/docs/dev/websocket)                      | Works       | Nitro serves `/api/ws`, with [limits](#websockets).                         |
+| [Local file storage](/docs/dev/storage/local)          | Not durable | The adapter writes to `public/uploads` on a filesystem that disappears.     |
+| [In-process cron](/docs/dev/cron/node-cron)            | Unsupported | The adapter runs a `*/1 * * * *` timer inside the process.                  |
+| Migrating on deploy                                    | Your job    | Nothing on Vercel runs `db:migrate`. See [Migrations](#migrations).         |
+
+For local disk or in-process cron, deploy to a [server](/docs/dev/deployments/self-hosted) instead.
 
 ## Deploy it
 
@@ -34,13 +29,9 @@ they run on Vercel Functions, with a time limit per connection.
 
 ### Bring a managed Postgres
 
-Anything reachable over the internet: Supabase, Neon, RDS, your own box. Create
-the database and keep the connection string.
+Use any Postgres reachable over the internet, such as Supabase, Neon or RDS. Prefer the **pooled** connection string if your provider offers one.
 
-Use the **pooled** connection string if your provider offers one. VitNode
-connects with `postgres.js`, which opens a pool of up to 10 connections per
-process, and a serverless platform will happily run a lot of processes at once.
-If you would rather keep the direct string, shrink the pool instead:
+`postgres.js` opens up to 10 connections per process, and serverless runs many processes at once. To keep a direct string, shrink the pool:
 
 ```ts title="src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -51,35 +42,29 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-Most pooled strings run in transaction mode (the Supabase pooler on port
-`6543`, PgBouncer with `pool_mode = transaction`). Those need `prepare: false`
-in the same object, or queries start failing with `prepared statement "..." does
-not exist`. The [Connection pool](/docs/dev/database/connection-pool) page
-has the details and a sizing rule.
+Transaction-mode poolers, such as the Supabase pooler on port `6543` or PgBouncer with `pool_mode = transaction`, need `prepare: false` in the same object. Otherwise queries fail with `prepared statement "..." does not exist`. See [Connection pool](/docs/dev/database/connection-pool) for sizing.
 
 </Step>
 <Step>
 
 ### Set the environment variables first
 
-In the Vercel project, before the first build - two of them are compiled into
-the browser bundle and cannot be changed afterwards without building again.
+Set them in the Vercel project before the first build. Some are compiled into the browser bundle and need a rebuild to change.
 
-| Variable                     | Notes                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_URL`               | Required. Nothing works without it.                                                                     |
-| `VITNODE_WEB_URL`            | Your production origin. Email links, SSO callbacks and password-reset links use it.                     |
-| `CRON_SECRET`                | Required if anything schedules cron. A long random string.                                              |
-| `REDIS_URL` `REDIS_PASSWORD` | Strongly recommended - see the rate-limiter gotcha below.                                               |
-| `VITNODE_TRUSTED_PROXY_HOPS` | `1`. Vercel's edge is the one proxy in front of your app, so the rate limiter sees real visitor IPs.    |
-| `VITNODE_API_URL`            | Leave it unset. The single app answers `/api/*` itself, and both halves work that out from the request. |
+| Variable                     | Notes                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `POSTGRES_URL`               | Required.                                                                                              |
+| `VITNODE_WEB_URL`            | Your production origin. Email links, SSO callbacks and password-reset links use it.                    |
+| `CRON_SECRET`                | Required if anything schedules cron. A long random string.                                             |
+| `REDIS_URL` `REDIS_PASSWORD` | Strongly recommended. Without Redis, rate limits and cache are [per instance](#gotchas).               |
+| `VITNODE_TRUSTED_PROXY_HOPS` | `1`. Vercel's edge is the one proxy in front of your app, so the rate limiter sees real visitor IPs.   |
+| `VITNODE_API_URL`            | Leave unset. The single app answers `/api/*` itself and works out the origin from each request.        |
 
 <Callout type="warn" title="Do not set VITNODE_API_URL on preview deployments">
-  A preview gets a generated hostname, so no configured value can name it. Left
-  unset, the server calls the API in its own process and the browser falls back
-  to the origin the page came from - which is right on every deployment,
-  including ones that did not exist when you configured the project. Set it only
-  when the API genuinely lives somewhere else.
+  A preview gets a generated hostname that no configured value can name. Left
+  unset, the server calls the API in its own process and the browser uses the
+  page's origin, which is right on every deployment. Set it only when the API
+  lives somewhere else.
 </Callout>
 
 </Step>
@@ -87,25 +72,22 @@ the browser bundle and cannot be changed afterwards without building again.
 
 ### Create the project
 
-Import the Git repository in Vercel. Three settings matter:
+Import the Git repository in Vercel and set:
 
 | Setting             | Value                                                                      |
 | ------------------- | -------------------------------------------------------------------------- |
-| **Root Directory**  | The app folder - `apps/web` for a monorepo, the repository root otherwise. |
+| **Root Directory**  | The app folder: `apps/web` for a monorepo, the repository root otherwise.  |
 | **Build Command**   | Your `build` script. In a generated app that is `vitnode build`.           |
 | **Node.js Version** | 22.22 or newer, or 24.15 or newer.                                         |
 
-Leave the output directory alone. Nitro reads `VERCEL` from the build
-environment, resolves its `vercel` preset without being told to, and writes
-`.vercel/output` in the Build Output API format that Vercel picks up on its own.
+Leave the output directory alone. Nitro detects `VERCEL` in the build environment and writes `.vercel/output`, which Vercel picks up.
 
 </Step>
 <Step>
 
 ### Migrate the database
 
-Not from Vercel. Run it yourself, against the production connection string,
-from a checkout of the commit you are deploying:
+Run migrations yourself from a checkout of the commit you deploy, against the production connection string:
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Migrate'>
 
@@ -123,18 +105,12 @@ POSTGRES_URL="postgresql://…" npm run db:migrate
 
 </Tabs>
 
-See [Migrations](#migrations) for why this is not part of the build command, and
-what happens if you make it one anyway.
-
 </Step>
 <Step>
 
 ### Register the first account
 
-Deploy, open the site, and go to `/register`. The first account created in an
-empty database becomes the **Administrator** - so do it before you tell anybody
-the URL. Then sign in at `/admin` and open **Debug Panel → Services** to see
-which services actually came up.
+Deploy, open the site and go to `/register`. The first account in an empty database becomes the **Administrator**, so do this before you share the URL. Then sign in at `/admin` and open **Debug Panel → Services** to see which services came up.
 
 {/* Image prompt: A screenshot of the VitNode AdminCP Debug Panel at /admin/core/debug/services on a production deployment - a Services list with Email, File storage, AI models, Captcha and WebSocket rows, each with a short description, Storage and WebSocket marked "Active". Dark theme, 1440x900. */}
 
@@ -143,110 +119,33 @@ which services actually came up.
 
 ## WebSockets
 
-A single app serves `/api/ws` from the same deployment as the site, through
-Nitro's Vercel preset - no separate server and no realtime service. Set it up as
-in [Set up the endpoint](/docs/dev/websocket/setup); new single apps already
-are. Vercel runs WebSocket connections on
-[Fluid compute](https://vercel.com/docs/fluid-compute), the default for new
-projects, so check it is enabled on older ones.
+A single app serves `/api/ws` from the same deployment through Nitro's Vercel preset. Set it up as in [Set up the endpoint](/docs/dev/websocket/setup); new single apps already are. Vercel runs WebSockets on [Fluid compute](https://vercel.com/docs/fluid-compute), the default for new projects, so enable it on older ones.
 
-Three things behave differently from a server that stays up:
-
-- **Connections end.** Vercel closes a socket when its function reaches the
-  maximum duration. The browser reconnects with backoff, rejoins its rooms and
-  reloads missed state - see
-  [Reconnects and missed messages](/docs/dev/websocket/reconnects). Limits
-  depend on your plan; check Vercel's current
-  [function limits](https://vercel.com/docs/functions/limitations).
-- **Instances differ.** The request that sends a notification and the socket
-  that should receive it often run on different instances of the same
-  deployment. Set `REDIS_URL`, or messages reach only sockets on the sending
-  instance.
-- **Nothing is replayed.** A socket that is reconnecting misses what was sent
-  meanwhile. VitNode's own features reload it from the database; yours should too.
+| Difference from a long-running server | What to do |
+| --- | --- |
+| Vercel closes a socket at the function's maximum duration, which depends on your plan ([function limits](https://vercel.com/docs/functions/limitations)). | Nothing. The browser reconnects with backoff, rejoins its rooms and reloads missed state. See [Reconnects](/docs/dev/websocket/reconnects). |
+| The request that sends a message and the receiving socket often run on different instances. | Set `REDIS_URL`, or messages reach only sockets on the sending instance. |
+| Messages sent while a socket reconnects are not replayed. | Reload state from the database after a reconnect, as VitNode's own features do. |
 
 ## Migrations
 
-`start` never migrates, and on Vercel there is no `start` at all - your code is
-invoked per request. So the schema has to be changed by something outside the
-deployment, and there are exactly two honest ways to do it:
+`start` never migrates, and Vercel has no `start` step at all. Change the schema from outside the deployment, in one of two ways:
 
-1. **From your own machine or CI**, pointing `POSTGRES_URL` at production, as a
-   deliberate step before you promote the build. This is the one to prefer.
-2. **In front of the build command** - `pnpm db:migrate && pnpm build`. It
-   works, and it also runs on every preview deployment against whatever
-   `POSTGRES_URL` that environment has.
+1. **From your machine or CI**, with `POSTGRES_URL` pointing at production, before you promote the build. Prefer this.
+2. **Before the build command**: `pnpm db:migrate && pnpm build`. This also runs on every preview deployment, against that environment's `POSTGRES_URL`.
 
 <Callout type="warn" title="db:migrate can generate as well as apply">
-  `db:migrate` is `vitnode migrate`, which generates a migration for any
-  uncommitted schema change, then applies everything pending, then seeds. On a
-  deploy there should be nothing to generate - so commit your `migrations/`
-  folder, and treat a freshly generated migration on a build machine as a sign
-  that something never made it into the repository.
+  `db:migrate` runs `vitnode migrate`, which generates a migration for any
+  uncommitted schema change, applies everything pending, then seeds. Commit your
+  `migrations/` folder. A migration generated on a build machine means one never
+  reached the repository.
 </Callout>
 
 ## Gotchas
 
-<Callout
-  type="warn"
-  title="Without Redis, the rate limiter counts per instance"
->
-  It falls back to in-memory storage, and on serverless "in memory" means one
-  counter per cold start. The limit is still there; it just stops meaning
-  anything. Set `REDIS_URL` and the counters become shared - the same switch
-  also gives you a real cache.
-</Callout>
-
-<Callout type="warn" title="Vercel's own Cron Jobs cannot drive VitNode's cron">
-  VitNode's endpoint is `POST /api/@vitnode/core/cron` with an `Authorization:
-  Bearer $CRON_SECRET` header, and [Vercel Cron
-  Jobs](https://vercel.com/docs/cron-jobs) invoke a path with a `GET`. Use a
-  scheduler that can send a `POST` - GitHub Actions, an uptime service, anything
-  on the [REST API](/docs/dev/cron/rest-api) page - and point it at that path
-  once a minute.
-</Callout>
-
-<Callout type="warn" title="Leave cookieDomain unset">
-  `authorization.cookieDomain` is empty by default, which makes every auth
-  cookie host-only and therefore correct on a hostname nobody configured. Set it
-  to your production domain and preview deployments stop being able to sign
-  anyone in, because a browser rejects a `Domain` the response did not come
-  from.
-</Callout>
-
-<Callout type="info" title="Swagger ships with the deployment">
-  `/api/swagger` is mounted with no session check, so it is public on your
-  production URL too. There is no proxy in front of a Vercel function to deny it
-  at, so if that matters, keep the deployment behind Vercel's own access
-  controls - see [Swagger](/docs/dev/swagger).
-</Callout>
-
-<Callout type="info" title="Need either of the two?">
-  Run the app on a server instead. An in-process scheduler and local disk are
-  both ordinary there - see [Self-hosted](/docs/dev/deployments/self-hosted).
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Self-hosted"
-    description="Build, migrate, start and reverse-proxy on your own server"
-    href="/docs/dev/deployments/self-hosted"
-  />
-  <Card
-    title="Redis"
-    description="The one service worth adding before you go live"
-    href="/docs/dev/advanced/redis"
-  />
-  <Card
-    title="Cron over REST"
-    description="Point an external scheduler at the cron endpoint"
-    href="/docs/dev/cron/rest-api"
-  />
-  <Card
-    title="Storage"
-    description="Move uploads off the filesystem and into a bucket"
-    href="/docs/dev/storage"
-  />
-</Cards>
+| Problem | Fix |
+| --- | --- |
+| Without Redis, the rate limiter and cache fall back to memory, which on serverless means one counter per cold start. | Set `REDIS_URL` for shared counters and a real cache. |
+| [Vercel Cron Jobs](https://vercel.com/docs/cron-jobs) send `GET`, but VitNode's cron endpoint is `POST /api/@vitnode/core/cron` with `Authorization: Bearer $CRON_SECRET`. | Call it once a minute from a scheduler that can `POST`, such as GitHub Actions. See [Cron over REST](/docs/dev/cron/rest-api). |
+| Setting `authorization.cookieDomain` to your production domain stops preview deployments from signing anyone in. | Leave it empty, the default, so auth cookies are host-only. |
+| `/api/swagger` has no session check, so it is public on your production URL. | Keep the deployment behind Vercel's access controls if that matters. See [Swagger](/docs/dev/swagger). |

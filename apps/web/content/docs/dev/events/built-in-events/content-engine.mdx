@@ -1,0 +1,232 @@
+---
+title: Content Engine
+description: Field-by-field reference for the record, translation and delivery events every Content Engine content type emits.
+icon: Stack
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import schedule from '../../../content-engine/editorial-schedule.webp'
+
+Every Content Engine content type emits these events after its writes commit. [Content Engine events](/docs/content-engine/events) has the short action table and a subscribe walkthrough; this page has every field.
+
+## Content Engine events
+
+Each content type gets its own event names, built from its id: `content.<id>.<action>`. The blog's `blog.post` emits `content.blog.post.created`, the newsroom's `newsroom.story` emits `content.newsroom.story.created`.
+
+Listen with `contentEvent(contentType, action)` from `@vitnode/core/content`. It returns the definition of `content.<id>.<action>`:
+
+```ts title="plugins/newsroom/src/api/lib/listeners.ts"
+import { buildEventListener } from '@vitnode/api/lib/events'
+import { contentEvent } from '@vitnode/core/content'
+
+import { storyContentType } from '@/content/story'
+
+export const storyRestoredListener = buildEventListener({
+  event: contentEvent(storyContentType, 'restored'),
+  name: 'log-restored-story',
+  handler: async (c, payload) => {
+    await c.get('log').debug(`Story ${payload.contentId} was restored`)
+  },
+})
+```
+
+`contentEvent` accepts only the actions the definition enables, so the gating is checked by TypeScript. `newsroom.story` declares `editorial`, so `"restored"` type-checks. `newsroom.category` is only a name and a slug, so `contentEvent(categoryContentType, "restored")` does not compile. `buildApiPlugin` registers the definitions of every content type for its plugin, so you declare nothing else.
+
+A content type with only fields emits three events; one that declares everything emits twenty-two:
+
+| The definition declares              | Events it adds                                                      |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| nothing extra (always)               | `created`, `updated`, `deleted`                                     |
+| `publication`                        | `published`, `unpublished`                                          |
+| `editorial`                          | `restored`                                                          |
+| `editorial.scheduling`               | `scheduled`, `schedule_cancelled`                                   |
+| `localization`                       | `translation_created`, `translation_updated`, `translation_deleted` |
+| `localization` **and** `publication` | `translation_published`, `translation_unpublished`                  |
+| `localization` **and** `editorial`   | `translation_restored`                                              |
+| `delivery`                           | `delivery_slug_changed`, `delivery_redirect_created`                |
+| `duplication`                        | `duplicated`                                                        |
+| `visibility`                         | `hidden`, `unhidden`                                                |
+| `close`                              | `closed`, `reopened`                                                |
+| `move`                               | `moved`                                                             |
+
+`contentId`, `sourceId` and `duplicatedFromId` have the content type's [id type](/docs/content-engine/id-strategy): a `number` for the default `serial` strategy, a `string` for `uuid` and `bigint`. A bigint id arrives as its exact decimal string, so never pass it through `Number()`. Date fields (`publishedAt`, `scheduledFor`, `hiddenAt`, `closedAt`) arrive as `Date` values.
+
+### Record events
+
+| Event                | Payload                                                                     | Fires when                                                                        |
+| -------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `created`            | `{ contentId, duplicatedFromId? }`                                          | A record is inserted                                                              |
+| `updated`            | `{ contentId, changedFields }`                                              | At least one declared field actually changed                                      |
+| `deleted`            | `{ contentId }`                                                             | A record is deleted                                                               |
+| `published`          | `{ contentId, publishedAt, scheduledBy?, scheduleId? }`                     | A record becomes publicly visible, interactively or when a schedule fires         |
+| `unpublished`        | `{ contentId, scheduledBy?, scheduleId? }`                                  | A record is withdrawn                                                             |
+| `restored`           | `{ contentId, changedFields, version, revisionId, restoredFromRevisionId }` | A record is rolled back to an earlier revision. Emitted **instead of** `updated`  |
+| `scheduled`          | `{ contentId, action, actorUserId, scheduledFor, scheduleId }`              | A publish or unpublish is booked for later                                        |
+| `schedule_cancelled` | `{ contentId, action, actorUserId, scheduleId }`                            | A pending booking is called off                                                   |
+| `duplicated`         | `{ actorUserId, contentId, contentTypeId, sourceId }`                       | A record was copied into a new draft, right after the copy's own `created`        |
+| `hidden`             | `{ actorUserId, contentId, hiddenAt }`                                      | A visible record is taken off the public site without being unpublished           |
+| `unhidden`           | `{ actorUserId, contentId }`                                                | A hidden record is made visible again                                             |
+| `closed`             | `{ actorUserId, closedAt, contentId }`                                      | A record is closed to new comments and replies                                    |
+| `reopened`           | `{ actorUserId, contentId }`                                                | A closed record takes comments again                                              |
+| `moved`              | `{ actorUserId, contentId, field, from, to }`                               | A record was filed under another container or category, right after its `updated` |
+
+| Field                    | Sent with                                                                                            | Type                              | Description                                                                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contentId`              | All                                                                                                  | `ContentIdOf<TDefinition>`        | Id of the record. On `duplicated`, the new draft.                                                                                                                           |
+| `changedFields`          | `updated`, `restored`                                                                                | `ContentFieldName<TDefinition>[]` | Fields whose value actually changed. An update that changes nothing emits no event.                                                                                         |
+| `duplicatedFromId`       | `created` of a duplicate                                                                             | `ContentIdOf<TDefinition>`        | The record it was copied from. Absent on an ordinary create, so you can spot copies without waiting for `duplicated`.                                                       |
+| `publishedAt`            | `published`                                                                                          | `Date`                            | When the record **first** went live. A later unpublish and republish never rewrites it.                                                                                     |
+| `scheduledBy`            | `published`, `unpublished`                                                                           | `null \| number`                  | Only when a schedule fired it: the staff member who booked it, because the envelope's actor is then the system. Absent on an interactive publish.                           |
+| `scheduleId`             | `published`, `unpublished`, `scheduled`, `schedule_cancelled`                                        | `number`                          | The booking. Always present on `scheduled` and `schedule_cancelled`, only on a scheduled `published`/`unpublished`. Stable across retries, so use it as an idempotency key. |
+| `version`                | `restored`                                                                                           | `number`                          | The version after the restore. Always a new number; the restored version is never reinstated.                                                                               |
+| `revisionId`             | `restored`                                                                                           | `number`                          | The revision this restore created.                                                                                                                                          |
+| `restoredFromRevisionId` | `restored`                                                                                           | `number`                          | The revision the values came from.                                                                                                                                          |
+| `action`                 | `scheduled`, `schedule_cancelled`                                                                    | `"publish" \| "unpublish"`        | Which transition was booked or cancelled.                                                                                                                                   |
+| `scheduledFor`           | `scheduled`                                                                                          | `Date`                            | When the transition will happen.                                                                                                                                            |
+| `actorUserId`            | `scheduled`, `schedule_cancelled`, `duplicated`, `hidden`, `unhidden`, `closed`, `reopened`, `moved` | `null \| number`                  | The staff member, moderator or author who did it, or `null` for the system or an API key.                                                                                   |
+| `contentTypeId`          | `duplicated`                                                                                         | `string`                          | The content type id, such as `blog.post`.                                                                                                                                   |
+| `sourceId`               | `duplicated`                                                                                         | `ContentIdOf<TDefinition>`        | The record that was copied. It is only read, never changed.                                                                                                                 |
+| `hiddenAt`               | `hidden`                                                                                             | `Date`                            | When the record was hidden.                                                                                                                                                 |
+| `closedAt`               | `closed`                                                                                             | `Date`                            | When the record was closed.                                                                                                                                                 |
+| `field`                  | `moved`                                                                                              | `string`                          | The `move.field` that was rewritten, such as `forum`.                                                                                                                       |
+| `from`                   | `moved`                                                                                              | `(number \| string)[]`            | Where it was filed before: one container or related record id, several for a `multiple: true` relation, or none.                                                            |
+| `to`                     | `moved`                                                                                              | `number \| string`                | The container or related record it is filed under now.                                                                                                                      |
+
+How the actions relate, and what a listener typically does with each:
+
+| Action                            | Behaviour                                                                                                                                                                                                            | Use it to                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `created`, `updated`, `deleted`   | `changedFields` lets a listener skip work when the field it cares about did not move.                                                                                                                                | Mirror the row into a projection, reindex external search, purge a CDN entry |
+| `published`, `unpublished`        | A scheduled one can arrive twice; see [below](#a-scheduled-event-may-arrive-twice).                                                                                                                                  | Announce the record, update an external index, expire a public-only cache    |
+| `restored`                        | Carries `changedFields` like `updated`, so porting an `updated` listener is a rename. Never moves `status`, `publishedAt` or `hiddenAt`.                                                                             | Do what your `updated` listener does                                         |
+| `scheduled`, `schedule_cancelled` | A booking changes no field, so it uses no version and writes no revision. When it fires, the ordinary `published` or `unpublished` carries `scheduleId` and `scheduledBy`.                                           | Show an editorial calendar, warn about colliding bookings, pre-warm a render |
+| `duplicated`                      | A [duplicate](/docs/content-engine/duplicate-content) first emits the copy's `created` (with `duplicatedFromId`) and one `translation_created` per copied language. Indexing already ran, so this is a notification. | Credit the original author, link the copy to its source                      |
+| `hidden`, `unhidden`              | [Hiding](/docs/content-engine/content-visibility) leaves `status` and `publishedAt` alone, so it emits no `unpublished` or `published`. Hiding a hidden record emits nothing; hiding a draft emits the event.        | Purge a CDN entry, pull from external search, tell the author                |
+| `closed`, `reopened`              | [Closing](/docs/content-engine/close) stops new comments and replies. It moves no field or version, so no `updated`. Closing a closed record emits nothing.                                                          | Post a "topic locked" note, tell followers the discussion ended              |
+| `moved`                           | A [move](/docs/content-engine/move-content) first emits `updated` with the field in `changedFields`, then `moved`. Caches and search were already refreshed. Moving a record where it is emits neither.              | Tell the author, recount a per-category total                                |
+
+<ImgDocs
+  src={schedule}
+  alt="The Schedule this Story dialog with the action and time fields that book a publish or unpublish"
+/>
+
+### Translation events
+
+A content type with [`localization`](/docs/content-engine/localization) emits one event per translation change, as well as the record events. Every one carries `locale` and `languageId`.
+
+| Event                     | Payload                                                          | Fires when                                |
+| ------------------------- | ---------------------------------------------------------------- | ----------------------------------------- |
+| `translation_created`     | `{ contentId, locale, languageId, version, revisionId? }`        | A language's translation row is written   |
+| `translation_updated`     | `{ ...base, changedFields }`                                     | A language's localized fields changed     |
+| `translation_deleted`     | `{ ...base }`                                                    | A language's translation is removed       |
+| `translation_published`   | `{ ...base, publishedAt }`                                       | One language becomes publicly visible     |
+| `translation_unpublished` | `{ ...base }`                                                    | One language is withdrawn                 |
+| `translation_restored`    | `{ ...base, changedFields, revisionId, restoredFromRevisionId }` | One language is rolled back to a revision |
+
+| Field                    | Type                                       | Description                                                                                                                       |
+| ------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `contentId`              | `ContentIdOf<TDefinition>`                 | The record the translation belongs to: the base row, not the translation row.                                                     |
+| `locale`                 | `string`                                   | The canonical `core_languages.code` of the change. Always present.                                                                |
+| `languageId`             | `number`                                   | `core_languages.id`, for joining against the languages table.                                                                     |
+| `version`                | `number`                                   | The version **this translation** holds after the change. Each language has its own.                                               |
+| `revisionId`             | `number`                                   | The revision this change wrote. Absent, not `null`, without `editorial`, which keeps no history: check `"revisionId" in payload`. |
+| `changedFields`          | `ContentLocalizedFieldName<TDefinition>[]` | Updated and restored only: the localized fields this write moved. Never a shared field.                                           |
+| `publishedAt`            | `Date \| null`                             | Published only: when this language first went live. Nullable, unlike the record-level field.                                      |
+| `restoredFromRevisionId` | `number`                                   | Restored only: the revision the values came from, always one of this locale's own.                                                |
+
+A shared update invalidates every language; a translation update invalidates one. That is why translation changes are separate events instead of part of `updated`, and why their `changedFields` never names a shared field. Use them to clear one locale's cache, reindex one language, or tell a translation vendor the Polish copy moved.
+
+### Delivery events
+
+A content type with [`delivery`](/docs/content-engine/public-pages) emits two more when its public URL moves. Both arrive **alongside** the event that moved it (`updated`, `restored`, a publication transition or a `translation_*`), never instead of it.
+
+| Event                       | Payload                                                                  | Fires when                                                    |
+| --------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `delivery_slug_changed`     | `{ contentId, slug, previousSlug, previousPath, canonicalPath, locale }` | The canonical public path is different from what it was       |
+| `delivery_redirect_created` | `{ contentId, previousSlug, previousPath, canonicalPath, locale }`       | A path that had genuinely been live now answers as a redirect |
+
+| Field           | Type                       | Description                                                                                                                                                                                                              |
+| --------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contentId`     | `ContentIdOf<TDefinition>` | The record whose URL moved.                                                                                                                                                                                              |
+| `slug`          | `string`                   | Slug changed only: the slug the record answers to now.                                                                                                                                                                   |
+| `previousSlug`  | `null \| string`           | The slug before. Declared nullable but always set: neither event fires unless the slug moved from one real value to another, so a first slug emits neither.                                                              |
+| `previousPath`  | `null \| string`           | The public path before, with the localized URL rules applied, such as `/pl/artykuly/stary-slug` (or `/artykuly/stary-slug` on a Polish domain). A path, never an origin. Always a string on `delivery_redirect_created`. |
+| `canonicalPath` | `string`                   | The public path now, and where the old one redirects. Same shape as `previousPath`.                                                                                                                                      |
+| `locale`        | `null \| string`           | The language this URL belongs to, or `null` when the slug is shared: a content type that is not localized, or one whose slug lives on the base row.                                                                      |
+
+`delivery_redirect_created` fires only when the old address was **publicly addressable**, proven by a retired history row. A draft whose slug was corrected three times emits three `delivery_slug_changed` and no redirect; a published article that moves emits one of each.
+
+There is no sitemap event: every change to a sitemap line already emits `published`, `unpublished`, `deleted` or one of these two. Use them to purge a CDN entry, write to an edge redirect table or tell external search the address changed.
+
+### A scheduled event may arrive twice
+
+Announcements for a scheduled transition run in a durable [queue task](/docs/dev/advanced/queue). It retries when the event, the search write or a cache origin failed, and a retry re-emits events some listeners already received. Delivery is **at-least-once**, because the engine has no transactional outbox.
+
+Work that must happen exactly once keys off `scheduleId`, stable across every attempt at the same booking:
+
+```ts
+handler: async (c, payload) => {
+  if (payload.scheduleId && (await alreadyDone(payload.scheduleId))) return
+
+  await sendTheAnnouncement(payload.contentId)
+}
+```
+
+An interactive publish is emitted once, by its route, and has no `scheduleId`. Alternatively, put an idempotency key on what the listener writes: a notification published with `` idempotencyKey: `post:${payload.contentId}` `` turns a second run into a no-op. See [Idempotency keys](/docs/dev/notifications/publishing#choose-an-idempotency-key).
+
+### The envelope's owner is the content type's plugin
+
+`pluginId` on the envelope says whose event it is, not who was running. On a schedule they differ: core owns the queue handler, so `c.get("plugin")` is `@vitnode/core`, while `content.newsroom.story.published` still belongs to `newsroom`.
+
+| Where            | Value           | Meaning                   |
+| ---------------- | --------------- | ------------------------- |
+| Queue task owner | `@vitnode/core` | Who runs the handler      |
+| Event envelope   | `newsroom`      | Who owns the content type |
+
+The engine passes the owner on every emit. Your code can do the same when it emits on another plugin's behalf:
+
+```ts
+import { blogPostCreatedEvent } from '@vitnode/blog/api/event-definitions'
+
+await c.get('events').emit(blogPostCreatedEvent, payload, {
+  pluginId: '@vitnode/blog', // [!code ++]
+})
+```
+
+Without the option, the envelope uses `c.get("plugin")`, then `@vitnode/core`.
+
+### Failures are reported, not thrown
+
+`emit()` returns failures instead of throwing. Listeners run after the write committed, and a broken listener is no reason to tell someone their save failed.
+
+```ts
+const result = await c.get('events').emit(blogPostCreatedEvent, payload)
+
+result.delivered // listeners that ran
+result.failures // [{ pluginId, module, listener, error }]
+```
+
+Each failure is written to `core_logs`:
+
+| Line                                                                | Written by                                                                               |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `Event listener "plugin:module:listener" for "<event>" failed: ...` | The transport, once per failed listener                                                  |
+| A JSON summary after the `[content-effects]` prefix                 | The effects helper that emitted it: editorial, translation, delivery and scheduled paths |
+
+A plain `created`, `updated` or `deleted` on a content type without `editorial` goes straight to the transport, so it writes only the first line. Interactive routes ignore the result, because the save succeeded either way. The scheduled-effects task inspects `failures` and retries the whole delivery when it is not empty.
+
+<Callout type="warn" title="Generated routes emit, services do not">
+  A generated route emits one lifecycle event per successful change, after the
+  database write, plus the delivery pair when the URL moved. A failed
+  validation, a delete blocked by a foreign key, a no-op update or publish and a
+  restore that changed nothing emit nothing. Calling `service.publish()` or any
+  other content service method directly changes the database and emits
+  **nothing**: that code owns its follow-up. See [Services and
+  API](/docs/content-engine/services).
+</Callout>
+
+### Gotchas
+
+- **Editorial payloads carry extra fields.** A content type with `editorial` goes through the shared effects helper, which adds `version` and `revisionId` to **every** payload, `created` and `deleted` included. They are not on the declared type for those actions, so don't rely on them.
+- **The booker changes key.** The person who booked a transition is `actorUserId` on `scheduled` and `schedule_cancelled`, and `scheduledBy` on the `published` or `unpublished` the booking fires.
+- **Live editing emits nothing.** Field locks, shared-draft autosaves and keystrokes in a co-edited rich text field happen many times a minute, so none is an event. Pressing **Save** emits the usual `updated` (and the translations' events), as without live editing.

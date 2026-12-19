@@ -18,8 +18,8 @@ database tables and admin screens ship together in one package, built on
 
 | I want to… | Where to start |
 | --- | --- |
-| Publish a blog | Install [Blog](https://vitnode.com/docs/guides/blog) to draft articles, schedule releases and publish in multiple languages. |
-| Run a support forum | Install [Forum](https://vitnode.com/docs/guides/forum) for topics, threaded replies and moderation. Blog and Forum share the same accounts. |
+| Publish a blog | Install [Blog](https://vitnode.com/docs/dev/plugins/blog) to draft articles, schedule releases and publish in multiple languages. |
+| Run a support forum | Install [Forum](https://vitnode.com/docs/dev/plugins/forum) for topics, threaded replies and moderation. Blog and Forum share the same accounts. |
 | Build a CRM or marketplace | Define contacts or listings in your own plugin. The [Content Engine](https://vitnode.com/docs/content-engine) generates tables, validation, staff APIs and admin forms. |
 | Sell a course or download | Connect a payment provider for [one-time checkout](https://vitnode.com/docs/dev/payments/plugin). Your plugin decides what the buyer gets. |
 | Add AI to the app | Connect a model for [translations](https://vitnode.com/docs/dev/ai/automatic-translation) or writing tools and [set a spending limit](https://vitnode.com/docs/dev/ai/costs-and-limits). |
@@ -102,7 +102,7 @@ Show me how to test that with two accounts.
 ```
 
 Your agent can find individual guides in [llms.txt](https://vitnode.com/llms.txt).
-If you’d rather write the code yourself, [build your first plugin](https://vitnode.com/docs/guides/first-plugin).
+If you’d rather write the code yourself, [build your first plugin](https://vitnode.com/docs/dev/plugins/create).
 
 ## Steal our code
 

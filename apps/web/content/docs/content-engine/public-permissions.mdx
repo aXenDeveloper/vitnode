@@ -1,6 +1,6 @@
 ---
 title: Permissions
-description: Show Edit and other actions only to visitors allowed to use them with useContentPermissions, while the Content Engine authorizes every write on the server.
+description: Show Edit and other actions only to visitors allowed to use them with useContentPermissions, while the server still authorizes every write.
 icon: Key
 implementation:
   objective: Show action buttons, such as Edit, only to visitors the Content Engine allows.
@@ -22,9 +22,9 @@ implementation:
 import { ImgDocs } from "@/components/fumadocs/img";
 import editLink from "./public-permissions-edit-link.webp";
 
-A page should show **Edit** only to people who may edit. `useContentPermissions` asks the Content Engine what the current visitor may do with the records on screen, so the page never compares author ids or guesses who is a moderator. The server still checks every write itself.
+`useContentPermissions` asks the Content Engine what the current visitor may do with the records on screen. Use it to show **Edit** and other actions only to people who may use them, without comparing author ids in the browser.
 
-This continues the article from [Edit form](/docs/content-engine/public-write-edit). Authors can edit at `/news/:id/edit`, but nothing links there yet.
+This page continues [Edit form](/docs/content-engine/public-write-edit): authors can edit at `/news/:id/edit`, but nothing links there yet.
 
 <Steps>
 
@@ -60,7 +60,7 @@ export const useArticlePermissions = (ids: readonly number[]) =>
   });
 ```
 
-The route, `GET /api/newsroom/content/news/permissions`, exists because the article has `publicWrite.update`. `queryKey` starts with the article list's prefix, so refreshing the list refreshes the answers too.
+The route, `GET /api/newsroom/content/news/permissions`, exists because the article has `publicWrite`. `queryKey` starts with the article list's prefix, so refreshing the list refreshes the answers too.
 
 </Step>
 
@@ -68,9 +68,9 @@ The route, `GET /api/newsroom/content/news/permissions`, exists because the arti
 
 ### Show the Edit link
 
-Edit `src/pages/article-page.tsx`. Add an `ArticleActions` component above `ArticlePage`, and render it in the article's header. These are excerpts:
+In `src/pages/article-page.tsx`, add an `ArticleActions` component above `ArticlePage` and render it in the article's header:
 
-```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+```tsx title="plugins/newsroom/src/pages/article-page.tsx (excerpt)"
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { useTranslations } from "use-intl";
@@ -97,16 +97,14 @@ const ArticleActions = ({ id }: { id: number }) => {
 };
 ```
 
-```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+```tsx title="plugins/newsroom/src/pages/article-page.tsx (excerpt)"
     <header className="flex flex-col gap-2">
       {/* title and date as before */}
       <ArticleActions id={item.id} />
     </header>
 ```
 
-Add `"edit_link": "Edit"` under `newsroom.articles` in `src/locales/en.json`.
-
-`of(id)` reads all `false` until the answer arrives, so the link appears a moment after the page, and never for someone who may not use it.
+Add `"edit_link": "Edit"` under `newsroom.articles` in `src/locales/en.json`. `of(id)` reads all `false` until the answer arrives, so the link appears a moment after the page.
 
 </Step>
 
@@ -122,14 +120,14 @@ Add `"edit_link": "Edit"` under `newsroom.articles` in `src/locales/en.json`.
   withoutBackground
   className="*:max-w-full"
   src={editLink}
-  alt="An article page viewed by its author, with the title, the date and an Edit button below it"
+  alt="An article page viewed by its author, with the title, the date and an Edit button on the right"
 />
 
 ## The server still decides
 
-The answer is a hint for the interface, not a lock. Every write route checks the session, the owner and the moderator permissions again, so a stale **Edit**, for example after an edit window closed, only leads to a refusal message. The flags also carry no reason; the write route says why when it refuses.
+The answer is a hint for the interface, not a lock. Every write route checks the session, owner and moderator permissions again, so a stale **Edit**, such as after an edit window closed, only leads to a refusal message that says why.
 
-Keep the answer out of anything shared. Article pages are the same for every reader and can be cached; the permissions request is personal, never cached outside the tab, and keyed by the signed-in user.
+Keep the answer out of anything shared. Article pages can be cached for every reader; the permissions request is personal, keyed by the signed-in user and never cached outside the tab.
 
 ## Staff, moderators and members
 
@@ -141,11 +139,11 @@ Three kinds of permission meet on a content type:
 | **Moderators** | The public site, the ModCP | **AdminCP → Staff → Moderators** | The moderator `can_edit` edits any article from the site |
 | **Members** | The public site | Ownership, set by the server | The author edits their own article |
 
-`canEdit` combines the last two. It is `true` for the owner while the rules allow it, and for a moderator with `can_edit`. An AdminCP session never adds powers on the public site. Moderators edit with the same forms as members, so one edit page serves both.
+`canEdit` combines the last two: the owner while the rules allow it, and a moderator with `can_edit`. An AdminCP session adds no powers on the public site, so one edit page serves members and moderators.
 
 ## Lists and threads
 
-On a page with many records, pass every id on screen to one hook call and read each row with `of(id)`. The hook splits more than 50 ids into batches, so a long thread works too:
+On a page with many records, pass every id on screen to one hook call and read each row with `of(id)`. The hook batches more than 50 ids:
 
 ```tsx
 const permissions = useArticlePermissions(
@@ -155,4 +153,4 @@ const permissions = useArticlePermissions(
 permissions.of(article.id).canEdit;
 ```
 
-[Permissions API](/docs/content-engine/public-permissions-api) has the route's contract, every option and return value of the hook, and when to invalidate it. Next, let readers flag a problem with [Reports](/docs/content-engine/reports).
+[Permissions API](/docs/content-engine/public-permissions-api) lists every flag, the hook's options and when to invalidate.

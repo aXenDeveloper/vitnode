@@ -14,6 +14,7 @@ const RENAMED_PAGES: Readonly<Record<string, string>> = {
   'content-engine/relations-and-advanced-modeling': 'content-engine/relations',
   'content-engine/services-and-api': 'content-engine/services',
   'dev/data-loading': 'dev/cache/app',
+  'dev/plugins': 'dev/plugins/build',
   'dev/plugins/admin-page': 'dev/plugins/admin',
   'dev/plugins/breadcrumbs': 'dev/routing/breadcrumbs',
   'dev/plugins/dashboard-widgets': 'dev/plugins/admin/dashboard-widgets',
@@ -30,6 +31,8 @@ const RENAMED_PAGES: Readonly<Record<string, string>> = {
   'dev/tanstack/initial-bundle': 'dev/performance',
   'dev/tanstack/navigation': 'dev/routing/navigation',
   'dev/tanstack/plugin': 'dev/plugins/create',
+  'guides/first-plugin': 'dev/plugins/create',
+  'guides/users/edit-role': 'guides/users/create-role',
   'ui/editor-images': 'ui/editor',
 }
 

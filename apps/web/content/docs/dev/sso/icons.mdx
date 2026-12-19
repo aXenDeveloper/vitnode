@@ -1,6 +1,6 @@
 ---
 title: Provider icons
-description: Put a brand mark and color on VitNode SSO login buttons with an inline SVG or image URL and a hex color, or a React component registered in the browser.
+description: Give a custom SSO adapter's login button a brand mark and color, with inline SVG, an image URL, a hex color or a React component.
 icon: Image
 ---
 
@@ -10,14 +10,9 @@ import { ImgDocs } from '@/components/fumadocs/img'
 
 import loginSsoButtons from './icons/login-sso-buttons.webp'
 
-Every SSO provider gets a button labelled with its name on `/login` and
-`/register` ([where they go](/docs/dev/sso#on-the-login-page)). The [built-in adapters](/docs/dev/sso#providers) already carry their
-brand marks and, where the brand allows, a fill color, so those buttons look
-right without any configuration. Reddit, GitLab, Twitch, Slack and Microsoft
-stay neutral outline buttons with their mark in color, so the label always
-keeps strong contrast. A custom adapter starts out as a neutral button with
-text only, like a **GitHub** button with no octocat. This page shows how to
-give it a mark and a color.
+A [custom adapter](/docs/dev/sso/custom-adapter) starts as a neutral, text-only button on [the login page](/docs/dev/sso#on-the-login-page). Give it a mark and a color from the adapter, or register a React component in the browser.
+
+[Built-in adapters](/docs/dev/sso#providers) already have their marks. Reddit, GitLab, Twitch, Slack, Microsoft and Google stay neutral outline buttons, so the label keeps strong contrast.
 
 <ImgDocs
   alt="The VitNode login page with a Continue with heading over a blurple Discord button, a neutral Google button with the four-color G and a blue Facebook button, next to the email form"
@@ -26,11 +21,7 @@ give it a mark and a color.
 
 ## From the adapter (SVG or image)
 
-Add an `icon` to the object your adapter returns. It travels to the browser with
-the rest of the provider list, so it has to be a string: inline SVG markup, or a
-URL the browser can load as an image.
-
-This excerpt adds it to the object the GitHub adapter from [Custom adapter](/docs/dev/sso/custom-adapter) returns:
+Add an `icon` string to the object your adapter returns: inline SVG markup, or a URL the browser can load as an image. It travels to the browser with the provider list. This excerpt extends the GitHub adapter from [Custom adapter](/docs/dev/sso/custom-adapter):
 
 ```ts title="src/utils/sso/github.ts"
   return {
@@ -42,13 +33,9 @@ This excerpt adds it to the object the GitHub adapter from [Custom adapter](/doc
   }
 ```
 
-Use `fill="currentColor"` and leave the width and height off. The mark then
-takes the button's text color in light and dark mode, including white on a
-[brand-colored button](#brand-color), and is sized to match the label. A
-multicolor mark, such as Google's four-color G, keeps its own fills; give its
-adapter no brand color so it sits on the neutral button it was designed for.
+Use `fill="currentColor"` and leave out width and height. The mark then takes the button's text color in both themes, including on a [brand-colored button](#brand-color), and matches the label's size. A multicolor mark, such as Google's G, keeps its own fills; give its adapter no brand color.
 
-An image works the same way. Use any one of these:
+An image works the same way:
 
 ```ts
 icon: "https://cdn.example.com/brands/github.svg", // remote file
@@ -58,29 +45,20 @@ icon: "data:image/png;base64,iVBORw0KGgo...", // inlined bytes
 
 <Callout type="warn" title="What the login page will accept">
 
-The markup is inserted into the page, so it is checked before it renders:
+The markup is checked before it renders:
 
-- Inline markup must be a single `<svg>...</svg>` element. An XML prolog,
-  a `DOCTYPE` and comments around it are fine and get stripped.
-- Nothing executable: no `<script>`, no `onload`-style attributes, no
-  `javascript:` URLs, no `<foreignObject>`, and no `<style>` block. A `<style>`
-  inside inline SVG is not scoped, so it would restyle the whole page.
-- Image URLs must be `https:`, `http:`, a root-relative path (`/icons/x.png`),
-  or a `data:image/...` URI.
+- Inline markup must be a single `<svg>...</svg>` element. An XML prolog, `DOCTYPE` and comments around it are stripped.
+- Nothing executable: no `<script>`, `onload`-style attributes, `javascript:` URLs, `<foreignObject>` or `<style>`. An inline SVG `<style>` isn't scoped, so it would restyle the page.
+- Image URLs must be `https:`, `http:`, a root-relative path (`/icons/x.png`) or a `data:image/...` URI.
 - At most 16 KB.
 
-An icon that fails any of those is dropped. The button keeps its name and still
-signs people in. You lose the mark, never the provider. In development the
-console says which provider's icon was dropped, so a silent button is never a
-mystery.
+A failing icon is dropped, and the button still signs people in with its name. In development the console names the provider.
 
 </Callout>
 
 ### Importing an .svg file
 
-You do not have to paste the markup. Give the adapter factory an `icon` option
-and pass the file in from the config. In the factory from [Custom
-adapter](/docs/dev/sso/custom-adapter):
+Instead of pasting markup, give the adapter factory an `icon` option and pass the file in from the config:
 
 ```ts title="apps/web/src/utils/sso/github.ts"
 export const GitHubSSOApiPlugin = ({
@@ -102,8 +80,7 @@ export const GitHubSSOApiPlugin = ({
 }
 ```
 
-Where the config is bundled by Vite (`apps/web`, or any generated single-app
-VitNode project), import the file itself:
+Where Vite bundles the config (`apps/web`, or any single-app project), import the file:
 
 ```ts title="apps/web/src/vitnode.api.config.ts"
 import { buildApiConfig } from "@vitnode/api/vitnode.config"
@@ -125,15 +102,9 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-`?raw` hands you the file's whole contents, including the prolog, `DOCTYPE` and
-generator comment. A plain `import githubLogo from "./icons/github.svg"` hands you a URL instead
-(`/assets/github-a1b2c3.svg` after a build, or an inlined
-`data:image/svg+xml,...` for a small file), and that works as an `icon` too. Prefer
-`?raw` when you want the mark to follow the button's text color, since a file
-loaded through `<img>` cannot see `currentColor`.
+`?raw` gives the file's markup. A plain `import githubLogo from "./icons/github.svg"` gives a URL (`/assets/github-a1b2c3.svg`, or an inlined `data:` URI for a small file), which also works. Prefer `?raw` so the mark follows the text color: a file loaded through `<img>` can't see `currentColor`.
 
-A standalone API app such as `apps/api` runs on Node with no bundler, so an
-`import` of an `.svg` is not a module there. Read the file instead:
+A standalone API app such as `apps/api` has no bundler, so read the file instead:
 
 ```ts title="src/utils/sso/github.ts"
 import { readFileSync } from 'node:fs'
@@ -144,17 +115,11 @@ const githubIcon = readFileSync(
 )
 ```
 
-Read it once at module scope, not inside `getUrl`. Also, `tsc` does not
-copy `.svg` files into `dist`, so either copy it as part of your build or keep
-the markup in a `.ts` constant, the way VitNode's own adapters do.
-
-If you would rather have a component than a string, register it in the browser
-instead, as [From the browser](#from-the-browser-react-component-or-jsx) shows.
+Read it once at module scope, not inside `getUrl`. `tsc` doesn't copy `.svg` files into `dist`, so copy it in your build or keep the markup in a `.ts` constant, as VitNode's own adapters do.
 
 ## Brand color
 
-Add a `brandColor` to fill the button with the provider's color, the way the
-built-in Discord (`#5865F2`) and Facebook (`#0866FF`) adapters do:
+Add a `brandColor` to fill the button, as the built-in Discord (`#5865F2`) and Facebook (`#0866FF`) adapters do:
 
 ```ts title="src/utils/sso/github.ts"
   return {
@@ -167,20 +132,13 @@ built-in Discord (`#5865F2`) and Facebook (`#0866FF`) adapters do:
   }
 ```
 
-The value has to be a hex color, `#RGB` or `#RRGGBB`. The button picks its
-own text color: white when white text reaches a 4.5:1 contrast ratio on your
-color, near-black otherwise, so a yellow brand still gets a readable label. A
-`currentColor` icon follows that text color.
+The value must be `#RGB` or `#RRGGBB`. The label turns white when white reaches a 4.5:1 contrast ratio on your color, near-black otherwise, and a `currentColor` icon follows it.
 
-Leave `brandColor` out and the button stays neutral, with a border. That is the
-right choice for providers whose guidelines ask for a neutral button, such as
-Google and Microsoft. A value that is not a hex color is ignored the same way,
-and in development the console names the provider.
+Without `brandColor` the button stays neutral, with a border, as Google's and Microsoft's guidelines ask. A value that isn't a hex color is ignored, and in development the console names the provider.
 
 ## From the browser (React component or JSX)
 
-To ship an icon as a component, such as a Phosphor Duotone icon, a component
-from your own design system or plain JSX, register it by provider id. A registered icon wins over whatever the adapter sent.
+Register a component or JSX by provider id, for example an animated logo or a theme-aware pair of files. A registered icon wins over the adapter's.
 
 ```tsx title="apps/web/src/router.tsx"
 import { configureSSOIcons } from '@vitnode/core/tanstack/auth'
@@ -193,13 +151,7 @@ configureSSOIcons({
 })
 ```
 
-Call it from a module your router entry imports, so it has run before the login
-screen renders. `configureSSOIcons` merges, so you can call it more than once,
-for example once per plugin.
-
-This is also the escape hatch for a provider whose mark you cannot express as
-one static SVG: an animated logo, a theme-aware pair of files, or an icon that
-needs a wrapper element.
+Call it from a module your router entry imports, so it runs before the login screen renders. `configureSSOIcons` merges, so you can call it once per plugin.
 
 ## Reference
 
@@ -225,16 +177,3 @@ needs a wrapper element.
     },
   }}
 />
-
-<Cards>
-  <Card
-    title="Custom adapter"
-    description="Build an adapter for any OAuth2 provider"
-    href="/docs/dev/sso/custom-adapter"
-  />
-  <Card
-    title="SSO"
-    description="Register adapters and link accounts"
-    href="/docs/dev/sso"
-  />
-</Cards>

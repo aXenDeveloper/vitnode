@@ -1,12 +1,44 @@
 ---
 title: Accordion
-description: Stacked sections that expand and collapse, for FAQs, rules and settings groups, built on Base UI.
+description: Stacked sections that expand and collapse, for FAQs, rules and settings groups.
 icon: Rows
 ---
 
 ## Preview
 
-<Preview name="accordion" />
+<Playground
+  name="accordion"
+  type={{
+    multiple: {
+      description: 'Lets several items stay open at once.',
+      type: 'boolean',
+      default: 'false',
+    },
+    defaultValue: {
+      description: 'Values of the items open on the first render.',
+      type: 'any[]',
+    },
+    value: {
+      description: 'Controls which items are open.',
+      type: 'any[]',
+    },
+    onValueChange: {
+      description: 'Called when an item opens or closes.',
+      type: '(value: any[], eventDetails) => void',
+    },
+    disabled: {
+      description: 'Disables every item.',
+      type: 'boolean',
+      default: 'false',
+    },
+    hiddenUntilFound: {
+      description:
+        'Keeps closed panels in the DOM so find in page can open them.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -19,23 +51,10 @@ import {
 } from '@vitnode/core/components/ui/accordion'
 ```
 
-```tsx
-<Accordion defaultValue={['register']}>
-  <AccordionItem value="register">
-    <AccordionTrigger>How do I create an account?</AccordionTrigger>
-    <AccordionContent>
-      <p>Click Sign up in the top bar and fill in your email.</p>
-    </AccordionContent>
-  </AccordionItem>
-</Accordion>
-```
-
 `defaultValue` and `value` are arrays of item values, even when only one item
 can be open.
 
 ## Multiple
-
-<Preview name="accordion-multiple" />
 
 By default, opening an item closes the others. `multiple` lets several stay
 open.
@@ -46,9 +65,8 @@ open.
 
 ## Find in page
 
-With `hiddenUntilFound`, closed panels stay in the DOM and the browser's
-
-<kbd>Ctrl</kbd> + <kbd>F</kbd> can find and open them. Great for long FAQs.
+With `hiddenUntilFound`, closed panels stay in the DOM, so find in page
+(<kbd>Ctrl</kbd> + <kbd>F</kbd>) can find and open them. Use it for long FAQs.
 
 ```tsx
 <Accordion hiddenUntilFound>

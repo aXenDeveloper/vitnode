@@ -6,7 +6,16 @@ icon: FrameCorners
 
 ## Preview
 
-<Preview name="aspect-ratio" />
+<Playground
+  name="aspect-ratio"
+  type={{
+    ratio: {
+      description: 'Width divided by height, for example `16 / 9`.',
+      type: 'number',
+      default: '1',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,24 +23,17 @@ icon: FrameCorners
 import { AspectRatio } from '@vitnode/core/components/ui/aspect-ratio'
 ```
 
-```tsx
-<AspectRatio className="overflow-hidden rounded-lg" ratio={16 / 9}>
-  <img
-    alt="Forum dashboard"
-    className="size-full object-cover"
-    src="/dashboard.webp"
-  />
-</AspectRatio>
-```
-
 The box fills its width and derives its height from `ratio`, so nothing jumps
 while the image loads. `size-full object-cover` fills it without stretching.
 
 ## Common ratios
 
-`ratio` is width divided by height: `16 / 9` for video, `4 / 3` for photos, `1`
-for avatars, `9 / 16` for phone screenshots. Pick one in the preview above to
-see the shape.
+| Ratio    | Use for           |
+| -------- | ----------------- |
+| `16 / 9` | Video             |
+| `4 / 3`  | Photos            |
+| `1`      | Avatars           |
+| `9 / 16` | Phone screenshots |
 
 ## Video embed
 
@@ -49,17 +51,5 @@ see the shape.
 Give every `iframe` a `title`, so screen readers can name it.
 
 ## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    ratio: {
-      description: 'Width divided by height, for example `16 / 9`.',
-      type: 'number',
-      default: '1',
-    },
-  }}
-/>
 
 Every other prop goes to the underlying `div`.

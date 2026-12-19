@@ -1,17 +1,15 @@
 ---
 title: Streaming
-description: Stream a VitNode AI action's text to the browser as the model writes it with streamAiAction() or c.get("ai").stream(), and see what a stopped stream costs.
+description: Stream an AI action's text to the browser as the model writes it, with streamAiAction() or c.get("ai").stream().
 icon: Radio
 ---
 
-A streamed AI action shows its text while the model is still writing, so a long answer feels quick and the reader can stop it early. This page streams the **Summarize topic** action from [AI actions](/docs/dev/ai/actions) into an AdminCP component, without writing a new API route.
-
-Only `output: "text"` actions stream. An object action fails with `AI_INVALID_INPUT` when streamed.
+A streamed AI action shows its text while the model writes, so a long answer feels quick and the reader can stop it early. Only `output: "text"` actions stream; an object action fails with `AI_INVALID_INPUT`.
 
 ## Before you begin
 
 - **The Summarize topic action** registered in the forum plugin, from [AI actions](/docs/dev/ai/actions). You don't need the route you built there.
-- **A model with the `streaming` capability.** A streamed run adds `streaming` to the action's `requiredCapabilities`, so only models that declare it can answer. See [Model capabilities](/docs/dev/ai#model-capabilities).
+- **A model with the `streaming` capability.** A streamed run adds `streaming` to the action's `requiredCapabilities`. See [Model capabilities](/docs/dev/ai#model-capabilities).
 
 ## Stream an action into a component
 
@@ -44,7 +42,7 @@ Without one, a streamed run fails with `AI_MODEL_INCOMPATIBLE` before Core sends
 
 ### Call streamAiAction() from the component
 
-`streamAiAction()` posts to Core's generic stream route, which runs any registered user action, and calls `onDelta` with each piece of text. Add a component like this to an AdminCP page of your plugin:
+`streamAiAction()` posts to Core's generic stream route, which runs any registered user action, so you write no API route. It calls `onDelta` with each piece of text. Add a component like this to an AdminCP page of your plugin:
 
 ```tsx title="plugins/forum/src/views/admin/summarize-topic.tsx"
 import { Button } from '@vitnode/core/components/ui/button'
@@ -110,7 +108,7 @@ export const SummarizeTopic = ({
 }
 ```
 
-`streamAiAction()` resolves to `{ runId, chargedPoints, costKnown }` once the stream ends. It throws an `AiRequestError` for a refusal before the stream starts and for a failure inside it; `aiErrorCodeOf()` reads its code. To show a translated message instead of the code, translate it with the `core.global.ai_assist.error` messages, as the blog's review panel does.
+`streamAiAction()` resolves to `{ runId, chargedPoints, costKnown }` when the stream ends. It throws an `AiRequestError` for a refusal and for a failure mid-stream. `aiErrorCodeOf()` reads the code; translate it with the `core.global.ai_assist.error` messages.
 
 </Step>
 
@@ -118,13 +116,13 @@ export const SummarizeTopic = ({
 
 ## Check the result
 
-Open the AdminCP page with the component and click **Summarize**. The summary appears piece by piece under the buttons. **Debug Panel → AI logs** shows a `@vitnode/forum:topic.summarize` run with status `succeeded`.
+Open the AdminCP page and click **Summarize**. The summary appears piece by piece, and **Debug Panel → AI logs** shows a `@vitnode/forum:topic.summarize` run with status `succeeded`.
 
-Click **Summarize** again and then **Stop** while text is arriving. The text stops, and the AI logs show the run as `canceled`.
+Click **Summarize** again, then **Stop** while text arrives. The text stops and the run shows as `canceled`.
 
 ## Stream from your own route
 
-When the stream needs server-side work first, such as loading the topic from the database, call `c.get("ai").stream()` in your own route. It takes the same options as `run()`:
+When the stream needs server work first, such as loading the topic, call `c.get("ai").stream()` in your own route. It takes the same options as `run()`:
 
 ```ts title="plugins/forum/src/api/modules/admin/ai/routes/summarize-stream.route.ts (handler excerpt)"
 handler: async (c) => {
@@ -142,14 +140,17 @@ handler: async (c) => {
 
 `stream()` resolves to `{ textStream, result, runId }`:
 
-- `textStream` is a `ReadableStream<string>` of text deltas.
-- `result` resolves to `{ output, runId, usage }` once the stream ends, the same shape `run()` returns, and rejects with an `AiError` if the full text fails `parseText()` or `outputSchema`.
+| Field        | Value                                                                                                                       |
+| :----------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `textStream` | `ReadableStream<string>` of text deltas                                                                                     |
+| `result`     | Resolves to `{ output, runId, usage }`, as `run()` returns, when the stream ends. Rejects with an `AiError` if the full text fails `parseText()` or `outputSchema` |
+| `runId`      | The recorded run                                                                                                            |
 
-Core checks permissions, limits and budgets before `stream()` resolves, so a refusal is an ordinary JSON error response. To answer in the same NDJSON format as Core's routes, return `aiNdjsonStream(c, request)` with `AI_NDJSON_HEADERS`, both from `@vitnode/api/lib/ai/stream-response`.
+Core checks permissions, limits and budgets before `stream()` resolves, so a refusal is an ordinary JSON error response. To answer in Core's NDJSON format, return `aiNdjsonStream(c, request)` with `AI_NDJSON_HEADERS` from `@vitnode/api/lib/ai/stream-response`.
 
 ## Built-in stream routes
 
-`streamAiAction()` and `estimateAiAction()` call these Core routes. Their body is `{ action, input, idempotencyKey?, resource?, sourceFingerprint? }`, the same as the [run routes](/docs/dev/ai/custom-ui#built-in-run-routes).
+`streamAiAction()` and `estimateAiAction()` call these Core routes. The body is the same as for the [run routes](/docs/dev/ai/custom-ui#built-in-run-routes): `{ action, input, idempotencyKey?, resource?, sourceFingerprint? }`.
 
 | Route                            | Session     | Answers                     |
 | :------------------------------- | :---------- | :-------------------------- |
@@ -168,15 +169,8 @@ The stream routes answer `application/x-ndjson`, one JSON object per line:
 
 A failure after the stream started arrives as a last line `{"e":{"code":"AI_TIMEOUT","message":"…"}}`.
 
-`/estimate` answers the most the run could cost, or `null` when no pricing bounds it. In the browser, `estimateAiAction({ action, input, scope })` resolves to `maxPoints` as a string, or `null`.
+`/estimate` answers the most the run could cost, or `null` when no pricing bounds it. In the browser, `estimateAiAction({ action, input, scope })` resolves to `maxPoints` as a string, or `null`. [Quick Ask](/docs/dev/ai/quick-ask) is the editor feature built on these routes.
 
 ## What a stopped stream costs
 
-A stream makes one attempt on the primary model, with no retries and no fallback model. When the reader stops it, the run settles as `canceled`:
-
-- Core charges their points and daily count as for a delivered run, whether or not any text had arrived. The provider bills the call either way, so a free cancel would be a free way to spend the site's budget.
-
-## Related
-
-- [Quick Ask](/docs/dev/ai/quick-ask) is the rich text editor feature built on these routes.
-- [AI errors and limits](/docs/dev/ai/errors) lists every error code a stream can end with.
+A stream makes one attempt on the primary model, with no retries and no fallback model. A stopped stream settles as `canceled` and still charges the reader's points and daily count, even if no text arrived, because the provider bills the call either way.

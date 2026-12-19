@@ -1,14 +1,14 @@
 ---
 title: Elasticsearch
-description: Replace VitNode's default Postgres search provider with Elasticsearch or OpenSearch and rebuild your index safely.
+description: Switch site-wide search from Postgres to Elasticsearch or OpenSearch with the @vitnode/elasticsearch adapter, then fill the index.
 icon: MagnifyingGlassPlus
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-Use Elasticsearch when your site-wide search needs fuzzy matching, custom
-ranking, or a search cluster separate from Postgres. VitNode keeps Postgres as
-the canonical index; this adapter mirrors it, so switching is pleasantly boring.
+Use Elasticsearch when site-wide search needs fuzzy matching, custom ranking or
+a search cluster separate from Postgres. The adapter mirrors the Postgres index,
+which stays the source of truth.
 
 ## Before you begin
 
@@ -21,6 +21,7 @@ the canonical index; this adapter mirrors it, so switching is pleasantly boring.
   ```
 
   `curl http://localhost:9200` answers with the cluster name and version once it is up.
+
 - **An AdminCP account with `system:can_manage_search`** (root roles have it) to run the first rebuild.
 
 ## Switch to Elasticsearch
@@ -53,8 +54,8 @@ npm install @vitnode/elasticsearch@canary
 
 ### Add the cluster URL and adapter
 
-Set `ELASTICSEARCH_NODE` to your Elasticsearch or OpenSearch endpoint, then
-register the adapter in the API config.
+Set `ELASTICSEARCH_NODE` to your cluster endpoint, then register the adapter in
+the API config:
 
 ```bash title=".env"
 ELASTICSEARCH_NODE=http://localhost:9200
@@ -75,39 +76,35 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-For Elastic Cloud, use `cloudId` and `apiKey` instead of `node`. The adapter
-also accepts `username` and `password` for a self-hosted secured cluster.
+| Option                 | Use it for                                        |
+| ---------------------- | ------------------------------------------------- |
+| `node`                 | The cluster URL. Required unless `cloudId` is set |
+| `cloudId`, `apiKey`    | Elastic Cloud, in place of `node`                 |
+| `username`, `password` | A self-hosted cluster with security on            |
+| `index`                | The index name, `vitnode` by default              |
 
 </Step>
 <Step>
 
 ### Fill the index
 
-Restart the API. The first time the adapter uses the cluster, it creates the
-index and queues a full rebuild that copies the records already in Postgres.
-New changes are mirrored from then on. The rebuild is a queued job, so it runs
-once [cron](/docs/dev/cron) is running.
+Restart the API. On first use, the adapter creates the index and queues a full
+rebuild that copies the records already in Postgres, then mirrors every new
+change. The rebuild runs once [cron](/docs/dev/cron) is running.
 
-To run it by hand, open **Debug Panel → Search** in the AdminCP
-(`/admin/core/debug/search`) and click **Rebuild index**. Rebuilding (and
-clearing a collection) needs the **Rebuild and clear the search index**
-permission (`system:can_manage_search`) - viewing the section alone is not
-enough.
+To rebuild by hand, open **Debug Panel → Search** in the AdminCP
+(`/admin/core/debug/search`) and click **Rebuild index**. This needs the
+**Rebuild and clear the search index** permission (`system:can_manage_search`),
+not only access to the section.
 
 {/* Image prompt: VitNode AdminCP Debug Panel at /admin/core/debug/search showing the Search section with Elasticsearch as the engine, a “Rebuild index” button in the header, and collection counts. Dark theme, 1440x900. */}
 
 </Step>
 </Steps>
 
-<Callout type="info" title="Totals stop at 10,000">
-  Elasticsearch counts matches up to 10,000, the same depth you can page to.
-  Past that, `totalCount` reads 10,000 and means "at least this many" - nobody
-  scrolls that far anyway.
-</Callout>
-
 <Callout type="warn" title="Keep Postgres">
-  Do not delete `core_search_index`. It remains VitNode's source of truth and
-  lets you switch providers without losing your map back home.
+  Do not delete `core_search_index`. It stays the source of truth, and lets you
+  switch engines or rebuild the cluster's index.
 </Callout>
 
 ## Check the result
@@ -122,36 +119,20 @@ enough.
 ## Keep the index in sync
 
 Every ten minutes the `search-drift` cron job compares each collection's
-document count in Elasticsearch with Postgres. When they differ, it queues a
-rebuild of that collection and logs a warning. The rebuild waits two minutes
-and counts again first, so a save still in flight does not trigger one. This
-repairs writes that failed while the cluster was down and indexes that were
-wiped or replaced, without anyone opening the AdminCP.
+document count in Elasticsearch with Postgres. When they differ, it logs a
+warning and queues a rebuild of that collection. The rebuild waits two minutes
+and runs only if the counts still differ, so a save in flight doesn't trigger
+one. This repairs writes that failed while the cluster was down, and indexes
+that were wiped or replaced.
 
-## Upgrading an index from an earlier version
+## Limits
 
-Documents now carry `authorIds` (a list) instead of `authorId`, plus drafts as
-private documents. If your index was created before that, delete it in
-Elasticsearch and restart the API. VitNode recreates it with the new mapping
-and queues the rebuild that fills it.
-
-Documents now carry an `itemKey` keyword with the record id as text, so search
-can find [uuid and bigint](/docs/content-engine/id-strategy) records. VitNode
-adds the field to an existing index the first time it uses it. Older documents
-get a value on the next **Rebuild index**; until then, results fall back to
-the numeric `itemId`, which works for serial ids only.
-
-## Related
-
-<Cards>
-  <Card
-    title="Search"
-    description="Index plugin records and register rebuild indexers."
-    href="/docs/dev/search"
-  />
-  <Card
-    title="Content Engine"
-    description="Make a content type searchable without hand-writing an indexer."
-    href="/docs/content-engine/search"
-  />
-</Cards>
+- Elasticsearch counts matches up to 10,000, the same depth you can page to.
+  Past that, `totalCount` reads 10,000 and means "at least this many".
+- Search finds [uuid and bigint](/docs/content-engine/id-strategy) records
+  through each document's `itemKey` field. Documents indexed without it fall
+  back to the numeric `itemId`, which works for serial ids only. **Rebuild
+  index** fills it in.
+- An index without the `authorIds` list mapping needs a fresh start: delete it
+  in Elasticsearch and restart the API. VitNode recreates it and queues the
+  rebuild.

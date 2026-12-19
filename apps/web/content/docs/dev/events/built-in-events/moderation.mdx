@@ -1,0 +1,121 @@
+---
+title: Moderation
+description: Events core emits for reports, report reasons, warnings, suspensions, word filters and spammers.
+icon: ShieldWarning
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import queue from '../../moderation/moderation-modcp-queue.webp'
+
+Core emits these events, with `pluginId: "@vitnode/core"`, when members report content and when moderators or administrators act on reports, warnings, suspensions and filters.
+
+## Moderation events
+
+Each event fires after its database write commits. See [Moderation](/docs/dev/moderation).
+
+```ts
+import {
+  moderationReportActionEvent,
+  moderationReportAssignedEvent,
+  moderationReportCreatedEvent,
+  moderationReportNoteDeletedEvent,
+  moderationReportNoteUpdatedEvent,
+  moderationReportReasonCreatedEvent,
+  moderationReportReasonDeletedEvent,
+  moderationReportReasonReorderedEvent,
+  moderationReportReasonUpdatedEvent,
+  moderationReportReopenedEvent,
+  moderationReportResolvedEvent,
+  moderationSanctionAppliedEvent,
+  moderationSanctionRevokedEvent,
+  moderationWarningIssuedEvent,
+  moderationWarningReasonCreatedEvent,
+  moderationWarningReasonUpdatedEvent,
+  moderationWarningRevokedEvent,
+  moderationWarningThresholdCreatedEvent,
+  moderationWarningThresholdDeletedEvent,
+  moderationWarningThresholdUpdatedEvent,
+} from '@vitnode/api/events/moderation'
+```
+
+The envelope's `actor` depends on the event:
+
+| Events                                                                                        | Actor             |
+| --------------------------------------------------------------------------------------------- | ----------------- |
+| `moderation.report.created`                                                                   | The reporter      |
+| `moderation.report_reason.*`, `moderation.warning_reason.*`, `moderation.warning_threshold.*` | The administrator |
+| Every other event                                                                             | The moderator     |
+
+<ImgDocs
+  withoutBackground
+  src={queue}
+  alt="The Moderator CP reports board with New, In progress and Done columns"
+/>
+
+### Reports
+
+| Event                                | Payload                                                | Fires when                                                                          |
+| ------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `moderation.report.created`          | `{ reportId, pluginId, targetType, targetId, reason }` | A signed-in user files a report. `reason` is the reason's `code`                    |
+| `moderation.report.assigned`         | `{ reportId, assigneeId, previousAssigneeId }`         | A moderator takes, reassigns or unassigns a report. `assigneeId` may be `null`      |
+| `moderation.report.action`           | `{ reportId, action, pluginId, targetType, targetId }` | A content action from the ModCP changed the content. `action` is `hide` or `unhide` |
+| `moderation.report.resolved`         | `{ reportId, resolution }`                             | A report is closed with an outcome                                                  |
+| `moderation.report.reopened`         | `{ reportId }`                                         | A closed report is reopened                                                         |
+| `moderation.report.note_updated`     | `{ reportId, noteId }`                                 | A moderator edits an internal note                                                  |
+| `moderation.report.note_deleted`     | `{ reportId, noteId }`                                 | A moderator deletes an internal note                                                |
+| `moderation.report_reason.created`   | `{ reasonId, code }`                                   | An admin adds a [report reason](/docs/dev/moderation/manage-report-reasons)         |
+| `moderation.report_reason.updated`   | `{ reasonId, code }`                                   | An admin edits a report reason                                                      |
+| `moderation.report_reason.deleted`   | `{ reasonId, code }`                                   | An admin deletes a report reason. Its reports stay                                  |
+| `moderation.report_reason.reordered` | `{ reasonIds }`                                        | An admin saves a new order. `reasonIds` lists every reason in that order            |
+
+No payload carries a staff note, and adding an internal note emits nothing. A hide or restore from the ModCP also emits the content type's own `content.<id>.hidden` or `unhidden` event, because it goes through the same visibility service as the AdminCP.
+
+### Warnings and suspensions
+
+| Event                                  | Payload                                                                                         | Fires when                                                                                             |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `moderation.warning.issued`            | `{ warningId, userId, issuedById, points, reasonId, reportId, pluginId, targetType, targetId }` | A moderator issues a [warning](/docs/dev/moderation/warnings). Not emitted again for a retried request |
+| `moderation.warning.revoked`           | `{ warningId, userId, revokedById }`                                                            | A moderator revokes a warning                                                                          |
+| `moderation.sanction.applied`          | `{ sanctionId, userId, type, source, endsAt, thresholdId, warningId }`                          | A threshold suspends an account, or a moderator marks a spammer (`source: "manual"`)                   |
+| `moderation.sanction.revoked`          | `{ sanctionId, userId, revokedById }`                                                           | A moderator lifts a suspension                                                                         |
+| `moderation.warning_reason.created`    | `{ reasonId }`                                                                                  | An admin adds a warning reason                                                                         |
+| `moderation.warning_reason.updated`    | `{ reasonId }`                                                                                  | An admin edits or disables a warning reason                                                            |
+| `moderation.warning_threshold.created` | `{ thresholdId }`                                                                               | An admin adds a warning threshold                                                                      |
+| `moderation.warning_threshold.updated` | `{ thresholdId }`                                                                               | An admin edits, enables or disables a threshold                                                        |
+| `moderation.warning_threshold.deleted` | `{ thresholdId }`                                                                               | An admin deletes a threshold                                                                           |
+
+`endsAt` on `moderation.sanction.applied` is a `Date` for listeners (an ISO string when emitted), or `null` for an indefinite suspension.
+
+Use these events to notify a staff channel when a report arrives, or keep a per-moderator count of resolved reports.
+
+## Word filter and anti-spam events
+
+These exports drop the `moderation` prefix. See [Word filter](/docs/dev/moderation/word-filter).
+
+```ts
+import {
+  filterMatchedEvent,
+  spammerMarkedEvent,
+  wordFilterCreatedEvent,
+  wordFilterDeletedEvent,
+  wordFilterUpdatedEvent,
+} from '@vitnode/api/events/spam'
+```
+
+| Event                            | Payload                                                       | Fires when                                                                               |
+| -------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `moderation.filter.matched`      | `{ action, contentTypeId, userId, filterIds, newMemberLink }` | A public write matched a word filter or a new-member link rule, before the save          |
+| `moderation.spammer.marked`      | `{ userId, sanctionId, markedById, hiddenCount }`             | A moderator marked a member as a spammer                                                 |
+| `moderation.word_filter.created` | `{ filterId }`                                                | An admin adds a word filter. An import emits one event per filter it adds                |
+| `moderation.word_filter.updated` | `{ filterId }`                                                | An admin edits a word filter. A bulk action or an import emits one per filter it changes |
+| `moderation.word_filter.deleted` | `{ filterId }`                                                | An admin deletes a word filter. A bulk delete emits one per filter it removes            |
+
+| Field           | Event                       | Description                                                       |
+| --------------- | --------------------------- | ----------------------------------------------------------------- |
+| `action`        | `moderation.filter.matched` | `replace`, `moderate` or `reject`.                                |
+| `contentTypeId` | `moderation.filter.matched` | The content type written to, or `profile` for a name or headline. |
+| `hiddenCount`   | `moderation.spammer.marked` | How many posts a background task hides afterwards.                |
+
+Marking a spammer also emits `moderation.sanction.applied` with `source: "manual"`.
+
+Use these events to alert a staff channel when a member is marked as a spammer, or count filtered posts per content type.

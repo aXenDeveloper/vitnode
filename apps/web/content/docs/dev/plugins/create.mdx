@@ -1,28 +1,21 @@
 ---
-title: Create plugin
-description: Generate the site-notes VitNode plugin with create-vitnode-app, see where it was registered, and open its first page and API endpoint.
+title: Create a plugin
+description: Generate site-notes and open its first page and API route.
 icon: Package
 ---
 
-import { File, Files, Folder } from "fumadocs-ui/components/files";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { ImgDocs } from '@/components/fumadocs/img'
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import generatedPage from './create-generated-page.webp'
 
-import { ImgDocs } from "@/components/fumadocs/img";
-import generatedPage from "./create-generated-page.webp";
-
-A plugin is where a VitNode feature lives. Its pages, API, database tables, translations and AdminCP screens ship together as one package. In this lesson you generate `site-notes`, a small plugin for short announcements, and open the page and endpoint it starts with. The rest of the beginner path grows this same plugin.
-
-## Before you begin
-
-- A running app from [Setup](/docs/dev/setup), created **with Turborepo** (or as a Monorepo App). The plugin generator refuses to run without a `turbo.json` at the workspace root.
+Generate a plugin in a running [VitNode app](/docs/dev/setup) created with **Turborepo**, whose workspace root contains `turbo.json`.
 
 <Steps>
-
 <Step>
 
 ### Generate the plugin
 
-From the workspace root, run the generator with `--plugin` and the name `site-notes`:
+Run this command from the workspace root. Choose **Yes** when asked to install dependencies.
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Create a VitNode plugin">
 
@@ -40,89 +33,33 @@ npm create vitnode-app@canary site-notes -- --plugin
 
 </Tabs>
 
-Answer **Yes** to "Install dependencies?". The generator then installs and builds the plugin and reloads a running `dev` server. If you answered **No**, run `pnpm install` (or your manager's install), then restart `pnpm dev`.
-
-The name becomes the package name, the **plugin id**, the first page's URL and the root key of its translations. Use a plain name. The generator drops a scope such as `@acme/site-notes` and refuses names core already serves, such as `admin`, `api` or `users`.
+The generator builds `plugins/site-notes` and reloads the dev server. Use a short name without a scope; VitNode reserves names such as `admin`, `api` and `users`.
 
 </Step>
-
 <Step>
 
-### See what the generator changed
+### Check registration
 
-The generator printed one line per file it registered the plugin in:
+The generator adds `site-notes` as a workspace dependency and these entries to the `plugins` arrays:
 
-```txt
-  + Registered in apps/web/src/vitnode.api.config.ts
-  + Registered in apps/web/src/vitnode.config.ts
-```
+| File | Entry |
+| --- | --- |
+| `apps/web/src/vitnode.config.ts` | `siteNotesPlugin()` |
+| `src/vitnode.api.config.ts` in the API host | `siteNotesApiPlugin()` |
 
-`siteNotesPlugin()` is now in the `plugins` array of `vitnode.config.ts` (pages, translations, AdminCP navigation) and `siteNotesApiPlugin()` in `vitnode.api.config.ts` (API routes, permissions, background work). The app's `package.json` gained `"site-notes": "workspace:*"`. A Monorepo App gets the same lines for `apps/api`.
-
-The new package, with the files the next lessons change:
-
-<Files>
-  <Folder name="plugins/site-notes" defaultOpen>
-    <Folder name="src" defaultOpen>
-      <Folder name="api" defaultOpen>
-        <File name="builders.ts" />
-        <Folder name="modules/hello" defaultOpen>
-          <Folder name="routes" defaultOpen>
-            <File name="hello.route.ts" />
-          </Folder>
-          <File name="hello.module.ts" />
-          <File name="hello.module.test.ts" />
-        </Folder>
-      </Folder>
-      <Folder name="locales" defaultOpen>
-        <File name="en.json" />
-      </Folder>
-      <Folder name="pages" defaultOpen>
-        <File name="home-page.tsx" />
-      </Folder>
-      <File name="config.api.ts" />
-      <File name="config.tsx" />
-      <File name="routes.ts" />
-      <File name="manifest.gen.ts" />
-    </Folder>
-    <Folder name="types">
-      <File name="api-registry.gen.d.ts" />
-    </Folder>
-    <File name="package.json" />
-  </Folder>
-</Files>
-
-- `src/config.api.ts` declares the API half; `src/config.tsx` and `src/routes.ts` the front-end half.
-- `src/api/builders.ts` binds the five API builders to the plugin, so API files never spell its id: `buildModule` and `buildRoute` for modules and routes, `buildQueueTask` for [queue tasks](/docs/dev/advanced/queue), `defineCacheEntry` for [cache entries](/docs/dev/cache/api) and `defineEvent` for [events](/docs/dev/events).
-- Every build writes `src/manifest.gen.ts` and `types/api-registry.gen.d.ts`. Commit them; the second one is what types the plugin's own API calls (see [API modules](/docs/dev/plugins/api/modules#how-the-fetcher-knows-your-routes)).
+In a split app, the API config is in `apps/api`. The plugin's code is under `plugins/site-notes/src`: `pages/home-page.tsx` renders the page and `api/modules/hello/routes/hello.route.ts` answers it.
 
 </Step>
-
 </Steps>
 
 ## Check the result
 
-Open `http://localhost:3000/site-notes`. The page says **Hello from your plugin**, and its card reads **Your plugin's API answered: Hello from site-notes!**. That text came from the plugin's API, which you can also call directly:
+Open `http://localhost:3000/site-notes`. The card should say **Your plugin's API answered: Hello from site-notes!**
 
-```bash
-curl http://localhost:3000/api/site-notes/hello
-```
+<ImgDocs withoutBackground src={generatedPage} alt="The generated page showing the greeting returned by the site-notes API" />
+
+`http://localhost:3000/api/site-notes/hello` returns the response directly:
 
 ```json
 { "message": "Hello from site-notes!" }
 ```
-
-<ImgDocs
-  withoutBackground
-  className="*:max-w-full"
-  src={generatedPage}
-  alt="The generated Hello from your plugin page at /site-notes, with a card reading Your plugin's API answered: Hello from site-notes!"
-/>
-
-To check the plugin the way the app loads it, run the validator from the app folder:
-
-```bash title="apps/web"
-pnpm vitnode plugin validate site-notes
-```
-
-It ends with `1 plugin valid`. See [Plugin commands](/docs/dev/cli/plugins) for everything it checks.

@@ -1,12 +1,34 @@
 ---
 title: Field
-description: Layout components for form labels, descriptions, errors and groups of controls - the building blocks every AutoForm field is made of.
+description: Layout components for form labels, descriptions, errors and groups of controls. Every AutoForm field is built from them.
 icon: ListChecks
 ---
 
 ## Preview
 
-<Preview name="field" />
+<Playground
+  name="field"
+  type={{
+    orientation: {
+      description: "`responsive` follows the parent `FieldGroup`'s width.",
+      type: 'vertical | horizontal | responsive',
+      default: 'vertical',
+    },
+    'data-invalid': {
+      description: 'Colors the field as an error.',
+      type: 'boolean',
+    },
+    'data-disabled': {
+      description: 'Fades the field and its label.',
+      type: 'boolean',
+    },
+    children: {
+      description:
+        'The control with its `FieldLabel`, `FieldDescription` and `FieldError`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -34,10 +56,9 @@ import {
 ```
 
 <Callout>
-  Building a form? Use [AutoForm](/docs/ui/auto-form). It already renders every
-  field with these parts, ids and ARIA included. Reach for `Field` in [custom
-  AutoForm fields](#inside-a-custom-autoform-field) and settings that save
-  instantly.
+  For forms, use [AutoForm](/docs/ui/auto-form): it renders every field with
+  these parts, ids and ARIA included. Use `Field` directly in [custom AutoForm
+  fields](#inside-a-custom-autoform-field) and settings that save instantly.
 </Callout>
 
 ## Anatomy
@@ -58,7 +79,7 @@ import {
 ## Orientation
 
 `Field` is vertical by default. Use `horizontal` for checkboxes and switches.
-The markup order decides the side: control first puts it on the left.
+Markup order decides the side: put the control first to show it on the left.
 
 ```tsx
 <Field orientation="horizontal">
@@ -72,11 +93,8 @@ The markup order decides the side: control first puts it on the left.
 
 ### Responsive
 
-<Preview name="field-responsive" />
-
-`responsive` stacks on narrow screens and goes side by side once its
-`FieldGroup` is wide enough. It's a container query, so it follows the group's
-width, not the window's.
+`responsive` stacks when narrow and goes side by side once its `FieldGroup` is
+wide enough. It's a container query on the group's width, not the window's.
 
 ```tsx
 <FieldGroup>
@@ -92,8 +110,10 @@ width, not the window's.
 
 ## Fieldset and legend
 
+<Preview name="field" />
+
 Screen readers read the legend before each field inside, so "Mentions" becomes
-"Notifications, Mentions". Free context, zero extra pixels.
+"Notifications, Mentions".
 
 ```tsx
 <FieldSet>
@@ -116,9 +136,9 @@ Screen readers read the legend before each field inside, so "Mentions" becomes
 
 <Preview name="field-choice-card" />
 
-Wrap a `Field` in a `FieldLabel` and the whole card becomes clickable. It
+Wrap a `Field` in a `FieldLabel` to make the whole card clickable. It
 highlights when checked and shows a focus ring. Use `FieldTitle` inside, since
-you're already in a label.
+the card is already a label.
 
 ```tsx
 <RadioGroup defaultValue="team">
@@ -142,8 +162,8 @@ control. AutoForm's [Radio Group](/docs/ui/radio-group#blocks) uses this for
 
 ## Errors
 
-Set `data-invalid` on the field, `aria-invalid` on the control, and point
-`aria-describedby` at the `FieldError`. The preview above shows it live.
+Set `data-invalid` on the field and `aria-invalid` on the control, and point
+`aria-describedby` at the `FieldError`.
 
 ```tsx
 <Field data-invalid={isInvalid}>
@@ -162,7 +182,7 @@ text and several as a list, and renders nothing when empty.
 
 ## Inside a custom AutoForm field
 
-Mix `Field` with AutoForm's parts and your field matches the built-in ones:
+Combine `Field` with AutoForm's parts to match the built-in fields:
 
 - `AutoFormLabel` is a `FieldLabel` pointed at the control, with the "Optional" hint.
 - `AutoFormDesc` renders the description.
@@ -223,19 +243,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
-    'Field.orientation': {
-      description: "`responsive` follows the parent `FieldGroup`'s width.",
-      type: 'vertical | horizontal | responsive',
-      default: 'vertical',
-    },
-    'Field.data-invalid': {
-      description: 'Colors the field as an error.',
-      type: 'boolean',
-    },
-    'Field.data-disabled': {
-      description: 'Fades the field and its label.',
-      type: 'boolean',
-    },
     'FieldLegend.variant': {
       description: 'Section-sized or label-sized legend.',
       type: 'legend | label',

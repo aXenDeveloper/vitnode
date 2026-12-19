@@ -1,25 +1,29 @@
 ---
 title: Kick
-description: Add Kick sign-in to VitNode. Create a Kick developer app, register the redirect URL and wire up the Kick SSO adapter with PKCE.
+description: Add Kick sign-in to VitNode with a Kick developer app and the Kick SSO adapter, which uses PKCE and confirms new members' email.
 icon: Lightning
 ---
 
-Add a **Continue with Kick** button for streamers and viewers. Kick requires OAuth 2.1 with PKCE, which the adapter handles for you, and asks only for `user:read`.
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **Kick** button for streamers and viewers. The adapter handles Kick's required OAuth 2.1 with PKCE and asks only for `user:read`.
 
 ## Before you begin
 
-- A running VitNode app. This page covers only the Kick parts; [SSO setup](/docs/dev/sso#set-up-your-first-provider) explains the shared steps and [where the API's `.env` and config live](/docs/dev/sso#where-the-files-live).
-- A Kick account with **two-factor authentication** turned on. Kick will not let you create an app without it.
-- An [email adapter](/docs/dev/email). Kick does not say whether an account's email is verified, so every new member [confirms an address by email](/docs/dev/sso/email-confirmation).
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
+- A Kick account with **two-factor authentication** on. Without it, Kick won't let you create an app.
+- An [email adapter](/docs/dev/email#configuring-email-adapters). Kick doesn't say whether an email is verified, so every new member [confirms an address by email](/docs/dev/sso/email-confirmation).
 
-## Set up the app
+## Create the Kick app
 
 <Steps>
 <Step>
 
 ### Create a developer app
 
-On kick.com open your account settings and the **Developer** tab (`kick.com/settings/developer`), then create a new app. Give the app the name people will see when they authorize it.
+On kick.com, open account settings → **Developer** (`kick.com/settings/developer`) and create an app. People see its name when they authorize it.
 
 </Step>
 
@@ -34,28 +38,26 @@ Enter the redirect URL and select only the user information scope (`user:read`):
 | Development (`VITNODE_WEB_URL` unset) | `http://localhost:3000/login/sso/kick`   |
 | Production                            | `https://your-domain.com/login/sso/kick` |
 
-VitNode builds it from `VITNODE_WEB_URL`, so it must match exactly. Use `localhost`, which Kick recommends. A known bug on Kick's side rewrites the first `127.0.0.1` in an authorization URL, so a `127.0.0.1` redirect URL no longer matches.
+Use `localhost`, as Kick recommends. A known Kick bug rewrites the first `127.0.0.1` in an authorization URL, so a `127.0.0.1` redirect URL no longer matches.
 
 </Step>
+</Steps>
 
-<Step>
+## Set the environment variables
 
-### Copy the credentials
-
-Copy the **Client ID** and **Client Secret** into server-side variables:
+| Variable             | Value                      |
+| -------------------- | -------------------------- |
+| `KICK_CLIENT_ID`     | The app's **Client ID**    |
+| `KICK_CLIENT_SECRET` | The app's **Client Secret** |
 
 ```bash title=".env"
 KICK_CLIENT_ID=01ABCDEFGHJKMNPQRSTVWXYZ # [!code ++]
 KICK_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
 ```
 
-</Step>
+## Register the adapter
 
-<Step>
-
-### Add the adapter
-
-Add `KickSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts` ([where it lives](/docs/dev/sso#where-the-files-live)), next to any adapters you already have. Keep the rest of the config as it is:
+Add `KickSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
 
 ```ts title="src/vitnode.api.config.ts (excerpt)"
 import { KickSSOApiPlugin } from '@vitnode/api/adapters/sso/kick' // [!code ++]
@@ -76,40 +78,30 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-No `authorization` block yet? Create one with just `ssoAdapters`, as in the [SSO setup](/docs/dev/sso#add-the-adapter-to-ssoadapters). Then restart the dev server, since `.env` and the API config are only read at start-up.
+## Check the result
 
-</Step>
+Open `/login`, press **Kick** under **Continue with** and allow access. The first time, VitNode asks for an email and sends a confirmation link; open it in the same browser. After that, the same Kick account signs straight in.
 
-<Step>
+<ImgDocs
+  alt="The login page with provider buttons under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
 
-### Check the result
-
-Open `/login`, press the **Kick** button under **Continue with** and allow access. The first time, VitNode asks for an email and sends a confirmation link. Open it in the same browser. After that, the same Kick account signs straight in.
-
-</Step>
-</Steps>
+| Problem                                         | Cause                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| Kick shows an invalid redirect error            | The redirect URL differs from `{VITNODE_WEB_URL}/login/sso/kick`, or uses `127.0.0.1` |
+| New visitors see **We need a verified email**   | No email adapter is configured                                                 |
+| The **Developer** tab is missing                | Two-factor authentication is off                                               |
+| The button only shows an error toast            | `KICK_CLIENT_ID` is unset, so the adapter throws `Missing Kick client ID`      |
 
 ## Scopes and profile fields
 
-| Setting        | Value                                                    |
-| -------------- | -------------------------------------------------------- |
-| Scopes         | `user:read`                                              |
-| PKCE           | `S256` (required by Kick)                                |
-| Account ID     | `user_id`                                                |
-| Email trusted  | never (Kick has no verification flag)                    |
-| Profile fields | avatar                                                   |
+| Setting        | Value                                        |
+| -------------- | -------------------------------------------- |
+| Scopes         | `user:read`                                  |
+| PKCE           | `S256`, required by Kick                     |
+| Account ID     | `user_id`                                    |
+| Email trusted  | never; Kick has no verification flag         |
+| Profile fields | avatar                                       |
 
 Kick's email, when present, only pre-fills the confirmation form.
-
-## Troubleshooting
-
-- **Kick shows an invalid redirect error.** The redirect URL differs from `{VITNODE_WEB_URL}/login/sso/kick`, or uses `127.0.0.1`.
-- **New visitors see "We need a verified email".** No email adapter is configured, so VitNode cannot send the confirmation link.
-- **The Developer tab is missing.** Turn on two-factor authentication first.
-
-## Related
-
-<Cards>
-  <Card title="Email confirmation" description="How new Kick members confirm an address" href="/docs/dev/sso/email-confirmation" />
-  <Card title="Twitch" description="Another streaming provider" href="/docs/dev/sso/twitch" />
-</Cards>

@@ -1,38 +1,42 @@
 ---
 title: Search suggestions
-description: Show as-you-type search suggestions and popular content in the header search dialog, and count views, clicks and comments towards popularity.
+description: How the header search dialog suggests content as you type and ranks popular items, and how to count views on your own pages.
 icon: MagnifyingGlass
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import searchDialog from "./search-suggestions-dialog.webp";
 
-The search box in the public header opens a search bar that floats over the page. On larger screens it sits near the top. On phones it pins to the very top, so the keyboard doesn't swallow it.
-
-Before you type, it shows what's popular. After two characters, it shows matching suggestions, each with its image or a type icon. Everything comes from the [site-wide search index](/docs/dev/search), so every indexed content type shows up here without extra code.
+The header search dialog shows popular content before you type and matching suggestions as you type. Both come from the [site-wide search index](/docs/dev/search), so every indexed content type shows up without extra code.
 
 <ImgDocs
   src={searchDialog}
-  alt="Search bar open over the page with an empty Search field and a Popular right now list: a forum topic with its forum name and excerpt, followed by four newsroom stories and explainers, each with a type icon and its date on the right, and keyboard hints at the bottom"
+  alt="Search bar open over the page with an empty Search field and a Popular right now list: a guide with its cover and excerpt, then forum topics with their forum names and another guide with its cover, each with its date on the right, and keyboard hints at the bottom"
 />
 
 ## How the dialog works
 
-Open it with the header search box, <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows and Linux), or <kbd>/</kbd> when you are not typing in a field.
+Open it with the header search box, <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows and Linux), or <kbd>/</kbd> when you are not typing in a field. It floats near the top of the page, and pins to the very top on phones so the keyboard doesn't cover it.
 
 | What you typed      | What the dialog shows                                                         |
 | ------------------- | ----------------------------------------------------------------------------- |
 | Nothing or 1 letter | Your **recent searches** and **Popular right now**: up to 6 items this week    |
-| 2 or more letters   | **Suggestions**: up to 6 items whose title words start with what you typed    |
+| 2 or more letters   | **Suggestions**: up to 6 items whose title words start with what you typed, each with its image or a type icon |
 | 3 or more letters   | A **See all results** row at the end that opens `/search` with the same term  |
 
-Move with <kbd>↑</kbd> <kbd>↓</kbd> and open with <kbd>Enter</kbd>; the bar at the bottom reminds you on larger screens. The highlighted row shows an excerpt, with your words marked. When a title starts with what you typed, the rest of it appears in grey. Press <kbd>Tab</kbd> (or <kbd>→</kbd> at the end of the field) to fill it in. Recent searches are remembered in your browser only, never on the server.
+| Key                                                   | Action                                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| <kbd>↑</kbd> <kbd>↓</kbd>                             | Move between rows. The highlighted row shows an excerpt with your words marked |
+| <kbd>Enter</kbd>                                      | Open the highlighted row                                               |
+| <kbd>Tab</kbd>, or <kbd>→</kbd> at the end of the field | Fill in the rest of a title that starts with what you typed (shown in grey) |
 
-Suggestions match the start of every word in the title, so `hel wor` finds "Hello world". Words that only appear in the body are left to the full search page, which keeps suggestions fast on big sites. The best title match comes first; on a tie, the more popular item wins. Suggestions follow the same visibility rules as `/search`. Hidden content appears only for its authors and editors, and drafts never appear.
+Recent searches stay in the browser, never on the server.
 
-Suggestions and popular items always read the Postgres `core_search_index` table, so they also work when [Elasticsearch](/docs/dev/search-elasticsearch) answers `/search`.
+Suggestions match the start of every word in the title, so `hel wor` finds "Hello world". Body text is left to the full search page, which keeps suggestions fast on big sites. The best title match comes first; on a tie, the more popular item wins.
 
-Results that live outside the index, like your docs, can join the dialog as their own group. See [External sources](/docs/dev/search-external).
+Suggestions follow the visibility rules of `/search`: hidden content appears only for its authors and editors, and drafts never appear. Suggestions and popular items always read the Postgres `core_search_index` table, so they also work when [Elasticsearch](/docs/dev/search-elasticsearch) answers `/search`.
+
+To add results from outside the index, such as your docs, see [External sources](/docs/dev/search-external).
 
 ## How popularity is counted
 
@@ -44,9 +48,9 @@ Each item gets one score, made of three signals:
 | Click   | Someone picks the item in the search dialog                 |      3 |
 | Comment | A new public comment on the item is indexed for the first time |      5 |
 
-Points fade with a 7-day half-life. A click from today is worth 3, and the same click from a week ago is worth 1.5. Last month's hit topic slowly makes room for this week's.
+Points fade with a 7-day half-life: a click from today is worth 3, the same click a week later 1.5.
 
-With [Redis](/docs/dev/cache) configured, VitNode ignores a repeat view or click from the same viewer within 30 minutes. It tells viewers apart by user id, or by a hash of the IP address for signed-out visitors. Without Redis every request counts, and one person mashing refresh can push their own post to the top. Set up Redis before you trust the ranking on a public site.
+With [Redis](/docs/dev/cache) configured, VitNode ignores a repeat view or click from the same viewer within 30 minutes. It tells viewers apart by user id, or by a hash of the IP address for guests. Without Redis every request counts, so one person refreshing can push their own post to the top. Set up Redis before you trust the ranking on a public site.
 
 Scores live in `core_search_popularity`, one row per item. Deleting an item removes its row. Rebuilding the search index keeps every score and never counts comments again.
 
@@ -66,11 +70,11 @@ const TopicPage = ({ loaderData }: PluginRoutePageProps<TopicPageData>) => {
 }
 ```
 
-The hook sends one request from the browser after the page renders. It runs in the browser on purpose. Public pages often come straight from the HTML cache, and the server never sees those visits. Pass `itemId: null` to skip counting, for example while the item is hidden.
+The hook sends one request from the browser after the page renders, because public pages often come from the HTML cache and the server never sees those visits. Pass `itemId: null` to skip counting, for example while the item is hidden.
 
-A content type with [`views: true`](/docs/content-engine/views) counts the search view itself: its page calls `useContentView` instead, and one request both counts the view and ranks the record. The blog's article page and the forum's topic page work this way.
+A content type with [`views: true`](/docs/content-engine/views) needs no `useRecordView`: its page calls `useContentView`, and one request both counts the view and ranks the record. The blog's article page and the forum's topic page work this way.
 
-Comments need no code. Take a Content Engine type that gets its search title from a relation to another searchable type, like a forum comment that points at its topic. The first time a public comment is indexed, its topic gets a comment signal. A document you index yourself works the same way when `containerType` is a searchable content type id and `containerId` is the parent's id.
+Comments need no code. When a Content Engine type gets its search title from a relation to another searchable type, like a forum comment pointing at its topic, the first indexing of a public comment gives the topic a comment signal. A document you index yourself does the same when `containerType` is a searchable content type id and `containerId` is the parent's id.
 
 ## API routes
 

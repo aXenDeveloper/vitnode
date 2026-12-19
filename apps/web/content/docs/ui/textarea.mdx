@@ -6,7 +6,24 @@ icon: Notepad
 
 ## Preview
 
-<Preview name="textarea" />
+<Playground
+  name="textarea"
+  type={{
+    placeholder: {
+      description: 'Hint shown while empty.',
+      type: 'string',
+    },
+    disabled: {
+      description: 'Dims the textarea and blocks typing.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'Error style. Point `aria-describedby` at the error.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,6 +31,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="textarea" />
 
 ```tsx
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
@@ -59,8 +78,6 @@ import { Textarea } from '@vitnode/core/components/ui/textarea'
 
 ## States
 
-<Preview name="textarea-states" />
-
 The textarea grows with its content (`field-sizing: content`), starting at
 `min-h-16`. Add `max-h-*` to cap it. Set `aria-invalid` for the error style and `disabled` to dim it.
 
@@ -101,10 +118,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     description: {
       description: "Shown below. Defaults to the schema's `.describe()`.",
       type: 'ReactNode',
-    },
-    placeholder: {
-      description: 'Hint shown while empty.',
-      type: 'string',
     },
     multiLang: {
       description:

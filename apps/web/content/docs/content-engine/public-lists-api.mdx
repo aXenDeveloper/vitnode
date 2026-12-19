@@ -4,11 +4,11 @@ description: "Reference for the Content Engine list helpers in @vitnode/core/tan
 icon: FileJs
 ---
 
-Every helper on this page is exported from `@vitnode/core/tanstack/content` and is universal unless noted. For a guided setup, follow [Content list](/docs/content-engine/public-lists). Examples use the blog plugin's `/blog` list.
+The list helpers are exported from `@vitnode/core/tanstack/content` and run on the server and in the browser unless noted. For a guided setup, follow [Content list](/docs/content-engine/public-lists).
 
 ## `defineContentList`
 
-Declares a list's sorts, URL filters and page size, and returns pure helpers for the URL state.
+Declares a list's sorts, URL filters and page size, and returns pure helpers for the URL state. The blog plugin's `/blog` list:
 
 ```ts
 const blogPostList = defineContentList({
@@ -71,7 +71,7 @@ With an empty `search`, the head is `index, follow` with a canonical link and on
 
 ## `ContentListResults`
 
-Renders one of the list's states. A React component; item rendering and every label come from you.
+A React component that renders one of the list's states. You supply the item rendering and every label.
 
 | Prop                                     | Type                         | Required | Default | Description                                      |
 | ---------------------------------------- | ---------------------------- | -------- | ------- | ------------------------------------------------ |
@@ -88,7 +88,7 @@ Renders one of the list's states. A React component; item rendering and every la
 
 ## `ContentListPagination`
 
-Numbered page links from the list route's `pageInfo`. Renders nothing for a single page. Links go through `HrefLink`, so the locale prefix is added and every page works without JavaScript.
+Numbered page links from the list route's `pageInfo`, rendered through `HrefLink`, so they get the locale prefix and work without JavaScript. Renders nothing for a single page.
 
 | Prop         | Type                       | Required | Default      | Description                                     |
 | ------------ | -------------------------- | -------- | ------------ | ----------------------------------------------- |
@@ -100,7 +100,7 @@ Numbered page links from the list route's `pageInfo`. Renders nothing for a sing
 
 ## `useContentListSearchInput`
 
-Keeps a search field's text apart from the URL while somebody types. A React hook.
+A React hook that keeps a search field's text apart from the URL while somebody types.
 
 | Name       | Type                                  | Required | Default | Description                                                                      |
 | ---------- | ------------------------------------- | -------- | ------- | -------------------------------------------------------------------------------- |
@@ -108,16 +108,16 @@ Keeps a search field's text apart from the URL while somebody types. A React hoo
 | `onCommit` | `(term: string \| undefined) => void` | Yes      |         | Runs with the trimmed term, or `undefined`                                       |
 | `delay`    | `number`                              | No       | `500`   | Milliseconds to wait after the last keystroke, `CONTENT_LIST_SEARCH_DEBOUNCE_MS` |
 
-It returns `{ value, setValue, commit }`. `commit()` skips the wait, for example on Enter. When the URL's term changes on its own (back, forward, a "clear filters" link), `value` follows it.
+Returns `{ value, setValue, commit }`. `commit()` skips the wait, for example on Enter. When the URL's term changes on its own (back, forward, a "clear filters" link), `value` follows it.
 
 ## Server helpers
 
-These live in `@vitnode/api/content/server` and are server-only. Use them in a plugin's own public route, as the blog's `GET /categories` does:
+Server-only exports of `@vitnode/api/content/server` for a plugin's own public route, as the blog's `GET /categories` uses them:
 
 | Export                                                       | Behavior                                                                                                                                  |
 | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolveContentRequestLocale(c, definition)`                 | The request's locale - `?locale=`, then `Accept-Language`, then the default - or `null` for an explicit locale the install does not serve |
+| `resolveContentRequestLocale(c, definition)`                 | The request's locale (`?locale=`, then `Accept-Language`, then the default), or `null` for an explicit locale the install does not serve |
 | `contentLocaleHeaders(resolved)`                             | `Content-Language`, plus `Vary: Accept-Language` when the header decided the locale                                                       |
 | `rememberContentPublicRead(c, { contentTypeId, key, load })` | Caches a read that is the same for every reader until the content type's next write                                                       |
-| `pinContentPublicGeneration(c, contentTypeId)` | Call first in a handler that caches: an access rule changed mid-request then never lands in the cache |
+| `pinContentPublicGeneration(c, contentTypeId)`               | Call first in a handler that caches, so an access rule changed mid-request never lands in the cache                                      |
 | `contentListPageCacheTags(definition)`                       | The tags a cached page that read the content type's records needs, for `setPageCacheTags`                                                 |

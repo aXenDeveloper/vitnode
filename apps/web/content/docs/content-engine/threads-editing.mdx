@@ -32,7 +32,7 @@ import hidden from "./comment-actions-hidden.webp";
 import menu from "./comment-actions-menu.webp";
 import modcp from "./comment-actions-modcp.webp";
 
-This page puts a **More actions** menu on each comment of the section from [Comments](/docs/content-engine/threads): **Edit**, **Delete**, **Hide** or **Unhide**, and **Report**. Each action is a content-type option plus one callback in `article-comments.tsx`. The menu shows an action only where you wired it **and** the server says this visitor may use it on this comment.
+Comment actions add a **More actions** menu with **Edit**, **Delete**, **Hide** or **Unhide**, and **Report** to each comment. Each action is one content-type option plus one callback, and shows only when the server says the visitor may use it.
 
 | Action | Required configuration | Server permission | Callback and shared UI |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ This page puts a **More actions** menu on each comment of the section from [Comm
 ## Before you begin
 
 - The working comment section from [Comments](/docs/content-engine/threads).
-- Two member accounts, and an account that moderates. A root administrator holds every moderator permission. For anyone else, add them in **AdminCP → Staff → Moderators**, as [Configure moderators](/docs/dev/moderation/configure-moderators) shows.
+- Two member accounts and a moderator. A root administrator holds every moderator permission; add anyone else in **AdminCP → Staff → Moderators** ([Configure moderators](/docs/dev/moderation/configure-moderators)).
 
 <Steps>
 
@@ -52,7 +52,7 @@ This page puts a **More actions** menu on each comment of the section from [Comm
 
 ### Turn on the options
 
-Add `visibility`, `reports` and `update` to the comment type in `src/content/comment.ts`. This is an excerpt; keep the rest of the file:
+Add `visibility`, `reports` and `update` to the comment type in `src/content/comment.ts`:
 
 ```ts title="plugins/newsroom/src/content/comment.ts"
   publication: true,
@@ -66,12 +66,15 @@ Add `visibility`, `reports` and `update` to the comment type in `src/content/com
   },
 ```
 
-- **`visibility`** adds `POST /{id}/hide` and `/unhide`, and the columns that remember who hid a comment and why.
-- **`reports`** adds reporting. `titleField: "body"` gives moderators the first line of the comment as the report's title, so comments need no title field of their own. `snapshotFields` keeps a copy of the text as it was when reported.
-- **`update`** adds `GET /{id}/edit` and `PATCH /{id}`. Only `body` is editable; a comment never moves to another article or parent.
-- **`GET /permissions`**, which the menu asks, already exists, because `publicWrite` mounts it.
+| Option | Adds |
+| --- | --- |
+| `visibility` | `POST /{id}/hide` and `/unhide`, and columns for who hid a comment and why |
+| `reports` | Reporting. `titleField: "body"` uses the comment's first line as the report title; `snapshotFields` keeps the text as reported |
+| `update` | `GET /{id}/edit` and `PATCH /{id}`. Only `body` is editable |
 
-Add the moderation labels next to the other `newsroom:comment` labels in `src/locales/en.json`:
+`GET /permissions`, which the menu calls, already exists because `publicWrite` mounts it.
+
+Add the moderation labels to `src/locales/en.json`:
 
 ```json title="plugins/newsroom/src/locales/en.json"
 {
@@ -81,7 +84,7 @@ Add the moderation labels next to the other `newsroom:comment` labels in `src/lo
 }
 ```
 
-Then build and migrate from the workspace root:
+Build and migrate from the workspace root:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
 
@@ -108,7 +111,7 @@ npm run db:migrate
 
 ### Ask who may do what
 
-Add `permissions` to the `useContentComments` call in `src/pages/article-comments.tsx`. This is an excerpt; the following steps add to the same call:
+Add `permissions` to the `useContentComments` call in `src/pages/article-comments.tsx`. The next steps add to the same call:
 
 ```tsx title="plugins/newsroom/src/pages/article-comments.tsx"
   const comments = useContentComments({
@@ -126,13 +129,15 @@ Add `permissions` to the `useContentComments` call in `src/pages/article-comment
   });
 ```
 
-The section asks once for every comment on screen, in batches of 50, and again for the comments **Load more comments** adds. A comment whose answer has not arrived, or whose batch failed, shows no actions. The answers belong to the signed-in visitor, so signing in or out asks again.
+The section asks for the comments on screen in batches of 50, and again after **Load more comments** or signing in or out. A comment without an answer shows no actions.
 
-The server answers from settings, not from your code:
+The server answers from settings, not your code:
 
-- **Authors** edit their own comments while their role's **Time to edit** runs, if **Allow editing own content** is on (it is, by default). **Allow deleting own content** and **Allow hiding own content** are off by default. Turning on `visibility` does not turn them on. [Roles](/docs/dev/working-with-users/roles#editing-own-content) explains all three.
-- **Moderators** act on anyone's comments, at any age, with the comment type's permissions in **AdminCP → Staff → Moderators**: **Edit comments**, **Delete comments** and **Hide and unhide comments**.
-- **Reporting** is open to every signed-in visitor on other people's comments. Add `selfReport: true` to `reports` to let authors report their own.
+| Who | May |
+| --- | --- |
+| Authors | Edit while their role's **Time to edit** runs, with **Allow editing own content** (on by default). **Allow deleting own content** and **Allow hiding own content** are off by default. See [Roles](/docs/dev/working-with-users/roles#editing-own-content) |
+| Moderators | Act on anyone's comment at any age with **Edit comments**, **Delete comments** and **Hide and unhide comments** in **AdminCP → Staff → Moderators** |
+| Signed-in visitors | Report other people's comments. `selfReport: true` on `reports` lets authors report their own |
 
 </Step>
 
@@ -163,9 +168,9 @@ The server answers from settings, not from your code:
     },
 ```
 
-**Edit** loads the editable text first and opens the editor in place of the comment. After **Save**, the thread and the form's defaults refresh. If the author's edit waits for a moderator, the editor opens on that proposed text, and saving says it is waiting rather than live.
+**Edit** loads the editable text and opens the editor in place of the comment. If the author's edit waits for a moderator, the editor opens on that proposed text, and saving says it is waiting rather than live.
 
-Newsroom comments have no `editorial`, so two saves of the same comment both succeed and the last one wins. To refuse a stale save instead, add `editorial: true` to the comment type, migrate, and send the version:
+Without `editorial`, the last of two saves wins. To refuse a stale save, add `editorial: true` to the comment type, migrate, and send the version:
 
 ```tsx
 save: async (id, { body, expectedVersion }) =>
@@ -178,7 +183,7 @@ save: async (id, { body, expectedVersion }) =>
   }),
 ```
 
-A stale save then answers `409`, and the editor shows **Someone else saved in the meantime** with **Keep my version** and **Load latest version**. The Blog plugin's comments work this way.
+A stale save then answers `409`, and the editor shows **Someone else saved in the meantime** with **Keep my version** and **Load latest version**.
 
 </Step>
 
@@ -198,7 +203,7 @@ A stale save then answers `409`, and the editor shows **Someone else saved in th
       }),
 ```
 
-**Delete** asks for confirmation first. A comment nobody answered is removed. A comment with replies stays in the thread as an anonymous **[deleted]** placeholder with no text and no author, so its replies keep their place. The placeholder reads "Comment deleted by user" or "Comment removed by a moderator". Deleting the last reply under a placeholder removes the placeholder too. A deleted comment cannot be restored.
+**Delete** asks for confirmation. A comment without replies is removed. One with replies becomes a placeholder without text or author ("Comment deleted by user" or "Comment removed by a moderator"), so its replies keep their place. Deleting the last reply under a placeholder removes the placeholder too. Deleting can't be undone.
 
 </Step>
 
@@ -228,7 +233,7 @@ A stale save then answers `409`, and the editor shows **Someone else saved in th
     },
 ```
 
-**Hide** asks for an optional reason of up to 500 characters. A hidden comment disappears for everyone else, but stays visible, marked **Hidden** with its reason, to its author and to moderators, who get **Unhide**. Readers who can't see it get the same placeholder as a deleted comment when it has replies, and nothing when it has none. Hiding is not deleting. **Unhide** brings the comment back unchanged. It is also not unpublishing, which is a staff action in the AdminCP.
+**Hide** asks for an optional reason of up to 500 characters. The author and moderators still see the comment, marked **Hidden** with the reason, and **Unhide** restores it unchanged. Other readers get the deleted placeholder when it has replies, and nothing otherwise. Hiding is neither deleting nor unpublishing.
 
 </Step>
 
@@ -244,7 +249,7 @@ import { commentContentType } from "@/content/comment"; // [!code ++]
     report: id => contentTarget(manifest.id, commentContentType, id), // [!code ++]
 ```
 
-**Report** opens the core report dialog, where the visitor picks a reason. A guest who reaches it is asked to sign in first and comes back to the article. Reports land in ModCP with the comment's first line as their title.
+**Report** opens the core report dialog to pick a reason. Guests sign in first and return to the article. Reports land in ModCP.
 
 </Step>
 
@@ -252,9 +257,7 @@ import { commentContentType } from "@/content/comment"; // [!code ++]
 
 ### Link reports to the comment
 
-ModCP links each report to its content's public URL, and a comment has none yet. Give it a permalink that redirects to the comment under its article.
-
-Add `delivery` to the comment type. This is an excerpt:
+ModCP links each report to its content's public URL, and a comment has none yet. Give comments a permalink that redirects to the comment under its article. First add `delivery` to the comment type:
 
 ```ts title="plugins/newsroom/src/content/comment.ts"
   delivery: { path: "/news/comments/:slug" }, // [!code ++]
@@ -262,9 +265,9 @@ Add `delivery` to the comment type. This is an excerpt:
   thread: { parent: "parent", root: "article", maxDepth: 1 },
 ```
 
-Delivery claims the type's `publicApi.path` across the whole site. That's why this guide picked `article-comments`. The Blog plugin already delivers `comments`, and two plugins can't share a path.
+Delivery claims the type's `publicApi.path` across the whole site, so two plugins can't share one. The Blog plugin already delivers `comments`.
 
-The redirect needs the article's slug, and a comment only knows its article's id. Add a small public route that answers it. Create `src/api/modules/articles/routes/show-slug.route.ts`:
+The redirect needs the article's slug, but a comment only knows its article's id. Create a public route that returns the slug, `src/api/modules/articles/routes/show-slug.route.ts`:
 
 ```ts title="plugins/newsroom/src/api/modules/articles/routes/show-slug.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -315,7 +318,7 @@ export const articleSlugRoute = buildRoute({
 });
 ```
 
-Group it in a module. Create `src/api/modules/articles/articles.module.ts`:
+Create `src/api/modules/articles/articles.module.ts`:
 
 ```ts title="plugins/newsroom/src/api/modules/articles/articles.module.ts"
 import { buildModule } from "@/api/builders";
@@ -328,7 +331,7 @@ export const articlesModule = buildModule({
 });
 ```
 
-Register it in `src/config.api.ts`. This is an excerpt:
+Register it in `src/config.api.ts`:
 
 ```ts title="plugins/newsroom/src/config.api.ts"
 import { articlesModule } from "./api/modules/articles/articles.module"; // [!code ++]
@@ -339,7 +342,7 @@ import { articlesModule } from "./api/modules/articles/articles.module"; // [!co
       articlesModule, // [!code ++]
 ```
 
-The redirect page uses TanStack Query and TanStack Router. Skip this if the plugin already has both; otherwise run this from the workspace root:
+The redirect page uses TanStack Query and Router. Add them from the workspace root if the plugin lacks them:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Add TanStack Query and Router">
 
@@ -433,8 +436,8 @@ const CommentRedirectPage = () => null;
 export default CommentRedirectPage;
 ```
 
-- **`contentPageItem`** turns a `null` into the not-found page, for a comment or article that is gone or not public.
-- **`#comment-{id}`** is the element id the section gives every comment. The section scrolls to it, loading more pages until it appears, focuses it and rings it.
+- `contentPageItem` turns `null` into the not-found page, for a comment or article that is gone or not public.
+- `#comment-{id}` is each comment's element id. The section loads pages until it appears, then scrolls to it, focuses it and rings it.
 
 Declare the page in `src/routes.ts`:
 
@@ -445,7 +448,7 @@ Declare the page in `src/routes.ts`:
   }),
 ```
 
-Build again, so the new route's types and the delivery URL exist:
+Build again for the new route's types and the delivery URL:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build the plugin">
 
@@ -469,38 +472,38 @@ npm run build:plugins
 
 ## Check the result
 
-Open an article with two comments by **Ada**, a member. Then check each action with the right account:
+Open an article with two comments by **Ada**, a member:
 
-1. **As Ada**, open **More actions** on one of the comments. It offers only **Edit**, because deleting and hiding your own comments are off by default. Click **Edit**, change the text and click **Save**. **Comment saved** appears and the comment shows the new text, marked **edited** when you changed it more than a minute after posting.
+1. **As Ada**, open **More actions** on a comment. It offers only **Edit**. Change the text and click **Save**. **Comment saved** appears, and the comment is marked **edited** when changed more than a minute after posting.
 
    <ImgDocs
      withoutBackground
      className="*:max-w-full"
      src={editing}
-     alt="Ada's comment open in the inline editor under the label Edit your comment, with Save and Cancel buttons, below a comment by Grace Hopper"
+     alt="A reply open in the inline editor with Save and Cancel buttons, below a comment by Priya Raman"
    />
 
 2. **As Grace**, another member, the menu on Ada's comment offers **Report**. Pick **Spam** and click **Send report**.
-3. **As the moderator**, the menu offers **Edit**, **Report**, **Hide** and **Delete**. It also shows **Warn author**, which comes from [warnings](/docs/dev/moderation/warn-content), not from this page:
+3. **As the moderator**, the menu offers **Edit**, **Report**, **Hide** and **Delete**, plus **Warn author** from [warnings](/docs/dev/moderation/warn-content):
 
    <ImgDocs
      withoutBackground
      className="*:max-w-full"
      src={menu}
-     alt="The More actions menu open on a comment by Ada Lovelace, with Edit, Report, Warn author, Hide and Delete, Delete in red"
+     alt="The More actions menu open on your own reply, with Edit, Hide and Delete, Delete in red"
    />
 
-4. Click **Hide**, type a reason and click **Hide**. The comment stays visible to you and to Ada, marked **Hidden** with the reason. Signed out, it is gone, and the count drops by one:
+4. Click **Hide**, type a reason and confirm. You and Ada still see it, marked **Hidden**. Signed out, it is gone and the count drops by one:
 
    <ImgDocs
      withoutBackground
      className="*:max-w-full"
      src={hidden}
-     alt="A comment by Ada Lovelace in a dashed box marked Hidden, with the reason Off topic for this article, seen by a moderator below a visible comment by Grace Hopper"
+     alt="A comment by Oliver Grant marked Hidden, with the reason Off topic for this article and a This comment was hidden bar, seen by a moderator below a visible comment by Hana Sato"
    />
 
 5. Open **More actions** again and click **Unhide**. Everyone sees the comment again.
-6. Click **Delete** on Ada's other comment. The section asks first, and the comment is gone after you confirm:
+6. Click **Delete** on Ada's other comment and confirm:
 
    <ImgDocs
      withoutBackground
@@ -509,73 +512,81 @@ Open an article with two comments by **Ada**, a member. Then check each action w
      alt="The Delete this comment? confirmation, saying it is removed for everyone and that replies to it stay, with Cancel and Delete comment buttons"
    />
 
-7. In ModCP, open **Reports** and the report from step 2. Its title is the comment's first line. **Open current content** opens `/news/comments/{slug}`, which lands on the article with the reported comment scrolled into view, focused and outlined:
+7. In ModCP, open **Reports** and the report from step 2. Its title is the comment's first line. **Open current content** opens `/news/comments/{slug}`, which lands on the reported comment:
 
    <ImgDocs
      withoutBackground
      className="*:max-w-full"
      src={modcp}
-     alt="A ModCP report for a comment by Ada Lovelace, reason Spam, reported by Grace Hopper, with the snapshot of its text, an Open current content link and the Details panel"
+     alt="A ModCP Spam report for a comment, with the snapshot of its text, a View full snapshot link and the Details panel"
    />
 
-With [Replies](/docs/content-engine/threads-frontend), a hidden or deleted comment that has answers stays in the thread as a placeholder, so its replies keep their place.
-
-To let members delete or hide their own comments, turn on **Allow deleting own content** or **Allow hiding own content** in their role (**AdminCP → Core → Users → Roles**). Ada's menu then offers **Delete** or **Hide** too. With a **Time to edit** of a few minutes, **Edit** disappears from Ada's comments once it runs out.
+To let members delete or hide their own comments, turn on **Allow deleting own content** or **Allow hiding own content** in their role (**AdminCP → Core → Users → Roles**).
 
 ## Edit history
 
-Give the comment type editorial revisions and every edit is kept, so readers can see what changed, like on a code review:
+Editorial revisions keep every edit, so readers can see what changed. Add them to the comment type and migrate:
 
-```ts title="src/content/comment.ts"
+```ts title="plugins/newsroom/src/content/comment.ts"
 editorial: { revisions: { retention: 20 } },
 ```
 
-The thread then counts real edits for each comment as `editCount` (hiding and unhiding don't count), and two read-only routes open up:
+The thread then reports each comment's `editCount` (hiding and unhiding don't count), and two read-only routes open up:
 
 | Route | Answers |
 | ----- | ------- |
-| `GET /{publicApi.path}/{id}/history` | who created and who edited the comment, newest first, with `complete: false` once older edits fell out of the retention window |
-| `GET /{publicApi.path}/{id}/history/{revisionId}` | the text before and after that edit, as plain text, for each changed text field |
+| `GET /{publicApi.path}/{id}/history` | Who created and edited the comment, newest first. `complete: false` once older edits left the retention window |
+| `GET /{publicApi.path}/{id}/history/{revisionId}` | The plain text before and after that edit, for each changed text field |
 
-```ts
-const history = await fetcher({
-  plugin: manifest.id,
-  method: "get",
-  module: "content/comments",
-  path: "/{id}/history",
-  args: { params: { id: comment.id } },
-});
+Pass both to `useContentComments` as `history`:
+
+```tsx title="plugins/newsroom/src/pages/article-comments.tsx"
+    // [!code ++:18]
+    history: {
+      list: async id =>
+        await fetcher({
+          plugin: manifest.id,
+          method: "get",
+          module: "content/article-comments",
+          path: "/{id}/history",
+          args: { params: { id } },
+        }),
+      entry: async (id, revisionId) =>
+        await fetcher({
+          plugin: manifest.id,
+          method: "get",
+          module: "content/article-comments",
+          path: "/{id}/history/{revisionId}",
+          args: { params: { id, revisionId } },
+        }),
+    },
 ```
 
-Signed-in members who can see the comment can read its history; a guest gets a `401`. Only the public text fields are returned, never the stored snapshot, and the routes exist only for thread content types, so an article's unpublished drafts never leak through them.
+Only signed-in members who can see the comment read its history; guests get `401`. The routes return public text fields only and exist only for thread content types.
 
-`ContentComments` doesn't render the history; a [custom layout](/docs/content-engine/comments-api#your-own-layout) calls these routes itself. The Blog plugin shows it as an **edited ▾** menu next to the date, listing who created the comment and every edit since:
+`ContentComments` then turns **edited** next to the date into a menu listing who created the comment and every edit since. In the Blog plugin:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={editHistory}
-  alt="A Blog comment by Ada Lovelace with the edited menu open: Edited 1 time, then Ada Lovelace edited 7 seconds ago (most recent) and Ada Lovelace created 2 minutes ago"
+  alt="A Blog comment by aXen with the edited menu open: Edited 1 time, then aXen edited 26 seconds ago (most recent) and aXen created 1 minute ago"
 />
 
-Each entry opens the text before and after that edit, the removed line marked red and the added one green:
+Each entry opens the text before and after that edit:
 
 <ImgDocs
   withoutBackground
   src={editDiff}
-  alt="A dialog titled Ada Lovelace's edit showing the old sentence with a red bar and the new, longer sentence with a green bar"
+  alt="A dialog titled aXen's edit showing the old sentence with a red bar and the new, longer sentence with a green bar"
 />
 
-## What the server checks
+## Server checks
 
-- **Every action.** The menu only hides buttons; each route checks the permission again and answers `401`, `403` or `404` when it says no. The section shows one message for it and keeps the comment as it was.
-- **One action at a time.** While one action runs, the comment's menu waits, and **Post comment**, **Save** and the dialogs' buttons are disabled until the server answers. Nothing is shown as done before it accepts.
-- **Edit window.** A save after the window closed answers `403` with the `edit_window_closed` issue, even from a page loaded before it closed, and the editor says **The time to edit this has run out** without losing the text.
-- **Hidden comments.** Only the author and moderators get `hidden: true` and the reason; everyone else gets a placeholder or nothing.
-- **Edit history.** Both history routes answer `404` for a comment the reader can't see, or one under an article they can't open.
-
-## Related
-
-- [Replies](/docs/content-engine/threads-frontend): let comments answer each other.
-- [Comments API](/docs/content-engine/comments-api): every option and component, and building your own comment layout.
-- [Reports](/docs/content-engine/reports): report reasons, snapshots and ModCP.
+| Case | Result |
+| --- | --- |
+| Any action without permission | The route checks again and answers `401`, `403` or `404`. The section shows one message and keeps the comment |
+| An action in progress | The comment's menu and the form and dialog buttons wait; nothing shows as done before the server accepts |
+| A save after the edit window closed | `403` with the `edit_window_closed` issue. The editor says **The time to edit this has run out** and keeps the text |
+| A hidden comment | Only the author and moderators get `hidden: true` and the reason |
+| History of a comment the reader can't see | `404` on both history routes |

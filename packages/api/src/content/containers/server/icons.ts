@@ -48,7 +48,7 @@ const uploadedIcons = async (
     .where(
       and(
         eq(core_files.pluginId, pluginId),
-        sql`${core_files.metadata} @> ${JSON.stringify({ containerDefinitionId: definition.id })}::jsonb`,
+        sql`${core_files.metadata} @> ${sql.param({ containerDefinitionId: definition.id })}::jsonb`,
       ),
     );
 

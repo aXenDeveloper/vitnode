@@ -4,11 +4,9 @@ description: Format strings with ICU message syntax in VitNode, including variab
 icon: Chat
 ---
 
-VitNode localizes strings using standard ICU MessageFormat, parsed and rendered through [`use-intl`](https://use-intl.dev).
+Message strings use ICU MessageFormat, rendered by [`use-intl`](https://use-intl.dev). Use it for variables, plurals, selects and rich text tags.
 
-## Quick start
-
-### 1. Define the strings
+## Define the strings
 
 ```json title="plugins/blog/src/locales/en.json"
 {
@@ -20,9 +18,7 @@ VitNode localizes strings using standard ICU MessageFormat, parsed and rendered 
 }
 ```
 
----
-
-### 2. Render them in a component
+## Render them in a component
 
 ```tsx title="plugins/blog/src/views/blog-header.tsx"
 import { useTranslations } from "use-intl"
@@ -46,8 +42,6 @@ export const BlogHeader = ({ count, name }: { count: number; name: string }) => 
   )
 }
 ```
-
----
 
 ## ICU syntax
 
@@ -76,26 +70,11 @@ export const BlogHeader = ({ count, name }: { count: number; name: string }) => 
 }
 ```
 
----
-
 ## Where message files live
 
-| Folder | Audience | Purpose |
-| :--- | :--- | :--- |
-| `src/locales/{locale}.json` | **Frontend** | Browser UI, page text, and AdminCP navigation |
-| `src/locales/api/{locale}.json` | **API Server** | Emails and other output with no UI. API responses return i18n keys, which the frontend translates |
+| File                            | Loaded by | Holds                                                                                        |
+| :------------------------------ | :-------- | :------------------------------------------------------------------------------------------- |
+| `src/locales/{locale}.json`     | Frontend  | UI, page text and AdminCP navigation                                                         |
+| `src/locales/api/{locale}.json` | API       | Emails and other output with no UI. See [API translations](/docs/dev/i18n/server)            |
 
-## Related
-
-<Cards>
-  <Card
-    title="Translate pages"
-    description="Route namespace loading and useTranslations hook"
-    href="/docs/dev/i18n/pages"
-  />
-  <Card
-    title="Languages"
-    description="Add, check, and override application languages"
-    href="/docs/dev/i18n"
-  />
-</Cards>
+API responses return i18n keys, and the frontend translates them.

@@ -1,0 +1,8 @@
+{
+  "title": "Blog",
+  "icon": "NotePencil",
+  "pages": [
+    "index",
+    "api"
+  ]
+}

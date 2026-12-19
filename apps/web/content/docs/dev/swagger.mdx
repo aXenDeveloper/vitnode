@@ -1,20 +1,14 @@
 ---
 title: Swagger
-description: Browse every endpoint your VitNode API serves at /api/swagger - an OpenAPI document generated from the Zod schemas your routes already declare.
+description: Browse every endpoint your VitNode API serves at /api/swagger, an OpenAPI document generated from your routes' Zod schemas.
 icon: ListDashes
 ---
 
-VitNode's API is built on [`@hono/zod-openapi`](https://hono.dev/examples/zod-openapi),
-so the Zod schemas a route declares are its documentation. Nothing is written
-twice and nothing can drift: if the schema changes, the spec changes, and the
-request that no longer matches it is rejected.
-
-Swagger is on in development and **off in production** unless you turn it on
-(see [Swagger in production](#swagger-in-production)).
+Swagger UI lists every endpoint your API serves, generated from the Zod schemas your routes declare with [`@hono/zod-openapi`](https://hono.dev/examples/zod-openapi). It is on in development and [off in production](#swagger-in-production) unless you enable it.
 
 ## Quick start
 
-Start the dev server and open Swagger UI in a browser:
+Start the dev server and open Swagger UI:
 
 | App shape        | Swagger UI                                                             |
 | ---------------- | ---------------------------------------------------------------------- |
@@ -22,38 +16,24 @@ Start the dev server and open Swagger UI in a browser:
 | **Monorepo App** | [http://localhost:8000/api/swagger](http://localhost:8000/api/swagger) |
 | **Only API**     | [http://localhost:8000/api/swagger](http://localhost:8000/api/swagger) |
 
-Whichever origin serves `/api/*` serves the UI, because it is a route on the
-same Hono app. The raw document is one path deeper, at `/api/swagger/doc` -
-OpenAPI 3.0.0, titled `VitNode API`, versioned with the `@vitnode/core` release
-you have installed. Point any OpenAPI tool at that URL.
+The raw document is at `/api/swagger/doc` on the same origin: OpenAPI 3.0.0, titled `VitNode API`, versioned with your installed `@vitnode/core` release. Point any OpenAPI tool at that URL.
 
 {/* Image prompt: A screenshot of Swagger UI at http://localhost:3000/api/swagger for the VitNode API - the "VitNode API" title bar at the top, and below it collapsed tag groups reading "(Core) - Users", "(Core) - Admin / Users", "(Core) - Admin / Debug" and "(Newsroom) - Content / Stories", with the first group expanded to show a GET and a POST operation. Light theme, 1440x900. */}
 
-Every path reads `/api/{pluginId}/{module}/{route}`, which is why core's session
-endpoint is `/api/@vitnode/core/users/session`. That is not a Swagger
-convention - it is how the app is mounted, and
-[Architecture](/docs/dev/architecture) walks the whole request path.
+Every path reads `/api/{pluginId}/{module}/{route}`, such as `/api/@vitnode/core/users/session`. That is how the app is mounted; see [Architecture](/docs/dev/architecture).
 
-## Put a plugin route in the spec
+The document lists only the plugins in this app's `vitnode.api.config.ts`. Install a plugin and its groups appear; remove it and they are gone.
 
-There is no extra work. The route, module and plugin files that make a route
-reachable also make it documented. What you control is how good the
-documentation is. The steps below improve the `GET /api/site-notes/notes/{id}`
-route of the `site-notes` plugin.
+## Document a plugin route
 
-### Before you begin
-
-- The `site-notes` plugin with its `notes` module, from [API modules](/docs/dev/plugins/api/modules) and [Database](/docs/dev/database).
+A reachable route is already in the spec. Add a description and examples to make it useful. These steps improve `GET /api/site-notes/notes/{id}` of the `site-notes` plugin from [API modules](/docs/dev/plugins/api/modules) and [Database](/docs/dev/database).
 
 <Steps>
 <Step>
 
 ### Describe the route
 
-In `src/api/modules/notes/routes/show.route.ts`, add a `description` and an `example`
-for the parameter. `description` becomes the operation's summary line, and every
-schema field can carry an `example`. This is the whole difference between a
-spec people use and a spec people ignore:
+In `src/api/modules/notes/routes/show.route.ts`, add a `description` and an `example` for the parameter. `description` becomes the operation's summary line, and every schema field can carry an `example`:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/show.route.ts"
 export const showNoteRoute = buildRoute({
@@ -69,55 +49,25 @@ export const showNoteRoute = buildRoute({
     // ...responses and handler stay as they are
 ```
 
-`.openapi()` comes from the `z` that `@hono/zod-openapi` exports, which the
-route file already imports.
+`.openapi()` comes from the `z` that `@hono/zod-openapi` exports, which the route file already imports.
 
 </Step>
 <Step>
 
-### Check the module and the plugin
+### Check the result
 
-Nothing to add here, but this is where the group in Swagger UI gets its name.
-The route sits in the `notes` module, and the module sits in the plugin:
+Let the plugin rebuild, then restart the dev server: the API builds the document on its first request and serves that copy afterwards. Refresh `/api/swagger`.
 
-```ts title="plugins/site-notes/src/api/modules/notes/notes.module.ts"
-export const notesModule = buildModule({
-  name: 'notes',
-  routes: [listNotesRoute, showNoteRoute],
-  // ...
-})
-```
-
-```ts title="plugins/site-notes/src/config.api.ts"
-export const siteNotesApiPlugin = () =>
-  buildApiPlugin({
-    manifest,
-    modules: [helloModule, notesModule],
-    // ...
-  })
-```
-
-The module `name` is the second half of the group heading, so pick the word you
-want to read in the sidebar.
+The **(Site Notes) - Notes** group lists `GET /api/site-notes/notes/{id}` with the summary "Get one note by id" and `1` as the example id. **Try it out** sends a real request with your cookies.
 
 </Step>
 </Steps>
 
-### Check the result
-
-Let the plugin rebuild, restart the dev server and refresh `/api/swagger`. The
-restart matters, because the API builds the document on its first request and
-serves that copy from then on. The **(Site Notes) - Notes** group lists
-`GET /api/site-notes/notes/{id}` with the summary "Get one note by id" and `1`
-filled in as the example id. "Try it out" sends a real request with your cookies
-attached.
-
 ## Where the spec comes from
 
-You never register anything with Swagger. Four steps in the API's own build
-produce the document as a side effect:
+You never register anything with Swagger. The API's own builders produce the document:
 
-| Step             | What it contributes                                                                |
+| Builder          | What it contributes                                                                |
 | ---------------- | ---------------------------------------------------------------------------------- |
 | `buildRoute`     | The operation: method, path, `request` and `responses` schemas, `description`.     |
 | `buildModule`    | Registers it on the module's Hono app, and names the group it lands in.            |
@@ -126,21 +76,12 @@ produce the document as a side effect:
 
 ## Grouping
 
-Swagger has exactly one grouping mechanism - the tag - so the tag carries both
-halves of "where does this endpoint live". The plugin comes from `pluginId` with
-its scope dropped and title-cased (`@vitnode/core` reads `Core`, `site-notes`
-reads `Site Notes`), the module from the `name` you gave `buildModule`:
+Each operation gets one generated tag, `(Plugin) - Module`:
 
-```ts
-buildModule({
-  pluginId: '@vitnode/core', // (Core)
-  name: 'users', // - Users
-  routes: [sessionRoute],
-})
-```
-
-A nested module is named after its whole chain, so `(Core) - Admin / Users`
-stays a separate group from the top-level `(Core) - Users`:
+| Part | Comes from | Example |
+| --- | --- | --- |
+| Plugin | `pluginId`, scope dropped and title-cased | `@vitnode/core` → `Core`, `site-notes` → `Site Notes` |
+| Module | The whole chain of `buildModule` names | `users` → `Users`, `users` nested in `admin` → `Admin / Users` |
 
 ```ts
 buildModule({
@@ -151,25 +92,13 @@ buildModule({
 })
 ```
 
-The chain matters because module names repeat across the tree - core has a
-`users` module and an `admin/users` one, plus `cron`, `queue` and `files` twice
-over. A leaf-only tag would merge the public and admin halves of each into one
-group.
+The full chain keeps the public and admin modules with the same name, such as `users` and `admin/users`, in separate groups. Groups follow the order plugins declare their modules, with core first.
 
-Groups appear in the order the plugins declared their modules, with core first.
-
-<Callout title="Your own tags are kept">
-  A route may add `tags` of its own. They survive, after the generated one - so
-  the same operation can also show up under a tag you name yourself.
-</Callout>
+A route may add its own `tags`. They are kept after the generated one, so the operation also shows under your tag.
 
 ## Swagger in production
 
-VitNode serves `/api/swagger` and `/api/swagger/doc` when `NODE_ENV` is
-`development` and switches them off otherwise. The document names every route,
-parameter and response shape of the install, the admin tree included, and
-neither path checks a session. To publish it in production anyway, turn it on
-in the API config:
+`/api/swagger` and `/api/swagger/doc` are served only when `NODE_ENV` is `development`. The document names every route, parameter and response shape, the admin tree included, and neither path checks a session. To publish it in production, enable it in the API config:
 
 ```ts title="src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -178,49 +107,8 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-`docs: { enabled: false }` turns it off in development too. If you enable it on
-a public install, put something in front of both paths, such as an allowlist at
-your reverse proxy. See [Self-hosted](/docs/dev/deployments/self-hosted).
+`docs: { enabled: false }` turns it off in development too. On a public install, put something in front of both paths, such as an allowlist at your reverse proxy. See [Self-hosted](/docs/dev/deployments/self-hosted).
 
-## Gotchas
+## Responses without content
 
-<Callout type="warn" title="A response with no content widens res.json() to unknown">
-  The [fetcher](/docs/dev/fetcher) infers its return type from the same
-  `responses` block Swagger reads. Declare a status with no `content` - a bare
-  `401: { description: 'Unauthorized' }` - and there is no response format to
-  infer from, so `await res.json()` resolves to `unknown` at every call site.
-  Give every documented response a `content` schema, or leave the status
-  undeclared and let `HTTPException` produce it.
-</Callout>
-
-<Callout type="info" title="The spec is per-installation, not per-package">
-  The document lists the plugins **this** app has in its
-  `vitnode.api.config.ts`. Install a plugin and its groups appear; remove it and
-  they are gone. So `/api/swagger` is a truthful inventory of one deployment
-  rather than a catalogue of what VitNode can do.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="API routes"
-    description="Path params, query params, bodies and permissions"
-    href="/docs/dev/plugins/api/routes"
-  />
-  <Card
-    title="API modules"
-    description="How routes are grouped, nested and mounted"
-    href="/docs/dev/plugins/api/modules"
-  />
-  <Card
-    title="Fetcher"
-    description="Call these endpoints with full type inference"
-    href="/docs/dev/fetcher"
-  />
-  <Card
-    title="Debugging"
-    description="When an endpoint answers, but not the way you expected"
-    href="/docs/dev/debugging"
-  />
-</Cards>
+The [fetcher](/docs/dev/fetcher) infers its return type from the same `responses` block. A status with no `content`, such as `401: { description: 'Unauthorized' }`, makes `await res.json()` resolve to `unknown` at every call site. Give every documented response a `content` schema, or leave the status undeclared and let `HTTPException` produce it.

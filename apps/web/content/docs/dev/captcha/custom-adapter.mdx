@@ -1,31 +1,25 @@
 ---
 title: Custom forms
-description: Solve a captcha challenge in a form you built yourself - the useCaptcha hook's isReady, getToken and onReset, and where to mount the widget.
+description: Add captcha to a form that isn't an AutoForm with the useCaptcha hook's isReady, getToken and onReset, and a widget container.
 icon: NotePencil
 ---
 
 import { File, Files, Folder } from 'fumadocs-ui/components/files'
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-`AutoForm` handles captcha for you, and most of the time that is the end of it.
-When you are rendering the form yourself - a hand-built `<form>`, a wizard, a
-component that is not an `AutoForm` at all - `useCaptcha` is the same three
-values `AutoForm` uses internally.
+For a form you render yourself, such as a hand-built `<form>` or a wizard, `useCaptcha` gives you the three values `AutoForm` uses internally. There's no captcha adapter to write: both providers live in core, and `type` is a closed union.
 
-There is no captcha _adapter_ to write: the two providers live in core, and
-`type` is a closed union. This page is about the client half. The example is
-the `site-notes` contact form from the [Captcha overview](/docs/dev/captcha),
-rebuilt without `AutoForm`.
+The example rebuilds the `site-notes` contact form from [Captcha](/docs/dev/captcha) without `AutoForm`.
 
 ## Before you begin
 
-- A captcha provider configured in the API config ([Captcha](/docs/dev/captcha#1-configure-a-provider)).
-- A route with `withCaptcha: true`, such as `POST /api/site-notes/contact` from [Gate your own route](/docs/dev/captcha#2-gate-your-own-route).
-- The form renders inside a VitNode app, under `VitNodeRootProviders` (see the gotchas below).
+- A [captcha provider](/docs/dev/captcha#configure-a-provider) in the API config.
+- A route with `withCaptcha: true`, such as `POST /api/site-notes/contact` from [Gate your own route](/docs/dev/captcha#gate-your-own-route).
+- The form renders under `VitNodeRootProviders`, as every VitNode app's route tree does.
 
 ## Quick start
 
-Three values, and a `<div>` for the widget to land in.
+Use the hook's three values and add a `<div>` for the widget:
 
 ```tsx title="plugins/site-notes/src/pages/contact-form.tsx"
 import type React from 'react'
@@ -68,11 +62,7 @@ export const ContactForm = ({
 }
 ```
 
-On an installation with no captcha configured, `captcha` is `undefined`,
-`getToken()` resolves to `''` and `isReady` flips to `true` as soon as the
-hook's effect runs - so this is one code path, not two. `isReady` starts `false`
-either way, which means a server-rendered submit button is disabled in the
-initial HTML and unlocks on hydration.
+With no captcha configured, `captcha` is `undefined`, `getToken()` resolves to `''` and `isReady` turns `true` once the hook's effect runs, so one code path covers both. `isReady` starts `false` either way: a server-rendered submit button is disabled until hydration.
 
 ## The hook
 
@@ -80,9 +70,7 @@ initial HTML and unlocks on hydration.
 const { isReady, getToken, onReset } = useCaptcha(captcha)
 ```
 
-It takes exactly what the API publishes on
-`GET /api/@vitnode/core/middleware`, so you pass the value through rather than
-building it.
+It takes what the API publishes on `GET /api/@vitnode/core/middleware`, so pass the value through.
 
 <TypeTable
   type={{
@@ -117,9 +105,7 @@ building it.
 
 ### Gate the route
 
-Nothing on the client makes a route require a token. `withCaptcha: true` on the
-route does, in a [plugin](/docs/dev/plugins/create) exactly as in core. This is
-the route from the overview, trimmed to the relevant part:
+Only `withCaptcha: true` on the route makes it require a token. This is the route from [Captcha](/docs/dev/captcha#gate-your-own-route), trimmed:
 
 ```ts title="plugins/site-notes/src/api/modules/contact/routes/send.route.ts"
 import { buildRoute } from '@/api/builders'
@@ -140,8 +126,7 @@ export const sendContactRoute = buildRoute({
 
 ### Read the deployment's config in the plugin screen
 
-The site key is public. A plugin page can read it with the shared TanStack Query
-definition before rendering its form:
+The site key is public, so a plugin page reads it with `useMiddlewareConfigQuery`:
 
 ```tsx title="plugins/site-notes/src/pages/contact-page.tsx"
 import { useMiddlewareConfigQuery } from '@vitnode/core/tanstack/auth'
@@ -160,26 +145,20 @@ export const ContactPage = () => {
 
 ### Mount the widget
 
-`useCaptcha` finds its container by id, so the element has to exist in the DOM
-before the provider script finishes loading. Render it unconditionally inside
-the form:
+`useCaptcha` finds its container by id, so it must exist before the provider script loads. Render it unconditionally inside the form:
 
 ```tsx
 <div id="vitnode_captcha" />
 ```
 
-Turnstile renders into it. reCAPTCHA v3 has nothing to draw, so the `<div>` is
-harmless there and keeping it means the two providers swap without a code
-change.
+Turnstile renders into it. reCAPTCHA v3 draws nothing, so keeping the `<div>` lets you swap providers without a code change.
 
 </Step>
 <Step>
 
 ### Send the token
 
-`captchaToken` is a first-class fetcher option, on both the universal fetcher
-and the server one, and it spells the `x-vitnode-captcha-token` header for you. An
-empty string sends no header at all.
+Pass the token as the fetcher's `captchaToken` (universal and server fetcher). It becomes the `x-vitnode-captcha-token` header; an empty string sends none.
 
 ```ts title="plugins/site-notes/src/pages/send-message.ts"
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -206,7 +185,7 @@ export const sendMessage = async ({
 </Step>
 <Step>
 
-### Verify it is really gated
+### Check the result
 
 Call the route with no token. It answers `400` before your handler runs:
 
@@ -222,17 +201,12 @@ HTTP/1.1 400 Bad Request
 Captcha token is required
 ```
 
-Then open the form. With Turnstile the widget appears where you put the `<div>`
-and the submit button unlocks on success; with reCAPTCHA v3 the button is
-enabled from the start and the token is minted on submit.
+Then open the form. With Turnstile, the widget appears in the `<div>` and the button unlocks on success. With reCAPTCHA v3, the button unlocks once the script loads and the token is minted on submit.
 
 </Step>
 </Steps>
 
 ## Where the pieces live
-
-A minimal captcha-gated feature is four files, and only one of them knows the
-hook exists.
 
 <Files>
   <Folder defaultOpen name="plugins/site-notes/src">
@@ -249,51 +223,9 @@ hook exists.
 
 ## Gotchas
 
-<Callout type="warn" title="One #vitnode_captcha per page">
-  The container is found by id, so two captcha forms on one page fight over it:
-  the challenge lands in whichever rendered first and the other's submit button
-  never unlocks. Put the second form behind a dialog, a tab or its own route.
-</Callout>
-
-<Callout type="warn" title="The hook needs VitNode's providers above it">
-  `useCaptcha` reads the visitor's locale and its error copy through `use-intl`,
-  and the resolved theme through VitNode's `ThemeProvider` - the widget is
-  rendered in both. `use-intl` throws without a provider, so the hook has to be
-  mounted under `VitNodeRootProviders`, which every VitNode TanStack Start app
-  already has above its route tree. Mount it outside and you get an intl context
-  error, not a captcha.
-</Callout>
-
-<Callout type="warn" title="Call onReset(), but know what it costs on v3">
-  Without it a visitor can submit the same token twice. With it, `isReady` goes
-  back to `false` - and on reCAPTCHA v3 nothing sets it back to `true`, because
-  there is no widget callback. A form that stays on screen after a failed
-  submission ends up with a dead button until it remounts. Turnstile re-arms
-  itself.
-</Callout>
-
-<Callout type="info" title="A missing script is not an error you can catch">
-  If the provider's script is blocked, `getToken()` resolves to `''` rather than
-  rejecting. Treat the API's `400` as the real signal - it is the only place
-  that knows whether the token was any good.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Captcha overview"
-    description="The config block, what is gated out of the box, and the AutoForm route."
-    href="/docs/dev/captcha"
-  />
-  <Card
-    title="Auto Form"
-    description="Fields, validation, tabs and submit states - and captcha handled for you."
-    href="/docs/ui/auto-form"
-  />
-  <Card
-    title="Fetcher"
-    description="How captchaToken, cookies and args travel to your Hono API."
-    href="/docs/dev/fetcher#captcha"
-  />
-</Cards>
+| Gotcha                                   | Detail                                                                                                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| One `#vitnode_captcha` per page          | Two captcha forms fight over the id: the challenge lands in the first, and the other's button never unlocks. Put the second behind a dialog, tab or route |
+| Needs VitNode's providers                | The hook reads locale and error copy through `use-intl` and the theme through `ThemeProvider`. Outside `VitNodeRootProviders` you get an intl context error |
+| `onReset()` on reCAPTCHA v3              | Without it a token can be submitted twice. With it, `isReady` stays `false` on v3 after a failed submit until the form remounts. Turnstile re-arms itself |
+| A blocked provider script                | `getToken()` resolves to `''` instead of rejecting. Treat the API's `400` as the real signal                                   |

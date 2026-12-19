@@ -1,10 +1,10 @@
 ---
 title: Route module
-description: "Reference for a VitNode plugin page module: defineRoute, defineAuthenticatedRoute, defineAdminRoute, definePluginRoute, load and head arguments and props."
+description: "Reference for a plugin page module: the defineRoute helpers, route options, load and head arguments, and page props."
 icon: FileCode
 ---
 
-A page module is the file a route's `lazy(() => import(...))` points at. It default-exports the page component and may export a `route` object with the page's loader, metadata, breadcrumb and not-found screen. This page lists what that object accepts. For a walkthrough, see [Add a route](/docs/dev/routing/first-route).
+A page module is the file a route's `lazy(() => import(...))` points at. It default-exports the page component and may export a `route` object with the loader, metadata, breadcrumb and not-found screen.
 
 ```tsx title="plugins/site-notes/src/pages/note-page.tsx"
 import type { PluginRoutePageProps } from '@vitnode/core/routing'
@@ -25,7 +25,7 @@ export default NotePage
 
 ## Pick a helper
 
-All four helpers return the object unchanged. They exist to type `load`'s `context` by what the route earned in `routes.ts`.
+All four helpers return the object unchanged. They only type `load`'s `context` by what the route declares in `routes.ts`.
 
 | Helper                     | Import                                  | `load` context                             | Use it for                                   |
 | :------------------------- | :-------------------------------------- | :----------------------------------------- | :------------------------------------------- |
@@ -34,13 +34,13 @@ All four helpers return the object unchanged. They exist to type `load`'s `conte
 | `defineAdminRoute`         | `@vitnode/core/tanstack/plugin-routes`  | `locale`, `queryClient`, `adminAccess`     | A route with `area: 'admin'`                 |
 | `definePluginRoute`        | `@vitnode/core/routing`                 | `locale`                                   | Code that must not depend on TanStack        |
 
-- **`queryClient`** is the app's TanStack Query client. Warm the page's data with `context.queryClient.query({ ...options, staleTime: 'static' })`, so a preload and the click that follows share one request. See [Cache app data](/docs/dev/cache/app).
-- **`auth`** is the signed-in visitor's session, already checked by the `requires` guard, so `context.auth.user` is never `null`. See [Protected routes](/docs/dev/routing/protected-routes).
-- **`adminAccess`** is the AdminCP session state resolved by the AdminCP shell.
+| Context field | What it holds |
+| :-- | :-- |
+| `queryClient` | The app's TanStack Query client. Load with `context.queryClient.query({ ...options, staleTime: 'static' })` so a preload and the click that follows share one request. See [Cache app data](/docs/dev/cache/app). |
+| `auth` | The signed-in visitor's session, already checked by the `requires` guard, so `context.auth.user` is never `null`. See [Protected routes](/docs/dev/routing/protected-routes). |
+| `adminAccess` | The AdminCP session state resolved by the AdminCP shell. |
 
-A route that did not declare `requires` or `area: 'admin'` cannot ask for `auth` or `adminAccess`. The field is a type error rather than `undefined` at runtime.
-
-`definePluginRoute` works too, but a loader without `queryClient` fetches directly, and the router runs it again on every hover preload. Prefer `defineRoute` in a VitNode app.
+Asking for `auth` or `adminAccess` on a route without `requires` or `area: 'admin'` is a type error. Prefer `defineRoute` over `definePluginRoute`: a loader without `queryClient` fetches again on every hover preload.
 
 ## Options
 
@@ -54,9 +54,8 @@ A route that did not declare `requires` or `area: 'admin'` cannot ask for `auth`
 | `parseSearch` | `(input: unknown) => TSearch`                           | Parses the query string inside the loader, when `routes.ts` declares no `search`. See [URL parameters](/docs/dev/routing/url-parameters#search-parameters). |
 
 <Callout type="warn" title="Declare load above head">
-  TypeScript infers `loaderData` in `head` and `breadcrumb` from `load`'s return
-  type, and it reads the object's members in order. With `head` written first,
-  `loaderData` is not typed.
+  TypeScript infers `loaderData` in `head` and `breadcrumb` from `load`, reading
+  members in order. With `head` written first, `loaderData` is not typed.
 </Callout>
 
 ### `load` arguments
@@ -83,11 +82,11 @@ Throw `notFound()` or `redirect()` from `@tanstack/react-router` to answer with 
 | `canonical`   | `string`                                                    | The canonical URL, absolute or a path on the site, for a page without `alternates`. Also becomes `og:url`. |
 | `openGraph`   | `{ title?, description?, type?, image? }`                   | Overrides for link previews. `type` is `article`, `profile` or `website` (the default). `image` is `{ url, width?, height?, type?, alt? }`. See [Social images](/docs/dev/seo/social-images). |
 
-Return only these fields. VitNode turns them into the full set of tags with the app's site metadata. A page with a `title` also gets Open Graph and `twitter:card` tags, with the site's [social image](/docs/dev/seo/social-images) when it sets no `openGraph.image`.
+VitNode turns these fields into the full set of tags with the app's site metadata. A page with a `title` also gets Open Graph and `twitter:card` tags, with the site's [social image](/docs/dev/seo/social-images) when it sets no `openGraph.image`.
 
 ## Translated metadata
 
-`head` and `load` run outside the React tree, so `useTranslations` cannot reach them. Both receive `t` instead, a translator over the namespaces the route declared in `messages`. Keys are full dotted paths, namespace included:
+`head` and `load` run outside the React tree, so they receive `t` instead of `useTranslations`. It translates from the route's `messages`, with full dotted keys:
 
 ```tsx title="plugins/site-notes/src/pages/notes-page.tsx"
 export const route = defineRoute({
@@ -97,9 +96,9 @@ export const route = defineRoute({
 })
 ```
 
-A component scopes itself once with `useTranslations('site-notes.notes')` and then calls `t('title')`. In `head` there is no component to scope, so you spell out the whole key. Placeholders work as they do in a component. Pass the values as the second argument, `t(key, { name: 'Ada' })`.
-
-The namespaces have already loaded by the time `head` runs, so translating metadata costs no extra request. Calling `t` on a route that declares no `messages` throws and names the namespace to add, so a raw key never ends up in a `<title>`.
+- Pass placeholder values as the second argument: `t(key, { name: 'Ada' })`.
+- The namespaces have loaded by the time `head` runs, so it costs no extra request.
+- On a route with no `messages`, `t` throws and names the namespace to add, so a raw key never reaches a `<title>`.
 
 ## Page props
 

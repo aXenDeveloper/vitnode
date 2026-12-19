@@ -1,35 +1,29 @@
 ---
 title: External sources
-description: Add results from outside the search index, such as your Fumadocs documentation, to the header search dialog as their own group.
+description: Add results from outside the search index, such as your Fumadocs docs, to the header search dialog as their own group.
 icon: BookOpen
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import searchDocsGroup from "./search-external-dialog.webp";
 
-The header search dialog reads the [site-wide search index](/docs/dev/search). Some content lives somewhere else: docs, a help center, a changelog. An external search source adds those results to the same dialog, in their own group below **Suggestions**, so people don't have to guess which search box to use.
-
-VitNode's own site does this for its docs: type `hello` and you get community content first, then matching documentation pages.
+An external search source adds results from outside the [site-wide search index](/docs/dev/search), such as docs or a help center, to the header search dialog. They appear as their own group below **Suggestions**.
 
 <ImgDocs
   src={searchDocsGroup}
-  alt="Header search dialog with the term hello: a Suggestions group with two Hello Content Engine articles and their dates, then a Documentation group listing docs pages such as Duplicate content and Create a Plugin, each with a book icon and its section path"
+  alt="Header search dialog with the term hello: community comments with the matching word highlighted and their dates, then a Documentation group listing docs pages with their sections"
 />
 
-## How sources behave
+VitNode's own site uses one for its docs: type `hello` and community content comes first, then matching docs pages.
 
-- A source runs only while someone types, from 2 characters, with the same short debounce as suggestions. The empty dialog still shows recent searches and popular content.
-- Each source gets its own group, in the order you register them. A source with no matches stays hidden.
-- Results are cached in the browser for 60 seconds and never retried. A failing source hides its group; the rest of the dialog keeps working.
-- Only same-site paths (`/docs/...`) are shown, because rows open through the router. Hashes are fine, so a row can jump to a section.
-- Results are not indexed, ranked against content or counted for [popularity](/docs/dev/search-suggestions#how-popularity-is-counted). The full `/search` page doesn't show them.
+## Add a source
 
 <Steps>
 <Step>
 
 ### Write the source
 
-A source is a plain object. `search` receives the term, the UI locale and an `AbortSignal`, and returns up to a handful of items. This one asks the Fumadocs search route and keeps one row per page:
+A source is a plain object. Its `search` function receives the term, the UI locale and an `AbortSignal`, and returns a few items. This one asks the Fumadocs search route and keeps one row per page:
 
 ```ts title="apps/web/src/docs/search-source.ts"
 import type { SearchSource } from "@vitnode/core/tanstack/search";
@@ -67,19 +61,25 @@ export const docsSearchSource: SearchSource = {
 };
 ```
 
-The real file also puts pages whose title matches first, links to the first matching section, and adds a plain-text excerpt for the highlighted row. It also gives each row its page's own icon in its category's color, so a UI page and a Development page look different at a glance.
+The real `apps/web/src/docs/search-source.ts` also ranks title matches first, links to the first matching section, adds an excerpt and gives each row its page's icon and color.
 
-The source takes an icon component. If you need its type, use `import type { Icon as PhosphorIcon } from '@phosphor-icons/react'`.
+| Source field | Type                                                        | Description                                                                    |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `id`         | `string`                                                    | Unique source id, used in cache keys and option ids                            |
+| `icon`       | `PhosphorIcon`                                              | Icon component for rows without their own. Type it with `import type { Icon as PhosphorIcon } from '@phosphor-icons/react'` |
+| `labelKey`   | `string`                                                    | Full message key of the group heading                                          |
+| `namespace`  | `string`                                                    | Message namespace the dialog loads so `labelKey` resolves                      |
+| `search`     | `({ term, locale, signal }) => Promise<SearchSourceItem[]>` | Returns the items below                                                        |
 
-An item's `icon` is a Phosphor icon name in kebab case (`cursor-click`), loaded on demand. `color` accepts any CSS color, such as `var(--ui-color)`, and tints the icon and its tile. Without an `icon`, the row uses the source's `icon` in neutral grey.
-
-| Field       | Type                                              | Description                                                        |
-| ----------- | ------------------------------------------------- | ------------------------------------------------------------------ |
-| `id`        | `string`                                          | Unique source id, used in cache keys and option ids                |
-| `icon`      | `PhosphorIcon`                                    | Shown in every row of the group                                    |
-| `labelKey`  | `string`                                          | Full translation key of the group heading                          |
-| `namespace` | `string`                                          | Translation namespace the dialog loads so `labelKey` resolves      |
-| `search`    | `({ term, locale, signal }) => Promise<SearchSourceItem[]>` | Returns `{ id, title, url, context?, excerpt?, icon?, color? }` items  |
+| Item field | Type     | Description                                                                                   |
+| ---------- | -------- | --------------------------------------------------------------------------------------------- |
+| `id`       | `string` | Unique within the source                                                                      |
+| `title`    | `string` | Row title                                                                                     |
+| `url`      | `string` | A path on this site, such as `/docs/start`. A `#hash` may jump to a section; other URLs are dropped |
+| `context`  | `string \| null` | Shown under the title, such as a breadcrumb trail                                      |
+| `excerpt`  | `string \| null` | Plain text; the part around the term is shown and highlighted                          |
+| `icon`     | `string` | Phosphor icon name in kebab case (`cursor-click`), loaded on demand. Without it, the source's icon in neutral grey |
+| `color`    | `string` | Any CSS color, such as `var(--ui-color)`, for the icon and its tile                           |
 
 </Step>
 <Step>
@@ -117,9 +117,16 @@ Calling it again replaces the list, so pass every source in one array.
 </Step>
 </Steps>
 
+## How sources behave
+
+- A source runs only while someone types, from 2 characters, with the same debounce as suggestions. The empty dialog still shows recent searches and popular content.
+- Each source gets its own group, in registration order. A source with no matches stays hidden.
+- Results are cached in the browser for 60 seconds and never retried. A failing source hides only its own group.
+- Results are not indexed, ranked against content or counted for [popularity](/docs/dev/search-suggestions#how-popularity-is-counted). The full `/search` page doesn't show them.
+
 ## Use the same search in your docs
 
-The easiest way is to not build a second search at all. VitNode's docs render the public header above the Fumadocs layout, so the same search box, menu and sign-in sit on every docs page. Pass `firstSearchSourceId` to show that source's group above **Suggestions**, and switch off Fumadocs' own search so <kbd>⌘</kbd> <kbd>K</kbd> opens one dialog, not two:
+VitNode's docs render the public header above the Fumadocs layout, so the same search box, menu and sign-in sit on every docs page. Pass `firstSearchSourceId` to show that source's group above **Suggestions**. Switch off Fumadocs' own search so <kbd>⌘</kbd> <kbd>K</kbd> opens one dialog, not two:
 
 ```tsx title="apps/web/src/docs/shell-content.tsx"
 import { MainHeader } from "@vitnode/core/tanstack/layout";
@@ -136,9 +143,14 @@ import { RootProvider } from "fumadocs-ui/provider/tanstack";
 </RootProvider>;
 ```
 
-`variant="bar"` turns the floating header card into a flat, full-width bar that sits flush on the docs layout, and `--fd-banner-height` tells Fumadocs how tall it is, so its sidebar and page fit underneath. Need a button before the logo, like a sidebar toggle? Pass it as `leading`. Load the header's data in the docs route too, with `loadMainShell(context, { location })` in its `loader`, so a suspended member is sent back to the home page from the docs too.
+| Piece                                   | What it does                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `variant="bar"`                         | Turns the floating header card into a flat, full-width bar on top of the docs layout              |
+| `--fd-banner-height`                    | Tells Fumadocs the header's height, so its sidebar and page fit underneath                        |
+| `leading`                               | A `MainHeader` prop for a button before the logo, such as a sidebar toggle                        |
+| `loadMainShell(context, { location })`  | Call it in the docs route's `loader` to load the header's data. It also sends a suspended member back to the home page |
 
-Got a layout without the VitNode header? Render `HeaderSearch` from `@vitnode/core/tanstack/search` on its own. It is the header's search button together with its dialog and <kbd>⌘</kbd> <kbd>K</kbd> shortcut. Pass `firstSourceId={docsSearchSource.id}` to put your source's group first. Core exports no dialog without its trigger.
+For a layout without the VitNode header, render `HeaderSearch` from `@vitnode/core/tanstack/search`: the search button with its dialog and <kbd>⌘</kbd> <kbd>K</kbd> shortcut. Pass `firstSourceId={docsSearchSource.id}` to put your group first. Core exports no dialog without its trigger.
 
 ## Check the result
 

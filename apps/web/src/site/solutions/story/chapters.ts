@@ -51,7 +51,7 @@ export const chapters: Record<SolutionSlug, StoryChapters> = {
       screen: 'twoFactor',
     },
     {
-      guide: '/docs/dev/working-with-users/roles',
+      guide: '/docs/guides/users/create-role',
       screen: 'roles',
     },
     {
@@ -70,7 +70,7 @@ export const chapters: Record<SolutionSlug, StoryChapters> = {
   ],
   moderation: [
     {
-      guide: '/docs/dev/moderation/word-filter',
+      guide: '/docs/guides/moderation/word-filter',
       film: 'moderation-0',
     },
     {
@@ -217,7 +217,7 @@ export const chapters: Record<SolutionSlug, StoryChapters> = {
       screen: 'login',
     },
     {
-      guide: '/docs/dev/working-with-users/roles',
+      guide: '/docs/guides/users/create-role',
       screen: 'roles',
       inset: 'vip',
     },

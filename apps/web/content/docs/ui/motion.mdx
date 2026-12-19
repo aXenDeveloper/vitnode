@@ -4,25 +4,25 @@ description: "VitNode's motion rules: instant press feedback, the ease-fluid cur
 icon: Wind
 ---
 
-Motion in VitNode answers one question: _where did that come from, and where
-did it go?_ Everything reacts on press, moves along a real path and can change
-its mind halfway. Nothing bounces for fun.
+Motion in VitNode shows where something came from and where it went. Elements
+react on press, move along a real path and can reverse halfway, with no
+decorative bounce.
 
 ## Respond on press
 
 <Preview name="motion-press" className="*:max-w-full" />
 
-A press shows up in under 150ms, or it feels broken. `Button` dips to
-`active:scale-97`; tiny targets like `Checkbox` go further, to `scale-90`, so
-the dip is still visible under a thumb.
+Press feedback shows within 150ms. `Button` dips to `active:scale-97`. Small
+targets like `Checkbox` dip to `scale-90`, so the change is visible under a
+thumb.
 
 ## Easing
 
 <Preview name="motion-easing" className="*:max-w-full" />
 
-`ease-fluid` starts at full speed and spends its time settling, so the UI looks
-like it moved the instant you asked. `ease-in` waits before reacting, which
-feels like lag. `linear` is for progress bars and spinners only.
+`ease-fluid` starts at full speed and spends its time settling, so the UI
+responds immediately. `ease-in` starts slowly, which reads as lag. Use `linear`
+only for progress bars and spinners.
 
 ```css
 --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
@@ -37,17 +37,16 @@ feels like lag. `linear` is for progress bars and spinners only.
 | Sheet, drawer, big panels      | 300ms   | 200ms   |
 | Press feedback, hover, toggles | ≤ 150ms | ≤ 150ms |
 
-Exits are shorter than entrances: once you're done with something, it should
-get out of the way.
+Exits are shorter than entrances.
 
 ## Interruptible
 
 <Preview name="motion-interruptible" className="*:max-w-full" />
 
-A transition always starts from wherever the element is right now, so it can
-reverse mid-flight. A keyframe animation restarts from frame one. VitNode
-overlays use transitions keyed on Base UI's `data-starting-style` and
-`data-ending-style` instead of `@keyframes`.
+A transition starts from the element's current state, so it can reverse
+mid-flight. A keyframe animation restarts from frame one. VitNode overlays use
+transitions keyed on Base UI's `data-starting-style` and `data-ending-style`
+instead of `@keyframes`.
 
 ```tsx
 <div className="ease-fluid transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none" />
@@ -57,10 +56,10 @@ overlays use transitions keyed on Base UI's `data-starting-style` and
 
 <Preview name="motion-spring" className="*:max-w-full" />
 
-When a component needs a spring (`Switch`, `ToggleGroup`, `Combobox` chips), it
-uses `motion/react` with a critically damped spring: fast, no wobble. Save
-`bounce` for when a gesture carried momentum into the release, like flinging a
-drawer away.
+Components that need a spring (`Switch`, `ToggleGroup`, `Combobox` chips) use
+`motion/react` with a critically damped spring: fast, no wobble. Use `bounce`
+only when a gesture carries momentum into the release, like flinging a drawer
+away.
 
 ```tsx
 const SPRING = { type: 'spring', duration: 0.3, bounce: 0 } as const
@@ -74,44 +73,26 @@ const SPRING = { type: 'spring', duration: 0.3, bounce: 0 } as const
 
 Popovers, menus and tooltips scale out of their trigger with
 `origin-(--transform-origin)`, which Base UI sets from the side and alignment.
-Leave and return along the same path: a sheet slides back to the edge it came
-from.
+Elements leave along the path they came in: a sheet slides back to its edge.
 
 ## Swap state in place
 
 A button that switches state, like Follow → Following, swaps its icon and label
-where they stand and glides its width to fit, instead of jumping. Use
-[Action Swap](/docs/ui/action-swap) for it.
+in place and animates its width to fit. Use [Action Swap](/docs/ui/action-swap).
 
 ## Reduced motion
 
 <Preview name="motion-reduced" className="*:max-w-full" />
 
 With reduced motion on, slides become crossfades and springs run with
-`duration: 0`. Fading is fine, travel isn't. CSS gets `motion-reduce:`, motion
-code reads `useReducedMotion()`, and frosted surfaces drop their blur with
-`reduced-transparency:`.
+`duration: 0`. Fading is allowed, movement is not.
+
+| Where            | Use                                    |
+| ---------------- | -------------------------------------- |
+| CSS              | `motion-reduce:`                       |
+| `motion/react`   | `useReducedMotion()`                   |
+| Frosted surfaces | `reduced-transparency:` drops the blur |
 
 ```tsx
 <div className="bg-background/80 backdrop-blur-md motion-reduce:transition-none reduced-transparency:bg-background reduced-transparency:backdrop-blur-none" />
 ```
-
-## Related
-
-<Cards>
-  <Card
-    title="Accessibility"
-    href="/docs/ui/accessibility"
-    description="Focus, labels, contrast and user preferences."
-  />
-  <Card
-    title="Elevation"
-    href="/docs/ui/elevation"
-    description="Surfaces, shadows and how layers stack."
-  />
-  <Card
-    title="Colors"
-    href="/docs/ui/colors"
-    description="Semantic color tokens for text and surfaces."
-  />
-</Cards>

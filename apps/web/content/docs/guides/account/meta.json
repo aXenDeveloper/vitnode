@@ -1,0 +1,10 @@
+{
+  "title": "Security and privacy",
+  "icon": "Key",
+  "pages": [
+    "../../dev/passkeys/using-passkeys",
+    "../users/two-factor",
+    "privacy",
+    "ignore-block"
+  ]
+}

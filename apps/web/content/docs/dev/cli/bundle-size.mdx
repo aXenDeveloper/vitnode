@@ -4,13 +4,11 @@ description: Read the bundle size report from vitnode build, including size thre
 icon: Gauge
 ---
 
-After an app build, `vitnode build` reports every file it wrote, warns about oversized client bundles and compares the result with your previous build. This page explains each part of that report. To run a build, see [Build and start for production](/docs/dev/cli/build).
-
-The report prints in this order: **Output**, **Bundle changes**, **Bundle analysis** (with `--analyze`) and **Warnings**.
+After an app build, `vitnode build` lists every file it wrote, warns about oversized client bundles and compares the result with your previous build. The report prints **Output**, **Bundle changes**, **Bundle analysis** (with `--analyze`) and **Warnings**, in that order.
 
 ## Output
 
-Files are grouped as client JavaScript, CSS, assets, server files and other files. Each group shows its largest files: 10 for client JavaScript, 5 for the rest. Run with `--verbose` to list every file.
+Files are grouped as client JavaScript, CSS, assets, server files and other files. Each group shows its 10 (client JavaScript) or 5 largest files; `--verbose` lists all.
 
 | Column | Meaning                                                                     |
 | ------ | --------------------------------------------------------------------------- |
@@ -18,11 +16,11 @@ Files are grouped as client JavaScript, CSS, assets, server files and other file
 | gzip   | What a browser downloads with gzip, for client JavaScript and CSS only      |
 | brotli | Brotli at quality 11, with `--analyze`, for the 25 largest JS and CSS files |
 
-Sizes use decimal units (`1 kB` = 1000 bytes), like Vite and browser dev tools. Server files are never compressed, because nobody downloads them.
+Sizes use decimal units (`1 kB` = 1000 bytes), like Vite and browser dev tools.
 
 ## Size thresholds
 
-Every file gets a symbol from its type and size. Client JavaScript has the strictest budget, because every visitor downloads, parses and runs it. A server bundle is read once at boot, so its limits are much looser.
+Every file gets a symbol from its type and size. Client JavaScript has the strictest budget, because every visitor downloads and runs it. Server files are read once at boot.
 
 | File type     | `✓` good | `✓` normal | `!` warning | `▲` large |
 | ------------- | -------- | ---------- | ----------- | --------- |
@@ -31,11 +29,11 @@ Every file gets a symbol from its type and size. Client JavaScript has the stric
 | Assets, other | ≤ 100 kB | ≤ 500 kB   | ≤ 1 MB      | > 1 MB    |
 | Server        | ≤ 1 MB   | ≤ 5 MB     | ≤ 20 MB     | > 20 MB   |
 
-The 500 kB line for client JavaScript matches Vite's own chunk size warning.
+The 500 kB client limit matches Vite's chunk size warning.
 
 ## Warnings
 
-Client chunks get a warning from 250 kB. CSS and assets get one only when they are large. Server files never do. Each warning says what to try:
+Client chunks get a warning from 250 kB, CSS and assets only when large, and server files never. Each warning says what to try:
 
 ```txt
 Warnings
@@ -48,10 +46,7 @@ Warnings
   • lazy-load heavy UI such as editors and dialogs with React.lazy + Suspense
 ```
 
-<Callout type="info" title="Warnings never fail a build">
-  Size warnings are recommendations. A build fails only when the build itself
-  fails.
-</Callout>
+Size warnings never fail a build. For fixes, see [Performance](/docs/dev/performance).
 
 ## Bundle changes
 
@@ -67,19 +62,21 @@ Bundle changes
   Client JS total 18.1 MB (+77.4 kB)
 ```
 
-- `▲` marks a file that grew by more than 10% and by more than 10 kB.
-- Files that changed by less than 1 kB are left out. New and removed files are always listed.
-- The 10 biggest changes are shown; `--verbose` shows all of them.
+- `▲` marks a file that grew by more than 10% and more than 10 kB.
+- Changes under 1 kB are left out. New and removed files are always listed.
+- The 10 biggest changes show; `--verbose` shows all.
 
-Files are matched by what they contain, not by name, so a new content hash does not break the comparison:
+Files are matched by content, not name, so a new content hash doesn't break the comparison:
 
-- an entry chunk is matched by the module it is built from, such as `src/pages/editor.tsx`
-- a shared chunk is matched by its name and the module that makes up most of it
-- an asset is matched by its source file
+| File         | Matched by                                                 |
+| ------------ | ---------------------------------------------------------- |
+| Entry chunk  | The module it's built from, such as `src/pages/editor.tsx` |
+| Shared chunk | Its name and the module that makes up most of it           |
+| Asset        | Its source file                                            |
 
-A shared chunk with no entry module can show up as one file removed and one added when a refactor changes which module makes up most of it.
+A shared chunk with no entry module can show as one removed and one added file when a refactor changes its largest module.
 
-The previous sizes are stored in `node_modules/.cache/vitnode/build-snapshot.json`, never in your repository. A missing or unreadable snapshot only skips the comparison.
+Previous sizes live in `node_modules/.cache/vitnode/build-snapshot.json`, outside your repository. A missing or unreadable snapshot only skips the comparison.
 
 ## Analyze a bundle
 
@@ -98,21 +95,4 @@ Bundle analysis
     other                        ≈ 57.9 kB     7.1%
 ```
 
-`--analyze` breaks the five largest client chunks down by package, showing up to six contributors each. It uses the module sizes the bundler records, measured before minification. The percentages are exact, and each size (`≈`) is that share of the file on disk. Workspace packages show by name, and your app's own files show as `application code`.
-
-A package that makes up at least 30% of a chunk is also named in that chunk's warning. The analysis prints in the terminal; nothing opens in a browser.
-
-## Related
-
-<Cards>
-  <Card
-    title="Performance"
-    description="Make pages load faster"
-    href="/docs/dev/performance"
-  />
-  <Card
-    title="Routing"
-    description="Give pages their own lazy chunk"
-    href="/docs/dev/routing"
-  />
-</Cards>
+`--analyze` breaks the five largest client chunks down by package, up to six contributors each, in the terminal. Percentages come from the bundler's module sizes before minification; each `≈` size is that share of the file on disk. Workspace packages show by name, your app's files as `application code`. A package with at least 30% of a chunk is also named in that chunk's warning.

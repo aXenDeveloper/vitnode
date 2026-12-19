@@ -1,39 +1,31 @@
 ---
 title: Layout areas
-description: An Area is a small layout container stored inside a zone - it holds widgets in up to four columns, it is not a widget itself, and it cannot hold another Area.
+description: An Area is a layout container stored inside a zone that holds widgets in up to four columns. It is not a widget and cannot hold another Area.
 icon: Columns
 ---
 
-A zone is a list. Lists go downwards. Pages, unfortunately, also go sideways.
-
-An **Area** is the smallest thing that fixes that: a container stored in the zone, holding a few widgets and one small layout description. It is what you reach for when two widgets belong next to each other, and nothing more than that.
+An **Area** is a container stored in a zone that lays a few widgets out side by side, in up to four columns. Use it when two widgets belong next to each other; a zone alone only stacks them.
 
 ```text
 zone
-├─ block            a full-width hero
+├─ widget           a full-width hero
 ├─ area  2 columns
-│  ├─ block         the explanation
-│  └─ block         the call to action
-└─ block            a closing note
+│  ├─ widget        the explanation
+│  └─ widget        the call to action
+└─ widget           a closing note
 ```
 
 {/* Image prompt: A screenshot of the newsroom /newsroom/zones page in edit mode with the two-column area in the after-profile zone selected, showing the Area properties panel: a 1-2-3-4 Columns switch, Alignment and Distribution selects under Layout, and Gap, Space above & below and Space left & right sliders under Spacing. */}
 
-## The three-way split
+| Setting                                             | Belongs to                     | Example                              |
+| :-------------------------------------------------- | :----------------------------- | :----------------------------------- |
+| `data`                                              | One widget                     | "Ships on Friday", a heading, a link |
+| [`variant`](/docs/dev/widgets/block-variants)       | One widget instance            | `grid`, `list`, `compact`            |
+| `Area.layout`                                       | The arrangement of its widgets | Two columns, a 16px gap, top-aligned |
 
-This is the idea the whole feature is built on, and it is worth stating plainly:
+## Stored shape
 
-|                                                   | Belongs to                        | Example                              |
-| :------------------------------------------------ | :-------------------------------- | :----------------------------------- |
-| **`data`**                                        | One block                         | "Ships on Friday", a heading, a link |
-| **[`variant`](/docs/dev/widgets/block-variants)** | One block instance                | `grid`, `list`, `compact`            |
-| **`Area.layout`**                                 | The relationship _between_ blocks | two columns, a 16px gap, top-aligned |
-
-A block never describes the block next to it. That is why columns are not a field, and why `Area` exists at all.
-
-## The stored shape
-
-An Area sits in the zone's array, beside the blocks, and is told apart by its `kind`:
+An Area sits in the zone's array beside the widgets, marked by `kind: "area"`:
 
 ```json
 [
@@ -58,41 +50,38 @@ An Area sits in the zone's array, beside the blocks, and is told apart by its `k
 ]
 ```
 
-| Key        | Rule                                                                                                                      |
-| :--------- | :------------------------------------------------------------------------------------------------------------------------ |
-| `kind`     | Always `"area"`. It is the only thing that distinguishes an Area from a block, which is why a block may never declare it. |
-| `id`       | The same kind of id a block instance has - stable, unique within the zone, and kept through every move and re-order.      |
-| `layout`   | The settings below. `columns` is required; the rest have defaults.                                                        |
-| `children` | Blocks, in rendered order. **Blocks only.**                                                                               |
+| Key        | Rule                                                                                       |
+| :--------- | :----------------------------------------------------------------------------------------- |
+| `kind`     | Always `"area"`. It is what tells an Area from a widget                                     |
+| `id`       | Like a widget instance id: stable, unique within the zone, kept through every move         |
+| `layout`   | The settings below. `columns` is required                                                  |
+| `children` | Widgets only, in rendered order                                                            |
 
-Array order is rendered order, inside an Area exactly as outside one.
+Array order is rendered order, inside an Area and outside it.
 
-## The layout settings
+## Layout settings
 
-Closed values and whole pixel numbers, never CSS or class names, so a stored layout cannot smuggle arbitrary styling through a content column. The interface is `BlockAreaLayout` from `@vitnode/core/widgets`:
+`layout` takes closed values and whole pixels, never CSS or class names, so stored content cannot inject styling. Its type is `BlockAreaLayout` from `@vitnode/core/widgets`:
 
-| Setting   | Values                     | Default   | What it does                                                                 |
-| :-------- | :------------------------- | :-------- | :--------------------------------------------------------------------------- |
-| `columns` | `1` `2` `3` `4`            | `2`       | How many columns on a wide screen. Always one column on a phone - see below. |
-| `gap`     | whole pixels, `0`-`100`    | `16`      | The space between children, in both directions.                              |
-| `marginY` | whole pixels, `0`-`100`    | `0`       | Space above and below the area.                                              |
-| `marginX` | whole pixels, `0`-`100`    | `0`       | Space to the left and right of the area.                                     |
-| `align`   | `start` `center` `stretch` | `stretch` | How children line up across a row. `stretch` gives equal-height columns.     |
-| `justify` | `start` `center` `stretch` | `stretch` | How each child sits across its own column. `stretch` fills it.               |
+| Setting   | Values                     | Default   | Description                                                          |
+| :-------- | :------------------------- | :-------- | :------------------------------------------------------------------- |
+| `columns` | `1` `2` `3` `4`            | `2`       | Columns from the `md` breakpoint up. Below `md`, always one column   |
+| `gap`     | whole pixels, `0`-`100`    | `16`      | Space between children, in both directions                           |
+| `marginY` | whole pixels, `0`-`100`    | `0`       | Space above and below the Area                                       |
+| `marginX` | whole pixels, `0`-`100`    | `0`       | Space left and right of the Area                                     |
+| `align`   | `start` `center` `stretch` | `stretch` | How children line up across a row. `stretch` gives equal heights     |
+| `justify` | `start` `center` `stretch` | `stretch` | How each child sits in its column. `stretch` fills it                |
 
-Layouts stored before spacing was measured in pixels used names; `none`, `sm`, `md` and `lg` still read as `0`, `8`, `16` and `32`, and the next save writes the number.
+Spacing stored as `none`, `sm`, `md` or `lg` still reads as `0`, `8`, `16` or `32`. The next save writes the number.
 
-Areas are **mobile-first**: below the `md` breakpoint every Area is one column, whatever `columns` says. Two columns on a 360px screen is not a layout, it is a dare.
+## Rules
 
-## An Area is not a block
+- **An Area is not a widget.** There is no `core:area` widget, and `registry.get("core:area")` is `undefined`. An Area has no `data`, fields or component of its own.
+- **No allowlist entry.** An Area needs none. Its children are checked against the zone's allowlist, the same as widgets at the zone's root.
+- **No nesting.** An Area's children are widgets, never another Area. The editor refuses the drop, the API refuses the write, and a stored nested Area renders as unreadable.
+- **Empty means invisible.** An empty Area renders nothing in public, like an [empty zone](/docs/dev/widgets/content-zones#empty-zones). In edit mode it is a two-column drop target.
 
-This is the part worth reading twice, because it is what keeps Areas cheap:
-
-- There is **no `core:area` block**. Nothing registers it, nothing can be installed to provide it, and `registry.get("core:area")` is `undefined` - on purpose.
-- It needs **no entry in `allowedBlocks`**. A zone that allows `["core:text"]` still accepts an Area holding `core:text`. The allowlist governs blocks, and the children inside an Area are checked against the very same list as blocks at the zone's root.
-- It has **no `data`, no fields and no component of its own**. There are no widget fields to edit; the editor shows the layout settings instead.
-
-In the editor's block catalogue it therefore lives in its own **Layout** section above the plugin groups, rather than pretending to be somebody's block.
+This zone accepts `core:text` at its root, an Area, and `core:text` inside the Area. It refuses `core:cta` in both places:
 
 ```tsx
 <ContentZone
@@ -102,49 +91,35 @@ In the editor's block catalogue it therefore lives in its own **Layout** section
 />
 ```
 
-That zone accepts: `core:text` at the root, an Area, and `core:text` inside the Area. It still refuses `core:cta` in both places.
-
-## Areas cannot contain Areas
-
-**An Area's children are widgets. Never another Area.**
-
-That is enforced everywhere it can be: the drag-and-drop resolver refuses the drop and says so out loud, the catalogue hides the Layout section while an Area is the insertion target, and the API refuses a nested Area on write. A stored document that somehow contains one is shown as unreadable rather than rendered.
-
-One level covers "put these two things side by side", which is what people ask for; nesting would need depth limits and a much harder drag model.
-
 ## In the editor
 
-|                  |                                                                                                                                                                                  |
-| :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Adding one**   | The **Layout** section of the **Widgets** catalogue holds a single **Area** entry. It drops an empty Area into the targeted zone.                                                  |
-| **Filling it**   | Drag a block onto the Area, or use **Add widget** on the Area itself - the sidebar then says _Adding to an area in that zone_, and the Layout section disappears while it is targeted. |
-| **Selecting it** | Click the Area's own shell (not a child) and the sidebar shows **Area properties**: Columns, Alignment and Distribution under **Layout**, then Gap and the space above/below and left/right under **Spacing**. Each control re-lays the page out as you pick it. |
-| **Ungroup**      | Removes the Area and leaves its children in the zone, at the position the Area held. Nothing is deleted.                                                                          |
-| **Delete area**  | Removes the Area **and** its children. A non-empty Area asks first, and offers _Ungroup, keep widgets_ in the same breath.                                                         |
+| Action        | How                                                                                                                                                                             |
+| :------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Add an Area   | Choose **Area** in the **Layout** section of the **Widgets** catalogue. It drops an empty Area into the targeted zone                                                          |
+| Fill it       | Drag a widget onto it, or use **Add widget** on the Area. The sidebar then says **Adding to an area in** the zone and hides the **Layout** section                            |
+| Change layout | Click the Area's own frame, not a child. **Area properties** shows Columns, Alignment and Distribution under **Layout**, and Gap and the two margins under **Spacing**          |
+| Ungroup       | Removes the Area and keeps its children in the zone, where the Area was                                                                                                         |
+| Delete area   | Removes the Area and its children. A non-empty Area asks first and offers **Ungroup, keep widgets**                                                                             |
 
-An **empty Area renders nothing at all in public** - no wrapper, no gap, exactly like an [empty zone](/docs/dev/widgets/content-zones#empty-zones). In edit mode it is a visible two-column drop target, because now somebody is looking for a place to put something.
+## Read a zone with Areas
 
-## Reading a zone that may hold Areas
-
-A zone is a list of **content nodes**, and a node is a block or an Area. Two helpers keep that from spreading through your code:
+A zone is a list of **content nodes**, each a widget or an Area:
 
 ```ts
 import { contentNodeBlocks, isBlockAreaInstance } from '@vitnode/core/widgets'
 
 isBlockAreaInstance(node) // narrows a node to an Area
-contentNodeBlocks(nodes) // every block in the zone, areas flattened away
+contentNodeBlocks(nodes) // every widget in the zone, Areas flattened away
 ```
 
-`contentNodeBlocks` is what you want for anything that cares about blocks and not about arrangement: counting them, indexing their text, checking an allowlist. Rendering is already handled - `ContentRenderer` walks nodes and lays an Area out for you.
+Use `contentNodeBlocks` to count widgets, index their text or check an allowlist. `ContentRenderer` already lays Areas out, and adds no markup to a zone without one.
 
-A page that never uses an Area keeps exactly the markup it had, because an Area only exists in the DOM when one is stored.
+## Area or something else
 
-## When an Area is the wrong answer
-
-| You want                                       | Use                                                                                                                                            |
-| :--------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two blocks side by side                        | An **Area**. This is the one.                                                                                                                  |
-| One block that looks different                 | A [**variant**](/docs/dev/widgets/block-variants).                                                                                             |
-| A different arrangement per breakpoint         | Neither, yet. One arrangement, rendered responsively.                                                                                          |
-| A page-wide template - sidebar, footer, header | Several [**zones**](/docs/dev/widgets/content-zones) in your own page markup. An Area arranges content inside a zone; it is not a page layout. |
-| Columns inside columns                         | Nothing. See above, twice.                                                                                                                     |
+| You want                                     | Use                                                                                                              |
+| :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| Two widgets side by side                     | An Area                                                                                                          |
+| One widget that looks different              | A [variant](/docs/dev/widgets/block-variants)                                                                    |
+| A different arrangement per breakpoint       | Not supported. One arrangement renders responsively                                                              |
+| A page template with sidebar, header, footer | Several [zones](/docs/dev/widgets/content-zones) in your page markup. An Area arranges content inside one zone   |
+| Columns inside columns                       | Not supported                                                                                                    |

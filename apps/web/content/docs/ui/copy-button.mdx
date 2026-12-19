@@ -1,12 +1,58 @@
 ---
 title: Copy Button
-description: A button that copies text to the clipboard, morphs its "Copy" label into "Copied" and draws a check mark.
+description: A button that copies text to the clipboard, morphs its "Copy" label into "Copied" and shows a check mark.
 icon: Copy
 ---
 
 ## Preview
 
-<Preview name="copy-button" />
+<Playground
+  name="copy-button"
+  type={{
+    content: {
+      description:
+        'Text written to the clipboard, or an async function that resolves it on click.',
+      type: 'string | (() => Promise<string>)',
+      required: true,
+    },
+    children: {
+      description:
+        'Replaces the "Copy" / "Copied" label and becomes the accessible name. A string label morphs whenever it changes.',
+      type: 'ReactNode',
+    },
+    animation: {
+      description:
+        '`morph` shows a label that morphs from "Copy" to "Copied" and tints the button while copied. Icon sizes skip the label. `icon` swaps only the icon.',
+      type: 'icon | morph',
+      default: 'morph',
+    },
+    copied: { description: 'Controls the copied state.', type: 'boolean' },
+    onCopiedChange: {
+      description: '`true` after a copy, `false` when the button resets.',
+      type: '(copied: boolean) => void',
+    },
+    delay: {
+      description: 'How long the check stays, in ms. Restarts on each copy.',
+      type: 'number',
+      default: '2000',
+    },
+    variant: {
+      description: 'Button variant.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'outline',
+    },
+    size: {
+      description:
+        'Button size. Default: `default`, or `icon` with `animation="icon"` and no children.',
+      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
+    },
+    'aria-label': {
+      description:
+        'Accessible name. Defaults to the visible label, or "Copy" / "Copied" on icon buttons.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,18 +60,13 @@ icon: Copy
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 ```
 
-```tsx
-<CopyButton content="pnpm create vitnode-app@canary" />
-```
-
-On click the "Copy" label morphs into "Copied": the letters both words share
-stay put, the rest rise in or drop out, and the button tints. The copied state
-lasts for `delay` (2000ms). Each new copy restarts the timer.
+On click the "Copy" label morphs into "Copied" and the button tints. Shared
+letters stay in place; the others rise in or drop out. The copied state lasts
+for `delay` (2000ms), and each new copy restarts the timer.
 
 ## With your own label
 
-Children replace the "Copy" / "Copied" label and become the accessible name. A
-string label morphs whenever it changes, so pair it with `copied` to morph your
+A string label morphs whenever it changes. Pair it with `copied` to morph your
 own wording.
 
 ```tsx
@@ -36,9 +77,9 @@ own wording.
 
 ## Icon only
 
-Icon sizes (`icon`, `icon-xs`, `icon-sm`, `icon-lg`) show only the icon, still
-tinting while copied. Screen readers hear "Copy" / "Copied". With several on a
-screen, give each its own `aria-label`.
+Icon sizes (`icon`, `icon-xs`, `icon-sm`, `icon-lg`) show only the icon and
+still tint while copied. Screen readers hear "Copy" / "Copied". With several on
+a screen, give each its own `aria-label`.
 
 ```tsx
 <CopyButton
@@ -51,10 +92,8 @@ screen, give each its own `aria-label`.
 
 ## Icon animation
 
-<Preview name="copy-button-icon" />
-
 `animation="icon"` drops the label and the tint and keeps only the icon swap.
-Without children it's an icon button.
+Without children it renders as an icon button.
 
 ```tsx
 <CopyButton animation="icon" content={inviteLink} />
@@ -74,9 +113,9 @@ const [copied, setCopied] = React.useState(false)
 
 ## Async content
 
-Text that has to be fetched first? Pass a function instead of a string. It runs
-on click, the button is `aria-busy` while it waits, and extra clicks are ignored
-until it settles.
+For text that has to be fetched first, pass a function instead of a string. It
+runs on click. The button is `aria-busy` while it waits and ignores extra
+clicks until it settles.
 
 ```tsx
 <CopyButton
@@ -93,64 +132,18 @@ until it settles.
 </CopyButton>
 ```
 
-Safari only lets a page write to the clipboard during the click itself, so the
-pending text goes in as a `ClipboardItem` promise. Browsers without
-`ClipboardItem` wait for the text, then copy it. A rejected promise shows the
-same error toast as a blocked clipboard.
+Safari allows clipboard writes only during the click itself, so the pending
+text goes in as a `ClipboardItem` promise. Browsers without `ClipboardItem`
+wait for the text, then copy it. A rejected promise shows the same error toast
+as a blocked clipboard.
 
 ## Accessibility
 
 - A polite live region announces "Copied".
-- With reduced motion, icons and the morph label just fade, and the check
+- With reduced motion, icons and the morph label only fade, and the check
   appears fully drawn.
 - A blocked clipboard (say, on plain HTTP) shows an error toast.
 - `event.preventDefault()` in your own `onClick` skips the copy.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    content: {
-      description:
-        'Text written to the clipboard, or an async function that resolves it on click.',
-      type: 'string | (() => Promise<string>)',
-      required: true,
-    },
-    animation: {
-      description:
-        '`morph` shows a label that morphs from "Copy" to "Copied" and tints the button while copied. Icon sizes skip the label. `icon` swaps only the icon.',
-      type: "'icon' | 'morph'",
-      default: "'morph'",
-    },
-    copied: { description: 'Controls the copied state.', type: 'boolean' },
-    onCopiedChange: {
-      description: '`true` after a copy, `false` when the button resets.',
-      type: '(copied: boolean) => void',
-    },
-    delay: {
-      description: 'How long the check stays, in ms. Restarts on each copy.',
-      type: 'number',
-      default: '2000',
-    },
-    variant: {
-      description: 'Button variant.',
-      type: 'default | secondary | outline | ghost | hover | link | success | warning | destructive',
-      default: 'outline',
-    },
-    size: {
-      description:
-        'Button size. Default: `default`, or `icon` with `animation="icon"` and no children.',
-      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
-    },
-    'aria-label': {
-      description:
-        'Accessible name. Defaults to the visible label, or "Copy" / "Copied" on icon buttons.',
-      type: 'string',
-    },
-  }}
-/>
 
 ## API Reference
 

@@ -1,20 +1,20 @@
 ---
 title: Setup
-description: Create a VitNode app with create-vitnode-app, start PostgreSQL, run the development server and sign in to the AdminCP as the first administrator.
+description: Create a VitNode app with create-vitnode-app, start PostgreSQL and the dev server, and sign in to the AdminCP as the first administrator.
 icon: Rocket
 ---
 
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-This page takes you from an empty folder to a running VitNode app, with you signed in to the AdminCP as its administrator. It is the first lesson of the beginner path; the next one creates a plugin inside this app.
+Go from an empty folder to a running VitNode app, signed in to the AdminCP as its administrator. This is the first lesson of the beginner path.
 
 ## Before you begin
 
-- **Node.js** `22.22` or newer in the 22 line, `24.15` or newer in the 24 line, or `26` and later. The generator and every generated package refuse older versions.
-- **A package manager:** pnpm, bun or npm.
-- **PostgreSQL.** The easiest local option is Docker, which the generator can configure for you. Your own PostgreSQL server works too.
+- **Node.js** `^22.22`, `^24.15` or `>=26`. The generator and every generated package refuse older versions.
+- **A package manager:** bun, pnpm or npm.
+- **PostgreSQL.** Docker is the easiest local option, and the generator can configure it. Your own PostgreSQL server works too.
 
-For a small production server, see [server sizing](/docs/dev/deployments/self-hosted#server-sizing). You can build the app on another machine and keep development tools off the server.
+For a production server, see [server sizing](/docs/dev/deployments/self-hosted#server-sizing).
 
 <Steps>
 
@@ -40,7 +40,7 @@ npm create vitnode-app@canary
 
 </Tabs>
 
-It asks for a project name (default `my-vitnode`), then these questions. The recommended answers set you up for the rest of the beginner path:
+It asks for a project name (default `my-vitnode`), then these questions. The recommended answers fit the rest of the beginner path:
 
 | Question              | Recommended                                 | Why                                                                                                                                           |
 | --------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -48,6 +48,7 @@ It asks for a project name (default `my-vitnode`), then these questions. The rec
 | App type              | **Single App**                              | One TanStack Start app with the Hono API mounted at `/api`. **Monorepo App** splits web and API into two apps; **Only API** has no front end. |
 | Use Turborepo?        | **Yes**                                     | Required to create plugins. A Monorepo App always gets it, so the generator skips the question.                                               |
 | Where to deploy?      | **Node.js**, or **Bun** if you use it       | **Bun** runs dev, build and production on Bun; see [Bun](/docs/dev/deployments/bun). **Cloudflare Workers** (Single App only) builds one Worker with a Durable Object for WebSockets; see [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare). |
+| Additional plugins    | none                                        | Installs [Blog](/docs/dev/plugins/blog) or [Forum](/docs/dev/plugins/forum). The beginner path doesn't need them. |
 | Oxlint & Oxfmt?       | your choice                                 | Adds lint and format scripts.                                                                                                                 |
 | Docker?               | **Yes**, unless you run PostgreSQL yourself | Adds `docker-compose.yml` with PostgreSQL 17 and Redis on `127.0.0.1`, plus a production image; see [Docker](/docs/dev/deployments/docker). |
 | Git repository?       | your choice                                 |                                                                                                                                               |
@@ -61,23 +62,11 @@ With Turborepo, the app lives in `apps/web` (plus `apps/api` for a Monorepo App)
 
 ### Open the project
 
-<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Open the project">
-
-```bash tab="bun"
+```bash
 cd my-vitnode
 ```
 
-```bash tab="pnpm"
-cd my-vitnode
-```
-
-```bash tab="npm"
-cd my-vitnode
-```
-
-</Tabs>
-
-Run every command in this lesson, and in the lessons after it, from this folder. If you answered **No** to "Install dependencies?", install them now with `bun install`, `pnpm install` or `npm install`.
+Run every command in this lesson and the next ones from this folder. If you answered **No** to "Install dependencies?", run `bun install`, `pnpm install` or `npm install` now.
 
 </Step>
 
@@ -85,22 +74,24 @@ Run every command in this lesson, and in the lessons after it, from this folder.
 
 ### Configure the environment
 
-The app reads its settings from `.env`. A Monorepo App already has `apps/web/.env`; a Single App ships only `.env.example`. Copy it next to itself:
+The app reads its settings from `.env`. The generator ships `.env.example` files, so copy the one for your app type:
 
 ```bash title="Single App with Turborepo"
 cp apps/web/.env.example apps/web/.env
 ```
 
-For a Monorepo App / Single API:
+A Monorepo App already has `apps/web/.env`. It and an Only API app copy the API's file:
 
-```bash title="Monorepo App / Single API"
+```bash title="Monorepo App or Only API"
 cp apps/api/.env.example apps/api/.env
 ```
 
 The defaults match the Docker services:
 
-- PostgreSQL at `postgresql://root:root@localhost:5432/vitnode`. Using your own PostgreSQL? Change `POSTGRES_URL` to its connection string.
-- Redis at `redis://localhost:6379` with the password `root`. Redis is optional. Delete `REDIS_URL` to run without it, and VitNode falls back to an in-process cache.
+| Variable | Default | Change it when |
+| --- | --- | --- |
+| `POSTGRES_URL` | `postgresql://root:root@localhost:5432/vitnode` | You use your own PostgreSQL. Set its connection string. |
+| `REDIS_URL` | `redis://localhost:6379`, password `root` | You don't want Redis. Delete it, and VitNode uses an in-process cache. |
 
 </Step>
 
@@ -150,7 +141,7 @@ npm run dev
 
 </Tabs>
 
-Before the server starts, `dev` builds your plugins, generates any pending migrations, applies them and seeds the default roles. You never run migrations by hand on this path. When it is ready, it prints the addresses:
+Before the server starts, `dev` builds your plugins, generates and applies pending migrations, and seeds the default roles. When it is ready, it prints the addresses:
 
 ```txt
   Web       http://localhost:3000
@@ -164,9 +155,9 @@ Before the server starts, `dev` builds your plugins, generates any pending migra
 
 ### Create the administrator account
 
-VitNode has no installer. The **first account that registers becomes the administrator**. It gets the root Administrator role and a verified email. Every later account is a regular member.
+VitNode has no installer. The **first account that registers becomes the administrator**, with the root Administrator role and a verified email. Later accounts are regular members.
 
-Open `http://localhost:3000/register` and create your account. Then open `http://localhost:3000/admin` and sign in with the same email and password. The AdminCP has its own sign-in, separate from the site's.
+Open `http://localhost:3000/register` and create your account. Then open `http://localhost:3000/admin` and sign in again with the same email and password: the AdminCP has its own sign-in.
 
 </Step>
 

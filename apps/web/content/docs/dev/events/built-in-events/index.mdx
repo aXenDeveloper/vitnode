@@ -1,0 +1,73 @@
+---
+title: Built-in events
+description: Find the event VitNode core, the Content Engine or a first-party plugin emits, and the definition to import for it.
+icon: List
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import queuePanel from '../../advanced/queue-debug-panel.webp'
+
+VitNode core, the Content Engine and the first-party plugins emit typed events after their writes commit. Use these pages to find an event, its payload and when it fires, then import its definition in your listener.
+
+To write your first listener, follow [Listen to an event](/docs/dev/events#listen-to-an-event).
+
+## Events by domain
+
+| Domain                                                                                                    | Names                                                                                | Import the definition from                    |
+| :-------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------- |
+| [Users](/docs/dev/events/built-in-events/users-and-roles#user-events)                                     | `user.*`, `file.editor.uploaded`                                                     | `@vitnode/api/events/users`, `files`          |
+| [Roles](/docs/dev/events/built-in-events/users-and-roles#role-events)                                     | `role.created`, `role.updated`, `role.deleted`                                       | `@vitnode/api/events/roles`                   |
+| [Temporary roles](/docs/dev/events/built-in-events/users-and-roles#temporary-role-events)                 | `role.grant.*`, `role.promotion*`                                                    | `@vitnode/api/events/roles`                   |
+| [Notifications](/docs/dev/events/built-in-events/community#notification-events)                           | `notifications.*`                                                                    | `@vitnode/api/events/notifications`           |
+| [Reactions](/docs/dev/events/built-in-events/community#reaction-events)                                   | `reaction.*`, `reputation.changed`                                                   | `@vitnode/api/events/reactions`               |
+| [Mentions](/docs/dev/events/built-in-events/community#mention-events)                                     | `mention.*`                                                                          | `@vitnode/api/events/mentions`                |
+| [Member blocks](/docs/dev/events/built-in-events/community#member-block-events)                           | `user.blocked`, `user.unblocked`                                                     | `@vitnode/api/events/user-blocks`             |
+| [Moderation](/docs/dev/events/built-in-events/moderation#moderation-events)                               | `moderation.report*`, `moderation.warning*`, `moderation.sanction.*`                 | `@vitnode/api/events/moderation`              |
+| [Word filter and anti-spam](/docs/dev/events/built-in-events/moderation#word-filter-and-anti-spam-events) | `moderation.filter.matched`, `moderation.spammer.marked`, `moderation.word_filter.*` | `@vitnode/api/events/spam`                    |
+| [Site status, settings, navigation](/docs/dev/events/built-in-events/site#site-status-events)             | `site.*`                                                                             | `@vitnode/api/events/site`                    |
+| [Legal documents](/docs/dev/events/built-in-events/site#legal-document-events)                            | `legal.*`                                                                            | `@vitnode/api/events/legal`                   |
+| [Queue](/docs/dev/events/built-in-events/site#queue-events)                                               | `queue.cleaned`                                                                      | `@vitnode/api/events/queue`                   |
+| [Page layouts](/docs/dev/events/built-in-events/site#page-layout-events)                                  | `core.page-layout.updated`                                                           | `@vitnode/api/events/pages`                   |
+| [AI](/docs/dev/events/built-in-events/site#ai-events)                                                     | `ai.run.*`, `files.alt.updated`                                                      | `@vitnode/api/events/ai`, `files`             |
+| [Content translation](/docs/dev/events/built-in-events/site#content-translation-events)                   | `content.translation.*`                                                              | `@vitnode/api/events/content-translations`    |
+| [Payments](/docs/dev/events/built-in-events/site#payment-events)                                          | `payment.*`                                                                          | `@vitnode/api/events/payments`                |
+| [Content Engine](/docs/dev/events/built-in-events/content-engine#content-engine-events)                   | `content.<content type id>.<action>`                                                 | `contentEvent()` from `@vitnode/core/content` |
+| [Content containers](/docs/dev/events/built-in-events/containers-and-approvals#content-container-events)  | `content.container.*`                                                                | `@vitnode/api/events/content-containers`      |
+| [Content access](/docs/dev/events/built-in-events/containers-and-approvals#content-access-events)         | `content.access.updated`                                                             | `@vitnode/api/events/content-access`          |
+| [Content approvals](/docs/dev/events/built-in-events/containers-and-approvals#content-approval-events)    | `content.approval.*`                                                                 | `@vitnode/api/events/content-approvals`       |
+| [Blog](/docs/dev/events/built-in-events/plugins#blog-events)                                              | `blog.post.*`, `blog.category.*`                                                     | `@vitnode/blog/api/event-definitions`         |
+| [Forum](/docs/dev/events/built-in-events/plugins#forum-events)                                            | `forum.topic.pinned`, `forum.topic.unpinned`                                         | `@vitnode/forum/api/event-definitions`        |
+| [Newsroom](/docs/dev/events/built-in-events/plugins#newsroom-events)                                      | `newsroom.correction.filed`                                                          | `newsroom/api/events`                         |
+
+## Export names
+
+An export is the event name in camelCase with an `Event` suffix. A few drop part of the name:
+
+| Event                                                                                | Export                                                         | Rule                       |
+| :----------------------------------------------------------------------------------- | :------------------------------------------------------------- | :------------------------- |
+| `user.created`                                                                       | `userCreatedEvent`                                             | camelCase + `Event`        |
+| `moderation.report.note_deleted`                                                     | `moderationReportNoteDeletedEvent`                             | camelCase + `Event`        |
+| `notifications.type.updated`                                                         | `notificationTypeUpdatedEvent`                                 | Exception: singular prefix |
+| `core.page-layout.updated`                                                           | `pageLayoutUpdatedEvent`                                       | Exception: no `core`       |
+| `newsroom.correction.filed`                                                          | `correctionFiledEvent`                                         | Exception: no `newsroom`   |
+| `moderation.filter.matched`, `moderation.spammer.marked`, `moderation.word_filter.*` | `filterMatchedEvent`, `spammerMarkedEvent`, `wordFilter*Event` | Exception: no `moderation` |
+
+## Listener context
+
+A listener runs inside the request that emitted the event and receives **that request's** `c`. For `user.created`, that is core's sign-up request:
+
+| On `c`            | Gives you                                                                                    |
+| :---------------- | :------------------------------------------------------------------------------------------- |
+| `c.get("plugin")` | The emitting plugin (here `@vitnode/core`), not yours.                                       |
+| `c.get("queue")`  | Works as in your routes: a task is stored under the plugin that defines it, not the emitter. |
+| `c.get("cache")`  | Works as in your routes: an entry is stored under the plugin that defines it.                |
+| `c.get("user")`   | Whoever triggered the event, if anyone. The envelope's `actor` says the same.                |
+
+`c.get("plugin")` and the envelope's `pluginId` can differ. When core's scheduled-publishing task emits a Content Engine event, `c.get("plugin")` is `@vitnode/core`, while `pluginId` names the content type's owner. See [The envelope's owner](/docs/dev/events/built-in-events/content-engine#the-envelopes-owner-is-the-content-types-plugin).
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={queuePanel}
+  alt="Debug Panel Queue table filtered to Pending, Processing and Completed, listing completed core tasks such as content-mentions and notifications-fanout with their attempts and times"
+/>

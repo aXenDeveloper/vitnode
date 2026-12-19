@@ -10,7 +10,7 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 import { ImgDocs } from "@/components/fumadocs/img";
 import preview from "./templates-new-note-preview.webp";
 
-An email template is a React component that VitNode renders to HTML and plain text with [React Email](https://react.email). In this guide the `site-notes` plugin gets a **New note** email, translated into the recipient's language, sent from an admin route and previewed in the browser.
+An email template is a React component that VitNode renders to HTML and plain text with [React Email](https://react.email). Here the `site-notes` plugin gets a translated **New note** email, sent from an admin route and previewed in the browser.
 
 ## Before you begin
 
@@ -23,7 +23,7 @@ An email template is a React component that VitNode renders to HTML and plain te
 
 ### Add the email strings
 
-The API renders emails, so it reads a plugin's server messages, not its frontend `src/locales/en.json`. Create `src/locales/api/en.json`:
+The API renders emails, so it reads the plugin's server messages, not `src/locales/en.json`. Create `src/locales/api/en.json`:
 
 ```json title="plugins/site-notes/src/locales/api/en.json"
 {
@@ -172,7 +172,7 @@ Add `emailNoteRoute` to the `routes` of `adminNotesModule` in `src/api/modules/a
 - **`user`** sends to a user in their own language. It needs `id`, `email` and `language`; `c.get("admin").user` has them, and so does a row from `core_users`.
 - **`subject`** is a string, or a function that translates it with the recipient's messages.
 - **`content`** receives the template props and returns the email. Spread them into your template and add your own.
-- **`send()` resolves to nothing.** The route answers `202` with `queued: true`, never "sent", because at this point the email is still waiting for delivery.
+- **`send()` resolves to nothing.** The route answers `202` with `queued: true`, because the email still waits for delivery.
 
 </Step>
 
@@ -228,16 +228,16 @@ A note id that does not exist returns `404`, and a request without the **Create 
 
 ## Queued or immediate
 
-`send()` renders the email during the request, then stores it as a `send-email` task in the [queue](/docs/dev/advanced/queue). Right after the response is sent, VitNode tries to deliver it, so a password reset does not wait for the next cron run. If that attempt fails, the queue retries the task, up to three attempts.
+`send()` renders the email during the request and stores it as a `send-email` task in the [queue](/docs/dev/advanced/queue). VitNode tries delivery right after the response, so a password reset doesn't wait for cron, and retries a failure up to three attempts.
 
-`build()` followed by `deliver()` skips the queue and waits for the provider during the request. Use it only when the route must know the outcome, because a failure is then the route's problem:
+`build()` then `deliver()` skips the queue and waits for the provider. Use it only when the route must know the outcome, because a failure is then the route's problem:
 
 ```ts
 const email = await c.get("email").build(args); // the same args as send()
 const { id } = await c.get("email").deliver(email); // the provider's message id, when it reports one
 ```
 
-Neither is proof that the message reached an inbox. A provider accepting an email is not the recipient reading it.
+Neither proves the message reached an inbox.
 
 ## Send to an address
 
@@ -256,7 +256,7 @@ await c.get("email").send({
 
 ## Preview templates
 
-React Email's preview server renders the files of a folder in the browser, with hot reload. Add a script to the plugin's `package.json`, where `react-email` is already a dependency. Pick a port your app does not use:
+React Email's preview server renders a folder's templates in the browser, with hot reload. Add a script to the plugin's `package.json` (`react-email` is already a dependency), on a port your app doesn't use:
 
 ```json title="plugins/site-notes/package.json"
 {
@@ -375,9 +375,3 @@ A template that builds its own `<Html>` instead of using `DefaultTemplateEmail` 
     html: { description: "Ready-made HTML, sent as is instead of rendering `content`.", type: "string" },
   }}
 />
-
-## Related
-
-- [Email components](/docs/dev/email/components/button): `EmailButton` and `EmailCard`.
-- [Notification emails](/docs/dev/notifications/email-and-digests): emails for VitNode notifications, including digests.
-- [Custom email adapter](/docs/dev/email/custom-adapter): deliver through your own provider.

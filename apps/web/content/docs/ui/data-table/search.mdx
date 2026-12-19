@@ -1,12 +1,24 @@
 ---
 title: Search
-description: Let people search the table. The term lives in the URL, so the API does the heavy lifting.
+description: A search input for the Data Table that writes the term to the URL, so your API route does the searching.
 icon: MagnifyingGlass
 ---
 
 ## Preview
 
-<Preview name="data-table-search" withoutBackground />
+<Playground
+  name="data-table-search"
+  type={{
+    search: {
+      description: 'Shows a search input.',
+      type: 'boolean',
+    },
+    searchPlaceholder: {
+      description: 'Placeholder for the search input.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -24,7 +36,7 @@ icon: MagnifyingGlass
 ```
 
 The input writes `?search=` to the URL 500ms after typing stops. Terms shorter
-than 3 characters clear it. Your route then loads the matching rows.
+than 3 characters clear it.
 
 <Callout type="info" title="Configure the API route">
   `search` only renders the input. The API route decides which columns are

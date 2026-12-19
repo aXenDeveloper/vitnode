@@ -8,7 +8,7 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import formBasic from './fields-article-form-basic.webp'
 import formReferences from './fields-article-form-references.webp'
 
-A field is one property of a content type, such as a title or a view count. You build each one with a helper from `field`, exported by `@vitnode/core/content`. The helper decides three things at once: the Postgres column, the validation of every write and the control in the AdminCP form.
+A field is one property of a content type, such as a title or a view count. Each `field.*` helper from `@vitnode/core/content` sets the Postgres column, the validation of every write and the AdminCP control.
 
 ```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
 import { defineContentType, field } from '@vitnode/core/content'
@@ -47,157 +47,197 @@ The second half holds the references: a user picker, two file dropzones and a re
 
 ## Field helpers
 
-| Helper               | Postgres column                                    | AdminCP control                          | Can be `localized` |
-| -------------------- | -------------------------------------------------- | ---------------------------------------- | ------------------ |
-| `field.text()`       | `varchar(maxLength)`, 255 by default               | Text input                               | Yes                |
-| `field.textarea()`   | `text`                                             | Textarea                                 | Yes                |
-| `field.richText()`   | `jsonb`                                            | Rich text editor                         | Yes                |
-| `field.number()`     | `integer` or `double precision`                    | Number input with steppers               | No                 |
-| `field.boolean()`    | `boolean`                                          | Switch                                   | No                 |
-| `field.enum()`       | `varchar(length)`, 64 by default                   | Select or radio buttons                  | No                 |
-| `field.dateTime()`   | `timestamp`                                        | Date and time picker                     | No                 |
-| `field.slug()`       | `varchar(maxLength)`, 160 by default, unique       | Text input                               | Yes                |
-| `field.user()`       | `integer` referencing `core_users.id`              | User picker                              | No                 |
-| `field.file()`       | `integer` referencing `core_files.id`              | File dropzone                            | No                 |
-| `field.relation()`   | The target's key type, referencing its table       | Search picker                            | No                 |
-| `field.container()`  | `integer` referencing `core_content_containers.id` | Container tree picker                    | No                 |
-| `field.group()`      | One column per leaf                                | A fieldset with the leaf controls        | Yes, as a whole    |
-| `field.repeatable()` | A child table                                      | A list of rows you can add, move, remove | No                 |
-| `field.blocks()`     | `jsonb`, `NOT NULL DEFAULT '[]'`                   | Not in the form; edited as widgets       | Yes                |
+| Helper                               | Stores                                             | AdminCP control                          | Use it for                           |
+| ------------------------------------ | -------------------------------------------------- | ---------------------------------------- | ------------------------------------ |
+| [`field.text()`](#text)              | `varchar(maxLength)`, 255 by default               | Text input                               | Titles, names, codes                 |
+| [`field.textarea()`](#textarea)      | `text`                                             | Textarea                                 | Excerpts and other plain text        |
+| [`field.richText()`](#rich-text)     | `jsonb`                                            | Rich text editor                         | Article and post bodies              |
+| [`field.number()`](#number)          | `integer` or `double precision`                    | Number input with steppers               | Counts, prices, priorities           |
+| [`field.boolean()`](#boolean)        | `boolean`                                          | Switch                                   | Flags such as "featured"             |
+| [`field.enum()`](#enum)              | `varchar(length)`, 64 by default                   | Select or radio buttons                  | One choice from a fixed list         |
+| [`field.dateTime()`](#date-and-time) | `timestamp`                                        | Date and time picker                     | Event dates, deadlines               |
+| [`field.slug()`](#slug)              | `varchar(maxLength)`, 160 by default, unique       | Text input                               | URL segments                         |
+| [`field.user()`](#user)              | `integer` referencing `core_users.id`              | User picker                              | Authors, assignees                   |
+| [`field.file()`](#file)              | `integer` referencing `core_files.id`              | File dropzone                            | Covers, attachments, galleries       |
+| [`field.relation()`](#relation)      | The target's key type, referencing its table       | Search picker                            | Links to records of a content type   |
+| [`field.container()`](#container)    | `integer` referencing `core_content_containers.id` | Container tree picker                    | Filing a record in a forum or desk   |
+| [`field.group()`](#group)            | One column per leaf                                | A fieldset with the leaf controls        | Related values, such as SEO settings |
+| [`field.repeatable()`](#repeatable)  | A generated child table                            | A list of rows you can add, move, remove | FAQ entries, steps                   |
+| [`field.blocks()`](#blocks)          | `jsonb`, `NOT NULL DEFAULT '[]'`                   | Not in the form; edited as widgets       | Page layouts built from widgets      |
+| [`field.icon()`](#icon)              | A string in the container's `metadata`             | Emoji, icon or image picker              | Container icons                      |
+| [`field.color()`](#color)            | A string in the container's `metadata`             | Palette picker                           | Container colors                     |
 
-`user`, `file` and `relation` with `multiple: true` store their values in a junction table instead of a column. Localized fields live in the translation table. See [Translations](/docs/content-engine/localization).
+`user`, `file` and `relation` with `multiple: true` store their values in a generated junction table instead of a column. Localized fields live in the translation table, see [Translations](/docs/content-engine/localization).
+
+`icon` and `color` work only in the `fields` of a [container collection](/docs/content-engine/containers), not in `defineContentType()`.
 
 ## Shared options
 
-Every helper except `slug`, `repeatable` and `blocks` accepts these:
+| Name           | Type                   | Default                                           | Accepted by                                               | Description                                                                                          |
+| -------------- | ---------------------- | ------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `required`     | `boolean`              | `false`                                           | All except `slug`, `repeatable` and `blocks`              | A create request must include the field. On update every field is optional                           |
+| `nullable`     | `boolean`              | `false`, but `true` for a single `user` or `file` | All except `slug`, `container`, `repeatable` and `blocks` | The column accepts `NULL`, and so does validation                                                    |
+| `defaultValue` | the field's value type |                                                   | `text`, `textarea`, `number`, `boolean`, `enum`           | Written when a create leaves the field out. Becomes the column `DEFAULT`                             |
+| `localized`    | `boolean`              | `false`                                           | `text`, `textarea`, `richText`, `slug`, `group`, `blocks` | One value per language. Needs the content type's `localization: { defaultLocale }`                   |
+| `description`  | `string`               |                                                   | All                                                       | Plain text shown as-is under a group or repeatable field in the AdminCP form. Other controls skip it |
 
-| Name          | Type      | Required | Default | Description                                                |
-| ------------- | --------- | -------- | ------- | ---------------------------------------------------------- |
-| `required`    | `boolean` | No       | `false` | A create request must include the field                    |
-| `nullable`    | `boolean` | No       | `false` | The column accepts `NULL`, and so does validation          |
-| `description` | `string`  | No       |         | Text or an i18n key shown under the control in the AdminCP |
+Rules that apply to every helper:
 
-A field that is neither required nor nullable needs a fallback, or `defineContentType` throws `Field "x" is neither required nor nullable, so it needs a default value`. A `defaultValue`, `defaultNow: true` on a date and `source` on a slug all count as a fallback. On update every field is optional.
+- A field that is neither required nor nullable needs a fallback, or `defineContentType` throws `Field "x" is neither required nor nullable, so it needs a default value`.
+- These count as a fallback: `defaultValue`, `defaultNow: true` on a date, and `source` or `generated: true` on a slug. Groups, repeatables, blocks and `multiple: true` fields never need one.
+- A `defaultValue` must pass the field's own rules: length limits, number range and enum values.
+- A `multiple: true` user, file or relation field cannot be `required` or `nullable`. "None" is an empty list. Use `min: 1` to demand at least one.
+- `required: true` on a text field still accepts an empty string. Add `minLength: 1` when you need actual text.
 
-`required: true` on a text field still accepts an empty string. Add `minLength: 1` when you need actual text.
+## Text
 
-## Text and textarea
+`field.text()` holds a single-line string in a `varchar` column.
 
-```ts
-code: field.text({ required: true, maxLength: 100, unique: true }),
-excerpt: field.textarea({ maxLength: 500, nullable: true }),
-```
+| Name        | Type      | Required | Default           | Description                                                               |
+| ----------- | --------- | -------- | ----------------- | ------------------------------------------------------------------------- |
+| `minLength` | `number`  | No       |                   | Shortest accepted value, in characters. A whole number, 0 or more         |
+| `maxLength` | `number`  | No       | 255 (column only) | Longest accepted value, and the `varchar` length. A positive whole number |
+| `unique`    | `boolean` | No       | `false`           | Adds a unique index. Ignored on a localized field                         |
+| `ai`        | object    | No       |                   | Adds an AI suggestion button, see [AI suggestions](#ai-suggestions)       |
 
-| Name           | Type      | Required | Default              | Description                                                              |
-| -------------- | --------- | -------- | -------------------- | ------------------------------------------------------------------------ |
-| `minLength`    | `number`  | No       |                      | Shortest accepted value, in characters                                   |
-| `maxLength`    | `number`  | No       | 255 column on `text` | Longest accepted value. On `text` it is also the `varchar` length        |
-| `defaultValue` | `string`  | No       |                      | Written when a create leaves the field out. Becomes the column `DEFAULT` |
-| `unique`       | `boolean` | No       | `false`              | `text` only. Adds a unique index. Has no effect on a localized field     |
-| `localized`    | `boolean` | No       | `false`              | One value per language                                                   |
-| `ai`           | object    | No       |                      | Adds an AI suggestion button, see [AI suggestions](#ai-suggestions)      |
+- Set `maxLength` on every text field. Without it, validation accepts any length, and Postgres rejects anything over 255 characters with a database error instead of a validation message.
 
-Set `maxLength` on every `text` field. Without it, validation accepts any length, and Postgres rejects anything over 255 characters with a database error instead of a validation message. A `defaultValue` must satisfy the field's own `minLength` and `maxLength`.
+## Textarea
+
+`field.textarea()` holds multi-line plain text in a `text` column.
+
+| Name        | Type     | Required | Default   | Description                                                         |
+| ----------- | -------- | -------- | --------- | ------------------------------------------------------------------- |
+| `minLength` | `number` | No       |           | Shortest accepted value, in characters                              |
+| `maxLength` | `number` | No       | unlimited | Longest accepted value                                              |
+| `ai`        | object   | No       |           | Adds an AI suggestion button, see [AI suggestions](#ai-suggestions) |
 
 ## Rich text
 
+`field.richText()` holds a formatted document, such as an article body.
+
 ```ts
-content: field.richText({ localized: true, required: true }),
+body: field.richText({ localized: true, required: true, uploads: { videos: true } }),
 ```
 
-| Name        | Type      | Required | Default | Description                                                                                        |
-| ----------- | --------- | -------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `maxBytes`  | `number`  | No       | 1 MB    | Largest document, measured as UTF-8 JSON. At most 16 MB                                            |
-| `localized` | `boolean` | No       | `false` | One document per language                                                                          |
-| `uploads`   | `boolean` | No       | `false` | The AdminCP editor accepts images, see [Editor images and files](/docs/ui/editor#images-and-files) |
+| Name       | Type                                                 | Required | Default | Description                                                                                               |
+| ---------- | ---------------------------------------------------- | -------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| `maxBytes` | `number`                                             | No       | 1 MiB   | Largest document, measured as UTF-8 JSON. A whole number of bytes, at most 16 MiB                         |
+| `mentions` | `boolean`                                            | No       | `true`  | `@mentions` notify the mentioned members once the record is public and they can read it                   |
+| `uploads`  | `boolean` \| `{ videos?: boolean; files?: boolean }` | No       | `false` | The AdminCP editor accepts images. `videos` adds MP4 and WebM, `files` adds PDF, Word, PowerPoint and ZIP |
 
-The value is a ProseMirror JSON document. A rich text field has no `defaultValue`, so set `required` or `nullable`. With `required: true` a document without any text or media is refused. Documents nested deeper than 64 levels are refused too. [Rich text](/docs/content-engine/rich-text) covers rendering and the plain text and HTML helpers.
+- The value is a ProseMirror JSON document. Rich text has no `defaultValue`, so set `required` or `nullable`.
+- With `required: true`, a document without any text or media is refused. Documents nested deeper than 64 levels are refused too.
+- Uploads land in `core_files` and need the staff permission `files:can_upload`. See [Editor images and files](/docs/ui/editor#images-and-files).
+- With `mentions: false`, also pass `mentions={false}` to the field's `AutoFormEditor`, so the `@` popup doesn't open.
+- [Rich text](/docs/content-engine/rich-text) covers rendering and the plain text and HTML helpers.
 
 ## Number
 
-```ts
-views: field.number({ integer: true, min: 0, defaultValue: 0 }),
-```
+`field.number()` holds a whole or decimal number.
 
-| Name           | Type      | Required | Default | Description                                                               |
-| -------------- | --------- | -------- | ------- | ------------------------------------------------------------------------- |
-| `integer`      | `boolean` | Yes      |         | `true` makes an `integer` column, `false` a `double precision` one        |
-| `min`, `max`   | `number`  | No       |         | Accepted range. With `integer: true` a whole number must fit between them |
-| `defaultValue` | `number`  | No       |         | Must sit inside the range, and be whole when `integer: true`              |
+| Name         | Type      | Required | Default | Description                                                        |
+| ------------ | --------- | -------- | ------- | ------------------------------------------------------------------ |
+| `integer`    | `boolean` | Yes      |         | `true` makes an `integer` column, `false` a `double precision` one |
+| `min`, `max` | `number`  | No       |         | Accepted range. Finite numbers, `min` not above `max`              |
+
+- With `integer: true`, a fractional `min` or `max` is fine, but a whole number must fit between them, and a `defaultValue` must be whole.
 
 ## Boolean
 
-```ts
-featured: field.boolean({ defaultValue: false }),
-```
+`field.boolean()` holds `true` or `false`. It has no options beyond the [shared ones](#shared-options).
 
-The only option besides the shared ones is `defaultValue`. A nullable boolean, such as `noIndex: field.boolean({ nullable: true })`, can hold `true`, `false` or `null`.
+- A nullable boolean, such as `noIndex: field.boolean({ nullable: true })`, can also hold `null`.
 
 ## Enum
+
+`field.enum()` holds one value from a fixed list.
 
 ```ts
 difficulty: field.enum({ values: ["easy", "medium", "hard"], defaultValue: "easy", display: "radio" }),
 ```
 
-| Name           | Type                    | Required | Default    | Description                            |
-| -------------- | ----------------------- | -------- | ---------- | -------------------------------------- |
-| `values`       | `string[]`              | Yes      |            | Non-empty, without duplicates          |
-| `defaultValue` | one of `values`         | No       |            |                                        |
-| `display`      | `"select"` \| `"radio"` | No       | `"select"` | AdminCP control                        |
-| `length`       | `number`                | No       | `64`       | `varchar` length. Every value must fit |
+| Name      | Type                    | Required | Default    | Description                                                 |
+| --------- | ----------------------- | -------- | ---------- | ----------------------------------------------------------- |
+| `values`  | `string[]`              | Yes      |            | Non-empty, without duplicates. Typed as a union of literals |
+| `display` | `"select"` \| `"radio"` | No       | `"select"` | AdminCP control only                                        |
+| `length`  | `number`                | No       | `64`       | `varchar` length. Every value must fit                      |
 
-The column is a plain `varchar`, not a Postgres enum, so adding a value later needs no type migration. The AdminCP translates each value from `{pluginId}.content.{entity}.enums.{field}.{value}` when that key exists.
+- The column is a plain `varchar`, not a Postgres enum, so adding a value later needs no type migration.
+- The AdminCP translates each value from `{pluginId}.content.{entity}.enums.{field}.{value}` when that key exists.
 
 ## Date and time
+
+`field.dateTime()` holds a `timestamp`, read as a `Date`.
 
 ```ts
 eventDate: field.dateTime({ defaultNow: true }),
 ```
 
-| Name         | Type      | Required | Default | Description                                      |
-| ------------ | --------- | -------- | ------- | ------------------------------------------------ |
-| `defaultNow` | `boolean` | No       | `false` | Fills the column with the current time on insert |
+| Name         | Type      | Required | Default | Description                                                                     |
+| ------------ | --------- | -------- | ------- | ------------------------------------------------------------------------------- |
+| `defaultNow` | `boolean` | No       | `false` | Fills the column with the insert time, which makes the field optional on create |
 
-There is no `defaultValue`. Send dates as ISO 8601 strings.
+- There is no `defaultValue`.
+- Send dates as ISO 8601 strings.
 
 ## Slug
+
+`field.slug()` holds a URL-safe identifier, such as `weekend-pancakes`.
 
 ```ts
 slug: field.slug({ source: "title" }),
 ```
 
-| Name          | Type                 | Required | Default | Description                                                         |
-| ------------- | -------------------- | -------- | ------- | ------------------------------------------------------------------- |
-| `source`      | name of a text field | No       |         | Fills the slug from that field when a create sends no slug          |
-| `generated`   | `boolean`            | No       | `false` | Mints a random token when a create sends no slug. Not with `source` |
-| `maxLength`   | `number`             | No       | `160`   | `varchar` length and the point where long slugs are cut             |
-| `localized`   | `boolean`            | No       | `false` | One slug per language                                               |
-| `idPrefix`    | `boolean`            | No       | `false` | Stores the record id in front: `42-weekend-pancakes`                |
-| `description` | `string`             | No       |         | Shown under the input                                               |
+| Name        | Type                 | Required | Default | Description                                                       |
+| ----------- | -------------------- | -------- | ------- | ----------------------------------------------------------------- |
+| `source`    | name of a text field | No       |         | Fills the slug from that field when a create sends no slug        |
+| `generated` | `boolean`            | No       | `false` | Mints a random token when a create sends no slug                  |
+| `idPrefix`  | `boolean`            | No       | `false` | Stores the record id in front: `42-weekend-pancakes`              |
+| `maxLength` | `number`             | No       | `160`   | `varchar` length and the point where long slugs are cut. Positive |
 
-A slug has no `required` or `nullable` option. It is required when there is no `source`, and it is never empty. Every value is normalized, so `"Weekend Pancakes!"` becomes `weekend-pancakes`. Slugs are unique across the table, or within each language when localized. The slug is derived only on create, so renaming the title later keeps the old URL. `source` must name a `field.text()`, and a localized slug needs a localized source.
+- A slug has no `required` or `nullable` option. It is required in a create when there is no `source` or `generated`, and it is never empty.
+- Every value is normalized, so `"Weekend Pancakes!"` becomes `weekend-pancakes`.
+- Slugs are unique across the table, or within each language when localized.
+- The server derives the slug only on create, so renaming the title later keeps the old URL.
+- `source` must name a `field.text()`. A localized slug needs a localized source, and a shared slug a shared one.
 
-For records whose titles repeat, such as forum topics, use `field.slug({ source: "title", idPrefix: true })`. The server puts the record id in front of every slug it writes, so two topics called "Help" get `41-help` and `42-help`. A title with no letters or digits gets the id alone. The [delivery resolver](/docs/content-engine/seo#retired-slugs) redirects `/forum/topics/42` and any other `42-...` address to the current slug. `idPrefix` needs a `serial` or `bigint` [id strategy](/docs/content-engine/id-strategy), and does not combine with `generated`.
+Use `idPrefix: true` for records whose titles repeat, such as forum topics:
 
-For records without a natural title, such as forum comments, use `field.slug({ generated: true })`. The server mints a random token of lowercase letters and digits, 10 characters or `maxLength` if shorter, such as `k3v9q2m7xa`. A generated slug cannot be `localized` or have a `source`, and it is never [publicly writable](/docs/content-engine/public-write-api#writable-fields). See [Comments](/docs/content-engine/threads).
+- Two topics called "Help" get `41-help` and `42-help`. A title with no letters or digits gets the id alone.
+- The [delivery resolver](/docs/content-engine/seo#retired-slugs) redirects `/forum/topics/42` and any other `42-...` address to the current slug.
+- It needs a `serial` or `bigint` [id strategy](/docs/content-engine/id-strategy), and a `maxLength` of at least 12 (`serial`) or 21 (`bigint`).
+- It does not combine with `generated`.
+
+Use `generated: true` for records without a natural title, such as forum [comments](/docs/content-engine/threads):
+
+- The token is lowercase letters and digits, 10 characters or `maxLength` if shorter, such as `k3v9q2m7xa`.
+- A generated slug cannot be `localized`, have a `source` or use `idPrefix`.
+- It is never [publicly writable](/docs/content-engine/public-write-api#writable-fields).
 
 ## User
 
+`field.user()` references one member account, or several with `multiple: true`.
+
 ```ts
 author: field.user(),
-authorId: field.user({ multiple: true, ordered: true, min: 1 }),
+coAuthors: field.user({ multiple: true, ordered: true, min: 1 }),
 ```
 
-| Name       | Type                                        | Required | Default   | Description                                |
-| ---------- | ------------------------------------------- | -------- | --------- | ------------------------------------------ |
-| `multiple` | `boolean`                                   | No       | `false`   | Several people, stored in a junction table |
-| `ordered`  | `boolean`                                   | No       | `false`   | Keeps the order editors arrange            |
-| `min`      | `number`                                    | No       |           | Fewest people. Needs `multiple`            |
-| `onDelete` | `"cascade"` \| `"restrict"` \| `"set null"` | No       | see below | What deleting the user does                |
+| Name       | Type                                        | Required | Default   | Description                                             |
+| ---------- | ------------------------------------------- | -------- | --------- | ------------------------------------------------------- |
+| `multiple` | `boolean`                                   | No       | `false`   | Several people, stored in a junction table. At most 500 |
+| `ordered`  | `boolean`                                   | No       | `false`   | Keeps the order editors arrange. Needs `multiple`       |
+| `min`      | `number`                                    | No       |           | Fewest people, 1 to 500. Needs `multiple`               |
+| `onDelete` | `"cascade"` \| `"restrict"` \| `"set null"` | No       | see below | What deleting the account does                          |
 
-A single user field is nullable unless you set `required: true`. `onDelete` defaults to `"set null"` for a nullable single user, `"restrict"` for a required one and `"cascade"` for `multiple`. User fields cannot be listed in `publicApi.fields`. To publish an author's name and avatar, name a single, shared user field in [`publicApi.people`](/docs/content-engine/reference#publicapi) instead.
+- `onDelete` defaults to `"set null"` for a nullable single user, `"restrict"` for a required one and `"cascade"` for `multiple`.
+- `"set null"` needs a nullable single field. A `multiple` field refuses it.
+- User fields cannot be listed in `publicApi.fields`. To publish an author's name and avatar, name a single, shared user field in [`publicApi.people`](/docs/content-engine/reference/public#publicapi).
 
 ## File
+
+`field.file()` holds one uploaded file, or several with `multiple: true`.
 
 ```ts
 animation: field.file({
@@ -208,59 +248,77 @@ animation: field.file({
 gallery: field.file({ multiple: true, min: 1, max: 8, maxBytes: 5 * 1024 * 1024 }),
 ```
 
-| Name                | Type       | Required | Default            | Description                                |
-| ------------------- | ---------- | -------- | ------------------ | ------------------------------------------ |
-| `maxBytes`          | `number`   | Yes      |                    | Largest accepted file, in bytes            |
-| `allowedExtensions` | `string[]` | No       | any                | Lowercased, with a leading dot added       |
-| `allowedMimeTypes`  | `string[]` | No       | any                | Lowercased                                 |
-| `multiple`          | `boolean`  | No       | `false`            | Several files in a junction table          |
-| `min`               | `number`   | No       |                    | Fewest files, at least 1. Needs `multiple` |
-| `max`               | `number`   | No       | `20`               | Most files, up to 200. Needs `multiple`    |
-| `ordered`           | `boolean`  | No       | same as `multiple` | Keeps the order editors arrange            |
+| Name                | Type       | Required | Default            | Description                                            |
+| ------------------- | ---------- | -------- | ------------------ | ------------------------------------------------------ |
+| `maxBytes`          | `number`   | Yes      |                    | Largest accepted file, in bytes. Finite and above zero |
+| `allowedExtensions` | `string[]` | No       | any                | Lowercased, with a leading dot added                   |
+| `allowedMimeTypes`  | `string[]` | No       | any                | Lowercased                                             |
+| `multiple`          | `boolean`  | No       | `false`            | Several files in a junction table                      |
+| `min`               | `number`   | No       |                    | Fewest files, at least 1. Needs `multiple`             |
+| `max`               | `number`   | No       | `20`               | Most files, up to 200. Needs `multiple`                |
+| `ordered`           | `boolean`  | No       | same as `multiple` | Keeps the order editors arrange. Needs `multiple`      |
 
-A single file field is nullable unless you set `required: true`, and it cannot have a default or be localized. Translate a caption or alt text in a separate localized text field instead. Uploads go through the [storage](/docs/dev/storage) adapter and land in `core_files`. A file in use cannot be deleted, because the reference is `ON DELETE RESTRICT`.
-
-The public API returns a file as `{ id, name, url, mimeType, size, width, height }`, never as a raw id. A write may only point at a file uploaded for this content type, uploaded by the signed-in user, or already on the record. The API refuses anything else with `CONTENT_FILE_NOT_FOUND`.
+- A file field cannot have a default.
+- A file field cannot be `localized`. Translate a caption or alt text in a separate localized text field.
+- Uploads go through the [storage](/docs/dev/storage) adapter and land in `core_files`.
+- A file in use cannot be deleted, because the reference is `ON DELETE RESTRICT`.
+- The public API returns a file as `{ id, name, url, mimeType, size, width, height }`, never as a raw id.
+- A write may only point at a file uploaded for this content type, uploaded by the signed-in user, or already on the record. The API refuses anything else with `CONTENT_FILE_NOT_FOUND`.
 
 ## Relation
+
+`field.relation()` references a record of another content type, or of the same one.
 
 ```ts
 category: field.relation({ required: true, onDelete: "restrict", target: () => categoryContentType }),
 ```
 
-| Name        | Type                                        | Required           | Default      | Description                                                                                     |
-| ----------- | ------------------------------------------- | ------------------ | ------------ | ----------------------------------------------------------------------------------------------- |
-| `target`    | `() => ContentTypeDefinition`               | Yes, unless `self` |              | The linked content type                                                                         |
-| `self`      | `true`                                      | No                 | `false`      | Links to the same content type. Do not combine with `target`                                    |
-| `multiple`  | `boolean`                                   | No                 | `false`      | Uses a junction table, up to 500 targets per record                                             |
-| `ordered`   | `boolean`                                   | No                 | `false`      | Keeps the editor's order. Needs `multiple`                                                      |
-| `min`       | `number`                                    | No                 |              | Fewest targets, 1 to 500. Needs `multiple`                                                      |
-| `onDelete`  | `"restrict"` \| `"cascade"` \| `"set null"` | No                 | `"restrict"` | What deleting the target does. `"set null"` needs a nullable single relation                    |
-| `container` | `boolean`                                   | No                 | `false`      | The record lives in the target record's [container](#container). Required, to-one, never `self` |
+| Name        | Type                                        | Required           | Default      | Description                                                                      |
+| ----------- | ------------------------------------------- | ------------------ | ------------ | -------------------------------------------------------------------------------- |
+| `target`    | `() => ContentTypeDefinition`               | Yes, unless `self` |              | The linked content type, behind a function so two types can reference each other |
+| `self`      | `true`                                      | No                 | `false`      | Links to the same content type. Do not combine with `target`                     |
+| `multiple`  | `boolean`                                   | No                 | `false`      | Uses a junction table, up to 500 targets per record                              |
+| `ordered`   | `boolean`                                   | No                 | `false`      | Keeps the editor's order. Needs `multiple`                                       |
+| `min`       | `number`                                    | No                 |              | Fewest targets, 1 to 500. Needs `multiple`                                       |
+| `onDelete`  | `"restrict"` \| `"cascade"` \| `"set null"` | No                 | `"restrict"` | What deleting the target does. `"set null"` needs a nullable single relation     |
+| `container` | `boolean`                                   | No                 | `false`      | The record lives in the target record's [container](#container), see below       |
 
-A single relation must be `required` or `nullable`. A to-many relation can be neither. A to-one `self: true` relation, such as the reply a reply answers, must be `nullable`, because the first record has nothing to point at.
+- A single relation must be `required` or `nullable`.
+- A to-one `self: true` relation, such as the reply a reply answers, must be `nullable`, because the first record has nothing to point at.
+- The column has the type of the target's key: `integer`, `uuid` or `bigint`, depending on its [`idStrategy`](/docs/content-engine/id-strategy).
+- [Relations](/docs/content-engine/relations) shows the model wiring, and [Advanced fields](/docs/content-engine/relations-advanced) the junction tables.
 
-`container: true` files the record in the container of the record it points at, such as a comment in its topic's forum. The server always reads that container from the related row, so a client cannot claim another one, and [publishing policies](/docs/content-engine/container-policies) and container-scoped moderators apply as if the record had its own `field.container()`. A content type takes its container from one field only: one `field.container()` or one `container: true` relation. The target must have a `field.container()`, or the API stops at boot with ``Field "x" is `container: true`, but its target ... is not filed in a container.`` The column has the type of the target's key: `integer`, `uuid` or `bigint`, depending on its [`idStrategy`](/docs/content-engine/id-strategy). [Relations](/docs/content-engine/relations) shows the model wiring, and [Advanced fields](/docs/content-engine/relations-advanced) the junction tables.
+`container: true` files the record in the container of the record it points at, such as a comment in its topic's forum:
+
+- The server always reads that container from the related row, so a client cannot claim another one.
+- [Publishing policies](/docs/content-engine/container-policies) and container-scoped moderators apply as if the record had its own `field.container()`.
+- The relation must be required and to-one, and cannot be `self` or `localized`.
+- A content type takes its container from one field only: one `field.container()` or one `container: true` relation.
+- The target must have a `field.container()`, or the API stops at boot with ``Field "x" is `container: true`, but its target ... is not filed in a container.``
 
 ## Container
+
+`field.container()` files a record into one container of a [container collection](/docs/content-engine/containers), such as a letter into a newsroom desk.
 
 ```ts
 desk: field.container({ definition: deskContainers, required: true }),
 ```
 
-| Name          | Type                              | Required | Default | Description                                                        |
-| ------------- | --------------------------------- | -------- | ------- | ------------------------------------------------------------------ |
-| `definition`  | `defineContentContainer()` result | Yes      |         | The collection the record's container comes from                   |
-| `required`    | `boolean`                         | No       | `false` | Every record needs a container. Without it, a record may have none |
-| `description` | `string`                          | No       |         | Text or an i18n key shown under the picker in the AdminCP          |
+| Name         | Type                              | Required | Default | Description                                                        |
+| ------------ | --------------------------------- | -------- | ------- | ------------------------------------------------------------------ |
+| `definition` | `defineContentContainer()` result | Yes      |         | The collection the record's container comes from                   |
+| `required`   | `boolean`                         | No       | `false` | Every record needs a container. Without it, a record may have none |
 
-`field.container()` files a record into one container of a [container collection](/docs/content-engine/containers), such as a letter into a newsroom desk. `nullable` is always the opposite of `required`, so there is no `nullable` option, no default and no `localized`. A content type can have at most one container field, and you must register its collection with `buildContentAdminModule({ containers })`.
-
-The column is an `ON DELETE RESTRICT` foreign key with an index on the field (plus `publishedAt` when `publication` is on), so a container that still holds records cannot be deleted. Every write checks that the id belongs to the field's collection and answers `400` with `CONTAINER_NOT_FOUND` or `CONTAINER_DEFINITION_MISMATCH` otherwise.
-
-The public API returns the container as its id. In `publicApi.filterableFields`, it filters a list with `?desk=4`, and `includeDescendants=true` widens that to the whole subtree. In `publicWrite`, it may be listed in `create.fields` but not in `update.fields`. [Container pages](/docs/content-engine/container-frontend) shows both.
+- `nullable` is always the opposite of `required`, so there is no `nullable` option. There is no default and no `localized` either.
+- A content type has at most one container field. Register its collection with `buildContentAdminModule({ containers })`.
+- The column is an `ON DELETE RESTRICT` foreign key, so a container that still holds records cannot be deleted. It is indexed on the field, plus `publishedAt` when `publication` is on.
+- Every write checks that the id belongs to the field's collection. Otherwise the API answers `400` with `CONTAINER_NOT_FOUND` or `CONTAINER_DEFINITION_MISMATCH`.
+- The public API returns the container as its id. In `publicApi.filterableFields`, it filters a list with `?desk=4`, and `includeDescendants=true` widens that to the whole subtree.
+- In `publicWrite`, it may be listed in `create.fields` but not in `update.fields`. [Container pages](/docs/content-engine/container-frontend) shows both.
 
 ## Group
+
+`field.group()` stores a named set of values as columns on the same row, such as SEO settings.
 
 ```ts
 syndication: field.group({
@@ -271,14 +329,17 @@ syndication: field.group({
 }),
 ```
 
-| Name        | Type                  | Required | Default | Description                                                          |
-| ----------- | --------------------- | -------- | ------- | -------------------------------------------------------------------- |
-| `fields`    | object of leaf fields | Yes      |         | `text`, `textarea`, `number`, `boolean`, `enum` or `dateTime` leaves |
-| `localized` | `boolean`             | No       | `false` | Moves every leaf to the translation table together                   |
+| Name     | Type                  | Required | Default | Description                                                                     |
+| -------- | --------------------- | -------- | ------- | ------------------------------------------------------------------------------- |
+| `fields` | object of leaf fields | Yes      |         | At least one `text`, `textarea`, `number`, `boolean`, `enum` or `dateTime` leaf |
 
-Each leaf becomes a column named `<group><Leaf>`, such as `syndicationPriority`. Leaves cannot set `localized` themselves. An optional group needs leaves that are nullable or have a default. A nullable group needs nullable leaves.
+- Each leaf becomes a column named `<group><Leaf>`, such as `syndicationPriority`. Other options address it by its path, such as `syndication.priority`.
+- Leaves cannot set `localized`. Put `localized: true` on the group to move every leaf to the translation table together.
+- An optional group needs leaves that are nullable or have a default. A nullable group needs nullable leaves.
 
 ## Repeatable
+
+`field.repeatable()` stores an ordered list of rows, such as FAQ entries.
 
 ```ts
 faq: field.repeatable({
@@ -290,34 +351,55 @@ faq: field.repeatable({
 }),
 ```
 
-| Name          | Type                  | Required | Default | Description                |
-| ------------- | --------------------- | -------- | ------- | -------------------------- |
-| `fields`      | object of leaf fields | Yes      |         | Same leaf kinds as a group |
-| `min`         | `number`              | No       | `0`     | Fewest rows                |
-| `max`         | `number`              | No       | `100`   | Most rows, up to 1000      |
-| `description` | `string`              | No       |         | Shown in the AdminCP form  |
+| Name     | Type                  | Required | Default | Description                |
+| -------- | --------------------- | -------- | ------- | -------------------------- |
+| `fields` | object of leaf fields | Yes      |         | Same leaf kinds as a group |
+| `min`    | `number`              | No       | `0`     | Fewest rows                |
+| `max`    | `number`              | No       | `100`   | Most rows, up to 1000      |
 
-Rows live in a child table. A repeatable is always shared between languages.
+- Rows live in a generated child table.
+- A repeatable is always shared between languages. It has no `required` or `nullable` option.
 
 ## Blocks
+
+`field.blocks()` stores a zone of widgets as one JSONB document.
 
 ```ts
 content: field.blocks({ allowed: ["core:*", "newsroom:callout", "newsroom:features"], max: 50 }),
 ```
 
-| Name          | Type                | Required | Default | Description                                    |
-| ------------- | ------------------- | -------- | ------- | ---------------------------------------------- |
-| `allowed`     | `"*"` or `string[]` | No       | `"*"`   | Which blocks may be placed, such as `"core:*"` |
-| `min`         | `number`            | No       |         | Fewest block instances                         |
-| `max`         | `number`            | No       | `200`   | Most block instances, up to 1000               |
-| `localized`   | `boolean`           | No       | `false` | Each language gets its own blocks              |
-| `description` | `string`            | No       |         |                                                |
+| Name      | Type                | Required | Default | Description                                                              |
+| --------- | ------------------- | -------- | ------- | ------------------------------------------------------------------------ |
+| `allowed` | `"*"` or `string[]` | No       | `"*"`   | Which blocks may be placed: `"namespace:name"`, `"namespace:*"` or `"*"` |
+| `min`     | `number`            | No       |         | Fewest block instances                                                   |
+| `max`     | `number`            | No       | `200`   | Most block instances, up to 1000                                         |
 
-`field.widgets()` is the same helper under another name. A blocks field is never required or nullable. No blocks means an empty list. It does not appear in the AdminCP form. Editors place widgets on the page itself, as described in [The blocks() field](/docs/dev/widgets/blocks-field).
+- `field.widgets()` is the same helper under another name.
+- No blocks means an empty list.
+- An empty `allowed` list is refused, because nothing could be placed.
+- It does not appear in the AdminCP form. Editors place widgets on the page itself, as described in [The blocks() field](/docs/dev/widgets/blocks-field).
+
+## Icon
+
+`field.icon()` holds a container's icon: an emoji, a Phosphor icon or an image uploaded in the AdminCP. Containers only.
+
+| Name       | Type     | Required | Default | Description                                       |
+| ---------- | -------- | -------- | ------- | ------------------------------------------------- |
+| `maxBytes` | `number` | No       | 1 MiB   | Largest image an AdminCP upload accepts, in bytes |
+
+- The value is stored as `emoji:…`, `icon:…` or `image:<url>`.
+- Uploaded images may be AVIF, GIF, JPEG, PNG or WebP.
+
+## Color
+
+`field.color()` holds a container's color, picked from the AdminCP palette or typed. Containers only. It has no options beyond `required` and `nullable`.
+
+- The value is stored as a normalized hex, `rgb()`, `hsl()` or `oklch()` string. Any other value is refused on save.
+- Read it with `parseContentContainerColor()` from `@vitnode/api/content/containers/color` before putting it in a `style` attribute.
 
 ## AI suggestions
 
-`text` and `textarea` fields accept an `ai` option. The form then shows an **AI** button next to the label, like the excerpt in the screenshot above.
+The `ai` option of `text` and `textarea` fields adds an **AI** button next to the label, like the excerpt in the screenshot above.
 
 ```ts
 excerpt: field.textarea({
@@ -331,14 +413,22 @@ excerpt: field.textarea({
 }),
 ```
 
-| Name           | Type                      | Required | Default | Description                                                            |
-| -------------- | ------------------------- | -------- | ------- | ---------------------------------------------------------------------- |
-| `action`       | `"<pluginId>:<actionId>"` | Yes      |         | A registered AI action                                                 |
-| `mode`         | `"suggestion"`            | Yes      |         | The only supported mode. The editor reviews the text before it is used |
-| `sourceFields` | `string[]`                | Yes      |         | Other fields of this content type sent to the action as input          |
+| Name           | Type                      | Required | Default | Description                                                                         |
+| -------------- | ------------------------- | -------- | ------- | ----------------------------------------------------------------------------------- |
+| `action`       | `"<pluginId>:<actionId>"` | Yes      |         | A registered AI action                                                              |
+| `mode`         | `"suggestion"`            | Yes      |         | The only supported mode. The editor reviews the text before it is used              |
+| `sourceFields` | `string[]`                | Yes      |         | Other fields of this content type sent to the action as input. Not the field itself |
 
 [Field suggestions](/docs/dev/ai/fields-and-editor) shows how to write the action.
 
 ## Searching and sorting
 
-Fields have no `searchable` or `sortable` option. Each surface picks its own fields: `admin.list.searchableFields` and `orderableFields` for the AdminCP list, `publicApi.searchableFields`, `orderableFields` and `filterableFields` for the public API, and `search.contentFields` for site search. The [content type reference](/docs/content-engine/reference) lists which field kinds each one accepts.
+Fields have no `searchable` or `sortable` option. Each surface picks its own fields:
+
+| Surface      | Options                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------- |
+| AdminCP list | `admin.list.searchableFields`, `admin.list.orderableFields`                             |
+| Public API   | `publicApi.searchableFields`, `publicApi.orderableFields`, `publicApi.filterableFields` |
+| Site search  | `search.contentFields`                                                                  |
+
+The [content type reference](/docs/content-engine/reference) lists which field kinds each one accepts.

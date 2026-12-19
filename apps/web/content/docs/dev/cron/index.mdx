@@ -6,12 +6,12 @@ icon: Clock
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-A cron job is a named handler with a cron expression, declared by a plugin. VitNode stores each job in the `core_cron` table, decides when it is due, and lists it in the AdminCP. In this guide the `site-notes` plugin gets a nightly job, and you run it once from the Debug Panel.
+A cron job is a named handler with a cron expression, declared by a plugin. VitNode stores each job in the `core_cron` table, runs it when due and lists it in the AdminCP.
 
 ## Before you begin
 
 - The `site-notes` plugin with its `notes` module and `site_notes` table, from the beginner path up to [Database](/docs/dev/database). Any plugin with a top-level API module works the same way.
-- Something that ticks the cron endpoint once a minute: the [node-cron adapter](/docs/dev/cron/node-cron) on a long-lived server, or an [external scheduler](/docs/dev/cron/rest-api). Without one, jobs are registered but never run on their own. **Run Job Now** in the Debug Panel still works.
+- Something that ticks the cron endpoint once a minute: the [node-cron adapter](/docs/dev/cron/node-cron) on a long-lived server, or an [external scheduler](/docs/dev/cron/rest-api). Without one, jobs only run from **Run Job Now** in the Debug Panel.
 
 ## Add a cron job
 
@@ -66,16 +66,14 @@ export const notesModule = buildModule({
 })
 ```
 
-Keep any other keys your module already has, such as `queueTasks` or `events`.
-
-Only top-level modules are read. A job on a nested module, such as `admin/notes`, is never registered: `buildApiPlugin` throws in development to say so, and [`vitnode doctor`](/docs/dev/cli/doctor) reports it.
+Only top-level modules are read. A job on a nested module, such as `admin/notes`, is never registered: `buildApiPlugin` throws in development, and [`vitnode doctor`](/docs/dev/cli/doctor) reports it.
 
 </Step>
 <Step>
 
 ### Restart the dev server
 
-The API collects cron jobs when it starts and writes any new one to `core_cron`, so restart `pnpm dev` after adding or renaming a job. The row is keyed by plugin id, module and name, so renaming a job creates a new row and removes the old one.
+The API collects cron jobs at startup and writes new ones to `core_cron`, so restart the dev server after adding or renaming a job. Rows are keyed by plugin id, module and name, so a rename creates a new row and removes the old one.
 
 </Step>
 </Steps>
@@ -84,20 +82,24 @@ The API collects cron jobs when it starts and writes any new one to `core_cron`,
 
 1. Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`). The table has a `count-notes` row with plugin `site-notes` and the status **Waiting for first run**.
 2. Press the play button on that row (**Run Job Now**).
-3. Open **Debug Panel → Log explorer** (`/admin/core/debug/logs`). A new **debug** entry reads `site-notes holds 3 notes` (or however many you have). The entry's plugin is `@vitnode/core`, for the reason explained in the next section.
+3. Open **Debug Panel → Log explorer** (`/admin/core/debug/logs`). A new **debug** entry reads `site-notes holds 3 notes` (or however many you have). Its plugin is `@vitnode/core`, as the next section explains.
 
 ## What a job's context gives you
 
-A job runs inside core's cron request, not inside one of your routes:
+A job runs inside core's cron request, not inside one of your routes.
 
-- `c.get('db')`, `c.get('log')`, `c.get('queue')` and `c.get('cache')` work as in a route. There is no signed-in user.
-- `c.get('plugin')` is `@vitnode/core`, so logs are tagged with core. A queue task still belongs to the plugin that defines it, so `c.get('queue').dispatch(announceNoteTask, { noteId })` stores the row under `site-notes`, and a cache entry is stored under the plugin that defines it. An event emitted here records `@vitnode/core` as its emitter unless you pass `{ pluginId: manifest.id }` to `emit()`.
-- All jobs that are due on a tick run at the same time.
-- The schedule is only as precise as the tick. With a tick every minute, `*/10 * * * * *` (every 10 seconds) still runs once a minute.
+| Aspect | Behavior |
+| --- | --- |
+| `c.get('db')`, `'log'`, `'queue'`, `'cache'` | Work as in a route. There is no signed-in user |
+| `c.get('plugin')` | `@vitnode/core`, so logs are tagged with core |
+| Queue tasks and cache entries | Stored under the plugin that defines them, such as `site-notes` |
+| Events emitted here | Record `@vitnode/core` as the emitter unless you pass `{ pluginId: manifest.id }` to `emit()` |
+| Several due jobs | Run at the same time |
+| Precision | Only as fine as the tick. With a tick every minute, `*/10 * * * * *` (every 10 seconds) still runs once a minute |
 
 ## Choose what ticks the clock
 
-The API runs no timer by default. Every cron run starts with a `POST /api/@vitnode/core/cron` that carries `Authorization: Bearer <CRON_SECRET>`, and that endpoint runs whatever is due.
+The API runs no timer by default. Every cron run starts with a `POST /api/@vitnode/core/cron` carrying `Authorization: Bearer <CRON_SECRET>`, and that endpoint runs whatever is due.
 
 | Option | Use it when | Guide |
 | --- | --- | --- |
@@ -105,59 +107,51 @@ The API runs no timer by default. Every cron run starts with a `POST /api/@vitno
 | External scheduler | Serverless hosting, or one scheduler for many instances | [Cron over REST](/docs/dev/cron/rest-api) |
 | Your own adapter | You already run a job runner or need a different timer | [Custom adapter](/docs/dev/cron/custom-adapter) |
 
-Pick one. Two tickers do no harm, since each due run is claimed once, but they double the requests for nothing.
+Pick one. Two tickers do no harm, since each due run is claimed once, but they double the requests.
 
 <Callout type="warn" title="Set CRON_SECRET in production">
-  Without `CRON_SECRET`, VitNode uses a built-in default. That works in
-  development, so a fresh checkout ticks. Outside development the default and
-  common placeholders (`changeme`, `secret`) are refused with `403`, and no job
-  runs, the [queue](/docs/dev/advanced/queue) included.
+  Without `CRON_SECRET`, VitNode uses a built-in default that works in
+  development. Outside development the default and common placeholders
+  (`changeme`, `secret`) are refused with `403`, and no job runs, the
+  [queue](/docs/dev/advanced/queue) included.
 </Callout>
 
 ## Manage cron jobs in the Debug Panel
 
 {/* Image prompt: VitNode AdminCP Debug Panel at /admin/core/debug/cron with the "Cron & queue" section open in the side menu. A green "All jobs on schedule" scheduler card with last run, next run and job count, and below it a cron jobs table with a search box and columns Name, Plugin and Time (schedule, "On schedule" badge, "Last … · Next …"), plus a play button per row. Dark theme, 1440x900. */}
 
-Open **Debug Panel → Cron & queue** in the AdminCP (`/admin/core/debug/cron`), or type "Cron jobs" into the ⌘K admin search. Viewing it needs the `cron → can_view` staff permission.
+Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`), or type "Cron jobs" into the ⌘K admin search. Viewing needs the `cron → can_view` staff permission.
 
-- The table lists every job with its **Name**, **Plugin** and **Time**: the schedule, a status badge, and the last and next run. It is sorted by next run, with a search box to find a job.
-- The play button on a row (**Run Job Now**) runs that job on demand. It needs the `cron → can_run` permission.
+- The table lists every job with its **Name**, **Plugin** and **Time** (schedule, status badge, last and next run), sorted by next run, with a search box.
+- The play button on a row (**Run Job Now**) runs that job on demand. It needs `cron → can_run`.
 
 ### Health warnings
 
-Cron fails quietly by nature: nobody notices a job that didn't run. So VitNode watches for it.
+A job is **overdue** when its next scheduled run is more than 15 minutes in the past. A never-run job counts from when it was registered. The scheduler card at the top sums it up, next to the last run, the next run and the job count:
 
-A job is **overdue** when its next scheduled run is more than 15 minutes in the past. Never-run jobs count from the moment they were registered.
-
-The scheduler card at the top of the section sums it up:
-
-| What you see | What it means |
+| Card | Meaning |
 | --- | --- |
-| Red **Scheduler stopped** | A job is overdue and nothing has run since. The scheduler is stopped or misconfigured, and the queue isn't draining either. |
-| Amber **N cron jobs are overdue** | The scheduler ticks, but some jobs aren't finishing. A job that throws keeps its last successful run, so look for its error in the server logs. |
-| Green **All jobs on schedule** | Everything ran on time. Go make a coffee. |
+| Red **Scheduler stopped** | A job is overdue and nothing has run since. The scheduler is stopped or misconfigured, and the queue isn't draining either |
+| Amber **N cron jobs are overdue** | The scheduler ticks, but some jobs aren't finishing. A job that throws keeps its last successful run, so look for its error in the server logs |
+| Green **All jobs on schedule** | Everything ran on time |
 
-Next to it you get the last run, the next run and how many jobs are registered. The table below lists every job with an **Overdue**, **On schedule** or **Waiting for first run** status.
-
-The same check powers the Debug Panel **Overview**.
+Each row shows **Overdue**, **On schedule** or **Waiting for first run**. The same check powers the Debug Panel **Overview**.
 
 ### Dashboard widget
 
-The **Background jobs** widget on the AdminCP dashboard answers one question first: is everything fine? Its headline reads **All caught up**, **Working on 3 jobs**, **2 jobs failed** or **Scheduler is down, 147 jobs stuck**, with a sentence on what to do next.
+The **Background jobs** widget on the AdminCP dashboard leads with a headline such as **All caught up**, **Working on 3 jobs**, **2 jobs failed** or **Scheduler is down, 147 jobs stuck**, plus what to do next. Below it are running jobs (live timer, retry count), the latest failures with their errors, and a scheduler line with last run, next run and overdue tasks.
 
-Below the headline you get the jobs running right now (with a live timer and the retry count), the latest failures with their errors, and a scheduler line with the last run, the next run and any overdue tasks. Everything comes from the `core_cron` and `core_queue` tables you already have, so there's no extra table to keep tidy.
-
-The widget needs `cron → can_view`. The queue parts also need `queue → can_view`, and stay hidden without it.
+The widget reads `core_cron` and `core_queue` and needs `cron → can_view`. The queue parts also need `queue → can_view`.
 
 ## Jobs must be idempotent
 
-A job can run more often than its schedule suggests, so write handlers that are safe to run twice:
+A job can run more often than its schedule suggests, so make handlers safe to run twice:
 
-- **A failed run is retried.** When a handler throws, VitNode hands the run back and the next tick runs it again, including whatever the first attempt already did.
-- **Runs can overlap.** Each due run is claimed by exactly one tick, even with several instances, but nothing waits for the previous run to finish. A job scheduled every minute that takes three minutes runs alongside itself.
-- **A new job is not claimed yet** on the very first tick after it is registered, so every instance that ticks at that moment runs it.
+- **A failed run is retried.** When a handler throws, the next tick runs it again, including whatever the first attempt already did.
+- **Runs can overlap.** Each due run is claimed by exactly one tick, even across instances, but nothing waits for the previous run. A one-minute job that takes three minutes runs alongside itself.
+- **A new job is not claimed yet** on its first tick, so every instance ticking at that moment runs it.
 
-Record what you processed and skip it next time, for example with a `processedAt` column or a [queue task](/docs/dev/advanced/queue) with a `dedupeKey`. Move slow work into the queue. A cron handler should take seconds, not minutes.
+Record what you processed and skip it next time, for example with a `processedAt` column or a [queue task](/docs/dev/advanced/queue) with a `dedupeKey`. Move slow work into the queue: a cron handler should take seconds, not minutes.
 
 ## `buildCron` options
 
@@ -187,23 +181,3 @@ Record what you processed and skip it next time, for example with a `processedAt
     },
   }}
 />
-
-## Related
-
-<Cards>
-  <Card
-    title="Queue"
-    description="Move slow or retryable work out of a cron handler and into background tasks."
-    href="/docs/dev/advanced/queue"
-  />
-  <Card
-    title="node-cron"
-    description="Tick the cron endpoint from inside a long-lived API process."
-    href="/docs/dev/cron/node-cron"
-  />
-  <Card
-    title="Cron over REST"
-    description="Tick the cron endpoint from an external scheduler."
-    href="/docs/dev/cron/rest-api"
-  />
-</Cards>

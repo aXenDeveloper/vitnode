@@ -6,7 +6,29 @@ icon: Sidebar
 
 ## Preview
 
-<Preview name="sheet" />
+<Playground
+  name="sheet"
+  type={{
+    side: {
+      description: 'Edge the sheet slides in from.',
+      type: 'top | right | bottom | left',
+      default: 'right',
+    },
+    showCloseButton: {
+      description: 'Shows the × button in the corner.',
+      type: 'boolean',
+      default: 'true',
+    },
+    children: {
+      description:
+        'Sheet content: a `SheetHeader` with a `SheetTitle` and an optional `SheetDescription`, your content, then a `SheetFooter`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
+
+`side` and `showCloseButton` live on `SheetContent`. `Sheet` takes `open` and
+`onOpenChange` like a [Dialog](/docs/ui/dialog).
 
 ## Usage
 
@@ -24,33 +46,15 @@ import {
 } from '@vitnode/core/components/ui/sheet'
 ```
 
-```tsx
-<Sheet>
-  <SheetTrigger render={<Button variant="outline">Notifications</Button>} />
-  <SheetContent>
-    <SheetHeader>
-      <SheetTitle>Notifications</SheetTitle>
-      <SheetDescription>Pick what lands in your inbox.</SheetDescription>
-    </SheetHeader>
-    <SheetFooter>
-      <SheetClose render={<Button variant="outline">Done</Button>} />
-    </SheetFooter>
-  </SheetContent>
-</Sheet>
-```
-
-The sheet floats as a rounded card with a little breathing room around it, so
-it never glues itself to the screen edge. `SheetHeader` and `SheetFooter` bring
-their own padding and a divider line. Give the content between them `px-4` to
-line up. Footer buttons stack on phones and sit in a row on the right from `sm`
-up.
+The sheet is a rounded card inset from the screen edge. `SheetHeader` and
+`SheetFooter` have their own padding and a divider line; give the content
+between them `px-4` to line up. Footer buttons stack on phones and sit in a row
+on the right from `sm` up.
 
 ## Side
 
-<Preview name="sheet-side" />
-
-`side` picks the edge: `right` (default), `left`, `top` or `bottom`. Left and
-right sheets take 3/4 of a phone screen and cap at `max-w-sm` from `sm` up.
+Left and right sheets take 3/4 of a phone screen and cap at `max-w-sm` from
+`sm` up.
 
 ```tsx
 <SheetContent side="left">...</SheetContent>
@@ -61,9 +65,9 @@ right sheets take 3/4 of a phone screen and cap at `max-w-sm` from `sm` up.
 <Preview name="sheet-form" />
 
 A sheet suits short settings: a handful of fields about one thing. Place the
-fields with `layout` in a scrollable body, and end with `AutoFormSheetFooter`.
-It shows an "Unsaved changes" note, a Cancel button that closes the sheet, and
-a Save button that stays disabled until something changes.
+fields with `layout` in a scrollable body and end with `AutoFormSheetFooter`.
+The footer shows an "Unsaved changes" note, a Cancel button that closes the
+sheet, and a Save button that stays disabled until something changes.
 
 ```tsx
 import { AutoFormSheetFooter } from '@vitnode/core/components/form/auto-form-sheet-footer'
@@ -114,30 +118,8 @@ Choose the surface by how much there is to edit:
 
 ## Sheet or Drawer?
 
-A sheet is a dialog that slides. A [Drawer](/docs/ui/drawer) also follows your
-finger and closes with a swipe, which feels better on phones.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    side: {
-      description: 'Edge the sheet slides in from.',
-      type: '"top" | "right" | "bottom" | "left"',
-      default: '"right"',
-    },
-    showCloseButton: {
-      description: 'Shows the × button in the corner.',
-      type: 'boolean',
-      default: 'true',
-    },
-  }}
-/>
-
-Both props live on `SheetContent`. `Sheet` takes `open` and `onOpenChange` like
-a [Dialog](/docs/ui/dialog).
+A sheet is a dialog that slides in. A [Drawer](/docs/ui/drawer) also follows
+your finger and closes with a swipe, which suits phones better.
 
 ## API Reference
 

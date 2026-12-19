@@ -1,6 +1,6 @@
 ---
 title: Edit form
-description: Build a Content Engine edit page for authors and moderators that saves with a version check through useContentPublicWrite and keeps input on a conflict.
+description: Build an edit page for authors and moderators that saves with a version check through useContentPublicWrite and keeps input on a conflict.
 icon: FileText
 implementation:
   objective: Let authors and moderators edit existing records from the public site.
@@ -26,9 +26,9 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import conflict from "./public-write-edit-conflict.webp";
 import editForm from "./public-write-edit-form.webp";
 
-This page builds `/news/:id/edit`, where an article's author, or a moderator, changes it. The page loads what may be edited, saves with the version it opened, and keeps the member's text when someone else saved first.
+This page builds `/news/:id/edit`, where an article's author or a moderator changes it. The page saves with the version it opened and keeps the member's text when someone else saved first.
 
-This continues the [Create form](/docs/content-engine/public-write-frontend). It reuses `ArticleForm` from `src/pages/article-form.tsx`, and needs `editorial: true` from [Member writing](/docs/content-engine/public-write), which gives every article a `version`. All the code goes into one new file, `src/pages/article-edit-page.tsx`; the steps build it in order, and [the complete file](#the-complete-file) is at the end.
+It reuses `ArticleForm` from [Create form](/docs/content-engine/public-write-frontend), and needs `editorial: true` from [Member writing](/docs/content-engine/public-write) for the `version`. The steps build one new file, `src/pages/article-edit-page.tsx`; [the complete file](#the-complete-file) is at the end.
 
 <Steps>
 
@@ -36,9 +36,9 @@ This continues the [Create form](/docs/content-engine/public-write-frontend). It
 
 ### Register the edit route
 
-Edit `src/routes.ts` and add the page. This is an excerpt:
+Add the page to `src/routes.ts`:
 
-```ts title="plugins/newsroom/src/routes.ts"
+```ts title="plugins/newsroom/src/routes.ts (excerpt)"
   // [!code ++:4]
   page("/news/:id/edit", {
     component: lazy(() => import("./pages/article-edit-page")),
@@ -46,7 +46,7 @@ Edit `src/routes.ts` and add the page. This is an excerpt:
   }),
 ```
 
-There is no `requires: "authenticated"`. The page shows its own sign-in prompt, because it must tell "not signed in" apart from "not yours". During a navigation the current page stays on screen with the top progress bar until the loader finishes.
+There is no `requires: "authenticated"`: the page shows its own sign-in prompt, because it must tell "not signed in" apart from "not yours".
 
 </Step>
 
@@ -54,7 +54,7 @@ There is no `requires: "authenticated"`. The page shows its own sign-in prompt, 
 
 ### Load the editable values
 
-Create `src/pages/article-edit-page.tsx` and start it with the loader. `GET /{id}/edit` answers only for the author and moderators, drafts included:
+Create `src/pages/article-edit-page.tsx` and start it with the loader:
 
 ```tsx title="plugins/newsroom/src/pages/article-edit-page.tsx (excerpt)"
 // Answers only for the author and moderators, drafts included.
@@ -98,7 +98,7 @@ export const route = definePluginRoute({
 });
 ```
 
-The record has `values` (the editable fields), `version`, `status` and `slug`. TypeScript infers its type from the route, so `EditableArticle` needs no hand-written interface.
+The record has `values` (the editable fields), `version`, `status` and `slug`. `EditableArticle` is inferred from the route, so it needs no hand-written interface.
 
 </Step>
 
@@ -166,7 +166,7 @@ export default ArticleEditPage;
 | `404` | It does not exist, or it is a draft or hidden article that is not theirs. The page never confirms that it exists |
 | Anything else | The loader throws, so a server failure shows the app's error page instead of "not found" |
 
-`key={params.id}` remounts the form for another article, because the form reads `version` once.
+`key={params.id}` remounts the form for another article, because the form reads `version` only once.
 
 </Step>
 
@@ -174,7 +174,7 @@ export default ArticleEditPage;
 
 ### Render the shared form
 
-Between the loader and the page component goes `ArticleEditForm`. It fills `ArticleForm` with the saved values and sets up `useContentPublicWrite` with the article's `version`. Its `onSubmit` comes in the next step:
+Between the loader and the page component, add `ArticleEditForm`. It fills `ArticleForm` with the saved values and sets up `useContentPublicWrite` with the article's `version`:
 
 ```tsx title="plugins/newsroom/src/pages/article-edit-page.tsx (excerpt)"
 const ArticleEditForm = ({ record }: { record: EditableArticle }) => {
@@ -227,8 +227,6 @@ const ArticleEditForm = ({ record }: { record: EditableArticle }) => {
 };
 ```
 
-**View article** links to the public page only while the article is published, because a draft's page answers `404`.
-
 </Step>
 
 <Step>
@@ -262,8 +260,8 @@ Add `onSubmit` inside `ArticleEditForm`, where the comment says. `write.submit` 
   };
 ```
 
-- **`expectedVersion`** is the `version` the form opened with. After a successful save, `useContentPublicWrite` stores the new version itself, so the next save sends that one.
-- **`write.submit`** returns the record, or `null` after showing the reason: a field error under its field, a taken title under **Title**, or a toast for the rest, such as an expired session.
+- **`expectedVersion`** starts as the `version` the form opened with. After each save, the hook stores the new version for the next one.
+- **`write.submit`** returns the record, or `null` after showing the reason: under the field, under **Title** for a taken title, or as a toast.
 
 </Step>
 
@@ -286,9 +284,9 @@ Replace the comment at the end of `onSubmit` with what happens after a successfu
     });
 ```
 
-- **`setDefaults(values)` and `form.reset(values)`** make the saved text the form's new starting point, so the form is no longer dirty. `defaults` lives in state because `AutoForm` resets an untouched form to the `defaultValues` it renders with; without `setDefaults`, the old text would come back after a successful save.
-- **`setCurrent`** keeps `slug` and `status` from the answer, so **View article** follows the latest state.
-- **`invalidateQueries`** expires the cached [article list](/docs/content-engine/public-lists), whose query key starts with `[manifest.id, "articles"]`, so `/news` shows the new title.
+- **`setDefaults(values)` and `form.reset(values)`** make the saved text the form's new starting point. Without `setDefaults`, `AutoForm` would reset to the old `defaultValues` and bring back the old text.
+- **`setCurrent`** keeps `slug` and `status` from the answer. **View article** shows only while the article is published, because a draft's page answers `404`.
+- **`invalidateQueries`** expires the cached [article list](/docs/content-engine/public-lists), so `/news` shows the new title.
 
 </Step>
 
@@ -296,10 +294,12 @@ Replace the comment at the end of `onSubmit` with what happens after a successfu
 
 ### Handle version conflicts
 
-There is nothing extra to write. `write.conflict`, rendered above the form, is the conflict alert. When someone else saved after the form opened, `PATCH /{id}` answers `409 CONTENT_VERSION_CONFLICT`, writes nothing, and the alert appears while the form keeps every character the member typed:
+There is nothing extra to write. When someone else saved after the form opened, `PATCH /{id}` answers `409 CONTENT_VERSION_CONFLICT` and writes nothing. `write.conflict`, rendered above the form, shows the alert while the form keeps the member's text:
 
-- **Keep my version** reads the current version with `latestVersion`. The next **Save changes** replaces the other change.
-- **Load latest version** reloads the page and drops the unsaved text.
+| Button | Effect |
+| --- | --- |
+| **Keep my version** | Reads the current version with `latestVersion`. The next **Save changes** replaces the other change |
+| **Load latest version** | Reloads the page and drops the unsaved text |
 
 </Step>
 
@@ -542,7 +542,7 @@ export default ArticleEditPage;
 
 ## Check the result
 
-Sign in as the member who wrote an article in the [Create form](/docs/content-engine/public-write-frontend), and open `/news/{id}/edit` with its id. [Permissions](/docs/content-engine/public-permissions) adds an **Edit** link to the article page next.
+Sign in as the member who wrote an article in [Create form](/docs/content-engine/public-write-frontend), and open `/news/{id}/edit` with its id. [Permissions](/docs/content-engine/public-permissions) adds an **Edit** link to the article page.
 
 <ImgDocs
   withoutBackground
@@ -551,9 +551,9 @@ Sign in as the member who wrote an article in the [Create form](/docs/content-en
   alt="The Edit article page with the article's title and body in the form, a Save changes button and a View article link"
 />
 
-1. Change the title and click **Save changes**. **Article saved** appears and the form keeps the new title. The slug stays the same, so links keep working, and `/news` shows the new title.
-2. Open the same edit page in a second tab and save a change there. Then save in the first tab. **Someone else saved in the meantime** appears and your text stays. Click **Keep my version**, then **Save changes**.
-3. Open the edit URL as another member, and you get **You can't edit this article**. Signed out, you get **Sign in to edit**, even for an id that does not exist, because the server checks the session first. Signed in, an id that does not exist shows **Article not found**.
+1. Change the title and click **Save changes**. **Article saved** appears and the form keeps the new title. The slug stays the same, and `/news` shows the new title.
+2. Save a change to the same article in a second tab, then save in the first. **Someone else saved in the meantime** appears and your text stays. Click **Keep my version**, then **Save changes**.
+3. As another member, the page says **You can't edit this article**. Signed out, it says **Sign in to edit**, even for a missing id, because the server checks the session first. Signed in, a missing id shows **Article not found**.
 
 <ImgDocs
   withoutBackground
@@ -564,6 +564,4 @@ Sign in as the member who wrote an article in the [Create form](/docs/content-en
 
 ## When edits wait for a moderator
 
-Newsroom articles are not filed in a container, so a `200` from `PATCH /{id}` always means the change is live. A content type filed in a container whose [publishing rules](/docs/content-engine/container-policies) hold edits for approval answers `200` with `approval.status: "pending"` instead, and the live record stays as it was. [Approval notices](/docs/content-engine/approval-notices) adds the pieces such a page needs.
-
-Next, show the **Edit** link only to the people who may use it with [Permissions](/docs/content-engine/public-permissions).
+Newsroom articles have no container, so a `200` from `PATCH /{id}` means the change is live. When a container's [publishing rules](/docs/content-engine/container-policies) hold edits for approval, `PATCH` answers `200` with `approval.status: "pending"` and the live record stays as it was. [Approval notices](/docs/content-engine/approval-notices) adds what such a page needs.

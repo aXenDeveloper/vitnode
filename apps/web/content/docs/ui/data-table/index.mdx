@@ -6,169 +6,8 @@ icon: Table
 
 ## Preview
 
-<Preview name="data-table" withoutBackground />
-
-## Usage
-
-```ts
-import type { ColumnDef } from '@vitnode/core/components/table/data-table-content'
-
-import { ContentDataTable } from '@vitnode/core/components/table/content'
-```
-
-```tsx
-const columns: ColumnDef<User>[] = [
-  { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'email', header: 'Email' },
-  { accessorKey: 'status', header: 'Status', align: 'center' },
-  {
-    id: 'actions',
-    header: '',
-    align: 'right',
-    cell: ({ row }) => <EditUserButton id={row.id} />,
-  },
-]
-
-<ContentDataTable
-  id="users-table"
-  columns={columns}
-  edges={data.edges}
-  pageInfo={data.pageInfo}
-  order={{ defaultOrder: { column: 'name', order: 'asc' } }}
-/>
-```
-
-Every row needs a numeric `id`. Render the table inside a
-`DataTableNavigationProvider`, or its controls throw.
-
-## Connect it to the URL
-
-The table never talks to the router. Search, filters, sorting and the pager all
-hand a new query string to `navigate`, and the table renders whatever
-`searchParams` says.
-
-```tsx
-import type { DataTableNavigation } from '@vitnode/core/components/table/navigation'
-
-import { DataTableNavigationProvider } from '@vitnode/core/components/table/navigation'
-
-const navigation = React.useMemo<DataTableNavigation>(
-  () => ({
-    searchParams: new URLSearchParams(search),
-    navigate: async nextSearch => {
-      await navigate({
-        resetScroll: false,
-        search: Object.fromEntries(new URLSearchParams(nextSearch)),
-      })
-    },
-  }),
-  [navigate, search],
-)
-
-<DataTableNavigationProvider value={navigation}>
-  <ContentDataTable {...props} />
-</DataTableNavigationProvider>
-```
-
-The route's loader then fetches the page those params describe:
-
-```ts
-const res = await fetcher({
-  plugin: '@vitnode/core',
-  method: 'get',
-  module: 'admin/users',
-  path: '/list',
-  args: { query: search },
-  withPagination: true,
-})
-```
-
-## Columns
-
-An **accessor column** binds to a field with `accessorKey`, which only accepts
-`keyof T`, so typos fail at compile time. A **display column** (actions,
-badges) has no field and needs a string `id`.
-
-`cell` replaces the default text and gets `{ row, allData }`. `align` sets
-`'left'` (default), `'center'` or `'right'` for the header and cells. Right
-suits numbers and actions.
-
-A display column with `id: 'actions'` is pinned to the end edge. When a wide
-table scrolls sideways, the other columns slide under it, so the row menu never
-wanders off screen.
-
-## Sorting
-
-List sortable columns in `order.columns`. Clicking a header flips between
-ascending and descending and writes `?orderBy=&order=` to the URL.
-`defaultOrder` applies when the URL says nothing.
-
-```tsx
-order={{
-  columns: ['name', 'createdAt'],
-  defaultOrder: { column: 'createdAt', order: 'desc' },
-}}
-```
-
-## Clickable rows
-
-`rowOpens` makes the whole row a target. It's focusable, and Enter or Space
-opens it too. Clicks on links, buttons and inputs inside the row are ignored.
-
-```tsx
-rowOpens={user => navigate({ to: `/admin/core/users/${user.id}` })}
-```
-
-## Features
-
-<Cards>
-  <Card
-    title="Search"
-    href="/docs/ui/data-table/search"
-    description="A debounced search box that writes to the URL."
-  />
-  <Card
-    title="Filters"
-    href="/docs/ui/data-table/filters"
-    description="Faceted multi-select filters, static or async."
-  />
-  <Card
-    title="Pagination"
-    href="/docs/ui/data-table/pagination"
-    description="Numbered pages and a rows-per-page select."
-  />
-  <Card
-    title="Bulk actions"
-    href="/docs/ui/data-table/bulk-actions"
-    description="Tick rows and act on all of them at once."
-  />
-  <Card
-    title="Expandable rows"
-    href="/docs/ui/data-table/expandable-rows"
-    description="A detail panel under each row."
-  />
-  <Card
-    title="Draggable rows"
-    href="/docs/ui/data-table/draggable-rows"
-    description="Reorder rows and save the order."
-  />
-  <Card
-    title="Custom rows"
-    href="/docs/ui/data-table/custom-rows"
-    description="Render each row as your own layout instead of cells."
-  />
-  <Card
-    title="Grouped rows"
-    href="/docs/ui/data-table/grouped-rows"
-    description="Sort rows into categories, each under its own heading."
-  />
-</Cards>
-
-## API
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
+<Playground
+  name="data-table"
   type={{
     id: {
       description: 'DOM id of the table.',
@@ -249,8 +88,8 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     filtersLayout: {
       description:
         'How filters show: a dropdown each next to the search, or one Filters button that opens a panel.',
-      type: `'inline' | 'panel'`,
-      default: `'inline'`,
+      type: 'inline | panel',
+      default: 'inline',
     },
     bulkActions: {
       description: 'Turns on row selection.',
@@ -267,4 +106,159 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   }}
 />
 
-Other props go to the underlying `Table`.
+## Usage
+
+```ts
+import type { ColumnDef } from '@vitnode/core/components/table/data-table-content'
+
+import { ContentDataTable } from '@vitnode/core/components/table/content'
+```
+
+```tsx
+const columns: ColumnDef<User>[] = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'email', header: 'Email' },
+  { accessorKey: 'status', header: 'Status', align: 'center' },
+  {
+    id: 'actions',
+    header: '',
+    align: 'right',
+    cell: ({ row }) => <EditUserButton id={row.id} />,
+  },
+]
+
+<ContentDataTable
+  id="users-table"
+  columns={columns}
+  edges={data.edges}
+  pageInfo={data.pageInfo}
+  order={{ defaultOrder: { column: 'name', order: 'asc' } }}
+/>
+```
+
+Every row needs a numeric `id`. Render the table inside a
+`DataTableNavigationProvider`, or its controls throw. Props not listed above go
+to the underlying `Table`.
+
+## Connect it to the URL
+
+The table never talks to the router. Search, filters, sorting and the pager
+hand a new query string to `navigate`, and the table renders what
+`searchParams` says.
+
+```tsx
+import type { DataTableNavigation } from '@vitnode/core/components/table/navigation'
+
+import { DataTableNavigationProvider } from '@vitnode/core/components/table/navigation'
+
+const navigation = React.useMemo<DataTableNavigation>(
+  () => ({
+    searchParams: new URLSearchParams(search),
+    navigate: async nextSearch => {
+      await navigate({
+        resetScroll: false,
+        search: Object.fromEntries(new URLSearchParams(nextSearch)),
+      })
+    },
+  }),
+  [navigate, search],
+)
+
+<DataTableNavigationProvider value={navigation}>
+  <ContentDataTable {...props} />
+</DataTableNavigationProvider>
+```
+
+The route's loader fetches the page those params describe:
+
+```ts
+const res = await fetcher({
+  plugin: '@vitnode/core',
+  method: 'get',
+  module: 'admin/users',
+  path: '/list',
+  args: { query: search },
+  withPagination: true,
+})
+```
+
+## Columns
+
+An **accessor column** binds to a field with `accessorKey`, which only accepts
+`keyof T`, so typos fail at compile time. A **display column** (actions,
+badges) has no field and needs a string `id`.
+
+`cell` replaces the default text and gets `{ row, allData }`. `align` sets
+`'left'` (default), `'center'` or `'right'` for the header and cells. Use
+`'right'` for numbers and actions.
+
+A display column with `id: 'actions'` is pinned to the end edge. When a wide
+table scrolls sideways, the other columns slide under it, so the row menu stays
+on screen.
+
+## Sorting
+
+List sortable columns in `order.columns`. Clicking a header flips between
+ascending and descending and writes `?orderBy=&order=` to the URL.
+`defaultOrder` applies when the URL says nothing.
+
+```tsx
+order={{
+  columns: ['name', 'createdAt'],
+  defaultOrder: { column: 'createdAt', order: 'desc' },
+}}
+```
+
+## Clickable rows
+
+`rowOpens` makes the whole row clickable and focusable. Enter or Space opens it
+too. Clicks on links, buttons and inputs inside the row don't trigger it.
+
+```tsx
+rowOpens={user => navigate({ to: `/admin/core/users/${user.id}` })}
+```
+
+## Features
+
+<Cards>
+  <Card
+    title="Search"
+    href="/docs/ui/data-table/search"
+    description="A debounced search box that writes to the URL."
+  />
+  <Card
+    title="Filters"
+    href="/docs/ui/data-table/filters"
+    description="Faceted multi-select filters, static or async."
+  />
+  <Card
+    title="Pagination"
+    href="/docs/ui/data-table/pagination"
+    description="Numbered pages and a rows-per-page select."
+  />
+  <Card
+    title="Bulk actions"
+    href="/docs/ui/data-table/bulk-actions"
+    description="Tick rows and act on all of them at once."
+  />
+  <Card
+    title="Expandable rows"
+    href="/docs/ui/data-table/expandable-rows"
+    description="A detail panel under each row."
+  />
+  <Card
+    title="Draggable rows"
+    href="/docs/ui/data-table/draggable-rows"
+    description="Reorder rows and save the order."
+  />
+  <Card
+    title="Custom rows"
+    href="/docs/ui/data-table/custom-rows"
+    description="Render each row as your own layout instead of cells."
+  />
+  <Card
+    title="Grouped rows"
+    href="/docs/ui/data-table/grouped-rows"
+    description="Sort rows into categories, each under its own heading."
+  />
+</Cards>

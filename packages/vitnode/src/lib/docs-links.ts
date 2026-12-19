@@ -4,7 +4,7 @@ export const DOCS_URLS = {
   contentPrivateStorage:
     "https://vitnode.com/docs/content-engine/access-attachments#give-the-storage-adapter-a-private-store",
   contentPreview:
-    "https://vitnode.com/docs/content-engine/editorial#preview-links",
+    "https://vitnode.com/docs/content-engine/editorial-previews",
   cron: "https://vitnode.com/docs/dev/cron",
   email: "https://vitnode.com/docs/dev/email",
   push: "https://vitnode.com/docs/dev/notifications/web-push",

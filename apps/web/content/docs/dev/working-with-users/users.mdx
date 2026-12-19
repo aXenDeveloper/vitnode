@@ -1,10 +1,13 @@
 ---
 title: Current user
-description: Read the signed-in VitNode user in Hono API handlers, React components and AdminCP screens, and see which fields the user record carries.
+description: Read the signed-in VitNode user in API handlers, React components and AdminCP screens, and the fields the user record carries.
 icon: User
 ---
 
-VitNode resolves the session cookie before your code runs, so the signed-in user is one call away on the server and in React. Use this page when a route or a component needs to know who is asking, or whether anybody is signed in at all.
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from './presence-profile.webp'
+
+VitNode resolves the session before your code runs, so the signed-in user is one call away on the server and in React. Use it when a route or component needs to know who is asking.
 
 ## In an API route
 
@@ -43,7 +46,7 @@ export const meRoute = buildRoute({
 });
 ```
 
-Add `meRoute` to the `hello` module's `routes` array, and the route answers at `GET /api/site-notes/hello/me`. [API routes](/docs/dev/plugins/api/routes) shows how a route joins a module. The user object carries the columns in [the user record](#the-user-record) below, with the avatar and cover already resolved to `avatarUrl` and `coverUrl`.
+Add `meRoute` to the `hello` module's `routes` array and it answers at `GET /api/site-notes/hello/me` ([API routes](/docs/dev/plugins/api/routes)). The user object carries the fields in [the user record](#the-user-record).
 
 ## In a React component
 
@@ -62,11 +65,11 @@ export const UserGreeting = () => {
 };
 ```
 
-`useSessionQuery()` never suspends, so `data` is `undefined` on the first render of a page that did not load the session in its loader. A route that needs the session before paint calls `ensureAuthState(queryClient)` (same import) in its `loader`.
+`useSessionQuery()` never suspends: `data` is `undefined` on first render unless the route loaded the session. To have it before paint, call `ensureAuthState(queryClient)` (same import) in the route's `loader`.
 
 ## In the AdminCP
 
-The AdminCP session is a **second cookie** with its own query. `isAdmin` on the public session means "may be offered the AdminCP", not "is signed in to it", so an admin screen always reads the admin session:
+The AdminCP session is a second cookie with its own query. `isAdmin` on the public session only means "may be offered the AdminCP", so admin screens read the admin session:
 
 ```tsx title="plugins/site-notes/src/admin/current-admin.tsx"
 import { useAdminSessionQuery } from "@vitnode/core/tanstack/admin";
@@ -80,18 +83,20 @@ export const CurrentAdmin = () => {
 };
 ```
 
-`useAdminSessionQuery()` suspends instead of returning `undefined`, and the AdminCP layout loads it, so every screen below the layout reads it from the cache. Two shorter hooks from the same import sit on top of it:
+`useAdminSessionQuery()` suspends instead of returning `undefined`. The AdminCP layout loads it, so screens read it from the cache. Two shorter hooks from the same import wrap it:
 
 | Hook               | Returns                                                         |
 | :----------------- | :-------------------------------------------------------------- |
 | `useAdminAccess()` | The whole access state: `granted`, or why access was refused    |
 | `useAdminUser()`   | The signed-in administrator, or `null` when access is refused   |
 
-[Auth and sessions](/docs/dev/advanced/auth) explains why there are two sessions and how long each lasts.
+[Auth and sessions](/docs/dev/advanced/auth) explains the two sessions and their lifetimes.
 
 ## The user record
 
-Users live in the `core_users` table. These are the fields `c.get("user")` and the session carry:
+Users live in the `core_users` table. The main fields `c.get("user")` and the session carry, several of them shown on the public profile:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Public profile showing the member name, handle and primary role" />
 
 | Column          | Type           | Description                                            |
 | :-------------- | :------------- | :----------------------------------------------------- |
@@ -115,26 +120,6 @@ Users live in the `core_users` table. These are the fields `c.get("user")` and t
 | `timeZone`      | `varchar(64)`  | IANA time zone (nullable)                              |
 | `createdAt`     | `timestamp`    | When the account was created                           |
 | `lastSeenAt`    | `timestamp`    | Last activity, set by the [presence](/docs/dev/working-with-users/presence) heartbeat (nullable) |
-| `hideOnlineStatus` | `boolean`  | **Browse anonymously** - hide presence from other members |
+| `hideOnlineStatus` | `boolean`  | **Browse anonymously**: hide presence from other members |
 
-Every user payload the API hands out (the session, the public profile, the AdminCP list and detail, search hit authors) carries the two images as URLs, `avatarUrl` and `coverUrl`, instead of the file ids. Both are `null` until someone uploads an image. The `Avatar` component then draws a letter avatar from the first character of `nameCode`, never of the displayed name, so a member who switches to showing their real name keeps the same face everywhere.
-
-## Related
-
-<Cards>
-  <Card
-    title="Profile fields"
-    description="Personal information, time zone, real names and who may edit them"
-    href="/docs/dev/working-with-users/profile-fields"
-  />
-  <Card
-    title="Avatars and covers"
-    description="Profile images, the role caps and the upload routes"
-    href="/docs/dev/working-with-users/avatars"
-  />
-  <Card
-    title="Manage users"
-    description="Find, create and edit accounts in the AdminCP"
-    href="/docs/dev/working-with-users/admin-users"
-  />
-</Cards>
+Every user payload (session, public profile, AdminCP list and detail, search authors) carries the images as `avatarUrl` and `coverUrl` instead of file ids. Both are `null` until an upload. Without an avatar, `Avatar` draws a letter from the first character of `nameCode`, so the face stays the same when a member shows their real name.

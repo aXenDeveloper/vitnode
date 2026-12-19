@@ -1,37 +1,37 @@
 ---
 title: Localized URLs
-description: Give each language of a VitNode app its own URLs, with a /pl prefix by default and translated paths such as /pl/odkrywaj through i18n.routePaths.
+description: Give each language its own URLs, with a /pl prefix by default and translated paths such as /pl/odkrywaj through i18n.routePaths.
 icon: Link
 ---
 
-Every language you add gets its own URLs. With English as the default, Polish pages live under `/pl/...` without any extra setup. You can go one step further and translate the paths themselves, so `/discover` becomes `/pl/odkrywaj` for Polish readers. It's the same route, the same component and the same `<Link to="/discover">`, with a second spelling.
-
-{/* Image prompt: Diagram of one route "/discover" in the center, with arrows to two public URLs "/discover" (English flag) and "/pl/odkrywaj" (Polish flag), and a small "rewrite" label on each arrow. Clean flat style, dark theme, 1600x700. */}
+Every language you add gets its own URLs: with English as the default, Polish pages live under `/pl/...`. With `i18n.routePaths` you can also translate the paths, so `/discover` becomes `/pl/odkrywaj` with the same route and the same `<Link to="/discover">`.
 
 ## Before you begin
 
-- A second language in `i18n.locales`. [Languages](/docs/dev/i18n#quick-start) adds one with `vitnode i18n create`.
+- A second language in `i18n.locales`. [Add a language](/docs/dev/i18n#add-a-language) with `vitnode i18n create`.
+
+## Translate a path
 
 <Steps>
 <Step>
 
 ### Check the prefix
 
-Restart `dev` after adding the language. Every public page now answers in Polish under a `/pl` prefix: `/discover` is English, `/pl/discover` is Polish. The language switcher in the header (`LanguageSwitcher` from `@vitnode/core/tanstack/layout`, rendered once the app has more than one language) moves between them.
+Restart `dev` after adding the language. `/discover` is English and `/pl/discover` is Polish. The language switcher in the header (`LanguageSwitcher` from `@vitnode/core/tanstack/layout`, shown once the app has more than one language) moves between them.
 
 </Step>
 <Step>
 
 ### Find the English path
 
-Every plugin documents the paths its pages answer to. Core's are `/discover`, `/search`, `/users/:nameCode`, `/login`, `/settings` and friends. Those English paths are the keys you translate. Your app's own routes work the same way.
+The keys you translate are English route paths. Core's include `/discover`, `/search`, `/users/:nameCode`, `/login` and `/settings`. Each plugin documents its own, and your app's routes work the same way.
 
 </Step>
 <Step>
 
-### Translate it in `vitnode.config.ts`
+### Add `routePaths`
 
-Add `routePaths`, keyed by locale:
+Add `routePaths`, keyed by locale. This is the configuration this site runs on:
 
 ```ts title="apps/web/src/vitnode.config.ts"
 export const vitNodeConfig = buildConfig({
@@ -55,14 +55,12 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-This is the configuration this site runs on.
-
 </Step>
 <Step>
 
-### Restart `dev`
+### Check the result
 
-Every link, redirect, canonical URL and sitemap line now uses the new spelling. You don't touch any route file.
+Restart `dev`. Links, redirects, canonical URLs and sitemap lines now use the new spelling, with no change to route files:
 
 | Page      | English               | Polish before            | Polish after               |
 | :-------- | :-------------------- | :----------------------- | :------------------------- |
@@ -72,32 +70,34 @@ Every link, redirect, canonical URL and sitemap line now uses the new spelling. 
 | A profile | `/users/jane-1`       | `/pl/users/jane-1`       | `/pl/uzytkownicy/jane-1`   |
 | Login     | `/login`              | `/pl/login`              | `/pl/login` (untranslated) |
 
-The old spellings keep working. `/pl/discover` now redirects to `/pl/odkrywaj`, so links people already shared don't break.
+Old spellings redirect: `/pl/discover` goes to `/pl/odkrywaj`, so shared links keep working.
 
 </Step>
 </Steps>
 
 ## One route, many spellings
 
-A translation never creates a route. The router's URL rewrite does the work in both directions:
+A translation never creates a route. The router's URL rewrite works both ways:
 
-- **Coming in**, `/pl/odkrywaj` is read as the Polish version of `/discover`, so the route tree matches `/discover`.
-- **Going out**, `<Link to="/discover">` renders `/pl/odkrywaj` for a Polish reader.
+- **Incoming:** `/pl/odkrywaj` is read as the Polish `/discover`, so the route tree matches `/discover`.
+- **Outgoing:** `<Link to="/discover">` renders `/pl/odkrywaj` for a Polish reader.
 
-Route files, route IDs, lazy-loaded chunks and every `to="..."` in your code stay exactly as they were. See [Navigation](/docs/dev/routing/navigation) for how the rewrite fits around `Link`.
+Route files, route IDs, lazy chunks and every `to="..."` stay unchanged. See [Navigation](/docs/dev/routing/navigation).
 
 ## Translation rules
 
-- **Keys are English source paths** in VitNode syntax: `:param` for a parameter and a trailing `*` for a catch-all. They must be real routes in your app, or the build tells you which one you probably meant.
-- **Only static segments get translated.** A parameter keeps its value: `jane-1` stays `jane-1` in `/pl/uzytkownicy/jane-1`.
-- **Parameters must match exactly.** You can't drop one, add one or rename one (`:nameCode` stays `:nameCode`). A `*` catch-all has to stay the last segment.
-- **Lowercase only.** Non-ASCII letters are fine and get percent-encoded: `'/files': '/załączniki'` goes out as `/pl/za%C5%82%C4%85czniki`, and the browser shows `załączniki`.
-- **Don't start with a locale code.** `/pl/...` or `/en/...` as the first segment would be read as a language prefix.
-- **`/` can't be translated.** The home page is spelled by `localePrefix`.
-- **`/admin` and `/api` are never localized.** They carry no prefix and no translation.
-- **A missing translation falls back to English.** `/login` without an entry is `/pl/login`, so a half-translated app still works.
+| Rule | Detail |
+| :--- | :--- |
+| Keys are English source paths | VitNode syntax: `:param` for a parameter, a trailing `*` for a catch-all. A key that isn't a route fails the build with a suggestion |
+| Only static segments translate | A parameter keeps its value: `jane-1` stays `jane-1` in `/pl/uzytkownicy/jane-1` |
+| Parameters match exactly | Don't drop, add or rename one (`:nameCode` stays `:nameCode`). A `*` stays the last segment |
+| Lowercase only | Non-ASCII letters are fine and percent-encoded: `'/files': '/załączniki'` goes out as `/pl/za%C5%82%C4%85czniki` |
+| No locale code first | `/pl/...` or `/en/...` as the first segment would read as a language prefix |
+| `/` can't be translated | `localePrefix` spells the home page |
+| `/admin` and `/api` stay as they are | They never get a prefix or a translation |
+| Missing entries fall back to English | `/login` without an entry is `/pl/login` |
 
-A translated layout and a translated parameter route have two extra rules; [Advanced localized URLs](/docs/dev/i18n/localized-urls-advanced#nested-layouts) covers both.
+Translated layouts and translated parameter routes have two extra rules, in [Advanced localized URLs](/docs/dev/i18n/localized-urls-advanced#nested-layouts).
 
 ## `localePrefix` modes
 
@@ -105,12 +105,10 @@ A translated layout and a translated parameter route have two extra rules; [Adva
 | :-------------------- | :------------- | :------------- | :---------------------------------------------------------- |
 | `as-needed` (default) | `/discover`    | `/pl/odkrywaj` | The default locale has no prefix. `/en/...` redirects away. |
 | `always`              | `/en/discover` | `/pl/odkrywaj` | Every locale is prefixed. `/` redirects to `/en`.           |
-| `never`               | `/discover`    | `/odkrywaj`    | No prefix. Needs one locale per host, see below.            |
-
-`never` needs a domain per language; see [A domain per language](/docs/dev/i18n/localized-urls-advanced#a-domain-per-language).
+| `never`               | `/discover`    | `/odkrywaj`    | No prefix. Needs [a domain per language](/docs/dev/i18n/localized-urls-advanced#a-domain-per-language). |
 
 ## Switching languages
 
-The language switcher keeps you on the same page, with the same parameters, query and hash. `/pl/uzytkownicy/jane-1` switches to `/users/jane-1`.
+The language switcher keeps the same page, parameters, query and hash: `/pl/uzytkownicy/jane-1` switches to `/users/jane-1`. Switching to a language on another domain is a full page load.
 
-Pages whose record has a different slug per language (see [Translated segments vs localized slugs](/docs/dev/i18n/localized-urls-advanced#translated-segments-vs-localized-slugs)) declare their alternates, and the switcher follows them to the other language's own slug. If the language you pick isn't among the declared alternates, because that translation isn't published, you stay on the same page in that language, at the default language's URL, and the content type's `fallback` decides what it shows. Switching to a language on another domain is a full page load.
+A record with a slug per language (see [Translated segments vs localized slugs](/docs/dev/i18n/localized-urls-advanced#translated-segments-vs-localized-slugs)) declares its alternates, and the switcher follows them to the other slug. If the chosen language has no published translation, the page switches language at the default language's URL, and the content type's `fallback` decides what it shows.

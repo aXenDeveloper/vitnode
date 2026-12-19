@@ -1,6 +1,6 @@
 ---
 title: Header buttons
-description: Add your own icon button to the top right of every public page, next to search and the notifications bell, with a count badge and a panel it opens.
+description: Add a plugin's icon button with a count badge and a panel to the header of every public page, next to search and the notifications bell.
 icon: Sparkle
 ---
 
@@ -9,15 +9,13 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import badge from './header-buttons-badge.webp'
 import panel from './header-buttons-panel.webp'
 
-A plugin can put its own button in the top right of the public site, beside
-search and the notifications bell. The button shows an icon and an optional
-count badge, and opens a panel: a popover on desktop, a drawer from the bottom
-on phones.
+A plugin can add its own button to the public header, beside search and the
+notifications bell. The button shows an icon and an optional count badge, and
+opens a panel in a popover.
 
 This guide builds a **What's new** button for a plugin called
-`@acme/changelog`. Its badge counts the release notes the visitor has not read
-yet, and opening the panel marks them read. It needs no API route, so it works
-in any plugin.
+`@acme/changelog`. Its badge counts unread release notes, and opening the panel
+marks them read. It needs no API route.
 
 <ImgDocs
   src={badge}
@@ -48,8 +46,8 @@ Add the button's label and the panel's strings to the plugin's locale file:
 }
 ```
 
-`nav.whats_new` names the button for screen readers and in AdminCP →
-System → Navigation. With a badge, it is read as "What's new, 3 new".
+`nav.whats_new` names the button for screen readers and in **AdminCP → System
+→ Navigation**. With a badge, it is read as "What's new, 3 new".
 
 </Step>
 <Step>
@@ -76,7 +74,7 @@ A real plugin would load these from its API; a constant keeps the guide short.
 
 ### Count the unread notes
 
-The badge needs a React hook that returns the count. This one stores the read
+The badge needs a React hook that returns the count. This one keeps the read
 ids in `localStorage` and re-renders the button when they change:
 
 ```ts title="src/whats-new/seen.ts"
@@ -118,17 +116,17 @@ export const useUnseenCount = (): number => {
 }
 ```
 
-The server has no `localStorage`, so the page renders without a badge and the
-count appears once the page loads in the browser.
+The server has no `localStorage`, so the badge appears once the page loads in
+the browser.
 
 </Step>
 <Step>
 
 ### Build the panel
 
-The panel is a component that receives `Title` and `close`. Render your
-heading inside `Title`, the panel's accessible name, and call `close()` when
-the visitor follows a link:
+The panel receives `Title` and `close`. Render your heading inside `Title`,
+the panel's accessible name, and call `close()` when the visitor follows a
+link:
 
 ```tsx title="src/whats-new/panel.tsx"
 import type { NavItemPanelProps } from '@vitnode/core/lib/plugin'
@@ -186,17 +184,17 @@ const WhatsNewPanel = (props: NavItemPanelProps) => (
 export default WhatsNewPanel
 ```
 
-The panel opens on any page, where the plugin's own messages are not loaded,
-so `RouteMessages` loads its namespace first. Point the link at a page your
-plugin registers.
+The panel opens on any page, where the plugin's messages may not be loaded, so
+`RouteMessages` loads its namespace first. Point the link at a page your plugin
+registers.
 
 </Step>
 <Step>
 
 ### Declare the button
 
-Declare an action item: `useStatus` gives the badge, `panel` the content. Load
-the panel with `React.lazy`, so its code downloads only when someone opens it:
+Declare an action item: `useStatus` gives the badge, `panel` the content.
+`React.lazy` downloads the panel's code only when someone opens it:
 
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
@@ -219,9 +217,8 @@ export const whatsNewNavItem = defineNavItem({
 })
 ```
 
-`useStatus` is a hook, so give it a `use` name of its own. Return `null` to
-hide the button, for example from guests; a `count` of `0` hides only the
-badge.
+`useStatus` is a hook, so give it a `use` name. Return `null` to hide the
+button, such as from guests. A `count` of `0` hides only the badge.
 
 </Step>
 <Step>
@@ -253,16 +250,17 @@ export const changelogPlugin = () =>
 ```
 
 `headerActions` shows the button on every public page, after core's bell and
-in the order of `plugins` in `vitnode.config.ts`. Listing it in `items` also
-lets admins add it to the phone bottom bar.
+in the order of `plugins` in `vitnode.config.ts`. Every header action must also
+be in `items`, which lets admins add it to the phone bottom bar, where it opens
+as a drawer. See [Plugin nav items](/docs/dev/navigation-items).
 
 </Step>
 </Steps>
 
 ## Check the result
 
-1. Run `pnpm dev` and open any page. A sparkles button with a badge of `3`
-   sits beside the bell.
+1. Start the app and open any page. A sparkles button with a badge of `3` sits
+   beside the bell.
 2. Select it. The panel lists the three notes and the badge disappears.
 
 <ImgDocs
@@ -273,8 +271,3 @@ lets admins add it to the phone bottom bar.
 3. Reload the page. The badge stays gone, since this browser has read the notes.
 4. Shrink the window below 640px. The button stays in the header and opens the
    panel there.
-
-## Related
-
-- [Plugin nav items](/docs/dev/navigation-items)
-- [Edit the menu in the AdminCP](/docs/dev/navigation-admincp)

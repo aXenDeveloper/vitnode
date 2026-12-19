@@ -131,7 +131,7 @@ export const VideoDialog = ({
         <strong className="text-pretty">{title}</strong>
         <button
           aria-label={closeLabel}
-          className="hover:bg-muted hover:text-foreground grid size-11 shrink-0 cursor-pointer place-items-center rounded-full"
+          className="[&_svg_path[opacity]]:hidden hover:bg-muted hover:text-foreground grid size-11 shrink-0 cursor-pointer place-items-center rounded-full"
           onClick={close}
           type="button"
         >

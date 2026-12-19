@@ -1,95 +1,39 @@
 ---
-title: AdminCP checks
-description: Where VitNode shows available updates and security updates, how the daily check and the Check for updates button work, and what each status means.
+title: Check for updates
+description: Check installed plugins and VitNode for new releases and security fixes.
 icon: ShieldCheck
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
-
 import pluginUpdates from './admin-plugin-updates.webp'
 
-**AdminCP → System → Plugins** starts with a status card that sums up what needs your attention: security updates, failed checks or new versions. Below it, one list shows VitNode first and every plugin after it, each with its installed version and a status badge. Open a row to see the update details, the last check, and who made the package (author, website and license).
-
-<ImgDocs
-  src={pluginUpdates}
-  alt="System → Plugins page: a status card says updates are available; the opened VitNode row shows Update to 2.0.0-canary.14 with a Canary tag and release notes link, then the author, website, license, channel, last good check and update source"
-  withoutBackground
-/>
-
-## Before you begin
-
-- A [cron adapter or external trigger](/docs/dev/cron) must be running. The daily check is a cron job; without a scheduler nothing is checked automatically.
-- The API server needs outbound HTTPS (port 443) to the update manifests - for VitNode itself, `raw.githubusercontent.com`. Requests go out directly; HTTP proxy variables such as `HTTPS_PROXY` are not used.
-- Run `vitnode db migrate` after upgrading. The check stores its results in three small tables: `core_update_sources`, `core_update_results` and `core_update_lock`.
-
-## The daily check
-
-The cron job `@vitnode/core:cron:check_updates` runs at **03:17 every day in the API server's time zone** (the `TZ` environment variable - UTC on most hosts and containers). A newly registered job has never run, so the first scheduler tick after you deploy runs the first check. Until then the status card and every row say _Not checked yet_.
-
-Each run fetches every distinct manifest once, even when several plugins share it, with a 10 second timeout, a 1 MB size limit and at most four sources at a time. Opening the catalog never contacts a publisher - it only reads stored results.
+Open **AdminCP → Core → System → Plugins**. You need **View installed plugins and their versions**. A check only reads release information. It leaves installed packages unchanged.
 
 ## Check now
 
-Staff with **Plugins → Check for plugin and core updates now** (`plugins.can_check_updates`) see a **Check for updates** button. It runs the same check as the cron job and refreshes the page when it finishes.
+1. Choose **Check for updates**. This requires **Check for plugin and core updates now**.
+2. Wait for **Checked** to show the current time. Manual checks must be at least two minutes apart.
+3. Open a row to compare versions and read the release notes. If the web app and API use different versions, check both.
 
-- Only one check runs at a time across all API instances, and the daily check shares the same lease. A second click while one runs says _A check is already running_.
-- A long check keeps its lease by renewing it every minute. If an API instance crashes mid-check, its lease runs out within five minutes and the next check takes over.
-- If the server running a check can no longer confirm it holds the lease, the check stops and says _The check stopped before it finished_. Results stored before that are kept; press the button again a moment later.
-- A manual check can run once every two minutes. A click inside that window says how many seconds to wait.
-- The endpoint is `POST /api/@vitnode/core/admin/plugins/updates/check`. It answers `409` while a check runs (`"status": "running"`), when the check was interrupted (`"status": "interrupted"`) or when update checks are turned off (`"status": "disabled"`), and `429` during the cooldown.
-
-Viewing the results only needs **Plugins → View installed plugins and their versions** (`plugins.can_view`). The same permission shows the [update count, security alert and System updates widget](/docs/dev/updates/alerts) everywhere else in the AdminCP. How the lease keeps checks exclusive is explained in [How update checks share one lease](/docs/dev/updates/lease).
+<ImgDocs withoutBackground className="*:max-w-full" src={pluginUpdates} alt="System Plugins with Check for updates, installed versions and per-package results" />
 
 ## Read the results
 
-Each row carries one badge. Open the row for the full story.
-
-| Badge              | What it means                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Not checked yet    | No check has covered this package yet.                                                                                                                              |
-| Up to date         | Every version you run is at or above the channel's newest release.                                                                                                  |
-| Update available   | A newer release is on your channel. The row says _Update to 2.1.3_, with release notes when the publisher gave a link.                                              |
-| Check failed       | The source could not be read. The last good result stays visible, with its date.                                                                                    |
-| Security update    | A version you run is inside a security update's affected range - see below.                                                                                         |
-| No update source   | The package declares no update source, so VitNode can't check it.                                                                                                   |
-| Status unknown     | The publisher doesn't list this package or channel, or the installed version isn't valid SemVer. The row explains which.                                            |
-| Checks turned off  | The install sets `updates: { enabled: false }`.                                                                                                                     |
-
-Inside an opened row you may also see:
-
-- **Requires a newer core** - the release declares a core range yours is outside. If an older release on the channel fits, it is named.
-- **Compatibility unknown** - the publisher did not say which core the release needs. VitNode does not guess.
-- **Not checked for this deployment yet** - you redeployed, changed channel or upgraded core since the last check. Results are recomputed from the stored manifest until the next check confirms them.
-
-When the web app and the API run different versions of a plugin, the row shows a mismatch warning and both versions are checked. A vulnerable web app version is reported even if the API's version is fine.
-
-Rows with a security update or a failed check open on their own, so the problem is the first thing you read.
+| Badge | What to do |
+| --- | --- |
+| **Security update** | Open **Details**. Send the affected version and the first fixed version, if available, to the person deploying the site. |
+| **Update available** | Check compatibility. **Requires a newer core** means the latest release needs a newer VitNode version. |
+| **Up to date** | No newer version was found on the current channel. |
+| **Check failed** | Check the date of the last successful result and retry later. |
+| **Not checked yet** | Start a check or wait for the scheduled check. |
+| **No update source** | Ask the publisher where to check for releases. |
+| **Status unknown** | Check the package, version and channel listed in the row. |
+| **Checks turned off** | Ask a developer to [enable update checks](/docs/dev/updates). |
 
 ## Unstable channels
 
-Any prerelease version gets an amber tag next to it named after its channel - **Canary**, **Alpha**, **Beta**, **RC** and so on. Hover it for a reminder: unstable builds can break between releases, so keep them off production. The tag also marks prerelease versions offered as updates.
+**Canary**, **Alpha**, **Beta** and **RC** mark prereleases. A newer stable version may exist even when your prerelease channel shows **Up to date**.
 
 ## Security warnings
 
-When a security update affects a version you run, the status card turns red and lists it, and the row gets a red **Security update** badge. Inside the row a red line with a shield icon names the security update, the affected version - with _(API)_ or _(web app)_ when they differ - and either _Fixed in 2.1.3_ or _No fixed version has been published yet_. **Details** opens the publisher's page.
-
-Security updates are checked even when your channel has no newer release. A patch release on its own is never shown as a security fix; only a matching security update is.
-
-## Choose a channel
-
-By default each package follows the channel of the version you run: `2.1.0` is **stable**, `2.1.0-rc.1` is **rc** and `2.1.0-canary.4` is **canary**. VitNode never moves you between channels or suggests a downgrade. To follow another channel on purpose, set it in the API config:
-
-```ts title="src/vitnode.api.config.ts"
-export const vitNodeApiConfig = buildApiConfig({
-  updates: {
-    channel: 'stable',
-  },
-  // ...the rest of your API config
-})
-```
-
-An install without outbound network access can switch checks off with `updates: { enabled: false }`. The status card then says so instead of showing results.
-
-## Check the result
-
-Open **System → Plugins** and press **Check for updates** in the status card. A toast reports how many updates and security updates were found, and the status card shows _Checked_ with the current time.
+A red badge means a publisher flagged your installed version, even if your channel has no update yet. **No fixed version has been published yet** means you should check the publisher's guidance in **Details**.

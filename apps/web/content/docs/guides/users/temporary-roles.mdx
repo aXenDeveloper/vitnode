@@ -1,0 +1,57 @@
+---
+title: Temporary roles
+description: Grant a role for a set number of days and check when it expires.
+icon: Hourglass
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import grantSheet from '../../dev/working-with-users/temporary-roles-grant.webp'
+import tab from '../../dev/working-with-users/temporary-roles-tab.webp'
+import userCard from '../../dev/working-with-users/temporary-roles-user-card.webp'
+
+Give a member **Supporter** for 30 days without changing their primary role. You need **View roles list** and **Manage temporary roles**. [Create the role](/docs/guides/users/create-role) first.
+
+<Steps>
+<Step>
+
+### Pick the member
+
+Open **AdminCP → Core → Users → Roles → Temporary roles**. Choose **Grant temporary role** and search for the member.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={tab} alt="Temporary roles with end dates and actions for each grant" />
+
+</Step>
+<Step>
+
+### Set the duration
+
+Set **Role** to **Supporter**, **Give it as** to **Secondary role** and **Days** to **30**. Choose **Grant role**. A note is visible only to staff.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={grantSheet} alt="Grant temporary role form with the member, role, role type and duration" />
+
+Granting the same temporary role again adds days to its end date. A member can have only one temporary primary role at a time.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Check the end date on the member's **Temporary roles** card. Use **Extend** to add time, **Keep for good** to make the role permanent or **End now** to remove it early.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={userCard} alt="Barista and Supporter listed on the member's Temporary roles card with end dates" />
+
+## What happens when it ends
+
+VitNode removes a temporary secondary role unless it became permanent. For a temporary primary role, the previous role returns. If that role was deleted, the default role takes its place.
+
+## Change the primary role during a temporary role
+
+In **Edit roles**, choose a new primary role. If the member already has a temporary primary role, choose what to do with it.
+
+| Choice                 | Result                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Keep as secondary**  | The new role applies right away. The temporary role becomes a secondary role and is removed on its original end date |
+| **End it now**         | The new role applies right away and the temporary role ends                                                          |
+| **Wait until it ends** | The member keeps the temporary role, then gets the new one                                                           |
+
+To make a temporary secondary role primary, remove it, confirm and save. Grant it again as **Primary role**.

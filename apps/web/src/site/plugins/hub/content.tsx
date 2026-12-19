@@ -29,7 +29,7 @@ export const ADD_VERB: Record<PackageManager, string> = {
 export const addCommand = (manager: PackageManager, plugin: PluginSlug) =>
   `${ADD_VERB[manager]} @vitnode/${plugin}@canary`
 
-/** The plugin generator, as `/docs/guides/first-plugin` writes it. */
+/** The plugin generator, as `/docs/dev/plugins/create` writes it. */
 export const makeCommand = (manager: PackageManager, name: string) =>
   manager === 'npm'
     ? `npm create vitnode-app@canary ${name} -- --plugin`

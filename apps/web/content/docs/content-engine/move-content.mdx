@@ -1,10 +1,10 @@
 ---
 title: Move content
-description: Move VitNode Content Engine records between containers or categories, such as forum topics between forums and blog articles between categories, from the AdminCP or the public site.
+description: Move Content Engine records between containers or categories, such as topics between forums, from the AdminCP or the public site.
 icon: FolderOpen
 ---
 
-The `move` option adds a **Move** action that files a record under another container or category without editing it. The forum uses it to move topics between forums, and the blog uses it to move articles between categories. The record keeps its id, slug, URL and history; only the field it is filed under changes.
+The `move` option adds a **Move** action that files a record under another container or category, such as a topic in another forum. The record keeps its id, slug, URL and history; only the field it is filed under changes.
 
 | You want to                                                  | Use                                                               |
 | ------------------------------------------------------------ | ----------------------------------------------------------------- |
@@ -18,7 +18,7 @@ The `move` option adds a **Move** action that files a record under another conta
 
 ### Name the field records move between
 
-Add `move` with the field to rewrite. It can be a `field.container()`, like the forum topic's `forum`:
+Add `move` with the field to rewrite. It can be a `field.container()`, like the topic's `forum`:
 
 ```ts title="plugins/forum/src/content/topic.ts"
 export const topicContentType = defineContentType({
@@ -39,9 +39,9 @@ Or a `field.relation()` to another content type, like the blog article's `catego
 move: { field: "categoryId" },
 ```
 
-A relation that follows its parent's container (`container: true`, such as a comment's topic) or points at its own content type cannot be moved, because the record goes wherever its parent goes. Naming one throws when the content type is defined.
+A relation with `container: true`, such as a comment's topic, or one to its own content type can't be the move field: `defineContentType` throws.
 
-`move` adds no column, so there is nothing to migrate. Run `pnpm build:plugins` (or restart `pnpm dev`) so the new routes and the `can_move` permission are registered.
+`move` adds no column, so nothing needs migrating. Run `bun run build:plugins`, or restart `bun run dev`, to register the routes and the `can_move` permission.
 
 </Step>
 
@@ -49,9 +49,12 @@ A relation that follows its parent's container (`container: true`, such as a com
 
 ### Grant `can_move`
 
-Moving has its own staff permission, `can_move`, because it can change who may read a record: a blog article follows the access rules of its category, and a topic those of its forum. For the blog it is **Move articles between categories**, for the forum **Move topics between forums**.
+Moving has its own staff permission, because the new container's access rules apply. Blog labels it **Move articles between categories**, Forum **Move topics between forums**.
 
-Grant it to administrators in **AdminCP → Staff → Administrators**. For a content type with `publicWrite`, such as forum topics, moderators get `can_move` too in **AdminCP → Staff → Moderators**, scoped by forum like their other topic permissions.
+| Who | Where |
+| --- | --- |
+| Administrators | **AdminCP → Staff → Administrators** |
+| Moderators, for content types with `publicWrite` | **AdminCP → Staff → Moderators**, scoped by forum like their other topic permissions |
 
 </Step>
 
@@ -59,9 +62,9 @@ Grant it to administrators in **AdminCP → Staff → Administrators**. For a co
 
 ### Move a record in the AdminCP
 
-Open **AdminCP → Blog → Articles**, open the **More actions** menu of an article and choose **Move**. Pick the category and confirm with **Move**. To move several, select them in the list and choose **Move** in the selection bar.
+In **AdminCP → Blog → Articles**, open an article's **More actions** menu and choose **Move**. Pick the category and click **Move**. To move several, select them and choose **Move** in the selection bar.
 
-For a container field the picker lists the forum tree and starts on the forum the record is in. For a relation it searches the related records, the same way the edit form does.
+For a container field the picker shows the tree, starting at the record's container. For a relation it searches like the edit form.
 
 </Step>
 
@@ -69,7 +72,7 @@ For a container field the picker lists the forum tree and starts on the forum th
 
 ### Move a topic from the site
 
-Moderators with `can_move` see **Move** under a topic, next to **Edit** and **Report**. The forum's topic page reads it from the Content Engine's permissions route and posts the move with the fetcher:
+Moderators with `can_move` see **Move** under a topic, next to **Edit** and **Report**. The topic page reads `canMove` from `useContentPermissions` and posts the move:
 
 ```tsx title="plugins/forum/src/pages/topic-move-dialog.tsx (excerpt)"
 const res = await fetcher({
@@ -81,7 +84,7 @@ const res = await fetcher({
 });
 ```
 
-A moderator needs `can_move` both in the forum the topic is in and in the one it goes to; otherwise the route answers `403`. `useContentPermissions` returns `canMove` for the first half, so the button only shows where it can work.
+A moderator needs `can_move` in both the current and the target forum, or the route answers `403`. `canMove` covers the current forum.
 
 </Step>
 
@@ -89,18 +92,16 @@ A moderator needs `can_move` both in the forum the topic is in and in the one it
 
 ## What a move does
 
-A move is the same write as an edit of that one field. On an editorial content type it leaves a revision, so it shows in **History** and can be restored. Search, cached pages and public lists are refreshed, pending approvals follow a topic to its new forum's moderators, and the activity log records **Moved** with where the record was before and after.
+A move is the same write as an edit of that one field:
 
-A record in several categories, such as a blog article, ends up in exactly the one it was moved to. Moving a record where it already is changes nothing and answers `200` with `changed: false`.
-
-Every move emits `content.{id}.updated` with the moved field in `changedFields`, then `content.{id}.moved` with `from` and `to`. Listeners that already react to `updated`, like the forum's topic counts, need no change. See [Content Engine events](/docs/dev/events/built-in-events#content-engine-events) for the payload.
+- On an editorial type it leaves a revision in **History** that can be restored.
+- Search, cached pages and public lists are refreshed.
+- Pending approvals follow a topic to its new forum's moderators.
+- The activity log records **Moved** with the before and after.
+- A record in several categories ends up in exactly the one it was moved to.
+- Moving to where the record already is answers `200` with `changed: false`.
+- It emits `content.{id}.updated` with the field in `changedFields`, then `content.{id}.moved` with `from` and `to`. See [Content Engine events](/docs/dev/events/built-in-events/content-engine#record-events).
 
 ## Check the result
 
-Move a published article to another category in **AdminCP → Blog → Articles**. A toast confirms the move, the article's edit page shows the new category, and its public page still opens at `/blog/article/{slug}`. The article's **Activity** action lists a **Moved Article** entry.
-
-## Related
-
-- [`move` reference](/docs/content-engine/reference#move)
-- [Containers](/docs/content-engine/containers)
-- [Category access](/docs/content-engine/access-categories)
+Move a published article to another category in **AdminCP → Blog → Articles**. A toast confirms it, the edit page shows the new category, and the public page still opens at `/blog/article/{slug}`. The article's **Activity** action lists **Moved Article**. All options are in the [`move` reference](/docs/content-engine/reference/admin#move).

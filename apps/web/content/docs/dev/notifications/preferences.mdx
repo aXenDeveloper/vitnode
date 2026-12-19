@@ -1,34 +1,38 @@
 ---
 title: Preferences
-description: How VitNode decides which notifications each member gets in the inbox, as push and by email, from AdminCP policies, mandatory types and member choices.
+description: How VitNode decides which notifications each member gets in the inbox, as push and by email, from AdminCP policies and member choices.
 icon: SlidersHorizontal
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import preferencesRow from "./notification-preferences-row.webp";
 
-Members choose, per notification type, whether it shows in their notification list, whether it comes as push and how it reaches them by email. Core builds the page at `/settings/notifications` from the registered types, so a new plugin's types appear there with no UI code.
+Members choose, per notification type, whether it shows in their notification list, comes as push and how it arrives by email. Core builds `/settings/notifications` from the registered types, so a plugin's types appear there with no UI code.
 
 ## The settings page
 
-`/settings/notifications` has two parts:
-
-- **Where notifications reach you** turns email on or off for the whole account. The **Email** switch turns notification email off for every type the member can change, after a confirmation.
-- **What you get notified about** lists one row per type, with the type's own icon in front of its name. The bell, phone and mail icons on the right show what is on. Opening a row shows a switch per channel and, when email is on, a choice between **Right away**, **Daily digest** and **Weekly digest**.
+| Section                           | What members set                                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **How you get notified**          | **Sound**, **Push notifications** per browser, and **Email**, which turns off notification email for every type they can change      |
+| **Following topics and articles** | Defaults for new [follows](#follows)                                                                                                 |
+| **Members you follow**            | In-app and email delivery per followed member                                                                                        |
+| **Notification types**            | One row per type. Opening a row shows a switch per channel and, with email on, **Right away**, **Daily digest** or **Weekly digest** |
 
 <ImgDocs
   src={preferencesRow}
-  alt="The Messages from administrators row opened on the notification settings page, with Notification list and Push switches turned on"
+  alt="The Messages from administrators row opened on the notification settings page, with the Notification list switch turned on"
   withoutBackground
 />
 
 Every change saves at once and confirms with a toast.
 
-The **Push notifications** row under **How you get notified** turns push on per browser once the site sends [web push](/docs/dev/notifications/web-push); until then its **Turn on** button is disabled, with a tooltip that says why. The member's other browsers are listed below it, and the per-type **Push** switches show once push is on in at least one browser. Without `notifications.push` in the API config, push is unavailable everywhere and the API refuses `push: true` with `400`; stored push choices are kept and apply once push is turned on.
+The **Push notifications** row turns push on per browser once the site sends [web push](/docs/dev/notifications/web-push). Until then its **Turn on** button is disabled, with a tooltip that says why. The per-type **Push** switches show once push is on in at least one browser.
+
+Without `notifications.push` in the API config, the API refuses `push: true` with `400`. Stored push choices are kept and apply once push is turned on.
 
 ## How core decides what a member receives
 
-Core resolves the notification list, push and email separately, so a member can take a type by email only, in the list only, both or neither. For each type it checks, in this order:
+Core resolves the notification list, push and email separately, so a member can take a type in any combination. For each type it checks, in this order:
 
 1. **Disabled by the installation.** The member gets nothing. Mandatory types skip this check.
 2. **Mandatory type.** Always in the notification list. Email follows the installation default.
@@ -36,9 +40,10 @@ Core resolves the notification list, push and email separately, so a member can 
 4. **The installation default** set in the AdminCP.
 5. **The type's own `defaults`.**
 
-A channel the AdminCP set to **Disabled** is off for everyone and disappears from members' settings. Locked types show "Set by the admin", and the API refuses changes to them with `400`. Push is on by default wherever the installation sends push and allows it for the type.
-
-A type offers email only when it declares `email`, an [email adapter](/docs/dev/email) is configured, and the AdminCP has not set its email to **Disabled**. There is no installation-wide email switch: to stop one kind of email, disable email on that type.
+- A channel the AdminCP set to **Disabled** is off for everyone and disappears from members' settings.
+- Locked types say "Only an administrator can change this.", and the API refuses changes to them with `400`.
+- Push is on by default wherever the installation sends push and allows it for the type.
+- A type offers email only when it declares `email`, an [email adapter](/docs/dev/email) is configured and the AdminCP has not disabled its email. To stop one kind of email, disable email on that type; there is no installation-wide email switch.
 
 ### Example
 
@@ -53,21 +58,23 @@ A type offers email only when it declares `email`, an [email adapter](/docs/dev/
 
 ## Follows
 
-Members who [follow](/docs/content-engine/follows) a topic or article choose its delivery in the panel beside the Follow button, separately from the per-type rows: in-app notifications on or off, and an email mode (no emails, every new comment, daily or weekly, shown only when the site sends email). A follow with both off stays a follow without notifications. It never mutes direct replies; those keep the type's preferences.
+Members who [follow](/docs/content-engine/follows) a topic or article set its delivery in the panel beside the Follow button: in-app on or off, and an email mode (no emails, every new comment, daily or weekly, shown only when the site sends email). A follow with both off sends nothing, but never mutes direct replies, which keep the type's preferences.
 
-The **Following** section on `/settings/notifications` holds two account defaults:
+The **Following topics and articles** section holds two account defaults:
 
-| Setting                                            | Default             | Effect                                                                                  |
-| -------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
-| **Follow what I reply to**                         | off                 | A comment or reply follows its topic or article, unless the member unfollowed it before |
-| **Notify me in the app** and **Email new follows** | in-app on, no email | The delivery a new follow starts with                                                   |
+| Setting                                              | Default             | Effect                                                                                  |
+| ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
+| **Follow when I reply or comment**                   | off                 | A comment or reply follows its topic or article, unless the member unfollowed it before |
+| **In-app notifications** and **Email notifications** | in-app on, no email | The delivery a new follow starts with                                                   |
 
-Changing a default never rewrites existing follows. The **Email** switch above also mutes email from every follow; each follow keeps its saved mode, so turning email back on restores it. Follow email goes into the same [digests](/docs/dev/notifications/email-and-digests#how-digests-are-scheduled) as other notifications, and AdminCP type policies apply: a type locked for members caps follow email at its own mode.
+- Changing a default never rewrites existing follows.
+- The **Email** switch under **How you get notified** also mutes follow email. Each follow keeps its saved mode, so turning email back on restores it.
+- Follow email goes into the same [digests](/docs/dev/notifications/email-and-digests#how-digests-are-scheduled). A type locked for members caps follow email at its own mode.
 
 ## Time zone
 
-Digests go out at 08:00 in the member's time zone. The time zone belongs to the account, not to notifications: members set it under **Region** on `/settings`, and **Use this device's time zone** fills it in from the browser. Without one, core uses the time zone of the member's language, then UTC. See [How digests are scheduled](/docs/dev/notifications/email-and-digests#how-digests-are-scheduled).
+[Digests](/docs/dev/notifications/email-and-digests#how-digests-are-scheduled) go out at 08:00 in the account's time zone. Members set it under **Region** on `/settings`, where **Use device time zone** fills it in from the browser. Without one, core uses the time zone of the member's language, then UTC.
 
 ## Account email is not a notification
 
-Password resets, email verification and sign-in codes are sent with `c.get("email").send()`. They never pass through notification preferences, AdminCP policies or digests, so a member who turned every notification off still receives them. Use a [mandatory type](/docs/dev/notifications/notification-types#mandatory) for account notices that also belong in the inbox, as the built-in [security alerts](/docs/dev/notifications/security-alerts) do.
+Password resets, email verification and sign-in codes are sent with `c.get("email").send()`. They skip notification preferences, AdminCP policies and digests, so they always arrive. Use a [mandatory type](/docs/dev/notifications/notification-types#mandatory) for account notices that also belong in the inbox, as the built-in [security alerts](/docs/dev/notifications/security-alerts) do.

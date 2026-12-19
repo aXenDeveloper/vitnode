@@ -4,14 +4,13 @@ description: Crossfade page changes in VitNode, morph the header and logo betwee
 icon: Stack
 ---
 
-VitNode uses the browser's View Transition API in two places only. Every
-navigation to another page crossfades in 150ms, and the header and its logo
-glide from the site header to the docs header. Nothing else on a page, like a
-title or a picture, flies from one page to the next.
+VitNode uses the browser's View Transition API in two places: every navigation
+to another page crossfades in 150ms, and the header and logo morph from the
+site header to the docs header. No other element animates between pages.
 
 ## Page transitions
 
-Click any link in the sidebar: the old page fades out while the new one fades
+When you click a sidebar link, the old page fades out while the new one fades
 in. Your router turns this on with `navigationViewTransition`:
 
 ```tsx title="src/router.tsx"
@@ -28,8 +27,8 @@ const router = createTanStackRouter({
 ```
 
 The router starts the transition only after the next page has loaded, so the
-old page never freezes while data is fetched. Changes that only touch the
-query string, like paging a table or typing in a filter, skip the animation.
+old page never freezes while data is fetched. Changes to the query string
+alone, like paging a table or typing in a filter, skip the animation.
 
 The timing lives in `@vitnode/core/styles/view-transitions.css`, which your
 `styles.css` imports:
@@ -43,20 +42,22 @@ The timing lives in `@vitnode/core/styles/view-transitions.css`, which your
 Go to the [home page](/) and click **Docs** in the header. The header bar, its
 navigation, its actions and the logo move and resize into the docs header
 instead of fading. Both headers carry the same `view-transition-name`s, so the
-browser treats them as one element. The logo uses its own name:
+browser treats each pair as one element. The logo uses its own name:
+
+```ts
+import { LOGO_VIEW_TRANSITION_NAME } from '@vitnode/core/tanstack/view-transitions'
+```
 
 ```tsx
-import { LOGO_VIEW_TRANSITION_NAME } from '@vitnode/core/tanstack/view-transitions'
-
-;<Link style={{ viewTransitionName: LOGO_VIEW_TRANSITION_NAME }} to="/">
+<Link style={{ viewTransitionName: LOGO_VIEW_TRANSITION_NAME }} to="/">
   <Logo />
 </Link>
 ```
 
 The site header already does this for the logo you set in
-[`vitnode.config.ts`](/docs/dev/configuration#logo), and names the bar, the
+[`vitnode.config.ts`](/docs/dev/configuration#logo). It names the bar, the
 navigation and the actions with `HEADER_VIEW_TRANSITION_NAMES`. Add the same
-styles to a header in your own layout to join in.
+styles to a header in your own layout to make it morph too.
 
 <Callout type="warn" title="One name per page">
   A `view-transition-name` must be unique among the visible elements on a page.
@@ -67,7 +68,7 @@ styles to a header in your own layout to join in.
 
 ## Turn view transitions off
 
-Set `viewTransitions` to `false` in your shared config:
+`viewTransitions` is `true` by default. Set it to `false` in your shared config:
 
 ```ts title="src/vitnode.config.ts"
 export const vitNodeConfig = buildConfig({
@@ -76,31 +77,10 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-Navigations then swap pages instantly and the header no longer morphs. The
-option is `true` by default.
+Navigations then swap pages instantly and the header no longer morphs.
 
 ## Reduced motion
 
 When the system asks for reduced motion, the router skips page transitions and
 `view-transitions.css` turns off every view transition animation. Browsers
-without the View Transition API just swap the content instantly.
-
-## Related
-
-<Cards>
-  <Card
-    title="Motion"
-    href="/docs/ui/motion"
-    description="Easing, timing and interruptible transitions."
-  />
-  <Card
-    title="Configuration"
-    href="/docs/dev/configuration"
-    description="Every option in vitnode.config.ts."
-  />
-  <Card
-    title="Accessibility"
-    href="/docs/ui/accessibility"
-    description="Focus, labels, contrast and user preferences."
-  />
-</Cards>
+without the View Transition API swap the content instantly.

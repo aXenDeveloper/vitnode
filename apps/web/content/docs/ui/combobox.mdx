@@ -6,7 +6,75 @@ icon: CaretUpDown
 
 ## Preview
 
-<Preview name="combobox" />
+<Playground
+  name="combobox"
+  type={{
+    label: {
+      description: 'Shown above the input.',
+      type: 'ReactNode',
+    },
+    description: {
+      description: 'Shown below the input.',
+      type: 'ReactNode',
+    },
+    labels: {
+      description: 'Readable label and optional group for each enum value.',
+      type: '{ value: string; label: string; group?: string }[]',
+      default: '[]',
+    },
+    placeholder: {
+      description: 'Input placeholder.',
+      type: 'string',
+      default: 'Select an option',
+    },
+    fetchData: {
+      description:
+        'Loads options for the search text. Turns on async search and requires `id` and `queryKey`.',
+      type: '({ search }) => { value: string; label: string }[] | Promise<...>',
+    },
+    id: {
+      description: 'Stable id. Required with `fetchData`.',
+      type: 'string',
+    },
+    queryKey: {
+      description:
+        'TanStack Query key prefix for cached results. Required with `fetchData`.',
+      type: 'readonly unknown[]',
+    },
+    searchPlaceholder: {
+      description:
+        'Input placeholder with `fetchData`. Falls back to `placeholder`.',
+      type: 'string',
+    },
+    renderItem: {
+      description: 'Custom content for each `fetchData` option.',
+      type: '(item: { value: string; label: string }) => ReactNode',
+    },
+    multiple: {
+      description: 'Allows many picks, shown as chips. Works with `fetchData`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    maxVisibleChips: {
+      description: 'With `multiple`, shows this many chips plus "+N more".',
+      type: 'number',
+    },
+    renderChip: {
+      description: 'With `multiple`, custom content for each chip.',
+      type: '(item: { value: string; label: string }) => ReactNode',
+    },
+    showClear: {
+      description: 'Single select only. Shows a button that clears the value.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description: 'Disables the combobox.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -84,11 +152,8 @@ const categories = ['General', 'Support', 'Showcase']
 
 ## Groups and clear button
 
-<Preview name="combobox-groups" />
-
 Give options a `group` to sort them under headings. Groups follow the order they
-first appear in `labels`; ungrouped options sit at the top. `showClear` adds an
-× that empties the field.
+first appear in `labels`; ungrouped options sit at the top.
 
 ```tsx
 <AutoFormCombobox
@@ -105,9 +170,8 @@ first appear in `labels`; ungrouped options sit at the top. `showClear` adds an
 
 <Preview name="combobox-async" />
 
-`fetchData` loads options from your API as people type (debounced by 500ms). It
-needs a stable `id` and a `queryKey` for caching. Each picked value is a
-`{ value, label }` object, not a string.
+`fetchData` loads options from your API as people type, debounced by 500ms.
+Each picked value is a `{ value, label }` object, not a string.
 
 ```tsx
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -144,11 +208,7 @@ const formSchema = z.object({
 />
 ```
 
-`renderItem` customizes each async option, like adding an avatar.
-
 ## Multiple
-
-<Preview name="combobox-multiple" />
 
 Add `multiple` and use an array in the schema. Picks become chips, and the box
 wraps when full. `.min()` and `.max()` on the array become the validation
@@ -167,12 +227,9 @@ const formSchema = z.object({
 <AutoFormCombobox {...props} labels={topics} maxVisibleChips={3} multiple />
 ```
 
-- `maxVisibleChips` shows the first few chips plus "+N more". Every pick is
-  still saved.
-- `renderChip` customizes each chip.
+- `maxVisibleChips` hides chips from view only; every pick is still saved.
 - <kbd>Backspace</kbd> in an empty search removes the last chip.
-  <kbd>Escape</kbd> with the list closed clears every pick, so mind that second
-  Escape.
+- <kbd>Escape</kbd> with the list closed clears every pick.
 - Reduced motion turns off the chip and chevron animations.
 
 For a manual multi-select, wrap chips in `ComboboxChips` and anchor the popup to
@@ -205,76 +262,3 @@ const anchor = useComboboxAnchor()
   </ComboboxContent>
 </Combobox>
 ```
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    label: {
-      description: 'Shown above the input.',
-      type: 'ReactNode',
-    },
-    description: {
-      description: 'Shown below the input.',
-      type: 'ReactNode',
-    },
-    labels: {
-      description: 'Readable label and optional group for each enum value.',
-      type: '{ value: string; label: string; group?: string }[]',
-      default: '[]',
-    },
-    placeholder: {
-      description: 'Input placeholder.',
-      type: 'string',
-      default: '"Select an option"',
-    },
-    fetchData: {
-      description:
-        'Loads options for the search text. Turns on async search and requires `id` and `queryKey`.',
-      type: '({ search }) => { value: string; label: string }[] | Promise<...>',
-    },
-    id: {
-      description: 'Stable id. Required with `fetchData`.',
-      type: 'string',
-    },
-    queryKey: {
-      description:
-        'TanStack Query key prefix for cached results. Required with `fetchData`.',
-      type: 'readonly unknown[]',
-    },
-    searchPlaceholder: {
-      description:
-        'Input placeholder with `fetchData`. Falls back to `placeholder`.',
-      type: 'string',
-    },
-    renderItem: {
-      description: 'Custom content for each `fetchData` option.',
-      type: '(item: { value: string; label: string }) => ReactNode',
-    },
-    multiple: {
-      description: 'Allows many picks, shown as chips. Works with `fetchData`.',
-      type: 'boolean',
-      default: 'false',
-    },
-    maxVisibleChips: {
-      description: 'With `multiple`, shows this many chips plus "+N more".',
-      type: 'number',
-    },
-    renderChip: {
-      description: 'With `multiple`, custom content for each chip.',
-      type: '(item: { value: string; label: string }) => ReactNode',
-    },
-    showClear: {
-      description: 'Single select only. Shows a button that clears the value.',
-      type: 'boolean',
-      default: 'false',
-    },
-    disabled: {
-      description: 'Disables the combobox.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>

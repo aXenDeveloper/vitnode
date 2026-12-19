@@ -1,10 +1,26 @@
 ---
 title: Card
-description: A surface that groups a title, content and actions into one tidy block.
+description: A surface that groups a title, content and actions into one block.
 icon: Rectangle
 ---
 
-<Preview name="card" />
+## Preview
+
+<Playground
+  name="card"
+  type={{
+    size: {
+      description: 'The default spacing is 20px. Small cards use 16px.',
+      type: 'default | sm',
+      default: 'default',
+    },
+    children: {
+      description:
+        'A `CardHeader` with `CardTitle`, `CardDescription` and an optional `CardAction`, then `CardContent` and an optional `CardFooter`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -20,29 +36,12 @@ import {
 } from '@vitnode/core/components/ui/card'
 ```
 
-```tsx
-<Card>
-  <CardHeader>
-    <CardTitle>Weekly digest</CardTitle>
-    <CardDescription>Sent every Monday at 9:00</CardDescription>
-  </CardHeader>
-  <CardContent>A roundup of the top threads.</CardContent>
-  <CardFooter>
-    <Button variant="outline">Preview email</Button>
-  </CardFooter>
-</Card>
-```
-
-`CardFooter` has a top border and a soft background, so it always reads as the
-"what now?" part. An `img` as the first or last child goes edge to edge with
-rounded corners.
+`CardFooter` has a top border and a soft background. An `img` as the first or
+last child goes edge to edge with rounded corners.
 
 ## Size
 
-<Preview name="card-size" />
-
-Use `size="sm"` in dense grids and sidebars. It reduces the spacing from 20px
-to 16px while keeping the title the same size.
+Use `size="sm"` in dense grids and sidebars. The title keeps its size.
 
 ```tsx
 <Card size="sm">...</Card>
@@ -50,19 +49,11 @@ to 16px while keeping the title the same size.
 
 ## Header with border
 
-<Preview name="card-header-border" />
-
 Add `border-b` to `CardHeader` and it gets matching bottom padding.
 
 ```tsx
 <CardHeader className="border-b">...</CardHeader>
 ```
-
-## Header and footer
-
-<Preview name="card-header-footer" />
-
-A bordered header plus the footer splits the card into three parts.
 
 ## Border separation
 
@@ -103,17 +94,3 @@ A slim footer is a good home for a "read more" link.
 ## Props
 
 All parts take regular `div` props.
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Card
-
-<TypeTable
-  type={{
-    size: {
-      description: 'The default spacing is 20px. Small cards use 16px.',
-      type: 'default | sm',
-      default: 'default',
-    },
-  }}
-/>

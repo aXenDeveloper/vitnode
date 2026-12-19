@@ -1,24 +1,17 @@
 ---
 title: Terms Acceptance in API Routes
-description: Control which VitNode API routes a pending Terms of Service acceptance blocks with buildRoute's termsAcceptance option, handle TERMS_ACCEPTANCE_REQUIRED and the other legal error codes in a client, and accept the Terms from your own UI.
+description: Choose which API routes a pending Terms acceptance blocks, handle TERMS_ACCEPTANCE_REQUIRED in a client, and accept the Terms from your own UI.
 icon: ShieldCheck
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import registerVersionedTerms from './register-versioned-terms.webp'
 
-When a Terms of Service version that requires acceptance is effective, a
-signed-in member who has not accepted it can still read the site, but the API
-refuses their writes with `403 TERMS_ACCEPTANCE_REQUIRED`. The policy is
-applied by `buildRoute`, so every plugin and Content Engine route is covered
-without opting in. This page shows how to change a route's policy and how a
-client reacts to the error.
+While a Terms version that requires acceptance is effective, a member who hasn't accepted it can read the site, but the API refuses their writes with `403 TERMS_ACCEPTANCE_REQUIRED`. `buildRoute` applies this to every plugin and Content Engine route without opting in.
 
 ## The default policy
 
-`buildRoute` resolves each route's `termsAcceptance` option and adds the
-`termsAcceptanceGuard` middleware when the result is `"enforce"`. It runs after
-the offline-site guard and before the staff-permission and captcha checks.
+`buildRoute` adds the `termsAcceptanceGuard` middleware when a route's `termsAcceptance` resolves to `"enforce"`. It runs after the offline-site guard and before the staff-permission and captcha checks.
 
 | Name              | Type                    | Required | Default                                                   | Description                                                  |
 | :---------------- | :---------------------- | :------- | :-------------------------------------------------------- | :----------------------------------------------------------- |
@@ -30,17 +23,11 @@ Even on an enforced route, these requests always pass:
 - AdminCP routes: paths under `/admin/` and routes with `adminStaffPermission`;
 - every request while no Terms version is effective.
 
-The guard reads the member's standing from Postgres with the database clock on
-every guarded request (memoized per request), never from a cache. A session
-that was cleared before a `require` version took effect is blocked on its next
-write.
+The guard reads the member's standing from Postgres with the database clock on every guarded request (memoized per request), never from a cache. So a session cleared before a `require` version took effect is blocked on its next write.
 
 ## Exempt a member write
 
-Exempt only what a member must still reach while acceptance is pending: signing
-in and out, recovery, accepting the Terms, data export and account deletion,
-and passive counters that guests can call too. The forum's read markers are an
-example:
+Exempt only what a member must still reach while acceptance is pending: signing in and out, recovery, accepting the Terms, data export, account deletion, and passive counters guests can call too. The forum's read markers are an example:
 
 ```ts title="plugins/forum/src/api/modules/forum/routes/reads.route.ts (excerpt)"
 export const markTopicsReadRoute = buildRoute({
@@ -57,14 +44,11 @@ export const markTopicsReadRoute = buildRoute({
 })
 ```
 
-The opposite also exists: set `termsAcceptance: 'enforce'` on a `GET` that
-exposes a member feature, such as a private inbox.
+The reverse works too: set `termsAcceptance: 'enforce'` on a `GET` that exposes a member feature, such as a private inbox.
 
 ### Pin the exemptions in a test
 
-`findWriteRoutesExemptFromTerms` lists every non-read route outside `/admin/`
-that is not guarded, as sorted `METHOD /path` labels. Pin the list so a new
-exemption is always a deliberate change:
+`findWriteRoutesExemptFromTerms` lists every unguarded non-read route outside `/admin/` as sorted `METHOD /module/path` labels. Pin the list so a new exemption is always deliberate:
 
 ```ts title="plugins/site-notes/src/api/terms-acceptance-policy.test.ts"
 import { findWriteRoutesExemptFromTerms } from '@vitnode/api/lib/route'
@@ -81,14 +65,11 @@ describe('Terms acceptance route policy', () => {
 })
 ```
 
-Labels start with the module name, as in `METHOD /module/path`. Core pins its own list in `packages/api/src/terms-acceptance-policy.test.ts`.
+Core pins its own list in `packages/api/src/terms-acceptance-policy.test.ts`.
 
 ### Test an enforced route with a fake database
 
-The guard reads the legal tables through `c.get('db')` on every enforced
-request from a signed-in member. A route test whose `db` is a hand-rolled fake
-therefore answers `500` until the guard has something to read. Seed the
-request's legal snapshot instead of modelling those tables:
+The guard reads the legal tables through `c.get('db')` on every enforced request from a signed-in member, so a route test with a hand-rolled fake `db` answers `500`. Seed the request's legal snapshot instead of modelling those tables:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/create.route.test.ts"
 import {
@@ -131,10 +112,7 @@ export const createNoteRoute = buildRoute({
 })
 ```
 
-The body is `{ code: "TERMS_ACCEPTANCE_REQUIRED", effectiveVersion }`, where
-`effectiveVersion` is the version the member can accept now. In the client,
-check it with `isTermsAcceptanceRequiredError` and send the member to the
-acceptance screen. `returnTo` brings them back after they accept:
+The body is `{ code: "TERMS_ACCEPTANCE_REQUIRED", effectiveVersion }`, where `effectiveVersion` is the version the member can accept now. In the client, check it with `isTermsAcceptanceRequiredError` and send the member to the acceptance screen. `returnTo` brings them back afterwards:
 
 ```ts title="plugins/site-notes/src/pages/use-create-note.ts"
 import { useMutation } from '@tanstack/react-query'
@@ -179,15 +157,11 @@ export const useCreateNote = () => {
 }
 ```
 
-Every page already redirects to `/terms/accept`, so this branch only runs
-when a version took effect while the page was open. To hide write actions up front, read the session:
-`isTermsAcceptanceRequired(session)` from `@vitnode/core/tanstack/legal`
-returns `true` while acceptance is pending.
+Pages already redirect to `/terms/accept`, so this branch only runs when a version took effect while the page was open. To hide write actions up front, use `isTermsAcceptanceRequired(session)` from `@vitnode/core/tanstack/legal`, which is `true` while acceptance is pending.
 
 ## Accept the Terms from your own UI
 
-The built-in screen at `/terms/accept` covers most sites. A custom one sends
-the exact version and language it displayed to `POST /legal/terms/accept`:
+The built-in screen at `/terms/accept` covers most sites. A custom one sends the exact version and language it displayed to `POST /legal/terms/accept`:
 
 ```ts title="apps/web/src/site/accept-terms.ts"
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -206,17 +180,13 @@ if (response.status === 409) {
 }
 ```
 
-A `200` returns `{ created, languageCode, version }`. `created` is `false`
-when the member had already accepted that version: retries are idempotent and
-keep the original time and language. The server resolves `languageCode` to a
-language the version was published in. Read what to display from
-`GET /legal/terms/acceptance`, and invalidate the session afterwards with
-`invalidateSession(queryClient)` from `@vitnode/core/tanstack/auth`.
+- A `200` returns `{ created, languageCode, version }`. `created` is `false` when the member had already accepted that version: retries are idempotent and keep the original time and language.
+- The server resolves `languageCode` to a language the version was published in.
+- Read what to display from `GET /legal/terms/acceptance`, and afterwards invalidate the session with `invalidateSession(queryClient)` from `@vitnode/core/tanstack/auth`.
 
 ## Sign-up records the accepted version
 
-While a Terms version is effective, the password sign-up form shows its
-acceptance label on the checkbox and links the exact version.
+While a Terms version is effective, the password sign-up form shows its acceptance label on the checkbox and links the exact version.
 
 <ImgDocs
   withoutBackground
@@ -225,22 +195,16 @@ acceptance label on the checkbox and links the exact version.
   alt="Register form with Username, Email and Password fields, a checked I agree to the Terms of Service checkbox reading You agree to our Terms of Service and have read our Privacy Policy, an optional Newsletter checkbox and a Register button"
 />
 
-`POST /users/sign_up` then takes a `terms` field,
-`{ accepted: true, languageCode, version }`. The API checks under a lock that
-the version is still the effective one and writes the acceptance in the same
-transaction as the account, so an account never exists without the record:
+`POST /users/sign_up` then takes `terms: { accepted: true, languageCode, version }`. Under a lock, the API checks the version is still effective and writes the acceptance in the same transaction as the account:
 
 - no `terms` while a version is effective: `403 TERMS_ACCEPTANCE_REQUIRED`;
-- a version that is no longer effective: `409 TERMS_VERSION_SUPERSEDED`, and
-  the form shows the new text.
+- a version that is no longer effective: `409 TERMS_VERSION_SUPERSEDED`, and the form shows the new text.
 
-Accounts created through SSO carry no acceptance. After their first sign-in,
-they land on `/terms/accept` like any other member with a pending acceptance.
+SSO accounts carry no acceptance. After their first sign-in, they land on `/terms/accept`.
 
 ## Error codes
 
-`LEGAL_ERROR_CODES` in `@vitnode/api/lib/legal` lists every code. Bodies are
-JSON with a `code` field:
+`LEGAL_ERROR_CODES` in `@vitnode/api/lib/legal` lists every code. Bodies are JSON with a `code` field:
 
 | Code                        | Status | Returned by                                       | Extra fields                                          |
 | :-------------------------- | :----- | :------------------------------------------------ | :---------------------------------------------------- |
@@ -252,29 +216,4 @@ JSON with a `code` field:
 | `EMAIL_UNAVAILABLE`         | `400`  | AdminCP announce                                  | none                                                  |
 | `NO_DRAFT`                  | `404`  | AdminCP announce                                  | none                                                  |
 
-The AdminCP codes come from `PUT /admin/legal/{kind}/draft` and
-`POST /admin/legal/{kind}/announce`. The draft carries a `revision`; a save or
-announce names the revision it was loaded or reviewed at, and any other one is
-`STALE_DRAFT`. Announce also takes a `requestKey` (a UUID per confirmation), so
-retrying the same request returns the version it created with
-`replayed: true`.
-
-## Related
-
-<Cards>
-  <Card
-    title="Legal documents"
-    href="/docs/dev/legal"
-    description="How versions resolve, the public pages and the layout components."
-  />
-  <Card
-    title="Routes"
-    href="/docs/dev/plugins/api/routes"
-    description="Everything else buildRoute accepts."
-  />
-  <Card
-    title="Fetcher"
-    href="/docs/dev/fetcher"
-    description="Typed status codes and bodies for every route call."
-  />
-</Cards>
+The AdminCP codes come from `PUT /admin/legal/{kind}/draft` and `POST /admin/legal/{kind}/announce`. A save or announce names the draft `revision` it loaded or reviewed; any other is `STALE_DRAFT`. Announce also takes a `requestKey` (a UUID per confirmation), so a retry returns the version it created with `replayed: true`.

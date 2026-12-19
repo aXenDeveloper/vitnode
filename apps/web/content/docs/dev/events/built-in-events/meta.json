@@ -1,0 +1,15 @@
+{
+  "title": "Built-in events",
+  "description": "Every event core, the Content Engine and first-party plugins emit, grouped by area",
+  "icon": "List",
+  "pages": [
+    "index",
+    "users-and-roles",
+    "community",
+    "moderation",
+    "site",
+    "content-engine",
+    "containers-and-approvals",
+    "plugins"
+  ]
+}

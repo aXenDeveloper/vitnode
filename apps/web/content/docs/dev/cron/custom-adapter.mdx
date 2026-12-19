@@ -1,6 +1,6 @@
 ---
 title: Custom adapter
-description: Wrap any scheduler in VitNode's one-method CronAdapter interface - a plain setInterval, a cron library, or a platform trigger.
+description: Wrap any scheduler, such as a timer, a cron library or a platform trigger, in VitNode's one-method CronAdapter interface.
 icon: PuzzlePiece
 ---
 
@@ -8,18 +8,11 @@ import { File, Files, Folder } from 'fumadocs-ui/components/files'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-A cron adapter is the thinnest interface in VitNode: one method, no return value,
-called once while the API boots. Its whole job is to call `handleCronJobs()` on a
-clock. Everything else - which jobs exist, which are due, what gets logged - is
-the [cron endpoint](/docs/dev/cron/rest-api)'s business, not the adapter's.
-
-Write one when the [Node CRON adapter](/docs/dev/cron/node-cron) is not the
-scheduler you want: you already run a job runner, you need the tick to carry a
-trace header, or the platform hands you a trigger of its own.
+A cron adapter has one method, called once while the API boots, that calls `handleCronJobs()` on a clock. Write one when the [node-cron adapter](/docs/dev/cron/node-cron) doesn't fit: you already run a job runner, need a trace header on the tick, or your platform has its own trigger.
 
 ## Quick start
 
-The shortest adapter that works is a timer:
+The shortest working adapter is a timer:
 
 ```ts title="src/adapters/interval-cron.adapter.ts"
 import { type CronAdapter, handleCronJobs } from '@vitnode/api/lib/cron'
@@ -44,44 +37,38 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-That is a complete, working adapter. The rest of this page is about doing it with
-a real scheduler, and about the ways it can go quietly wrong.
+Which jobs exist, which are due and what gets logged is decided by the [cron endpoint](/docs/dev/cron/rest-api), not the adapter.
 
 ## The interface
 
-```ts title="packages/vitnode/src/api/lib/cron.ts"
+```ts title="packages/api/src/lib/cron.ts"
 export interface CronAdapter {
   schedule: () => void
 }
 ```
 
-
 <TypeTable
   type={{
     schedule: {
       description:
-        'Called once by VitNodeAPI while the application is being built, before any request is served. Register your timer or trigger here. Synchronous and void - nothing awaits it and nothing catches it.',
+        'Called once by VitNodeAPI while the application is being built, before any request is served. Register your timer or trigger here. Synchronous and void: nothing awaits it and nothing catches it.',
       type: '() => void',
       required: true,
     },
   }}
 />
 
-`handleCronJobs()` comes from the same module and takes no arguments. It posts to
-`/api/@vitnode/core/cron` on the origin in `VITNODE_API_URL` (falling back to
-`http://localhost:3000`) with `Content-Type: application/json` and
-`Authorization: Bearer $CRON_SECRET`. It never rejects once the URL is valid. A
-non-`2xx` response or a network error is printed to the console as
-`[VitNode] Cron tick failed: <reason>`, so your adapter needs no `catch`. After
-55 seconds it stops waiting for the response, while the API keeps running the
-jobs.
+`handleCronJobs()` comes from the same module and takes no arguments:
 
-<Callout type="info" title="You do not have to use handleCronJobs">
-  It is a convenience, not a contract. An adapter whose scheduler lives outside
-  the process - a platform trigger, a separate worker - can leave `schedule()`
-  empty and let that scheduler [call the endpoint
-  directly](/docs/dev/cron/rest-api). The adapter still earns its place: setting
-  `cron` is what makes the AdminCP report a scheduler as configured.
+- It posts to `/api/@vitnode/core/cron` on the origin in `VITNODE_API_URL` (fallback `http://localhost:3000`), with `Content-Type: application/json` and `Authorization: Bearer $CRON_SECRET`.
+- It never rejects once the URL is valid. A non-`2xx` response or network error is printed as `[VitNode] Cron tick failed: <reason>`, so your adapter needs no `catch`.
+- After 55 seconds it stops waiting for the response. The API keeps running the jobs.
+
+<Callout type="info" title="handleCronJobs is optional">
+  If your scheduler lives outside the process, such as a platform trigger or a
+  separate worker, leave `schedule()` empty and let it [call the endpoint
+  directly](/docs/dev/cron/rest-api). Setting `cron` still makes the AdminCP
+  report a scheduler as configured.
 </Callout>
 
 ## Build one with a library
@@ -91,9 +78,7 @@ jobs.
 
 ### Write the adapter
 
-Keep it in your app rather than in a plugin - a cron adapter is a deployment
-decision, and it is registered from the API config, which only the host has.
-
+Keep it in your app, not a plugin: only the host has the API config that registers it.
 
 <Files>
   <Folder name="src" defaultOpen>
@@ -104,8 +89,7 @@ decision, and it is registered from the API config, which only the host has.
   </Folder>
 </Files>
 
-The official package is the reference implementation, and it is short enough to
-read in one go:
+The official `@vitnode/node-cron` package is the reference implementation:
 
 ```ts title="src/adapters/node-cron.adapter.ts"
 import { type CronAdapter, handleCronJobs } from '@vitnode/api/lib/cron'
@@ -127,9 +111,7 @@ export const NodeCronAdapter = (): CronAdapter => {
 }
 ```
 
-Give the factory options if your scheduler has any worth exposing - a tick
-interval, a timezone, a logger. `CronAdapter` says nothing about the factory, so
-its signature is yours.
+`CronAdapter` says nothing about the factory, so you can give it options such as an interval, a timezone or a logger.
 
 </Step>
 <Step>
@@ -152,8 +134,7 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ### Restart and verify the first tick
 
-`schedule()` runs at boot, so a running process never picks up the change.
-
+`schedule()` runs at boot, so restart the server.
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Restart the dev server'>
 
@@ -171,76 +152,18 @@ npm run dev
 
 </Tabs>
 
-Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`) and watch the
-`process-queue` row. It is scheduled `* * * * *`, so a healthy adapter keeps its
-last run under a minute old. If the **Time** column keeps saying _Last Never_,
-your `schedule()` ran but your tick is not landing. The server console then shows
-`[VitNode] Cron tick failed: ...` with the status. Check the origin, then the
-secret, then whether the API can reach itself.
+Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`) and watch the `process-queue` row. It runs every minute, so a healthy adapter keeps its last run under a minute old.
+
+If **Time** keeps saying _Last Never_, the tick isn't landing. The server console shows `[VitNode] Cron tick failed: ...` with the status. Check the origin, then the secret, then whether the API can reach itself.
 
 </Step>
 </Steps>
 
 ## Gotchas
 
-<Callout type="warn" title="A throw in schedule() takes the API down">
-  VitNode calls `schedule()` synchronously while building the application and
-  does not wrap it. An adapter that validates its own options by throwing turns
-  a bad cron expression into a server that will not start. Validate, log, and
-  return instead.
-</Callout>
-
-<Callout
-  type="warn"
-  title="schedule() can be called more than once per process"
->
-  There is no `stop` and no teardown hook, and a dev server that re-evaluates
-  its server modules can build the API again. VitNode's TanStack Start app parks
-  the API instance on `globalThis` for exactly this reason - if yours does not,
-  an adapter that keeps a timer should be able to notice it already has one
-  instead of stacking a second.
-</Callout>
-
-<Callout type="warn" title="Ticking faster does not make a job faster">
-  The endpoint runs what is due when it is called, so the tick interval is the
-  floor on every job's resolution - but it is not a speed control. A tick every
-  ten seconds on jobs that are all `*/5 * * * *` is five wasted requests a
-  minute, and a tick every five minutes silently downgrades `* * * * *` jobs,
-  [queue draining](/docs/dev/advanced/queue) included.
-</Callout>
-
-<Callout
-  type="warn"
-  title="Overlapping ticks are your problem, not the adapter's"
->
-  Each due run is claimed once, but nothing waits for a running job to finish.
-  If your scheduler fires again before a slow handler is done, its next run can
-  start alongside it.
-  [The operational rules](/docs/dev/cron#jobs-must-be-idempotent) cover what to
-  do about it.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Declare a cron job"
-    href="/docs/dev/cron"
-    description="buildCron, where jobs are registered, and the operational rules that come with a scheduler."
-  />
-  <Card
-    title="Node CRON adapter"
-    href="/docs/dev/cron/node-cron"
-    description="The official in-process adapter, if a one-minute timer is all you needed."
-  />
-  <Card
-    title="Cron over REST"
-    href="/docs/dev/cron/rest-api"
-    description="The endpoint every adapter posts: its auth, its responses and a curl call."
-  />
-  <Card
-    title="Queue tasks"
-    href="/docs/dev/advanced/queue"
-    description="One-off background work with retries, drained by the process-queue job."
-  />
-</Cards>
+| Gotcha | What to do |
+| --- | --- |
+| VitNode calls `schedule()` synchronously at build time without a `try`, so a throw stops the server from starting | Validate options, log and return instead of throwing |
+| `schedule()` can run more than once per process: there is no `stop` or teardown, and a dev server can rebuild the API. VitNode's TanStack Start app keeps the API instance on `globalThis` for this reason | If your app doesn't, make a timer-based adapter detect an existing timer instead of stacking a second |
+| The tick interval is the floor on every job's resolution, not a speed control. A 10-second tick on `*/5 * * * *` jobs wastes requests; a 5-minute tick downgrades `* * * * *` jobs, [queue draining](/docs/dev/advanced/queue) included | Tick once a minute |
+| Each due run is claimed once, but nothing waits for a running job. A scheduler that fires again before a slow handler finishes can start its next run alongside it | Write [idempotent jobs](/docs/dev/cron#jobs-must-be-idempotent) |

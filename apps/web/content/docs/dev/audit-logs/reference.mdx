@@ -4,14 +4,11 @@ description: Reference for c.get('audit').record(), auditDiff, withAuditContext,
 icon: BookOpen
 ---
 
-This page lists every server-side Activity Logs API in `@vitnode/api`, plus
-the stored fields, the admin routes and their limits.
+This page lists the server-side Activity Logs APIs in `@vitnode/api`, the stored fields, and the admin routes with their limits.
 
 ## `c.get('audit').record(input, options?)`
 
-Writes one entry. Server-only. Returns the entry id, or `null` when a
-`withAuditContext` frame dropped it (an enclosing operation records it as a
-whole) or a best-effort write failed.
+Writes one entry. Server-only. Returns the entry id, or `null` when a `withAuditContext` frame dropped it or a best-effort write failed.
 
 | Name       | Type                                             | Required | Default            | Description                                                                                                                                                   |
 | ---------- | ------------------------------------------------ | -------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,42 +20,31 @@ whole) or a best-effort write failed.
 | `pluginId` | `string`                                         | No       | The route's plugin | Which plugin the entry belongs to                                                                                                                             |
 | `scope`    | `{ family, id }`                                 | No       | `null`             | The moderation scope the action was about, such as `{ family: 'forum', id: 4 }`                                                                               |
 
-Without `area`, a `withAuditContext` frame's area applies, then `admin` on an
-AdminCP request, `public` for a signed-in member and `system` otherwise.
+Without `area`, a `withAuditContext` frame's area applies, then `admin` on an AdminCP request, `public` for a signed-in member and `system` otherwise.
 
 | Option       | Type                | Default | Description                                                             |
 | ------------ | ------------------- | ------- | ----------------------------------------------------------------------- |
 | `tx`         | Drizzle transaction |         | Write with the change's transaction: both commit and roll back together |
 | `bestEffort` | `boolean`           | `false` | Without `tx`: log a database failure to `core_logs` instead of throwing |
 
-The actor, the actor's name, the IP address and the request id are always taken
-from the request (or a trusted `withAuditContext` frame), never from `input`. A
-member writing in the `moderator` area is recorded as staff. Malformed input
-throws `AuditLogError` from `@vitnode/api/lib/audit/write`, even with
-`bestEffort`.
-
-Values are sanitized before they are stored: strings are cut at 500
-characters, arrays and objects at 50 items, nesting at 4 levels, errors keep
-only their name, and sensitive keys are redacted.
+- The actor, actor name, IP address and request id always come from the request (or a trusted `withAuditContext` frame), never from `input`.
+- A member writing in the `moderator` area is recorded as staff.
+- Malformed input throws `AuditLogError` from `@vitnode/api/lib/audit/write`, even with `bestEffort`.
+- Before storing, values are sanitized: strings cut at 500 characters, arrays and objects at 50 items, nesting at 4 levels; errors keep only their name and sensitive keys are redacted.
 
 ## `auditDiff({ before, after, include?, exclude? })`
 
-From `@vitnode/api/lib/audit/diff`, also `c.get('audit').diff()`. Universal.
-Returns only the fields whose value changed, or `null`.
+From `@vitnode/api/lib/audit/diff`, also `c.get('audit').diff()`. Universal. Returns only the fields whose value changed, or `null`.
 
-- `before: null` describes a creation, `after: null` a deletion. A missing
-  field counts as `null`.
+- `before: null` describes a creation, `after: null` a deletion. A missing field counts as `null`.
 - Dates compare by instant; objects and arrays by value.
 - Rich-text documents become `"[rich text]"`.
-- Sensitive field names become `{ redacted: true }`: passwords, hashes, tokens,
-  secrets, credentials, cookies, API, access and private keys, recovery codes.
+- Sensitive field names become `{ redacted: true }`: passwords, hashes, tokens, secrets, credentials, cookies, API, access and private keys, recovery codes.
 - `include` compares only the listed fields; `exclude` skips fields.
 
 ## `withAuditContext(c, frame, body)`
 
-From `@vitnode/api/lib/audit/context`. Server-only. Applies trusted
-context to every entry `body` writes on `c` and returns what `body` returns.
-Frames nest; the innermost wins.
+From `@vitnode/api/lib/audit/context`. Server-only. Applies trusted context to every entry `body` writes on `c` and returns what `body` returns. Frames nest; the innermost wins.
 
 | Frame field     | Description                                                               |
 | --------------- | ------------------------------------------------------------------------- |
@@ -69,8 +55,7 @@ Frames nest; the innermost wins.
 | `scope`         | Moderation scope for entries that do not name one                         |
 | `intercept`     | Rewrite each entry before it is written, or return `null` to drop it      |
 
-Cron jobs and queue tasks already run inside a system frame with
-`{ actor: AUDIT_SYSTEM_ACTOR, area: 'system' }` and a `trigger` in the metadata.
+Cron jobs and queue tasks already run inside a system frame with `{ actor: AUDIT_SYSTEM_ACTOR, area: 'system' }` and a `trigger` in the metadata.
 
 ```ts
 import {
@@ -91,12 +76,9 @@ await withAuditContext(
 
 ## `defineAuditActions(actions)`
 
-From `@vitnode/api/lib/audit/actions`. Universal. Validates
-`{ action, targetType }[]` for `buildApiPlugin({ auditActions })` and throws
-when an action or target type is not a valid identifier, or an action is
-declared twice. Declaring is optional. It only adds the actions to the action
-filter. Labels come from `{pluginId}.audit.actions.{action}` in the plugin's
-messages.
+From `@vitnode/api/lib/audit/actions`. Universal. Validates `{ action, targetType }[]` for `buildApiPlugin({ auditActions })`. Throws when an action or target type is not a valid identifier, or an action is declared twice.
+
+Declaring is optional and only adds the actions to the action filter. Labels come from `{pluginId}.audit.actions.{action}` in the plugin's messages.
 
 ## Stored fields (`core_audit_logs`)
 
@@ -110,13 +92,11 @@ messages.
 | `scopeFamily`, `scopeId`                | Moderation scope                                                                                               |
 | `ipAddress`, `correlationId`            | Sensitive; `ipAddress` is `null` for system entries                                                            |
 
-Indexed for newest-first paging, actor, plugin, action, area, one target's
-history and scope, each with `createdAt`.
+Indexed for newest-first paging, actor, plugin, action, area, one target's history and scope, each with `createdAt`.
 
 ## API routes
 
-The admin routes live in core's `admin/activity-logs` module. Every one needs
-an AdminCP session.
+The routes live in core's `admin/activity-logs` module. Every one needs an AdminCP session.
 
 | Method and path | Permission                                    | Returns                                                                   |
 | --------------- | --------------------------------------------- | ------------------------------------------------------------------------- |
@@ -127,19 +107,25 @@ an AdminCP session.
 | `GET /actors`   | `can_view`                                    | Up to 20 accounts that acted in the log, by current name (`search`, `staff`) |
 | `GET /export`   | `can_export`                                  | CSV, at most 10,000 rows                                                  |
 
-List filters: `staff` (`moderator` keeps the moderator area, `admin` every
-other area), `pluginId`, `area`, `actorId`, `action`, `targetType`, `targetId`,
-`from` and `to` (`YYYY-MM-DD`, UTC, inclusive), `search` (target label, action
-id and actor name), `searchActions` (comma-separated `pluginId:action` pairs that
-also match `search` - the AdminCP sends the actions whose label, in the reader's
-language, contains the term), `page` (from 1) and `first` (page size, 1-100, default
-25). The list answers `{ edges, pageInfo }` with the AdminCP tables' page info:
-`currentPage`, `totalPages`, `totalCount`, `pageSize` and `hasNextPage`. The
-export takes the same filters without `page` and `first`. `/entity` takes
-`pluginId`, `targetType` and `targetId` (all required), plus `cursor` and
-`first`.
+### List query
 
-Read one record's history from an AdminCP screen with `fetcher`:
+`GET /` takes these query parameters. `GET /export` takes the same ones without `page` and `first`.
+
+| Name | Description |
+| --- | --- |
+| `staff` | `moderator` keeps the moderator area, `admin` every other area |
+| `pluginId`, `area`, `actorId`, `action`, `targetType`, `targetId` | Exact match |
+| `from`, `to` | `YYYY-MM-DD`, UTC, inclusive |
+| `search` | Target label, action id and actor name |
+| `searchActions` | Comma-separated `pluginId:action` pairs that also match `search`. The AdminCP sends the actions whose label, in the reader's language, contains the term |
+| `page` | From 1 |
+| `first` | Page size, 1-100, default 25 |
+
+The list answers `{ edges, pageInfo }`, where `pageInfo` has `currentPage`, `totalPages`, `totalCount`, `pageSize` and `hasNextPage`.
+
+### One record's history
+
+`GET /entity` takes `pluginId`, `targetType` and `targetId` (all required), plus `cursor` and `first`. Read it from an AdminCP screen with `fetcher`:
 
 ```ts
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -158,6 +144,4 @@ if (!response.ok)
 const { edges, pageInfo } = await response.json()
 ```
 
-Pass `pageInfo.endCursor` as `cursor` to read older entries while
-`pageInfo.hasNextPage` is `true`. To show it in the AdminCP without writing the
-UI, render [`ActivityHistory`](/docs/content-engine/activity-logs#see-a-records-history-in-the-admincp).
+Pass `pageInfo.endCursor` as `cursor` to read older entries while `pageInfo.hasNextPage` is `true`. To show the history without writing the UI, render [`ActivityHistory`](/docs/content-engine/activity-logs#see-a-records-history-in-the-admincp).

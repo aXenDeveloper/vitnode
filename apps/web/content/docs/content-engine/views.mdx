@@ -1,6 +1,6 @@
 ---
 title: View counts
-description: Count how often VitNode forum topics and blog articles are opened, guests included, with views true, useContentView and ContentViewCount.
+description: Count how often records such as forum topics and blog articles are opened, guests included, with views true, useContentView and ContentViewCount.
 icon: Eye
 implementation:
   objective: Count and show how often records of an existing content type are opened, guests included.
@@ -24,13 +24,13 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import { ImgDocs } from '@/components/fumadocs/img'
 import feedCard from './views-feed-card.webp'
 
-`views: true` counts how often each record of a content type is opened, by members and guests alike, and lets your pages show the number. This page turns view counts on for Forum topics and shows the same setup on Blog articles.
-
-A view is counted by a small request the record page sends after it renders in the browser. Public pages are cached, so counting on the server render would miss most visits.
+`views: true` counts how often each record of a content type is opened, by members and guests alike, and lets your pages show the number. This guide turns it on for Forum topics.
 
 ## Before you begin
 
-You need a content type with [`publicApi`](/docs/content-engine/public-api) and a public page for its records, such as the topic page from [Run a Community Forum](/docs/guides/forum). The Forum and Blog plugins in the VitNode repository already contain the edits below.
+- A content type with [`publicApi`](/docs/content-engine/public-api) and a public page for its records, such as the topic page from [Run a Community Forum](/docs/guides/forum).
+
+The Forum and Blog plugins in the VitNode repository already contain the edits below.
 
 <Steps>
 
@@ -38,7 +38,7 @@ You need a content type with [`publicApi`](/docs/content-engine/public-api) and 
 
 ### Turn on view counts for topics
 
-Edit `plugins/forum/src/content/topic.ts` and add `views: true`. This is an excerpt:
+Edit `plugins/forum/src/content/topic.ts` and add `views: true`:
 
 ```ts title="plugins/forum/src/content/topic.ts"
 export const topicContentType = defineContentType({
@@ -50,7 +50,7 @@ export const topicContentType = defineContentType({
 })
 ```
 
-`views` needs `publicApi`, because a view only counts when the reader may read the record. The counts live in core's `core_content_views` table, one row per record, so the content type's own table does not change.
+`views` needs `publicApi`, because a view only counts when the reader may read the record. The counts live in core's `core_content_views` table, one row per record, so the content type's table does not change.
 
 </Step>
 
@@ -78,9 +78,10 @@ const TopicMeta = ({ topicId }: { topicId: number }) => {
 }
 ```
 
-The hook sends `POST /api/@vitnode/core/content/views` once per record, after the page mounts, and answers the count the server returns. Pass `id: null` to skip a record that is hidden or not loaded yet. The same request ranks the record in [search](/docs/content-engine/search), so remove any `useRecordView` call from that page.
-
-`ContentViewCount` shows an eye icon and the number in its short form, such as `1.2K`, with the full count in its title and for screen readers. Add `core.views` to the route's `messages` so its text is loaded with the page.
+- The hook sends `POST /api/@vitnode/core/content/views` once per record, after the page mounts in the browser, and returns the server's count. Public pages are cached, so a server render could not count most visits.
+- Pass `id: null` to skip a record that is hidden or not loaded yet.
+- The same request ranks the record in [search](/docs/content-engine/search), so remove any `useRecordView` call from that page.
+- `ContentViewCount` shows an eye icon and the short number, such as `1.2K`, with the full count in its title and for screen readers. Add `core.views` to the route's `messages` so its text loads with the page.
 
 </Step>
 
@@ -88,7 +89,7 @@ The hook sends `POST /api/@vitnode/core/content/views` once per record, after th
 
 ### Build and migrate
 
-View counts live in a core table, so the core migration adds `core_content_views` once. From the workspace root:
+The core migration adds `core_content_views` once. From the workspace root:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
 
@@ -121,7 +122,7 @@ npm run db:migrate
 
 ## Which views count
 
-The server counts a view when all of these hold:
+The server counts a view only when all of these hold:
 
 | Rule                    | Behavior                                                                                                                                                                                                    |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -129,11 +130,12 @@ The server counts a view when all of these hold:
 | Not a repeat            | One view per reader and record every 30 minutes. A member is keyed by their id, a guest by a short-lived hash of their network and browser.                                                                 |
 | Not a bot or a prefetch | Requests without a user agent, from crawlers and HTTP libraries, and prefetches (`Sec-Purpose: prefetch`) are not counted.                                                                                  |
 
-Authors' own views count. Nothing about a guest is stored in the database, and no cookie is set: the hash only lives in the cache for the 30-minute window. Without Redis, each API process keeps its own window in memory, so a reader switching between processes can count twice.
+- Authors' own views count.
+- Nothing about a guest is stored in the database, and no cookie is set. The hash lives only in the cache for the 30-minute window.
+- Without Redis, each API process keeps its own window in memory, so a reader switching between processes can count twice.
+- The view request is rate limited as a read, like any page load, so fast browsing never uses up the budget for posting.
 
-On Node and Bun the first view writes immediately. Views arriving for the same record during that write share the next database increment. Each request waits for its write to succeed. Workers keep one atomic increment per counted view because database connections belong to individual requests.
-
-The beacon is rate limited as a read, like any page load, so browsing quickly never uses up the budget for posting.
+On Node and Bun, views that arrive for one record while its previous write runs share the next database increment. On Workers, each counted view is its own atomic increment, because database connections belong to individual requests. Either way, each request waits for its write to succeed.
 
 ## Show counts in a list
 
@@ -150,22 +152,23 @@ const viewCounts = useContentViewCounts({
 <BlogPostCard post={post} viewCount={viewCounts?.get(String(post.id))} />
 ```
 
-Records the reader may not read are left out of the answer. A plugin route that already ranks records in SQL can join `core_content_views` from `@vitnode/api/database/content-views` instead, on `contentTypeId` and the id cast to text. The forum feed does this to return `viewCount` on every card and to offer a **Most viewed** sort, which uses the same time ranges as **Top**. Its **Hot** sort also weighs 20 views like one point.
+Records the reader may not read are left out of the answer.
+
+A plugin route that already ranks records in SQL can join `core_content_views` from `@vitnode/api/database/content-views` instead, on `contentTypeId` and the id cast to text. The forum feed does this to return `viewCount` on every card. It also offers a **Most viewed** sort, with the same time ranges as **Top**, and its **Hot** sort weighs 20 views like one point.
 
 <ImgDocs
-  alt="A forum feed card for the topic Welcome to the community, with 7 views shown by an eye icon next to 5 comments in its footer"
+  alt="A forum feed card for the topic Brew ratio cheat sheet, with 232 views shown by an eye icon next to 5 comments in its footer"
   src={feedCard}
   withoutBackground
 />
 
 ## Blog articles
 
-Blog articles work the same way. `views: true` goes on `blog.post` in `plugins/blog/src/content/post.ts`, and the article page passes `metadata.itemId` to `useContentView`, or `null` while the article is hidden. The count appears after the reading time, and the `/blog` cards load theirs with `useContentViewCounts`. Localized pages of one article share one count, and an article published only in Polish still counts its views on the Polish page.
+Blog articles use the same setup:
 
-Deleting a record deletes its count in the same transaction. Duplicating a record starts the copy at zero.
+- `views: true` is on `blog.post` in `plugins/blog/src/content/post.ts`.
+- The article page passes `metadata.itemId` to `useContentView`, or `null` while the article is hidden. The count appears after the reading time.
+- The `/blog` cards load their counts with `useContentViewCounts`.
+- Localized pages of one article share one count. An article published only in Polish still counts views on the Polish page.
 
-## Related
-
-- [Search](/docs/content-engine/search): how views rank records in popular results.
-- [Follows](/docs/content-engine/follows): another per-record feature that needs `publicApi`.
-- [Public API](/docs/content-engine/public-api): who may read a record.
+Deleting a record deletes its count in the same transaction. A duplicated record starts at zero.

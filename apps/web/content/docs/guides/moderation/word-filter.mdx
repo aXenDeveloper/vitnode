@@ -1,0 +1,80 @@
+---
+title: Filter words
+description: Hold a post for review when it contains a word or phrase.
+icon: Funnel
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import filter from './word-filter.webp'
+
+Use a filter to catch variations of a word in new posts and edits. You need **View the word filter** and **Add, edit and delete word filters**.
+
+<Steps>
+<Step>
+
+### Enter a phrase
+
+Go to **AdminCP → Core → Moderation → Word filter → Add filter**. Enter `casino*` in **Word or phrase**. The asterisk matches extra letters or digits, so this also catches "casinos".
+
+</Step>
+<Step>
+
+### Pick an action
+
+Choose **Send to approval** and **Whole word**. Leave **Also block in names and headlines** on if you want to reject matching profile text. Select **Add filter**.
+
+<ImgDocs className="*:max-w-full sm:max-w-sm" src={filter} alt="Add word filter with casino*, Send to approval and Whole word selected" />
+
+Use **Replace** to mask the match or **Reject** to prevent posting. **Anywhere** also matches text inside longer words.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Enter `best casinos online` in **Test text**. The preview should mark the match and show that the post needs [approval](/docs/dev/moderation/review-approvals). The preview doesn't publish anything.
+
+## Manage many filters
+
+Search the table, narrow it by **Action**, **Match** and **Status**, and sort by word or hits. The search and filters stay in the URL, so you can bookmark or share a filtered view.
+
+- The switch in each row turns a filter on or off.
+- Tick rows to get the bulk bar: **Turn on**, **Turn off**, **Action** (one action for all), **Export** and **Delete**. Moving filters off **Replace** clears their replacement.
+- Deleting asks for confirmation. Posts saved earlier stay as they are.
+
+## Import and export
+
+Both are in **Import / export** at the top of the page.
+
+**Export** downloads the rows the table currently shows, as CSV or JSON. You can also export selected rows from the bulk bar.
+
+**Import** takes pasted text or a dropped file in one of three shapes:
+
+| Shape      | Example                                                                   |
+| ---------- | ------------------------------------------------------------------------- |
+| Plain list | One word or phrase per line. Lines starting with `#` are skipped.         |
+| CSV        | A header row with at least `pattern`, the same columns the export writes. |
+| JSON       | An array of objects like the export's, or of plain strings.               |
+
+```csv
+pattern,match,action,replacement,applyToProfiles,enabled
+casino*,word,moderate,,true,true
+damn,word,replace,d***,true,true
+buy followers,contains,reject,,true,true
+```
+
+Lines without `action` or `match` take the defaults chosen in the dialog. Before saving, the dialog marks every line **New**, **Exists**, **Repeated** or **Invalid**. It also shows the stored form when it differs from what you typed: look-alikes are folded, so `earn $500` is stored as `earn ssoo`.
+
+Filters with the same word and match are skipped, or take the imported settings with **Update existing**. An import is all or nothing: if it would pass 500 filters, nothing is saved. **Undo** in the toast deletes what the import added and restores what it changed.
+
+## Limit links from new members
+
+A member is trusted once their account is 24 hours old and has 3 published posts. Staff are always trusted.
+
+Until then, each role decides what happens to their posts with links in **AdminCP → Core → Users → Roles → Edit role → Posting → Links from new members**:
+
+- **Allow**: links are fine.
+- **Send to approval** (the default): the post waits in the queue with **New member link**.
+- **Reject**: the save is refused.
+
+The most generous of a member's roles wins. A link is a URL in the text (`https://` or `www.`) or a link in rich text.

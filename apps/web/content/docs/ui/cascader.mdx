@@ -1,12 +1,88 @@
 ---
 title: Cascader
-description: Pick one option from a tree, one level at a time. Think continent, then country, then city.
+description: Pick one option from a tree, one level at a time, such as a continent, then a country, then a city.
 icon: TreeStructure
 ---
 
 ## Preview
 
-<Preview name="cascader" />
+<Playground
+  name="cascader"
+  type={{
+    options: {
+      description: 'The tree of options.',
+      type: 'CascaderOption[]',
+      required: true,
+    },
+    value: {
+      description: 'Picked option value (controlled).',
+      type: 'string | null',
+    },
+    defaultValue: {
+      description: 'Starting value when uncontrolled.',
+      type: 'string | null',
+      default: 'null',
+    },
+    onValueChange: {
+      description: 'Called with the leaf value and its full path.',
+      type: '(value: string | null, path: CascaderOption[]) => void',
+    },
+    searchable: {
+      description: 'Adds a search box across every leaf.',
+      type: 'boolean',
+      default: 'false',
+    },
+    selectableBranches: {
+      description:
+        'Lets a branch be picked too: an open branch starts with a row that picks it, and search finds branches.',
+      type: 'boolean',
+      default: 'false',
+    },
+    branchLabel: {
+      description:
+        'The text of the row that picks an open branch, with selectableBranches.',
+      type: '(option: CascaderOption) => ReactNode',
+      default: '"Choose {label}"',
+    },
+    display: {
+      description:
+        'How the trigger shows the choice: one joined path, or the parents above the label.',
+      type: 'inline | stacked',
+      default: 'inline',
+    },
+    layout: {
+      description: 'One level at a time, or every level side by side.',
+      type: 'drill | columns',
+      default: 'drill',
+    },
+    expandTrigger: {
+      description: 'Columns layout: open branches on click or on hover.',
+      type: 'click | hover',
+      default: 'click',
+    },
+    showClear: {
+      description:
+        'Shows a clear button. AutoForm turns it on for optional fields.',
+      type: 'boolean',
+      default: 'false',
+    },
+    separator: {
+      description: 'Between labels in the trigger and search results.',
+      type: 'string',
+      default: '" / "',
+    },
+    placeholder: {
+      description: 'Shown while nothing is picked.',
+      type: 'string',
+      default: '"Select an option"',
+    },
+    disabled: {
+      description: 'Disables the trigger.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -74,9 +150,8 @@ const [office, setOffice] = React.useState<string | null>(null)
 
 ## Options
 
-A plain tree. An option with `children` is a branch that opens the next level;
-one without is a pickable leaf. Each option can also carry an `icon`, a `color`
-and a `description` ([below](#icons-colors-and-parent-options)).
+Options are a plain tree. An option with `children` is a branch that opens the
+next level; one without is a pickable leaf.
 
 ```ts
 import type { CascaderOption } from '@vitnode/core/components/ui/cascader'
@@ -100,7 +175,7 @@ const locations: CascaderOption[] = [
 ]
 ```
 
-Need "Europe / Poland" too? `onValueChange` also gets the full path:
+`onValueChange` also receives the full path, for example to show "Europe / Poland":
 
 ```tsx
 <Cascader
@@ -111,17 +186,17 @@ Need "Europe / Poland" too? `onValueChange` also gets the full path:
 
 ## Search
 
-`searchable` adds a box that searches every leaf at once. Type "krak" in the
-preview and "Europe / Poland / Kraków" is one click away. Accents don't matter:
-"sao" finds São Paulo.
+`searchable` adds a box that searches every leaf at once and shows each match
+with its path, such as "Europe / Poland / Kraków". Search ignores accents: "sao"
+finds São Paulo.
 
 ## Icons, colors and parent options
 
 <Preview name="cascader-rich" />
 
-Give options an `icon`, a `color` and a `description` when the tree is a set of
-categories people recognise by sight, such as forums. The forum's **Start a
-topic** page uses exactly this to pick a forum.
+Give options an `icon`, a `color` and a `description` when people recognise the
+categories by sight, such as forums. The forum's **Start a topic** page uses
+this to pick a forum.
 
 ```tsx
 import { CoffeeIcon } from '@phosphor-icons/react/ssr'
@@ -148,49 +223,39 @@ const categories: CascaderOption[] = [
 />
 ```
 
-- `icon` shows before the label in the list and on the trigger. Pass any
-  element: an icon, an emoji, a colored tile.
-- `color` tints the option's row. The highlight under the pointer or keyboard
-  focus slides from row to row and takes each row's color on the way; an open
-  branch keeps the tint. Once chosen, the option's color also washes the
-  trigger from its start edge. Options without one use the default highlight.
-  Any CSS color works.
-- `description` adds a muted second line in the list. Search results leave it
-  out.
-- `selectableBranches` lets a branch be picked too, not only leaves. Each open
-  branch starts with a row that picks it, "Choose Brewing" by default or your
-  own text from `branchLabel`. Search then finds branches as well as leaves.
-- `display="stacked"` shows the choice on the trigger as the parents in a small
-  line above the option's label, instead of one joined path.
+| Option field  | Type               | Description                                                          |
+| :------------ | :----------------- | :------------------------------------------------------------------- |
+| `label`       | `string`           | Shown in the list and searched.                                      |
+| `value`       | `string`           | Stored by the form; unique across the whole tree.                    |
+| `children`    | `CascaderOption[]` | Makes the option a branch.                                           |
+| `disabled`    | `boolean`          | Shown but cannot be opened or picked.                                |
+| `icon`        | `ReactNode`        | Before the label, in the list and on the trigger. Any element works. |
+| `color`       | `string \| null`   | Any CSS color. Tints the row on hover, focus and while open.         |
+| `description` | `string \| null`   | A second, muted line in the list. Search results leave it out.       |
 
-| Option field  | Type               | Description                                       |
-| :------------ | :----------------- | :------------------------------------------------ |
-| `label`       | `string`           | Shown in the list and searched.                   |
-| `value`       | `string`           | Stored by the form; unique across the whole tree. |
-| `children`    | `CascaderOption[]` | Makes the option a branch.                        |
-| `disabled`    | `boolean`          | Shown but cannot be opened or picked.             |
-| `icon`        | `ReactNode`        | Before the label, in the list and on the trigger. |
-| `color`       | `string \| null`   | Tints the row on hover, focus and while open.     |
-| `description` | `string \| null`   | A second, muted line in the list.                 |
+The highlight slides from row to row and takes each row's `color` on the way.
+Once chosen, the option's color also washes the trigger from its start edge.
+Options without a color use the default highlight.
+
+With `selectableBranches`, the row that picks an open branch reads "Choose
+Brewing" by default; set your own text with `branchLabel`.
 
 ## Columns
 
-<Preview name="cascader-columns" />
-
 By default a branch **replaces the list** with its children, with a back button
-on top. The popup stays the field's width.
+on top, and the popup keeps the field's width.
 
 `layout="columns"` shows each level in a new column, and the popup widens to
-fit. Add `expandTrigger="hover"` to open branches on hover. Phones always drill
-down: there's no room for columns at 375px.
+fit. Add `expandTrigger="hover"` to open branches on hover. Phones always use
+the drill-down layout.
 
 ```tsx
 <Cascader expandTrigger="hover" layout="columns" options={locations} />
 ```
 
-Levels slide in from the direction you moved. The popup's height (drill) or
-width (columns) animates with them, mirrored in RTL. Reduced motion switches
-everything instantly.
+Levels slide in from the direction you moved, and the popup's height (drill) or
+width (columns) animates with them, mirrored in RTL. With reduced motion,
+levels switch instantly.
 
 ## Accessibility
 
@@ -200,86 +265,5 @@ everything instantly.
   <kbd>Escape</kbd> closes.
 - Branches announce whether they're open, and the picked path is marked
   selected.
-- Label it. `AutoFormCascader` does it for you; a standalone `Cascader` needs
+- `AutoFormCascader` labels the field; a standalone `Cascader` needs
   `aria-labelledby`.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    options: {
-      description: 'The tree of options.',
-      type: 'CascaderOption[]',
-      required: true,
-    },
-    value: {
-      description: 'Picked option value (controlled).',
-      type: 'string | null',
-    },
-    defaultValue: {
-      description: 'Starting value when uncontrolled.',
-      type: 'string | null',
-      default: 'null',
-    },
-    onValueChange: {
-      description: 'Called with the leaf value and its full path.',
-      type: '(value: string | null, path: CascaderOption[]) => void',
-    },
-    searchable: {
-      description: 'Adds a search box across every leaf.',
-      type: 'boolean',
-      default: 'false',
-    },
-    selectableBranches: {
-      description:
-        'Lets a branch be picked too: an open branch starts with a row that picks it, and search finds branches.',
-      type: 'boolean',
-      default: 'false',
-    },
-    branchLabel: {
-      description:
-        'The text of the row that picks an open branch, with selectableBranches.',
-      type: '(option: CascaderOption) => ReactNode',
-      default: '"Choose {label}"',
-    },
-    display: {
-      description:
-        'How the trigger shows the choice: one joined path, or the parents above the label.',
-      type: '"inline" | "stacked"',
-      default: '"inline"',
-    },
-    layout: {
-      description: 'One level at a time, or every level side by side.',
-      type: '"drill" | "columns"',
-      default: '"drill"',
-    },
-    expandTrigger: {
-      description: 'Columns layout: open branches on click or on hover.',
-      type: '"click" | "hover"',
-      default: '"click"',
-    },
-    showClear: {
-      description:
-        'Shows a clear button. AutoForm turns it on for optional fields.',
-      type: 'boolean',
-      default: 'false',
-    },
-    separator: {
-      description: 'Between labels in the trigger and search results.',
-      type: 'string',
-      default: '" / "',
-    },
-    placeholder: {
-      description: 'Shown while nothing is picked.',
-      type: 'string',
-      default: '"Select an option"',
-    },
-    disabled: {
-      description: 'Disables the trigger.',
-      type: 'boolean',
-      default: 'false',
-    },
-  }}
-/>

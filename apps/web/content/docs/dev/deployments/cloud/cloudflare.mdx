@@ -1,37 +1,31 @@
 ---
 title: Cloudflare Workers
-description: Deploy a VitNode Single App to Cloudflare Workers as one Worker - the site, the API and a Durable Object for WebSockets - with Wrangler, secrets, migrations and the size limit.
+description: Deploy a VitNode Single App to Cloudflare Workers as one Worker with Wrangler, including secrets, migrations, Hyperdrive and memory limits.
 icon: Cloud
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-A VitNode **Single App** builds into one Cloudflare Worker: the site, the Hono API at `/api/*`, and a Durable Object, the realtime hub, that owns every WebSocket. Pages and the API run at the edge, and Postgres stays where it is, reached over TCP.
+A VitNode **Single App** builds into one Cloudflare Worker: the site, the Hono API at `/api/*`, and a Durable Object (the realtime hub) that owns every WebSocket. Postgres stays where it is, reached over TCP.
 
 ## What works, and what does not
 
-| Feature                                              | On Workers     | Why                                                                                                        |
-| ---------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
-| The site, SSR, prerendered pages, `/api/*`           | ✅ Works       | One Worker answers every route; prerendered pages are served as static assets.                             |
-| [WebSockets](/docs/dev/websocket)                    | ✅ Works       | The realtime hub owns the sockets. See [Cloudflare WebSockets](/docs/dev/websocket/cloudflare).            |
-| Postgres                                             | ✅ Works       | Through `scopedDatabase`, one client per request, or [Hyperdrive](#connect-through-hyperdrive).            |
-| [S3 / R2](/docs/dev/storage/s3-r2), Supabase storage | ✅ Works       | Uploads go straight to the bucket.                                                                         |
-| [Local file storage](/docs/dev/storage/local)        | ❌ No disk     | A Worker has no persistent file system. Use a bucket.                                                      |
-| Image re-encoding (`storage.image`)                  | ❌ Unsupported | It needs `sharp`, a native module Workers cannot load. Leave `storage.image` out of the Worker build.      |
-| Redis                                                | ➖ Not used    | Its long-lived connection does not fit a Worker. Cache and rate limits fall back to each isolate's memory. |
-| [In-process cron](/docs/dev/cron/node-cron)          | ❌ Unsupported | No process stays up. Call the [cron endpoint](/docs/dev/cron/rest-api) from a scheduler instead.           |
-| Migrations                                           | ➖ From Node   | Run `db:migrate` from your machine or CI against the production database.                                  |
-
-The first authenticated [cron tick](/docs/dev/cron/rest-api) synchronizes the job list after deployment. Schedule that call even on a quiet site. Visiting a page no longer registers jobs in each new isolate.
-
-The in-memory API cache on Workers allows 2,000 entries, with a 4 MiB string budget and 256 KiB per key and value combined. Page and sitemap entries share an 8 MiB budget. HTML responses above 512 KiB pass through without caching. Each rate limiter category allows up to 10,000 live counters and a bounded total key length. When full, it returns 429 for new keys until space is available. A zero-duration counter needs explicit deletion or an isolate restart.
-
-To serve selected prerendered pages without checking AdminCP settings, pass their exact public paths to `vitnode({ appRoot: import.meta.dirname, staticPrerenderPaths: ['/about', '/pl/about'] })` and include the same paths in Nitro's `prerender.routes`. Those files keep the menus and settings from the build. Omit the option for pages that need runtime updates.
+| Feature                                              | On Workers  | Why                                                                                                        |
+| ---------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| The site, SSR, prerendered pages, `/api/*`           | Works       | One Worker answers every route; prerendered pages are served as static assets.                             |
+| [WebSockets](/docs/dev/websocket)                    | Works       | The realtime hub owns the sockets. See [Cloudflare WebSockets](/docs/dev/websocket/cloudflare).            |
+| Postgres                                             | Works       | Through `scopedDatabase`, one client per request, or [Hyperdrive](#connect-through-hyperdrive).            |
+| [S3 / R2](/docs/dev/storage/s3-r2), Supabase storage | Works       | Uploads go straight to the bucket.                                                                         |
+| [Local file storage](/docs/dev/storage/local)        | No disk     | A Worker has no persistent file system. Use a bucket.                                                      |
+| Image re-encoding (`storage.image`)                  | Unsupported | It needs `sharp`, a native module Workers cannot load. Leave `storage.image` out of the Worker build.      |
+| Redis                                                | Not used    | Its long-lived connection does not fit a Worker. Cache and rate limits fall back to each isolate's memory. |
+| [In-process cron](/docs/dev/cron/node-cron)          | Unsupported | No process stays up. Call the [cron endpoint](/docs/dev/cron/rest-api) from a scheduler instead.           |
+| Migrations                                           | From Node   | Run `db:migrate` from your machine or CI against the production database.                                  |
 
 ## Before you begin
 
 - A Single App, the one layout `create-vitnode-app` offers for Workers.
-- Workers Paid. The Free plan lets you deploy, but it allows 10 ms of CPU per request and a VitNode page needs more, so visitors get Error 1102.
+- Workers Paid. Workers Free allows 10 ms of CPU per request, which a VitNode page exceeds.
 - A PostgreSQL database that Cloudflare can reach over TCP. A Worker only trusts certificates from a public CA, so a provider such as Supabase needs [Hyperdrive](#connect-through-hyperdrive).
 - Wrangler 4 in the app:
 
@@ -51,7 +45,7 @@ npm i -D wrangler
 
 </Tabs>
 
-A new app gets the first three steps below from the generator: answer **Cloudflare Workers** to "Where do you want to deploy?", or pass `--deploy cloudflare`. Follow them to convert an existing Single App.
+A new app made with **Cloudflare Workers** as the answer to "Where do you want to deploy?" (or `--deploy cloudflare`) already has the first three steps. Follow them to convert an existing Single App.
 
 ## Deploy it
 
@@ -77,7 +71,7 @@ const config = defineConfig(({ command }) => ({
 }))
 ```
 
-`vite dev` stays on Node, so local development needs no Worker. A build with `transport: "cloudflare"` and another preset fails with an error that says so.
+`vite dev` stays on Node, so local development needs no Worker. A build with `transport: "cloudflare"` and another preset fails with an error.
 
 </Step>
 <Step>
@@ -103,7 +97,11 @@ Create `wrangler.jsonc` next to `vite.config.ts`. The build merges it into `.out
 }
 ```
 
-The binding name `VITNODE_REALTIME` is fixed. `nodejs_compat` provides `AsyncLocalStorage`, `process.env` and the Node APIs the Postgres driver uses. `new_module_registry` loads each part of the app when it is first needed, which [keeps the Worker under its memory limit](#stay-under-the-memory-limit). [Cloudflare WebSockets](/docs/dev/websocket/cloudflare#the-hub-configuration) explains the hub's settings.
+| Key | Why |
+| --- | --- |
+| `VITNODE_REALTIME` binding | Fixed name. [Cloudflare WebSockets](/docs/dev/websocket/cloudflare#the-hub-configuration) explains the hub's settings. |
+| `nodejs_compat` | Provides `AsyncLocalStorage`, `process.env` and the Node APIs the Postgres driver uses. |
+| `new_module_registry`, `no_bundle`, `upload_source_maps` | [Keep the Worker under its limits](#stay-under-the-memory-limit). |
 
 </Step>
 <Step>
@@ -133,16 +131,17 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-`max_pipeline: 1` sends each connection's next query only after the previous one answers. Drizzle runs every query as an unnamed statement, and [Hyperdrive](#connect-through-hyperdrive) never answers three or more of those queued on one connection, so a request that runs queries in parallel, such as the signed-in session, hangs without it. `max: 5` keeps parallel queries parallel, on separate connections.
-
-On Node (`vite dev`, `db:migrate`) `scopedDatabase` keeps one client per process, so the same config serves both. It closes a Drizzle client on postgres.js or node-postgres; pass `scopedDatabase(create, { dispose })` for another driver.
+- `max_pipeline: 1` sends a connection's next query only after the previous one answers. [Hyperdrive](#connect-through-hyperdrive) never answers three or more unnamed statements queued on one connection, so parallel queries, such as the signed-in session, hang without it.
+- `max: 5` keeps parallel queries parallel, on separate connections.
+- On Node (`vite dev`, `db:migrate`), `scopedDatabase` keeps one client per process, so the same config serves both.
+- `scopedDatabase` closes a Drizzle client on postgres.js or node-postgres. For another driver, pass `scopedDatabase(create, { dispose })`.
 
 </Step>
 <Step>
 
 ### Preview it locally
 
-Put the variables for local runs in `.dev.vars` in the app's folder, and never commit it:
+Put local variables in `.dev.vars` in the app's folder, and never commit it:
 
 ```bash title=".dev.vars"
 POSTGRES_URL=postgresql://user:password@127.0.0.1:5432/vitnode
@@ -156,7 +155,7 @@ Run the app's `build` script, then start the Worker in workerd, the runtime Clou
 npx wrangler dev
 ```
 
-The build leaves `.wrangler/deploy/config.json`, which points Wrangler at the generated config, so run every Wrangler command from the app's folder without `--config`. With `--config .output/server/wrangler.json`, Wrangler looks for `.dev.vars` in `.output/server` and starts without your variables, and without a warning.
+Run every Wrangler command from the app's folder without `--config`. The build leaves `.wrangler/deploy/config.json`, which points Wrangler at the generated config. With `--config .output/server/wrangler.json`, Wrangler looks for `.dev.vars` in `.output/server` and silently starts without your variables.
 
 </Step>
 <Step>
@@ -171,7 +170,7 @@ npx wrangler secret put VITNODE_WEB_URL
 npx wrangler secret put CRON_SECRET
 ```
 
-Then apply migrations from your machine or CI, with `POSTGRES_URL` set to the production database. They read the compiled plugins, so run them after the build:
+Apply migrations from your machine or CI with the production `POSTGRES_URL`. They read the compiled plugins, so run them after the build:
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Migrate'>
 
@@ -210,9 +209,9 @@ An app made with `--deploy cloudflare` has these commands as its `preview`, `che
 
 ## Connect through Hyperdrive
 
-A Worker opens its own TLS connection to `POSTGRES_URL` and only accepts a certificate signed by a public CA. Supabase signs its database certificates with its own CA, so every API request fails with `TLS_HANDSHAKE_FAILED`. [Hyperdrive](https://developers.cloudflare.com/hyperdrive/) is Cloudflare's database proxy: it opens that connection for the Worker and pools it across requests.
+A Worker accepts only database certificates signed by a public CA. Supabase uses its own CA, so every API request fails with `TLS_HANDSHAKE_FAILED`. [Hyperdrive](https://developers.cloudflare.com/hyperdrive/), Cloudflare's database proxy, opens the connection for the Worker and pools it across requests.
 
-Create a Hyperdrive config from your app's folder. For Supabase, use the **Direct connection** string, not a pooler one, because Hyperdrive does the pooling:
+Create a Hyperdrive config from your app's folder. For Supabase, use the **Direct connection** string, since Hyperdrive does the pooling:
 
 ```bash
 npx wrangler hyperdrive create vitnode --connection-string="postgresql://postgres:password@db.your-project.supabase.co:5432/postgres"
@@ -224,7 +223,7 @@ Add the `id` it prints to `wrangler.jsonc`:
 "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "your-hyperdrive-id" }],
 ```
 
-`scopedDatabase` passes the Worker's bindings to its callback as `env`, and `hyperdriveConnectionString(env)` returns the binding's connection string, or `undefined` on Node and in a Worker without the binding. Fall back to `POSTGRES_URL`, so `vite dev` and `db:migrate` keep using it:
+`scopedDatabase` passes the Worker's bindings to its callback as `env`. `hyperdriveConnectionString(env)` returns the binding's connection string, or `undefined` on Node and without the binding. Fall back to `POSTGRES_URL` for `vite dev` and `db:migrate`:
 
 ```ts title="src/vitnode.api.config.ts (excerpt)"
 import {
@@ -251,11 +250,11 @@ export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgresql://us
 npx wrangler dev
 ```
 
-Pass the binding's name as the second argument, `hyperdriveConnectionString(env, 'DATABASE')`, if you named it something else.
+If you named the binding differently, pass its name: `hyperdriveConnectionString(env, 'DATABASE')`.
 
 ## Stay under the memory limit
 
-Cloudflare gives each copy of a Worker 128 MB of memory. A copy that goes over is replaced, so the next visitor waits for a cold start or gets Error 1102, "Worker exceeded resource limits". Two settings keep a large app under the limit:
+Each copy of a Worker gets 128 MB of memory. A copy that goes over is replaced, so the next visitor waits for a cold start or gets Error 1102, "Worker exceeded resource limits". Two settings keep a large app under the limit:
 
 ```jsonc title="wrangler.jsonc (excerpt)"
 "compatibility_flags": ["nodejs_compat", "new_module_registry"],
@@ -263,24 +262,31 @@ Cloudflare gives each copy of a Worker 128 MB of memory. A copy that goes over i
 "upload_source_maps": false,
 ```
 
-- `new_module_registry` compiles a module when it is first imported, instead of compiling the whole app before the first response. It is on by default from compatibility date `2026-11-17`.
-- `no_bundle` keeps the modules separate. Bundled into one script, they are compiled as a whole again.
+- `new_module_registry` compiles a module when it is first imported, not the whole app before the first response. It is on by default from compatibility date `2026-11-17`.
+- `no_bundle` keeps modules separate. Bundled into one script, they compile as a whole again.
 
-On the VitNode website, a Worker that has just started went from 92 MB of memory to 4 MB.
+On the VitNode website, a freshly started Worker went from 92 MB of memory to 4 MB.
 
-Cloudflare accepts up to 64 MiB of code, uncompressed. If your app is close to that, minify it in the build:
+Cloudflare accepts up to 64 MiB of uncompressed code. If your app is close, minify the build:
 
 ```ts title="vite.config.ts (excerpt)"
 nitro({ preset: 'cloudflare-module', minify: true })
 ```
 
-Turn `upload_source_maps` off for a large app: a real deploy uploads the source maps unless told not to, and they can pass Cloudflare's 60 MiB limit (error `10021`), which a dry run does not check.
+Turn `upload_source_maps` off for a large app. A real deploy uploads source maps by default, and they can pass Cloudflare's 60 MiB limit (error `10021`), which a dry run does not check.
 
 If the app prerenders pages, also set `"assets": { "html_handling": "drop-trailing-slash" }`. A prerendered page is written as `page/index.html`, and Cloudflare otherwise redirects `/page` to `/page/`.
 
+## Runtime limits
+
+- **Cron:** the first authenticated [cron tick](/docs/dev/cron/rest-api) after a deploy synchronizes the job list, so schedule that call even on a quiet site. Page visits do not register jobs.
+- **API cache:** the in-memory cache allows 2,000 entries, a 4 MiB string budget and 256 KiB per key and value combined. Page and sitemap entries share an 8 MiB budget. HTML responses above 512 KiB pass through uncached.
+- **Rate limiter:** each category allows up to 10,000 live counters with a bounded total key length. When full, new keys get `429` until space frees up. A zero-duration counter needs explicit deletion or an isolate restart.
+- **Static prerendered pages:** to serve selected prerendered pages without checking AdminCP settings, pass their exact public paths to `vitnode({ appRoot: import.meta.dirname, staticPrerenderPaths: ['/about', '/pl/about'] })`, and list the same paths in Nitro's `prerender.routes`. Those files keep the build's menus and settings, so omit pages that need runtime updates.
+
 ## Check the result
 
-With `npx wrangler dev` running, `http://localhost:8787/api/health/ready` answers `200` with `{"status":"ok"}`. If it answers `503`, the Worker cannot reach `POSTGRES_URL`. `wrangler deploy --dry-run` prints the Worker's size as `Total Upload: … / gzip: …`. To check WebSockets end to end, follow [Cloudflare WebSockets](/docs/dev/websocket/cloudflare#check-the-result).
+With `npx wrangler dev` running, [`http://localhost:8787/api/health/ready`](/docs/dev/deployments/health-checks) answers `200` with `{"status":"ok"}`. If it answers `503`, the Worker cannot reach `POSTGRES_URL`. `wrangler deploy --dry-run` prints the Worker's size as `Total Upload: … / gzip: …`. To check WebSockets end to end, follow [Cloudflare WebSockets](/docs/dev/websocket/cloudflare#check-the-result).
 
 ## Troubleshooting
 
@@ -293,26 +299,7 @@ With `npx wrangler dev` running, `http://localhost:8787/api/health/ready` answer
 | Deploy fails with `total sourcemap size is too large` (code `10021`)                                    | Set `"upload_source_maps": false` in `wrangler.jsonc`.                                                                                                                               |
 | Signed-in requests, such as `/api/@vitnode/core/users/session`, never answer while signed-out ones work | Queries pipelined through Hyperdrive. Set `max_pipeline: 1` on the Postgres connection, see [Give each request its own database client](#give-each-request-its-own-database-client). |
 | Visitors get Error 1102, "Worker exceeded resource limits", on some requests                            | The Worker is out of memory. [Stay under the memory limit](#stay-under-the-memory-limit).                                                                                            |
-| Pages answer `503` and the logs show "Worker exceeded CPU time limit" after about 10 ms of CPU          | The account is on Workers Free, which allows 10 ms of CPU per request. Upgrade to Workers Paid (30 s by default).                                                                    |
+| Pages answer `503` and the logs show "Worker exceeded CPU time limit" after about 10 ms of CPU          | The account is on Workers Free. Upgrade to Workers Paid (30 s of CPU by default).                                                                                                   |
 | Deploy fails because the script is too large                                                            | Minify the build, see [Stay under the memory limit](#stay-under-the-memory-limit).                                                                                                   |
 | Deploy fails with `multipart: message too large` (code `10021`)                                         | The Worker has more than 4,999 modules, the most Cloudflare accepts in one upload. Update VitNode, which loads Phosphor icons in groups, or split less code with dynamic imports. |
 
-## Related
-
-<Cards>
-  <Card
-    title="Cloudflare WebSockets"
-    description="The realtime hub, background pushes, hibernation and sharding"
-    href="/docs/dev/websocket/cloudflare"
-  />
-  <Card
-    title="Health checks"
-    description="The /api/health probes for monitors and load balancers"
-    href="/docs/dev/deployments/health-checks"
-  />
-  <Card
-    title="Cron over REST"
-    description="Run scheduled jobs without a process that stays up"
-    href="/docs/dev/cron/rest-api"
-  />
-</Cards>

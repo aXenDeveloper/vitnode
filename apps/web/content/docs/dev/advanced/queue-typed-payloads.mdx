@@ -1,10 +1,10 @@
 ---
 title: Change a task payload
-description: Change the Zod payload schema of a VitNode queue task without failing queued rows, and see what happens to a stored payload the new schema rejects.
+description: Change a VitNode queue task's Zod payload schema without failing rows already queued, and what happens to a stored payload it rejects.
 icon: File
 ---
 
-Queued tasks are durable. A row in `core_queue` keeps the JSON it was dispatched with, and the worker parses it with the task's **current** schema right before the handler runs. So a schema change also applies to rows queued by the previous version of your plugin. This guide adds a field to the `announce-note` task without failing the rows already waiting.
+The worker parses each queued row's stored JSON with the task's **current** schema, so a schema change also applies to rows queued before it. This guide adds a field to the `announce-note` task without failing the rows already waiting.
 
 ## Before you begin
 
@@ -43,7 +43,7 @@ export const announceNoteTask = buildQueueTask({
 });
 ```
 
-Keep `name` exactly as it was. The change takes effect when the API restarts; nothing is migrated in the database, and rows keep their JSON.
+Keep `name` as it was. The change applies when the API restarts. Nothing is migrated, and rows keep their JSON.
 
 </Step>
 
@@ -65,7 +65,7 @@ await c
 
 ## Check the result
 
-1. Build the plugin (a running `pnpm dev` is enough), then run `pnpm vitnode inspect jobs` inside it. The `announce-note` row shows `payload schema` in the **Contract** column and `site-notes` as its **Owner**. The command never prints payloads.
+1. Build the plugin (a running dev server is enough), then run `vitnode inspect jobs` inside it. The `announce-note` row shows `payload schema` in the **Contract** column and `site-notes` as its **Owner**. The command never prints payloads.
 2. Dispatch the task and run the processor, as in [Check the result](/docs/dev/advanced/queue#check-the-result). It completes as before.
 3. Optional: insert a row the schema rejects, with `noteId` as a string. With the Docker database from Setup, run this from the workspace root:
 
@@ -77,17 +77,10 @@ await c
 
 ## What happens to an invalid stored payload
 
-The worker parses each row with the task's schema right before the handler runs. When the schema rejects it, the row becomes **failed** at once, without using the remaining attempts or the backoff, because retrying cannot change stored data. The row is kept, so you can find it in the Debug Panel and dispatch a corrected task. The error names each issue's path and code, never the value, so a payload that holds an email address does not leak into logs.
+| Case | Result |
+| --- | --- |
+| The schema rejects the stored payload | The row becomes **failed** at once, skipping the remaining attempts and backoff, since a retry can't change stored data. It is kept, so you can find it in the Debug Panel and dispatch a corrected task. |
+| The schema throws, such as an async refinement whose database query fails | Not a validation failure. The attempt fails and is retried like any handler error. |
+| The task is no longer registered, such as after a rename | Retried with `No handler registered for queue task "site-notes:announce-note"` until it runs out of attempts. |
 
-A schema that throws, for example an async refinement whose database query fails, is not a validation failure: the attempt fails and is retried like any handler error.
-
-A row whose task is no longer registered at all, for example after a rename, is retried with `No handler registered for queue task "site-notes:announce-note"` until it runs out of attempts.
-
-## Ownership and registration
-
-A task belongs to the plugin whose bound builder created it. `buildApiPlugin` throws `QueueTaskRegistrationError` when another plugin registers it, when an entry in `queueTasks` is not a task definition, or when two different tasks of one plugin share a name. `dispatch(task, payload)` throws the same error when the task is not registered in the running API, so a dispatch can never queue work nothing would run.
-
-## Related
-
-- [Queue reference](/docs/dev/advanced/queue-reference): every option, type and error.
-- [Queue](/docs/dev/advanced/queue): retries, leases, deduplication and the worker.
+The error names each issue's path and code, never the value, so a payload holding an email address doesn't leak into logs. [Queue reference](/docs/dev/advanced/queue-reference#errors) lists every registration and dispatch error.

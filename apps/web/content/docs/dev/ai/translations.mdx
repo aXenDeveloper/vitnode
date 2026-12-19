@@ -1,10 +1,15 @@
 ---
 title: Translations
-description: "Make VitNode AI translations safe: reject HTML structure changes with assertSameHtmlStructure() and track outdated fields with useTranslationFreshness()."
+description: "Reject AI translations that change the HTML with assertSameHtmlStructure() and track outdated fields with useTranslationFreshness()."
 icon: Translate
 ---
 
-Two helpers make AI translation of Content Engine fields trustworthy. `assertSameHtmlStructure()` rejects a rich-text translation that changed the markup, and `useTranslationFreshness()` shows which translated fields no longer match their source. The `@vitnode/blog` plugin uses both in its article editor; the examples below are its code.
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from '../../guides/blog/blog-translate.webp'
+
+`assertSameHtmlStructure()` rejects an AI translation of rich text that changed the markup, and `useTranslationFreshness()` shows which translated Content Engine fields no longer match their source. The examples are the `@vitnode/blog` article editor's code.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Translation fields with source values shown in the Blog editor" />
 
 ## Before you begin
 
@@ -13,7 +18,7 @@ Two helpers make AI translation of Content Engine fields trustworthy. `assertSam
 
 ## Keep the rich-text structure
 
-Asking a model to "preserve the HTML" is not a guarantee. Check it in the action's `parseText()` instead. The blog's translate action accepts plain text or a rich-text document, and compares the HTML it sent with the HTML it got back:
+A prompt asking to "preserve the HTML" guarantees nothing, so check the answer in the action's `parseText()`. The blog's translate action compares the HTML it sent with the HTML it got back:
 
 ```ts title="plugins/blog/src/api/ai/actions.ts (excerpt)"
 import { assertSameHtmlStructure } from '@vitnode/api/lib/ai/html-structure'
@@ -36,13 +41,16 @@ parseText: (text, input) => {
 
 `TranslateAiInput` is the type of the action's `inputSchema`, and `unquote()` is the blog's helper that strips surrounding quotes from a plain-text answer.
 
-`assertSameHtmlStructure(source, translated)` compares every tag in order, with its attributes. Text and the translatable attributes `alt`, `title`, `aria-label` and `placeholder` may change; tags, links and other attributes may not. A difference throws `HtmlStructureError`, so the run fails with `AI_INVALID_OUTPUT` and the editor is not charged.
+| Helper | Behavior |
+| :-- | :-- |
+| `assertSameHtmlStructure(source, translated)` | Compares every tag in order, with its attributes. Throws `HtmlStructureError` on a difference, so the run fails with `AI_INVALID_OUTPUT` and the editor is not charged |
+| `htmlStructureDifference(source, translated)` | Returns the first difference as a string, or `null`. Use it to report instead of throwing |
 
-`htmlStructureDifference(source, translated)` returns the first difference as a string, or `null`, when you want to report it instead of throwing.
+Text and the attributes `alt`, `title`, `aria-label` and `placeholder` may change. Tags, links and other attributes may not.
 
 ## Track outdated translations
 
-For each translated field, VitNode stores a fingerprint of **the source text it was translated from** in `core_ai_translation_sources`. Comparing that fingerprint with the current source shows exactly which fields are outdated, without relying on timestamps.
+For each translated field, VitNode stores a fingerprint of the source text it was translated from in `core_ai_translation_sources`. Comparing it with the current source shows which fields are outdated, without timestamps.
 
 | Status      | Meaning                                                                   |
 | :---------- | :------------------------------------------------------------------------ |
@@ -84,15 +92,10 @@ freshness.markReviewed('pl', freshness.outdatedFields('pl'))
 
 `contentTypeId` and `itemId` are the content type and the item the form edits; the blog's editor receives them as props.
 
-`rememberAiTranslation()` and `markReviewed()` record nothing immediately. The form writes them when it saves, through its `onSaved` hook, so a record always describes text that was actually kept. Your own form code can subscribe the same way: `useContentForm().onSaved?.(async ({ itemId }) => { … })` returns an unsubscribe function.
+`rememberAiTranslation()` and `markReviewed()` are written only when the form saves, through its `onSaved` hook, so a record always describes kept text. Your form code can subscribe the same way: `useContentForm().onSaved?.(async ({ itemId }) => { … })` returns an unsubscribe function.
 
 `GET` and `PUT /admin/ai/translation-sources` in `@vitnode/core` read and write the records. Both require `can_edit` on the content type's own permission module.
 
 ## Check the result
 
 In the blog's article editor, translate a field into another language with AI and save. Then change the same field in the default language and save again. The editor lists that language as outdated, and `freshness.outdatedFields()` returns the field.
-
-## Related
-
-- [Custom UI](/docs/dev/ai/custom-ui) runs your translate action from your own form button.
-- [Field suggestions](/docs/dev/ai/fields-and-editor) adds the no-code AI button to a single field.

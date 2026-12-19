@@ -1,58 +1,55 @@
 ---
 title: Payments
-description: How VitNode takes one-time payments through a provider's hosted checkout - provider instances, payment statuses, webhooks and what payments do not cover yet.
+description: How VitNode takes one-time payments through a provider's hosted checkout, with provider instances, payment statuses and webhooks.
 icon: CreditCard
 ---
 
-VitNode payments let a plugin charge a signed-in member a fixed, server-decided
-amount through a provider's hosted checkout page, and find out reliably whether
-the money arrived. Use it when a plugin sells something simple: a download, a
-badge, access to a page.
+import { ImgDocs } from '@/components/fumadocs/img'
+import paidScreenshot from './payments-demo-paid.webp'
+
+VitNode payments let a plugin charge a signed-in member a fixed, server-decided amount through a provider's hosted checkout, and reliably learn whether the money arrived. Use them to sell something simple, such as a download, a badge or access to a page.
+
+<ImgDocs
+  src={paidScreenshot}
+  alt="A purchase page for the Demo sticker pack after the webhook, with a green alert reading Payment confirmed"
+/>
+
+Set up a provider with [Stripe](/docs/dev/payments/stripe) or a [custom provider](/docs/dev/payments/custom-provider), then [charge from your plugin](/docs/dev/payments/plugin).
 
 <Callout type="warn" title="A foundation, not a shop">
-  Payments cover one-time, positive amounts and nothing else. There is no
-  catalog, cart, tax, invoice, refund, subscription or saved card, and no
-  AdminCP screen for providers. Build those in your plugin, or wait for later
-  releases.
+  Payments cover one-time, positive amounts only. There's no catalog, cart, tax, invoice, refund, subscription, saved card or AdminCP screen for providers.
 </Callout>
 
 ## How a payment flows
 
-1. Your plugin's route decides the price on the server and calls
-   `c.get("payments").createCheckout()`.
-2. Core stores a `pending` payment, asks the provider for a hosted checkout and
-   returns its URL. The browser goes there; VitNode never sees card details.
-3. The provider sends the customer back to a page on your site. That redirect
-   proves nothing, so the page shows the status the server knows.
-4. The provider posts a webhook to
-   `/api/@vitnode/core/payments/webhooks/{providerId}`. Core verifies its
-   signature against the exact bytes received, then records the new status.
+1. Your plugin's route decides the price on the server and calls `c.get("payments").createCheckout()`.
+2. Core stores a `pending` payment, asks the provider for a hosted checkout and returns its URL. VitNode never sees card details.
+3. The provider sends the customer back to your site. That redirect proves nothing, so the page shows the status the server knows.
+4. The provider posts a webhook to `/api/@vitnode/core/payments/webhooks/{providerId}`. Core verifies its signature against the exact bytes received and records the new status.
 5. Your plugin reads the stored payment to decide what the member owns.
 
-If a webhook never arrives, core asks the provider itself: when your plugin
-reads the payment with `getForUser({ refresh: true })`, for example on its
-status page (at most every 15 seconds per payment), and from the
-`reconcile-payments` cron job (every 5 minutes, for open payments unchanged for
-10 minutes).
+If a webhook never arrives, core asks the provider itself:
+
+| Trigger                                   | Limit                                                     |
+| ----------------------------------------- | --------------------------------------------------------- |
+| `getForUser({ refresh: true })`, for example on a status page | At most every 15 seconds per payment          |
+| The `reconcile-payments` cron job         | Every 5 minutes, for open payments unchanged for 10 minutes |
 
 ## Statuses
 
 | Status       | Meaning                                                                          | Can change to                                  |
 | ------------ | -------------------------------------------------------------------------------- | ---------------------------------------------- |
 | `pending`    | Stored; the checkout is being created or is open                                 | `processing`, `succeeded`, `failed`, `expired` |
-| `processing` | The customer finished, but a delayed payment method has not settled              | `succeeded`, `failed`                          |
-| `succeeded`  | The provider confirmed the money                                                 | nothing                                        |
-| `failed`     | The provider reported a final failure, or refused to create the checkout         | nothing                                        |
-| `expired`    | The checkout closed without payment, or was never created and nobody got its URL | nothing                                        |
+| `processing` | The customer finished, but a delayed payment method hasn't settled               | `succeeded`, `failed`                          |
+| `succeeded`  | The provider confirmed the money                                                 | Nothing                                        |
+| `failed`     | The provider reported a final failure, or refused to create the checkout         | Nothing                                        |
+| `expired`    | The checkout closed without payment, or was never created and nobody got its URL | Nothing                                        |
 
-Final statuses never change, so a late, duplicated or out-of-order webhook
-cannot undo a success. A declined card is not `failed`: the customer stays on
-the hosted page and can try another card.
+Final statuses never change, so a late, duplicated or out-of-order webhook can't undo a success. A declined card isn't `failed`: the customer stays on the hosted page and can try another card.
 
 ## Provider instances
 
-A provider instance is one configured provider with its own `id`, credentials
-and webhook URL. You can run several at once, for example two Stripe accounts:
+A provider instance is one configured provider with its own `id`, credentials and webhook URL. You can run several, for example two Stripe accounts:
 
 ```ts title="src/vitnode.api.config.ts"
 payments: {
@@ -63,52 +60,17 @@ payments: {
 },
 ```
 
-- A plugin passes the instance `id` when it creates a payment. The browser may
-  suggest one, but the server only accepts configured ids.
-- A payment stays bound to its instance. Core never retries it elsewhere.
+- A plugin passes the instance `id` when it creates a payment. The browser may suggest one, but the server accepts only configured ids.
+- A payment stays bound to its instance; core never retries it elsewhere.
 - Missing, malformed or duplicate ids stop the API from starting.
-- With no providers, the rest of VitNode works and `createCheckout()` fails
-  with `provider_not_found`.
+- With no providers, the rest of VitNode works and `createCheckout()` fails with `provider_not_found`.
 
-`payments.checkoutExpiresInMinutes` sets how long a checkout accepts payment.
-It defaults to 60, and values outside 30 to 1380 minutes (23 hours) are clamped
-to that range.
+`payments.checkoutExpiresInMinutes` sets how long a checkout accepts payment. It defaults to 60 and is clamped to 30 to 1380 minutes (23 hours).
 
 ## Events
 
-Core emits `payment.processing`, `payment.succeeded`, `payment.failed` and
-`payment.expired` after the status change is committed. See
-[built-in events](/docs/dev/events/built-in-events#payment-events). The
-default events adapter runs listeners inside the request that changed the
-status (a webhook, a status refresh or the cron job) and never retries them, so
-do not grant anything from a listener alone: read the stored payment instead.
+Core emits `payment.processing`, `payment.succeeded`, `payment.failed` and `payment.expired` after the status change commits; see [built-in events](/docs/dev/events/built-in-events/site#payment-events). The default events adapter runs listeners inside the request that changed the status and never retries them. Don't grant anything from a listener alone: read the stored payment instead.
 
 ## Activity Logs
 
-Every attempt and every status change lands in the
-[Activity Logs](/docs/dev/audit-logs) under **Admin logs**, written in the same
-transaction as the change. Starting a checkout is credited to the customer;
-a status move comes from the provider, so it is credited to the system. Each
-entry keeps the amount (in minor units), currency, provider, reference and the
-plugin that charged. Card details never reach VitNode, so they never reach the
-log either.
-
-## Guides
-
-<Cards>
-  <Card
-    title="Stripe"
-    description="Configure Stripe Checkout in test mode and forward webhooks locally"
-    href="/docs/dev/payments/stripe"
-  />
-  <Card
-    title="Plugin checkout"
-    description="Charge a fixed price and show a confirmed result"
-    href="/docs/dev/payments/plugin"
-  />
-  <Card
-    title="Custom provider"
-    description="The provider contract, for another payment service"
-    href="/docs/dev/payments/custom-provider"
-  />
-</Cards>
+Every attempt and status change is written to [Activity Logs](/docs/dev/audit-logs) under **Admin logs**, in the same transaction. Starting a checkout is credited to the customer, and a status change to the system. Each entry keeps the amount (in minor units), currency, provider, reference and the charging plugin. Card details never reach VitNode or the log.

@@ -6,9 +6,55 @@ icon: ShieldStar
 
 ## Preview
 
-<Preview name="roles" />
+<Playground
+  name="roles"
+  type={{
+    search: {
+      description: 'Looks up roles.',
+      type: '(value: string) => Promise<RoleOption[]>',
+      required: true,
+    },
+    multiple: {
+      description: '`number[]` instead of `number`, with chips.',
+      type: 'boolean',
+      default: 'false',
+    },
+    label: { description: 'Field label.', type: 'ReactNode' },
+    description: {
+      description: 'Help text under the control.',
+      type: 'ReactNode',
+    },
+    placeholder: {
+      description: 'Shown while nothing is chosen.',
+      type: 'string',
+      default: 'Select an option',
+    },
+    searchPlaceholder: {
+      description: 'Placeholder inside the search box.',
+      type: 'string',
+      default: 'Search...',
+    },
+    selected: {
+      description: 'Roles the field already knows.',
+      type: 'RoleOption[]',
+      default: '[]',
+    },
+    excludeIds: {
+      description: 'Roles the picker must not offer.',
+      type: 'number[]',
+      default: '[]',
+    },
+    disabled: {
+      description: 'Blocks opening the picker and removing chips.',
+      type: 'boolean',
+      default: 'false',
+    },
+  }}
+/>
 
-Each role shows a color dot (when it has a color) and its name.
+Each role shows a color dot (when it has a color) and its name. To show a role
+outside a form, use [Role Format](/docs/ui/role-format). For string options, use
+[Combobox](/docs/ui/combobox).
 
 ## Usage
 
@@ -19,8 +65,11 @@ import { AutoFormRoles } from '@vitnode/core/components/form/fields/input-roles'
 import { searchAdminRolesInBrowser } from '@vitnode/core/tanstack/admin/roles'
 ```
 
-`search` is required. In the AdminCP, use `searchAdminRolesInBrowser`: it
-reads the roles list (AdminCP session required) and skips the **guest** role.
+In the AdminCP, pass `searchAdminRolesInBrowser` as `search`. It reads the
+roles list (AdminCP session required) and skips the **guest** role.
+
+`RoleOption` is `{ id, color, name }`, with `name` as
+`{ languageCode, name }[]`.
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
@@ -113,26 +162,3 @@ import { roleOptionName } from '@vitnode/core/components/form/fields/input-roles
 
 roleOptionName(role, 'pl')
 ```
-
-## Props
-
-| Prop                | Type                                       | Default            | What it does                                 |
-| ------------------- | ------------------------------------------ | ------------------ | -------------------------------------------- |
-| `search`            | `(value: string) => Promise<RoleOption[]>` | required           | Looks up roles                               |
-| `multiple`          | `boolean`                                  | `false`            | `number[]` instead of `number`, with chips   |
-| `label`             | `ReactNode`                                | -                  | Field label                                  |
-| `description`       | `ReactNode`                                | -                  | Help text under the control                  |
-| `placeholder`       | `string`                                   | `Select an option` | Shown while nothing is chosen                |
-| `searchPlaceholder` | `string`                                   | `Search...`        | Placeholder inside the search box            |
-| `selected`          | `RoleOption[]`                             | `[]`               | Roles the field already knows                |
-| `excludeIds`        | `number[]`                                 | `[]`               | Roles the picker must not offer              |
-| `disabled`          | `boolean`                                  | `false`            | Blocks opening the picker and removing chips |
-
-`RoleOption` is `{ id, color, name }`, with `name` as
-`{ languageCode, name }[]`.
-
-## See also
-
-- [Role Format](/docs/ui/role-format) - show a role outside a form.
-- [User](/docs/ui/user) - the same idea for people.
-- [Combobox](/docs/ui/combobox) - when the options are strings, not records.

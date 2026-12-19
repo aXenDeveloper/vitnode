@@ -1,6 +1,6 @@
 ---
 title: Activity logs
-description: How VitNode records every Content Engine write in the Activity Logs inside the write's transaction, and how to tune or turn it off with the audit option.
+description: How every Content Engine write lands in the Activity Logs inside its transaction, and how to tune or turn it off with the audit option.
 icon: File
 ---
 
@@ -8,11 +8,9 @@ import { ImgDocs } from '@/components/fumadocs/img'
 
 import contentPanel from './activity-logs-content-panel.webp'
 
-Every content type is audited out of the box, no code required. Creating,
-editing, deleting, duplicating, publishing, hiding, restoring, scheduling and
-every translation change land in the [Activity Logs](/docs/dev/audit-logs) with
-the actor, the record, the changed fields and, for an editorial content type,
-the revision it created. This page covers what gets recorded and how to tune it.
+Every Content Engine write is recorded in the [Activity Logs](/docs/dev/audit-logs) with no code: the actor, the record, the changed fields and, for an editorial type, the new revision. Use the `audit` option to keep noisy fields out or to turn it off.
+
+Recorded operations are create, edit, delete, duplicate, publish, hide, restore, schedule and every translation change.
 
 ## What an entry contains
 
@@ -20,33 +18,26 @@ the revision it created. This page covers what gets recorded and how to tune it.
 | -------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Plugin         | The content type's plugin, from the content registry, never from the request                                          |
 | Action         | `content.created`, `content.updated`, `content.translation_published`...                                              |
-| Target         | The content type id (`blog.category`), the record id and its title at the time                                        |
+| Target         | The content type id (`blog.category`), the record id and its title at the time                                       |
 | Changed fields | The canonical paths the write moved (`seo.title`, `categories`)                                                       |
 | Changes        | Without `editorial`: bounded before/after values of the changed scalar fields. With it: none, the revision holds them |
 | Revision       | The revision the write created, shown as a diff against the previous one                                              |
 | Locale         | For translation operations                                                                                            |
+| Area           | `admin` from the AdminCP, `public` for a member's own write, `moderator` from a report or approval, `system` for scheduled work |
 
-Delivery events (`delivery_slug_changed`, `delivery_redirect_created`) do not
-get entries of their own. The slug change is part of the `content.updated`
-entry. The area follows the request: `admin` from the AdminCP, `public` for a member's own
-write, `moderator` from a report or approval, `system` for scheduled work.
+Delivery events (`delivery_slug_changed`, `delivery_redirect_created`) get no entry of their own. A slug change is part of the `content.updated` entry.
 
 ## Why entries are written in the transaction
 
-Content events fire after a write commits, which is too late for a listener to
-keep the audit trail atomic. So the Content Engine writes the entry **inside**
-the write's transaction: beside the revision for an editorial content type, and
-in the plain service's transaction otherwise. A rolled-back write leaves no entry,
-and a write whose entry cannot be stored does not commit.
+Content events fire after a write commits, too late for a listener to keep the audit trail atomic. So the Content Engine writes the entry **inside** the write's transaction: beside the revision for an editorial type, in the plain service's transaction otherwise.
 
-This holds for the generated AdminCP routes, the public write API, approvals,
-moderation actions and your own code calling `model.service(c)` or
-`model.editorialService(c)`, because they all go through the same services.
+- A rolled-back write leaves no entry.
+- A write whose entry cannot be stored does not commit.
+- This holds for the generated AdminCP routes, the public write API, approvals, moderation actions and your own calls to `model.service(c)` or `model.editorialService(c)`. They all go through the same services.
 
 ## One operation, one entry
 
-Some operations write more than one thing. The Content Engine records the
-operation the person asked for:
+The Content Engine records the operation the person asked for, even when it writes more than one thing:
 
 | Operation                                       | Entries                                                                                   |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -57,20 +48,16 @@ operation the person asked for:
 
 ## Access rules
 
-Saving a forum's or a category's [access rules](/docs/content-engine/access)
-records `content.access_updated` under the plugin that owns them, labelled
-with the forum or category name. Its changes hold the old and new rule of each
-action that moved, as `inherit`, `everyone`, `members` or `roles: VIP, Staff`
-with the role names of that moment. A save that changes nothing records
-nothing, and a save that fails leaves no entry.
+| Action                                                              | Entry                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Save a forum's or category's [access rules](/docs/content-engine/access) | `content.access_updated` under the owning plugin, labelled with the forum or category name. Changes hold the old and new rule of each moved action: `inherit`, `everyone`, `members` or `roles: VIP, Staff` with the role names of that moment |
+| **Make N private** in the **Access** dialog                         | `content.access_files_protected`, with how many files moved, how many other content still uses and how many are left                                                                                 |
 
-**Make N private** in the **Access** dialog records `content.access_files_protected` with how
-many files moved, how many other content still uses and how many are left.
+A save that changes nothing, or that fails, records nothing.
 
 ## Scheduled publishing
 
-The system runs a scheduled publish or unpublish, so its entry has the
-**System** actor and `area: system`. Whoever booked it travels in the metadata:
+The system runs a scheduled publish or unpublish, so its entry has the **System** actor and `area: system`. Whoever booked it is in the metadata:
 
 ```json
 {
@@ -84,15 +71,12 @@ The system runs a scheduled publish or unpublish, so its entry has the
 }
 ```
 
-Booking and cancelling the schedule are entries of their own
-(`content.scheduled`, `content.schedule_cancelled`) attributed to the admin.
-The execution runs in the schedule's claim transaction, so a retried run never
-records twice.
+- Booking and cancelling are entries of their own (`content.scheduled`, `content.schedule_cancelled`), attributed to the admin.
+- The run happens in the schedule's claim transaction, so a retried run never records twice.
 
 ## Tune or disable it
 
-Auditing is on by default. Pass `audit` to `defineContentType` to keep noisy
-fields out of the recorded changes, or `false` to turn it off.
+Pass `audit` to `defineContentType` to keep noisy fields out of the recorded changes:
 
 ```ts title="plugins/shop/src/content/product.ts"
 import { defineContentType, field } from '@vitnode/core/content'
@@ -109,31 +93,26 @@ export const productContentType = defineContentType({
 })
 ```
 
-| Option          | Type        | Default | Description                                                                                                                                                                  |
-| --------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `excludeFields` | field names | `[]`    | Never named or diffed in an entry; a group name covers its nested fields. The write itself is still recorded. An unknown field name throws when the content type is defined. |
-| `trackChanges`  | `boolean`   | `true`  | `false` records the operation only, without changed fields or values.                                                                                                        |
+| Option          | Type        | Default | Description                                                                                                                                         |
+| --------------- | ----------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `excludeFields` | field names | `[]`    | Never named or diffed in an entry. A group name covers its nested fields. The write itself is still recorded. An unknown name throws when the content type is defined |
+| `trackChanges`  | `boolean`   | `true`  | `false` records the operation only, without changed fields or values                                                                                |
 
-`audit: false` records nothing for the content type. Use it only for
-high-volume, non-sensitive content. Sensitive field names (passwords, tokens,
-secrets, API keys) are redacted no matter what you set here.
+- `audit: false` records nothing for the content type. Use it only for high-volume, non-sensitive content.
+- Sensitive field names (passwords, tokens, secrets, API keys) are always redacted.
+- To audit your plugin's own tables, see [Record plugin events](/docs/dev/audit-logs/record-plugin-events).
 
 ## See a record's history in the AdminCP
 
-Every content list has an **Activity** row action for admins with `can_view`
-on the content type. It opens the record's entries, newest first, with their
-changes, for any content type, editorial or not. Don't mix it up with
-**History**, which shows what the content itself used to be.
+Every content list has an **Activity** row action for admins with `can_view` on the content type. It opens the record's entries, newest first, with their changes. It differs from **History**, which shows what the content itself used to be (see [Revisions](/docs/content-engine/editorial)).
 
 <ImgDocs
   src={contentPanel}
-  alt="Activity dialog of a blog category listing Updated a translation of Category with an en badge, Updated Category and Created Category, each with its actor, AdminCP area and time, expandable changes on the updates and the Color field named on the creation"
+  alt="Activity dialog of a blog category listing Updated Category, Updated a translation of Category with an en badge and Created Category, each with its actor, AdminCP badge and time, expandable changes on the updates and the Name and Friendly URL fields named on the creation"
   withoutBackground
 />
 
-To show the same history on your own AdminCP screen, render `ActivityHistory`
-inside `RouteMessages` with the Activity Logs messages and your plugin's
-content labels:
+To show the same history on your own AdminCP screen, render `ActivityHistory` inside `RouteMessages` with the Activity Logs messages and your plugin's content labels:
 
 ```tsx title="plugins/blog/src/views/admin/category-activity.tsx"
 import { RouteMessages } from '@vitnode/core/tanstack/i18n'
@@ -152,13 +131,5 @@ export const CategoryActivity = ({ categoryId }: { categoryId: number }) => (
 )
 ```
 
-`ActivityHistory` reads `GET /admin/activity-logs/entity`, so it shows entries
-only to admins allowed to read that record's history. `RouteMessages` suspends
-while the messages load, so render it inside a `Suspense` boundary with a
-skeleton fallback.
-
-## Related
-
-- [Activity Logs](/docs/dev/audit-logs): where staff read every entry
-- [Record plugin events](/docs/dev/audit-logs/record-plugin-events): audit your plugin's own tables
-- [Revisions](/docs/content-engine/editorial): what a record used to be, and the History panel
+- `ActivityHistory` reads `GET /admin/activity-logs/entity`, so it shows entries only to admins allowed to read that record's history.
+- `RouteMessages` suspends while the messages load. Render it inside a `Suspense` boundary with a skeleton fallback.

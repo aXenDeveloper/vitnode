@@ -54,7 +54,7 @@ export const pages: Record<SolutionSlug, Page> = {
   security: {
     brief:
       'Design a VitNode access policy for a magazine. Show the member, editor, moderator and administrator permissions in a table. Keep the public and AdminCP sessions separate. Include checks for a revoked device and a draft article.',
-    guide: '/docs/dev/working-with-users/roles',
+    guide: '/docs/guides/users/create-role',
     next: 'moderation',
   },
   moderation: {
@@ -84,7 +84,7 @@ export const pages: Record<SolutionSlug, Page> = {
   'membership-site': {
     brief:
       'Design a VitNode membership site for a publication. Keep the main archive public. Give supporters early access to a private discussion through an additional role. Test a guest, a member and a supporter, including removal of the supporter role.',
-    guide: '/docs/dev/working-with-users/roles',
+    guide: '/docs/guides/users/create-role',
     next: 'help-center',
   },
   'open-source-hub': {

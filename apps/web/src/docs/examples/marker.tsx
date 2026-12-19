@@ -1,7 +1,7 @@
 import {
-  ArrowCounterClockwiseIcon as RotateCcw,
   FileTextIcon as FileText,
   GitBranchIcon as GitBranch,
+  ArrowCounterClockwiseIcon as RotateCcw,
   MagnifyingGlassIcon as Search,
 } from '@phosphor-icons/react/ssr'
 import { Bubble, BubbleContent } from '@vitnode/core/components/ui/bubble'

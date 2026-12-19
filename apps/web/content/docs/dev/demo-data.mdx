@@ -1,16 +1,16 @@
 ---
 title: Demo data
-description: Fill a local VitNode install with a demo community - members with roles, forums, weeks of conversations and reactions - using pnpm demo:seed, and remove it again.
+description: Fill a local VitNode install with a demo community of members, roles, forums and weeks of posts with bun run demo:seed, and remove it again.
 icon: Sparkle
 ---
 
-`pnpm demo:seed` fills a running VitNode install with content that reads like a real community: twelve members with avatars, profile covers and roles, a forum tree, and six weeks of topics and replies with formatted text (quotes, tables, mentions), photos and YouTube videos, plus reactions, follows, edits and reports. It also gives members temporary roles and adds promotion rules. Use it in the VitNode repository to see how pages look with real data, to take screenshots, or to try a change against a busy forum.
+`bun run demo:seed` fills a running VitNode install with a believable community: members with roles, a forum tree and six weeks of posts, reactions and reports. Use it in the VitNode repository to check pages against real data, take screenshots or test a change on a busy forum.
 
-The script lives in `scripts/demo`. It goes through the same HTTP APIs the site uses, so events, notifications, search and caches behave as they would for real members. When `VITNODE_API_URL` in `apps/web/.env` names a separate API server, such as `apps/api` on port 8000, the script sends everything there, because that is where the site reads content and files from. It verifies the email of every account it creates, so an install with email set up lets them sign in, and it waits out rate limits.
+The script in `scripts/demo` goes through the same HTTP APIs as the site, so events, notifications, search and caches behave as for real members. It verifies every account's email and waits out rate limits. When `VITNODE_API_URL` in `apps/web/.env` names a separate API server, such as `apps/api` on port 8000, the script sends everything there.
 
 ## Before you begin
 
-- The repository is set up and `pnpm dev` is running. See [Contributing](/docs/dev/contribution#set-up-the-repository).
+- The repository is set up and `bun run dev` is running. See [Contributing](/docs/dev/contribution#set-up-the-repository).
 - An administrator account. The script signs in as `test@test.com` / `Test123!` by default; pass `--admin-email` and `--admin-password` for another one.
 - `POSTGRES_URL` in `apps/web/.env`, for backdating. Without it the content is still created, but dated now.
 
@@ -24,14 +24,14 @@ The script lives in `scripts/demo`. It goes through the same HTTP APIs the site 
 From the repository root:
 
 ```bash
-pnpm demo:seed
+bun run demo:seed
 ```
 
-The script creates the members and their roles first, then each module's content. The members and roles are set up on every run, whichever modules you pick. Run only some modules with `--only`, for example `--only forum,roles`:
+Every run creates the twelve members and their roles first, then each module's content. Run only some modules with `--only`, for example `--only forum,roles`:
 
 | Module  | What it fills                                                              |
 | :------ | :------------------------------------------------------------------------- |
-| `forum` | Forums, topics, replies, reactions, reports and warnings                   |
+| `forum` | Forums, topics and replies with formatted text, photos and YouTube videos, plus reactions, follows, edits, reports and warnings |
 | `blog`  | Categories, articles and comments                                          |
 | `roles` | [Temporary roles and promotion rules](#temporary-roles-and-promotions)     |
 | `legal` | Versions of the Terms of Service and Privacy Policy, and who accepted them |
@@ -41,7 +41,7 @@ The script creates the members and their roles first, then each module's content
 
 ### Let it backdate
 
-The APIs stamp everything "now". After seeding, the script moves the content back over the last 42 days straight in Postgres: posts, edits, reactions, follows, notifications, join dates and last-seen times. It then clears the Redis keys that cached the old dates, when `REDIS_URL` is set. Change the span with `--days`, or skip it with `--no-backdate`.
+The APIs date everything now. After seeding, the script spreads the content over the last 42 days directly in Postgres: posts, edits, reactions, follows, notifications, join dates and last-seen times. With `REDIS_URL` set, it then clears the Redis keys that cached the old dates. Change the span with `--days`, or skip it with `--no-backdate`.
 
 </Step>
 <Step>
@@ -54,9 +54,9 @@ Every member signs in with `<handle>@demo.example.com` and the password `Demo123
 </Steps>
 
 <Callout type="warn">
-  The script refuses any `--base` other than localhost, because it creates
-  accounts and content. Pass `--allow-remote` only for an install you own and
-  can reset.
+  The script refuses a `--base` or `--api` other than localhost, because it
+  creates accounts and content. Pass `--allow-remote` only for an install you
+  own and can reset.
 </Callout>
 
 ## Options
@@ -74,9 +74,9 @@ Every member signs in with `<handle>@demo.example.com` and the password `Demo123
 | `--database-url <url>`    | `POSTGRES_URL`          | Postgres used for backdating and cleanup                              |
 | `--redis-url <url>`       | `REDIS_URL`             | Redis cleared after backdating                                        |
 | `--cleanup <runId\|last>` |                         | Delete everything a run created, then exit                            |
-| `--allow-remote`          | off                     | Allow a `--base` other than localhost                                 |
+| `--allow-remote`          | off                     | Allow a `--base` or `--api` other than localhost                      |
 
-`pnpm demo:seed --help` prints the same list with the available modules.
+`bun run demo:seed --help` prints the same list with the available modules.
 
 ## Demo members and roles
 
@@ -84,17 +84,17 @@ The members and roles are defined in `scripts/demo/people.ts`.
 
 ### Avatars and covers
 
-A member's `avatar` and `cover` name photos from `DEMO_IMAGES` in `scripts/demo/lib/images.ts`. Each member uploads their own through the same route as the profile settings page, so the storage adapter, image re-encoding and the role's size limits all apply. Hana, Priya and Leo leave out one or both, to show the default initial avatar and a profile without a cover.
+A member's `avatar` and `cover` name photos from `DEMO_IMAGES` in `scripts/demo/lib/images.ts`. Each member uploads them through the profile settings route, so the storage adapter, image re-encoding and the role's size limits apply. Hana, Priya and Leo leave out one or both, to show the default initial avatar and a profile without a cover.
 
 <Callout type="warn">
   Avatars and covers need a working storage adapter. Post photos fall back to
-  linking the original URL, but a profile image cannot, so if uploads fail the
+  linking the original URL, but profile images can't. If uploads fail, the
   script logs the error once and members keep the default avatar.
 </Callout>
 
 ### Roles
 
-Each member has a primary role, secondary roles, or both; members without a primary role stay on the default member role. The roles only change how members look: each one copies the default role's permissions, plus video uploads in editors, so the forum's demo clip can still be posted.
+Each member has a primary role, secondary roles, or both. Members without a primary role keep the default member role. Each demo role copies the default role's permissions, plus video uploads in editors for the forum's demo clip, so roles only change how members look.
 
 | Role             | Colour                   | Prefix              | Members                                        |
 | :--------------- | :----------------------- | :------------------ | :--------------------------------------------- |
@@ -113,9 +113,9 @@ Each member has a primary role, secondary roles, or both; members without a prim
 | Newcomer         | none                     | `emoji:🌱`          | ines, priya, leo, hana                         |
 | Restricted       | `hsl(0 0% 50%)`          | `icon:prohibit`          | deals, the spam account (primary)              |
 
-The colours are written in every CSS format a role accepts (hex with 3, 6 and 8 digits, `rgb()`, `rgba()`, `hsl()`, `oklch()` and named colours), so the demo shows they all render. Two roles leave out the colour or the prefix, to show a role without one. [Roles](/docs/dev/working-with-users/roles#role-fields) describes both fields.
+The colours use every CSS format a role accepts (hex with 3, 6 and 8 digits, `rgb()`, `rgba()`, `hsl()`, `oklch()` and named colours), and two roles leave out the colour or the prefix. [Roles](/docs/dev/working-with-users/roles#role-fields) describes both fields.
 
-Each role gets an English and a Polish name. The Polish name is added in a second request, so on an install without Polish the role keeps its English name. A role whose English name already exists is reused, not created again.
+Each role gets an English and a Polish name. The Polish name is a second request, so an install without Polish keeps the English one. A role whose English name already exists is reused.
 
 ### Add a role
 
@@ -144,44 +144,40 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
 ]
 ```
 
-`prefix` takes `emoji:` followed by one emoji, or `icon:` followed by a Phosphor icon name in kebab case. An invalid prefix is dropped by the API, and the role is created without one.
+`prefix` takes `emoji:` plus one emoji, or `icon:` plus a Phosphor icon name in kebab case. The API drops an invalid prefix and creates the role without one.
 
 ## Temporary roles and promotions
 
 The `roles` module fills the tabs of **AdminCP → Core → Users → Roles**. Its data is at the top of `scripts/demo/role-automation.ts`.
 
-- **Temporary roles**: roles given by staff and by a rule. One ends within a week, and the **Ended** status shows one that ran out and one staff took back.
-- **Promotions**: two rules that run every hour and already promoted members, and two that are switched off. Every rule only looks at members who hold a demo role, so your own members are never promoted.
+| Tab | What it shows |
+| :-- | :-- |
+| **Temporary roles** | Roles given by staff and by a rule. One ends within a week. **Ended** shows one that ran out and one staff took back. |
+| **Promotions** | Two hourly rules that already promoted members, and two switched off. Rules only look at members with a demo role, so your own members are never promoted. |
 
-Sign in as `priya@demo.example.com` and open **Settings → Memberships** to see the member's side: a role from staff and when it ends.
+To see the member's side, sign in as `priya@demo.example.com` and open **Settings → Memberships**: a role from staff and when it ends.
 
 ## Remove a run
 
 Each run records what it created in `scripts/demo/runs/<runId>.json`, and the cleanup reads that file:
 
 ```bash
-pnpm demo:seed --cleanup last
+bun run demo:seed --cleanup last
 ```
 
-Cleanup deletes the forums with their topics and replies, removes the promotion rules, ends the temporary roles, puts back the default role's editor uploads, erases the accounts the run created, and then deletes the roles it created. A member who still holds a demo role, such as an account an earlier run created, moves to the default role first. Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
+Cleanup:
 
-Clean up before seeding again. A second run reuses the existing members and roles, but creates the forums and topics a second time.
+- Deletes the forums with their topics and replies, and removes the promotion rules.
+- Ends the temporary roles and puts back the default role's editor uploads.
+- Erases the accounts the run created.
+- Last, deletes the roles it created. A member who still holds one, such as an account from an earlier run, moves to the default role first.
+
+Accounts and roles the run reused are left alone. The run file is renamed to `<runId>.cleaned.json.bak`.
+
+Clean up before seeding again. A second run reuses the members and roles, but creates the forums and topics again.
 
 ## Check the result
 
-Open `http://localhost:3000/forum`: topics should be spread over the last weeks, with member names in their role colours. Open a member's profile, such as Maya's, to see the **Barista** role with its ☕ prefix and her secondary roles. **AdminCP → Core → Users → Roles** lists the fifteen demo roles with their member counts.
-
-## Related
-
-<Cards>
-  <Card
-    title="Roles"
-    description="Role fields, primary and secondary roles, and the AdminCP screen"
-    href="/docs/dev/working-with-users/roles"
-  />
-  <Card
-    title="Contributing"
-    description="Set up the repository and run the checks CI runs"
-    href="/docs/dev/contribution"
-  />
-</Cards>
+- `http://localhost:3000/forum` shows topics spread over the last weeks, with member names in their role colours.
+- Maya's profile shows the **Barista** role with its ☕ prefix and the secondary roles.
+- **AdminCP → Core → Users → Roles** lists the fourteen demo roles with their member counts.

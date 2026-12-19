@@ -1,14 +1,25 @@
 ---
 title: Email
-description: Send transactional emails with React Email templates, recipient-locale rendering, and pluggable delivery adapters.
+description: Choose a provider and send an email from a plugin route.
 icon: Envelope
 ---
 
-VitNode provides a unified transactional email service accessible via `c.get("email")`. Emails are rendered using React components, localized to the recipient's language, and delivered through your chosen provider.
+import { ImgDocs } from '@/components/fumadocs/img'
+import preview from './templates-new-note-preview.webp'
+
+Set up delivery once in the app serving your API. Plugins then use `c.get('email')` in their route handlers.
+
+## Configuring email adapters
+
+| If you have | Setup |
+| --- | --- |
+| A Resend API key and a verified sender | [Connect Resend](/docs/dev/email/resend) |
+| SMTP credentials or a local test mailbox | [Connect Nodemailer](/docs/dev/email/nodemailer) |
+| A different provider | [Write an adapter](/docs/dev/email/custom-adapter) |
 
 ## Quick start
 
-Once an [adapter](#configuring-email-adapters) is configured, any route can email the signed-in member:
+This [site-notes plugin](/docs/dev/plugins/create) route queues a message for the signed-in member. [Register it in a module](/docs/dev/plugins/api/modules).
 
 ```ts title="plugins/site-notes/src/api/modules/welcome/routes/send.route.ts"
 import { HTTPException } from "hono/http-exception";
@@ -36,89 +47,28 @@ export const sendWelcomeRoute = buildRoute({
 });
 ```
 
-`send()` renders the email during the request and queues it. It is handed to the provider right after the response goes out, so a sign-up link does not wait for the next cron run, and the queue retries it if that attempt fails. Answer `202`, not "sent", because the provider has not seen the email yet when the route returns.
-
-For a translated email with the standard layout, see [Templates](/docs/dev/email/templates).
+`send()` renders the message during the request. The queue delivers it after the response and retries failures, so `202` means queued, not delivered.
 
 ## Deliver immediately
 
-`build()` followed by `deliver()` waits for the provider during the request. Use it only when the route needs the outcome. `deliver()` takes an optional `idempotencyKey` and returns what the provider reported, such as its message id:
+To wait for the provider, replace the `send()` call and return statement above with this block, and change the success response to `204: { description: 'The provider accepted the email.' }`.
 
-```ts
-const email = await c.get("email").build(args);
-const { id } = await c.get("email").deliver(email, {
-  idempotencyKey: `order-receipt:${order.id}`, // same key on every retry
-});
-```
-
-Adapters whose provider deduplicates on a key, like Resend, forward it - so a
-retry after an unconfirmed send is not delivered twice. SMTP has no such
-feature and ignores it. [Notification emails](/docs/dev/notifications/email-and-digests)
-use this for every send.
-
-## Configuring Email Adapters
-
-Set the adapter in the `vitnode.api.config.ts` of the app that serves your API (`apps/web` in a Single App, `apps/api` in a Monorepo App). Each provider ships as its own package. Install one, then pass it as `email.adapter`. The sender address belongs to the adapter.
-
-### 1. Resend Adapter
-
-```ts title="apps/api/src/vitnode.api.config.ts"
-import { ResendEmailAdapter } from '@vitnode/resend'
-
-export const vitNodeApiConfig = buildApiConfig({
-  email: {
-    adapter: ResendEmailAdapter({
-      apiKey: process.env.RESEND_API_KEY,
-      from: process.env.RESEND_FROM_EMAIL,
-    }),
-  },
+```ts title="plugins/site-notes/src/api/modules/welcome/routes/send.route.ts"
+const email = await c.get('email').build({
+  user,
+  subject: 'Welcome to VitNode!',
+  content: () => 'Thank you for joining our community.',
 })
+await c.get('email').deliver(email)
+return c.body(null, 204)
 ```
 
-See [Resend](/docs/dev/email/resend) for installation and setup.
+For safe retries, pass a stable `idempotencyKey` as the second argument to `deliver()`, as [notification emails](/docs/dev/notifications/email-and-digests) do. Resend forwards it; SMTP ignores it.
 
-### 2. SMTP Adapter (Nodemailer)
+## Testing email in AdminCP
 
-```ts title="apps/api/src/vitnode.api.config.ts"
-import { NodemailerEmailAdapter } from '@vitnode/nodemailer'
+Send a test from **AdminCP → Debug Panel → Services → Email → Test email**. A queued message can still fail: check the inbox and failed `send-email` jobs in **Debug Panel → Queue**.
 
-export const vitNodeApiConfig = buildApiConfig({
-  email: {
-    adapter: NodemailerEmailAdapter({
-      from: process.env.NODE_MAILER_FROM,
-      host: process.env.NODE_MAILER_HOST,
-      port: Number(process.env.NODE_MAILER_PORT ?? 587),
-      user: process.env.NODE_MAILER_USER,
-      password: process.env.NODE_MAILER_PASSWORD,
-    }),
-  },
-})
-```
+To check the layout before delivery, [preview a template](/docs/dev/email/templates), such as the New note email:
 
-`port` defaults to `587` and `secure` to `false`. See [Nodemailer](/docs/dev/email/nodemailer) for installation and setup.
-
----
-
-## Testing Email in AdminCP
-
-Check your configuration in the AdminCP at **Debug Panel → Services** (`/admin/core/debug/services`). Choose **Test email** on the **Email** row, enter an address and choose **Send test email**. The test goes through the same queue as every other email, so if it does not arrive, look for a failed `send-email` task in **Debug Panel → Queue**, which shows the provider's error. The button needs the **Send test email** staff permission.
-
-## Learn More
-
-<Cards>
-  <Card
-    title="Email Templates"
-    description="Build beautiful React Email templates with DefaultTemplateEmail"
-    href="/docs/dev/email/templates"
-  />
-  <Card
-    title="Notification Emails"
-    description="Immediate notification email and daily or weekly digests"
-    href="/docs/dev/notifications/email-and-digests"
-  />
-  <Card
-    title="Custom Email Adapter"
-    description="Implement custom email delivery backends"
-    href="/docs/dev/email/custom-adapter"
-  />
-</Cards>
+<ImgDocs withoutBackground src={preview} alt="The New note email template rendered in the browser" />

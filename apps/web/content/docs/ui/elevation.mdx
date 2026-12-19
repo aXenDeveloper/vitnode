@@ -4,16 +4,16 @@ description: VitNode's corner radius scale, concentric corners, soft shadow scal
 icon: Stack
 ---
 
-One variable sets every corner, six soft shadows set every height, and in dark
-mode the surfaces themselves get lighter as they rise. Depth without the drama.
+One variable sets every corner radius and a scale of soft shadows sets every
+height. In dark mode, surfaces get lighter as they rise.
 
 ## Radius scale
 
 <Preview name="elevation-radius-scale" className="*:max-w-full" />
 
-Every `rounded-*` class is a multiple of `--radius` (`0.75rem`). Drag the slider
-to feel it: change the one variable in `src/styles.css` and the whole UI gets
-rounder or sharper.
+Every `rounded-*` class is a multiple of `--radius` (`0.75rem`). Change this
+one variable in `src/styles.css` and the whole UI gets rounder or sharper. Drag
+the slider to try it.
 
 ```css
 :root {
@@ -25,9 +25,9 @@ rounder or sharper.
 
 <Preview name="elevation-concentric" className="*:max-w-full" />
 
-Inner radius = outer radius − padding. Copy the outer radius onto the inner box
-and the corners bulge like a badly packed suitcase. That's why menus are
-`rounded-lg` with `p-1` and their items are `rounded-sm`.
+Inner radius = outer radius − padding. If the inner box copies the outer
+radius, its corners bulge. That's why menus are `rounded-lg` with `p-1` and
+their items are `rounded-sm`.
 
 ```tsx
 <div className="rounded-lg p-1">
@@ -39,18 +39,18 @@ and the corners bulge like a badly packed suitcase. That's why menus are
 
 <Preview name="elevation-shadows" className="*:max-w-full" />
 
-Shadows are soft and low-alpha: they hint at height instead of shouting it. The
-higher something floats, the bigger its shadow. Flip to dark mode and they almost
-vanish. That's on purpose, see below.
+Shadows are soft and low-alpha. The higher something floats, the bigger its
+shadow. In dark mode they almost vanish, and surface color carries the depth
+instead.
 
 ## Where things live
 
 <Preview name="elevation-layers" className="*:max-w-full" />
 
 Each level has its own surface, radius and shadow. In light mode the shadow
-carries the depth. In dark mode shadows disappear, so each layer gets lighter
-instead: `background` → `card` → `popover`. Dialogs share one scrim from
-`modal-scrim.ts`, so every modal dims the page the same way.
+carries the depth. In dark mode each layer gets lighter instead: `background` →
+`card` → `popover`. Dialogs share one scrim from `modal-scrim.ts`, so every
+modal dims the page the same way.
 
 | Level             | Surface      | Radius       | Shadow                 |
 | ----------------- | ------------ | ------------ | ---------------------- |
@@ -67,23 +67,3 @@ instead: `background` → `card` → `popover`. Dialogs share one scrim from
 Content that stays in the page flow gets a hairline `border`. Anything that
 floats above it gets a shadow and a faint `ring-1 ring-foreground/10`, so it
 still has an edge in dark mode.
-
-## Related
-
-<Cards>
-  <Card
-    title="Colors"
-    href="/docs/ui/colors"
-    description="Surface tokens and how they stack in dark mode."
-  />
-  <Card
-    title="Spacing"
-    href="/docs/ui/spacing"
-    description="The spacing scale behind padding and nested corners."
-  />
-  <Card
-    title="Motion"
-    href="/docs/ui/motion"
-    description="How floating layers enter and leave the screen."
-  />
-</Cards>

@@ -6,50 +6,80 @@ icon: CursorClick
 
 ## Preview
 
-<Preview name="button" />
+<Playground
+  name="button"
+  type={{
+    variant: {
+      description: 'Visual weight of the action.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'default',
+    },
+    size: {
+      description: 'Height and padding. Icon sizes require aria-label.',
+      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
+      default: 'default',
+    },
+    children: {
+      description: 'Label, with an optional icon before or after it.',
+      type: 'ReactNode',
+    },
+    isLoading: {
+      description: 'Shows a spinner and always disables the button.',
+      type: 'boolean',
+    },
+    disabled: {
+      description: 'Disables the button.',
+      type: 'boolean',
+    },
+    disabledTooltip: {
+      description:
+        'Explains why the button is disabled. Shown on hover and focus while `disabled` is true.',
+      type: 'ReactNode',
+    },
+    render: {
+      description: 'Element to render instead of the native button.',
+      type: 'ReactElement',
+    },
+    nativeButton: {
+      description: 'Set to false when `render` is not a native button.',
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { PaperPlaneTiltIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 ```
 
-```tsx
-<Button>
-  <PaperPlaneTiltIcon aria-hidden weight="duotone" />
-  Post reply
-</Button>
-```
-
-A press dips the button to `active:scale-97`, so every click feels
-acknowledged. Inside a [Button Group](/docs/ui/button-group) it darkens
-instead, and menu triggers stay put.
+A pressed button scales to 97%. Inside a [Button Group](/docs/ui/button-group)
+it darkens instead, and menu triggers don't move.
 
 ## Variants
 
-Pick the variant by the weight of the action, not your favourite colour:
+Pick the variant by the weight of the action:
 
-- `default` - the one primary action on the screen.
-- `secondary`, `outline`, `ghost` - supporting actions, loudest to quietest.
-- `link` - an action that behaves like navigation.
-- `success` - approves or completes something.
-- `warning` - risky but reversible, like unpublishing.
-- `destructive` - deletes data for good.
+| Variant                         | Use for                                          |
+| ------------------------------- | ------------------------------------------------ |
+| `default`                       | The one primary action on the screen.            |
+| `secondary`, `outline`, `ghost` | Supporting actions, loudest to quietest.         |
+| `link`                          | An action that behaves like navigation.          |
+| `success`                       | Approving or completing something.               |
+| `warning`                       | Risky but reversible actions, like unpublishing. |
+| `destructive`                   | Deleting data for good.                          |
 
 Colour never carries the meaning alone. A green button still says "Approve".
 
 ## Sizes
 
-<Preview name="button-sizes" />
-
 Icon-only sizes (`icon`, `icon-xs`, `icon-sm`, `icon-lg`) require an
-`aria-label`, and TypeScript will remind you. On touch screens, `icon`,
-`icon-sm` and `icon-xs` get an invisible 44px hit area.
+`aria-label`; TypeScript enforces it. On touch screens every size gets an
+invisible 44px hit area: icon sizes grow to a 44px square, text sizes grow only
+in height.
 
 ## Loading
-
-<Preview name="button-loading" />
 
 `isLoading` swaps the content for a spinner and disables the button. Loading
 always wins: `disabled={false}` won't re-enable it, and screen readers hear
@@ -61,10 +91,7 @@ always wins: `disabled={false}` won't re-enable it, and screen readers hear
 
 ## Disabled with a reason
 
-<Preview name="button-disabled" />
-
-A greyed-out button with no explanation is a riddle. Add `disabledTooltip` to
-say _why_.
+Add `disabledTooltip` to say why the button is disabled.
 
 ```tsx
 <Button disabled disabledTooltip="You need the Publish permission">
@@ -90,43 +117,6 @@ import { Link } from '@tanstack/react-router'
   Home
 </Button>
 ```
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'Visual weight of the action.',
-      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
-      default: 'default',
-    },
-    size: {
-      description: 'Height and padding. Icon sizes require aria-label.',
-      type: 'default | sm | lg | icon | icon-xs | icon-sm | icon-lg',
-      default: 'default',
-    },
-    isLoading: {
-      description: 'Shows a spinner and always disables the button.',
-      type: 'boolean',
-    },
-    disabledTooltip: {
-      description:
-        'Explains why the button is disabled. Shown on hover and focus while `disabled` is true.',
-      type: 'ReactNode',
-    },
-    render: {
-      description: 'Element to render instead of the native button.',
-      type: 'ReactElement',
-    },
-    nativeButton: {
-      description: 'Set to false when `render` is not a native button.',
-      type: 'boolean',
-      default: 'true',
-    },
-  }}
-/>
 
 ## API Reference
 

@@ -105,18 +105,24 @@ const isChevronClick = (event: React.MouseEvent<HTMLElement>): boolean => {
   );
 };
 
+// The active item's icon takes the primary color; the label does not.
 const NavIcon = ({
-  className,
+  className: classNameProp,
   icon: Icon,
+  isActive,
 }: {
   className?: string;
   icon: HeaderNavIcon | undefined;
-}) =>
-  typeof Icon === "string" ? (
+  isActive?: boolean;
+}) => {
+  const className = cn(classNameProp, isActive && "text-primary");
+
+  return typeof Icon === "string" ? (
     <DynamicIcon className={className} name={Icon} />
   ) : Icon ? (
     <Icon aria-hidden className={className} weight="duotone" />
   ) : null;
+};
 
 const HeaderNavDropdownLink = ({ item }: { item: HeaderNavChildItem }) => {
   const isActive = useIsNavHrefActive();
@@ -132,6 +138,7 @@ const HeaderNavDropdownLink = ({ item }: { item: HeaderNavChildItem }) => {
       <NavIcon
         className="text-muted-foreground mt-0.5 size-4 shrink-0"
         icon={item.icon}
+        isActive={isActive(item.href)}
       />
 
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -162,7 +169,11 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
           data-nav-id={item.id}
           render={navLinkRender(item, isPreview)}
         >
-          <NavIcon className="size-4" icon={item.icon} />
+          <NavIcon
+            className="size-4"
+            icon={item.icon}
+            isActive={isActive(item.href)}
+          />
           {item.label}
         </NavigationMenuLink>
       </NavigationMenuItem>
@@ -186,7 +197,11 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
         // is allowed on a link and still says the dropdown is there.
         role="link"
       >
-        <NavIcon className="size-4" icon={item.icon} />
+        <NavIcon
+          className="size-4"
+          icon={item.icon}
+          isActive={isActive(item.href)}
+        />
         {item.label}
       </NavigationMenuTrigger>
 

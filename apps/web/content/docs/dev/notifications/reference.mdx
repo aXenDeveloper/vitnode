@@ -1,12 +1,12 @@
 ---
 title: API reference
-description: Reference for c.get("notifications") in VitNode (publish, remove and state), its errors, the member and AdminCP REST endpoints, and the realtime channel.
+description: Reference for c.get("notifications") in VitNode (publish, remove, state), its errors, the member and AdminCP endpoints and the realtime channel.
 icon: BookOpen
 ---
 
 import { TypeTable } from "fumadocs-ui/components/type-table";
 
-`c.get("notifications")` is available in every Hono route, event listener and queue task. This page lists its methods, the REST endpoints behind the bell and the AdminCP screen, and the WebSocket channel that carries the unread count. For the type definition, see [Notification types](/docs/dev/notifications/notification-types).
+`c.get("notifications")` is available in every Hono route, event listener and queue task. The type definition is in [Notification types](/docs/dev/notifications/notification-types).
 
 ## Methods
 
@@ -95,7 +95,7 @@ Without `type` and `userIds`, `remove()` deletes every item about the subject fo
 const { unread, revision } = await c.get("notifications").state(user.id);
 ```
 
-`revision` increases with every change to the member's inbox, so a client can tell a newer count from an older one.
+`revision` increases with every inbox change, so a client can tell a newer count from an older one.
 
 ## Errors
 
@@ -113,24 +113,26 @@ It also throws when two transactions publish the same key at the same moment and
 
 Every route acts on the signed-in member and answers `401` to guests. Paths are relative to `/api/@vitnode/core/notifications`.
 
-| Method | Path            | Behavior                                                                                                                                                                                                                    |
-| ------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/`             | One page of items, newest activity first. Query: `limit` (1 to 50, default 20), `cursor`, `unread`, `category`, `type`                                                                                                      |
-| `GET`  | `/inbox`        | One numbered page for the notifications table, with `pageInfo` totals. Query: `page`, `first` (page size), `orderBy` (`lastActivityAt` or `category`), `order`, `status` (`unread` or `read`), `category` (comma-separated) |
-| `GET`  | `/state`        | `{ unread, revision }`                                                                                                                                                                                                      |
-| `POST` | `/{id}/read`    | Marks one item read. Optional body `{ throughSeq }`                                                                                                                                                                         |
-| `POST` | `/{id}/unread`  | Marks one item unread again                                                                                                                                                                                                 |
-| `POST` | `/{id}/archive` | Hides one item from the inbox. New activity brings it back                                                                                                                                                                  |
-| `POST` | `/read-all`     | Marks everything read. Optional body `{ category }`                                                                                                                                                                         |
-| `GET`  | `/preferences`  | Every type the member can see, with their channels                                                                                                                                                                          |
-| `PUT`  | `/preferences`  | Saves `{ types: { [typeId]: { inApp?, push?, email? } } }`. Other types keep their choices. Optional `pushPreviews: false` turns **Show content in push** off |
-| `GET`  | `/push/config`  | `{ enabled, publicKey }`: whether the site sends [web push](/docs/dev/notifications/web-push) and the VAPID public key                                                                                                     |
-| `GET`  | `/push/subscriptions` | `{ items }`: the member's browsers with push, newest first. `current` marks this browser's device                                                                                                                    |
-| `POST` | `/push/subscriptions` | Stores `{ endpoint, keys: { p256dh, auth } }` from `PushSubscription.toJSON()` for the current device. `400` for an unknown push service or invalid keys, `409` while push is off                                    |
-| `DELETE` | `/push/subscriptions/{id}` | Removes one of the member's subscriptions. Another member's id answers `404`                                                                                                                                    |
-| `POST` | `/push/test`    | Sends a test push to the current device. `404` when push is not on in this browser                                                                                                                                          |
+| Method   | Path                       | Behavior                                                                                                                                                                                                                    |
+| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/`                        | One page of items, newest activity first. Query: `limit` (1 to 50, default 20), `cursor`, `unread`, `category`, `type`                                                                                                      |
+| `GET`    | `/inbox`                   | One numbered page for the notifications table, with `pageInfo` totals. Query: `page`, `first` (page size), `orderBy` (`lastActivityAt` or `category`), `order`, `status` (`unread` or `read`), `category` (comma-separated) |
+| `GET`    | `/state`                   | `{ unread, revision }`                                                                                                                                                                                                      |
+| `POST`   | `/{id}/read`               | Marks one item read. Optional body `{ throughSeq }`                                                                                                                                                                         |
+| `POST`   | `/{id}/unread`             | Marks one item unread again                                                                                                                                                                                                 |
+| `POST`   | `/{id}/archive`            | Hides one item from the inbox. New activity brings it back                                                                                                                                                                  |
+| `POST`   | `/read-all`                | Marks everything read. Optional body `{ category }`                                                                                                                                                                         |
+| `GET`    | `/preferences`             | Every type the member can see, with their channels                                                                                                                                                                          |
+| `PUT`    | `/preferences`             | Saves `{ types: { [typeId]: { inApp?, push?, email? } } }`. Other types keep their choices. Optional `pushPreviews: false` turns **Show content in push** off                                                               |
+| `GET`    | `/follow-preferences`      | The member's follow defaults: `autoFollowOnReply` and `defaultDelivery` (`{ inApp, email }`)                                                                                                                                |
+| `PUT`    | `/follow-preferences`      | Replaces the follow defaults. Existing follows keep their delivery                                                                                                                                                          |
+| `GET`    | `/push/config`             | `{ enabled, publicKey }`: whether the site sends [web push](/docs/dev/notifications/web-push) and the VAPID public key                                                                                                      |
+| `GET`    | `/push/subscriptions`      | `{ items }`: the member's browsers with push, newest first. `current` marks this browser's device                                                                                                                           |
+| `POST`   | `/push/subscriptions`      | Stores `{ endpoint, keys: { p256dh, auth } }` from `PushSubscription.toJSON()` for the current device. `400` for an unknown push service or invalid keys, `409` while push is off                                           |
+| `DELETE` | `/push/subscriptions/{id}` | Removes one of the member's subscriptions. Another member's id answers `404`                                                                                                                                                |
+| `POST`   | `/push/test`               | Sends a test push to the current device. `404` when push is not on in this browser                                                                                                                                          |
 
-The mark routes return the new `{ unread, revision }`. Another member's item id answers `404`, like a missing one. Call these routes with the [fetcher](/docs/dev/fetcher):
+The mark routes return the new `{ unread, revision }`. Another member's item id answers `404`, like a missing one. Call the routes with the [fetcher](/docs/dev/fetcher):
 
 ```ts
 const state = await fetcher({
@@ -141,11 +143,11 @@ const state = await fetcher({
 });
 ```
 
-A member's time zone, used for digests, is saved with `PUT /api/@vitnode/core/users/me/time-zone` and the body `{ "timeZone": "Europe/Warsaw" }`, or `null` to follow their language.
+A member's digest time zone is saved with `PUT /api/@vitnode/core/users/me/time-zone` and the body `{ "timeZone": "Europe/Warsaw" }`, or `null` to follow their language.
 
 ## AdminCP endpoints
 
-Paths are relative to `/api/@vitnode/core/admin/notifications` and need an AdminCP session with the listed [staff permission](/docs/dev/working-with-users/staff-permissions) in the `notifications` module.
+Paths are relative to `/api/@vitnode/core/admin/notifications`. Each needs an AdminCP session with the listed [staff permission](/docs/dev/working-with-users/staff-permissions) in the `notifications` module.
 
 | Method | Path                         | Permission   | Behavior                                                           |
 | ------ | ---------------------------- | ------------ | ------------------------------------------------------------------ |
@@ -175,13 +177,11 @@ The body of `PUT /types/{type}` accepts any of these keys:
 }
 ```
 
-`enabled: false` turns the type off for everyone, unless it is mandatory.
-
-`POST /reconcile` only reports by default: `dryRun` is `true` unless you send `false`. It returns `{ mismatched, corrected }`.
+`enabled: false` turns the type off for everyone, unless it is mandatory. `POST /reconcile` only reports unless you send `dryRun: false`, and returns `{ mismatched, corrected }`.
 
 ## Realtime channel
 
-Every committed change to a member's inbox sends `notificationsStateChannel` from `@vitnode/api/ws/notifications` to that member's open tabs. A signed-in socket also gets one message with `reason: 'reconciled'` right after it connects:
+Every committed inbox change sends `notificationsStateChannel` from `@vitnode/api/ws/notifications` to the member's open tabs. A signed-in socket also gets one `reason: 'reconciled'` message right after it connects:
 
 ```ts
 interface NotificationStateMessage {
@@ -199,6 +199,4 @@ interface NotificationStateMessage {
 }
 ```
 
-`unread` is always the absolute count, never a change of one. The toast channel, `notificationsChannel`, lives in the same module. See [WebSocket](/docs/dev/websocket).
-
-AdminCP actions also emit events such as `notifications.paused` and `notifications.type.updated`. See [Built-in events](/docs/dev/events/built-in-events).
+`unread` is always the absolute count. The toast channel, `notificationsChannel`, lives in the same module, see [WebSocket](/docs/dev/websocket). AdminCP actions also emit [events](/docs/dev/events/built-in-events/community#notification-events) such as `notifications.paused` and `notifications.type.updated`.

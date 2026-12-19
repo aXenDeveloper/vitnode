@@ -1,11 +1,11 @@
 ---
 title: Typography
-description: VitNode's type system - the native system font, a type scale with built-in letter spacing, hierarchy, balanced headings and tabular numbers, shown live.
+description: VitNode's type system with the native system font, a type scale with built-in letter spacing, balanced headings and tabular numbers.
 icon: TextT
 ---
 
-VitNode uses each device's own system font and a type scale that already knows
-its letter spacing. Zero font downloads, zero layout shift.
+VitNode uses each device's own system font, so nothing is downloaded and text
+never shifts on load. Each size in the type scale has built-in letter spacing.
 
 ## Font
 
@@ -19,16 +19,16 @@ font. Stick to three weights: `font-normal`, `font-medium`, `font-semibold`.
 
 <Preview name="typography-scale" className="*:max-w-full" />
 
-Every `text-*` size carries its own tracking: tighter as it grows, a little air
-at `text-xs`. Pick the size and you're done. Don't add `tracking-tight` on top.
-Sizes are `rem`, so the UI scales with the reader's browser font size.
+Every `text-*` size carries its own tracking: tighter as it grows, slightly
+looser at `text-xs`. Don't add `tracking-tight` on top. Sizes are `rem`, so the
+UI scales with the reader's browser font size.
 
 ## Hierarchy
 
 <Preview name="typography-hierarchy" className="*:max-w-full" />
 
-A few clear steps beat many similar ones. Weight and color do as much work as
-size.
+Use a few clear steps, not many similar ones. Weight and color set hierarchy as
+much as size does.
 
 ```tsx
 <h2 className="text-2xl font-semibold text-balance">Notifications</h2>
@@ -49,7 +49,7 @@ size.
 <Preview name="typography-numbers" className="*:max-w-full" />
 
 `tabular-nums` gives every digit the same width, so counters, prices and table
-columns stop jiggling.
+columns don't shift when values change.
 
 ```tsx
 <span className="tabular-nums">{onlineCount} online</span>
@@ -60,18 +60,3 @@ columns stop jiggling.
 - `leading-relaxed` on paragraphs, never below `text-sm` (14px) for reading.
 - `max-w-prose` for long text.
 - `text-xs` only for labels, badges and timestamps.
-
-## Related
-
-<Cards>
-  <Card
-    title="Colors"
-    href="/docs/ui/colors"
-    description="Semantic color tokens for text and surfaces."
-  />
-  <Card
-    title="Introduction"
-    href="/docs/ui"
-    description="Design principles and every foundation in one place."
-  />
-</Cards>

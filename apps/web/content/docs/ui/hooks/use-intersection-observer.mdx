@@ -1,6 +1,6 @@
 ---
 title: useIntersectionObserver
-description: Find out when an element scrolls into view. Use it for lazy loading, infinite feeds and "seen" tracking.
+description: Find out when an element scrolls into view, for lazy loading, infinite feeds and "seen" tracking.
 icon: Scan
 ---
 
@@ -30,7 +30,7 @@ It returns the latest
 or `undefined` until the first report. On the server, and in browsers without
 `IntersectionObserver`, it stays `undefined`.
 
-Keep the element in state through a callback ref, not `useRef`. Then the hook
+Keep the element in state through a callback ref, not `useRef`, so the hook
 notices when the node mounts late or gets swapped.
 
 ## Load once, then stop

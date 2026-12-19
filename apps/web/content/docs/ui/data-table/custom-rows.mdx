@@ -10,34 +10,30 @@ icon: ListDashes
 
 ## Usage
 
-Columns suit data you compare across rows. When each row is more of a card
-(an icon, a title, a line of description and a switch), pass `renderRow`
-instead of `columns`. The Data Table draws your layout across the full width
-of the row and still handles search, filters, pagination and the empty state.
+When each row is more of a card (an icon, a title, a line of description and a
+switch) than data to compare across rows, pass `renderRow` instead of
+`columns`. The Data Table draws your layout across the full row width and
+still handles search, filters, pagination and the empty state.
 
 ```tsx
 <ContentDataTable
   id="plugins-table"
   // [!code ++:3]
-  renderRow={({ row }) => (
-    <PluginRow plugin={row} />
-  )}
+  renderRow={({ row }) => <PluginRow plugin={row} />}
   edges={data.edges}
   pageInfo={data.pageInfo}
   order={{ defaultOrder: { column: 'name', order: 'asc' } }}
 />
 ```
 
-- **No column headers.** A custom row has no columns to label, so the header
-  band is hidden. It comes back when you turn on `bulkActions`, `expandable` or
-  `reorderable`, because their controls live there.
+- **No column headers.** The header band is hidden. It comes back with
+  `bulkActions`, `expandable` or `reorderable`, because their controls live
+  there.
 - **Row features still work.** The checkbox, the expand chevron and the drag
   handle sit in front of your layout, and `rowOpens` makes the whole row
-  clickable.
-- **Controls answer for themselves.** A click on a button, link or switch
-  inside your layout does not trigger `rowOpens`.
-- **Your layout owns its spacing.** The cell already has the row's padding, so
-  don't add outer padding of your own.
+  clickable. A click on a button, link or switch inside your layout does not
+  trigger `rowOpens`.
+- **No outer padding.** The cell already has the row's padding.
 
 <Callout type="info" title="Sorting needs a column header">
   `order.defaultOrder` still sets the starting order, but there are no headers
@@ -45,7 +41,10 @@ of the row and still handles search, filters, pagination and the empty state.
   yourself.
 </Callout>
 
-## API
+To sort the rows into categories, combine `renderRow` with
+[grouped rows](/docs/ui/data-table/grouped-rows).
+
+## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
@@ -58,6 +57,3 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
   }}
 />
-
-Want those rows sorted into categories? Combine `renderRow` with
-[grouped rows](/docs/ui/data-table/grouped-rows).

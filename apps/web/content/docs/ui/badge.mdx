@@ -1,19 +1,34 @@
 ---
 title: Badge
-description: Small labels for status, counts and tags - Published, Pending, 99+ - in eight variants.
+description: Small labels for status, counts and tags, such as Published, Pending or 99+, in eight variants.
 icon: Tag
 ---
 
-<Preview name="badge" />
+## Preview
+
+<Playground
+  name="badge"
+  type={{
+    variant: {
+      description: 'The look of the badge.',
+      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      default: 'default',
+    },
+    children: {
+      description: 'Label, with an optional icon before or after it.',
+      type: 'ReactNode',
+    },
+    render: {
+      description: 'Replaces the `span`, such as with an `a`.',
+      type: 'ReactElement | ((props, state) => ReactElement)',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
 import { Badge } from '@vitnode/core/components/ui/badge'
-```
-
-```tsx
-<Badge variant="success">Published</Badge>
 ```
 
 ## Variants
@@ -34,14 +49,14 @@ badge and a `success` button read as the same idea.
 
 ## With an icon
 
-<Preview name="badge-icon" />
-
 Icons shrink to 12px. Mark them `data-icon="inline-start"` or
 `data-icon="inline-end"` to tighten the padding on that side.
 
-```tsx
+```ts
 import { SealCheckIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <Badge variant="success">
   <SealCheckIcon aria-hidden data-icon="inline-start" weight="duotone" />
   Verified
@@ -52,7 +67,7 @@ import { SealCheckIcon } from '@phosphor-icons/react/ssr'
 
 <Preview name="badge-counter" />
 
-Numbers are tabular, so counts don't jiggle. Add `min-w-5 px-1` for a round
+Numbers are tabular, so counts don't shift. Add `min-w-5 px-1` for a round
 pill, and `sr-only` text so "8" means something to screen readers.
 
 ```tsx
@@ -72,21 +87,3 @@ Pass `render` to make the badge a link. Links get a hover state.
   #announcements
 </Badge>
 ```
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'The look of the badge.',
-      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
-      default: 'default',
-    },
-    render: {
-      description: 'Replaces the `span`, such as with an `a`.',
-      type: 'ReactElement | ((props, state) => ReactElement)',
-    },
-  }}
-/>

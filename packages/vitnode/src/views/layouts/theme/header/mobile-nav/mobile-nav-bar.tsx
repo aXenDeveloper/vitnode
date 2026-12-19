@@ -23,7 +23,8 @@ const GLASS_CSS = `.vn-mobile-nav-glass{background:color-mix(in oklab,var(--popo
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.vn-mobile-nav-glass{background:var(--popover)}}
 @media (prefers-reduced-transparency:reduce){.vn-mobile-nav-glass{background:var(--popover);-webkit-backdrop-filter:none;backdrop-filter:none}}`;
 
-// The selected tab keeps the normal text color; the glass lens marks it.
+// The selected tab keeps the normal text color; the glass lens marks it and
+// its icon takes the primary color.
 const tabClassName =
   "relative isolate flex h-14 w-full min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-foreground/75 transition-colors duration-150 ease-out outline-none select-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=page]:text-foreground aria-expanded:text-foreground data-[current=true]:text-foreground [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-out motion-safe:active:[&_svg]:scale-90";
 
@@ -55,7 +56,11 @@ export const MobileNavMenuButton = ({
       type="button"
     >
       <MobileNavTabLens current={isCurrent} id="menu" open={open} />
-      <ListIcon aria-hidden className="size-6" weight="duotone" />
+      <ListIcon
+        aria-hidden
+        className={isCurrent ? "text-primary size-6" : "size-6"}
+        weight="duotone"
+      />
       <span className={tabLabelClassName}>{t("menu")}</span>
     </button>
   );
@@ -138,7 +143,9 @@ export const MobileNavTabs = ({
               >
                 <MobileNavTabLens current={isActive(item.href)} id={item.id} />
                 <MobileNavIcon
-                  className="size-6"
+                  className={
+                    isActive(item.href) ? "text-primary size-6" : "size-6"
+                  }
                   icon={item.icon}
                   label={item.label}
                 />

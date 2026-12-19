@@ -1,12 +1,12 @@
 ---
 title: Colors
-description: VitNode's semantic color tokens in OKLCH - surfaces, primary blue, status colors, borders and the chart palette, live in light and dark mode.
+description: VitNode's semantic OKLCH color tokens for surfaces, brand, status, borders and charts, in light and dark mode.
 icon: Palette
 ---
 
 Colors are **semantic tokens**: they name a job (`card`, `primary`), not a hue,
-so every component follows your theme and dark mode for free. Flip the theme
-and watch the values below change.
+so every component follows your theme and dark mode. Switch the theme to see
+the values below change.
 
 ## Tokens
 
@@ -47,7 +47,7 @@ rises. Always pair a surface with its `-foreground` text.
 <Preview name="colors-status" />
 
 Status colors have no `-foreground`. Use them as text on a soft tint of
-themselves, or let the component pick for you.
+themselves, or let the component pick the colors.
 
 ```tsx
 <span className="bg-success/10 text-success dark:bg-success/20 rounded-md px-2 py-1 text-sm">
@@ -75,22 +75,6 @@ const chartConfig = {
 <Preview name="colors-do-dont" className="*:max-w-full" />
 
 - Keep a screen to 3-5 colors: neutrals, primary and one status.
-- Never use purple prominently, and never change `--primary`. VitNode blue
-  stays blue.
+- Never use purple prominently, and never change `--primary`.
 - Filled `primary` is for short labels. Its dark-mode contrast is too low for
   paragraphs.
-
-## Related
-
-<Cards>
-  <Card
-    title="Typography"
-    href="/docs/ui/typography"
-    description="Font stack, type scale and text rules."
-  />
-  <Card
-    title="Introduction"
-    href="/docs/ui"
-    description="Design principles and every foundation in one place."
-  />
-</Cards>

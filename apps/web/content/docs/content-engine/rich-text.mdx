@@ -7,11 +7,11 @@ icon: Paragraph
 import { ImgDocs } from '@/components/fumadocs/img'
 import editor from './rich-text-editor.webp'
 
-`field.richText()` is the Content Engine field for formatted text: headings, lists, links, tables, task lists and panels. Editors write it in the AdminCP with the Tiptap editor. Readers get plain HTML from `RichTextContent`, a small React component that never loads the editor, so the public page stays light. Your readers came for the article, not for an editor they will never type in.
+`field.richText()` stores formatted text, such as an article body, that editors write in the AdminCP's Tiptap editor. Public pages render it with `RichTextContent`, a small component that never loads the editor.
 
 ## Define a rich text field
 
-Add the field to a content type. The blog plugin's article body is the typical case:
+Add the field to a content type, like the blog article body:
 
 ```ts title="plugins/blog/src/content/post.ts"
 import { defineContentType, field } from '@vitnode/core/content'
@@ -31,9 +31,7 @@ export const blogPostContentType = defineContentType({
 })
 ```
 
-The excerpt leaves out the blog's `localization` block, which `localized: true` needs; see [Translations](/docs/content-engine/localization).
-
-The column is `jsonb`, and the value is a ProseMirror document, the same JSON that Tiptap's `editor.getJSON()` returns:
+`localized: true` also needs the content type's `localization` block, left out here; see [Translations](/docs/content-engine/localization). The `jsonb` column holds a ProseMirror document, the JSON Tiptap's `editor.getJSON()` returns:
 
 ```json
 {
@@ -44,9 +42,9 @@ The column is `jsonb`, and the value is a ProseMirror document, the same JSON th
 }
 ```
 
-The Content Engine validates every write. The value must be a `doc`, nest at most 64 levels deep, and fit in `maxBytes` as UTF-8 JSON (1 MB by default, up to 16 MB). With `required: true`, a document without any text or media is refused, so an empty editor cannot be saved. A rich text field has no default, so set `required` or `nullable`.
+Every write must be a `doc` at most 64 levels deep that fits in `maxBytes` (1 MiB by default). With `required: true`, a document without text or media is refused. There is no default, so set `required` or `nullable`. All options are in [Fields](/docs/content-engine/fields#rich-text).
 
-The AdminCP form shows the editor for the field, and it loads the editor only when the form has a rich text field:
+The AdminCP form loads the editor only when it has a rich text field:
 
 <ImgDocs
   withoutBackground
@@ -57,7 +55,7 @@ The AdminCP form shows the editor for the field, and it loads the editor only wh
 
 ## Render it on a public page
 
-Import `RichTextContent` from `@vitnode/core/components/rich-text` and pass the document. It works during SSR and in the browser. Validate the API response with `zodRichTextDocument`:
+Pass the document to `RichTextContent` from `@vitnode/core/components/rich-text`. It works during SSR and in the browser. Validate the API response with `zodRichTextDocument`:
 
 ```tsx title="plugins/blog/src/pages/post-page.tsx"
 import { RichTextContent } from '@vitnode/core/components/rich-text'
@@ -80,21 +78,21 @@ const BlogPostPage = ({ item }: { item: z.infer<typeof zodBlogPost> }) => (
 )
 ```
 
-The output is wrapped in `<div class="tiptap">` and uses the same classes as the editor, such as `list-disc`, `tableWrapper` and `tiptap-panel`. Import `@vitnode/core/styles/tiptap.css` in your app stylesheet to style it, as `apps/web/src/styles.css` does.
+The output is a `<div class="tiptap">` with the editor's classes, such as `list-disc` and `tiptap-panel`. To style it, import `@vitnode/core/styles/tiptap.css` in your app stylesheet, as `apps/web/src/styles.css` does.
 
-Images open in the full-screen [lightbox](/docs/ui/lightbox) when clicked, with all of a document's images as one gallery. Uploaded images also load the size that fits the screen and blur in from their placeholder (see [smaller sizes](/docs/dev/storage#smaller-sizes-and-placeholders)). Inside a `LightboxGroup` the images join that gallery instead, so a cover image placed next to the document opens in the same viewer. Pass `zoomImages={false}` to render plain images.
+Clicked images open in the [lightbox](/docs/ui/lightbox), one gallery per document, or the surrounding `LightboxGroup`'s gallery. Uploaded images load the size that fits and blur in from a [placeholder](/docs/dev/storage#smaller-sizes-and-placeholders). Pass `zoomImages={false}` for plain images.
 
 `RichTextContent` treats the document as untrusted input:
 
 - Links keep only `http:`, `https:`, `mailto:`, `tel:`, relative and `#` targets. A `javascript:` or `data:` link renders as plain text.
-- Images and other media keep only `http:`, `https:` and relative sources, `srcset` candidates included. An image's sizes and placeholder come from its file record on read, never from the stored document.
+- Media keep only `http:`, `https:` and relative sources, `srcset` included. Image sizes and placeholders come from the file record, never the stored document.
 - A link that opens a new tab gets `rel="noopener noreferrer nofollow"`.
 - Inline styles come from an allowlist: text colors, font sizes with a unit and text alignment.
 - An unknown node renders its children, and an unknown mark renders plain text.
 
 ## Replace a renderer
 
-Pass `nodes` or `marks` to change how one type renders. The keys are ProseMirror type names, and each renderer receives the node (or mark) and its already rendered children:
+Pass `nodes` or `marks` to change how one type renders. Keys are ProseMirror type names; each renderer gets the node or mark and its rendered children:
 
 ```tsx
 <RichTextContent
@@ -110,11 +108,11 @@ Pass `nodes` or `marks` to change how one type renders. The keys are ProseMirror
 />
 ```
 
-A custom renderer is your code, so the built-in link and style allowlists do not run for it. Check anything it reads from `attrs`; `sanitizeRichTextHref` from `@vitnode/core/components/rich-text` cleans a link.
+The built-in allowlists don't run in a custom renderer, so check anything it reads from `attrs`. `sanitizeRichTextHref` from `@vitnode/core/components/rich-text` cleans a link.
 
 ## Get plain text or HTML
 
-These helpers work on the server and in the browser without React. Import them from `@vitnode/core/content` or `@vitnode/core/components/rich-text`:
+These helpers run on the server and in the browser without React. Import them from `@vitnode/core/content` or `@vitnode/core/components/rich-text`:
 
 | Helper                     | Returns           | Use it for                                                                      |
 | -------------------------- | ----------------- | ------------------------------------------------------------------------------- |
@@ -123,28 +121,26 @@ These helpers work on the server and in the browser without React. Import them f
 | `isRichTextEmpty(doc)`     | `boolean`         | Checking whether a document has any text or media                               |
 | `richTextMediaOf(doc)`     | `RichTextMedia[]` | Card previews: the images and YouTube videos, in order, at most four by default |
 
-`richTextMediaOf` returns each image with its `src`, `alt`, natural size, smaller `variants` and ThumbHash `placeholder` (pass both to `Img` or `LightboxImage`), and each YouTube video with its `videoId` and a `thumbnail` URL. Pass the document as the public API returned it: private images already carry a signed URL for that reader. Validate it in an API response with `zodRichTextMedia`. The forum's topic feed uses it for the photo grid on each card.
-
 ```ts
 import { richTextToPlainText } from '@vitnode/core/content'
 
 const words = richTextToPlainText(post.content).split(/\s+/).length
 ```
 
-The Content Engine already uses them. Site search indexes the words of a rich text field listed in `search.contentFields`. A rich text field named in `delivery.seo.descriptionField` or `fallbackDescriptionField` becomes a plain text description, which is how the blog fills its meta description from `content`. The revision history compares documents as text.
+`richTextMediaOf` returns images with `src`, `alt`, natural size, `variants` and a ThumbHash `placeholder` (pass both to `Img` or `LightboxImage`), and YouTube videos with `videoId` and `thumbnail`. Pass the document as the public API returned it, so private images carry the reader's signed URL. Validate it with `zodRichTextMedia`.
+
+The Content Engine uses the plain text for site search (`search.contentFields`), SEO descriptions (`delivery.seo.descriptionField` or `fallbackDescriptionField`) and revision comparisons.
 
 ## Use the editor in your own form
 
-Outside the Content Engine, `AutoFormEditor` from `@vitnode/core/components/form/fields/editor` stores an HTML string by default. Add `format="json"` to store a ProseMirror document instead:
+Outside the Content Engine, [`AutoFormEditor`](/docs/ui/editor) from `@vitnode/core/components/form/fields/editor` stores an HTML string. Add `format="json"` to store a ProseMirror document:
 
 ```tsx
 <AutoFormEditor {...props} format="json" label="Body" />
 ```
 
-The [Editor](/docs/ui/editor) page covers the component itself.
-
 ## Check the result
 
-Open **AdminCP → Blog → Articles → Create Article**, write a heading and a list in **Content** and save. The public article shows the same structure, rendered by `RichTextContent` without loading Tiptap, ProseMirror or Yjs.
+Open **AdminCP → Blog → Articles → Create Article**, write a heading and a list in **Content** and save. The public article shows the same structure without loading Tiptap, ProseMirror or Yjs.
 
-Several editors can type into the same rich text field at once; [Live editing](/docs/content-engine/live-editing) covers co-editing and presence.
+For several editors typing at once, see [Live editing](/docs/content-engine/live-editing).

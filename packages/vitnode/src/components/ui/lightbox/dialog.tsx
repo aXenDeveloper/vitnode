@@ -105,10 +105,10 @@ const RollingCount = ({
 };
 
 const CONTROL_CLASS_NAME =
-  "pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none";
+  "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none";
 /** Bare chevrons beside the counter: the bottom gradient already gives contrast. */
 const NAV_CONTROL_CLASS_NAME =
-  "pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-white outline-none transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none";
+  "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-white outline-none transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none";
 
 /**
  * The full-screen viewer of a {@link LightboxGroup}: a carousel of pictures

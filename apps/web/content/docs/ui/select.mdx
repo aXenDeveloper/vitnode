@@ -6,7 +6,38 @@ icon: CaretCircleDown
 
 ## Preview
 
-<Preview name="select" />
+<Playground
+  name="select"
+  type={{
+    size: {
+      description: 'On `SelectTrigger`. `sm` fits toolbars and filters.',
+      type: 'default | sm',
+      default: 'default',
+    },
+    placeholder: {
+      description: 'On `SelectValue`. Shown while nothing is picked.',
+      type: 'string',
+    },
+    items: {
+      description:
+        'Lets `SelectValue` show the label instead of the raw value.',
+      type: '{ label: ReactNode; value: string }[]',
+    },
+    defaultValue: {
+      description: 'The option picked at first when uncontrolled.',
+      type: 'string',
+    },
+    disabled: {
+      description: 'Dims the trigger and blocks opening.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'aria-invalid': {
+      description: 'On `SelectTrigger`. Error style.',
+      type: 'boolean',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -15,8 +46,10 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
 
-Options come from the `z.enum`. `labels` names them; a value without a label
-shows as is.
+<Preview name="select" />
+
+Options come from the `z.enum`. `labels` names them, and a value without a
+label shows as is.
 
 ```ts
 import { z } from 'zod'
@@ -82,9 +115,6 @@ const items = [
 </Select>
 ```
 
-Pass `items` to `Select` so `SelectValue` shows the label. Without it you get
-the raw `value`.
-
   </Tab>
 </Tabs>
 
@@ -92,8 +122,8 @@ the raw `value`.
 
 <Preview name="select-groups" />
 
-`SelectGroup` + `SelectLabel` add headings, `SelectSeparator` draws a line.
-`SelectTrigger` takes `size="sm"` for toolbars and filters.
+`SelectGroup` and `SelectLabel` add headings, and `SelectSeparator` draws a
+line.
 
 ```tsx
 <SelectTrigger size="sm">
@@ -109,7 +139,7 @@ the raw `value`.
 ```
 
 Give a manual select a label, for example with `aria-labelledby` on the
-trigger. `AutoFormSelect` does it for you.
+trigger. `AutoFormSelect` does this for you.
 
 ## Motion and touch
 
@@ -119,6 +149,9 @@ trigger. `AutoFormSelect` does it for you.
 - Scrolling a long list never drags the page along.
 
 ## Props
+
+`AutoFormSelect` also passes [Base UI Select](https://base-ui.com/react/components/select#api-reference)
+root props through, like `disabled` and `onValueChange`.
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
@@ -145,5 +178,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   }}
 />
 
-`AutoFormSelect` also passes [Base UI Select](https://base-ui.com/react/components/select#api-reference)
-root props through, like `disabled` and `onValueChange`.
+## API Reference
+
+[Base UI - Select](https://base-ui.com/react/components/select#api-reference)

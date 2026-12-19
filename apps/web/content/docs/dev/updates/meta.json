@@ -4,8 +4,6 @@
   "icon": "ArrowsClockwise",
   "pages": [
     "index",
-    "admin",
-    "alerts",
     "---Publish updates---",
     "plugin-authors",
     "manifest",

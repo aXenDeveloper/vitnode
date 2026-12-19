@@ -1,16 +1,14 @@
 ---
 title: Container pages
-description: Render a nested Content Engine container tree with the typed fetcher, list a container's records with includeDescendants and let members post inside it.
+description: Render a nested container tree with the typed fetcher, list a container's records with includeDescendants, and let members post inside it.
 icon: AppWindow
 ---
 
-This guide builds the member-facing side of the newsroom plugin's desks: a `/desks` page with the nested desk tree, a `/desks/:slug` page that lists the letters to the editor sent to a desk and every desk below it, and a desk picker on the "Write a letter" form.
-
-The finished pages are in `plugins/newsroom/src/pages/`, in the `desk-*` and `letter-*` files. The code below is the same, with some styling trimmed.
+Build the public pages of a container collection: a tree page, a page per container listing its records, and a container picker on the create form. The newsroom plugin's desks are the example; the finished files are `plugins/newsroom/src/pages/desk-*` and `letter-*`.
 
 ## Before you begin
 
-You need a container collection with `publicApi`, and a content type whose `field.container()` is public, filterable and writable on create, as set up in [Containers](/docs/content-engine/containers#add-a-container-collection). The newsroom's collection has `publicApi.path: "desks"`, so the fetcher's module is `content/desks`.
+You need a container collection with `publicApi`, and a content type whose `field.container()` is public, filterable and writable on create, as set up in [Containers](/docs/content-engine/containers#add-a-container-collection). The newsroom's `publicApi.path` is `"desks"`, so the fetcher's module is `content/desks`.
 
 The collection's public routes are read-only and need no session:
 
@@ -19,7 +17,7 @@ The collection's public routes are read-only and need no session:
 | `GET /`           | `{ items }`: every container in tree order. `?parent=root` or `?parent={id}` returns one level |
 | `GET /{idOrSlug}` | `{ container, ancestors, children }`: ancestors root first, direct children in order           |
 
-Each item is `{ id, parentId, name, slug, position, depth, metadata }`, where `metadata` holds only `publicApi.fields`. An unknown container or `parent` answers `404`. A numeric segment is read as an id, anything else as a slug.
+Each item is `{ id, parentId, name, slug, position, depth, metadata }`, where `metadata` holds only `publicApi.fields`. A numeric segment is read as an id, anything else as a slug. An unknown container or `parent` answers `404`.
 
 <Steps>
 
@@ -27,7 +25,7 @@ Each item is `{ id, parentId, name, slug, position, depth, metadata }`, where `m
 
 ### Add the routes
 
-Register the two desk pages in `src/routes.ts`, and give the create page a `search` parser so it can read `?desk=`. A `pendingComponent` is the fallback while a page suspends, not a navigation screen. Navigations keep the current page and show the top progress bar. It can render before the page's chunk arrives, so import it directly rather than through `lazy()`:
+Register the two desk pages in `src/routes.ts`, and give the create page a `search` parser for `?desk=`. Import each `pendingComponent` directly, not through `lazy()`: it is the suspense fallback and can render before the page's chunk arrives.
 
 ```ts title="plugins/newsroom/src/routes.ts"
 // [!code ++:4]
@@ -63,7 +61,7 @@ export const routes = definePluginRoutes([
 ]);
 ```
 
-`deskSearch` keeps a valid `cursor` for paging through letters, and `letterNewSearch` keeps a positive `desk` id. Both are small functions in `desk-search.ts` and `letter-search.ts`. The strings live under `newsroom.desks` in `src/locales/en.json`.
+`deskSearch` (in `desk-search.ts`) keeps a valid `cursor` for paging, and `letterNewSearch` (in `letter-search.ts`) keeps a positive `desk` id. The strings live under `newsroom.desks` in `src/locales/en.json`.
 
 </Step>
 
@@ -71,7 +69,7 @@ export const routes = definePluginRoutes([
 
 ### Load the tree
 
-Create a helper that reads every desk. The list comes back in tree order, flat, so one request loads the whole tree:
+Create a helper that reads every desk. The list comes flat, in tree order, so one request loads the whole tree:
 
 ```ts title="plugins/newsroom/src/pages/desks-data.ts"
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -104,9 +102,10 @@ export const deskColor = (desk: Pick<Desk, "metadata">): null | string =>
     : null;
 ```
 
-`Desk` is inferred from the API, so `desk.metadata.color` is typed as `string | null` from the definition's fields, and `desk.metadata.locked` is a compile error because `locked` is not public. `deskColor` accepts only a hex value before it goes into a `style` attribute, because an admin typed it.
+- `Desk` is inferred from the API: `desk.metadata.color` is `string | null`, and `desk.metadata.locked` is a compile error because `locked` is not public.
+- `deskColor` accepts only a hex value before it goes into a `style` attribute, because an admin typed it.
 
-The pages read the list through one TanStack Query entry, so the desks page, the letter form and a desk page share it:
+The desks page, the letter form and a desk page share one TanStack Query entry:
 
 ```ts title="plugins/newsroom/src/pages/desk-queries.ts (excerpt)"
 export const desksQueryOptions = () => ({
@@ -123,7 +122,7 @@ export const desksQueryOptions = () => ({
 
 ### Render the tree
 
-`contentContainerTree` from `@vitnode/core/content` nests a tree-ordered list: each node gets a `children` array. Render it recursively as nested lists inside a labelled `nav`, so screen readers announce the structure:
+`contentContainerTree` from `@vitnode/core/content` nests a tree-ordered list, giving each node a `children` array. Render it recursively as nested lists in a labelled `nav`, so screen readers announce the structure:
 
 ```tsx title="plugins/newsroom/src/pages/desk-tree.tsx"
 import type { ContentContainerTreeNode } from "@vitnode/core/content";
@@ -193,7 +192,7 @@ export const DeskTree = ({
 );
 ```
 
-`contentContainerTree` keeps the server's order, so siblings appear in the order staff arranged them. It works on any rows with `id` and `parentId`, including the AdminCP records.
+`contentContainerTree` keeps the server's order, so siblings appear as staff arranged them. It works on any rows with `id` and `parentId`.
 
 </Step>
 
@@ -201,7 +200,7 @@ export const DeskTree = ({
 
 ### Add the desks page
 
-The route's `load` reads the cached desks and nests them, and the page shows the tree, or an empty state when no desk exists yet. The same `load` also warms the latest letters list that the page shows under the tree:
+The route's `load` reads the cached desks, nests them and warms the latest letters list shown under the tree. The page shows the tree, or an empty state when no desk exists:
 
 ```tsx title="plugins/newsroom/src/pages/desks-page.tsx (excerpt)"
 import { contentContainerTree } from "@vitnode/core/content";
@@ -267,7 +266,7 @@ const DesksPage = ({ loaderData }: PluginRoutePageProps<DesksPageData>) => {
 export default DesksPage;
 ```
 
-The full page also has the breadcrumb component, a **Write a letter** button and an `Empty` state with an icon.
+The full page also has the breadcrumb, a **Write a letter** button and an `Empty` state with an icon.
 
 </Step>
 
@@ -275,7 +274,7 @@ The full page also has the breadcrumb component, a **Write a letter** button and
 
 ### Add the desk page
 
-`/desks/:slug` makes two requests. The detail route returns the desk, its ancestors for the breadcrumb and its child desks. The letters list is filtered by the desk, and `includeDescendants: "true"` widens the filter to every desk below it, so **Politics** also lists what was sent to **Elections**:
+`/desks/:slug` makes two requests. The detail route returns the desk, its ancestors for the breadcrumb and its child desks. The letters list filters by the desk, and `includeDescendants: "true"` adds every desk below it, so **Politics** also lists letters sent to **Elections**:
 
 ```tsx title="plugins/newsroom/src/pages/desk-page.tsx (excerpt)"
 import { contentPageItem } from "@vitnode/core/tanstack/content";
@@ -358,12 +357,12 @@ const loadDesk = async (
 ```
 
 - `queryDesk` in `desk-queries.ts` calls `GET content/desks/{idOrSlug}` and returns `null` for a `404`. `contentPageItem(null)` turns that into the route's not-found page.
-- The filter parameter is named after the field, `desk`, and works only because `desk` is in `publicApi.filterableFields`. Without `includeDescendants`, it matches that one desk.
-- Filter parameters are not part of the inferred query type yet, so they are spread in from a small object instead of written as literal keys.
-- An unknown desk id in the filter answers `404`, not an empty list, so a stale link never looks like an empty desk.
-- `nextCursor` goes into `?cursor=` for an **Older letters** link. Pass it back unchanged.
+- The filter parameter is the field name, `desk`, and needs `desk` in `publicApi.filterableFields`. Without `includeDescendants`, it matches that one desk.
+- Filter parameters are not in the inferred query type, so they are spread in from an object instead of written as literal keys.
+- An unknown desk id in the filter answers `404`, so a stale link never looks like an empty desk.
+- `nextCursor` goes into `?cursor=` for an **Older letters** link, unchanged.
 
-Declare the trail as a breadcrumb group, one crumb per ancestor, and give the route a `notFound` component for the 404:
+Declare the trail as a breadcrumb group, one crumb per ancestor, and add a `notFound` component:
 
 ```tsx title="plugins/newsroom/src/pages/desk-page.tsx (excerpt)"
 export const route = defineRoute<DeskPageData, DeskSearch>({
@@ -407,7 +406,7 @@ export const route = defineRoute<DeskPageData, DeskSearch>({
 });
 ```
 
-The page renders the children with the same `DeskTree`, the letters as a list of links, and a **Write a letter** link to `/letters/new?desk={container.id}`. See the full component in `desk-page.tsx`.
+The page renders the children with `DeskTree`, the letters as links, and a **Write a letter** link to `/letters/new?desk={container.id}`.
 
 </Step>
 
@@ -415,7 +414,7 @@ The page renders the children with the same `DeskTree`, the letters as a list of
 
 ### Let members pick a desk
 
-Load the same cached desks for the create page and turn them into select options, indented by depth so the select reads like the tree:
+Load the cached desks for the create page as select options, indented by depth so the select reads like the tree:
 
 ```tsx title="plugins/newsroom/src/pages/letter-new-page.tsx (excerpt)"
 const loadDeskOptions = async (queryClient: RouteLoadContext["queryClient"]) =>
@@ -470,7 +469,7 @@ Render it with `AutoFormSelect` before the title and body fields:
 },
 ```
 
-On submit, send the desk as a number inside `values`, like every other writable field. `LETTER_FIELDS` in `letter-form.tsx` is `["title", "body", "desk"]`:
+On submit, send the desk as a number inside `values`. `LETTER_FIELDS` in `letter-form.tsx` is `["title", "body", "desk"]`:
 
 ```tsx title="plugins/newsroom/src/pages/letter-new-page.tsx (excerpt)"
 const write = useContentPublicWrite({
@@ -505,7 +504,7 @@ const onSubmit: AutoFormOnSubmit<LetterCreateFormSchema> = async (
 };
 ```
 
-The server never trusts the id. It reads the desk back inside the write's transaction and checks that it belongs to `newsroom.desks`. A desk that was deleted while the form was open, or one from another collection, answers `400` with an issue on the `desk` field:
+The server reads the desk back inside the write's transaction and checks that it belongs to `newsroom.desks`. A desk deleted while the form was open, or one from another collection, answers `400` with an issue on `desk`:
 
 ```json
 {
@@ -521,9 +520,9 @@ The server never trusts the id. It reads the desk back inside the write's transa
 }
 ```
 
-Because `"desk"` is in `fields`, [`useContentPublicWrite`](/docs/content-engine/public-write-frontend) shows that issue under the desk select.
+Because `"desk"` is in `fields`, [`useContentPublicWrite`](/docs/content-engine/public-write-frontend) shows that issue under the select.
 
-The edit form stays as it was. A container field cannot be in `publicWrite.update.fields`, so moving a letter to another desk is a staff edit in the AdminCP.
+A container field cannot be in `publicWrite.update.fields`, so the edit form has no desk. Moving a letter is a staff edit in the AdminCP.
 
 </Step>
 
@@ -546,4 +545,4 @@ The edit form stays as it was. A container field cannot be in `publicWrite.updat
 | `POST content/letters` with a missing, deleted or foreign desk  | `400`, issue on `desk` | Show the message under the select                      |
 | `POST content/letters` with no `desk` at all                    | `400`, issue on `desk` | The form's own `required` check catches it first       |
 
-The [public write status codes](/docs/content-engine/public-write-api#status-codes) cover sign-in, permission and rate-limit answers, which work the same with or without containers.
+Sign-in, permission and rate-limit answers are in the [public write status codes](/docs/content-engine/public-write-api#status-codes).

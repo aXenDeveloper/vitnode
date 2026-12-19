@@ -1,37 +1,27 @@
 ---
 title: Discord
-description: Add Discord sign-in to VitNode. Create an application, register the redirect URL and wire up the Discord SSO adapter in your API config.
+description: Add Discord sign-in to VitNode with a Discord Developer Portal application and the Discord SSO adapter.
 icon: Chats
 ---
 
-Discord is one of the quickest providers to set up, because nothing waits on a
-review or a publish step. Create an application, add one redirect URL and copy
-two values.
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import loginButtons from './icons/login-sso-buttons.webp'
+
+Add a **Discord** button to `/login` and `/register`. Discord needs no review or publish step: create an application, add one redirect URL and copy two values.
 
 ## Before you begin
 
-- A running VitNode app. This page covers only the Discord parts; [SSO setup](/docs/dev/sso#set-up-your-first-provider) explains the shared steps and [where the API's `.env` and config live](/docs/dev/sso#where-the-files-live).
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live) and how accounts link.
 
-## Set up the application
+## Create the Discord app
 
 <Steps>
 <Step>
 
-### Sign in to the Discord Developer Portal
+### Create an application
 
-Go to the [Discord Developer Portal](https://discord.com/developers/applications)
-and sign in with the Discord account that should own the application.
-
-</Step>
-
-<Step>
-
-### Create a new application
-
-Press **New Application**, give it the name visitors will see on the
-authorization screen, and accept the terms.
-
-{/* Image prompt: The Discord Developer Portal applications list with the "New Application" dialog open and a name typed into the field, dark theme, 1100x600. */}
+In the [Discord Developer Portal](https://discord.com/developers/applications), press **New Application**. Visitors see its name on the authorization screen.
 
 </Step>
 
@@ -39,26 +29,14 @@ authorization screen, and accept the terms.
 
 ### Add the redirect URL
 
-Open **OAuth2** in the left navigation and, under **Redirects**, press **Add
-Redirect**. Paste the URI for the origin you are running and save.
-
-VitNode builds this URI from `VITNODE_WEB_URL`, so it has to match exactly,
-with no trailing slash and no locale prefix.
+Open **OAuth2**, press **Add Redirect** under **Redirects**, and save one URL per environment:
 
 | Environment                           | Redirect URL                                |
 | ------------------------------------- | ------------------------------------------- |
 | Development (`VITNODE_WEB_URL` unset) | `http://localhost:3000/login/sso/discord`   |
 | Production                            | `https://your-domain.com/login/sso/discord` |
 
-Add both entries so one application covers local development and your live site.
-
 {/* Image prompt: The Discord Developer Portal OAuth2 page with the "Redirects" section showing one entry reading http://localhost:3000/login/sso/discord and the "Save Changes" bar at the bottom, dark theme, 1100x500. */}
-
-<Callout type="warn" title="Invalid OAuth2 redirect_uri">
-  Discord rejects the authorization request outright if the URL is not in this
-  list, before the visitor sees anything. If pressing the button lands you on a
-  Discord error page rather than an authorization prompt, this is why.
-</Callout>
 
 </Step>
 
@@ -66,34 +44,26 @@ Add both entries so one application covers local development and your live site.
 
 ### Copy the client ID and secret
 
-Still on the **OAuth2** page, the **Client ID** and **Client Secret** are in the
-client information block at the top. Discord shows the secret once, so press
-**Reset Secret** if it was never revealed or you have lost it.
-
-{/* Image prompt: The Discord Developer Portal OAuth2 page client information block showing "Client ID" with a Copy button and "Client Secret" with a Reset Secret button, values redacted, dark theme, 1100x450. */}
+Both are at the top of the **OAuth2** page. Discord shows the secret once, so press **Reset Secret** if you never saw it or lost it.
 
 </Step>
+</Steps>
 
-<Step>
+## Set the environment variables
 
-### Set the environment variables
-
-These are server-side variables, so leave them out of `clientEnv`. That list
-publishes a value to the browser bundle, and a client secret in the browser
-bundle is a client secret you have published.
+| Variable                | Value                                |
+| ----------------------- | ------------------------------------ |
+| `DISCORD_CLIENT_ID`     | **Client ID** from **OAuth2**        |
+| `DISCORD_CLIENT_SECRET` | **Client Secret** from **OAuth2**    |
 
 ```bash title=".env"
 DISCORD_CLIENT_ID=1234567890123456789 # [!code ++]
 DISCORD_CLIENT_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx # [!code ++]
 ```
 
-</Step>
+## Register the adapter
 
-<Step>
-
-### Add the adapter
-
-Add `DiscordSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts` ([where it lives](/docs/dev/sso#where-the-files-live)), next to any adapters you already have. Keep the rest of the config as it is:
+Add `DiscordSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
 
 ```ts title="src/vitnode.api.config.ts (excerpt)"
 import { DiscordSSOApiPlugin } from '@vitnode/api/adapters/sso/discord' // [!code ++]
@@ -114,86 +84,31 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-No `authorization` block yet? Create one with just `ssoAdapters`, as in the [SSO setup](/docs/dev/sso#add-the-adapter-to-ssoadapters). Then restart the dev server, since `.env` and the API config are only read at start-up.
+## Check the result
 
-</Step>
+Open `/login` in a private window and press **Discord** under **Continue with**. Discord's prompt lists your username and email. After you authorize, you return to `/login/sso/discord` and are signed in.
 
-<Step>
+<ImgDocs
+  alt="The login page with a blurple Discord button, a Google button and a blue Facebook button under Continue with, next to the email and password form"
+  src={loginButtons}
+/>
 
-### Check the result
+| Problem                                          | Cause                                                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| A Discord error page instead of the prompt       | The redirect URL isn't in the **Redirects** list (`Invalid OAuth2 redirect_uri`)        |
+| The button only shows an error toast             | `DISCORD_CLIENT_ID` is unset, so the adapter throws `Missing Discord client ID`         |
+| A generic error after authorizing                | The Discord account has no email, or hasn't verified it, so the adapter answers `400`   |
 
-Open `/login` in a private window and press the **Discord** button under **Continue with**. You should see Discord's "connect to"
-authorization prompt listing your username and email, get bounced back to
-`/login/sso/discord?code=...&state=...`, and land on the front page signed in.
+## Scopes and profile fields
 
-{/* Image prompt: The VitNode /login page split in two columns - left a "Continue with" heading over a blurple "Discord" button with a "Last used" badge, right the email and password form, a vertical "or" divider between them, dark theme, 900x600. */}
+| Setting        | Value                                           |
+| -------------- | ----------------------------------------------- |
+| Authorize URL  | `https://discord.com/oauth2/authorize`          |
+| Token URL      | `https://discord.com/api/oauth2/token`          |
+| Profile URL    | `https://discord.com/api/users/@me`             |
+| Scopes         | `identify email`, both required                 |
+| Account ID     | `id`                                            |
+| Email trusted  | always; unverified emails are refused           |
+| Profile fields | avatar                                          |
 
-</Step>
-
-</Steps>
-
-## What the adapter asks Discord for
-
-Useful when you are debugging an authorization prompt that lists the wrong
-permissions.
-
-| Setting       | Value                                  |
-| ------------- | -------------------------------------- |
-| Authorize URL | `https://discord.com/oauth2/authorize` |
-| Token URL     | `https://discord.com/api/oauth2/token` |
-| Profile URL   | `https://discord.com/api/users/@me`    |
-| Scopes        | `identify email`                       |
-| Provider id   | `discord`                              |
-| Fields read   | `id`, `email`, `verified`, `username`, `avatar` |
-
-Both scopes are required: `identify` for the id and username, `email` for the
-address the account is created with.
-
-The `avatar` hash becomes
-`https://cdn.discordapp.com/avatars/{id}/{avatar}.png?size=512`, which
-[Connected accounts](/docs/dev/sso/connected-accounts) can import. A member
-still on Discord's default avatar has none. Discord has no first or last name,
-and VitNode doesn't guess one from `username` or `global_name`, so only the
-avatar is offered.
-
-## Gotchas
-
-<Callout type="warn" title="An account with no email cannot sign in">
-  The adapter requires `email` in Discord's profile response and answers `400`
-  when it is absent. That happens if the `email` scope is dropped, or if the
-  Discord account has no address on it. The visitor sees the
-  generic error screen.
-</Callout>
-
-<Callout type="warn" title="Unverified Discord emails are refused">
-  The adapter reads Discord's `verified` field and answers `400` when it is
-  `false`, so a Discord account with an unconfirmed address cannot sign in until
-  it confirms the address in Discord. The visitor sees the generic error screen.
-</Callout>
-
-<Callout type="warn" title="A missing key fails on click, not on boot">
-  A `DiscordSSOApiPlugin` whose `clientId` is `undefined` registers happily.
-  The button renders, the provider is listed, and it throws `Missing Discord
-  client ID` the moment somebody presses it. A button that only raises an error
-  toast is an environment problem, not a portal problem.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="How SSO works"
-    description="The round trip, the state cookie and the security rules"
-    href="/docs/dev/sso"
-  />
-  <Card
-    title="Google"
-    description="Add a second provider"
-    href="/docs/dev/sso/google"
-  />
-  <Card
-    title="Custom adapter"
-    description="Any OAuth2 provider, in three functions"
-    href="/docs/dev/sso/custom-adapter"
-  />
-</Cards>
+The avatar is `https://cdn.discordapp.com/avatars/{id}/{avatar}.png?size=512`. A member on Discord's default avatar has none. Discord has no first or last name, and VitNode doesn't guess one from `username` or `global_name`.

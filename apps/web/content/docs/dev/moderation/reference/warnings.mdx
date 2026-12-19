@@ -1,0 +1,129 @@
+---
+title: Warnings
+description: Reference for VitNode warnings, points and suspensions, from permissions and API routes to limits, activity log actions, events and storage.
+icon: Warning
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import member from '../warning-member.webp'
+
+Exact permissions, routes and limits of core's warnings. For how points and suspensions work, see [Warnings](/docs/dev/moderation/warnings).
+
+<ImgDocs withoutBackground className="*:max-w-full" src={member} alt="Warnings filtered to one member with two active warnings worth six points" />
+
+## Warning permissions
+
+| Type      | Module                               | Permission                                                                                                                                                       | Scoped                    |
+| --------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| Moderator | A report target's `permissionModule` | `can_warn`: warn the content's authors. Added only for targets with `resolveAuthors`                                                                             | With the target's `scope` |
+| Moderator | `warnings`                           | `can_view`, `can_warn` (direct), `can_override_points`, `can_override_expiration`, `can_view_notes`, `can_revoke`, `can_view_sanctions`, `can_manage_sanctions` | No                        |
+| Admin     | `warning_settings`                   | `can_view`, `can_manage`                                                                                                                                         | No                        |
+
+## Warning API routes
+
+Under `/api/@vitnode/core/moderation`, with the user session.
+
+| Method and path                 | Who                               | Body, query or answer                                                                                                                                                                                                                 |
+| ------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /warnings/reasons`         | Anyone who can warn               | Enabled reasons in display order                                                                                                                                                                                                      |
+| `POST /warnings/preview`        | Anyone who can warn               | `{ userId, reasonId, points?, expiration?, content?, reportId? }`. Runs every check and answers points before and after and the projected `sanction`                                                                                  |
+| `POST /warnings`                | Anyone who can warn               | The preview body plus `{ message, staffNote?, overrideNote?, resolveReport?, idempotencyKey }`                                                                                                                                         |
+| `POST /warnings/{id}/revoke`    | `can_revoke`                      | `{ reason }`                                                                                                                                                                                                                          |
+| `GET /warnings`                 | Moderators                        | Query `userId`, `reasonId`, `issuedById`, `status`, `pluginId`, `targetType`, `from`, `to`, `page`, `pageSize`. Answers `items`, `page`, `pageSize`, `total` and `permissions: { revoke, warn }` for the moderator asking             |
+| `GET /members?search=`          | `can_view` or `can_warn`          | Up to 10 members                                                                                                                                                                                                                      |
+| `GET /members/{id}`             | `can_view` or anyone who can warn | Active points, visible warnings, `hiddenWarnings`, sanctions with `can_view_sanctions`, and `permissions.viewLog`                                                                                                                       |
+| `GET /members/{id}/log`         | `can_view`                        | The member's moderation log from the Activity Logs, newest first, 20 per page with `cursor`. `sanction.*` entries need `can_view_sanctions`                                                                                            |
+| `POST /members/{userId}/spammer` | `can_manage_sanctions`           | `{ hideContent }`, default `true`. Suspends indefinitely, rejects pending submissions and queues hiding of published records. Answers `202 { hiddenCount, rejectedCount, sanctionId }`; `403` for staff or yourself               |
+| `POST /sanctions/{id}/revoke`   | `can_manage_sanctions`            | `{ reason }`                                                                                                                                                                                                                          |
+| `GET /account-status`           | The member, also while suspended  | Own suspension, active points, warnings and suspensions                                                                                                                                                                               |
+| `GET /account-status/history`   | The member, also while suspended  | One page of their own warnings and suspensions, interleaved by date. Answers `items`, `page`, `pageSize` and `total`. See [account status history query](#account-status-history-query)                                                |
+
+Account status routes never return staff notes.
+
+### Warning body
+
+| Field            | Value                                                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `expiration`     | `{ mode: "default" }`, `{ mode: "never" }`, `{ mode: "hours", hours }` or `{ mode: "at", at }`, an ISO date in the future    |
+| `content`        | `{ pluginId, targetType, targetId }`. With `reportId`, the content comes from the report                                    |
+| `message`        | `{ languageCode, value }[]`, one non-empty rich-text document per language, each 3 to 2000 characters as plain text         |
+| `staffNote`      | One rich-text document or `null`                                                                                            |
+| `idempotencyKey` | A retry with the same key from the same moderator answers the first result with `duplicate: true`                           |
+
+### Account status history query
+
+| Parameter  | Value                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `page`     | A page past the end is clamped onto the last one                                        |
+| `pageSize` | Default 10, max 100                                                                     |
+| `search`   | Reason titles and messages; leaves out suspensions                                      |
+| `kind`     | `warning`, `suspension`, comma-separated                                                |
+| `status`   | `active`, `expired`, `revoked`, `lifted`, `ended`, comma-separated                      |
+| `orderBy`  | `issuedAt` or `points`, with `order`                                                    |
+
+### Refusals
+
+Refusals answer `{ error }`:
+
+| Status | `error`                                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------- |
+| `400`  | `override_note_required`, `invalid_points`, `invalid_expiration`, `author_mismatch`, `report_mismatch`      |
+| `403`  | `self`, `protected`, `forbidden`, `points_override_forbidden`, `expiration_override_forbidden`              |
+| `404`  | `user_not_found`, `reason_not_found`, `content_not_found`                                                   |
+| `409`  | `reason_disabled`, `already_revoked`, `report_closed`                                                       |
+
+### AdminCP routes
+
+Under `/api/@vitnode/core/admin/warnings`: `GET`/`POST /reasons`, `PATCH /reasons/{id}`, `PUT /reasons/reorder`, `GET`/`POST /thresholds`, `PUT`/`DELETE /thresholds/{id}`. A second enabled threshold at the same points answers `409 duplicate_points`.
+
+## Warning limits
+
+| Limit                                        | Value                                                       |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| Points per warning or reason                 | 0 to 100                                                    |
+| Threshold points                             | 1 to 1000                                                   |
+| Expiry and suspension length                 | 1 hour to 5 years                                           |
+| Message to the member                        | 3 to 2000 characters                                        |
+| Staff note, explanations, revocation reasons | Up to 2000 characters; explanations and reasons at least 3  |
+| Warning reasons / thresholds                 | 50 / 20                                                     |
+
+## Activity log actions
+
+Recorded under `@vitnode/core` in `core_audit_logs`, in the same transaction as the change. See [Activity Logs](/docs/dev/audit-logs). Staff notes, override explanations and revocation reasons are never recorded. A content-linked warning carries the content's moderation scope.
+
+| Action                                                | Area        | Target                    | Metadata                                                                                                                                                                                                                                    |
+| ----------------------------------------------------- | ----------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `warning.issued`                                      | `moderator` | `user`, the warned member | `warningId`, `points`, `defaultPoints`, `pointsBefore`, `pointsAfter`, `pointsOverridden`, `expirationOverridden`, `expiresAt`, `reasonId`, `reportId`, the content's `contentPluginId`/`contentType`/`contentId`, `crossedThresholdIds`, `appliedThresholdId` |
+| `warning.revoked`                                     | `moderator` | `user`                    | `warningId`, `points`                                                                                                                                                                                                                       |
+| `sanction.applied`                                    | `moderator` | `user`                    | `sanctionId`, `warningId`, `thresholdId`, `thresholdPoints`, `thresholdAction`, `endsAt`, `source`                                                                                                                                          |
+| `sanction.revoked`                                    | `moderator` | `user`                    | `sanctionId`, `warningId`, `type`                                                                                                                                                                                                           |
+| `warning_reason.created` / `.updated` / `.reordered`  | `admin`     | `warning_reason`          | Changes of points, expiry, enabled and title                                                                                                                                                                                                |
+| `warning_threshold.created` / `.updated` / `.deleted` | `admin`     | `warning_threshold`       | Changes of points, action, duration and enabled                                                                                                                                                                                             |
+
+## Notifications
+
+`core.warning_issued`, `core.warning_revoked`, `core.account_suspended` and `core.suspension_revoked` are in the **Account** category, mandatory in the inbox, and link to **Settings → Account status** at `/settings/standing`. They are published inside the warning's transaction, so a rolled-back warning notifies nobody. They carry the member's message as plain text per language and the points, never staff notes or the moderator's name.
+
+## Events
+
+| Event                                                            | Payload                                                                                          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `moderation.warning.issued`                                      | `{ warningId, userId, issuedById, points, reasonId, reportId, pluginId, targetType, targetId }` |
+| `moderation.warning.revoked`                                     | `{ warningId, userId, revokedById }`                                                             |
+| `moderation.sanction.applied`                                    | `{ sanctionId, userId, type, source, endsAt, thresholdId, warningId }`                           |
+| `moderation.sanction.revoked`                                    | `{ sanctionId, userId, revokedById }`                                                            |
+| `moderation.warning_reason.created` / `.updated`                 | `{ reasonId }`                                                                                   |
+| `moderation.warning_threshold.created` / `.updated` / `.deleted` | `{ thresholdId }`                                                                                |
+
+Imports are in [Built-in events](/docs/dev/events/built-in-events/moderation#moderation-events).
+
+## Database
+
+The migration `20261103135143_add_moderation_warnings` adds these tables. Their history is in `core_audit_logs`. Warned users' rows cascade on account deletion; actors are `ON DELETE SET NULL`.
+
+| Table                                | Notes                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `core_moderation_warning_reasons`    |                                                                                                                           |
+| `core_moderation_warning_thresholds` | A partial unique index allows one enabled threshold per number of points                                                  |
+| `core_moderation_warnings`           | Keeps a copy of its reason's title, the points it was issued with and a short content snapshot. `(issuedById, idempotencyKey)` is unique |
+| `core_moderation_sanctions`          | `warningId` is unique                                                                                                     |

@@ -6,7 +6,48 @@ icon: ArrowsOutLineHorizontal
 
 ## Preview
 
-<Preview name="pagination" />
+<Playground
+  name="pagination"
+  type={{
+    page: {
+      description:
+        'The current page. Your own state, usually the `page` search param. Click a page in the preview to change it.',
+      type: 'number',
+    },
+    total: {
+      description: 'How many pages there are. Your own state.',
+      type: 'number',
+    },
+    ellipsis: {
+      description:
+        'Show the first page, the last page and the current one, with `PaginationEllipsis` for the rest.',
+      type: 'boolean',
+    },
+    size: {
+      description: 'Size of the underlying button.',
+      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
+      default: 'icon',
+    },
+    isActive: {
+      description:
+        'Current page: adds `aria-current="page"` and the outline style.',
+      type: 'boolean',
+      default: 'false',
+    },
+    href: {
+      description: 'Link target. Leave it out for a disabled end.',
+      type: 'string',
+    },
+    text: {
+      description: 'Visible label, shown from `sm` up.',
+      type: 'string',
+      default: '"Previous" / "Next" (translated)',
+    },
+  }}
+/>
+
+`size`, `isActive` and `href` are `PaginationLink` props. `PaginationPrevious`
+and `PaginationNext` take every `PaginationLink` prop, plus `text`.
 
 <Callout title="Building a table?">
   [Data Table](/docs/ui/data-table) already paginates, URL state included. Use
@@ -27,36 +68,12 @@ import {
 } from '@vitnode/core/components/ui/pagination'
 ```
 
-```tsx
-<Pagination>
-  <PaginationContent>
-    <PaginationItem>
-      <PaginationPrevious href="?page=1" />
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationLink href="?page=1">1</PaginationLink>
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationLink href="?page=2" isActive>
-        2
-      </PaginationLink>
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationEllipsis />
-    </PaginationItem>
-    <PaginationItem>
-      <PaginationNext href="?page=3" />
-    </PaginationItem>
-  </PaginationContent>
-</Pagination>
-```
-
 Every link is a real `<a>`, so pages stay crawlable and middle-click opens a new
 tab. Below `sm`, previous and next shrink to a chevron that flips in RTL.
 
 ## With router links
 
-Keep the `href` for crawlers, and let TanStack Router handle the click:
+Keep the `href` for crawlers and let TanStack Router handle the click:
 
 ```tsx
 const navigate = useNavigate()
@@ -77,8 +94,9 @@ const goTo = (page: number) => (event: React.MouseEvent<HTMLAnchorElement>) => {
 
 ## Ellipsis
 
-Show the first page, the last page and the current one. `PaginationEllipsis`
-covers the rest. This helper keeps five slots, so the row never jumps:
+Show the first page, the last page and the current one, with
+`PaginationEllipsis` for the rest. This helper always returns five slots (or
+fewer pages), so the row doesn't jump:
 
 ```tsx
 type PageSlot = 'ellipsis-end' | 'ellipsis-start' | number
@@ -115,8 +133,8 @@ const pageWindow = (current: number, total: number): PageSlot[] => {
 
 ## Small screens
 
-Shrink the preview to phone width: the numbers give way to "Page 2 of 12". Add
-`hidden sm:block` to each number's item, plus one item for the phone line:
+On phones, replace the numbers with "Page 2 of 12". Add `hidden sm:block` to
+each number's item, plus one item for the phone line:
 
 ```tsx
 <PaginationItem className="sm:hidden">
@@ -128,8 +146,8 @@ Shrink the preview to phone width: the numbers give way to "Page 2 of 12". Add
 
 ## Disabled ends
 
-There is no page zero (we checked). Drop the `href` so the keyboard skips the
-link, and add `role="link"` with `aria-disabled` so screen readers hear it as
+On the first or last page, drop the `href` so the keyboard skips the link. Add
+`role="link"` with `aria-disabled` so screen readers announce it as
 unavailable:
 
 ```tsx
@@ -146,8 +164,6 @@ unavailable:
 
 ## Custom labels
 
-<Preview name="pagination-labels" />
-
 `text` replaces the translated "Previous" / "Next". Pass a matching
 `aria-label` too, or screen readers still announce "Previous page".
 
@@ -162,47 +178,7 @@ unavailable:
 - Previous and next keep their translated label when only the chevron shows.
 - `PaginationEllipsis` hides its icon and reads "More pages" to screen readers.
 - Announce page changes that don't reload, for example with an
-  `aria-live="polite"` line like the preview's "1-3 of 36".
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### PaginationLink
-
-<TypeTable
-  type={{
-    href: {
-      description: 'Link target. Leave it out for a disabled end.',
-      type: 'string',
-    },
-    isActive: {
-      description:
-        'Current page: adds `aria-current="page"` and the outline style.',
-      type: 'boolean',
-      default: 'false',
-    },
-    size: {
-      description: 'Size of the underlying button.',
-      type: 'default | xs | sm | lg | icon | icon-xs | icon-sm | icon-lg',
-      default: 'icon',
-    },
-  }}
-/>
-
-### PaginationPrevious / PaginationNext
-
-Every `PaginationLink` prop, plus:
-
-<TypeTable
-  type={{
-    text: {
-      description: 'Visible label, shown from `sm` up.',
-      type: 'string',
-      default: '"Previous" / "Next" (translated)',
-    },
-  }}
-/>
+  `aria-live="polite"` line such as "1-3 of 36".
 
 ## API Reference
 

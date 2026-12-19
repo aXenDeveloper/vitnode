@@ -6,7 +6,58 @@ icon: CursorClick
 
 ## Preview
 
-<Preview name="context-menu" />
+<Playground
+  name="context-menu"
+  type={{
+    side: {
+      description: 'Preferred side of the cursor. Flips when there is no room.',
+      type: 'top | bottom | left | right | inline-start | inline-end',
+      default: 'bottom',
+    },
+    align: {
+      description: 'Alignment against the cursor.',
+      type: 'start | center | end',
+      default: 'start',
+    },
+    sideOffset: {
+      description: 'Gap from the cursor in pixels.',
+      type: 'number',
+      default: '4',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    variant: {
+      description: 'On `ContextMenuItem`: the look of the item.',
+      type: 'default | destructive',
+      default: 'default',
+    },
+    inset: {
+      description:
+        'On `ContextMenuItem`: start padding to line up with checkbox and radio items.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description: 'On `ContextMenuItem`: visible but not interactive.',
+      type: 'boolean',
+      default: 'false',
+    },
+    closeOnClick: {
+      description:
+        'On `ContextMenuItem`: close the menu when the item is chosen.',
+      type: 'boolean',
+      default: 'true',
+    },
+    onClick: {
+      description:
+        'On `ContextMenuItem`: called on click, tap or keyboard select.',
+      type: '(event) => void',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -21,30 +72,13 @@ import {
 } from '@vitnode/core/components/ui/context-menu'
 ```
 
-```tsx
-<ContextMenu>
-  <ContextMenuTrigger className="flex h-40 items-center justify-center rounded-xl border-2 border-dashed">
-    Right-click here
-  </ContextMenuTrigger>
-  <ContextMenuContent className="w-56">
-    <ContextMenuItem>
-      Reload
-      <ContextMenuShortcut>⌘R</ContextMenuShortcut>
-    </ContextMenuItem>
-    <ContextMenuItem>Rename</ContextMenuItem>
-    <ContextMenuSeparator />
-    <ContextMenuItem variant="destructive">Delete</ContextMenuItem>
-  </ContextMenuContent>
-</ContextMenu>
-```
-
-Right-click the trigger, or long-press it on touch. The menu opens right under
-your cursor or finger.
+Right-click the trigger, or long-press it on touch. The menu opens at the
+cursor or finger.
 
 ## Submenus
 
-Nest a `ContextMenuSub` for the rarely used stuff. It opens on hover, click or
-the right arrow.
+Nest a `ContextMenuSub` for less common actions. It opens on hover, click or
+the right arrow key.
 
 ```tsx
 <ContextMenuSub>
@@ -57,7 +91,7 @@ the right arrow.
 
 ## Checkbox and radio items
 
-`ContextMenuCheckboxItem` toggles on its own, items in a
+`ContextMenuCheckboxItem` toggles on its own. Items in a
 `ContextMenuRadioGroup` pick one. Both work controlled or uncontrolled.
 
 ```tsx
@@ -69,18 +103,19 @@ the right arrow.
 </ContextMenuRadioGroup>
 ```
 
-The check mark sits at the start of the row, like in the
-[Dropdown Menu](/docs/ui/dropdown-menu). Add `inset` to plain items, labels and
-sub-triggers in the same menu so their text lines up.
+The check mark sits at the start of the row. Add `inset` to plain items, labels
+and sub-triggers in the same menu so their text lines up.
 
 ## Shortcuts and destructive items
 
 `ContextMenuShortcut` is only a label: bind the keys yourself. Use
 `variant="destructive"` for actions you can't take back.
 
-```tsx
+```ts
 import { TrashIcon } from '@phosphor-icons/react/ssr'
+```
 
+```tsx
 <ContextMenuItem variant="destructive">
   <TrashIcon aria-hidden weight="duotone" />
   Delete
@@ -92,14 +127,14 @@ import { TrashIcon } from '@phosphor-icons/react/ssr'
 
 <Preview name="context-menu-fallback" />
 
-Nothing on screen says "right-click me", and keyboard users can't open a
-context menu at all. Put every action somewhere visible too, like the `⋯`
+Nothing on screen shows that a context menu exists, and keyboard users can't
+open one at all. Put every action somewhere visible too, like the `⋯`
 [Dropdown Menu](/docs/ui/dropdown-menu) on each row above.
 
 ## Accessibility
 
-- Once open, arrow keys move between items, right opens a submenu, a letter
-  jumps to a match and <kbd>Escape</kbd> closes it.
+- Once the menu is open, arrow keys move between items, the right arrow opens a
+  submenu, a letter jumps to a match and <kbd>Escape</kbd> closes it.
 - The trigger sets `select-none`, so a long-press doesn't start a text
   selection. Rows grow to a 44px tap target on touch screens.
 - Reduced motion turns the scale-in off.
@@ -129,64 +164,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description: 'Stops the menu from opening.',
       type: 'boolean',
       default: 'false',
-    },
-  }}
-/>
-
-### ContextMenuContent
-
-<TypeTable
-  type={{
-    side: {
-      description: 'Preferred side of the cursor. Flips when there is no room.',
-      type: 'top | bottom | left | right | inline-start | inline-end',
-      default: 'bottom',
-    },
-    align: {
-      description: 'Alignment against the cursor.',
-      type: 'start | center | end',
-      default: 'start',
-    },
-    sideOffset: {
-      description: 'Gap from the cursor in pixels.',
-      type: 'number',
-      default: '4',
-    },
-    alignOffset: {
-      description: 'Shift along the alignment axis in pixels.',
-      type: 'number',
-      default: '0',
-    },
-  }}
-/>
-
-### ContextMenuItem
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'The look of the item.',
-      type: 'default | destructive',
-      default: 'default',
-    },
-    inset: {
-      description: 'Start padding to line up with checkbox and radio items.',
-      type: 'boolean',
-      default: 'false',
-    },
-    disabled: {
-      description: 'Visible but not interactive.',
-      type: 'boolean',
-      default: 'false',
-    },
-    closeOnClick: {
-      description: 'Close the menu when the item is chosen.',
-      type: 'boolean',
-      default: 'true',
-    },
-    onClick: {
-      description: 'Called on click, tap or keyboard select.',
-      type: '(event) => void',
     },
   }}
 />

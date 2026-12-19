@@ -20,7 +20,6 @@ const [name, setName] = useLocalStorage('name', '')
 return <input onChange={(e) => setName(e.target.value)} value={name} />
 ```
 
-Pass a key and a default, get the value and a setter, just like `useState`.
 Values are stored as JSON, so numbers, booleans, arrays and plain objects come
 back as you saved them.
 
@@ -42,9 +41,9 @@ resetCount()
   in this tab and in other tabs.
 - **Server-safe.** The server renders the default, then the browser switches to
   the stored value without a hydration mismatch.
-- **No crashes.** A broken stored value falls back to the default. Blocked or
+- **Fails safe.** A broken stored value falls back to the default. Blocked or
   full storage keeps the value in memory for the session.
-- **Nice-to-haves only.** Storage lives in one browser on one device. Use it for
+- **One browser only.** Storage lives in one browser on one device. Use it for
   a collapsed panel or a draft, never for data the server needs.
 
 ## Returns

@@ -6,7 +6,25 @@ icon: Minus
 
 ## Preview
 
-<Preview name="separator" />
+<Playground
+  name="separator"
+  type={{
+    orientation: {
+      description:
+        "Direction of the line. A vertical line takes the parent's full height.",
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    className: {
+      description: 'Extra classes, such as a margin or a custom color.',
+      type: 'string',
+    },
+    render: {
+      description: 'Element to render instead of the default `div`.',
+      type: 'ReactElement',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -14,14 +32,10 @@ icon: Minus
 import { Separator } from '@vitnode/core/components/ui/separator'
 ```
 
-```tsx
-<Separator />
-```
-
 ## Vertical
 
-`orientation="vertical"` draws a vertical line at the parent's full height, so
-give the row a height:
+A vertical separator takes the parent's full height, so give the row a
+height:
 
 ```tsx
 <div className="flex h-5 items-center gap-4">

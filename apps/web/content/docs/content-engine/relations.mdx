@@ -27,11 +27,12 @@ import articlesList from "./relations-articles-list.webp";
 import categoryField from "./relations-category-field.webp";
 import createCategory from "./relations-create-category.webp";
 
-A relation stores another record's id in a real foreign key column. This guide adds a `newsroom.category` content type and files each article under one category, which staff pick in the AdminCP.
+A relation stores another record's id in a real foreign key column. This guide adds a `newsroom.category` content type and files each article under one category, picked in the AdminCP.
 
 ## Before you begin
 
-You need the `newsroom.article` type from [First content type](/docs/content-engine/create-a-content-type), with its plugin in `plugins/newsroom/`, and an AdminCP account. Nothing else is required. The steps and the check below work in the AdminCP alone. If you followed later guides, keep their additions. This guide only adds files, one field and one list column.
+- The `newsroom.article` type from [First content type](/docs/content-engine/create-a-content-type), in `plugins/newsroom/`. Keep any additions from later guides.
+- An AdminCP account.
 
 <Steps>
 
@@ -39,7 +40,7 @@ You need the `newsroom.article` type from [First content type](/docs/content-eng
 
 ### Define the category type
 
-Create `src/content/category.ts`. This is the complete file:
+Create `src/content/category.ts`:
 
 ```ts title="plugins/newsroom/src/content/category.ts"
 import { defineContentType, field } from "@vitnode/core/content";
@@ -61,7 +62,7 @@ export const categoryContentType = defineContentType({
 });
 ```
 
-A category is a small content type of its own, managed in the AdminCP. `titleField: "name"` is also what the article's category picker shows.
+`titleField: "name"` is also what the article's category picker shows.
 
 </Step>
 
@@ -69,7 +70,7 @@ A category is a small content type of its own, managed in the AdminCP. `titleFie
 
 ### Create its model and export the table
 
-Create `src/database/categories.ts`. This is the complete file:
+Create `src/database/categories.ts`:
 
 ```ts title="plugins/newsroom/src/database/categories.ts"
 import { createContentModel } from "@vitnode/api/content/server";
@@ -81,7 +82,7 @@ export const categoryContent = createContentModel(categoryContentType);
 export const newsroom_categories = categoryContent.table;
 ```
 
-The export matters, because migrations find tables through the exports of the plugin's `src/database/*.ts` files.
+Export the table: migrations find tables through the exports of `src/database/*.ts`.
 
 </Step>
 
@@ -89,7 +90,7 @@ The export matters, because migrations find tables through the exports of the pl
 
 ### Register the category type
 
-Add `categoryContent` to the staff API in `src/api/modules/admin/admin.module.ts`. This is an excerpt:
+Add `categoryContent` to the staff API in `src/api/modules/admin/admin.module.ts`:
 
 ```ts title="plugins/newsroom/src/api/modules/admin/admin.module.ts"
 import { articleContent } from "@/database/articles";
@@ -102,7 +103,7 @@ import { categoryContent } from "@/database/categories"; // [!code ++]
   ],
 ```
 
-Then add its link to `contentTypes` in `src/admin/nav.tsx`. This is an excerpt. `src/admin/content.tsx` re-exports the same list, so the screen needs no change:
+Add its link to `contentTypes` in `src/admin/nav.tsx`. `src/admin/content.tsx` re-exports the same list:
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx"
 import {
@@ -124,15 +125,13 @@ import { categoryContentType } from "@/content/category"; // [!code ++]
   ],
 ```
 
-If you followed later guides, keep the comment type in both lists too.
-
 </Step>
 
 <Step>
 
 ### Add the relation to the article
 
-Edit `src/content/article.ts`. Import the category type and add a `category` field. This is an excerpt:
+In `src/content/article.ts`, import the category type and add a `category` field:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
 import { defineContentType, field } from "@vitnode/core/content";
@@ -152,11 +151,13 @@ import { categoryContentType } from "@/content/category"; // [!code ++]
   },
 ```
 
-- **`target`** is a function, so two content types can point at each other without an import cycle.
-- **`nullable: true`** lets the column start empty. Your articles already exist and have no category, so you could not add a `required` relation to the table.
-- **`onDelete: "set null"`** clears the link when a category is deleted. `"restrict"` refuses to delete a category that still has articles, and `"cascade"` deletes them with it.
+| Option | Why |
+| --- | --- |
+| `target` | A function, so two content types can point at each other without an import cycle |
+| `nullable: true` | Existing articles have no category, so the column must start empty |
+| `onDelete` | `"set null"` clears the link when a category is deleted. `"restrict"` refuses the delete while articles use it; `"cascade"` deletes them too |
 
-Then show the category in the AdminCP list by adding `"category"` to `admin.list.columns` in the same file. This is an excerpt, so keep any other columns you added, such as `"status"`:
+Show the category in the AdminCP list by adding `"category"` to `admin.list.columns`. Keep any other columns, such as `"status"`:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
   admin: {
@@ -175,7 +176,7 @@ Then show the category in the AdminCP list by adding `"category"` to `admin.list
 
 ### Map the reference
 
-Edit `src/database/articles.ts`. This is the complete file:
+Replace `src/database/articles.ts`:
 
 ```ts title="plugins/newsroom/src/database/articles.ts"
 import { createContentModel } from "@vitnode/api/content/server";
@@ -191,7 +192,7 @@ export const articleContent = createContentModel(articleContentType, {
 export const newsroom_articles = articleContent.table;
 ```
 
-The definition names the content type a relation points at, and `references` names the column its foreign key uses. It needs exactly one entry per relation field, so a missing or extra key is a type error. `field.user()`, `field.file()` and `self: true` relations find their table on their own and need no entry.
+`references` names the column each relation's foreign key uses, with exactly one entry per relation field; a missing or extra key is a type error. `field.user()`, `field.file()` and `self: true` relations need no entry.
 
 </Step>
 
@@ -199,7 +200,7 @@ The definition names the content type a relation points at, and `references` nam
 
 ### Label the new fields
 
-Add the category's labels and permissions to `src/locales/en.json`, and a `category` label to the article's fields. This excerpt shows only the new keys, in their place:
+Add the category's labels and permissions, and the article's `category` label, to `src/locales/en.json`:
 
 ```json title="plugins/newsroom/src/locales/en.json"
 {
@@ -230,7 +231,7 @@ Add the category's labels and permissions to `src/locales/en.json`, and a `categ
 
 ### Build and migrate
 
-Run these from the workspace root. While `pnpm dev` runs, `db:migrate` alone is enough:
+Run these from the workspace root. While the dev server runs, `db:migrate` alone is enough:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
 
@@ -251,7 +252,7 @@ npm run db:migrate
 
 </Tabs>
 
-The migration creates the categories table and gives articles a nullable `category` column with a foreign key and an index:
+The migration creates the categories table and a nullable, indexed `category` foreign key on articles:
 
 ```sql title="apps/api/migrations/<timestamp>_<name>/migration.sql (excerpt)"
 CREATE TABLE "newsroom_categories" (
@@ -276,32 +277,32 @@ Open **AdminCP → Newsroom → Categories**, click **Create Category**, enter `
 
 <ImgDocs
   src={createCategory}
-  alt="Create Category dialog with the name Announcements and an empty optional Slug input"
+  alt="Create Category dialog with the name Announcements and the optional Slug filled in automatically as announcements"
 />
 
-Open **Newsroom → Articles** and click the pencil on `Welcome to the newsroom`. The dialog now ends with a **Category** picker. Choose **Announcements** and click **Save changes**:
+In **Newsroom → Articles**, click the pencil on `Welcome to the newsroom`, choose **Announcements** in the new **Category** picker and click **Save changes**:
 
 <ImgDocs
   src={categoryField}
-  alt="The bottom of the Edit Article dialog: an optional Category picker set to Announcements, above Cancel and Save changes"
+  alt="The Edit Article dialog with Title, Slug, Body and Author, and an optional Category picker set to News above Cancel, Convert to draft and Save changes"
 />
 
-The list shows the category's name in the new column, and the other articles show a dash:
+The list shows the category's name in the new column, and a dash for articles without one:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={articlesList}
-  alt="Newsroom Articles list with Title, Slug, Category and Updated columns; Welcome to the newsroom is in Announcements and the other articles have no category"
+  alt="Newsroom Articles list with Status, Title, Category and Updated columns, each article in a category such as News, Events or Insiders"
 />
 
-Now delete the category. In **Newsroom → Categories**, click the trash button in the `Announcements` row and confirm with **Yes, delete it**. Back in **Newsroom → Articles**, `Welcome to the newsroom` shows a dash again. The article stays, and only its `category` became `null`, because the relation says `onDelete: "set null"`.
+Now delete `Announcements` in **Newsroom → Categories** with the trash button and **Yes, delete it**. In **Newsroom → Articles**, `Welcome to the newsroom` shows a dash again: `onDelete: "set null"` kept the article and cleared its `category`.
 
 ## Read the category through the public API
 
-This optional part needs the article's public API from [Public API](/docs/content-engine/public-api), which builds on [Drafts & publishing](/docs/content-engine/publication), and a published article with a category. Assign a category again if you deleted it above.
+This optional part needs the article's [Public API](/docs/content-engine/public-api) and a published article with a category.
 
-Add `"category"` to `publicApi.fields` in `src/content/article.ts`. Change only that list, and keep every other option you configured, such as `listFields`, `searchableFields` and `orderableFields`:
+Add `"category"` to `publicApi.fields` in `src/content/article.ts`, keeping the other options:
 
 ```ts title="plugins/newsroom/src/content/article.ts"
   publicApi: {
@@ -311,7 +312,7 @@ Add `"category"` to `publicApi.fields` in `src/content/article.ts`. Change only 
   },
 ```
 
-`listFields` decides what the list route returns. Add `"category"` there too only if list rows need it. Then request the article:
+Add it to `listFields` too if list rows need it. Then request the article:
 
 ```bash
 curl "http://localhost:3000/api/newsroom/content/news/welcome-to-the-newsroom"
@@ -327,10 +328,6 @@ curl "http://localhost:3000/api/newsroom/content/news/welcome-to-the-newsroom"
 }
 ```
 
-A relation exposes only the related record's id, here the category's. The category's name is not part of the article's public answer. The AdminCP can show it because its staff list route adds a `labels` object with the names, and staff routes are not public.
+A relation exposes only the related record's id. The AdminCP shows names because its staff list route adds a `labels` object.
 
-## Go further
-
-- **Show the category name to readers.** Give the category type `publication: true` and its own [public API](/docs/content-engine/public-api), then read the category by id or list categories next to the articles. Or model categories as [containers](/docs/content-engine/containers), which bring their own pages and filters.
-- **Let members choose a category.** Add `category` to `publicWrite.create.fields`. Members may only link to records readers can see, so the category type then needs `publication: true` and its own `publicApi`. Without them, the write route stops with an error that names the field.
-- **Many categories, grouped fields, repeatable rows and mixed id types.** See [Advanced fields](/docs/content-engine/relations-advanced).
+To show the name to readers, give the category type `publication: true` and its own [public API](/docs/content-engine/public-api), or model categories as [containers](/docs/content-engine/containers). Members can pick a category once `category` is in `publicWrite.create.fields` and the category type has `publication: true` and a `publicApi`; otherwise the write route stops with an error that names the field. Lists of links, groups and repeatable rows are in [Advanced fields](/docs/content-engine/relations-advanced).

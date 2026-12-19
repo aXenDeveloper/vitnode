@@ -1,0 +1,76 @@
+---
+title: Publish an article
+description: Write, preview and publish a blog article in AdminCP.
+icon: NotePencil
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import editor from '../blog-editor.webp'
+import comments from '../blog-comments.webp'
+
+You need the [Blog plugin](/docs/dev/plugins/blog), **Create articles** or **Edit articles**, and **Publish and unpublish articles** to go live.
+
+<Steps>
+<Step>
+
+### Choose a category
+
+Open **AdminCP → Blog → Categories**. If the list is empty, [add a category](/docs/guides/blog/categories) first.
+
+</Step>
+<Step>
+
+### Write the article
+
+In **Blog → Articles**, choose **Create Article** or **Edit** beside a post. Enter a **Title** and **Content**. Leave **Friendly URL** blank to generate it from the title.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Create Article form with title, cover, content, categories, authors and Ready to publish checks" />
+
+Under **Organisation**, select at least one category and one author. Check **Who can see this**. Readers must have access to every selected category.
+
+</Step>
+<Step>
+
+### Preview the article
+
+Use **Ready to publish** to check the URL, cover description and translations. Choose **Preview** to check the current form on desktop and mobile, including unsaved edits.
+
+</Step>
+<Step>
+
+### Publish or unpublish
+
+Select **Publish** to make the article visible now, or **Save as draft** to keep working. On an existing article, open the arrow beside **Save changes** and choose **Publish** or **Unpublish**.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open `/blog` as a reader who can see the category. Look for the title and open the article. If it's missing, check its publication date, visibility and category access.
+
+## Article authors
+
+Authors appear in the order you select them. Every translation uses the same authors, categories and cover image.
+
+## Translate an article
+
+Choose a language beside **Preview** to [translate the article](/docs/guides/blog/translations). The source text appears under each field. If AI is enabled, you can [translate missing fields or review suggestions](/docs/guides/blog/translations#use-ai-helpers) before saving.
+
+## Write together
+
+When live editing is enabled, collaborators can write in the body together. Only one person can edit a field such as the title at a time. Check the names above the editor before publishing.
+
+## Hide or duplicate an article
+
+Open **More actions** in the articles list. **Hide** removes the article from public view, search and the sitemap. **Unhide** restores its URL and date. **Duplicate** creates a draft with all translations.
+
+## Arrange widgets on articles
+
+With **Edit blog page widgets**, open any article and choose **Edit widgets** from your account menu. [Arrange the widgets](/docs/dev/widgets/visual-editor) and select **Save**. The layout applies to every article.
+
+## Comments
+
+All translations share a conversation. Readers can sort by **Oldest**, **Newest** or **Most points**. Use **Write a reply** to respond or **Share** to copy a comment link. Moderators can hide comments on the article or [review reports](/docs/dev/moderation/process-reports).
+
+<ImgDocs withoutBackground className="*:max-w-full" src={comments} alt="Two comments with sorting controls, reactions and reply fields" />

@@ -1,18 +1,33 @@
 ---
 title: Social images
-description: Give every VitNode page an og:image. The API draws 1200 × 630 cards for content, member profiles and the site, with your own colours, fonts and templates.
+description: Give every VitNode page an og:image. The API draws 1200 × 630 link preview cards for content, profiles and the site, with your colours and fonts.
 icon: Image
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import cardExample from "./social-images-card.webp";
 
-When someone shares a VitNode link on Facebook, LinkedIn, X, Slack or Discord, the preview shows the page's `og:image`. VitNode fills it for you: the API draws a social card, and every page head points at it. The card is headed by the site's logo, with the page's title as the headline, its description underneath, and a soft glow of your accent colour lighting up the right side. No headless browser runs, and nothing is fetched from the internet: the fonts ship with VitNode.
+A shared link's preview on Facebook, LinkedIn, X, Slack or Discord shows the page's `og:image`. VitNode's API draws that card from the site's logo and the page's title and description, with no headless browser and no network access.
 
 <ImgDocs
   src={cardExample}
-  alt="A dark social card with the VitNode logo at the top left, the story's excerpt as a large quote, the title Hello Content Engine and the domain below it, and a soft blue glow on the right"
+  alt="A dark social card with the VitNode logo at the top left, the story title Welcome to the newsroom as the headline, its description below, the domain at the bottom and a soft blue glow on the right"
 />
+
+## Before you begin
+
+Social tags are absolute URLs, built from `VITNODE_WEB_URL`. The site card uses `VITNODE_API_URL` instead when the API runs on its own origin. Both fall back to `http://localhost:3000`, which a crawler can't open, so the first sign of a missing value is a preview with no picture.
+
+Set the variables where the server runs, and for the build too, since the browser bundle reads its copy at build time. On Cloudflare Workers that is `vars` in `wrangler.jsonc`; on Docker, Vercel or a Node/Bun host, the deployment's environment variables:
+
+```jsonc title="wrangler.jsonc"
+{
+  "vars": {
+    // [!code ++]
+    "VITNODE_WEB_URL": "https://acme.example",
+  },
+}
+```
 
 ## What each page gets
 
@@ -22,7 +37,7 @@ When someone shares a VitNode link on Facebook, LinkedIn, X, Slack or Discord, t
 | A member profile (`/users/{nameCode}`)                             | The member's card at `/api/@vitnode/core/og/users/{nameCode}`: name, profile headline and avatar |
 | Any other page with a title                                        | The site card at `/api/@vitnode/core/og/site`, drawn with the page's own `title` and `description` from the URL |
 
-Use `openGraph` to give the site card a light background and a coloured section label.
+A page's `head` can style its site card with `openGraph`:
 
 ```ts title="apps/web/src/routes/_docs/docs.$.tsx"
 head: ({ loaderData }) =>
@@ -37,13 +52,24 @@ head: ({ loaderData }) =>
   }),
 ```
 
-- `imageTheme` selects the `"light"` or `"dark"` palette for this page's generated card. Omit it to use the site's configured theme.
-- `imageCategory` puts a label above the title. Its `color` (`#rrggbb`) tints the label, the glow and the bar at the bottom. Pick a colour that reads clearly against the background.
-- `imageLayout: "quote"` swaps the headline for a pull quote: the description large, signed with the title.
+| Option | Effect |
+| --- | --- |
+| `imageTheme` | `"light"` or `"dark"` palette for this page's card. Omit it for the site's theme |
+| `imageCategory` | A label above the title. Its `color` (`#rrggbb`) tints the label, the glow and the bottom bar; pick one that reads against the background |
+| `imageLayout: "quote"` | Swaps the headline for a pull quote: the description large, signed with the title |
 
-A page with a title also gets `og:title`, `og:description`, `og:type`, `og:site_name`, `og:url` (its canonical URL), `og:locale` (as `en_US`, even when the locale is just `en`), one `og:locale:alternate` per other language it has `alternates` in, and the X card tags `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image` and `twitter:image:alt`. A layout that only sets `robots` gets none of them.
+### Other social tags
 
-Set `metadata.twitterSite` to your X handle and every page also gets `twitter:site`:
+A page with a title also gets these tags. A layout that only sets `robots` gets none of them.
+
+| Tag | Value |
+| --- | --- |
+| `og:title`, `og:description`, `og:type`, `og:site_name` | From the page and site metadata |
+| `og:url` | The page's canonical URL |
+| `og:locale` | Region form such as `en_US`, even when the locale is `en` |
+| `og:locale:alternate` | One per other language in the page's `alternates` |
+| `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`, `twitter:image:alt` | The X card |
+| `twitter:site` | Only with `metadata.twitterSite` set to your X handle |
 
 ```ts title="apps/web/src/vitnode.config.ts"
 export const vitNodeConfig = buildConfig({
@@ -56,9 +82,9 @@ export const vitNodeConfig = buildConfig({
 });
 ```
 
-Admins can change both defaults without a deploy: **Default social image** and **X profile** in **AdminCP → System → General** override `metadata.ogImage` and `metadata.twitterSite`. A page's own `openGraph.image` still comes first.
+Admins can override `metadata.ogImage` and `metadata.twitterSite` without a deploy, in **AdminCP → System → General** (**Default social image** and **X profile**). A page's own `openGraph.image` still comes first.
 
-Pages that pass no canonical URL or locale still get `og:url` and `og:locale` from the root route. Add `documentSocialMeta` to its `head`, and give it the public pathname from `beforeLoad`:
+To give pages without a canonical URL or locale an `og:url` and `og:locale`, add `documentSocialMeta` to the root route's `head`, with the public pathname from `beforeLoad`:
 
 ```tsx title="apps/web/src/routes/__root.tsx"
 // [!code ++]
@@ -83,32 +109,11 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
 });
 ```
 
-Each card URL carries a `v` version made from what the card shows. While `v` matches, the API answers with `Cache-Control: public, max-age=31536000, immutable`, so a CDN can keep the image for a year. Edit the title and the page links a new URL. An outdated `v` still gets the current card, cached for an hour.
+### Caching and access
 
-Cards are drawn only for what anyone may read. A draft, a hidden record, a record behind an [access rule](/docs/content-engine/access) or an unknown member answers `404`.
-
-## Before you begin
-
-<Callout type="warn" title="Set VITNODE_WEB_URL before you deploy">
-  Social tags are absolute URLs. VitNode builds `og:url` and the site card's `og:image` from `VITNODE_WEB_URL` (the site card uses `VITNODE_API_URL` instead when it is set), and both fall back to `http://localhost:3000`. Nothing breaks on the page itself, so the first sign is a link preview with no picture: a crawler cannot open `localhost`.
-</Callout>
-
-In production set `VITNODE_WEB_URL` to the site's public origin, and `VITNODE_API_URL` to the API's when the API runs on its own. An app that serves its own API at `/api` needs only `VITNODE_WEB_URL`.
-
-Set it where the server runs, not only in a local `.env`. On Cloudflare Workers that is `vars` in `wrangler.jsonc`:
-
-```jsonc title="wrangler.jsonc"
-{
-  "vars": {
-    // [!code ++]
-    "VITNODE_WEB_URL": "https://acme.example",
-  },
-}
-```
-
-On Docker, Vercel or a Node/Bun host, add it to the environment variables of the deployment. The browser bundle reads its copy at build time, so the build environment needs it too.
-
-Check a deployed page with the `curl` command from [Check the result](#check-the-result): no `og:image` or `og:url` should start with `http://localhost`.
+- Each card URL carries a `v` version made from what the card shows. A matching `v` gets `Cache-Control: public, max-age=31536000, immutable`, so a CDN keeps the image for a year.
+- Editing the title gives the page a new card URL. An outdated `v` still gets the current card, cached for an hour.
+- Cards are drawn only for what anyone may read. A draft, a hidden record, a record behind an [access rule](/docs/content-engine/access) or an unknown member answers `404`.
 
 ## Change the colours and the site card
 
@@ -130,11 +135,11 @@ export const vitNodeApiConfig = buildApiConfig({
 });
 ```
 
-Raise `version` whenever you change a template or the theme. It is part of every card URL, so crawlers and CDNs fetch the new cards instead of the cached ones.
+Raise `version` whenever you change a template or the theme. It is part of every card URL, so crawlers and CDNs fetch the new cards.
 
 ## Add your logo
 
-Set `ogImage.logo` and every card shows it in the header. Pass SVG markup when you have it: it stays sharp at any size, and nothing is downloaded while a card is drawn. VitNode ships its own logo as `VITNODE_LOGO_SVG` (the full wordmark) and `VITNODE_ICON_SVG` (the hexagon alone):
+Set `ogImage.logo` to show it in every card's header. SVG markup stays sharp at any size. VitNode ships its own as `VITNODE_LOGO_SVG` (the wordmark) and `VITNODE_ICON_SVG` (the hexagon):
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 // [!code ++]
@@ -149,16 +154,15 @@ export const vitNodeApiConfig = buildApiConfig({
 });
 ```
 
-- `wordmark: true` says the logo already spells the site name, so the card does not repeat the name beside it. Leave it out for a square icon, and the card shows the icon followed by `metadata.title`.
-- The root `<svg>` needs a `viewBox` (or `width` and `height`), which keeps the logo's proportions. The logo is drawn 56 px tall by default; set `height` to change it.
-- `currentColor` in the SVG is drawn in `theme.foreground`, so a logo whose text follows the page colour stays readable on a dark card. Use hex or `rgb()` colours inside the SVG.
-- A PNG, JPEG or WebP works too, as `{ src: "data:image/png;base64,...", size: { width, height } }`. A remote URL is refused at startup, because cards are drawn without network access.
-
-Changing the logo changes every card URL, so crawlers fetch the new cards.
+- `wordmark: true` means the logo already spells the site name. Leave it out for a square icon, and the card shows `metadata.title` beside it.
+- The root `<svg>` needs a `viewBox`, or `width` and `height`. The logo is 56 px tall by default; set `height` to change it.
+- `currentColor` in the SVG is drawn in `theme.foreground`. Use hex or `rgb()` for other colours.
+- A PNG, JPEG or WebP works too, as `{ src: "data:image/png;base64,...", size: { width, height } }`. A remote URL is refused at startup.
+- A new logo changes every card URL, so crawlers fetch the new cards.
 
 ## Add a font for another script
 
-The built-in Geist covers Latin, Latin Extended (Polish, Czech, Turkish...) and Cyrillic. For Greek, Arabic or CJK text, register a font that has those glyphs and put its family first in `theme.fontFamily`. VitNode never downloads fonts, so pass the bytes:
+The built-in Geist covers Latin, Latin Extended and Cyrillic. For Greek, Arabic or CJK text, pass the bytes of a font with those glyphs and put its family first in `theme.fontFamily`:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 import { readFileSync } from "node:fs";
@@ -183,15 +187,13 @@ export const vitNodeApiConfig = buildApiConfig({
 });
 ```
 
-TTF, OTF, WOFF and WOFF2 all work. Cloudflare Workers have no file system, so there you bundle the bytes into the code instead, for example as a base64 string. That is how VitNode ships Geist.
+TTF, OTF, WOFF and WOFF2 all work. Cloudflare Workers have no file system, so bundle the bytes into the code there, for example as a base64 string.
 
-## Draw your own cards
-
-A plugin can register its own card template for its content types, an app can replace any card, and a page outside the Content Engine can serve a card from its own API route. See [Social card templates](/docs/dev/seo/social-image-templates).
+To design your own layout, see [Social card templates](/docs/dev/seo/social-image-templates).
 
 ## Turn cards off
 
-Set `ogImage: { enabled: false }` in the API config. Every card route then answers `404`, and content metadata stops linking generated cards. Also set `metadata.ogImage: false` in `src/vitnode.config.ts`, or set it to the URL of a static image that every page without its own should use.
+Set `ogImage: { enabled: false }` in the API config. Every card route then answers `404`, and content metadata stops linking generated cards. Also set `metadata.ogImage` in `src/vitnode.config.ts` to `false`, or to a static image URL for every page without its own.
 
 ## Check the result
 
@@ -208,7 +210,9 @@ curl -s http://localhost:3000/stories/hello-content-engine | grep -oE '<meta [^>
 <meta content="summary_large_image" name="twitter:card"/>
 ```
 
-The real output has more tags, and your `v` differs. Open the `og:image` URL in the browser to see the card. A `200` with `Content-Type: image/png` means it works. A `503` means the renderer failed, and the reason is in **AdminCP → Debug Panel → Log explorer** (`/admin/core/debug`).
+The real output has more tags, and your `v` differs. On a deployment, no `og:image` or `og:url` may start with `http://localhost`.
+
+Open the `og:image` URL in the browser. A `200` with `Content-Type: image/png` means it works. A `503` means the renderer failed; the reason is in **AdminCP → Debug Panel → Log explorer** (`/admin/core/debug`).
 
 ## Options reference
 
@@ -221,9 +225,3 @@ The real output has more tags, and your `v` differs. Open the `og:image` URL in 
 | `templates` | `Record<string, OgImageTemplate>`          | `{}`            | Templates per content type id, over the plugins' `ogImageTemplates`         |
 | `theme`     | `{ accent, background, foreground, muted, fontFamily }` | Dark card, blue accent | Merged over the defaults                                     |
 | `version`   | `string`                                   | `"1"`           | Part of every card URL; raise it after changing a template or the theme     |
-
-## Related
-
-- [Social card templates](/docs/dev/seo/social-image-templates): your own card design.
-- [Content SEO](/docs/content-engine/seo#social-images): a record's cover as `og:image`.
-- [Page metadata](/docs/dev/seo/page-metadata): the title and description a card shows.

@@ -6,30 +6,51 @@ icon: ChatCircleDots
 
 ## Preview
 
-<Preview name="tooltip" />
+<Playground
+  name="tooltip"
+  type={{
+    side: {
+      description:
+        'Side of the trigger the tooltip shows on. It flips when there is no room.',
+      type: 'top | right | bottom | left | inline-start | inline-end',
+      default: 'top',
+    },
+    align: {
+      description: 'Alignment against the trigger.',
+      type: 'start | center | end',
+      default: 'center',
+    },
+    sideOffset: {
+      description: 'Gap from the trigger in pixels.',
+      type: 'number',
+      default: '8',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    variant: {
+      description:
+        'Surface style: frosted glass with an arrow, or a solid popover card without one. Also on TooltipWithContent and TooltipGroup.',
+      type: 'default | card',
+      default: 'default',
+    },
+    children: {
+      description: 'Tooltip content. Add a `Kbd` to show a shortcut.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { BookmarkIcon } from '@phosphor-icons/react/ssr'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-```
-
-```tsx
-<Tooltip>
-  <TooltipTrigger
-    render={
-      <Button aria-label="Bookmark thread" size="icon" variant="outline">
-        <BookmarkIcon aria-hidden weight="duotone" />
-      </Button>
-    }
-  />
-  <TooltipContent>Bookmark thread</TooltipContent>
-</Tooltip>
 ```
 
 A tooltip is a hint, not a label. Icon buttons still need their own
@@ -41,7 +62,6 @@ A tooltip is a hint, not a label. Icon buttons still need their own
 on the trigger.
 
 ```ts
-import { ChatIcon } from '@phosphor-icons/react/ssr'
 import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
 ```
 
@@ -58,7 +78,7 @@ import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
 <Preview name="tooltip-delay" />
 
 Tooltips wait 200ms, so they don't flash as the cursor passes by. Once one is
-open, its neighbours open instantly. Hover the left row, then slide along it.
+open, its neighbours open instantly.
 
 VitNode already mounts a `TooltipProvider` for the whole app. Wrap a section in
 another one to change its timing:
@@ -69,12 +89,9 @@ another one to change its timing:
 </TooltipProvider>
 ```
 
-## Side and shortcuts
+## Shortcuts
 
-<Preview name="tooltip-side" />
-
-`TooltipContent` takes `side` (default `top`), `align` and `sideOffset`
-(default `8`). Drop a `Kbd` inside to show a shortcut.
+Put a `Kbd` inside `TooltipContent` to show a shortcut.
 
 ```tsx
 <TooltipContent side="right">
@@ -91,11 +108,10 @@ another one to change its timing:
 <Preview name="tooltip-group" />
 
 In a toolbar, wrap the buttons in `TooltipGroup` and use `TooltipGroupTrigger`.
-They share one tooltip that glides from button to button, resizes to fit and
-slides the text in from the direction you came.
+They share one tooltip that glides between buttons, resizes to fit and slides
+the text in from the direction the pointer came from.
 
 ```ts
-import { TextBIcon } from '@phosphor-icons/react/ssr'
 import {
   TooltipGroup,
   TooltipGroupTrigger,
@@ -116,18 +132,16 @@ import {
 ```
 
 `TooltipGroup` takes `side`, `sideOffset`, `align` and `variant`. A
-`TooltipWithContent` without extra props joins the group on its own. With
-reduced motion on, the tooltip jumps instead of gliding.
+`TooltipWithContent` without extra props joins the group automatically. With
+reduced motion, the tooltip jumps instead of gliding.
 
 ## Card variant
 
 <Preview name="tooltip-card" />
 
-The default tooltip is frosted glass in the popover color, with an arrow; the
-page shows through it, blurred. Use `variant="card"` for richer content, such
-as the values behind a chart point. It renders on the solid popover surface
-without an arrow. `TooltipContent`, `TooltipWithContent` and
-`TooltipGroup` all take `variant`.
+The default tooltip is frosted glass in the popover color, with an arrow. Use
+`variant="card"` for richer content, such as the values behind a chart point.
+It renders on the solid popover surface without an arrow.
 
 ```tsx
 <TooltipGroup variant="card">
@@ -166,12 +180,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
         'Hover another trigger within this many ms of a close and it skips the delay.',
       type: 'number',
       default: '400',
-    },
-    'TooltipContent.variant': {
-      description:
-        'Surface style: frosted glass with an arrow, or a solid popover card without one. Also on TooltipWithContent and TooltipGroup.',
-      type: '"default" | "card"',
-      default: '"default"',
     },
     'TooltipWithContent.text': {
       description: 'Tooltip content.',

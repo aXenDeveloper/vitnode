@@ -1,6 +1,6 @@
 ---
 title: Access rules
-description: Restrict who can see a VitNode forum, read its topics, reply and download attachments with Content Engine access rules, set per forum in the AdminCP.
+description: Restrict who can see a VitNode forum, read its topics, reply and download attachments, with access rules set per forum in the AdminCP.
 icon: Lock
 implementation:
   objective: Let administrators restrict who can view, read, comment in and download attachments from the containers of a collection.
@@ -26,26 +26,34 @@ import accessDialog from "./access-dialog.webp";
 import accessDialogVip from "./access-dialog-vip.webp";
 import signIn from "./access-sign-in.webp";
 
-Access rules decide who may see a container, read what is filed in it, reply there and download its attachments. Use them for a staff-only forum, a members-only board, or a VIP section that only some roles can open.
-
-This guide uses the Forum plugin: the `forum.forums` collection, topics filed into forums and comments that follow their topic.
+Access rules decide who may see a container, read what is filed in it, reply there and download its attachments. Use them for a staff-only forum, a members-only board or a VIP section only some roles can open.
 
 ## The four actions
 
 Each container has one rule per action. An action needs the one above it, so a role allowed to comment but not to read still cannot comment.
 
-| Action                   | What it allows                                                              | Needs  |
-| ------------------------ | --------------------------------------------------------------------------- | ------ |
-| **View**                 | See that the forum exists: its name and description in lists and breadcrumbs | -      |
-| **Read**                 | Open its topics, find them in search, Discover and profiles                 | View   |
-| **Comment**              | Reply to its topics                                                         | Read   |
-| **Download attachments** | Download protected files attached to what the reader can read               | Read   |
+| Action                   | What it allows                                                                                                      | Needs  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------ |
+| **View**                 | See that the forum exists: its name and description in lists and breadcrumbs                                       | -      |
+| **Read**                 | Open its topics, find them in search, Discover and profiles                                                         | View   |
+| **Comment**              | Reply to its topics                                                                                                 | Read   |
+| **Download attachments** | Download protected files attached to what the reader can read. See [Protected attachments](/docs/content-engine/access-attachments) | Read   |
 
-Each rule lets in one of three audiences: everyone (**Guests** too), **Signed-in members** only, or only members holding at least one of the ticked **Roles**, as a primary or secondary role. Root roles such as Administrator get no special pass. They are rows like any other, so untick them to keep them out. Access rules only add restrictions. Replying still needs a signed-in member and the forum's [publishing rules](/docs/content-engine/container-policies), whatever **Comment** says.
+Each rule lets in one audience:
+
+| Audience              | Who gets in                                                               |
+| --------------------- | ------------------------------------------------------------------------- |
+| Everyone              | **Guests** and every member                                               |
+| **Signed-in members** | Every signed-in member                                                    |
+| **Roles**             | Members holding at least one ticked role, as a primary or secondary role |
+
+- Root roles such as Administrator get no special pass. They are rows like any other, so untick them to keep them out.
+- Access rules only add restrictions. Replying still needs a signed-in member and the forum's [publishing rules](/docs/content-engine/container-policies), whatever **Comment** says.
+- To restrict blog posts by category instead of a container tree, see [Category access](/docs/content-engine/access-categories).
 
 ## Before you begin
 
-You need a [container collection](/docs/content-engine/containers) with content filed into it. After upgrading VitNode, apply the migration that adds the access tables:
+You need a [container collection](/docs/content-engine/containers) with content filed into it. This guide uses the Forum plugin's `forum.forums`. After upgrading VitNode, apply the migration that adds the access tables:
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Apply migrations'>
 
@@ -86,7 +94,7 @@ export const forumContainers = defineContentContainer({
 });
 ```
 
-`access: true` starts every action open to everyone, so nothing changes until an administrator restricts a forum. To start stricter, pass defaults instead, such as `access: { defaults: { comment: { mode: "members" } } }`.
+`access: true` starts every action open to everyone, so nothing changes until an administrator restricts a forum. To start stricter, pass defaults, such as `access: { defaults: { comment: { mode: "members" } } }`.
 
 <Callout type="warn">
 Turn access on only when every custom route of the plugin that reads topics or comments goes through the Content Engine's public services or `createContentAccess(c)`. A route that queries the table directly ignores the rules. The Forum plugin's stats and topic routes already do this.
@@ -102,16 +110,17 @@ Open **AdminCP → Forums** (`/admin/forum/forums`). In a forum's row menu, choo
 
 The **Access** dialog is a grid: groups down the side (**Guests**, **Signed-in members** and **Roles**, which opens into every role), the four actions across the top. For a forum called "Members", turn off **Inherit** under **View**, untick **Guests** and choose **Save access**.
 
-An action left on **Inherit** follows the nearest parent forum that sets it, then the collection's defaults. The caption under its switch shows the inherited audience and where it comes from, such as **Everyone** and **no rule above**. An orange lock beside a ticked box means another rule still keeps that group out. Hover or focus the lock to see which one. In the screenshot, guests are still ticked for **Read**, but a lock sits beside each box. Guests cannot read a forum they cannot view.
+- An action left on **Inherit** follows the nearest parent forum that sets it, then the collection's defaults. The caption under its switch shows the inherited audience and its source, such as **Everyone** and **no rule above**.
+- An orange lock beside a ticked box means another rule still keeps that group out. Hover or focus the lock to see which. In the screenshot, guests are ticked for **Read** but locked, because they cannot view the forum.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={accessDialog}
-  alt="The Access dialog of the Members forum in the AdminCP: Inherit is off for View with Guests unticked, Read, Comment and Download inherit Everyone, and the Guests boxes under them carry orange locks"
+  alt="The Access dialog of the Announcements forum in the AdminCP: Inherit is off for View with Guests unticked and Signed-in members ticked, Read, Comment and Download inherit Everyone, and the Guests boxes under them carry orange locks"
 />
 
-Saving needs the collection's `can_edit` admin permission. The rules apply from the next request, including to members who are signed in right now.
+Saving needs the collection's `can_edit` admin permission. The rules apply from the next request, including to members signed in right now.
 
 </Step>
 
@@ -121,13 +130,13 @@ Saving needs the collection's `can_edit` admin permission. The rules apply from 
 
 Under "Members", create a forum called "VIP". Open its **Access** dialog and turn off **Inherit** under **View**. Untick **Guests** and **Signed-in members**, which leaves every role ticked. Open **Roles**, untick the **Roles** row to clear them, tick **VIP** and save.
 
-A child can be stricter than its parent, never more open: to reach "VIP", a member has to pass the rules of "Members" too. The locks show this. "Members" keeps guests out, and every role except VIP needs **View** first:
+A child can be stricter than its parent, never more open: to reach "VIP", a member has to pass the rules of "Members" too. The locks show this:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={accessDialogVip}
-  alt="The Access dialog of the VIP forum with Roles open: only VIP is ticked under View, and a tooltip on a Guests lock reads Kept out by Members, because Members, a parent, allows View only for Signed-in members"
+  alt="The Access dialog of the Announcements forum with Roles open and filtered to Supporter: under View only Supporter is ticked (1 of 18), and a tooltip on a Guests lock reads Needs View first: without View here, Guests can't use this either"
 />
 
 With "General" left on **Inherit** beside it:
@@ -144,26 +153,22 @@ With "General" left on **Inherit** beside it:
 
 ## Check the result
 
-Sign out and open `/forum`. "Members" and its children are gone from the forum list, and `/forum/members` answers **Forum not found**, as if it never existed. Sign in as a member without the VIP role: "Members" and "General" appear, "VIP" does not. Search for a topic title from "VIP" as both visitors: only a member with the role finds it.
+1. Sign out and open `/forum`. "Members" and its children are gone from the forum list, and `/forum/members` answers **Forum not found**.
+2. Sign in as a member without the VIP role. "Members" and "General" appear, "VIP" does not.
+3. Search for a topic title from "VIP" as both visitors. Only a member with the role finds it.
 
-To try a forum readers may see but not read, set **View** to **Everyone** and **Read** to **Signed-in members**. Guests then see the forum with a **Restricted** label:
+To try a forum readers may see but not read, set **View** to **Everyone** and **Read** to **Signed-in members**. Guests then see the forum with a lock icon and no topic count:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={forumRestricted}
-  alt="The forum list as a guest: General with its topic count and latest topic, and Announcements with a Restricted label and no counts"
+  alt="The Forums sidebar as a guest: a forum with its topic count, Members' lounge with a lock icon and no count, then Community and its subforum Introductions"
 />
 
-Its page and its topics ask guests to sign in instead of showing anything. A signed-in member without access sees **You don't have access here** instead.
+Its page and topics ask guests to sign in. A signed-in member without access sees **You don't have access here** instead. When the result is not what you expected, see [How access is enforced](/docs/content-engine/access-behavior#troubleshooting).
 
 <ImgDocs
   src={signIn}
   alt="A topic page for a guest: a lock icon, Sign in to read this, a Sign in button and a link back to all forums"
 />
-
-## Related
-
-- [Blog category access](/docs/content-engine/access-categories)
-- [Protected attachments](/docs/content-engine/access-attachments)
-- [How access is enforced](/docs/content-engine/access-behavior)

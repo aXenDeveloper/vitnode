@@ -1,6 +1,6 @@
 ---
 title: Approvals
-description: "How the VitNode Content Engine approval workflow works: new records and edits wait for a moderator's decision, and authors track their submissions."
+description: "How Content Engine approval works: new records and edits wait for a moderator's decision, and authors can track their submissions."
 icon: ClipboardText
 ---
 
@@ -9,11 +9,11 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 import { ImgDocs } from "@/components/fumadocs/img";
 import pending from "./approvals-pending-notice.webp";
 
-When a container's [publishing policy](/docs/content-engine/container-policies) says `publish: "approve"` or `edits: "approve"`, a member's post does not go live straight away. The server stores a **submission**, a moderator decides, and only an approval changes what readers see. This page explains what waits where, what the author sees, and what a decision does. The moderator's side is in [Review approvals](/docs/dev/moderation/review-approvals).
+When a container's [publishing policy](/docs/content-engine/container-policies) says `publish: "approve"` or `edits: "approve"`, a member's post waits as a **submission** until a moderator decides. Only an approval changes what readers see; the moderator's side is in [Review approvals](/docs/dev/moderation/review-approvals).
 
 ## What waits, and where
 
-The server decides from the effective policy of the record's container. The client never sends a status.
+The server decides from the effective policy of the record's container; the client never sends a status.
 
 | The author                                       | What is stored                                                                                         |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
@@ -36,11 +36,13 @@ A draft and a pending submission are different states. Check both `status` and `
 | **Pending approval** | `"draft"` for a new record, `"published"` for a pending edit | `{ status: "pending", ... }` | No, until a moderator approves |
 | **Rejected** | unchanged | `{ status: "rejected", reason, ... }` | Only what was already published |
 
-A submission only opens for a record filed in a container whose definition has `policies`, either through its own `field.container()` or a `field.relation({ container: true })` to a record that has one. In that case `publicWrite.create.status: "draft"` is the fallback for `publish: "approve"`. Without a container, `create.status: "draft"` stores a plain draft with `approval: null`. It stays private until staff publish it in the AdminCP, and nobody is told to review it.
+A submission opens only for a record filed in a container whose definition has `policies`, through its own `field.container()` or a `field.relation({ container: true })` to a record that has one. There, `publicWrite.create.status: "draft"` is the fallback for `publish: "approve"`. Without a container, `create.status: "draft"` stores a plain draft with `approval: null`: private until staff publish it, and nobody is asked to review it.
 
-Some people skip the queue. A moderator holding `can_approve` in the container publishes and edits their own posts immediately, and so does a root role. A moderator editing through `can_edit` always applies the edit at once, even to someone else's record. Those permissions are [scoped to containers](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
+These skip the queue:
 
-AdminCP staff work outside this flow: their edits apply directly, as always.
+- A moderator with `can_approve` in the container, for their own posts, and a root role. Both publish and edit immediately.
+- A moderator editing through `can_edit`, even someone else's record. See [container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
+- AdminCP staff. Their edits apply directly.
 
 ## What the author sees
 
@@ -78,9 +80,9 @@ For a proposal, `values` is still the live record and `approval.values` holds wh
   }}
 />
 
-`GET /{id}/edit` returns the record's latest submission when it is pending, or rejected and not replaced yet, so the author's edit page can say "waiting for a moderator" or show the reason. The shape is `zodContentApprovalState` from `@vitnode/core/content`.
+`GET /{id}/edit` returns the record's latest submission while it is pending, or rejected and not yet replaced. The shape is `zodContentApprovalState` from `@vitnode/core/content`.
 
-To list everything an author sent, call the core moderation module. It returns pending, approved and rejected submissions, newest first, for the signed-in member. Pass `pluginId` to keep only your plugin's submissions. The filter runs before the page is cut, so every page is full and `total` counts only yours:
+`GET /approvals/mine` on the core moderation module lists the signed-in member's pending, approved and rejected submissions, newest first. `pluginId` filters before pagination, so every page is full and `total` counts only your plugin's:
 
 ```ts
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -99,25 +101,29 @@ export const fetchMySubmissions = async (page: number) => {
 };
 ```
 
-Each item has `kind`, `status`, `title`, `contentTypeId`, `itemId`, the container, `reason` and the dates. A guest gets `401`. The Forum plugin's `pending-page.tsx` renders this list at `/forum/me/pending`.
+Each item has `kind`, `status`, `title`, `contentTypeId`, `itemId`, the container, `reason` and the dates. A guest gets `401`.
 
 ## Show it on your pages
 
-Readers never see a pending record, so the author needs to hear what happened. Three places cover it, all from the `approval` object:
+Readers never see a pending record, so tell the author from the `approval` object:
 
-1. **After posting.** When `record.approval?.status === "pending"`, send the author to the record's edit page instead of its public page, which answers `404` until approval. See [Create form](/docs/content-engine/public-write-frontend#write-the-page).
-2. **On the edit page.** `GET /{id}/edit` returns the pending or rejected submission. Open the form on the proposal and show a notice above it. [Approval notices](/docs/content-engine/approval-notices) builds this on the Forum plugin's edit page.
-3. **In a "my submissions" list.** `GET /moderation/approvals/mine`, shown above, lists everything the author sent. The forum renders it at `/forum/me/pending`.
+| Where | What to do |
+| --- | --- |
+| After posting | When `record.approval?.status === "pending"`, send the author to the edit page, not the public page, which answers `404` until approval. See [Create form](/docs/content-engine/public-write-frontend#write-the-page) |
+| On the edit page | Open the form on the proposal and show a notice. See [Approval notices](/docs/content-engine/approval-notices) |
+| In a "my submissions" list | Render `GET /approvals/mine`. The Forum plugin's `pending-page.tsx` does this at `/forum/me/pending` |
 
 ## What a decision does
 
-A moderator approves or rejects from the ModCP or through the [approval routes](/docs/dev/moderation/reference#approval-routes).
+A moderator approves or rejects from the ModCP or through the [approval routes](/docs/dev/moderation/reference/approvals#approval-routes).
 
-- **Approving a create** publishes the draft, which emits the content type's `published` event once. A record a moderator hid stays hidden.
-- **Approving an edit** applies the proposal as an ordinary update against the version it was made from. That emits one `updated` event and, on an [editorial](/docs/content-engine/editorial) content type, writes one revision.
-- **Rejecting** changes nothing on the record. A new topic stays a draft, a published one keeps its live version, and the optional reason is stored for the author.
+| Decision | Effect |
+| --- | --- |
+| Approve a create | Publishes the draft and emits the content type's `published` event once. A record a moderator hid stays hidden |
+| Approve an edit | Applies the proposal as an ordinary update against the version it was made from: one `updated` event and, on an [editorial](/docs/content-engine/editorial) type, one revision |
+| Reject | Changes nothing on the record and stores the optional reason for the author |
 
-Each decision locks the submission first, so two moderators clicking at once get one success. It then locks the record and resolves its container again from the row, so a topic moved to another forum since it was submitted is checked against where it lives now. If the decision cannot go through, the route answers with one of these codes:
+A decision locks the submission, so two moderators clicking at once get one success. It then locks the record and re-reads its container, so a topic moved since submission is checked where it lives now. A failed decision answers with:
 
 | Code        | Status | What happened                                                                                     |
 | ----------- | ------ | ------------------------------------------------------------------------------------------------- |
@@ -127,21 +133,32 @@ Each decision locks the submission first, so two moderators clicking at once get
 | `forbidden` | `403`  | The record now lives in a container where this moderator has no `can_approve`                      |
 | `notFound`  | `404`  | No such submission, or one outside the moderator's scope                                          |
 
-Deleting a record cancels its pending submission, from the AdminCP or anywhere else. If staff publish a pending draft from the AdminCP first, approving it later only closes the submission. Changing a container's policy never touches submissions that are already waiting.
+- Deleting a record, from anywhere, cancels its pending submission.
+- If staff publish a pending draft from the AdminCP first, approving it later only closes the submission.
+- Changing a container's policy never touches submissions already waiting.
 
 ## Events
 
-Opening a submission emits `content.approval.submitted`, and a decision emits `content.approval.approved` or `content.approval.rejected`. They carry the submission id, the content type, the record id, the container, the author and, for decisions, the reviewer. The record's own events are not duplicated: a pending create emits `created` but not `published` until it is approved. Payloads are in [Built-in events](/docs/dev/events/built-in-events#content-approval-events).
+| Event | Emitted when |
+| --- | --- |
+| `content.approval.submitted` | A submission opens |
+| `content.approval.approved` | A moderator approves |
+| `content.approval.rejected` | A moderator rejects |
 
-To tell authors about decisions in their notification inbox, use the [`moderationDecision` preset](/docs/content-engine/notifications#tell-authors-about-moderation-decisions) instead of a listener: it is stored with the decision and sent exactly once. To tell moderators that something waits, use the [`approvalPending` preset](/docs/content-engine/notifications-api#approvalpending-preset): it is stored with the submission and reaches only moderators whose `can_approve` covers the record's container.
+They carry the submission id, content type, record id, container, author and, for decisions, the reviewer. Payloads are in [Built-in events](/docs/dev/events/built-in-events/containers-and-approvals#content-approval-events). The record's own events are not duplicated: a pending create emits `created`, and `published` only on approval.
+
+For notifications, use presets instead of listeners. They are stored with the submission or decision and sent once:
+
+- [`moderationDecision`](/docs/content-engine/notifications#tell-authors-about-moderation-decisions) tells the author about a decision.
+- [`approvalPending`](/docs/content-engine/notifications-api#approvalpending-preset) tells moderators whose `can_approve` covers the container that something waits.
 
 ## Check the result
 
-In the AdminCP, set a forum's policy to **Approve** for new topics, as in [Publishing rules](/docs/content-engine/container-policies). Sign in as a member and start a topic there. You land on the topic's edit page with the waiting notice, and the topic stays out of the forum until a moderator approves it in the [ModCP](/docs/dev/moderation/review-approvals).
+Set a forum's policy to **Approve** for new topics, as in [Publishing rules](/docs/content-engine/container-policies). Sign in as a member and start a topic there. You land on its edit page with the waiting notice, and the topic stays out of the forum until a moderator approves it.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={pending}
-  alt="The forum's Edit topic page with an info notice saying the topic is waiting for a moderator, above the title and message fields"
+  alt="The forum's Edit topic page with a Waiting for a moderator notice above the title and message fields"
 />

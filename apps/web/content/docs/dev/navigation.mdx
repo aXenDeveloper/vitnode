@@ -10,29 +10,24 @@ import { ImgDocs } from '@/components/fumadocs/img'
 
 import navigationDropdown from './navigation-dropdown.webp'
 
-The links in the site header and in the phone bottom bar start in the
-`navigation` option of `src/vitnode.config.ts`. This menu from config renders
-with the page, even on a [prerendered](/docs/dev/deployments/prerendering)
-one. To change it, edit the file and deploy.
+The site header and the phone bottom bar take their links from the
+`navigation` option of `src/vitnode.config.ts`. Admins can replace both menus by
+publishing their own in [**AdminCP → System → Navigation**](/docs/dev/navigation-admincp).
 
-Admins can also publish their own menus in
-[**AdminCP → System → Navigation**](/docs/dev/navigation-admincp). A published
-menu replaces both config menus on every page until it is restored, so the
-config stays the default for new sites and the fallback after a restore.
+## Add a dropdown to the header
 
-A new app already ships two header links, **Discover** and **Search**, with
-their labels in `src/locales/app/en.json`. The steps below group them under a
-**Community** dropdown.
+A new app ships two header links, **Discover** and **Search**, with labels in
+`src/locales/app/en.json`. These steps group them under a **Community**
+dropdown.
 
 <Steps>
 <Step>
 
 ### Add the labels to your messages
 
-Menu labels are message keys, so they follow the visitor's language like the
-rest of the UI. They live in your app's locale file, under one namespace such
-as `app.menu`. Add a label for the dropdown and a description for one of its
-links:
+Menu labels are message keys, so they follow the visitor's language. Keep them
+in your app's locale file under one namespace, such as `app.menu`. Add a label
+for the dropdown and a description for one of its links:
 
 ```json title="src/locales/app/en.json"
 {
@@ -48,16 +43,16 @@ links:
 }
 ```
 
-Add the same keys to every other language's file. For Polish, that is
-`src/locales/app/pl.json` registered under `pl` in `src/locales/app.ts`.
+Add the same keys to every other language's file, such as
+`src/locales/app/pl.json`, registered under `pl` in `src/locales/app.ts`.
 
 </Step>
 <Step>
 
 ### Check the header links
 
-The header menu is the `navigation.header` array in the config. Each item needs
-an `href` and a `title`, which is the full message key. A new app has these two:
+The header menu is the `navigation.header` array. Each item needs an `href` and
+a `title`, the full message key. A new app has these two:
 
 ```ts title="src/vitnode.config.ts"
 import { buildConfig } from '@vitnode/core/vitnode.config'
@@ -74,8 +69,8 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-Items show up in the order you list them. When the header runs out of room,
-the ones that do not fit move into a **More** dropdown at the end.
+Items show in the order you list them. Those that don't fit move into a
+**More** dropdown at the end.
 
 </Step>
 <Step>
@@ -83,8 +78,7 @@ the ones that do not fit move into a **More** dropdown at the end.
 ### Group links in a dropdown
 
 Give a header item an `items` array to turn it into a dropdown. The parent
-opens the dropdown on hover and still follows its own `href` when clicked. Each
-child can carry a `description` key, shown under its label. Replace the two
+opens the dropdown on hover and follows its own `href` on click. Replace the two
 links with one **Community** item that holds them:
 
 ```ts title="src/vitnode.config.ts"
@@ -116,57 +110,50 @@ navigation: {
 
 <ImgDocs
   src={navigationDropdown}
-  alt="Site header with Docs, Plugins and an open Community dropdown listing Discover and Browse, each with an icon and a one-line description"
+  alt="Site header with Docs, Plugins, Solutions, Blog and an open Community dropdown listing Discover and Browse, each with an icon and a one-line description"
   withoutBackground
 />
 
-The screenshot is the vitnode.com header, whose dropdown holds a **Browse** link
-from another plugin. Yours shows **Discover** with its description and
-**Search** below it.
-
-Dropdowns are one level deep. A child has no `items` of its own, and
-TypeScript says so.
+The screenshot shows the vitnode.com header, with a **Browse** link from
+another plugin. Yours shows **Discover** with its description, then **Search**.
+Dropdowns are one level deep: a child with `items` is a TypeScript error.
 
 </Step>
 </Steps>
 
 ## Item options
 
-| Name             | Type                            | Required | Default | Description                                                   |
-| :--------------- | :------------------------------ | :------- | :------ | :------------------------------------------------------------ |
-| `href`           | `string`                        | Yes      | -       | A path on this site (`/discover`) or an `https://` address    |
-| `title`          | `string`                        | Yes      | -       | Message key of the link label, such as `app.menu.discover`    |
-| `description`    | `string`                        | No       | -       | Message key of the text under the label inside a dropdown     |
-| `icon`           | `ComponentType<{ className? }>` | No       | -       | Drawn before the label, for example a Phosphor Duotone icon     |
-| `isOpenInNewTab` | `boolean`                       | No       | `false` | Opens the link in a new tab, with `rel="noopener noreferrer"` |
-| `items`          | item array                      | No       | -       | Header items only: the links of the dropdown                  |
-
-Pass the component itself, for example `icon: CompassIcon`. The navigation
-renders Phosphor icons with `weight="duotone"`. Custom SVG components can
-also receive a `className`.
+| Name             | Type                                     | Required | Default | Description                                                                                |
+| :--------------- | :--------------------------------------- | :------- | :------ | :----------------------------------------------------------------------------------------- |
+| `href`           | `string`                                 | Yes      | -       | A path on this site (`/discover`) or an `https://` address, at most 2048 characters        |
+| `title`          | `string`                                 | Yes      | -       | Message key of the link label, such as `app.menu.discover`                                 |
+| `description`    | `string`                                 | No       | -       | Message key of the text under the label inside a dropdown                                  |
+| `icon`           | `ComponentType<{ className?; weight? }>` | No       | -       | The component itself, such as `CompassIcon`. Phosphor icons render with `weight="duotone"` |
+| `isOpenInNewTab` | `boolean`                                | No       | `false` | Opens the link in a new tab, with `rel="noopener noreferrer"`                              |
+| `items`          | item array                               | No       | -       | Header items only: the links of the dropdown                                               |
 
 The phone bottom bar takes the same items under `navigation.mobileBottomBar`,
-without `items`. See [Mobile Navigation](/docs/dev/mobile-navigation).
+without `items`. See [Mobile navigation](/docs/dev/mobile-navigation).
 
-Both menus can also show an item a plugin offers, such as core's **Search** or
-**Notifications** panel, with `{ item: { pluginId, itemId } }` in place of a
-link. See [Plugin nav items](/docs/dev/navigation-items#use-an-item-in-the-menu-from-config).
+In place of a link, either menu can show an item a plugin offers, with
+`{ item: { pluginId, itemId } }`. Action items, such as core's **Search** and
+**Notifications** panels, show only in the bottom bar. See
+[Plugin nav items](/docs/dev/navigation-items#use-an-item-in-the-menu-from-config).
 
 ## How the labels load
 
 Everything before the last dot of a key is its namespace: `app.menu.discover`
-reads `discover` from `app.menu`. The layout loads the namespaces your menus
-use together with the page, so server-rendered and prerendered pages arrive
-with their labels. A key with no message in the visitor's language shows as the
-key itself, which makes a missing translation easy to spot.
+reads `discover` from `app.menu`. The layout loads your menus' namespaces with
+the page, so server-rendered and prerendered pages arrive with their labels. A
+key with no message in the visitor's language shows as the key itself.
 
-Keep the menu under one namespace. Each distinct namespace is one more subtree
-in the request, and at most 16 load at once.
+Keep the menu under one namespace. Each namespace adds a subtree to the
+request, and at most 16 load at once.
 
 ## Mistakes caught at startup
 
-`buildConfig` checks the menu when the app starts and stops with an error that
-starts with `[VitNode navigation]` when:
+`buildConfig` checks the menu at startup and stops with a `[VitNode navigation]`
+error when:
 
 - an `href` does not start with `/` or `https://` (plain `http://`,
   `javascript:` and `//host` are refused),
@@ -178,8 +165,8 @@ starts with `[VitNode navigation]` when:
 ## Check the result
 
 Start the app and open the home page. The header lists your translated links
-in order, and hovering a parent opens its dropdown. Shrink the window below 640px to see
-the bottom bar and the side drawer take over.
+in order, and hovering **Community** opens its dropdown. Below 640px wide, the
+bottom bar and the side drawer take over.
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Start the app'>
 
@@ -197,22 +184,20 @@ npm run dev
 
 </Tabs>
 
-## Moving from the old AdminCP menu
+## Published menus
 
-Earlier versions stored the menu in the `core_navigation` table, one row per
-link. Its API routes, the `navigation` staff permission and the `navigation.*`
-events are gone, and a migration drops the table. Copy your items into
-`vitnode.config.ts` before you apply the new migrations. The next `dev`
-applies them in development, and
-[`vitnode db migrate`](/docs/dev/cli/database#apply-migrations) does it in
-production.
+The menu from config renders with the page, even on a
+[prerendered](/docs/dev/deployments/prerendering) one. A menu published in the
+AdminCP replaces both config menus on every page until an admin resets it. The
+AdminCP editor starts from the config, so nothing changes until an admin saves.
 
-The current [**AdminCP → System → Navigation**](/docs/dev/navigation-admincp)
-screen stores both menus as one document in `core_site_navigation`, guarded by
-the `site_navigation.can_manage` permission, and fires
-`site.navigation.updated`. It starts from the menu in config, so nothing
-changes until an admin saves.
+| Topic               | Behavior                                                                                                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permission          | `site_navigation.can_manage` lets an admin publish                                                                                                                                                              |
+| Storage             | Both menus as one document in `core_site_navigation`                                                                                                                                                            |
+| Events              | Each save emits [`site.navigation.updated`](/docs/dev/events/built-in-events/site#site-navigation-events) and records `settings.updated` with target `site_navigation` in the [audit log](/docs/dev/audit-logs) |
+| Rendering           | While a published menu is active, prerendered pages use server rendering and the [page cache](/docs/dev/cache/pages)                                                                                            |
+| Caching             | A save invalidates cached menus. Other server instances pick it up within 15 seconds                                                                                                                            |
+| Separate API origin | The browser applies the published menu after the built HTML loads                                                                                                                                               |
 
-Plugins no longer declare menu presets: remove the `navigation` array from
-`buildApiPlugin()` and the `navigation` keys from the plugin's locale files.
-To suggest a link, show the config snippet in your plugin's README.
+A plugin can't add links to the menus itself. It can offer [nav items](/docs/dev/navigation-items) that admins pick, or show a config snippet in its README.

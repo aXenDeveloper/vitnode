@@ -1,0 +1,50 @@
+---
+title: AI administration API
+description: Read usage, inspect runs and manage AI access with the core API.
+icon: BracketsCurly
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import overview from './ai-overview.webp'
+
+Admin routes need an AdminCP session with `ai:can_view` to read and `ai:can_manage` to change. Member routes use the signed-in member's session.
+
+## Read the monthly overview
+
+Call this from an AdminCP loader to read the data behind [AI overview](/docs/dev/ai/admin#overview).
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+export const loadOverview = async () => {
+  const response = await fetcher({
+    plugin: '@vitnode/core',
+    module: 'admin/ai',
+    path: '/overview',
+    method: 'get',
+    args: { query: {} },
+  })
+  if (response.status !== 200) throw new Error(`AI overview failed (${response.status})`)
+  return response.json()
+}
+```
+
+<ImgDocs withoutBackground className="*:max-w-full" src={overview} alt="AdminCP AI overview showing monthly spending, cost per run and the forecast" />
+
+## API routes
+
+[Custom UI](/docs/dev/ai/custom-ui#built-in-run-routes) and [Streaming](/docs/dev/ai/streaming#built-in-stream-routes) list the routes that run actions (`/admin/ai/assist*`, `/ai/run`, `/ai/stream`, `/ai/estimate`, `/ai/available` and the feedback routes). [Translations](/docs/dev/ai/translations#track-outdated-translations) covers `/admin/ai/translation-sources`.
+
+| Route                                         | Staff permission | Purpose                                             |
+| :-------------------------------------------- | :--------------- | :-------------------------------------------------- |
+| `GET /admin/ai/overview`                      | `ai:can_view`    | Overview for `range` or `from`/`to`, budget `month` |
+| `GET /admin/ai/settings`, `PUT …/settings`    | view / manage    | Site-wide settings                                  |
+| `GET /admin/ai/models`                        | `ai:can_view`    | Configured models (read only)                       |
+| `GET /admin/ai/actions`, `PUT …/actions`      | view / manage    | Action list and per-action settings                 |
+| `GET /admin/ai/access/roles?roleId=`          | `ai:can_view`    | AI permissions and one role's access                |
+| `PUT /admin/ai/access/roles`                  | `ai:can_manage`  | A role's allowance and permissions                  |
+| `GET /admin/ai/access/users/{userId}`         | `ai:can_view`    | One member's exception                              |
+| `PUT`, `DELETE /admin/ai/access/users`        | `ai:can_manage`  | A user exception                                    |
+| `GET /admin/ai/history`, `GET …/history/{id}` | `ai:can_view`    | Runs and one run's details                          |
+| `GET /ai/usage`                               | signed in        | The member's own allowance, notices and features    |
+| `GET /ai/history?action=&limit=`              | signed in        | The member's own runs, optionally for one feature   |

@@ -4,7 +4,7 @@ description: "Reference for vitnode generate: scaffold plugin API modules, typed
 icon: MagicWand
 ---
 
-`vitnode generate` (alias `vitnode g`) writes plugin API code and registers it where VitNode reads it: a new module goes into `buildApiPlugin({ modules })` or its parent module's `modules`, and a new route goes into its module's `routes`. Nothing is discovered at runtime, so `src/config.api.ts` still shows every module the plugin serves.
+`vitnode generate` (alias `vitnode g`) writes plugin API code and registers it: a module in `buildApiPlugin({ modules })` or its parent's `modules`, a route in its module's `routes`. Nothing is discovered at runtime, so `src/config.api.ts` still shows every module.
 
 | Command                                    | Creates                                                            | Guide                                                           |
 | ------------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------- |
@@ -17,16 +17,11 @@ icon: MagicWand
 
 ## Where to run it
 
-Run it inside the plugin, through the plugin's own `vitnode`:
+Run it inside the plugin, or point pnpm at the plugin from the workspace root, which has no `vitnode`:
 
 ```bash
-cd plugins/site-notes
-pnpm vitnode g module notes
-```
-
-The workspace root does not depend on `@vitnode/api`, so `pnpm vitnode` is not found there. From the root, point pnpm at the plugin:
-
-```bash
+cd plugins/site-notes && pnpm vitnode g module notes
+# or, from the root:
 pnpm --filter site-notes exec vitnode g module notes
 ```
 
@@ -38,9 +33,9 @@ pnpm --filter site-notes exec vitnode g module notes
 | Inside a plugin                         | That plugin                                                                     |
 | Anywhere else in the workspace (an app) | The only plugin with a `src/config.api.ts`, or a choice when there are several  |
 
-When several plugins qualify and there is no terminal to ask (CI, a script), the command lists them and exits with code `2`. Pass `--project` to choose.
+When several plugins qualify and nothing can prompt (CI, a script), the command lists them and exits with code `2`; pass `--project`.
 
-Only plugins can be targets. The plugin needs `src/config.api.ts` and the plugin-bound builders in `src/api/builders.ts`; `create-vitnode-app --plugin` writes both. When `builders.ts` is missing, the generator creates it from `src/manifest.gen.ts`, with all five bound builders:
+The plugin needs `src/config.api.ts` and the bound builders in `src/api/builders.ts`, which `create-vitnode-app --plugin` writes. When `builders.ts` is missing, the generator creates it from `src/manifest.gen.ts`:
 
 ```ts title="src/api/builders.ts"
 import { bindApiPlugin } from "@vitnode/api/lib/bind-api-plugin";
@@ -57,7 +52,7 @@ export const defineCacheEntry = apiBuilders.defineCacheEntry;
 export const defineEvent = apiBuilders.defineEvent;
 ```
 
-When `src/manifest.gen.ts` is missing too, run `vitnode build` in the plugin once to write it. An existing `builders.ts` must export at least `buildModule` and `buildRoute`.
+If `src/manifest.gen.ts` is missing too, run `vitnode build` in the plugin once. An existing `builders.ts` must export at least `buildModule` and `buildRoute`.
 
 ## Options
 
@@ -69,7 +64,7 @@ Every generate command accepts:
 | `--dry-run`              | Print the full diff of every planned change and write nothing          |
 | `--plain`, `--verbose`   | Output style, as for every command. See [Output](/docs/dev/cli/output) |
 
-In an interactive terminal, the command asks for anything it cannot work out, such as a missing parent module or a route's method. Without one (CI, a script), it stops and names the flag to pass.
+An interactive terminal asks for anything the command can't work out, such as a missing parent module or a route's method. Without one, it stops and names the flag to pass.
 
 ### `g module`
 
@@ -94,11 +89,11 @@ In an interactive terminal, the command asks for anything it cannot work out, su
 | `--declare-permission`             | -             | Declare that permission in `src/staff-permissions.ts`, creating the file when needed, and add its AdminCP labels |
 | `--parents`                        | -             | Also create missing modules instead of asking                                                                 |
 
-`--permission` and `--declare-permission` only apply to routes in the admin module tree. On any other route they stop the command.
+`--permission` and `--declare-permission` stop the command on a route outside the admin module tree.
 
 ### `g service`
 
-`vitnode g service <module path>` takes `--admin`, with the same meaning as for modules. The module must already exist. It writes `createXService = (_deps: XServiceDeps) => ({})` with `db` as the only dependency and no operations, and changes no route.
+`vitnode g service <module path>` takes `--admin`, as for modules. The module must exist. It writes `createXService = (_deps: XServiceDeps) => ({})` with `db` as the only dependency, and changes no route.
 
 ### `g resource --kind api`
 
@@ -114,7 +109,7 @@ In an interactive terminal, the command asks for anything it cannot work out, su
 | `--declare-permission`         | -                                        | Declare the missing permissions and their labels                                                     |
 | `--parents`                    | -                                        | Also create missing parent modules instead of asking                                                 |
 
-The resource's module must be new or have no routes yet. The generator creates no table, migration or storage. Every service operation rejects with a `<Name>NotImplementedError` until you implement it, and each route maps that error to `501` with `{ "error": "not_implemented", "message": "..." }`, declared in its `responses`.
+The module must be new or have no routes. No table, migration or storage is created. Each service operation rejects with `<Name>NotImplementedError` until you implement it, and each route maps that to a declared `501` with `{ "error": "not_implemented", "message": "..." }`.
 
 ### `g resource --kind content`
 
@@ -128,13 +123,11 @@ The resource's module must be new or have no routes yet. The generator creates n
 | `--table <name>`      | `<plugin>_<name>`       | The table name, in snake_case                                                                    |
 | `--singular <label>`  | The plural label        | Singular label, such as `Article`                                                                |
 
-The name is a single segment, such as `articles`; `--admin` and `--permission-module` do not apply. The result is administrative only, with no public API, member writes or publication, and the command never writes or applies a migration. See [Generate a content type](/docs/content-engine/generate) for the files it writes and how it handles permissions.
+The name is one segment, such as `articles`; `--admin` and `--permission-module` don't apply. The content type is AdminCP-only (no public API, member writes or publication), and no migration is written. See [Generate a content type](/docs/content-engine/generate).
 
 ## Route names and paths
 
-Every route gets its own file in the module's `routes/` folder. `notes/list` writes `src/api/modules/notes/routes/list.route.ts`, and `notes.module.ts` imports it from `./routes/list.route`.
-
-A route's file name and its URL are separate. These five names imply a method and a path:
+Each route gets its own file: `notes/list` writes `src/api/modules/notes/routes/list.route.ts`, imported by `notes.module.ts`. These five names imply a method and a path:
 
 | Name     | Method   | Path    |
 | -------- | -------- | ------- |
@@ -144,21 +137,26 @@ A route's file name and its URL are separate. These five names imply a method an
 | `update` | `PATCH`  | `/{id}` |
 | `delete` | `DELETE` | `/{id}` |
 
-Any other name needs `--method` and `--path`, or answers to the prompts in an interactive terminal. `archive.route.ts` is not served at `/archive` unless you say so.
+Any other name needs `--method` and `--path`, or prompt answers. `archive.route.ts` isn't served at `/archive` unless you say so.
 
 ## What a generated route does
 
-- **`GET`** answers `200` with sample data, `{ "sample": true, "message": "..." }` plus any path parameters, and a response schema that matches it exactly. Replace both.
-- **`POST`, `PUT` and `PATCH`** validate their path parameters and a JSON body, an empty `z.object({})` for you to fill in. **`DELETE`** validates only its path parameters. All four answer `501 Not Implemented`, so a client never sees a fake success.
-- **Admin routes** add `adminStaffPermission` with a typed reference, such as `staffPermissions.admin.notes.canCreate`, and a `403` response. The permission must be declared in `src/staff-permissions.ts`, or added with `--declare-permission`. When the plugin's `admin` module mounts Content Engine modules and the permission module is not declared, `g route` only warns, because a content type may declare it. `g resource --admin` always requires declared permissions.
+| Route | Generated behavior |
+| --- | --- |
+| `GET` | Answers `200` with sample data, `{ "sample": true, "message": "..." }` plus any path parameters, and a matching response schema. Replace both |
+| `POST`, `PUT`, `PATCH` | Validates path parameters and a JSON body (an empty `z.object({})` to fill in), then answers `501 Not Implemented` |
+| `DELETE` | Validates path parameters, then answers `501 Not Implemented` |
+| Admin | Adds `adminStaffPermission` with a typed reference, such as `staffPermissions.admin.notes.canCreate`, and a `403` response |
 
-A staff permission decides who may call a route. It does not check access to a particular record, so do that in the handler when it matters.
+An admin route's permission must be declared in `src/staff-permissions.ts`, or added with `--declare-permission`. When the `admin` module mounts Content Engine modules, `g route` only warns about an undeclared permission module, since a content type may declare it. `g resource --admin` always requires declared permissions.
+
+A staff permission decides who may call a route, not who may access a record. Check record access in the handler.
 
 ## Safety rules
 
 - **Dry run first.** `--dry-run` resolves, validates and formats everything, then prints the exact diff instead of writing.
 - **No overwrites.** An existing file, an identifier the target file already declares, or a module name already registered stops the command before anything is written. There is no `--force`.
-- **No duplicate endpoints.** A new route is checked against every route the plugin's module tree reaches, and against the other routes of the same command, such as a resource's five. Full paths are joined the way Hono mounts modules, so a `notes` route `GET /drafts` and a `notes/drafts` route `GET /` are both `GET /notes/drafts`. Parameter names don't count (`/{id}` and `/{noteId}` are the same route), but a trailing slash does, because routing is strict. The error names the method and path, the route that already answers it, and where the new one would go:
+- **No duplicate endpoints.** A new route is checked against every route the module tree reaches and the command's other routes. Paths join the way Hono mounts modules, so `notes` `GET /drafts` and `notes/drafts` `GET /` are both `GET /notes/drafts`. Parameter names don't count (`/{id}` equals `/{noteId}`), but a trailing slash does:
 
   ```txt
   ✖ GET /notes/drafts already exists.
@@ -167,14 +165,12 @@ A staff permission decides who may call a route. It does not check access to a p
     Nothing was written.
   ```
 
-  A module registered under several parents is checked at every mount. If `first` and `second` both list `notesModule`, its `GET /items` answers both `GET /first/notes/items` and `GET /second/notes/items`, and a new route on either path is refused.
+  A module registered under several parents is checked at every mount. Parts of the tree the generator can't read, such as the Content Engine modules under `/admin/content`, an unresolvable module entry or a module that mounts itself through its children, can't be checked. A new route there is still written, with a warning that the check is incomplete.
 
-  The generator cannot check parts of the tree it cannot read: the Content Engine modules under `/admin/content`, a module entry it cannot resolve, or a module that mounts itself through its own children. A new route under one of them is still written, with a warning that the check is incomplete.
-
-- **Names are kept, not rewritten.** Module and route names are lower-case kebab-case, because a module name is its URL segment. `myNotes` is refused with a suggestion (`my-notes`). `..`, absolute paths and backslashes are refused outright.
-- **Edits are surgical.** The generator parses your files and inserts text at exact positions, so comments, options and the `VitNodeApiPlugin` type stay as they were. New imports go in alphabetical order within their group.
-- **Formatting follows the project.** New and changed files are formatted with the project's own oxfmt and config. A file you edited earlier is formatted only if it was already formatted, so the diff never touches code the generator did not add. Without oxfmt in the project, the summary says the code was not formatted.
-- **Writes are checked and rolled back.** Every file is re-read just before writing; if one changed in the meantime, nothing is written. If a write fails halfway, the files already written are restored. A crash during the final renames can still leave some files written, which is why the summary lists every file.
+- **Names are kept, not rewritten.** Names are lower-case kebab-case, because a module name is its URL segment. `myNotes` is refused with a suggestion (`my-notes`); `..`, absolute paths and backslashes are refused.
+- **Edits are surgical.** Text is inserted at exact positions, so comments, options and the `VitNodeApiPlugin` type stay. New imports go in alphabetical order within their group.
+- **Formatting follows the project.** Files are formatted with the project's oxfmt, and an existing file only if it was already formatted. Without oxfmt, the summary says so.
+- **Writes are checked and rolled back.** Files are re-read just before writing; if one changed, nothing is written. A failed write restores the files already written. A crash during the final renames can leave some written, so the summary lists every file.
 
 ## Supported source patterns
 
@@ -205,15 +201,15 @@ export const adminModule = buildModule({
 ```
 
 - `modules` and `routes` are array literals, and `name` is a string literal.
-- Each array entry is an identifier that resolves to a `const x = buildModule({...})` or `buildRoute({...})` in the plugin, declared in the same file or imported with `@/` or a relative path.
-- `buildContentAdminModule(...)` and `buildContentPublicModule(...)` are recognized as the generated `content` module. They take no hand-written routes or child modules.
-- `permissionStaff` is an identifier for an exported `defineStaffPermissions(manifest, {...})` call in another file of the plugin, normally `staffPermissions` in `src/staff-permissions.ts`, whose `admin` entry is an object literal with array literals inside. The generator reads and declares permissions in that call, and generated routes import the export and use typed references such as `staffPermissions.admin.notes.canCreate`. An inline object, or a definition inside `config.api.ts`, stops the command with the steps to move it. See [Permission references](/docs/dev/working-with-users/staff-permission-refs).
+- Each array entry is an identifier for a `const x = buildModule({...})` or `buildRoute({...})` in the plugin, in the same file or imported with `@/` or a relative path.
+- `buildContentAdminModule(...)` and `buildContentPublicModule(...)` are the generated `content` module, with no hand-written routes or children.
+- `permissionStaff` is an identifier for an exported `defineStaffPermissions(manifest, {...})` in another file, normally `src/staff-permissions.ts`, with an object-literal `admin` entry of array literals. An inline object or a definition inside `config.api.ts` stops the command with steps to move it. See [Permission references](/docs/dev/working-with-users/staff-permission-refs).
 
-Other shapes, such as a spread inside `modules`, a variable holding the array, or a module from another package, stop the command when it has to search or edit that array. It writes nothing and prints the lines to add by hand. Elsewhere in the tree such entries only limit the duplicate-endpoint check, with a warning. A route whose method or path cannot be read also gets a warning, since the check could not cover it.
+Other shapes, such as a spread inside `modules`, a variable holding the array or a module from another package, stop the command when it must edit that array. It writes nothing and prints the lines to add by hand. Elsewhere in the tree, such entries and unreadable route methods or paths only limit the duplicate check, with a warning.
 
 ### Which property the generator edits
 
-An object literal can name the same property twice or merge in a spread, and JavaScript keeps the value that comes last. The generator reads and edits only that effective property. This applies to `modules`, `routes`, `permissionStaff`, its `admin` entry and each module entry in it, and the `contentTypes` of `buildContentAdminModule(...)` and `adminNav`:
+When an object literal names a property twice or merges a spread, JavaScript keeps the last value, and the generator edits only that one. This covers `modules`, `routes`, `permissionStaff` and its entries, and the `contentTypes` of `buildContentAdminModule(...)` and `adminNav`:
 
 | Source                                                                                  | What the generator does                                                                        |
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -225,7 +221,7 @@ An object literal can name the same property twice or merge in a spread, and Jav
 | A getter, setter or method with that name                                               | Stops: its value comes from running code                                                       |
 | No such property, but a spread or an unknown computed key in the object                 | Stops: the spread may supply it, and adding the property would override or be overridden by it |
 
-When it stops, it names the line that decides and what to change by hand:
+When it stops, it names the deciding line and what to change by hand:
 
 ```txt
 ✖ The modules of buildApiPlugin cannot be read or edited safely.
@@ -239,21 +235,6 @@ When it stops, it names the line that decides and what to change by hand:
 
 ## After generating
 
-- **Types.** The plugin's own pages see new routes at once: its `types/api-registry.gen.d.ts` imports `VitNodeApiPlugin` from `src/config.api.ts`, so nothing needs regenerating. An app sees them once the plugin's declarations are rebuilt, which `vitnode dev` does on save; otherwise run `vitnode build` in the plugin. See [How the fetcher knows your routes](/docs/dev/plugins/api/modules#how-the-fetcher-knows-your-routes).
-- **URLs.** A plugin is mounted at `/{plugin id}` under the app's API base path, `/api` in the starter apps. `notes/list` in `site-notes` answers `GET /api/site-notes/notes`.
-- **Checks.** After a build, run `vitnode plugin validate` to load the plugin the way an app does, and [`vitnode doctor`](/docs/dev/cli/doctor) to find unregistered modules, undeclared permissions and duplicate endpoints.
-
-## Related
-
-<Cards>
-  <Card
-    title="Generate an endpoint"
-    description="Add a typed route and call it with the fetcher"
-    href="/docs/dev/plugins/api/generate-route"
-  />
-  <Card
-    title="Doctor and inspect"
-    description="Check plugins and list what they register"
-    href="/docs/dev/cli/doctor"
-  />
-</Cards>
+- **Types.** The plugin's own pages see new routes at once, through `types/api-registry.gen.d.ts`. An app sees them once the plugin's declarations rebuild, which `vitnode dev` does on save, or after `vitnode build` in the plugin. See [How the fetcher knows your routes](/docs/dev/plugins/api/modules#how-the-fetcher-knows-your-routes).
+- **URLs.** A plugin is mounted at `/{plugin id}` under the app's API base path (`/api` in the starter apps), so `notes/list` in `site-notes` answers `GET /api/site-notes/notes`.
+- **Checks.** After a build, run `vitnode plugin validate` and [`vitnode doctor`](/docs/dev/cli/doctor) to find unregistered modules, undeclared permissions and duplicate endpoints.

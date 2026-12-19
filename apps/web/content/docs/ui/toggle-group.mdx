@@ -6,86 +6,8 @@ icon: TextAlignCenter
 
 ## Preview
 
-<Preview name="toggle-group" />
-
-## Usage
-
-```ts
-import { TextBIcon, TextItalicIcon } from '@phosphor-icons/react/ssr'
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@vitnode/core/components/ui/toggle-group'
-```
-
-```tsx
-<ToggleGroup aria-label="Text formatting" multiple variant="outline">
-  <ToggleGroupItem aria-label="Bold" value="bold">
-    <TextBIcon aria-hidden weight="duotone" />
-  </ToggleGroupItem>
-  <ToggleGroupItem aria-label="Italic" value="italic">
-    <TextItalicIcon aria-hidden weight="duotone" />
-  </ToggleGroupItem>
-</ToggleGroup>
-```
-
-`variant` and `size` go on the group, and every item follows.
-
-## Single selection
-
-<Preview name="toggle-group-single" />
-
-Leave out `multiple` and only one item can be pressed. With the default
-`spacing` of `0`, the group turns into a segmented control that matches
-[Tabs](/docs/ui/tabs): a muted track with a raised pill on the picked item, so
-the choice stands out in light and dark mode alike. The pill glides between
-items, and jumps when the visitor prefers reduced motion.
-
-```tsx
-<ToggleGroup defaultValue={['week']} variant="outline">
-  <ToggleGroupItem value="day">Day</ToggleGroupItem>
-  <ToggleGroupItem value="week">Week</ToggleGroupItem>
-  <ToggleGroupItem value="month">Month</ToggleGroupItem>
-</ToggleGroup>
-```
-
-The value is always an array, even in single mode. Clicking the pressed item
-empties it, so ignore empty arrays in `onValueChange` when one option must stay
-picked:
-
-```tsx
-<ToggleGroup
-  onValueChange={(next) => {
-    if (next.length > 0) setValue(next);
-  }}
-  value={value}
->
-```
-
-## Spacing and orientation
-
-<Preview name="toggle-group-layout" />
-
-`spacing` pulls the items apart on the spacing scale. At `0` (the default) they
-share borders, or sit on one track when the group is single-select.
-`orientation="vertical"` stacks them.
-
-```tsx
-<ToggleGroup spacing={2} variant="outline">...</ToggleGroup>
-<ToggleGroup orientation="vertical" variant="outline">...</ToggleGroup>
-```
-
-## Accessibility
-
-- Give the group an `aria-label` and every icon-only item its own.
-- Arrow keys move focus between items, and <kbd>Space</kbd> or <kbd>Enter</kbd>
-  presses one.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
+<Playground
+  name="toggle-group"
   type={{
     multiple: {
       description: 'Allow more than one pressed item.',
@@ -119,6 +41,11 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       type: 'number',
       default: '0',
     },
+    disabled: {
+      description: 'Blocks every item.',
+      type: 'boolean',
+      default: 'false',
+    },
     orientation: {
       description: 'Lays items out in a row or a column.',
       type: 'horizontal | vertical',
@@ -126,6 +53,76 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
   }}
 />
+
+## Usage
+
+```ts
+import { TextBIcon, TextItalicIcon } from '@phosphor-icons/react/ssr'
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@vitnode/core/components/ui/toggle-group'
+```
+
+```tsx
+<ToggleGroup aria-label="Text formatting" multiple variant="outline">
+  <ToggleGroupItem aria-label="Bold" value="bold">
+    <TextBIcon aria-hidden weight="duotone" />
+  </ToggleGroupItem>
+  <ToggleGroupItem aria-label="Italic" value="italic">
+    <TextItalicIcon aria-hidden weight="duotone" />
+  </ToggleGroupItem>
+</ToggleGroup>
+```
+
+`variant` and `size` go on the group, and every item follows.
+
+## Single selection
+
+<Preview name="toggle-group-single" />
+
+Without `multiple`, only one item can be pressed. With the default `spacing` of
+`0`, the group becomes a segmented control that matches [Tabs](/docs/ui/tabs):
+a muted track with a raised pill on the picked item. The pill glides between
+items, and jumps with reduced motion.
+
+```tsx
+<ToggleGroup defaultValue={['week']} variant="outline">
+  <ToggleGroupItem value="day">Day</ToggleGroupItem>
+  <ToggleGroupItem value="week">Week</ToggleGroupItem>
+  <ToggleGroupItem value="month">Month</ToggleGroupItem>
+</ToggleGroup>
+```
+
+The value is always an array, even in single mode. Clicking the pressed item
+empties it, so ignore empty arrays in `onValueChange` when one option must stay
+picked:
+
+```tsx
+<ToggleGroup
+  onValueChange={(next) => {
+    if (next.length > 0) setValue(next);
+  }}
+  value={value}
+>
+```
+
+## Spacing and orientation
+
+`spacing` pulls the items apart on the spacing scale. At `0` (the default) they
+share borders, or sit on one track when the group is single-select.
+`orientation="vertical"` stacks them.
+
+```tsx
+<ToggleGroup spacing={2} variant="outline">...</ToggleGroup>
+<ToggleGroup orientation="vertical" variant="outline">...</ToggleGroup>
+```
+
+## Accessibility
+
+- Give the group an `aria-label` and every icon-only item its own.
+- Arrow keys move focus between items, and <kbd>Space</kbd> or <kbd>Enter</kbd>
+  presses one.
 
 ## API Reference
 

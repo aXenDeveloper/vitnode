@@ -6,7 +6,19 @@ icon: Keyboard
 
 ## Preview
 
-<Preview name="kbd" />
+<Playground
+  name="kbd"
+  type={{
+    Kbd: {
+      description: 'A single key. Renders `<kbd data-slot="kbd">`.',
+      type: "React.ComponentProps<'kbd'>",
+    },
+    KbdGroup: {
+      description: 'A key combination. Renders `<kbd data-slot="kbd-group">`.',
+      type: "React.ComponentProps<'kbd'>",
+    },
+  }}
+/>
 
 ## Usage
 
@@ -18,12 +30,9 @@ import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
 <Kbd>Esc</Kbd>
 ```
 
-`Kbd` renders a real `<kbd>`, so browsers and assistive tech know it's a key.
-
 ## Shortcuts
 
-`KbdGroup` wraps a combination. It's a `<kbd>` too, which is how HTML
-describes a key combo.
+`KbdGroup` wraps a key combination in an outer `<kbd>`, as HTML expects.
 
 ```tsx
 <KbdGroup>
@@ -32,8 +41,8 @@ describes a key combo.
 </KbdGroup>
 ```
 
-Want a visible plus? Hide it from screen readers, since they already hear two
-keys:
+To show a plus between keys, hide it from screen readers, which already hear
+two keys:
 
 ```tsx
 <KbdGroup>
@@ -45,10 +54,13 @@ keys:
 
 ## In buttons, tooltips and inputs
 
-`Kbd` sizes itself to fit small buttons. Inside a [Tooltip](/docs/ui/tooltip)
-it switches to a translucent style that stays readable in both themes. Next to
-an [Input Group](/docs/ui/input-group) addon, it makes the classic "press ⌘ K
-to search" field. No props needed for any of them.
+<Preview name="kbd" />
+
+`Kbd` adapts to where it sits, with no props. It sizes itself to fit small
+buttons. Inside a [Tooltip](/docs/ui/tooltip) it switches to a translucent
+style that stays readable in both themes. In an
+[Input Group](/docs/ui/input-group) addon, it makes a "press ⌘ K to search"
+field.
 
 ```tsx
 <Button size="sm" variant="outline">
@@ -96,21 +108,6 @@ const ModifierKey = () => (useIsApple() ? <Kbd>⌘</Kbd> : <Kbd>Ctrl</Kbd>)
 ## Props
 
 Both components accept every native `<kbd>` prop.
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    Kbd: {
-      description: 'A single key. Renders `<kbd data-slot="kbd">`.',
-      type: "React.ComponentProps<'kbd'>",
-    },
-    KbdGroup: {
-      description: 'A key combination. Renders `<kbd data-slot="kbd-group">`.',
-      type: "React.ComponentProps<'kbd'>",
-    },
-  }}
-/>
 
 ## API Reference
 

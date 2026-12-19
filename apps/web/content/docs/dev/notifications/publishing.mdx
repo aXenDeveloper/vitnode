@@ -1,6 +1,6 @@
 ---
 title: Publish notifications
-description: 'Send a notification from a VitNode plugin: declare a type with buildNotificationType, register it and call c.get("notifications").publish() in a transaction.'
+description: 'Send a notification from a VitNode plugin: declare a type with buildNotificationType, register it and publish it in the transaction of the write.'
 icon: PaperPlaneTilt
 implementation:
   objective: Send an in-app notification when something happens in a plugin.
@@ -23,13 +23,13 @@ implementation:
       href: /docs/dev/notifications/email-and-digests
 ---
 
-This guide notifies a topic's author when someone replies to their topic. You declare a notification type once, register it on your API plugin, and publish it from the route that saves the reply. The examples use a fictional forum plugin with the id `@acme/forum` in `plugins/acme-forum`, not the `@vitnode/forum` plugin that ships with VitNode.
+This guide notifies a topic's author when someone replies. You declare a notification type, register it on your API plugin and publish it from the route that saves the reply.
 
 ## Before you begin
 
-- A plugin with an API part (`src/config.api.ts`). See [Create a plugin](/docs/dev/plugins/create) if you do not have one yet.
-- A route that writes to the database. Here it is a reply route that inserts into the plugin's own `forum_replies` table and has already loaded the `topic` (with its `authorId` and `title`). Swap in your own table and route.
-- Two user accounts, so one can act and the other can receive the notification.
+- A plugin with an API part (`src/config.api.ts`), see [Create a plugin](/docs/dev/plugins/create). The examples use a fictional `@acme/forum` plugin in `plugins/acme-forum`, not the bundled `@vitnode/forum`.
+- A route that writes to the database. Here a reply route inserts into the plugin's `forum_replies` table and has already loaded the `topic` (with `authorId` and `title`).
+- Two user accounts: one acts, the other receives the notification.
 
 <Steps>
 
@@ -60,7 +60,14 @@ export const topicReplyNotification = buildNotificationType({
 });
 ```
 
-`id` is permanent, because stored notifications refer to it. `schema` checks the `data` you publish. `present` turns that data into the inbox text, in the recipient's language, every time the inbox loads. `icon` is a Phosphor icon name shown next to the type on the preferences page. Every option is listed in [Notification types](/docs/dev/notifications/notification-types).
+| Option    | Purpose                                                                               |
+| --------- | ------------------------------------------------------------------------------------- |
+| `id`      | Permanent: stored notifications refer to it                                           |
+| `schema`  | Checks the `data` you publish                                                         |
+| `present` | Turns the data into inbox text in the recipient's language, each time the inbox loads |
+| `icon`    | Phosphor icon name shown next to the type on the preferences page                     |
+
+[Notification types](/docs/dev/notifications/notification-types) lists every option.
 
 </Step>
 
@@ -68,7 +75,7 @@ export const topicReplyNotification = buildNotificationType({
 
 ### Add the messages
 
-The API renders notification text, so the strings belong in your plugin's API messages:
+The API renders notification text, so add the strings to your plugin's API messages:
 
 ```json title="plugins/acme-forum/src/locales/api/en.json"
 {
@@ -83,7 +90,7 @@ The API renders notification text, so the strings belong in your plugin's API me
 }
 ```
 
-`label` names the type on the member's preferences page. If your plugin has no `src/locales/api/` folder yet, create it as shown in [Shipping translations with a plugin](/docs/dev/i18n/server#shipping-translations-with-a-plugin).
+`label` names the type on the preferences page. No `src/locales/api/` folder yet? Create it as in [Shipping translations with a plugin](/docs/dev/i18n/server#shipping-translations-with-a-plugin).
 
 </Step>
 
@@ -110,7 +117,7 @@ export const forumApiPlugin = () =>
   });
 ```
 
-Core collects the types of every installed plugin when the API starts, so restart the API after adding one. Two types with the same `id` stop the API from starting, with an error that names both plugins.
+Core collects every plugin's types when the API starts, so restart the API after adding one. Two types with the same `id` stop the start, with an error naming both plugins.
 
 </Step>
 
@@ -143,13 +150,15 @@ await c.get("db").transaction(async tx => {
 });
 ```
 
-`forum_replies` is your plugin's replies table, and `topic`, `user` and `content` come from your existing route. Because of `tx`, the notification is saved together with the reply: a rolled-back reply notifies nobody, and a saved reply always notifies, even if the server stops right after the commit. `subject` names what the notification is about. Core uses it to group notifications and to [remove them later](/docs/dev/notifications/access#remove-notifications-when-content-goes-away).
+`topic`, `user` and `content` come from your existing route. With `tx`, the notification commits with the reply: a rolled-back reply notifies nobody, and a saved one always notifies, even if the server stops right after the commit.
+
+`subject` names what the notification is about. Core uses it to group notifications and to [remove them later](/docs/dev/notifications/access#remove-notifications-when-content-goes-away).
 
 </Step>
 
 </Steps>
 
-`publish()` returns `{ eventId, duplicate }` and does not wait for delivery. Delivery starts after your route sends its response, so a large audience never slows the request down.
+`publish()` returns `{ eventId, duplicate }` without waiting for delivery. Delivery starts after your route responds, so a large audience never slows the request.
 
 <Callout type="warn" title="A rejected publish rolls back your write">
   `publish()` throws a `NotificationPublishError` when `data` does not match the
@@ -160,7 +169,7 @@ await c.get("db").transaction(async tx => {
 
 ## Choose an idempotency key
 
-The `idempotencyKey` names the real-world event, not the attempt to publish it. Publishing the same type with the same key again does nothing and returns the first event with `duplicate: true`. Retries, double clicks and replayed event listeners never notify twice.
+The `idempotencyKey` names the real-world event, not the attempt to publish it. Publishing the same type and key again does nothing and returns the first event with `duplicate: true`, so retries and double clicks never notify twice.
 
 | Event                          | Good key                    | Bad key                  |
 | ------------------------------ | --------------------------- | ------------------------ |
@@ -168,11 +177,11 @@ The `idempotencyKey` names the real-world event, not the attempt to publish it. 
 | An article was first published | `post-published:${post.id}` | `post-${post.updatedAt}` |
 | An export finished             | `export:${job.id}`          | `crypto.randomUUID()`    |
 
-Use a random key only when every call really is a new message, such as an administrator sending the same announcement twice on purpose.
+Use a random key only when every call is a new message, such as an announcement sent twice on purpose.
 
 ## Choose the recipients
 
-`recipients` holds the user ids your plugin picked, up to 100,000 per publish. Core removes duplicates and the actor, which is the signed-in admin or user of the request. When the notification is delivered, core also skips deleted users, members who turned the type off and anyone your type's [`access` check](/docs/dev/notifications/access) rejects.
+`recipients` holds the user ids your plugin picked, up to 100,000 per publish. Core removes duplicates and the actor (the request's signed-in admin or user). On delivery it also skips deleted users, members who turned the type off and anyone your [`access` check](/docs/dev/notifications/access) rejects.
 
 To notify the actor about their own work, set `allowSelf: true`:
 
@@ -190,7 +199,7 @@ A queue task or cron job has no signed-in user. Pass the real actor as `actorId`
 
 ## Check the result
 
-1. Sign in as a second user and reply to a topic started by someone else. Replying to your own topic notifies nobody, because the actor is skipped.
+1. Sign in as a second user and reply to someone else's topic. Replying to your own topic notifies nobody, because the actor is skipped.
 2. Sign in as the topic author. Within a few seconds the bell shows an unread count, and the new item links to `/forum/topics/{id}`.
 3. Open `/settings/notifications`. **Replies to your topics** is listed under **What you get notified about**, in the **Social** group once more than one category exists.
 

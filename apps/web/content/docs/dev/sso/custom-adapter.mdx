@@ -6,17 +6,23 @@ icon: PuzzlePiece
 
 import { TypeTable } from "fumadocs-ui/components/type-table"
 
-VitNode includes [15 built-in SSO adapters](/docs/dev/sso#providers), from Apple to Twitter (X). You can connect any other OAuth 2.0 or OpenID Connect provider (for example GitHub, Bitbucket or Zoom) by implementing the `SSOApiPlugin` interface. VitNode handles the sign-in attempt (state, PKCE verifier, nonce), account linking, email confirmation and the login buttons.
+Connect an OAuth 2.0 or OpenID Connect provider that isn't [built in](/docs/dev/sso#providers), such as GitHub, by implementing `SSOApiPlugin`. VitNode handles the sign-in attempt (state, PKCE, nonce), account linking, email confirmation and the login buttons.
 
 ## Before you begin
 
-- A VitNode app with SSO set up as on [SSO](/docs/dev/sso#set-up-your-first-provider), so you know which app holds your [API config and `.env`](/docs/dev/sso#where-the-files-live).
-- A GitHub OAuth app. Create one under **Settings → Developer settings → OAuth Apps → New OAuth App**, with the **Authorization callback URL** `http://localhost:3000/login/sso/github` (your `VITNODE_WEB_URL` plus `/login/sso/github`). Copy the **Client ID**, then generate a client secret.
-- An [email adapter](/docs/dev/email#configuring-email-adapters) if members may have no verified primary email on GitHub. They [confirm an address by email](/docs/dev/sso/email-confirmation) first.
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config and `.env` live](/docs/dev/sso#where-the-files-live).
+- A GitHub OAuth app from **Settings → Developer settings → OAuth Apps → New OAuth App**, with the **Authorization callback URL** `http://localhost:3000/login/sso/github` (`VITNODE_WEB_URL` plus `/login/sso/github`). Copy the **Client ID** and generate a client secret.
+- An [email adapter](/docs/dev/email#configuring-email-adapters) if members may have no verified primary GitHub email. They [confirm an address by email](/docs/dev/sso/email-confirmation) first.
 
 ## Build a GitHub adapter
 
-An adapter has three functions: `getUrl` sends the browser to the provider, `fetchToken` exchanges the code for an access token, and `fetchUser` turns that token into a provider account. Everything runs on the API server.
+An adapter has three functions, all running on the API server:
+
+| Function     | Does                                                  |
+| ------------ | ----------------------------------------------------- |
+| `getUrl`     | Sends the browser to the provider                     |
+| `fetchToken` | Exchanges the code for an access token                |
+| `fetchUser`  | Turns the token into a provider account               |
 
 <Steps>
 <Step>
@@ -152,11 +158,11 @@ export const GitHubSSOApiPlugin = ({
 
 What keeps it safe:
 
-- **Failed or malformed responses.** `requestSsoProviderJson` adds a 10-second timeout, rejects redirects and non-2xx answers, and validates the JSON with the schema. Any failure becomes a `502` whose message never repeats the provider's body. GitHub reports a bad or expired code as an `error` field instead, which becomes a `400`.
-- **No leaked secrets.** The client secret and the access token stay inside these functions on the server. Nothing here logs them or puts them in an error message, and a missing option throws `Missing GitHub client ID` (or `client secret`) to the server log, not the visitor.
-- **A stable ID.** `id` is GitHub's numeric user ID, which never changes. The `login` can be renamed, so it is only the suggested username.
-- **A truthful email.** `user:email` lets `fetchUser` read the primary address and whether GitHub verified it. An unverified primary address returns `emailVerified: false`, and no primary address returns `email: null`. Either way a new member confirms an email first.
-- **PKCE.** GitHub supports `S256`, so `getUrl` sends VitNode's challenge and `fetchToken` sends the matching verifier.
+- **Failed responses.** `requestSsoProviderJson` adds a 10-second timeout, rejects redirects and non-2xx answers, and validates the JSON. Any failure becomes a `502` that never repeats the provider's body. GitHub reports a bad code as an `error` field, which becomes a `400`.
+- **No leaked secrets.** The client secret and access token stay on the server. A missing option throws `Missing GitHub client ID` (or `client secret`) to the server log, not the visitor.
+- **A stable ID.** `id` is GitHub's numeric user ID. The `login` can be renamed, so it's only the suggested username.
+- **A truthful email.** An unverified primary address returns `emailVerified: false`, and no primary address returns `email: null`. Either way a new member confirms an email first.
+- **PKCE.** GitHub supports `S256`, so `getUrl` sends VitNode's challenge and `fetchToken` the matching verifier.
 
 </Step>
 
@@ -164,7 +170,7 @@ What keeps it safe:
 
 ### Add it to `ssoAdapters`
 
-In `vitnode.api.config.ts`, import the adapter and add it to `authorization.ssoAdapters`. Keep everything else, including adapters you already have:
+In `vitnode.api.config.ts`, add the adapter to `authorization.ssoAdapters`, next to any you already have:
 
 ```ts title="src/vitnode.api.config.ts (excerpt)"
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
@@ -186,7 +192,7 @@ export const vitNodeApiConfig = buildApiConfig({
 });
 ```
 
-No `authorization` block yet? Add it with just `ssoAdapters`, as in [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+No `authorization` block yet? Add it with only `ssoAdapters`, as in [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
 
 </Step>
 </Steps>
@@ -195,8 +201,8 @@ No `authorization` block yet? Add it with just `ssoAdapters`, as in [SSO](/docs/
 
 ## Check the result
 
-1. Restart the dev server and open `/login` in a private window. A **GitHub** button appears under **Continue with** on `/login` and `/register`. It is a neutral, text-only button until you give the adapter an [icon and a brand color](/docs/dev/sso/icons).
-2. Press it and authorize the app on GitHub. You return to `/login/sso/github` and are signed in as a new member. If your primary GitHub email is not verified, **Confirm your email** appears instead.
+1. Restart the dev server and open `/login` in a private window. A text-only **GitHub** button appears under **Continue with**, until you give it an [icon and a brand color](/docs/dev/sso/icons).
+2. Press it and authorize the app. You return to `/login/sso/github` signed in as a new member, or see **Confirm your email** if your primary GitHub email is unverified.
 3. Sign out and press the button again. The same GitHub account signs straight in.
 
 ## `SSOApiPlugin` reference
@@ -234,7 +240,7 @@ No `authorization` block yet? Add it with just `ssoAdapters`, as in [SSO](/docs/
       type: "(code: string, context: SSOCallbackContext) => Promise<SSOTokenResponse>",
     },
     fetchUser: {
-      description: "Returns the provider account: a stable id, and optionally email, emailVerified, username, avatarUrl, firstName and lastName. Validate the ID token here when the provider issues one. Set emailVerified: true only when the provider verified the address. Return emailVerified: false (or email: null) whenever you cannot verify ownership from the provider's response; VitNode then asks a new visitor to confirm an email. An omitted emailVerified counts as false, so an adapter that forgets it cannot make VitNode trust an unconfirmed address. A returning member is always recognized by id.",
+      description: "Returns the provider account: a stable id, and optionally email, emailVerified, username, avatarUrl, firstName and lastName. Validate the ID token here when the provider issues one. Set emailVerified: true only when the provider verified the address. An omitted emailVerified counts as false, and VitNode then asks a new visitor to confirm an email. A returning member is always recognized by id.",
       required: true,
       type: "(token: SSOTokenResponse, context: SSOCallbackContext) => Promise<SSOProviderUser>",
     },
@@ -246,11 +252,11 @@ No `authorization` block yet? Add it with just `ssoAdapters`, as in [SSO](/docs/
   }}
 />
 
-Adapters written for older versions, with `getUrl({ state })`, `fetchToken(code)` and `fetchUser(token)`, still work, because JavaScript ignores the extra arguments.
+An adapter with `getUrl({ state })`, `fetchToken(code)` and `fetchUser(token)` still works, because JavaScript ignores the extra arguments.
 
 ## PKCE, ID tokens and provider calls
 
-`@vitnode/api/lib/sso-protocol` has the small helpers the built-in adapters use. All of them are server-only:
+`@vitnode/api/lib/sso-protocol` has the server-only helpers the built-in adapters use:
 
 | Helper                     | Use it to                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -277,40 +283,13 @@ fetchUser: async ({ id_token }, { nonce }) => {
 },
 ```
 
-See [Provider icons](/docs/dev/sso/icons) for the accepted `icon` and `brandColor` formats, and for registering a React component instead.
-
 ## Profile data
 
-[Connected accounts](/docs/dev/sso/connected-accounts) can import a member's avatar, first name and last name from your provider. Two steps:
+[Connected accounts](/docs/dev/sso/connected-accounts) can import a member's avatar, first name and last name. Declare what the provider can supply in `profileFields`, and return those values from `fetchUser` as `avatarUrl`, `firstName` and `lastName`. The [GitHub adapter](#create-the-adapter) does this for the avatar only, since GitHub has just a display name.
 
-1. Declare what the provider can supply in `profileFields`.
-2. Return those values from `fetchUser` as `avatarUrl`, `firstName` and `lastName`.
-
-The [GitHub adapter](#create-the-adapter) does both for the avatar: `profileFields: ["avatar"]`, and `avatarUrl: user.avatar_url ?? null`. GitHub has only a display name, so it supplies no first or last name.
-
-All three are optional, so older adapters still work and have nothing to import. A few rules keep imports honest:
+All three are optional. Rules that keep imports honest:
 
 - Return `null` (or leave it out) when the provider has no value. VitNode never erases a member's value with an empty one.
 - Only send separate first and last names the provider actually has. Don't split a full name. `"Mary Ann Smith"` has no safe answer.
-- `avatarUrl` must be `https`. VitNode downloads and re-stores it itself, with SSRF protection and size and type checks, so you don't have to.
+- `avatarUrl` must be `https`. VitNode downloads and re-stores it with SSRF protection and size and type checks.
 - Don't add scopes just for profile data. If a field needs extra permission, leave it out of `profileFields`.
-
-## Related
-
-<Cards>
-  <Card
-    title="How SSO accounts link"
-    description="When VitNode trusts the email your adapter returns"
-    href="/docs/dev/sso#when-an-email-is-trusted"
-  />
-  <Card
-    title="Email confirmation"
-    description="What a new member sees without a trusted email"
-    href="/docs/dev/sso/email-confirmation"
-  />
-  <Card
-    title="Provider icons"
-    description="Give your adapter a brand mark and color"
-    href="/docs/dev/sso/icons"
-  />
-</Cards>

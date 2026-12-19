@@ -1,12 +1,33 @@
 ---
 title: Carousel
-description: A swipeable Embla carousel with arrow buttons, keyboard and RTL support, vertical mode and reduced motion built in.
+description: A swipeable Embla carousel with arrow buttons, keyboard and RTL support, vertical mode and reduced motion.
 icon: Images
 ---
 
 ## Preview
 
-<Preview name="carousel" />
+<Playground
+  name="carousel"
+  type={{
+    opts: {
+      description: 'Embla options, such as `loop`, `align` or `dragFree`.',
+      type: 'EmblaOptionsType',
+    },
+    orientation: {
+      description: 'Scroll direction. Sets Embla `axis` for you.',
+      type: 'horizontal | vertical',
+      default: 'horizontal',
+    },
+    plugins: {
+      description: 'Embla plugins, for example autoplay.',
+      type: 'EmblaPluginType[]',
+    },
+    setApi: {
+      description: 'Receives the Embla instance once ready.',
+      type: '(api: CarouselApi) => void',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -31,19 +52,20 @@ import {
 </Carousel>
 ```
 
-[Embla Carousel](https://www.embla-carousel.com) does the swiping and dragging,
-so it moves like a native app, not a 2009 slideshow.
+[Embla Carousel](https://www.embla-carousel.com) handles swiping and dragging.
 
 The arrows sit just outside the slides, so leave room around the carousel
 (`px-12`). On narrow screens, add `static` and put them in a row of their own,
-like the previews.
+like the previews. `CarouselPrevious` and `CarouselNext` take every
+[Button](/docs/ui/button) prop and default to `variant="outline"` and
+`size="icon-sm"`.
 
 ## Sizes
 
 <Preview name="carousel-sizes" />
 
-Items are full width by default. Change it with `basis-*`, responsive classes
-included.
+Items are full width by default. Change the width with `basis-*`, including
+responsive classes.
 
 ```tsx
 <Carousel opts={{ align: 'start' }}>
@@ -67,8 +89,6 @@ so RTL gets the gap on the right side.
 
 ## Vertical
 
-<Preview name="carousel-vertical" />
-
 `orientation="vertical"` scrolls up and down. Give `CarouselContent` a fixed
 height and space with `-mt-*` / `pt-*`.
 
@@ -82,23 +102,28 @@ height and space with `-mt-*` / `pt-*`.
 
 ## Options
 
-`opts` goes straight to Embla: `loop` for an endless ride, `align` to snap to
-`start`, `center` or `end`, `dragFree` for free scrolling.
+`opts` goes straight to Embla. Common options:
+
+| Option     | Effect                                      |
+| ---------- | ------------------------------------------- |
+| `loop`     | Wraps from the last slide to the first.     |
+| `align`    | Snaps slides to `start`, `center` or `end`. |
+| `dragFree` | Scrolls freely without snapping.            |
 
 ```tsx
 <Carousel opts={{ align: 'start', loop: true }}>...</Carousel>
 ```
 
-On a right-to-left page, tell Embla too. The layout flips by itself, but the
-scroll math needs the hint:
+On a right-to-left page, also pass `direction: 'rtl'` to Embla. The layout
+flips by itself, but Embla's scrolling needs the option:
 
 ```tsx
 <Carousel dir="rtl" opts={{ direction: 'rtl' }}>
 ```
 
-## API
+## Custom controls
 
-`setApi` hands you the Embla instance for custom controls, like the dots in the
+`setApi` gives you the Embla instance for custom controls, like the dots in the
 preview.
 
 ```tsx
@@ -124,7 +149,7 @@ React.useEffect(() => {
 <Carousel setApi={setApi}>...</Carousel>
 ```
 
-`api.scrollTo(index)` is all a dot button needs. Inside the carousel,
+A dot button only needs `api.scrollTo(index)`. Inside the carousel,
 `useCarousel()` returns `api`, `scrollPrev`, `scrollNext`, `canScrollPrev` and
 `canScrollNext`.
 
@@ -156,8 +181,7 @@ import Autoplay from 'embla-carousel-autoplay'
 <Carousel plugins={[Autoplay({ delay: 4000, stopOnInteraction: true })]}>
 ```
 
-Keep `stopOnInteraction` on, and skip autoplay under reduced motion. Nobody
-likes chasing a runaway slide.
+Keep `stopOnInteraction` on, and skip autoplay under reduced motion.
 
 ## Accessibility
 
@@ -171,35 +195,6 @@ likes chasing a runaway slide.
   right follow the reading direction.
 - Text fields keep their arrow keys, and so does any child that handled the key.
 - Under reduced motion, slides change instantly instead of gliding.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    opts: {
-      description: 'Embla options, such as `loop`, `align` or `dragFree`.',
-      type: 'EmblaOptionsType',
-    },
-    orientation: {
-      description: 'Scroll direction. Sets Embla `axis` for you.',
-      type: 'horizontal | vertical',
-      default: 'horizontal',
-    },
-    plugins: {
-      description: 'Embla plugins, for example autoplay.',
-      type: 'EmblaPluginType[]',
-    },
-    setApi: {
-      description: 'Receives the Embla instance once ready.',
-      type: '(api: CarouselApi) => void',
-    },
-  }}
-/>
-
-`CarouselPrevious` and `CarouselNext` take every [Button](/docs/ui/button) prop
-and default to `variant="outline"` and `size="icon-sm"`.
 
 ## API Reference
 

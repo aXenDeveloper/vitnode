@@ -1,10 +1,10 @@
 ---
 title: Manifest reference
-description: Every field of the VitNode update manifest JSON - packages, channels, releases and security updates - with validation rules and how versions are compared.
+description: Every field of the VitNode update manifest JSON, with validation rules and how versions are compared.
 icon: FileCode
 ---
 
-An update manifest is one public JSON file per publisher. It can describe any number of packages. VitNode validates it completely before using any of it; an invalid or unsupported file is reported as a failed check, and the last valid copy keeps being used.
+An update manifest is one public JSON file per publisher, describing any number of packages. VitNode validates the whole file first: an invalid or unsupported one is reported as a failed check, and the last valid copy stays in use.
 
 ## Shape
 
@@ -45,7 +45,7 @@ The values above are illustrative, not a real release or vulnerability.
 | Name            | Type   | Required | Description                                                                                                     |
 | --------------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------- |
 | `schemaVersion` | `1`    | Yes      | Format version. Any other value fails with _uses a format this VitNode does not support_.                       |
-| `packages`      | object | Yes      | Keyed by npm package name - the plugin's manifest ID. At most 500 packages. Unknown keys anywhere are rejected. |
+| `packages`      | object | Yes      | Keyed by npm package name (the plugin's manifest ID). At most 500 packages. Unknown keys anywhere are rejected. |
 
 ## Package
 
@@ -72,11 +72,11 @@ The values above are illustrative, not a real release or vulnerability.
 | `fixed`    | SemVer version | No       | Leave it out when no fix exists yet.                         |
 | `url`      | `https://` URL | Yes      | Shown as **Details**.                               |
 
-Every security update is a security update - there are no severity levels. Explain the issue on the security update page; links are treated as untrusted, and only `https://` links become clickable.
+Security updates have no severity levels. Explain the issue on the page `url` points to. Links are treated as untrusted, and only `https://` links become clickable.
 
 ## How versions are compared
 
 - Comparisons use SemVer, not string order: `2.10.0` is newer than `2.9.0`, and `2.1.0-canary.4` is older than `2.1.0`.
 - The selected channel is the installation's `updates.channel`, or else the channel of the installed version. An installed version newer than the channel's target is never offered a "downgrade".
-- `requiresCore` is checked against the running core version. When the channel's newest release needs a newer core, VitNode names the newest release on the same channel that is newer than yours and explicitly declares support for your core, if one is listed.
+- `requiresCore` is checked against the running core version. When the channel's newest release needs a newer core, VitNode names the newest release on that channel that is newer than yours and declares support for your core, if one exists.
 - Security update ranges include prereleases: see [how ranges match prereleases](/docs/dev/updates/security-updates#how-affected-ranges-match-prereleases).

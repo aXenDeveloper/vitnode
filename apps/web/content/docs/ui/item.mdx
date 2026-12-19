@@ -1,15 +1,39 @@
 ---
 title: Item
-description: A row for lists, settings and menus that lines up media, a title, a description and actions without the CSS headache.
+description: A row for lists, settings and menus that lines up media, a title, a description and actions.
 icon: ListDashes
 ---
 
-<Preview name="item" />
+## Preview
+
+<Playground
+  name="item"
+  type={{
+    variant: {
+      description: 'The look of the row.',
+      type: 'default | outline | muted',
+      default: 'default',
+    },
+    size: {
+      description: 'Padding and gaps.',
+      type: 'default | sm | xs',
+      default: 'default',
+    },
+    children: {
+      description:
+        'An optional `ItemMedia`, an `ItemContent` with `ItemTitle` and `ItemDescription`, and optional `ItemActions`.',
+      type: 'ReactNode',
+    },
+    render: {
+      description: 'Replaces the `div`, such as with a link or button.',
+      type: 'ReactElement | ((props, state) => ReactElement)',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { ShieldCheckIcon } from '@phosphor-icons/react/ssr'
 import {
   Item,
   ItemActions,
@@ -20,42 +44,22 @@ import {
 } from '@vitnode/core/components/ui/item'
 ```
 
-```tsx
-<Item variant="outline">
-  <ItemMedia variant="icon">
-    <ShieldCheckIcon aria-hidden weight="duotone" />
-  </ItemMedia>
-  <ItemContent>
-    <ItemTitle>Two-factor authentication</ItemTitle>
-    <ItemDescription>Add a second lock to your account.</ItemDescription>
-  </ItemContent>
-  <ItemActions>
-    <Button size="sm" variant="outline">
-      Enable
-    </Button>
-  </ItemActions>
-</Item>
-```
+Use `Item` for "icon, text, button at the end" rows.
 
-Every app grows a dozen "icon, text, button on the right" rows. `Item` is that
-row, built once.
-
-- `ItemContent` stacks title and description and takes the free space.
-- `ItemTitle` is one line and truncates.
-- `ItemDescription` shows up to two muted lines. Links inside get underlined.
-- `ItemActions` holds buttons, badges or a chevron at the end.
+| Part              | Behavior                                              |
+| ----------------- | ----------------------------------------------------- |
+| `ItemContent`     | Stacks title and description and takes the free space |
+| `ItemTitle`       | One line, truncates                                   |
+| `ItemDescription` | Up to two muted lines. Links inside get underlined    |
+| `ItemActions`     | Buttons, badges or a chevron at the end               |
 
 ## Variants
-
-<Preview name="item-variants" />
 
 ```tsx
 <Item variant="muted">...</Item>
 ```
 
 ## Sizes
-
-<Preview name="item-sizes" />
 
 `sm` and `xs` shrink padding and gaps. Image media shrinks too, and `xs` also
 uses smaller description text.
@@ -65,8 +69,6 @@ uses smaller description text.
 ```
 
 ## Media
-
-<Preview name="item-media" />
 
 With a description present, media aligns to the top of the text.
 
@@ -85,8 +87,6 @@ Put the row's content inside it so the link wraps everything. Links get a hover
 background.
 
 ```tsx
-import { CaretRightIcon } from '@phosphor-icons/react/ssr'
-
 <Item
   render={
     <a href="/docs/ui/avatar">
@@ -94,7 +94,7 @@ import { CaretRightIcon } from '@phosphor-icons/react/ssr'
         <ItemTitle>Read the Avatar docs</ItemTitle>
       </ItemContent>
       <ItemActions>
-        <CaretRightIcon aria-hidden className="size-4" weight="duotone" />
+        <ChevronRight aria-hidden className="size-4" />
       </ItemActions>
     </a>
   }
@@ -148,27 +148,6 @@ import { CaretRightIcon } from '@phosphor-icons/react/ssr'
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Item
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'The look of the row.',
-      type: 'default | outline | muted',
-      default: 'default',
-    },
-    size: {
-      description: 'Padding and gaps.',
-      type: 'default | sm | xs',
-      default: 'default',
-    },
-    render: {
-      description: 'Replaces the `div`, such as with a link or button.',
-      type: 'ReactElement | ((props, state) => ReactElement)',
-    },
-  }}
-/>
 
 ### ItemMedia
 

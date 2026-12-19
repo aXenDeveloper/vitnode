@@ -1,21 +1,14 @@
 ---
 title: Local disk
-description: The zero-config VitNode storage adapter - writes uploads to public/uploads on the API server and serves them back as static files.
+description: The zero-config VitNode storage adapter that writes uploads to public/uploads on the API server and serves them as static files.
 icon: FolderOpen
 ---
-
-The Local adapter is the one that needs no account, no keys and no extra package:
-it writes uploads into `public/uploads` next to your API and serves them back as
-static files. Perfect for development and for a single self-hosted server, and
-the wrong choice on serverless.
-
-| Cloud          | Self-hosted  | Package                      |
-| :------------- | :----------- | :--------------------------- |
-| ⚠️ Not durable | ✅ Supported | Ships inside `@vitnode/api` |
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 import { File, Files, Folder } from 'fumadocs-ui/components/files'
+
+The Local adapter writes uploads to `public/uploads` next to your API and serves them as static files. It needs no account or extra package, and suits development and a single self-hosted server, not serverless.
 
 ## Quick start
 
@@ -30,8 +23,7 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-That is enough to store files. Serving them back is one more step, and it depends
-on which app runs the API - keep reading.
+This stores files. To serve them, mount the adapter's `static` descriptor as in the steps below.
 
 ## Set it up
 
@@ -40,11 +32,7 @@ on which app runs the API - keep reading.
 
 ### Register the adapter
 
-There is nothing to install - the adapter lives in `@vitnode/api`, which your
-API already depends on. Import it and set `storage.adapter`, exactly as in the
-[Quick start](#quick-start) above.
-
-Uploads then land under the current working directory of the API process:
+The adapter ships in `@vitnode/api`, so there is nothing to install. Set `storage.adapter` as in the [Quick start](#quick-start). Uploads land under the API process's working directory:
 
 <Files>
   <Folder name="public" defaultOpen>
@@ -65,14 +53,10 @@ Uploads then land under the current working directory of the API process:
 
 ### Serve the stored files
 
-Writing a file is not the same as answering a request for it. The adapter exposes
-a `static` descriptor - `mountPath`, `root` and `stripPrefix` - so the mount is
-derived from your `publicPath` instead of hardcoded in two places.
+The adapter exposes a `static` descriptor (`mountPath`, `root`, `stripPrefix`) derived from `publicPath`. Mount Hono's `serveStatic` with it before `VitNodeAPI`, so file requests skip the CORS, CSRF, rate-limiter and global middleware:
 
-<Tabs groupId='storage-host' persist items={['Standalone API', 'TanStack Start app']}>
-
-```ts tab="Standalone API" title="apps/api/src/index.ts"
-import { serveStatic } from '@hono/node-server/serve-static'
+```ts title="apps/api/src/index.ts (excerpt)"
+import { serveStatic } from '@hono/bun'
 import { storageStaticHeadersMiddleware } from '@vitnode/api/middlewares/storage-static.middleware'
 import { mkdirSync } from 'node:fs'
 
@@ -96,57 +80,13 @@ if (staticStorage) {
 VitNodeAPI({ app, vitNodeApiConfig })
 ```
 
-```ts tab="TanStack Start app" title="src/server/vitnode-api.server.ts"
-import { serveStatic } from '@hono/node-server/serve-static'
-import { storageStaticHeadersMiddleware } from '@vitnode/api/middlewares/storage-static.middleware'
-import { mkdirSync } from 'node:fs'
+`mkdirSync` only stops `serveStatic` warning about a missing folder before the first upload. Where the block goes depends on the app:
 
-const createVitNodeApi = () => {
-  const app = new OpenAPIHono().basePath('/api')
-
-  // [!code ++:15]
-  const staticStorage = vitNodeApiConfig.storage?.adapter?.static
-  if (staticStorage) {
-    mkdirSync(staticStorage.root, { recursive: true })
-    app.get(
-      staticStorage.mountPath,
-      storageStaticHeadersMiddleware(),
-      serveStatic({
-        root: staticStorage.root,
-        rewriteRequestPath: (path) =>
-          path.startsWith(staticStorage.stripPrefix)
-            ? path.slice(staticStorage.stripPrefix.length)
-            : path,
-      }),
-    )
-  }
-
-  VitNodeAPI({ app, vitNodeApiConfig })
-
-  return app
-}
-```
-
-</Tabs>
-
-Mount `serveStatic` **before** `VitNodeAPI` on the standalone API: the request
-then skips the CORS, CSRF, rate-limiter and global middleware, which a static
-image has no use for. `mkdirSync` is only there so `serveStatic` does not warn
-about a missing root before the first upload.
-
-<Callout type="warn" title="Keep storageStaticHeadersMiddleware() in front of serveStatic">
-  Local uploads are served from your own origin - the one your session cookie
-  lives on. Without this middleware, an uploaded SVG or HTML file opened
-  directly in the browser runs its script **as your site**, signed in as
-  whoever clicked the link. The middleware adds `Content-Security-Policy:
-  sandbox` and `X-Content-Type-Options: nosniff`, so stored files can still be
-  shown in an `<img>` but never execute. It costs nothing - leave it in.
-</Callout>
-
-The TanStack Start app is the same code in a different file, because `/api/*` on
-that app is one catch-all route handing the request to the very same Hono
-application - so the mount belongs inside it, not in the router. `serveStatic`
-comes from `@hono/node-server`, which that app does not depend on yet:
+| App                | File                                                                                | `serveStatic` from                                  |
+| :----------------- | :---------------------------------------------------------------------------------- | :-------------------------------------------------- |
+| API on Bun         | `src/index.ts`                                                                      | `@hono/bun`                                         |
+| API on Node        | `src/index.ts`                                                                      | `@hono/node-server/serve-static`                    |
+| TanStack Start app | `src/server/vitnode-api.server.ts`, inside `createVitNodeApi()` before `VitNodeAPI` | `@hono/node-server/serve-static`, which you install |
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']}>
 
@@ -164,14 +104,19 @@ npm i @hono/node-server
 
 </Tabs>
 
+<Callout type="warn" title="Keep storageStaticHeadersMiddleware() in front of serveStatic">
+  Uploads are served from the origin your session cookie lives on. Without
+  this middleware, an uploaded SVG or HTML file opened directly runs its script
+  as your site, signed in as whoever clicked. It adds `Content-Security-Policy:
+  sandbox` and `X-Content-Type-Options: nosniff`, so files still show in an
+  `<img>` but never execute.
+</Callout>
+
 <Callout type="warn" title="Vite's public/ is a build-time snapshot">
-  During `vite dev` the app's `public/` directory is served at the site root, so
-  setting `publicPath: "/uploads"` looks like it works with no mount at all.
-  `vite build` copies `public/` into the build output **once**, so files
-  uploaded at runtime are written somewhere the production server never reads
-  from. Keep the default `publicPath` and mount the `static` descriptor as
-  above, or use a cloud adapter - which is the honest answer for anything with
-  more than one instance.
+  In `vite dev`, `publicPath: "/uploads"` seems to work without a mount, because
+  Vite serves `public/`. `vite build` copies `public/` once, so the production
+  server never sees runtime uploads. Keep the default `publicPath` and mount the
+  descriptor, or use a cloud adapter.
 </Callout>
 
 </Step>
@@ -179,38 +124,27 @@ npm i @hono/node-server
 
 ### Point the URLs at the right origin
 
-The adapter builds absolute URLs as `{baseUrl}/{publicPath}/{key}`. `baseUrl`
-defaults to the configured API origin, so this env var is what decides whether
-your file URLs are reachable:
-
-| Variable          | Required    | What it is for                                                                                                                                                             |
-| :---------------- | :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITNODE_API_URL` | Recommended | The public origin of the API. Used as the default `baseUrl`, so a wrong value produces URLs that 404. Falls back to the browser's own origin, then `http://localhost:3000` |
+The adapter builds URLs as `{baseUrl}/{publicPath}/{key}`. `baseUrl` defaults to the API origin from `VITNODE_API_URL`, so a wrong value gives URLs that `404`:
 
 ```bash title=".env"
 VITNODE_API_URL=http://localhost:8000
 ```
 
-Pass `baseUrl` explicitly if the files are fronted by a different hostname than
-the API itself.
+Without it, VitNode falls back to the browser's own origin, then `http://localhost:3000`. Pass `baseUrl` when another hostname serves the files.
 
 </Step>
 <Step>
 
-### Upload something and verify
+### Check the result
 
-Open **Debug Panel → Services** (`/admin/core/debug/services`) and use **Test
-storage** on the File storage row: it uploads an image and tells you whether the round trip worked.
-
-Then check the file is really on disk and really served:
+Open **Debug Panel → Services** (`/admin/core/debug/services`) and use **Test storage** on the File storage row. It uploads an image and reports whether the round trip worked. Then check the file is on disk and served:
 
 ```bash
 ls public/uploads
 curl -I http://localhost:8000/api/uploads/2026/09/admin-storage-test/<uuid>.webp
 ```
 
-A `200` means the mount is right. A `404` with the file present on disk means the
-`publicPath` and the mount disagree.
+`200` means the mount is right. A `404` while the file exists on disk means `publicPath` and the mount disagree.
 
 </Step>
 </Steps>
@@ -221,7 +155,7 @@ A `200` means the mount is right. A `404` with the file present on disk means th
   type={{
     publicPath: {
       description:
-        'URL path prefix the files are served under. The `static` descriptor is derived from it.',
+        'URL path prefix the files are served under. The `static` descriptor is derived from it. Keep it under `/api`.',
       type: 'string',
       default: '/api/uploads',
     },
@@ -233,64 +167,20 @@ A `200` means the mount is right. A `404` with the file present on disk means th
   }}
 />
 
-The default `publicPath` is `/api/uploads` because the API mounts everything under
-`/api`, and `mountPath` strips that prefix back off so the route is registered
-once, in the right place. Change `publicPath` and the descriptor follows it - but
-keep it under `/api`: `stripPrefix` is the whole `publicPath`, so a `publicPath`
-outside the API's own base path strips nothing and every file answers `404`.
+`mountPath` is `publicPath` without its leading `/api`, because the API app already has that base path. `stripPrefix` is the whole `publicPath`, so a `publicPath` outside `/api` strips nothing and every file answers `404`.
 
 ## Gotchas
 
-<Callout type="warn" title="Not durable on serverless">
-  Serverless platforms give every instance an ephemeral filesystem. Files
-  written by one instance are invisible to the next and gone after a deploy,
-  which shows up as images that worked this morning. Use [S3 or
-  R2](/docs/dev/storage/s3-r2) or [Supabase Storage](/docs/dev/storage/supabase)
-  there.
-</Callout>
+| Situation                          | What happens                                                                                                                                                               |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Serverless or several instances    | Each instance has its own ephemeral disk, so files vanish between instances and deploys. Use [S3 or R2](/docs/dev/storage/s3-r2) or [Supabase](/docs/dev/storage/supabase) |
+| API started from another directory | Paths resolve from `process.cwd()`, so the API reads a different `public/uploads`. Old `core_files` rows still name the old files                                          |
+| File deleted from disk by hand     | Its `core_files` row stays, and **System → Files** shows a broken preview. Delete through that table or `deleteFile()`                                                     |
+| Container recreated on deploy      | Every upload is lost. `public/uploads` is state: mount a volume and back it up, or use a cloud adapter                                                                     |
 
-<Callout type="warn" title="Relative to the process, not to the file">
-  The upload path is resolved from `process.cwd()`, so starting the API from a
-  different directory points it at a different `public/uploads`. Old files do
-  not disappear - the keys on the `core_files` rows still name them - but the
-  new directory answers the requests.
-</Callout>
-
-<Callout type="warn" title="A missing file is a 404, not a repaired row">
-  Deleting a file from disk by hand leaves its `core_files` row behind, and the
-  AdminCP Files table will keep listing it with a broken preview. Delete through
-  the table (or `deleteFile`) so the row and the bytes go together.
-</Callout>
-
-<Callout type="info" title="Private files live outside `public/uploads`">
+<Callout type="info" title="Private files live outside public/uploads">
   Files of [protected attachments](/docs/content-engine/access-attachments) go
-  to `storage/private`, also under `process.cwd()`. Nothing serves that folder;
-  VitNode streams its files through a route that checks the reader. Never mount
-  it as static files, and back it up with `public/uploads`.
+  to `storage/private`, also under `process.cwd()`. VitNode streams them through
+  a route that checks the reader. Never mount that folder as static files, and
+  back it up with `public/uploads`.
 </Callout>
-
-<Callout type="info" title="Back it up like a database">
-  `public/uploads` is state. A container that recreates its filesystem on deploy
-  loses every upload, and no `core_files` row can bring the bytes back. Mount a
-  volume, or move to a cloud adapter.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Storage overview"
-    description="upload(), keys, image optimization and deletes."
-    href="/docs/dev/storage"
-  />
-  <Card
-    title="AWS S3 / Cloudflare R2"
-    description="The durable option, and still one adapter."
-    href="/docs/dev/storage/s3-r2"
-  />
-  <Card
-    title="Self-hosted deployment"
-    description="Where the uploads directory lives in production."
-    href="/docs/dev/deployments/self-hosted"
-  />
-</Cards>

@@ -4,15 +4,15 @@ description: How Content Engine containers nest, order, move and delete, how con
 icon: TreeStructure
 ---
 
-A container collection is a tree. This page explains the rules every change to that tree follows, whether it comes from the AdminCP or from your own code, and shows how to use the container service on the server. It uses the newsroom plugin's `newsroom.desks` collection from [Containers](/docs/content-engine/containers).
+A container collection is a tree, and every change to it follows the same rules, whether it comes from the AdminCP or your code. Examples use the newsroom's `newsroom.desks` collection from [Containers](/docs/content-engine/containers).
 
 ## Depth
 
-`depth` is 1 for a root, 2 for its children, and so on. `hierarchy.maxDepth` caps it and counts roots, so the newsroom's `maxDepth: 3` allows **Politics → Elections → Local** and nothing below **Local**.
+`depth` is 1 for a root, 2 for its children, and so on. `hierarchy.maxDepth` caps it, roots included: the newsroom's `maxDepth: 3` allows **Politics → Elections → Local** and nothing below **Local**.
 
 - The default is 5, the ceiling is 10.
-- `hierarchy: { enabled: false }` keeps every container at the root: a flat, ordered list. Any `parentId` is refused.
-- A move checks the whole subtree it carries. Moving a desk that has children under a deep parent is refused if the deepest child would cross the limit.
+- `hierarchy: { enabled: false }` makes a flat, ordered list. Any `parentId` is refused.
+- A move checks the whole subtree it carries. It is refused if the deepest child would cross the limit.
 
 ## Ordering
 
@@ -27,9 +27,9 @@ Both modes break ties by `id`, so two reads of the same tree always agree.
 
 ## Moves and reorders
 
-One operation covers both: `move(id, { parentId, position })`. `parentId: null` moves to the root. `position` is the index among the new siblings **after** the container has left its old place. So moving the first of three siblings to `position: 2` puts it last.
+One operation covers both: `move(id, { parentId, position })`. `parentId: null` moves to the root. `position` is the index among the new siblings **after** the container left its old place, so moving the first of three siblings to `position: 2` puts it last.
 
-A move is refused, and changes nothing, when:
+Both sibling lists are renumbered, so positions never have gaps. A move is refused, and changes nothing, when:
 
 | Code              | Status | When                                                                                    |
 | ----------------- | ------ | --------------------------------------------------------------------------------------- |
@@ -39,13 +39,9 @@ A move is refused, and changes nothing, when:
 | `invalidPosition` | 400    | `position` is negative or past the end of the sibling list                              |
 | `notFound`        | 404    | The container does not exist                                                            |
 
-The old and the new sibling lists are both renumbered, so positions never have gaps.
-
 ## Safe deletion
 
-A container with child containers is never deleted: the delete fails with `hasChildren` (409). Move or delete the children first.
-
-A container that still holds records fails with `hasContent` (409), unless the delete says what happens to them with `content`:
+A container with child containers is never deleted: the delete fails with `hasChildren` (409). A container that still holds records fails with `hasContent` (409), unless `content` says what happens to them:
 
 | `content`                      | What happens                                                                                                                                                                                                            | Staff permission also needed      |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
@@ -53,29 +49,33 @@ A container that still holds records fails with `hasContent` (409), unless the d
 | `{ action: "move", targetId }` | Every record is re-filed in `targetId`, in the same transaction as the delete. Search documents and caches follow. A `targetId` that is the container itself or outside the collection fails with `invalidTarget` (400) | `can_edit` on each content type   |
 | `{ action: "delete" }`         | Every record is deleted one by one, with the revision, `deleted` event and search cleanup of a single AdminCP delete. Records attached by a cascading relation, such as a topic's comments, go with them                | `can_delete` on each content type |
 
-A move is a structural change, like a cascading foreign key: it records no revision on the moved records. A content delete is not one transaction. If it fails part way, the container stays with whatever is left, and running the delete again finishes the job.
-
-In the AdminCP, deleting a container that holds records asks which of the two to do. Deleting the content asks the admin to type the container's name first. `GET /{id}/usage` on the collection's admin module returns `{ items: [{ contentTypeId, pluginId, count }] }`, the records filed directly in the container per content type, which is what the dialog shows.
-
-The database enforces the same rules. Both `parentId` and every `field.container()` column are foreign keys with `ON DELETE RESTRICT`, so a delete can never orphan a desk or a letter, even if another request slips in between the check and the delete. The remaining siblings are renumbered to close the gap.
+- Moving records is a structural change: it records no revision on them.
+- Deleting records is not one transaction. If it fails part way, the container keeps what is left; run the delete again to finish.
+- In the AdminCP, deleting a container that holds records asks which of the two to do. Deleting the records asks the admin to type the container's name first.
+- The dialog reads `GET /{id}/usage` on the collection's admin module: `{ items: [{ contentTypeId, pluginId, count }] }`, the records filed directly in the container per content type.
+- `parentId` and every `field.container()` column are foreign keys with `ON DELETE RESTRICT`, so a racing request can never orphan a desk or a letter.
 
 ## Slugs
 
-A slug addresses one container of one collection, so `politics` can exist once in `newsroom.desks` and once in another collection. A slug you pass is normalized (lowercase ASCII, dashes) and must be free, or the write fails with `slugTaken`. A missing slug is derived from the name, with `-2`, `-3` and so on added until it is free. A slug that normalizes to nothing, such as `"!!!"`, fails with `slugEmpty`.
+A slug is unique within one collection, so `politics` can exist in `newsroom.desks` and in another collection.
+
+- A slug you pass is normalized (lowercase ASCII, dashes) and must be free, or the write fails with `slugTaken` (409).
+- A missing slug is derived from the name, with `-2`, `-3` and so on added until it is free.
+- A slug that normalizes to nothing, such as `"!!!"`, fails with `slugEmpty` (400).
 
 ## Concurrent edits
 
 Two admins dragging desks at the same moment cannot corrupt the tree. Every write to a collection:
 
-1. Takes a transaction-scoped Postgres advisory lock for that collection, so writes to one collection run one after another. Different collections never wait for each other.
-2. Reads the whole tree inside the transaction, so it plans against what the previous write committed.
-3. Checks every rule before changing a single row. A refused write leaves the tree exactly as it was.
+1. Takes a transaction-scoped Postgres advisory lock for that collection. Writes to one collection run one after another; different collections never wait.
+2. Reads the whole tree inside the transaction, so it plans against the last committed write.
+3. Checks every rule before changing a row. A refused write leaves the tree as it was.
 
-A collection holds at most 5,000 containers (`limitReached`, 409). The whole tree is read in one query, so a read costs the same at any depth and never runs one query per level.
+A collection holds at most 5,000 containers (`limitReached`, 409). The whole tree is read in one query, whatever its depth.
 
 ## Use the service on the server
 
-`createContentContainerService` is the one way to read and change a collection. The AdminCP routes and the public routes both use it, so your code gets the same rules, cache expiry and events. Call it inside any Hono handler with the request context. Here is a route you could add to the newsroom plugin. It files a desk under an **Archive** desk and locks it:
+`createContentContainerService` reads and changes a collection with the same rules, cache expiry and events as the AdminCP and public routes. Call it in any Hono handler with the request context. This newsroom route files a desk under an **Archive** desk and locks it:
 
 ```ts title="src/api/modules/desks/routes/archive.route.ts"
 import { contentContainerAdminStaffPermission } from '@vitnode/core/content'
@@ -126,7 +126,7 @@ export const archiveDeskRoute = buildRoute({
 })
 ```
 
-Refused writes throw a `ContentContainerError` with `code`, `status` (400, 404 or 409) and a readable `detail`. The generated AdminCP routes turn it into a response body of `{ code, message }`, typed by `zodContentContainerError`. In your own route, catch it or let it surface as a 500.
+A refused write throws a `ContentContainerError` with `code`, `status` (400, 404 or 409) and a readable `detail`. The generated AdminCP routes answer `{ code, message }`, typed by `zodContentContainerError`. In your own route, catch it or it surfaces as a 500.
 
 | Method                     | Returns                     | Behavior                                                                                                        |
 | -------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -145,11 +145,18 @@ Refused writes throw a `ContentContainerError` with `code`, `status` (400, 404 o
 
 A record is `{ id, parentId, name, slug, position, depth, metadata, createdAt, updatedAt }`, with `metadata` typed from the definition's fields. `ContentContainerRecord<typeof deskContainers>` and `ContentContainerPublicRecord<typeof deskContainers>` from `@vitnode/core/content` name those types.
 
-The tree helpers the service uses are pure and browser-safe, exported from `@vitnode/core/content`: `contentContainerTree` nests a list, `orderContentContainers` sorts rows into tree order with their depth, and `contentContainerAncestors` and `contentContainerSubtreeIds` walk it.
+The service's tree helpers are pure and browser-safe, exported from `@vitnode/core/content`:
+
+| Helper                       | Does                                          |
+| ---------------------------- | --------------------------------------------- |
+| `contentContainerTree`       | Nests a tree-ordered list into `children`     |
+| `orderContentContainers`     | Sorts rows into tree order with their depth   |
+| `contentContainerAncestors`  | Walks up from a container                     |
+| `contentContainerSubtreeIds` | Collects a container's id and every id below  |
 
 ## Events
 
-Each successful write emits one event after its transaction commits. A write that is refused emits nothing, and an update that changes nothing emits nothing.
+Each successful write emits one event after its transaction commits. A refused write, or an update that changes nothing, emits nothing.
 
 | Event                       | Payload                                                                     |
 | --------------------------- | --------------------------------------------------------------------------- |
@@ -179,8 +186,8 @@ export const deskMovedListener = buildEventListener({
 })
 ```
 
-`changedFields` names `name`, `slug` and the metadata fields whose value actually changed, or `policies` when the container's [publishing policies](/docs/content-engine/container-policies) were saved. A reorder among siblings is a `moved` event with the same `fromParentId` and `parentId`. Register listeners as described in [Events](/docs/dev/events). [Built-in events](/docs/dev/events/built-in-events#content-container-events) has the field-by-field payloads.
+- `changedFields` names `name`, `slug` and the metadata fields whose value changed, or `policies` when [publishing rules](/docs/content-engine/container-policies) were saved.
+- A reorder among siblings is a `moved` event with the same `fromParentId` and `parentId`.
+- Register listeners as in [Events](/docs/dev/events). [Built-in events](/docs/dev/events/built-in-events/containers-and-approvals#content-container-events) has the full payloads.
 
-Every write also expires the [page cache](/docs/content-engine/caching) entries that read the collection, including pages that list content filtered by one of its containers, so a renamed desk shows its new name without a manual purge.
-
-Next, build pages on top of the tree in [Container pages](/docs/content-engine/container-frontend).
+Every write also expires the [page cache](/docs/content-engine/caching) entries that read the collection, including lists filtered by one of its containers.

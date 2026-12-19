@@ -6,7 +6,54 @@ icon: DotsThreeVertical
 
 ## Preview
 
-<Preview name="dropdown-menu" />
+<Playground
+  name="dropdown-menu"
+  type={{
+    side: {
+      description:
+        'Preferred side of the trigger. Flips when there is no room.',
+      type: 'top | right | bottom | left | inline-start | inline-end',
+      default: 'bottom',
+    },
+    align: {
+      description: 'Alignment against the trigger.',
+      type: 'start | center | end',
+      default: 'start',
+    },
+    sideOffset: {
+      description: 'Gap from the trigger in pixels.',
+      type: 'number',
+      default: '4',
+    },
+    alignOffset: {
+      description: 'Shift along the alignment axis in pixels.',
+      type: 'number',
+      default: '0',
+    },
+    variant: {
+      description: 'On `DropdownMenuItem`: the look of the item.',
+      type: 'default | destructive',
+      default: 'default',
+    },
+    inset: {
+      description:
+        'On `DropdownMenuItem`: start padding to line up with checkbox and radio items.',
+      type: 'boolean',
+      default: 'false',
+    },
+    disabled: {
+      description: 'On `DropdownMenuItem`: visible but not interactive.',
+      type: 'boolean',
+      default: 'false',
+    },
+    closeOnClick: {
+      description:
+        'On `DropdownMenuItem`: close the menu when the item is chosen.',
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -22,27 +69,14 @@ import {
 } from '@vitnode/core/components/ui/dropdown-menu'
 ```
 
-```tsx
-<DropdownMenu>
-  <DropdownMenuTrigger render={<Button variant="outline">Open</Button>} />
-  <DropdownMenuContent className="w-56">
-    <DropdownMenuLabel>My Account</DropdownMenuLabel>
-    <DropdownMenuItem>
-      Profile
-      <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
-    </DropdownMenuItem>
-    <DropdownMenuSeparator />
-    <DropdownMenuItem>Log out</DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-```
-
 The menu matches the trigger's width (at least `min-w-36`). Set a width with
 `className` when the trigger is small. `DropdownMenuShortcut` is only a label:
 bind the keys yourself.
 
 Nest `DropdownMenuSub`, `DropdownMenuSubTrigger` and `DropdownMenuSubContent`
-for a submenu. It opens on hover, click or the right arrow.
+for a submenu. It opens on hover, click or the right arrow key.
+`DropdownMenuSubContent` opens to the `right` with `alignOffset={-4}`, so its
+first item lines up with the sub-trigger.
 
 ## Icon trigger and destructive items
 
@@ -76,9 +110,8 @@ import { DotsThreeIcon, TrashIcon } from '@phosphor-icons/react/ssr'
 
 `DropdownMenuCheckboxItem` toggles on its own. Items in a
 `DropdownMenuRadioGroup` pick one. The check mark sits at the start of the row,
-like in the [Context Menu](/docs/ui/context-menu) and
-[Menubar](/docs/ui/menubar). Add `inset` to labels and plain items in the same
-menu so their text lines up.
+so add `inset` to plain items, `DropdownMenuLabel` and `DropdownMenuSubTrigger`
+in the same menu to line up their text.
 
 ```tsx
 <DropdownMenuCheckboxItem checked={showPinned} onCheckedChange={setShowPinned}>
@@ -95,72 +128,8 @@ menu so their text lines up.
   <kbd>Escape</kbd> closes the menu and returns focus to the trigger.
 - Rows grow to a 44px tap target on touch screens. Long menus scroll without
   dragging the page.
-- The menu scales in from its trigger in 150ms and leaves in 100ms. Reduced
-  motion turns that off.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### DropdownMenuContent
-
-<TypeTable
-  type={{
-    side: {
-      description:
-        'Preferred side of the trigger. Flips when there is no room.',
-      type: '"top" | "right" | "bottom" | "left" | "inline-start" | "inline-end"',
-      default: '"bottom"',
-    },
-    align: {
-      description: 'Alignment against the trigger.',
-      type: '"start" | "center" | "end"',
-      default: '"start"',
-    },
-    sideOffset: {
-      description: 'Gap from the trigger in pixels.',
-      type: 'number',
-      default: '4',
-    },
-    alignOffset: {
-      description: 'Shift along the alignment axis in pixels.',
-      type: 'number',
-      default: '0',
-    },
-  }}
-/>
-
-`DropdownMenuSubContent` opens to the `right` with `alignOffset={-4}`, so its
-first item lines up with the sub-trigger.
-
-### DropdownMenuItem
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'The look of the item.',
-      type: '"default" | "destructive"',
-      default: '"default"',
-    },
-    inset: {
-      description: 'Start padding to line up with checkbox and radio items.',
-      type: 'boolean',
-      default: 'false',
-    },
-    disabled: {
-      description: 'Visible but not interactive.',
-      type: 'boolean',
-      default: 'false',
-    },
-    closeOnClick: {
-      description: 'Close the menu when the item is chosen.',
-      type: 'boolean',
-      default: 'true',
-    },
-  }}
-/>
-
-`DropdownMenuLabel` and `DropdownMenuSubTrigger` accept `inset` too.
+- The menu scales in from its trigger in 150ms and out in 100ms. Reduced motion
+  turns that off.
 
 ## API Reference
 

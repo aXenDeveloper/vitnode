@@ -1,14 +1,14 @@
 ---
 title: SEO
-description: How a VitNode site works with search engines, AI crawlers and link previews - indexing, robots.txt, sitemaps, page metadata, hreflang and social images.
+description: How a VitNode site handles search engines, AI crawlers and link previews, and which guide covers each part.
 icon: MagnifyingGlassPlus
 ---
 
-VitNode handles SEO in two layers. A site-wide policy in `vitnode.server.config.ts` decides whether the deployment is indexable and serves `/robots.txt` and `/sitemap.xml`. Each page's `head` sets its own title, description, robots tag, canonical link and social image.
+VitNode handles SEO in two layers: a site-wide policy that serves `/robots.txt` and `/sitemap.xml`, and each page's `head`, which sets its title, robots tag, canonical link and social image.
 
 ## Site-wide policy
 
-Set once per app with the `seo` block and the `withSeo` server entry.
+Set once per app with the `seo` block in `vitnode.server.config.ts` and the `withSeo` server entry.
 
 | I want to...                                          | Guide                                         |
 | ----------------------------------------------------- | --------------------------------------------- |
@@ -32,9 +32,4 @@ Set in each route's `head`. Works with or without the `seo` block.
 
 ## Content Engine records
 
-Pages built from Content Engine records get their title, description, `noindex`, Open Graph tags, `hreflang` links and sitemap entries from the content type's `delivery.seo` and `delivery.sitemap`. Plugin authors set those fields once; see [Content SEO](/docs/content-engine/seo).
-
-## Related
-
-- [Content SEO](/docs/content-engine/seo): SEO fields of a content type.
-- [Localized URLs](/docs/dev/i18n/localized-urls): how each language's URL is spelled.
+Record pages get their title, description, `noindex`, Open Graph tags, `hreflang` links and sitemap entries from the content type's `delivery.seo` and `delivery.sitemap`. See [Content SEO](/docs/content-engine/seo).

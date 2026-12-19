@@ -1,12 +1,12 @@
 ---
 title: CLI
-description: The vitnode command runs, builds and starts VitNode apps, generates plugin API code, validates plugins, manages database migrations and translations.
+description: The vitnode command runs, builds and starts VitNode apps, generates plugin API code, checks plugins and manages migrations and translations.
 icon: TerminalWindow
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-`vitnode` is the command-line tool for VitNode projects. It ships with `@vitnode/api`, which every VitNode app, API and plugin depends on - an API app at runtime, a web app or plugin at least as a dev dependency. You do not install anything extra.
+`vitnode` is the command-line tool for VitNode apps, API apps and plugins. It ships with `@vitnode/api`, which every VitNode project already depends on, so there is nothing extra to install.
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Run the VitNode CLI">
 
@@ -24,7 +24,7 @@ npx vitnode dev
 
 </Tabs>
 
-Run it inside an app, an API app or a plugin folder, through your package manager. The workspace root of a monorepo does not depend on `@vitnode/api`, so `vitnode` is not found there. To run it in a package from the root, use `pnpm --filter <package> exec vitnode ...`. Generated projects already call it from their `package.json` scripts, so `pnpm dev` and `pnpm start` run `vitnode dev` and `vitnode start` for you.
+Run it inside an app, API app or plugin folder. The workspace root of a monorepo doesn't depend on `@vitnode/api`, so `vitnode` isn't found there. From the root, use `pnpm --filter <package> exec vitnode ...`.
 
 ## Commands
 
@@ -44,9 +44,11 @@ Run it inside an app, an API app or a plugin folder, through your package manage
 | `vitnode db push`         | Sync the schema directly, in development only  | [Database](/docs/dev/cli/database)      |
 | `vitnode i18n <command>`  | Add, check, sync and translate languages       | [Internationalization](/docs/dev/i18n)  |
 
+`vitnode --help` gives an overview with examples, `vitnode <command> --help` lists a command's options, and `vitnode --version` prints the installed `@vitnode/api` version (`@vitnode/core` shares it). To create a plugin, run `create-vitnode-app --plugin`, as in [Create a plugin](/docs/dev/plugins/create).
+
 ## Scripts in a generated project
 
-`create-vitnode-app` writes these scripts. Two of them call older command names that `vitnode --help` does not list but still supports:
+`create-vitnode-app` writes these scripts. `db:prepare` and `db:migrate` call older command names that `vitnode --help` doesn't list:
 
 | Script          | Runs                    | What it does                                                                                           |
 | --------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -54,20 +56,16 @@ Run it inside an app, an API app or a plugin folder, through your package manage
 | `build`         | `vitnode build`         | Builds for production                                                                                  |
 | `start`         | `vitnode start`         | Starts the production server                                                                           |
 | `db:prepare`    | `vitnode db:prepare`    | Generates a migration when the schema changed, applies pending migrations and seeds the initial data   |
-| `db:migrate`    | `vitnode migrate`       | The same as `db:prepare`, under its older name. It does not ask before applying                        |
+| `db:migrate`    | `vitnode migrate`       | The same as `db:prepare`, under its older name. Neither asks before applying                          |
 | `build:plugins` | `vitnode build`         | In a plugin: builds it                                                                                 |
 
-In a Turborepo workspace the root has its own scripts that run these through Turborepo: `build:plugins`, `db:prepare`, `db:migrate`, `build`, `start`, and `dev`, which runs `build:plugins` and `db:prepare` before it starts the apps.
+In a Turborepo workspace, the root runs these scripts through Turborepo. Its `dev` runs `build:plugins` and `db:prepare` before it starts the apps.
 
-`pnpm db:migrate` is not the same as `vitnode db migrate`. The script also generates a migration from the current schema, while `vitnode db migrate` only applies the migration files you committed, and asks first. For production, prefer `vitnode db migrate --yes`. See [Database commands](/docs/dev/cli/database).
-
-To create a plugin, use the project generator: `create-vitnode-app --plugin`. See [Create a plugin](/docs/dev/plugins/create).
-
-Run `vitnode` alone (or `vitnode --help`) for a short overview of these commands with a few examples. Run `vitnode <command> --help` for a command's options, and `vitnode --version` for the installed `@vitnode/api` version (`@vitnode/core` is released with the same version).
+`pnpm db:migrate` isn't `vitnode db migrate`. The script also generates a migration from the current schema. `vitnode db migrate` only applies committed migrations, and asks first, so use `vitnode db migrate --yes` in production. See [Database commands](/docs/dev/cli/database).
 
 ## How the CLI picks your project
 
-`dev`, `build` and `start` act on the project in the current folder. The CLI walks up to the nearest `package.json` and checks, in this order:
+`dev`, `build` and `start` walk up to the nearest `package.json` and check its folder in this order:
 
 | The folder has                                                         | It is a        |
 | ---------------------------------------------------------------------- | -------------- |
@@ -75,28 +73,6 @@ Run `vitnode` alone (or `vitnode --help`) for a short overview of these commands
 | `src/vitnode.api.config.ts`                                            | API app        |
 | `tsconfig.build.json` and `package.json` `exports` into `./dist/src/` | Plugin package |
 
-Run it at a monorepo root and the CLI stops with a hint to `cd` into your app, such as `apps/web`, instead of guessing which project you meant.
+At a monorepo root, the CLI stops and tells you to `cd` into your app, such as `apps/web`.
 
-## Works with your tools, not instead of them
-
-The CLI drives the tools your project already uses: Vite through its JavaScript API, TanStack Start through your `vite.config.ts`, and your project's own `drizzle-kit`. You can still run `vite` or `drizzle-kit` directly. `vitnode` adds the database bootstrap, plugin checks and readable output around them.
-
-## Related
-
-<Cards>
-  <Card
-    title="Run in development"
-    description="Start the dev server for an app, API or plugin"
-    href="/docs/dev/cli/dev"
-  />
-  <Card
-    title="Output and exit codes"
-    description="Plain logs, verbose output and what each exit code means"
-    href="/docs/dev/cli/output"
-  />
-  <Card
-    title="Use the CLI in CI"
-    description="Validate, build and migrate in a pipeline"
-    href="/docs/dev/cli/ci"
-  />
-</Cards>
+The CLI drives your project's own tools: Vite through its JavaScript API, TanStack Start through your `vite.config.ts`, and your `drizzle-kit`. You can still run `vite` or `drizzle-kit` directly.

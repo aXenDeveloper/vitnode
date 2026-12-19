@@ -1,10 +1,30 @@
 ---
 title: Spinner
-description: A little spinning circle that says "hold on, it's coming", in four sizes and any color.
+description: A spinning loading indicator in four sizes that takes the color of the text around it.
 icon: Spinner
 ---
 
-<Preview name="spinner" />
+## Preview
+
+<Playground
+  name="spinner"
+  type={{
+    size: {
+      description: 'How big the spinner is.',
+      type: 'sm | default | lg | xl',
+      default: 'default',
+    },
+    className: {
+      description:
+        'A `text-*` class sets the color. Without one, the spinner takes the text color around it.',
+      type: 'string',
+    },
+    'aria-label': {
+      description: 'What is loading. Defaults to "Loading", translated.',
+      type: 'string',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -12,11 +32,7 @@ icon: Spinner
 import { Spinner } from '@vitnode/core/components/ui/spinner'
 ```
 
-```tsx
-<Spinner size="lg" className="text-primary" />
-```
-
-It takes the text color around it, so a color change is one `text-*` class.
+## Sizes
 
 | Size      | Pixels | Good for                          |
 | --------- | ------ | --------------------------------- |
@@ -69,8 +85,8 @@ For a Suspense fallback, center an `xl` spinner, like the AdminCP does.
 </Suspense>
 ```
 
-Know what's coming? A [Skeleton](/docs/ui/skeleton) of that shape usually feels
-faster.
+When you know the shape of the result, prefer a
+[Skeleton](/docs/ui/skeleton).
 
 ## Accessibility
 
@@ -79,21 +95,3 @@ faster.
 - If nearby text already says what's happening, add `aria-hidden="true"` so
   screen readers don't hear it twice.
 - Mark the loading container with `aria-busy="true"`.
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
-  type={{
-    size: {
-      description: 'How big the spinner is.',
-      type: '"sm" | "default" | "lg" | "xl"',
-      default: '"default"',
-    },
-    'aria-label': {
-      description: 'What is loading. Defaults to "Loading", translated.',
-      type: 'string',
-    },
-  }}
-/>

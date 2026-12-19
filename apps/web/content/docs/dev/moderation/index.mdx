@@ -1,41 +1,19 @@
 ---
 title: Moderation
-description: "How VitNode moderation works: users report content, the server keeps a snapshot, and moderators handle reports in the Moderator CP with scoped permissions."
+description: Add reports, approvals, warnings and scoped moderator permissions to a plugin.
 icon: ShieldWarning
 ---
 
-VitNode moderation lets signed-in users report content, and lets moderators review those reports and act on the content from the public site. It is built from three parts that core provides and any plugin can use: reports, the **Moderator CP** (ModCP) and scoped moderator permissions.
+import { ImgDocs } from '@/components/fumadocs/img'
+import queue from './moderation-modcp-queue.webp'
 
-| Part                 | What it does                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Reports              | A report stores the reason, the reporter's details and a server-side snapshot of what the reporter saw          |
-| Moderator CP         | `/modcp/reports` on the public site: a reports board, the snapshot, assignment, notes, resolution and content actions. `/modcp/approvals` holds content waiting for approval |
-| Scoped permissions   | A moderator permission can cover every resource of a family, such as every forum section, or only some of them |
+Moderation lets members report posts and lets moderators review them in the Moderator CP, limited to the areas their [permissions](/docs/dev/moderation/configure-moderators) cover. A report keeps a snapshot of the post, even after it is deleted.
 
-A moderator signs in with their normal user session. The ModCP never asks for an AdminCP session, and the server authorizes every ModCP request.
+<ImgDocs withoutBackground src={queue} alt="The Moderator CP reports board showing reports from enabled content types" />
 
-## Choose a guide
-
-| You want to                                                     | Read                                                                |
-| --------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Let readers report a Content Engine content type, like the blog | [Enable reports](/docs/dev/moderation/enable-reports)               |
-| Choose the reasons members pick from when they report           | [Report reasons](/docs/dev/moderation/manage-report-reasons)        |
-| Limit moderators to some categories or sections                 | [Scoped permissions](/docs/dev/moderation/scoped-permissions)       |
-| Give a user or role moderator permissions in the AdminCP        | [Configure moderators](/docs/dev/moderation/configure-moderators)   |
-| Review, assign, resolve and act on reports                      | [Process reports](/docs/dev/moderation/process-reports)             |
-| Approve or reject new content and edits before they go live     | [Review approvals](/docs/dev/moderation/review-approvals)           |
-| Warn members and suspend accounts automatically at a points limit | [Warnings](/docs/dev/moderation/warnings)                          |
-| Look up routes, options, events and limits                      | [Moderation reference](/docs/dev/moderation/reference)              |
-
-## How the parts fit together
-
-1. A content type opts in with `reports: true`. This registers a **report target** and adds report permissions to the moderator catalog. Nobody holds them until an administrator grants them.
-2. A reader clicks **Report** on the article page. The browser sends only the article id, the language, the reason and the details. The server checks that the reader can read the article, then stores a snapshot of it.
-3. A moderator opens the ModCP. The reports board shows only reports the moderator may view, filtered before anything is counted.
-4. The moderator takes the report, writes internal notes, hides the article if needed and closes the report with an outcome. Every step lands in the report's timeline.
-
-Reports belong to core, not to the plugin. They keep their snapshot after the article is edited, after its revisions are pruned, after it is deleted and even after its plugin is uninstalled.
-
-## What is not included yet
-
-This version covers reports, hiding and restoring content, [reviewing approvals](/docs/dev/moderation/review-approvals) and [warnings with automatic suspensions](/docs/dev/moderation/warnings). It has no manual bans, appeals, automatic content moderation, anonymous reports, report notifications or permanent deletion from the ModCP. Moderators still have to read things themselves, sorry.
+| To                                             | Read                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| Let members report your content type           | [Enable reports](/docs/dev/moderation/enable-reports)                |
+| Limit moderators to some categories or forums  | [Scoped permissions](/docs/dev/moderation/scoped-permissions)        |
+| Add **Warn author** to your content            | [Warn content authors](/docs/dev/moderation/warn-content)            |
+| Look up routes, permissions and events         | [Moderation reference](/docs/dev/moderation/reference)               |

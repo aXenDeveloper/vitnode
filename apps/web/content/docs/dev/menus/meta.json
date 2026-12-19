@@ -1,0 +1,10 @@
+{
+  "title": "Navigation",
+  "icon": "List",
+  "pages": [
+    "../navigation",
+    "../mobile-navigation",
+    "../navigation-items",
+    "../header-buttons"
+  ]
+}

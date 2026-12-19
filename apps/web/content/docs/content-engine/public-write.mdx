@@ -1,6 +1,6 @@
 ---
 title: Member writing
-description: Let signed-in members create and edit VitNode Content Engine records with publicWrite, with server-set ownership, version checks and strict field allowlists.
+description: Let signed-in members create and edit Content Engine records with publicWrite, with server-set owners, version checks and strict field allowlists.
 icon: PencilLine
 implementation:
   objective: Let signed-in members create and edit records of an existing content type from the public site.
@@ -23,18 +23,14 @@ implementation:
 
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-`publicWrite` lets signed-in members create records from the site and edit their own, while moderators can edit anyone's. The server sets the owner, checks every field against an allowlist and authorizes every edit; your pages only send forms.
+`publicWrite` lets signed-in members create records from the site and edit their own, while moderators edit anyone's. The server sets the owner, checks every field against an allowlist and authorizes every edit.
 
-This continues the article from [Content page](/docs/content-engine/public-pages). So far only staff write articles, in the AdminCP. After this page, members write them too, at the same public API.
-
-## Staff content and member content
-
-The AdminCP and public writing are two doors into the same table:
+This page continues the article from [Content page](/docs/content-engine/public-pages), where only staff write articles. Both kinds of writing reach the same table:
 
 | | AdminCP | Public write |
 | --- | --- | --- |
 | Who | Staff with the content type's admin permissions | Any signed-in member creates; the owner or a moderator edits |
-| Session | AdminCP session | The member's normal session on the site |
+| Session | AdminCP session | The member's session on the site |
 | Fields | Every field | Only the fields listed in `publicWrite` |
 | Publish, hide, delete | Yes | No. The server decides the status, and there is no public delete |
 | Routes | `/api/newsroom/admin/content/article` | `/api/newsroom/content/news` |
@@ -74,12 +70,12 @@ Edit `src/content/article.ts`. Add an `author` field, `editorial` and `publicWri
   },
 ```
 
-- **`ownership.field`** names the user field the server fills with the signed-in member on create. It can never be in `create.fields` or `update.fields`.
-- **`create`** adds `POST /` and lists what a member may send. `status: "published"` makes a new article live at once; the default, `"draft"`, keeps it private until staff publish it.
-- **`update`** adds `GET /{id}/edit` and `PATCH /{id}`, and a `can_edit` moderator permission.
-- **`editorial`** adds a `version` number to every article, so an edit form can tell when someone else saved first. It also keeps a [revision history](/docs/content-engine/editorial).
-
-The moderator permission shares the `newsroom:article:can_edit` label you added in [First content type](/docs/content-engine/create-a-content-type#add-the-labels), so there is nothing new to translate.
+| Option | What it does |
+| --- | --- |
+| `ownership.field` | The user field the server fills with the signed-in member on create. It can never be in `create.fields` or `update.fields` |
+| `create` | Adds `POST /` and lists what a member may send. `status: "published"` makes a new article live at once; the default, `"draft"`, keeps it private until staff publish it |
+| `update` | Adds `GET /{id}/edit`, `PATCH /{id}` and a `can_edit` moderator permission. That permission reuses the `newsroom:article:can_edit` label from [First content type](/docs/content-engine/create-a-content-type#add-the-labels) |
+| `editorial` | Adds a `version` to every article, so an edit form can tell when someone else saved first, and keeps a [revision history](/docs/content-engine/editorial) |
 
 </Step>
 
@@ -118,7 +114,7 @@ ALTER TABLE "newsroom_articles" ADD COLUMN "author" integer;
 
 ## Check the result
 
-Sign in on the site, copy the value of your `vitnode_auth` cookie from the browser's developer tools, and create an article:
+Sign in on the site, copy your `vitnode_auth` cookie from the browser's developer tools, and create an article:
 
 ```bash
 curl -i -X POST http://localhost:3000/api/newsroom/content/news \
@@ -142,7 +138,7 @@ curl -i -X POST http://localhost:3000/api/newsroom/content/news \
 }
 ```
 
-`values` holds exactly the writable fields, and `version` is `2` because the create and the publish each count. Now try what the server refuses:
+`values` holds exactly the writable fields. `version` is `2` because the create and the publish each count. Now try what the server refuses:
 
 | Request | Answer |
 | --- | --- |
@@ -150,36 +146,36 @@ curl -i -X POST http://localhost:3000/api/newsroom/content/news \
 | `"title": "Hi"` and `"author": 1` in `values` | `400` with a `too_small` issue on `title` and a `not_writable` issue on `author` |
 | The title of an article that exists | `409` with `"code": "CONTENT_UNIQUE_CONFLICT"`, because its slug is taken |
 
-The [Write API](/docs/content-engine/public-write-api) lists every route, body and error. Next, give members a form with [Create form](/docs/content-engine/public-write-frontend).
-
-## Ownership
-
-Every member-written record has exactly one owner, and only the server sets it. On create, the routes take the user from the session and write it into `ownership.field` after validating the payload. The owner never changes through the public routes, not even when a moderator edits the record. If the owner's account is deleted, the field becomes empty and only moderators can edit the record.
+To give members a form, follow [Create form](/docs/content-engine/public-write-frontend). [Write API](/docs/content-engine/public-write-api) lists every route, body and error.
 
 ## Who may edit
 
-Creating needs a signed-in member. Editing is allowed for:
+Creating needs a signed-in member. The server takes the owner from the session and writes it into `ownership.field`. The owner never changes through the public routes, even when a moderator edits. If the owner's account is deleted, the field becomes empty and only moderators can edit the record.
 
-- **The owner**, while `update.own` is `true` (the default) and the record is not [hidden](/docs/content-engine/content-visibility). Set `update.own: false` to let only moderators edit.
-- **Moderators** who hold the content type's `can_edit` moderator permission. Give it in **AdminCP → Staff → Moderators**: add a role or a user, choose **Restricted**, and turn on **Edit articles** under Newsroom. A root role and an **Unrestricted** moderator entry hold every moderator permission.
+| Who | May edit when |
+| --- | --- |
+| The owner | `update.own` is `true` (the default) and the record is not [hidden](/docs/content-engine/content-visibility). `update.own: false` leaves editing to moderators |
+| A moderator | They hold the content type's `can_edit` moderator permission. Grant it in **AdminCP → Staff → Moderators**: add a role or user, choose **Restricted**, and turn on **Edit articles** under Newsroom. Root roles and **Unrestricted** entries hold every moderator permission |
 
-The admin `can_edit` permission only opens the AdminCP routes, and an AdminCP session never adds powers on the public site. Moderators edit with the same forms as members. [Permissions](/docs/content-engine/public-permissions) shows how a page asks who may edit.
+The admin `can_edit` permission only opens the AdminCP routes. An AdminCP session adds no powers on the public site, so moderators use the same forms as members. [Permissions](/docs/content-engine/public-permissions) shows how a page asks who may edit.
 
 ## Security
 
-Each layer below holds even if the one before it has a bug:
+Each layer holds even if the one before it has a bug:
 
-- **Separate allowlists.** `publicWrite` fields are independent of `publicApi.fields`. A field can be writable without being public, and public without being writable. Server-managed columns (`id`, `status`, `publishedAt`, `version`, `hiddenAt` and friends), the owner field, file, user, group, repeatable and block fields can never be listed. See [writable fields](/docs/content-engine/public-write-api#writable-fields).
-- **Strict schemas.** The request schemas are built from the allowlists alone. An unknown key is a `400`, never silently dropped.
-- **Authentication.** An anonymous request gets `401` before its body is read.
-- **Ownership** is stamped by the server, as described above.
-- **Authorization under a row lock.** An edit reads the record with `SELECT ... FOR UPDATE`, checks the owner or moderator permission, and writes in the same transaction, so the owner that was checked is the owner that is written.
-- **Relation targets.** A relation field is writable only when its target content type has a `publicApi`. On every write, each referenced record must be published and visible, otherwise the request is a `400` with the `unavailable` issue code. Missing, draft and hidden targets get the same answer.
-- **No existence leaks.** `403` is only for records the public can already read. A draft or a hidden record answers `404`, like a record that does not exist.
-- **Rate limit and captcha.** `POST` and `PATCH` requests under `/content/` share a budget of 20 per minute per IP, on top of the write budget every mutation spends. Set `create.captcha: true` to require a [captcha](/docs/dev/captcha) token on every create.
-- **Session and CSRF.** The routes use the same session cookie, CORS and CSRF origin checks as every other VitNode API route, and they accept JSON bodies only.
+| Layer | What it does |
+| --- | --- |
+| Separate allowlists | `publicWrite` fields are independent of `publicApi.fields`. Server-managed columns, the owner field, and file, user, group, repeatable and block fields can never be listed. See [writable fields](/docs/content-engine/public-write-api#writable-fields) |
+| Strict schemas | Request schemas come from the allowlists alone. An unknown key is a `400`, never silently dropped |
+| Authentication | An anonymous request gets `401` before its body is read |
+| Ownership | Stamped by the server, never read from the payload |
+| Row lock | An edit reads the record with `SELECT ... FOR UPDATE`, checks the owner or moderator, and writes in the same transaction |
+| Relation targets | A relation is writable only when its target has a `publicApi`. Each referenced record must be published and visible, or the request is a `400` with the `unavailable` issue code |
+| No existence leaks | `403` only for records the public can already read. A draft or hidden record answers `404`, like a missing one |
+| Rate limit and captcha | `POST` and `PATCH` under `/content/` share a `contentWrite` budget of 20 per minute, on top of the write budget. `create.captcha: true` requires a [captcha](/docs/dev/captcha) token on every create |
+| Session and CSRF | The same session cookie, CORS and CSRF origin checks as every VitNode API route. JSON bodies only |
 
-Tune the write budget with `rateLimiter.contentWrite`. Like every rate limit, it is off when `NODE_ENV=development`:
+Tune the content write budget with `rateLimiter.contentWrite`. It counts per signed-in member, or per IP without a session, and is off when `NODE_ENV=development`:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -192,16 +188,22 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ## Side effects
 
-Public writes trigger the same side effects as AdminCP writes, so nothing new needs wiring:
+Public writes trigger the same effects as AdminCP writes, so nothing new needs wiring:
 
-- [Events](/docs/content-engine/events): `created` on create, then `published` when the record goes live, and `updated` with `changedFields` on an edit that changed something. There are no separate public-write events. A record waiting for [approval](/docs/content-engine/approvals) emits `published` or `updated` when a moderator approves it, plus the `content.approval.*` events.
-- The Content Engine syncs [Search](/docs/content-engine/search) after the transaction commits, so an article published on create is searchable straight away.
-- On an [editorial](/docs/content-engine/editorial#revisions) content type, each create and edit stores a revision attributed to the signed-in user, and staff can restore it from the AdminCP.
+| Effect | When |
+| --- | --- |
+| [Events](/docs/content-engine/events) | `created` on create, `published` when the record goes live, `updated` with `changedFields` on an edit that changed something. A record waiting for [approval](/docs/content-engine/approvals) emits `published` or `updated` on approval, plus the `content.approval.*` events |
+| [Search](/docs/content-engine/search) | Synced after the transaction commits, so an article published on create is searchable at once |
+| [Revisions](/docs/content-engine/editorial#revisions) | On an editorial content type, each create and edit stores a revision attributed to the member. Staff can restore it from the AdminCP |
 
 ## Containers
 
-A content type organized into [containers](/docs/content-engine/containers), such as discussions in forum boards, lets members pick the container when they create a record. List the `field.container()` in `create.fields`. It cannot be in `update.fields`, so moving a record to another container stays a staff edit. The server resolves the container inside the write's transaction and refuses a missing or foreign one with a `400` on that field.
+For a content type filed in [containers](/docs/content-engine/containers), such as discussions in forum boards, list the `field.container()` in `create.fields` so members pick one. It cannot be in `update.fields`, so moving a record stays a staff edit. The server resolves the container inside the write's transaction and refuses a missing or foreign one with a `400` on that field.
 
-### Container policies
+The server, never the payload, decides whether a new record starts as a draft:
 
-The server decides whether a new record starts as a draft or goes live. The payload never does. Without container policies, `create.status` decides. When the record's container collection has [publishing policies](/docs/content-engine/container-policies), the container decides instead: who may create, whether new records and edits wait for a moderator, and how long the owner may edit. A new record that waits answers with `status: "draft"` and a pending `approval` object, described in [Approvals](/docs/content-engine/approvals). Without container policies, `create.status: "draft"` stores a plain draft, `status: "draft"` with `approval: null`, and no moderator is asked to review it.
+| Setup | New record |
+| --- | --- |
+| No container policies, `create.status: "published"` | Live at once |
+| No container policies, `create.status: "draft"` | A plain draft: `status: "draft"`, `approval: null`, and no moderator is asked to review it |
+| The container collection has [publishing policies](/docs/content-engine/container-policies) | The container decides who may create, whether new records and edits wait for a moderator, and how long the owner may edit. A record that waits answers `status: "draft"` with a pending `approval`, see [Approvals](/docs/content-engine/approvals) |

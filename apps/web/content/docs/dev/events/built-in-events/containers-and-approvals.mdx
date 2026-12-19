@@ -1,0 +1,157 @@
+---
+title: Containers and approvals
+description: Events every Content Engine container collection, access scope and approval queue emits, with payloads and triggers.
+icon: FolderSimple
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import approvals from '../../moderation/approvals-queue.webp'
+
+Core emits these events, shared by every plugin, when a container, an access rule or an approval decision changes. Filter on the payload's collection, family or content type to react to your own.
+
+## Content container events
+
+Every [container collection](/docs/content-engine/containers) shares these names. Each fires after the write's transaction commits. A refused write, such as deleting a desk that still has letters, emits nothing, and so does an update that changes nothing.
+
+```ts
+import {
+  contentContainerCreatedEvent,
+  contentContainerDeletedEvent,
+  contentContainerMovedEvent,
+  contentContainerUpdatedEvent,
+} from '@vitnode/api/events/content-containers'
+```
+
+| Event                       | Payload                                                                     | Fires when                                                                   |
+| --------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `content.container.created` | `{ definitionId, pluginId, containerId, parentId }`                         | A container is created                                                       |
+| `content.container.updated` | `{ definitionId, pluginId, containerId, parentId, changedFields }`          | Its name, slug, a metadata field or its publishing policies actually changed |
+| `content.container.moved`   | `{ definitionId, pluginId, containerId, parentId, fromParentId, position }` | It moved to another parent, another position, or both                        |
+| `content.container.deleted` | `{ definitionId, pluginId, containerId, parentId }`                         | A container is deleted, after its content was moved or deleted               |
+
+`createContentContainerService` emits them, so the AdminCP routes and your own code using the service emit the same events. Siblings renumbered by a move or a delete get no events.
+
+| Field           | Type             | Description                                                                                                                                                       |
+| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `definitionId`  | `string`         | The collection, as `defineContentContainer` declared it, such as `newsroom.desks`. Filter on it: every collection shares these names.                             |
+| `pluginId`      | `string`         | The plugin that registered the collection.                                                                                                                        |
+| `containerId`   | `number`         | Id in `core_content_containers`.                                                                                                                                  |
+| `parentId`      | `number \| null` | The parent after the write, or `null` for a root. On `deleted`, the parent it had.                                                                                |
+| `fromParentId`  | `number \| null` | `moved` only: the parent before. Equal to `parentId` for a reorder among siblings.                                                                                |
+| `position`      | `number`         | `moved` only: zero-based index among the new siblings.                                                                                                            |
+| `changedFields` | `string[]`       | `updated` only: `name`, `slug` and changed metadata fields, or `["policies"]` when the [publishing policies](/docs/content-engine/container-policies) were saved. |
+
+Use them to rebuild a navigation menu kept outside VitNode, or post to a staff channel when a desk is deleted:
+
+```ts title="plugins/newsroom/src/api/lib/desk-deleted.listener.ts"
+import { contentContainerDeletedEvent } from '@vitnode/api/events/content-containers'
+import { buildEventListener } from '@vitnode/api/lib/events'
+
+export const deskDeletedListener = buildEventListener({
+  event: contentContainerDeletedEvent,
+  name: 'announce-deleted-desk',
+  handler: async (c, payload) => {
+    if (payload.definitionId !== 'newsroom.desks') return
+
+    await c.get('log').warn(`Desk ${payload.containerId} was deleted`)
+  },
+})
+```
+
+## Content access events
+
+```ts
+import { contentAccessUpdatedEvent } from '@vitnode/api/events/content-access'
+```
+
+| Event                    | Payload                                                 | Fires when                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content.access.updated` | `{ family, scopeId, pluginId, changedActions, userId }` | An administrator saved [access rules](/docs/content-engine/access) that changed at least one action of a container, a blog category or another scope |
+
+The AdminCP access routes emit it after the rules are saved and every cache they decide is expired. Saving the same rules again emits nothing.
+
+| Field            | Type             | Description                                                                                                              |
+| ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `family`         | `string`         | The scope family: a container collection such as `forum.forums`, or a scope content type such as `blog.category`.        |
+| `scopeId`        | `string`         | The scope whose rules changed, as text: `"12"`.                                                                          |
+| `pluginId`       | `string`         | The plugin that registered the family.                                                                                   |
+| `changedActions` | `string[]`       | Actions whose rule this scope now sets differently or stopped setting: `view`, `read`, `comment`, `downloadAttachments`. |
+| `userId`         | `number \| null` | The administrator who saved them.                                                                                        |
+
+```ts title="plugins/forum/src/api/lib/events.ts"
+import { contentAccessUpdatedEvent } from '@vitnode/api/events/content-access'
+import { buildEventListener } from '@vitnode/api/lib/events'
+
+export const logForumAccess = buildEventListener({
+  event: contentAccessUpdatedEvent,
+  name: 'log-forum-access',
+  handler: async (c, payload) => {
+    if (payload.family !== 'forum.forums') return
+
+    await c
+      .get('log')
+      .debug(`Forum ${payload.scopeId}: ${payload.changedActions.join(', ')}`)
+  },
+})
+```
+
+## Content approval events
+
+Every content type that waits for [approval](/docs/content-engine/approvals) under a container's [publishing policy](/docs/content-engine/container-policies) shares these names. Each fires after its transaction commits. A refused decision, such as a `409 stale`, emits nothing.
+
+```ts
+import {
+  contentApprovalApprovedEvent,
+  contentApprovalRejectedEvent,
+  contentApprovalSubmittedEvent,
+} from '@vitnode/api/events/content-approvals'
+```
+
+| Event                        | Payload                                                                                                   | Fires when                                                                             |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `content.approval.submitted` | `{ submissionId, replacedSubmissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId }` | A member's create or edit starts waiting, including a resubmission or a newer proposal |
+| `content.approval.approved`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId }`           | A moderator approves a submission                                                      |
+| `content.approval.rejected`  | `{ submissionId, pluginId, contentTypeId, contentId, containerId, kind, authorId, reviewerId, reason }`   | A moderator rejects a submission                                                       |
+
+The public write service emits `submitted`, and `decideContentSubmission` emits the decisions, so the ModCP and your own code calling it emit the same events. Updating a draft whose create is already pending refreshes that submission and emits no approval event.
+
+The record's own events are never duplicated. A pending create emits `created` when stored and `published` only when approved. Approving an edit emits one `updated` with the changed fields. Rejecting emits nothing from the content type, because the record did not change.
+
+| Field                  | Type                 | Description                                                                                               |
+| ---------------------- | -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `submissionId`         | `number`             | Id in `core_content_submissions`.                                                                         |
+| `pluginId`             | `string`             | The plugin that owns the content type.                                                                    |
+| `contentTypeId`        | `string`             | The content type, such as `forum.topic`. Filter on it: every content type shares these names.             |
+| `contentId`            | `string`             | The record id, always a string, whatever the id strategy.                                                 |
+| `containerId`          | `number \| null`     | The record's container: at submission time on `submitted`, resolved again at decision time on the others. |
+| `kind`                 | `"create" \| "edit"` | `create` for a new record, `edit` for a proposed change to a published one.                               |
+| `authorId`             | `number \| null`     | Who sent it. `null` once the account is deleted.                                                          |
+| `replacedSubmissionId` | `number \| null`     | `submitted` only: the pending proposal this one replaced, now `superseded`.                               |
+| `reviewerId`           | `number`             | `approved` and `rejected` only: the moderator who decided.                                                |
+| `reason`               | `string \| null`     | `rejected` only: the moderator's reason.                                                                  |
+
+<ImgDocs
+  src={approvals}
+  alt="The Moderator CP Approvals page listing two pending submissions, a comment and a topic held by the word filter"
+/>
+
+Use them to notify the author of a decision, or ping a moderators' channel when the queue grows:
+
+```ts title="plugins/forum/src/api/lib/approval-rejected.listener.ts"
+import { contentApprovalRejectedEvent } from '@vitnode/api/events/content-approvals'
+import { buildEventListener } from '@vitnode/api/lib/events'
+
+export const approvalRejectedListener = buildEventListener({
+  event: contentApprovalRejectedEvent,
+  name: 'log-rejected-submission',
+  handler: async (c, payload) => {
+    if (payload.authorId === null) return
+
+    await c
+      .get('log')
+      .debug(
+        `Submission ${payload.submissionId} by user ${payload.authorId} was rejected`,
+      )
+  },
+})
+```

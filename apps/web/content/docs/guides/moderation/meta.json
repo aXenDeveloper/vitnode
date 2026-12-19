@@ -1,0 +1,15 @@
+{
+  "title": "Moderation",
+  "icon": "ShieldWarning",
+  "pages": [
+    "---AdminCP---",
+    "../../dev/moderation/configure-moderators",
+    "../../dev/moderation/manage-report-reasons",
+    "../../dev/moderation/configure-warnings",
+    "word-filter",
+    "---Moderator CP---",
+    "../../dev/moderation/process-reports",
+    "../../dev/moderation/review-approvals",
+    "../../dev/moderation/issue-warnings"
+  ]
+}

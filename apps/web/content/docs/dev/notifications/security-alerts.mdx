@@ -1,10 +1,10 @@
 ---
 title: Security alerts
-description: The account security notifications VitNode sends on its own, such as a new device sign-in, a changed password or a removed passkey, and how to send your own.
+description: The account security notifications VitNode sends on its own, such as a new device sign-in or a changed password, and how to send your own.
 icon: ShieldWarning
 ---
 
-When something changes how an account can be signed in to, VitNode tells its owner in their notification list and, when an [email adapter](/docs/dev/email) is configured, by email right away. Each message says what happened and what to do if it wasn't them.
+When something changes how an account can be signed in to, VitNode tells its owner in the notification list and, with an [email adapter](/docs/dev/email), by email right away. Each message says what happened and what to do if it wasn't them.
 
 The types are [mandatory](/docs/dev/notifications/notification-types#mandatory), so members can't turn them off in their list.
 
@@ -24,13 +24,13 @@ The types are [mandatory](/docs/dev/notifications/notification-types#mandatory),
 
 ## Sign-ins on a new device
 
-VitNode recognizes a device by its `vitnode_device` cookie, so a new browser, a private window or cleared cookies count as a new device. The alert names the browser, the system and the IP address, and opens **Settings → Devices**, where the member can sign that device out.
+VitNode recognizes a device by its `vitnode_device` cookie, so a new browser, a private window or cleared cookies count as a new device. The alert names the browser, system and IP address, and opens **Settings → Devices**, where the member can sign that device out.
 
-The first device of an account sends nothing. Browsers an account has used are kept in `core_users_known_devices` as a digest of their device cookie, without the IP address or browser name, until that cookie expires.
+An account's first device sends nothing. Known browsers are kept in `core_users_known_devices` as a digest of their device cookie, without IP address or browser name, until that cookie expires.
 
 ## Send an alert from your plugin
 
-`sendSecurityAlert` publishes a notification without failing the action it reports. If the alert can't be sent, the error goes to the log and your handler continues:
+`sendSecurityAlert` from `@vitnode/api/lib/security-alerts` publishes a notification without failing the action it reports. If the alert can't be sent, the error is logged and your handler continues:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/share.route.ts (excerpt)"
 import { sendSecurityAlert } from '@vitnode/api/lib/security-alerts'
@@ -47,10 +47,4 @@ await sendSecurityAlert(c, async (notifications) =>
 )
 ```
 
-`notesSharedNotification` is a type you declare with [`buildNotificationType`](/docs/dev/notifications/notification-types). Set `mandatory: true` on it and add `email: true` to send it by email as well.
-
-## Related
-
-- [Notification types](/docs/dev/notifications/notification-types)
-- [Preferences](/docs/dev/notifications/preferences)
-- [Confirm it's you](/docs/dev/working-with-users/confirm-identity)
+`notesSharedNotification` is a type you declare with [`buildNotificationType`](/docs/dev/notifications/notification-types). Set `mandatory: true` on it, and `email: true` to email it too.

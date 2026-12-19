@@ -1,0 +1,9 @@
+{
+  "title": "Blog",
+  "icon": "NotePencil",
+  "pages": [
+    "index",
+    "categories",
+    "translations"
+  ]
+}

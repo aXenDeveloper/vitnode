@@ -1,6 +1,6 @@
 ---
 title: First content type
-description: Build your first VitNode Content Engine content type, a news article with a title, slug and body, and create and edit articles in the AdminCP.
+description: Build your first Content Engine content type, a news article with a title, slug and body, then create and edit articles in the AdminCP.
 icon: FileCode
 ---
 
@@ -10,13 +10,14 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import createDialog from "./create-a-content-type-create-dialog.webp";
 import articlesList from "./create-a-content-type-articles-list.webp";
 
-This tutorial starts a small newsroom with one **article** content type, which has a title, a slug and a body. By the end, staff create and edit articles in the AdminCP, and you have the table, the staff API and the staff permissions without writing any of them by hand.
-
-The next tutorials keep building the same article: [Drafts & publishing](/docs/content-engine/publication), [Public API](/docs/content-engine/public-api), [Content list](/docs/content-engine/public-lists) and [Content page](/docs/content-engine/public-pages).
+This tutorial builds a newsroom **article** content type with a title, a slug and a body. Staff then create and edit articles in the AdminCP, and the engine generates the table, staff API and staff permissions for you.
 
 ## Before you begin
 
-You need a plugin your app already loads. This tutorial uses one named `newsroom`, made with [Create a plugin](/docs/dev/plugins/create), so its plugin id is `newsroom` and its files live in `plugins/newsroom/`. Use your own plugin's name wherever you see `newsroom`. You also need a running PostgreSQL database and an AdminCP account.
+- A plugin your app already loads. This tutorial uses `newsroom`, made with [Create a plugin](/docs/dev/plugins/create), with its files in `plugins/newsroom/`. Use your own plugin's name wherever you see `newsroom`.
+- A running PostgreSQL database and an AdminCP account.
+
+Later tutorials extend the same article: [Drafts & publishing](/docs/content-engine/publication), [Public API](/docs/content-engine/public-api), [Content list](/docs/content-engine/public-lists) and [Content page](/docs/content-engine/public-pages).
 
 <Steps>
 
@@ -24,7 +25,7 @@ You need a plugin your app already loads. This tutorial uses one named `newsroom
 
 ### Bind the Content Engine builders
 
-Edit `src/api/builders.ts`. The generated file binds the API builders. Add the Content Engine ones next to them, so no file in your plugin has to spell out its plugin id:
+Edit `src/api/builders.ts` and bind the Content Engine builders next to the generated API builders, so no file has to spell out the plugin id:
 
 ```ts title="plugins/newsroom/src/api/builders.ts"
 import { bindApiPlugin } from "@vitnode/api/lib/bind-api-plugin";
@@ -48,7 +49,7 @@ export const buildContentPublicModule =
   contentBuilders.buildContentPublicModule;
 ```
 
-`vitnode dev` and `vitnode build` write `src/manifest.gen.ts` from your `package.json`, and `manifest.id` is the plugin id.
+`vitnode dev` and `vitnode build` write `src/manifest.gen.ts` from your `package.json`. `manifest.id` is the plugin id.
 
 </Step>
 
@@ -82,11 +83,14 @@ export const articleContentType = defineContentType({
 });
 ```
 
-- `id` is `plugin.entity`. The part after the dot, `article`, names the translations and the permissions.
-- `tableName` is the Postgres table.
-- The engine fills `slug` from the title when you leave it empty, and keeps it when the title changes later, so links keep working.
-- `body` is [rich text](/docs/content-engine/rich-text). The AdminCP shows an editor, and the database stores a JSON document.
-- `admin.path` puts the screen at `/admin/newsroom/articles`. `list.columns` may name your fields and the system columns `id`, `createdAt` and `updatedAt`.
+| Key | Meaning |
+| --- | --- |
+| `id` | `plugin.entity`. The part after the dot, `article`, names the translations and permissions |
+| `tableName` | The Postgres table |
+| `slug` | Filled from the title when left empty, and kept when the title changes, so links keep working |
+| `body` | [Rich text](/docs/content-engine/rich-text): an editor in the AdminCP, a JSON document in the database |
+| `admin.path` | Puts the screen at `/admin/newsroom/articles` |
+| `list.columns` | Your fields plus the system columns `id`, `createdAt` and `updatedAt` |
 
 [Fields](/docs/content-engine/fields) lists every field helper.
 
@@ -108,7 +112,7 @@ export const articleContent = createContentModel(articleContentType);
 export const newsroom_articles = articleContent.table;
 ```
 
-Export the table. Migrations find tables through the exports of your plugin's built `src/database/*.js` files, so a table nobody exports never gets created.
+Export the table. Migrations find tables through the exports of your plugin's built `src/database/*.js` files, so an unexported table is never created.
 
 </Step>
 
@@ -129,7 +133,7 @@ export const adminModule = buildModule({
 });
 ```
 
-Then add it to the plugin's API. This is an excerpt of `src/config.api.ts`:
+Then add it to the plugin's API in `src/config.api.ts` (excerpt):
 
 ```ts title="plugins/newsroom/src/config.api.ts"
 import { adminModule } from "./api/modules/admin/admin.module"; // [!code ++]
@@ -142,7 +146,7 @@ export const newsroomApiPlugin = () =>
   });
 ```
 
-The routes live under `/api/newsroom/admin/content/article` and answer only staff signed in to the AdminCP. Keep the module named `admin`, because the API checks the AdminCP session on paths that contain `/admin/`.
+The routes live under `/api/newsroom/admin/content/article` and answer only staff signed in to the AdminCP. Keep the module named `admin`: the API checks the AdminCP session on paths that contain `/admin/`.
 
 </Step>
 
@@ -175,7 +179,7 @@ Create `src/admin/content.tsx` and reuse the same list for the screen:
 export { adminNav as adminContent } from "./nav";
 ```
 
-VitNode finds both files by their names and exports. They are separate because the sidebar loads on every AdminCP page, while the screen and its forms load only when someone opens it. [AdminCP](/docs/content-engine/admincp) shows how to customize the list and the form later.
+VitNode finds both files by name and export. They are separate because the sidebar loads on every AdminCP page, while the screen and its forms load only when opened. [AdminCP](/docs/content-engine/admincp) covers customizing the list and form.
 
 </Step>
 
@@ -216,8 +220,8 @@ Edit `src/locales/en.json`. The `home` keys came with the generated plugin. Add 
 }
 ```
 
-- `title` names the sidebar group. Under `content.article`, buttons such as **Create Article** use `label`, and `title` and `desc` head the list.
-- The `newsroom:article:*` keys label the four staff permissions the Content Engine generated. A missing key shows the raw permission id.
+- `newsroom.title` names the sidebar group. Under `content.article`, buttons such as **Create Article** use `label`, and `title` and `desc` head the list.
+- The `newsroom:article:*` keys label the four generated staff permissions. A missing key shows the raw permission id.
 
 </Step>
 
@@ -246,7 +250,7 @@ npm run db:migrate
 
 </Tabs>
 
-While `pnpm dev` runs, it rebuilds the plugin on every save, so `db:migrate` alone is enough. The command writes a migration to `apps/api/migrations/` and applies it:
+While the dev server runs, it rebuilds the plugin on every save, so `db:migrate` alone is enough. The command writes a migration to `apps/api/migrations/` and applies it:
 
 ```sql title="apps/api/migrations/<timestamp>_<name>/migration.sql"
 CREATE TABLE "newsroom_articles" (
@@ -260,7 +264,7 @@ CREATE TABLE "newsroom_articles" (
 CREATE UNIQUE INDEX "newsroom_articles_slug_key" ON "newsroom_articles" ("slug");
 ```
 
-You declared three fields, and the engine added the `id` and the timestamps. Commit the migration with your code. [Migrations](/docs/content-engine/database) covers what else it generates.
+The engine added the `id` and the timestamps to your three fields. Commit the migration with your code. [Migrations](/docs/content-engine/database) covers what else it generates.
 
 </Step>
 
@@ -268,14 +272,14 @@ You declared three fields, and the engine added the `id` and the timestamps. Com
 
 ### Create an article
 
-Start the app with `pnpm dev` and open **AdminCP → Newsroom → Articles**. Click **Create Article**, enter the title `Welcome to the newsroom`, leave **Slug** empty and write a sentence in **Body**:
+Start the dev server and open **AdminCP → Newsroom → Articles**. Click **Create Article**, enter the title `Welcome to the newsroom`, leave **Slug** empty and write a sentence in **Body**:
 
 <ImgDocs
   src={createDialog}
-  alt="Create Article dialog with the title Welcome to the newsroom, an empty optional Slug input and a Body editor with one sentence"
+  alt="Create Article dialog with Title, an optional Slug, a Body editor, optional Author and Category pickers, and Save as draft and Publish buttons"
 />
 
-Click **Create**. A toast confirms it and the list shows the new row with the slug `welcome-to-the-newsroom`. Create a second article, `Release notes for October`. The next tutorials use both.
+Click **Create**. A toast confirms it, and the list shows the new row with the slug `welcome-to-the-newsroom`. Create a second article, `Release notes for October`, for the next tutorials.
 
 </Step>
 
@@ -287,11 +291,9 @@ Click **Create**. A toast confirms it and the list shows the new row with the sl
   withoutBackground
   className="*:max-w-full"
   src={articlesList}
-  alt="AdminCP Articles list under Newsroom with Title, Slug and Updated columns and two articles, Release notes for October and Welcome to the newsroom"
+  alt="AdminCP Articles list under Newsroom with Status, Title, Category and Updated columns and three published articles"
 />
 
 - The list shows both articles with the columns from `list.columns`. Click **Title** to sort, or type in the search box.
-- Click the pencil on a row, change the body and save. The edit opens the same generated form.
-- In **AdminCP → Staff → Administrators**, a restricted administrator now has a **Newsroom → Articles** group with your four permission labels. Every generated route checks them.
-
-Next, keep unfinished articles private with [Drafts & publishing](/docs/content-engine/publication).
+- Click the pencil on a row, change the body and save. Editing uses the same generated form.
+- In **AdminCP → Staff → Administrators**, a restricted administrator has a **Newsroom → Articles** group with your four permission labels. Every generated route checks them.

@@ -112,7 +112,7 @@ const Generator = ({ initialName }: { initialName: string }) => {
       <p className="text-muted-foreground text-sm leading-relaxed">
         {t('generator_note')}
       </p>
-      <a className="ps-link" href="/docs/guides/first-plugin">
+      <a className="ps-link" href="/docs/dev/plugins/create">
         {t('first_plugin')} <ArrowUpRightIcon aria-hidden weight="duotone" />
       </a>
     </div>

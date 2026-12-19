@@ -1,12 +1,12 @@
 ---
 title: From toasts
-description: Upgrade a VitNode install to stored notifications and replace realtime toasts with c.get("notifications").publish(), so members still see them after a reload.
+description: Replace realtime toasts with stored notifications from c.get("notifications").publish(), so members still see them after a reload.
 icon: ArrowsLeftRight
 ---
 
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-Before stored notifications, a VitNode "notification" was a toast pushed over the WebSocket. It reached open tabs only and was gone after a reload. This guide upgrades your database and turns the toasts members would look for later into stored notifications. Looking for a fix instead? See [Troubleshooting](/docs/dev/notifications/troubleshooting).
+A toast sent with `c.get("realtime").sendToUser()` reaches open tabs only and is gone after a reload. This guide turns the toasts members would look for later into stored notifications.
 
 <Steps>
 
@@ -14,7 +14,7 @@ Before stored notifications, a VitNode "notification" was a toast pushed over th
 
 ### Apply the database migration
 
-Stored notifications add six `core_notification*` tables. Run the migrations once after upgrading `@vitnode/core`:
+Stored notifications use the `core_notification*` tables. Run the migrations once after upgrading `@vitnode/core`:
 
 <Tabs groupId="package-manager" persist items={['bun', 'pnpm', 'npm']} label="Run migrations">
 
@@ -32,15 +32,15 @@ npm run db:migrate
 
 </Tabs>
 
-In development, `pnpm dev` runs `vitnode db:prepare`, which applies them for you.
+In development, `vitnode dev` applies pending migrations when it starts.
 
 </Step>
 
 <Step>
 
-### Pick the toasts to keep
+### Pick the toasts to move
 
-A reply, a mention, an approval or a finished export belongs in the inbox, because a member may look for it later. Feedback about something happening right now, such as "Import started", can stay a toast.
+Move a reply, a mention, an approval or a finished export to the inbox, because a member may look for it later. Feedback about something happening right now, such as "Import started", can stay a toast.
 
 </Step>
 
@@ -48,7 +48,7 @@ A reply, a mention, an approval or a finished export belongs in the inbox, becau
 
 ### Declare a type for each
 
-Declare and register one type per kept toast, as in [Publish notifications](/docs/dev/notifications/publishing):
+Declare and register one type per moved toast, as in [Publish notifications](/docs/dev/notifications/publishing):
 
 ```ts title="plugins/shop/src/api/lib/notifications.ts"
 import { buildNotificationType } from "@vitnode/api/lib/notifications/registry";
@@ -90,7 +90,7 @@ await c.get("notifications").publish({
 });
 ```
 
-The bell updates over the same WebSocket, so members still see it right away. `allowSelf: true` matters here: the member who started the export is also the request's actor, and the actor is skipped by default.
+The bell updates over the same WebSocket, so members still see it right away. `allowSelf: true` is needed because the member who started the export is the request's actor, and the actor is skipped by default.
 
 </Step>
 
@@ -101,5 +101,3 @@ The bell updates over the same WebSocket, so members still see it right away. `a
 1. Run the export as a member, then reload the page. The notification is still under the bell, with an unread count.
 2. Sign out and back in on another browser. The same notification is there.
 3. On `/settings/notifications`, the new type is listed and can be turned off.
-
-Toasts sent with `sendToUser()` and `notificationsChannel` keep working unchanged, see [WebSocket](/docs/dev/websocket).

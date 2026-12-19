@@ -35,7 +35,7 @@ const COLUMNS = [
     [
       ['get_started', '/docs/dev/setup'],
       ['documentation', '/docs/dev'],
-      ['first_plugin', '/docs/guides/first-plugin'],
+      ['first_plugin', '/docs/dev/plugins/create'],
       ['deploy_cloud', '/docs/dev/deployments/cloud/vercel'],
     ],
   ],

@@ -1,0 +1,112 @@
+---
+title: Install Blog
+description: Register @vitnode/blog in an existing app and check its public and AdminCP pages.
+icon: NotePencil
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+import editor from '../../../guides/blog-editor.webp'
+
+Add `@vitnode/blog` to a [VitNode 2.0 app](/docs/dev/setup). Stop the dev server before changing the plugin list.
+
+<Steps>
+<Step>
+
+### Install the package
+
+Run this in the web app folder, and in the API package if it is separate.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Install @vitnode/blog">
+
+```bash tab="bun"
+bun add @vitnode/blog@canary
+```
+
+```bash tab="pnpm"
+pnpm add @vitnode/blog@canary
+```
+
+```bash tab="npm"
+npm install @vitnode/blog@canary
+```
+
+</Tabs>
+
+</Step>
+<Step>
+
+### Register the API
+
+In the app serving the API, append `blogApiPlugin()` to the existing `plugins` array:
+
+```ts title="src/vitnode.api.config.ts"
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+import { blogApiPlugin } from '@vitnode/blog/config.api'
+
+export const vitNodeApiConfig = buildApiConfig({
+  plugins: [blogApiPlugin()],
+})
+```
+
+</Step>
+<Step>
+
+### Register the web plugin
+
+In the web app, append `blogPlugin()` to `plugins`:
+
+```ts title="src/vitnode.config.ts"
+import { buildConfig } from '@vitnode/core/vitnode.config'
+import { blogPlugin } from '@vitnode/blog/config'
+
+export const vitNodeConfig = buildConfig({
+  plugins: [blogPlugin()],
+})
+```
+
+</Step>
+<Step>
+
+### Migrate and start
+
+Run at the project root. If you already have articles, read [Upgrade an existing blog](#upgrade-an-existing-blog) first.
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Prepare and start the blog">
+
+```bash tab="bun"
+bun run db:migrate
+bun run dev
+```
+
+```bash tab="pnpm"
+pnpm db:migrate
+pnpm dev
+```
+
+```bash tab="npm"
+npm run db:migrate
+npm run dev
+```
+
+</Tabs>
+
+</Step>
+</Steps>
+
+## Check the result
+
+Open `/blog`. An empty list is normal on a fresh install. Sign in as an administrator and open **Blog → Articles → Create Article**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editor} alt="Create Article in AdminCP after registering Blog" />
+
+## Upgrade an existing blog
+
+Before migrating, copy any **Excerpt** text you want to keep: the migration drops that column, and search results and meta descriptions use the start of the article instead.
+
+| Change | What to check |
+| --- | --- |
+| The migration converts HTML to [rich text](/docs/content-engine/rich-text) in one paragraph. | Review formatting in the [article editor](/docs/guides/blog). |
+| Articles move from `/blog/:slug` to `/blog/article/:slug`. Old links redirect. | Update the key in `routePaths` if you override it. Rebuild `blog.post` in **Debug Panel → Search** to refresh indexed URLs. |
+| Categories get a localized URL based on the name and ID, such as `guides-3`. | Shorten it in [Categories](/docs/guides/blog/categories). |
+| The migration creates `blog_comments`. | Check [comments](/docs/guides/blog#comments) below a published article. |

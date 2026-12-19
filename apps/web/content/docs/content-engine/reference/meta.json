@@ -1,0 +1,15 @@
+{
+  "title": "Options",
+  "description": "Every defineContentType option, grouped by what it controls",
+  "icon": "BookOpen",
+  "pages": [
+    "index",
+    "admin",
+    "public",
+    "editorial",
+    "translation-and-search",
+    "moderation",
+    "database",
+    "validation"
+  ]
+}

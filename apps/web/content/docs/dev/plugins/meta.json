@@ -2,12 +2,12 @@
   "title": "Plugins",
   "description": "Build installable VitNode plugins for pages, APIs, data, AdminCP screens, and translations",
   "icon": "Plug",
-  "defaultOpen": true,
+  "defaultOpen": false,
   "pages": [
     "build",
     "catalog",
     "admin",
-    "!api",
+    "api",
     "..."
   ]
 }

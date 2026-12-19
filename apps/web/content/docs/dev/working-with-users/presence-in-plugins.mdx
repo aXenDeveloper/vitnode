@@ -1,12 +1,13 @@
 ---
 title: Show Presence in a Plugin
-description: Show a member's online status and last activity in a VitNode plugin with userPresenceQueryOptions, UserPresenceStatus and UserPresenceModel.
+description: Show a member's online status in a plugin with userPresenceQueryOptions, UserPresenceStatus and UserPresenceModel.
 icon: RadioButton
 ---
 
-Show whether a member is online next to their name in your plugin: on a post byline, in a member list, or inside your own API response. Core already sends the heartbeat for every signed-in visitor, so a plugin only reads presence. It never has to mount `useUserPresenceHeartbeat` itself.
+import { ImgDocs } from '@/components/fumadocs/img'
+import profileImg from './presence-profile.webp'
 
-How presence is tracked, and who may see a hidden member, is covered in [User Presence](/docs/dev/working-with-users/presence).
+Show whether a member is online next to their name in a byline, a member list or your own API response. Core already sends the heartbeat, so a plugin only reads [presence](/docs/dev/working-with-users/presence) and never mounts `useUserPresenceHeartbeat`.
 
 ## Show one member
 
@@ -34,7 +35,7 @@ export const AuthorPresence = ({ authorId }: { authorId: number }) => {
 }
 ```
 
-The query refetches every 60 seconds and pauses while the tab is hidden. `viewerId` is part of the query key, because the same member reads differently to a guest, to themselves and to a moderator. `enabled: !isPending` waits for the session, so a guest's answer is never fetched first and then thrown away.
+The query refetches every 60 seconds and pauses while the tab is hidden. `viewerId` is part of the query key, because a guest, the member and a moderator get different answers. `enabled: !isPending` waits for the session, so a guest answer isn't fetched and thrown away.
 
 <Callout type="warn" title="Fetch presence in the browser only">
   Never warm a presence query in a route `loader`. Presence depends on the
@@ -44,7 +45,7 @@ The query refetches every 60 seconds and pauses while the tab is hidden. `viewer
 
 ## Show a member list
 
-For a list, use `userPresencesQueryOptions`. It asks for every member in one request (one per 100 members for longer lists) and returns a record keyed by user ID:
+For a list, use `userPresencesQueryOptions`. It sends one request per 100 members and returns a record keyed by user ID:
 
 ```tsx title="plugins/blog/src/views/author-list.tsx"
 import { useQuery } from '@tanstack/react-query'
@@ -85,11 +86,11 @@ export const AuthorList = ({
 }
 ```
 
-Spreading the options and passing your own `enabled` replaces theirs, so keep the empty-list check. Unknown IDs are simply missing from the record.
+Your own `enabled` replaces the one in the options, so keep the empty-list check. Unknown IDs are missing from the record.
 
 ## Pick a variant
 
-`UserPresenceStatus` only renders. The API has already decided what the viewer may see.
+`UserPresenceStatus` only renders; the API already decided what the viewer may see.
 
 | `variant`           | Online                 | Offline                             | Hidden                        |
 | :------------------ | :--------------------- | :---------------------------------- | :---------------------------- |
@@ -97,11 +98,18 @@ Spreading the options and passing your own `enabled` replaces theirs, so keep th
 | `compact` (default) | Dot and **Online**     | Dot and **Offline**                 | Eye icon, **Activity hidden** |
 | `full`              | Dot and **Online now** | Dot and **Last seen 5 minutes ago** | Eye icon, **Activity hidden** |
 
-The `dot` variant carries its label as `aria-label`, so screen readers still hear "Online" next to an avatar. `full` wraps the last-seen time in a `<time>` element and updates it every minute. Pass `className` to place it.
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={profileImg}
+  alt="The full variant on a public profile: a gray offline dot and Last seen 3 days ago next to the username"
+/>
+
+`dot` carries its label as `aria-label` for screen readers. `full` wraps the last-seen time in a `<time>` element and updates it every minute. Pass `className` to place it.
 
 ## Read presence on the server
 
-When your own API route needs presence, for example to return each post with its author's status, use `UserPresenceModel`. Add it to a route that already loads posts:
+To return presence from your own route, such as each post with its author's status, use `UserPresenceModel`:
 
 ```ts title="plugins/blog/src/api/modules/posts/routes/list.route.ts"
 import { UserPresenceModel } from '@vitnode/api/models/user-presence'
@@ -131,9 +139,9 @@ export const listPostsRoute = buildRoute({
 })
 ```
 
-`getMany` costs three database queries (the members, their secondary roles and the roles' anonymity settings) and one cache round trip, however many authors there are. It returns a `Map` keyed by user ID, with [role settings](/docs/dev/working-with-users/presence#role-settings) already applied. Describe the new field in your response schema with `UserPresence` from `@vitnode/core/lib/user-presence`.
+`getMany` costs three database queries and one cache round trip, however many authors there are. It returns a `Map` keyed by user ID, with [role settings](/docs/dev/working-with-users/presence#role-settings) applied. Type the new field in your response schema with `UserPresence` from `@vitnode/core/lib/user-presence`.
 
-The answer belongs to the viewer, so the route must send `Cache-Control: private, no-store` and must not tag the response for the page cache. If the rest of the response is cacheable, fetch presence on the client instead.
+The answer depends on the viewer, so send `Cache-Control: private, no-store` and don't tag the response for the page cache. If the rest of the response is cacheable, fetch presence on the client instead.
 
 ### `UserPresenceModel` methods
 
@@ -144,7 +152,7 @@ The answer belongs to the viewer, so the route must send `Cache-Control: private
 | `heartbeat({ userId, sessionId })`        | `Promise<void>`                      | Renews one session's lease and moves `lastSeenAt` forward, at most once a minute |
 | `removeSessions({ userId, tokenHashes })` | `Promise<void>`                      | Ends the given sessions' leases. Core calls it on sign-out and device revocation |
 
-`viewer` defaults to the signed-in member of the request, checked against moderator permissions. In an AdminCP route, pass the AdminCP session so admin permissions apply:
+`viewer` defaults to the request's signed-in member, checked against moderator permissions. In an AdminCP route, pass the AdminCP session so admin permissions apply:
 
 ```ts
 const presence = await new UserPresenceModel(c).get({
@@ -153,8 +161,12 @@ const presence = await new UserPresenceModel(c).get({
 })
 ```
 
-You rarely need `heartbeat` or `removeSessions`: core's heartbeat route and session code already call them.
+Core's heartbeat route and session code already call `heartbeat` and `removeSessions`.
 
 ## Check the result
 
-Sign in as one member in one browser and open your page as another member in a second browser. The first member shows as **Online**. Close their tab and, within 150 seconds, they switch to **Offline** with a last-seen time. Turn on **Browse anonymously** for the first member and the second browser shows **Activity hidden** on its next refresh.
+Sign in as one member in one browser and open your page as another member in a second browser:
+
+1. The first member shows as **Online**.
+2. Close their tab. Within 150 seconds they switch to **Offline** with a last-seen time.
+3. Turn on **Browse anonymously** for the first member. The second browser shows **Activity hidden** on its next refresh.

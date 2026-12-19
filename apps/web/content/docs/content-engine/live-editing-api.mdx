@@ -4,26 +4,33 @@ description: "Reference for Content Engine live editing: requirements, field loc
 icon: PlugsConnected
 ---
 
-The AdminCP drives [live editing](/docs/content-engine/live-editing) for you. This page is for the cases where you need the details: deploying it, calling its routes from your own code, or building a form layout that shows who is editing. Examples use `newsroom.story`, whose staff API lives at `/api/newsroom/admin/content/story`.
+Reference for deploying [live editing](/docs/content-engine/live-editing), calling its routes and showing live state in your own form layout. Examples use `newsroom.story`, whose staff API lives at `/api/newsroom/admin/content/story`.
 
 ## Deployment requirements
 
-Live editing runs on two channels. Field locks and the shared draft are plain HTTP routes, so they work everywhere. Presence and rich text co-editing travel over the [WebSocket](/docs/dev/websocket) at `/api/ws`, which a standalone API server or a single app with the [Nitro WebSocket route](/docs/dev/websocket/setup) provides, on [Vercel](/docs/dev/deployments/cloud/vercel) too.
+Field locks and the shared draft are plain HTTP routes and work everywhere. Presence and rich text co-editing need the [WebSocket](/docs/dev/websocket) at `/api/ws`, from a standalone API server or a single app with the [Nitro WebSocket route](/docs/dev/websocket/setup), on [Vercel](/docs/dev/deployments/cloud/vercel) too.
 
 | Deployment                                    | Field locks and autosave     | Presence | Rich text                                       |
 | --------------------------------------------- | ---------------------------- | -------- | ----------------------------------------------- |
 | WebSocket at `/api/ws`                        | Live, pushed over the socket | Yes      | Co-edited                                       |
 | No WebSocket, or while the socket reconnects  | Polled over HTTP every 10 s  | No       | One editor at a time, locked like a plain field |
 
-After a reconnect each editor joins the room again, reloads the locks and the draft, and reopens its rich text documents, which fetches the edits it missed.
+After a reconnect, each editor joins the room again, reloads the locks and draft, and reopens its rich text documents to fetch the edits it missed.
 
-A form without a socket polls `GET /{id}/locks` and `GET /{id}/draft` every 10 seconds, on top of lock renewals. Every request counts against the [rate limiter](/docs/dev/advanced/rate-limiter), which is keyed by IP address: the polls against the read budget (300 a minute), lock renewals and draft saves against the write budget (60 a minute). A newsroom behind one office IP can reach the write budget. A refused lock request leaves the field without autosave, so raise `rateLimiter.write.points` if that is you.
+Without a socket, the form polls `GET /{id}/locks` and `GET /{id}/draft` every 10 seconds, on top of lock renewals. The [rate limiter](/docs/dev/advanced/rate-limiter) is keyed by IP address:
 
-With more than one API instance, set `REDIS_URL`. Instances share presence and document updates over Redis pub/sub. Without it, editors connected to different instances do not see each other.
+| Requests | Budget |
+| --- | --- |
+| Polls | Read, 300 a minute |
+| Lock renewals and draft saves | Write, 60 a minute |
+
+A newsroom behind one office IP can reach the write budget, and a refused lock request leaves the field without autosave. Raise `rateLimiter.write.points` in that case.
+
+With more than one API instance, set `REDIS_URL` so instances share presence and document updates over Redis pub/sub. Without it, editors on different instances don't see each other.
 
 ## HTTP routes
 
-The routes live under the content type's staff API module. Every route needs an AdminCP session and the type's `can_edit` permission, and answers `404` for a record that does not exist.
+The routes live under the content type's staff API module. Each needs an AdminCP session and the type's `can_edit` permission, and answers `404` for a missing record.
 
 | Method and path            | Body                        | Success                                                                  | Errors                                                                                         |
 | -------------------------- | --------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -34,8 +41,8 @@ The routes live under the content type's staff API module. Every route needs an 
 | `POST /{id}/draft/discard` | `{}`                        | `{ discarded: true }`, and a `reset` with reason `discarded` to the room |                                                                                                |
 
 - `action` is `acquire`, `renew` or `release`.
-- `locale` is `null` for a field that is not localized and an enabled language code for a localized one. A shared field and a localized field never share a draft write.
-- A draft write accepts only fields you currently hold a lock on, and validates each value with the field's own rules. It never touches the record; **Save** does that.
+- `locale` is `null` for a field that is not localized, and an enabled language code for a localized one. One draft write never mixes the two.
+- A draft write accepts only fields you hold a lock on, and validates each value with the field's rules. It never touches the record; **Save** does that.
 
 Taking a lock on the excerpt:
 
@@ -89,14 +96,14 @@ Reading the draft returns the shared fields and one draft per language:
 
 ## WebSocket channel
 
-The socket side is one channel, `@vitnode/core_content_live`, on the shared `/api/ws` connection. Joining a record's room checks the same AdminCP session and `can_edit` as the HTTP routes. Every message carries the record as `{ contentTypeId, itemId }`, and every client message carries the `clientId` of the tab that sent it.
+The socket side is one channel, `@vitnode/core_content_live`, on the shared `/api/ws` connection. Joining a record's room checks the same AdminCP session and `can_edit` as the HTTP routes. Every message carries the record as `{ contentTypeId, itemId }`, and every client message carries the sending tab's `clientId`.
 
 | Direction | Messages                                                                                                                    |
 | --------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Client    | `join`, `focus`, `heartbeat`, `leave`, and `doc:open`, `doc:update`, `doc:awareness`, `doc:close` for rich text             |
 | Server    | `joined`, `presence`, `locks`, `draft`, `reset`, `error`, and `doc:seed`, `doc:state-vector`, `doc:update`, `doc:awareness` |
 
-Rich text documents are [Yjs](https://yjs.dev) documents, one per record, field and language. Updates travel as base64. The protocol types live in `@vitnode/core/content/live/protocol` if you need them, but the AdminCP is the only client you should need.
+Rich text documents are [Yjs](https://yjs.dev) documents, one per record, field and language, and updates travel as base64. The protocol types are in `@vitnode/core/content/live/protocol`, though the AdminCP is the only client you should need.
 
 ## Timings
 
@@ -119,13 +126,17 @@ Rich text documents are [Yjs](https://yjs.dev) documents, one per record, field 
 | `core_content_field_locks` | Active field locks with their holder and expiry                   |
 | `core_content_documents`   | The Yjs state of each rich text field, per record and language    |
 
-Each table keys the record by its id as text in a `varchar(64)` `itemId`, so live editing works with every [id strategy](/docs/content-engine/id-strategy). The socket accepts a uuid or bigint id and checks it against the content type's strategy, refusing a malformed one.
+Each table stores the record id as text in a `varchar(64)` `itemId`, so live editing works with every [id strategy](/docs/content-engine/id-strategy). The socket checks each id against the content type's strategy and refuses a malformed one.
 
-The daily `content-editorial-cleanup` [cron job](/docs/dev/cron) removes expired locks, documents untouched for 30 days, and drafts untouched for 30 days whose record has moved on since. A stale draft whose record has not changed is kept, because it is somebody's unsaved work. When an editor's last tab leaves a record, their locks go too.
+Cleanup:
+
+- The daily `content-editorial-cleanup` [cron job](/docs/dev/cron) removes expired locks, documents untouched for 30 days, and drafts untouched for 30 days whose record has changed since.
+- A stale draft whose record has not changed is kept, because it is somebody's unsaved work.
+- When an editor's last tab leaves a record, their locks go too.
 
 ## Use live state in a custom form layout
 
-A plugin that replaces the edit form with [its own layout](/docs/content-engine/admincp) still gets locks and outlines on every field it renders with `ContentFormField`. The rest of the live UI comes from `@vitnode/core/content/admin-form`:
+A [custom edit form layout](/docs/content-engine/admincp) gets locks and outlines on every field it renders with `ContentFormField`. The rest of the live UI comes from `@vitnode/core/content/admin-form`:
 
 ```tsx title="story-form-layout.tsx"
 import {
@@ -157,4 +168,4 @@ Register it with `forms: { layout: StoryFormLayout }` in the type's `contentType
 | `useContentLive()`            | The session: `session.members`, `session.locks`, `status` (`saving`, `savedAt`, `failed`, `dirty`) and `coEditing`                                                               |
 | `useContentRichTextReplace()` | `(field, locale, document) => void` that replaces a rich text field through the shared editor, so everyone sees it and it can be undone. `null` while rich text is not co-edited |
 
-All of them render nothing, or return `null`, outside a live form, so the same layout works for the create form.
+Outside a live form, all of them render nothing or return `null`, so the same layout works for the create form.

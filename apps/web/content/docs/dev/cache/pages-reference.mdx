@@ -1,10 +1,10 @@
 ---
 title: Page cache reference
-description: "Options, defaults, headers and helpers of VitNode's page cache: route cache policies, vitNodeConfig.pageCache, withPageCache and page cache tags."
+description: "Options, defaults, headers and helpers of the page cache: route policies, vitNodeConfig.pageCache, withPageCache and page cache tags."
 icon: BookOpen
 ---
 
-Exact options and behavior of the page cache. For a walkthrough, see [Cache server-rendered pages](/docs/dev/cache/pages).
+Page cache options and behavior. For a walkthrough, see [Cache pages](/docs/dev/cache/pages).
 
 ## Route `cache` option
 
@@ -15,7 +15,7 @@ Accepted by `page()` and `index()` from `@vitnode/core/routing`.
 | `maxAge`               | `number` | Yes      | -       | Seconds a stored page is fresh. Whole number from 1 to 31536000.             |
 | `staleWhileRevalidate` | `number` | No       | `0`     | Extra seconds a stale page may be served while it re-renders. 0 to 31536000. |
 
-`cache: false` declares that the route is not cached, which is also the default. The build fails with `invalid-cache` for a layout, an unknown key or a duration outside these ranges. A policy on an AdminCP route, an `/api` path or a route with `requires` (its own or a parent layout's) fails the build too.
+`cache: false`, the default, leaves the route uncached. The build fails with `invalid-cache` for a policy on a layout, an unknown key or a duration out of range. A policy on an AdminCP route, an `/api` path or a route with `requires` (its own or a parent layout's) fails the build too.
 
 ## `vitNodeConfig.pageCache`
 
@@ -27,7 +27,7 @@ Set in `buildConfig()` in the host app's `src/vitnode.config.ts`.
 | `storage` | `"memory" \| "redis"`              | No       | `"memory"` | `"redis"` reads `REDIS_URL` (and `REDIS_PASSWORD`, if set) when the server starts. |
 | `routes`  | `Record<string, PageCacheSetting>` | No       | `{}`       | Per-route override, keyed by canonical path (`"/blog/article/:slug"`). `false` disables.   |
 
-An override wins over the route's own `cache`, and may opt in one of the app's own route files. A key that matches no page route fails the build.
+An override wins over the route's own `cache` and may opt in the app's own route files. A key that matches no page route fails the build.
 
 ## `withPageCache(entry, options)`
 
@@ -55,12 +55,18 @@ Routes without a policy keep their usual headers and get no `x-vitnode-cache`.
 
 A request on a cached route goes straight to the renderer when:
 
-- its method is not `GET` or `HEAD` (`GET` and `HEAD` are cached separately);
-- its query string has a parameter other than these analytics parameters, which are ignored: `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `utm_id`, `fbclid`, `gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid`, `yclid`, `twclid`, `ttclid`, `li_fat_id`, `igshid`, `mc_cid`, `mc_eid`, `_ga`, `_gl`. A `?preview=` link is one such parameter;
-- the locale rules redirect it, for example `/en/blog/x` to `/blog/x`;
+- its method is not `GET` or `HEAD` (each is cached separately),
+- its query string has any parameter other than the ignored analytics ones below, such as `?preview=`,
+- the locale rules redirect it, for example `/en/blog/x` to `/blog/x`,
 - the server could not write an invalidation and has paused the cache.
 
-Entries are keyed by the request origin (scheme, host and port), the path, the method and the build id. Each language's URL and each domain therefore has its own entry.
+| Group | Ignored parameters |
+| --- | --- |
+| UTM | `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `utm_id` |
+| Click IDs | `fbclid`, `gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid`, `yclid`, `twclid`, `ttclid`, `li_fat_id`, `igshid` |
+| Analytics | `mc_cid`, `mc_eid`, `_ga`, `_gl` |
+
+Entries are keyed by origin (scheme, host and port), path, method and build id, so each language's URL and each domain has its own entry.
 
 ## Label and invalidate your own data
 
@@ -88,7 +94,7 @@ if (result.status === 'failed') {
 }
 ```
 
-`status` is `"done"`, `"failed"` (with `error`) or `"not-configured"` when this process has no page cache, such as an API server without `pageCache` in `buildApiConfig`. Content Engine routes and writes already do this for you.
+`status` is `"done"`, `"failed"` (with `error`), or `"not-configured"` when the process has no page cache, such as an API server without `pageCache` in `buildApiConfig`. Content Engine routes and writes do this for you.
 
 ## `buildApiConfig({ pageCache })`
 

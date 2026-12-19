@@ -1,10 +1,10 @@
 ---
 title: Page freshness
-description: How VitNode's page cache expires HTML with TTL and stale-while-revalidate, keeps personal data out of shared pages and refreshes pages when content changes.
+description: How the page cache expires HTML, keeps personal data out of shared pages and refreshes pages when content changes.
 icon: ArrowsClockwise
 ---
 
-A cached page is one rendered copy of HTML that every visitor receives. This page explains how long that copy lives, what it may contain, and how a Content Engine change replaces it. To turn caching on, follow [Cache server-rendered pages](/docs/dev/cache/pages).
+A cached page is one rendered copy of HTML that every visitor receives, kept until its policy expires or the content behind it changes. To turn caching on, see [Cache pages](/docs/dev/cache/pages).
 
 ## TTL and stale-while-revalidate
 
@@ -18,38 +18,38 @@ A route policy has two windows. Take `{ maxAge: 300, staleWhileRevalidate: 60 }`
 | 12:05:31    | The new copy                                                                             | `HIT`         |
 | after 12:06 | If nobody asked during the stale window, the visitor waits for a fresh render            | `MISS`        |
 
-`maxAge` (the TTL) is how long a copy is fresh. `staleWhileRevalidate` is a fixed extra window, never an open-ended one: after it, nobody gets the old copy. Leave it out, or set it to `0`, and a visitor always waits for the fresh render once the TTL ends.
+`maxAge` (the TTL) is how long a copy is fresh. `staleWhileRevalidate` is a fixed extra window: after it, nobody gets the old copy. With `0` or no value, a visitor waits for the fresh render once the TTL ends.
 
-When many visitors ask for the same uncached page at once, the server renders it once and hands the result to all of them. That only covers requests reaching the same server process.
+When many visitors ask for the same uncached page at once, the server process renders it once and hands the result to all of them.
 
 ## Public HTML and personal UI
 
-A cached page is rendered once for everybody, so VitNode renders it as a signed-out visitor sees it:
+VitNode renders a cached page as a signed-out visitor sees it:
 
-- The render receives no cookies and no `Authorization` header, whoever asked.
-- The main layout skips the session, exactly as it does for a [prerendered page](/docs/dev/deployments/prerendering#what-a-prerendered-page-leaves-out). The browser loads the account menu and header navigation after the page arrives.
-- A response is stored only when it is a `200` HTML page that sets no cookie and read no API response marked `private` or `no-store`. Everything else, including errors, redirects and `404`s, is sent once and forgotten.
+- The render receives no cookies and no `Authorization` header.
+- The main layout skips the session, as for a [prerendered page](/docs/dev/deployments/prerendering#what-a-prerendered-page-leaves-out). The browser loads the account menu and header navigation afterwards.
+- Only a `200` HTML page that sets no cookie and read no `private` or `no-store` API response is stored. Errors, redirects and `404`s are sent once and forgotten.
 
-Signed-in visitors receive the same stored copy and see their account menu once the browser loads it. When the shared copy does not exist, for example a moderator opening a hidden article that answers `404` to everyone else, VitNode renders the page again for that visitor's own request. That copy is marked `private, no-store` and never stored. The same happens when the shared render sets a cookie, so the visitor still receives it.
+Signed-in visitors get the same copy. When there is no shared copy, such as a moderator opening a hidden article that is `404` for everyone else, VitNode renders the page for that visitor's own request and marks it `private, no-store`. It does the same when the shared render sets a cookie.
 
-A page component on a cached route must not read the session on the server. Put anything that depends on who is looking, such as an edit button, in a component that loads its data in the browser.
+A page component on a cached route must not read the session on the server. Put anything that depends on the viewer, such as an edit button, in a component that loads its data in the browser.
 
 ## Content Engine invalidation
 
-Content Engine routes label their responses with what they were built from: the record (`content:blog.post:item:3`) or, for a list, the whole content type (`content:blog.post:list`). While a cached page renders, VitNode collects the labels of every API response the page read, and stores them with the page.
+Content Engine routes tag their responses with the record (`content:blog.post:item:3`) or, for a list, the content type (`content:blog.post:list`). VitNode stores a cached page with the tags of every API response it read.
 
-Every content write announces itself after its database transaction has committed, and VitNode then invalidates the pages that read that record or listed its type. Publishing, editing, translating, hiding, deleting, scheduled publishing and the API all go through that one path, so no write can skip it. Whether a stale copy may still be served depends on the change:
+After every content write commits, VitNode invalidates the pages that read that record or listed its type. Every write path goes through this, including scheduled publishing and the API. The change decides whether a stale copy may still be served:
 
 | Change                                                                                          | Mode | What visitors see                                                            |
 | ----------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------- |
 | Edit, publish, unhide, restore, translation added, edited or published                          | Soft | One more visitor may get the previous copy while the new one renders.        |
 | Hide, delete, unpublish, translation unpublished or deleted, slug changed                       | Hard | The old copy is never served again. The next request renders a fresh page.   |
 
-A hard invalidation also covers a render that started before the change and finishes after it: that render is sent to the visitor who asked, but not stored. After a slug change, the old address answers with its `308` redirect straight away.
+- A render that started before a hard change and finishes after it is sent to its visitor but not stored. After a slug change, the old address answers its `308` redirect at once.
+- Invalidation is per record, not per language: editing the Polish translation also refreshes the English page.
+- A write to a record that was never public, and still isn't, invalidates nothing. Drafts and autosaves keep the cache warm.
 
-Invalidation is per record, not per language. Editing the Polish translation also refreshes the English page, which lists the Polish one in its `hreflang` links anyway. Scheduled publication and creating a draft are announced too, but a draft that nobody can see changes no page - so creating, autosaving, editing or deleting a record that was never public (and still isn't) invalidates nothing at all. Your blog's front page stays warm while someone polishes tomorrow's post.
-
-Data your page reads from your own API routes is invalidated only if you label it. Call `setPageCacheTags(c, [tag])` in the route and `invalidatePageCacheTags([tag], { mode })` after the write. See the [reference](/docs/dev/cache/pages-reference#label-and-invalidate-your-own-data). Anything unlabelled, such as settings, shows up when the TTL ends.
+Data from your own API routes is invalidated only if you tag it: call `setPageCacheTags(c, [tag])` in the route and `invalidatePageCacheTags([tag], { mode })` after the write. See the [reference](/docs/dev/cache/pages-reference#label-and-invalidate-your-own-data). Untagged data, such as settings, shows up when the TTL ends.
 
 ## From an edit to the public page
 
@@ -59,7 +59,7 @@ With the blog's policy, an article saved in the AdminCP reaches visitors like th
 2. The next visitor gets the previous copy once (soft) or a fresh render (hard).
 3. Every visitor after that gets the new version.
 
-Visitors who navigate inside the app load the article from the public API, which is never cached on the server, so they see the new version at step 1.
+Visitors who navigate inside the app read the uncached public API, so they see the new version at step 1.
 
 ## How it differs from other caches
 
@@ -70,13 +70,15 @@ Visitors who navigate inside the app load the article from the public API, which
 | [App cache](/docs/dev/cache/app) (TanStack Query)           | API responses, in one browser tab                    | One visitor     | `staleTime`, `invalidateQueries`         |
 | [API cache](/docs/dev/cache/api) (`c.get("cache")`)         | Values your API routes choose                        | Every request   | Its TTL, `delete` after a write          |
 
-The page cache never stores API responses, and Content Engine public reads are not cached on the server, so a page rendered after an invalidation always reads the current database.
+The page cache never stores API responses, and Content Engine public reads are not cached on the server, so a render after an invalidation reads the current database.
 
 ## Deployment limits
 
-- **Memory storage is per process.** Each process keeps its own copy, and a restart empties it. An invalidation only reaches the process that handled the write, which is fine for one process and wrong for several. Use `storage: "redis"` for more than one instance.
-- **Separate API server.** In the default setup the API runs inside the web app and shares its cache. If your API runs in its own process, set `pageCache: { storage: "redis" }` in `buildApiConfig` too, with the same `REDIS_URL`, so writes reach the web app's cache.
-- **Browsers and CDNs** receive `cache-control: no-cache` and an `ETag`. They may keep a copy but must ask the server each time, and the server answers `304 Not Modified` while the copy is current. No lifetime is advertised, because nothing could purge a CDN after a hide or a delete.
-- **Clock skew.** A hard invalidation compares timestamps written by different servers. VitNode allows 2 seconds of difference between their clocks; keep them in sync with NTP.
-- **Deployments.** Every build gets its own id in the cache key, so two versions running side by side never serve each other's HTML. Set `VITNODE_BUILD_ID` at build time, for example to a commit SHA, to choose the id yourself.
-- **Storage outage.** If an invalidation cannot be written, VitNode does not report it as done. The write still succeeds, the failure is logged, scheduled publishing retries it, and the process that handled the write stops serving cached pages until the longest policy has expired. Other instances cannot be told and keep serving their copies until their TTL ends.
+| Limit | What happens |
+| --- | --- |
+| Memory storage | Each process keeps its own copy, a restart empties it, and an invalidation reaches only the process that handled the write. Use `storage: "redis"` for more than one instance |
+| Separate API server | By default the API runs inside the web app and shares its cache. An API in its own process needs `pageCache: { storage: "redis" }` in `buildApiConfig`, with the same `REDIS_URL` |
+| Browsers and CDNs | They get `cache-control: no-cache` and an `ETag`, so they revalidate every time and the server answers `304 Not Modified`. No lifetime is advertised, because nothing could purge a CDN after a hide or delete |
+| Clock skew | A hard invalidation compares timestamps from different servers and allows 2 seconds of difference. Keep clocks in sync with NTP |
+| Deployments | Each build id is part of the cache key, so two versions never serve each other's HTML. Set `VITNODE_BUILD_ID` at build time, such as a commit SHA, to choose it |
+| Storage outage | A failed invalidation is logged, not reported as done; the write still succeeds and scheduled publishing retries it. The process that handled the write stops serving cached pages until the longest policy expires. Other instances serve their copies until their TTL ends |

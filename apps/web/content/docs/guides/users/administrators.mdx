@@ -1,0 +1,26 @@
+---
+title: Manage administrators
+description: Give a user or role access to specific AdminCP tasks and change those permissions later.
+icon: ShieldCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import add from './add-admin.webp'
+
+Open **AdminCP → Core → Staff → Administrators**. You need **View administrators list** and **Edit administrator permissions**. Adding someone also requires **Create administrators**.
+
+## Choose a user or role
+
+Choose **Add Administrator**. Select **User** to search by name or email, or **Role** to give access to everyone with that role. Choose **Add member**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={add} alt="Add administrator with User selected and a search field for name or email" />
+
+For an existing administrator, open their permissions from the list. If someone only needs to review posts, [add a moderator](/docs/dev/moderation/configure-moderators) instead.
+
+## Give access to the roles list
+
+1. Keep **Restricted** selected.
+2. Select **Core → Roles** and enable **View roles list**. Leave **Create roles** and **Edit roles** off for read-only access.
+3. Choose **Save changes**. Have the administrator sign in at `/admin` and open **Users → Roles**.
+
+If the administrator can still edit roles, check permissions granted directly to their account and through their other roles.

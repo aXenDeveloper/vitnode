@@ -1,16 +1,14 @@
 ---
 title: Errors and limits
-description: "Handle VitNode AI action errors: the AiError body, every error code with its status and fix, browser error messages, budget stops in jobs and ai.run events."
+description: "Every VitNode AI error code with its status and fix, and how to handle AiError in routes, the browser, background jobs and ai.run events."
 icon: ShieldWarning
 ---
 
-When an AI action is refused or fails, VitNode throws an `AiError` with a stable `code` such as `AI_USER_LIMIT_REACHED`. This page shows how to read that code in a route, in the browser and in a background job, what each code means and how to fix it, and how to react to finished runs with events.
-
-The examples continue the **Summarize topic** action from [AI actions](/docs/dev/ai/actions).
+When an AI action is refused or fails, VitNode throws an `AiError` with a stable `code` such as `AI_USER_LIMIT_REACHED`. The examples use the **Summarize topic** action from [AI actions](/docs/dev/ai/actions).
 
 ## The error body
 
-A route that calls `c.get("ai").run()` does not need a `try`/`catch`. `AiError` is a Hono `HTTPException`, so an uncaught one becomes a response with the code's status and this JSON body:
+A route that calls `c.get("ai").run()` needs no `try`/`catch`. `AiError` is a Hono `HTTPException`, so an uncaught one becomes a response with the code's status and this body:
 
 ```json
 {
@@ -21,11 +19,14 @@ A route that calls `c.get("ai").run()` does not need a `try`/`catch`. `AiError` 
 }
 ```
 
-- `resetsAt` is set for limit and budget errors.
-- `runId` is set when a run was recorded, so you can find it in **Debug Panel → AI logs**.
-- `message` is English, for logs. Key whatever the user sees on `code`.
+| Field      | Value                                                                    |
+| :--------- | :----------------------------------------------------------------------- |
+| `code`     | The error code. Key whatever the user sees on it                         |
+| `message`  | English text, for logs                                                   |
+| `resetsAt` | Set for limit and budget errors                                          |
+| `runId`    | Set when a run was recorded, so you can find it in **Debug Panel → AI logs** |
 
-You can see one without spending anything. Core's member run route refuses a request without a session before it looks at the action:
+To see one for free, call Core's member run route without a session. It refuses before it looks at the action:
 
 ```bash
 curl -i -X POST http://localhost:3000/api/@vitnode/core/ai/run \
@@ -62,13 +63,13 @@ HTTP/1.1 403
 | `AI_PROVIDER_FAILED`     | 502    | The provider returned an error.                                         | Try again; check the provider key and status.                       |
 | `AI_INVALID_OUTPUT`      | 502    | The answer was empty or failed `parseText()` / `outputSchema`.          | Try again; loosen the schema or tighten the prompt if it repeats.   |
 | `AI_TIMEOUT`             | 504    | The provider took longer than `timeoutMs`.                              | Try again, or raise `timeoutMs`.                                    |
-| `AI_CANCELED`            | 408    | The `signal` aborted the run.                                           | Points and +1 run; the provider still billed it.                    |
+| `AI_CANCELED`            | 408    | The `signal` aborted the run.                                           | Nothing. The run still costs points and counts toward the daily limit. |
 
-VitNode charges a user only when they received output, meaning a valid result or streamed text that reached them before they stopped it. When the provider fails, times out or answers unusably, the site budget pays whatever the provider billed. [Who pays what](/docs/dev/ai/costs-and-limits#who-pays-what) has the full table.
+A user is charged only when they received output: a valid result, or streamed text before they stopped it. When the provider fails, times out or answers unusably, the site budget pays what the provider billed. See [Who pays what](/docs/dev/ai/costs-and-limits#who-pays-what).
 
 ## Limits that refuse a run
 
-Four of those codes come from limits admins set. Core checks them before it sends anything to a provider, so a refusal costs nothing:
+These codes come from limits admins set. Core checks them before calling a provider, so a refusal costs nothing:
 
 | Limit          | Set in                                                     | Code                     |
 | :------------- | :--------------------------------------------------------- | :----------------------- |
@@ -77,11 +78,11 @@ Four of those codes come from limits admins set. Core checks them before it send
 | Rate and concurrency | AI **Settings** sheet (10 runs a minute and 2 at once per user by default) | `AI_RATE_LIMITED`, `AI_CONCURRENCY_LIMITED` |
 | Site budget    | AI **Settings** sheet → **Monthly site budget**            | `AI_BUDGET_EXHAUSTED`    |
 
-[AI in the AdminCP](/docs/dev/ai/admin#ai-access) shows where each one lives, and [Costs and budgets](/docs/dev/ai/costs-and-limits) explains how points and budgets are counted.
+[AI in the AdminCP](/docs/dev/ai/admin#ai-access) shows where each lives, and [Costs and budgets](/docs/dev/ai/costs-and-limits) how points and budgets are counted.
 
 ## Show errors in the browser
 
-Core's browser helpers (`requestAiAssist()`, `streamAiAction()`) throw an `AiRequestError`. Read its code with `aiErrorCodeOf()`, which returns `"unknown"` for anything else, and translate it with Core's ready-made messages in `core.global.ai_assist.error`:
+Core's browser helpers `requestAiAssist()` and `streamAiAction()` throw an `AiRequestError`. Read its code with `aiErrorCodeOf()` (`"unknown"` for any other error) and translate it with Core's messages in `core.global.ai_assist.error`:
 
 ```tsx
 import { aiErrorCodeOf } from '@vitnode/core/lib/ai/assist-client'
@@ -96,7 +97,7 @@ try {
 }
 ```
 
-`setError` is your component's own state setter. When you call your own route with `fetcher`, read `code` from the JSON body of a non-2xx response instead.
+`setError` is your component's state setter. When you call your own route with `fetcher`, read `code` from the JSON body of a non-2xx response.
 
 ## Handle errors on the server
 
@@ -115,7 +116,7 @@ Catch only the codes you can do something about, and rethrow the rest so the cli
 
 A background job runs an action as the **system actor** with `c.get("ai").runAsSystem()`. System runs spend the site budget and the optional background jobs budget, never a member's points.
 
-First allow the system to run the action. Keep `user` so the AdminCP route still works:
+Allow the system actor on the action, and keep `user` so the AdminCP route still works:
 
 ```ts title="plugins/forum/src/api/ai/actions.ts (excerpt)"
 const summarizeTopicAiAction = defineAiAction({
@@ -125,7 +126,7 @@ const summarizeTopicAiAction = defineAiAction({
 })
 ```
 
-Then call it from a cron job and stop when the budget runs out, instead of failing on every topic:
+Call it from a cron job, and stop when the budget runs out instead of failing on every topic:
 
 ```ts title="plugins/forum/src/api/cron/summarize-topics.cron.ts"
 import { isAiError } from '@vitnode/api/lib/ai/errors'
@@ -156,7 +157,7 @@ export const summarizeTopicsCron = buildCron({
 })
 ```
 
-`loadTopicsWithoutSummary()` and `saveTopicSummary()` stand for your plugin's own queries; the forum has no summary column, so add one where you keep summaries. `resource` links each run in the AI logs to its topic.
+`loadTopicsWithoutSummary()` and `saveTopicSummary()` stand for your own queries; the forum has no summary column. `resource` links each run in the AI logs to its topic.
 
 Register the job in a top-level module's `cronJobs`, for example the forum's `admin` module: `buildModule({ name: 'admin', cronJobs: [summarizeTopicsCron], ... })`. See [Cron jobs](/docs/dev/cron).
 
@@ -169,7 +170,7 @@ Each run that got past the budget reservation emits one event after it settles:
 | `ai.run.completed` | `actionKey`, `actorType`, `runId`, `userId`              |
 | `ai.run.failed`    | `actionKey`, `actorType`, `errorCode`, `runId`, `userId` |
 
-`userId` is `null` for system runs. Refusals before the reservation, such as a missing permission or a reached limit, emit nothing. A listener that throws never breaks the run.
+`userId` is `null` for system runs. Refusals before the reservation, such as a missing permission or a reached limit, emit nothing. A throwing listener never breaks the run.
 
 ```ts title="plugins/forum/src/api/lib/ai-events.ts"
 import { aiRunFailedEvent } from '@vitnode/api/events/ai'
@@ -187,4 +188,4 @@ export const aiFailureListener = buildEventListener({
 })
 ```
 
-Add it to a top-level module's `events` array, for example `buildModule({ name: 'admin', events: [aiFailureListener], ... })`. See [Events](/docs/dev/events) and [Built-in events](/docs/dev/events/built-in-events#ai-events).
+Add it to a top-level module's `events` array, for example `buildModule({ name: 'admin', events: [aiFailureListener], ... })`. See [Events](/docs/dev/events) and [Built-in events](/docs/dev/events/built-in-events/site#ai-events).

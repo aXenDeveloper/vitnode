@@ -6,7 +6,21 @@ icon: UserCircle
 
 ## Preview
 
-<Preview name="avatar" />
+<Playground
+  name="avatar"
+  type={{
+    size: {
+      description: 'Size of the avatar.',
+      type: 'sm | default | lg',
+      default: 'default',
+    },
+    children: {
+      description:
+        'An `AvatarImage`, an `AvatarFallback` and an optional `AvatarBadge`.',
+      type: 'ReactNode',
+    },
+  }}
+/>
 
 ## Usage
 
@@ -29,8 +43,8 @@ import {
 
 <Preview name="avatar-fallback" />
 
-The fallback shows while the image loads and stays if it never arrives. Once
-loaded, the image fades in instead of popping.
+The fallback shows while the image loads and stays if it never arrives. A
+loaded image fades in.
 
 ## Sizes
 
@@ -57,6 +71,8 @@ give the badge an `aria-label`.
 
 ## Group
 
+<Preview name="avatar-group" />
+
 `AvatarGroup` stacks avatars. Wrap each in `AvatarGroupItem` to lift it on
 hover and show a tooltip, and end with `AvatarGroupCount`:
 
@@ -82,14 +98,14 @@ import {
 </AvatarGroup>
 ```
 
-The whole group shares one tooltip, so it glides from face to face. Plain
-`Avatar`s inside a group make a quiet stack with no hover effect.
+The group shares one tooltip that glides between avatars. Plain `Avatar`s
+inside a group make a stack with no hover effect.
 
 ## Member avatars
 
 <Preview name="avatar-letter" />
 
-For VitNode users, reach for `Avatar` from `@vitnode/core/components/avatar`.
+For VitNode users, use `Avatar` from `@vitnode/core/components/avatar`.
 It shows the stored picture, or the first letter of `nameCode` on the
 member's `avatarColor` in white.
 
@@ -106,7 +122,7 @@ optional `avatarUrl`. A broken `avatarUrl` falls back to the letter.
 
 ## Accessibility
 
-- Always pass `alt` to `AvatarImage`. The person's name is usually perfect.
+- Always pass `alt` to `AvatarImage`, usually the person's name.
 - An `AvatarGroupItem` with a `label` is focusable, and its tooltip opens on
   focus as well as hover.
 - With reduced motion, group avatars stay put and only the tooltip appears.
@@ -114,18 +130,6 @@ optional `avatarUrl`. A broken `avatarUrl` falls back to the letter.
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Avatar
-
-<TypeTable
-  type={{
-    size: {
-      description: 'Size of the avatar.',
-      type: '"sm" | "default" | "lg"',
-      default: '"default"',
-    },
-  }}
-/>
 
 ### AvatarGroupItem
 

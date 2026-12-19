@@ -1,14 +1,14 @@
 ---
 title: Translate pages
-description: Render localized strings with use-intl, declare route namespaces, and load translation bundles.
+description: Declare the translation namespaces a plugin page needs and render its strings with use-intl.
 icon: Translate
 ---
 
-VitNode uses [`use-intl`](https://use-intl.dev) for frontend translations. To keep pages light, a page downloads only the translation namespaces its route declares.
+Pages translate with [`use-intl`](https://use-intl.dev), and each page downloads only the translation [namespaces](/docs/dev/i18n/namespaces) its route declares. `core.global`, the shared strings for dialogs, toasts and buttons, is available on every route.
 
 ## Declare the namespace on the route
 
-Plugin routes declare the namespaces a page renders as `messages` in `routes.ts`. VitNode loads those strings together with the page's code. This is the `site-notes` notes page from [Plugin page](/docs/dev/plugins/page):
+List the namespaces a plugin page renders as `messages` in `routes.ts`. VitNode loads them with the page's code. This is the `site-notes` notes page from [Plugin page](/docs/dev/plugins/page):
 
 ```ts title="plugins/site-notes/src/routes.ts"
 page('/site-notes/notes', {
@@ -35,7 +35,7 @@ export default NotesPage
 
 ## Define the strings
 
-Put them under the plugin's id in `src/locales/en.json`:
+Put them under the plugin's id in the plugin's `src/locales/en.json`, not in the host app:
 
 ```json title="plugins/site-notes/src/locales/en.json"
 {
@@ -50,34 +50,4 @@ Put them under the plugin's id in `src/locales/en.json`:
 
 If a key renders as its own name, such as `site-notes.notes.title`, the route does not declare the namespace that holds it.
 
-<Callout type="idea" title="Keep feature copy in the plugin">
-  Host messages are for the site shell. A product page should declare its plugin
-  namespace as the route's `messages` and keep its locale JSON beside the route.
-</Callout>
-
-For placeholders, plurals and rich text in your strings, see [Messages](/docs/dev/i18n/messages). For a page's `<title>`, translate in `head` with `t`; see [Route module](/docs/dev/routing/route-module#translated-metadata).
-
-<Callout type="info" title="Global namespaces">
-  `core.global` is provided by the root shell to every route, supplying shared
-  strings for dialogs, toasts, and buttons.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Messages"
-    description="ICU formatting, rich text, and tags"
-    href="/docs/dev/i18n/messages"
-  />
-  <Card
-    title="Namespaces"
-    description="How VitNode partitions and merges plugin translations"
-    href="/docs/dev/i18n/namespaces"
-  />
-  <Card
-    title="API i18n"
-    description="Translate emails and other output with no UI"
-    href="/docs/dev/i18n/server"
-  />
-</Cards>
+For placeholders, plurals and rich text, see [Messages](/docs/dev/i18n/messages). To translate a page's `<title>`, use `t` in `head`; see [Route module](/docs/dev/routing/route-module#translated-metadata).

@@ -1,14 +1,14 @@
 ---
 title: Event payloads
-description: "How a VitNode event's Zod schema shapes what emit accepts and listeners receive: dates on the wire, validation versus delivery failures, adapters and the API."
+description: "How an event's Zod schema shapes what emit accepts and listeners receive: dates, validation versus delivery failures, and adapters."
 icon: File
 ---
 
-Every VitNode event is defined with a payload schema. `c.get("events").emit(event, payload)` type-checks the payload against the schema's **input**, copies it to JSON and validates it before the adapter or any listener sees it. Listeners, and the adapter, receive the schema's **output**. This page explains what that means for dates, errors and adapters. To define and emit your first event, start with [Events](/docs/dev/events).
+`c.get("events").emit(event, payload)` checks the payload against the event schema's **input** type, copies it to JSON and validates it. Listeners and the adapter receive the schema's **output**. To define and emit your first event, start with [Events](/docs/dev/events).
 
 ## Input and output
 
-Most schemas have the same input and output. They differ when the schema transforms a value, and the one transform core uses is for dates. The JSON wire has no date type, so a date field takes an ISO string and gives listeners a `Date`:
+Input and output differ only when the schema transforms a value. Core uses one transform, for dates: JSON has no date type, so a date field takes an ISO string and gives listeners a `Date`:
 
 ```ts title="plugins/site-notes/src/api/events.ts"
 import { eventDate } from "@vitnode/api/events/wire";
@@ -38,7 +38,9 @@ handler: async (c, { pinnedUntil }) => {
 },
 ```
 
-Passing a `Date` to `emit` is a compile error, and `z.date()` in an event schema is too. `EventInput<typeof event>` and `EventPayload<typeof event>` name the two types. Core's dated fields work the same way: `moderation.sanction.applied` takes `endsAt` as an ISO string, and Content Engine events take `publishedAt`, `scheduledFor` and `hiddenAt` as ISO strings. Listeners of all of them get `Date` values.
+Passing a `Date` to `emit` is a compile error, and so is `z.date()` in an event schema. `EventInput<typeof event>` and `EventPayload<typeof event>` name the two types.
+
+Core's dated fields work the same way: `moderation.sanction.applied` takes `endsAt`, and Content Engine events take `publishedAt`, `scheduledFor` and `hiddenAt`, all as ISO strings. Their listeners get `Date` values.
 
 ## Validation failures and delivery failures
 
@@ -49,17 +51,19 @@ Passing a `Date` to `emit` is a compile error, and `z.date()` in an event schema
 | A listener throws                                   | Logs it and returns it in `failures`; the other listeners still run                                      |
 | The adapter throws                                  | Logs it and returns one failure with `module: "adapter"`                                                 |
 
-A validation failure is a bug in the emitting code, so it surfaces as an error in that request. A delivery failure is someone else's listener, so it never fails the write that already happened. Error messages name paths and issue codes, never payload values. The schema runs once per emit, and every listener gets the same parsed value.
+A validation failure is a bug in the emitting code, so it fails that request. A delivery failure is in someone else's listener, so it never fails the write that already happened.
+
+Error messages name paths and issue codes, never payload values. The schema runs once per emit, and every listener gets the same parsed value.
 
 ## Local and external adapters
 
-The default local adapter runs listeners in the emitting request and hands them the parsed output directly. A [custom adapter](/docs/dev/events/custom-adapter) receives the same output in `envelope.payload`, including `Date` objects, and serializes it itself. `envelope.name` is the event name as a string.
+The default local adapter runs listeners in the emitting request and passes them the parsed output. A [custom adapter](/docs/dev/events/custom-adapter) gets the same output in `envelope.payload`, `Date` objects included, and serializes it itself. `envelope.name` is the event name as a string.
 
-When an event crosses a process boundary, parse the payload on the receiving side with the same definition: `notePinnedEvent.payload.parse(JSON.parse(raw).payload)`. `JSON.stringify` writes a `Date` as an ISO string, which `eventDate()` reads back, so dates round-trip. Avoid other transforms in schemas of events that leave the process; they may not survive a round trip.
+When an event crosses a process boundary, parse it on the receiving side with the same definition: `notePinnedEvent.payload.parse(JSON.parse(raw).payload)`. `JSON.stringify` writes a `Date` as an ISO string that `eventDate()` reads back. Other transforms may not survive the round trip, so avoid them in events that leave the process.
 
 ## Content Engine events
 
-`contentEvent(contentType, action)` from `@vitnode/core/content` returns the definition of `content.<id>.<action>`. You never define or register these: `buildApiPlugin` registers one per action for every content type it registers, owned by that plugin, and every call returns the same object.
+`contentEvent(contentType, action)` from `@vitnode/core/content` returns the definition of `content.<id>.<action>`. You never define or register these: `buildApiPlugin` registers one per action for each of its content types, and every call returns the same object.
 
 - Only the actions the content type enables are accepted. `contentEvent(categoryContentType, "published")` does not compile for a content type without publication.
 - `contentId` is a number for the `serial` id strategy and a string for `uuid` and `bigint`.
@@ -79,9 +83,4 @@ When an event crosses a process boundary, parse the payload on the receiving sid
 | `EventEnvelope<Payload>`, `EventsApiPlugin` from `@vitnode/api/models/events`       | What listeners and adapters receive, and the adapter interface                                                                                                      |
 | `contentEvent(contentType, action)` from `@vitnode/core/content`                         | A Content Engine event definition                                                                                                                                   |
 
-`buildApiPlugin({ eventDefinitions })` takes the plugin's own definitions. A definition used by a listener is known without it, so another plugin's event never has to be registered to be listened to.
-
-## Related
-
-- [Events](/docs/dev/events): define, emit, listen, and how listeners run.
-- [Built-in events](/docs/dev/events/built-in-events): every event and the export to import for it.
+`buildApiPlugin({ eventDefinitions })` takes the plugin's own definitions. A listener carries its definition, so you never register another plugin's event to listen to it.

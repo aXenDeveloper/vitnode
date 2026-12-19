@@ -1,10 +1,10 @@
 ---
 title: Email and digests
-description: Send VitNode notifications by email, right away or as a daily or weekly digest in each member's time zone, with send-time checks, delivery records and retries.
+description: Send VitNode notifications by email, right away or as a daily or weekly digest in each member's time zone, with delivery records and retries.
 icon: EnvelopeSimpleOpen
 ---
 
-A notification type can also reach members by email, either right away or bundled into a daily or weekly digest. You turn email on in the type, and each member picks one mode per type: `none`, `immediate`, `daily` or `weekly`. Core plans, sends, retries and records every email through your configured email adapter.
+A notification type can also reach members by email, right away or in a daily or weekly digest. You turn email on in the type, each member picks a mode per type (`none`, `immediate`, `daily` or `weekly`), and core sends through your email adapter.
 
 ## Before you begin
 
@@ -27,7 +27,7 @@ export const topicReplyNotification = buildNotificationType({
 });
 ```
 
-`email: true` reuses the `title`, `body` and `target` from `present`. Each email links to the item and to **Manage notification preferences** on `/settings/notifications`. A default other than `'none'` without `email` throws when the module loads.
+`email: true` reuses `title`, `body` and `target` from `present`. Each email links to the item and to **Manage notification preferences** on `/settings/notifications`. A default other than `'none'` without `email` throws when the module loads.
 
 </Step>
 
@@ -49,7 +49,7 @@ email: ({ data, t }) => ({
 }),
 ```
 
-It receives the same arguments as `present`, in the recipient's language. Add the new keys to `src/locales/api/en.json`.
+It gets the same arguments as `present`, in the recipient's language. Add the new keys to `src/locales/api/en.json`.
 
 </Step>
 
@@ -57,25 +57,28 @@ It receives the same arguments as `present`, in the recipient's language. Add th
 
 ## How digests are scheduled
 
-Daily digests go out at 08:00 and weekly digests on Monday at 08:00, in each member's time zone. The hour and day are the same for everyone, and members cannot change them.
+Daily digests go out at 08:00 and weekly digests on Monday at 08:00, in each member's time zone. Members cannot change the hour or day.
 
-- A daily digest covers the 24 hours before 08:00. A weekly one covers the seven days before Monday 08:00. A notification that arrives after 08:00 waits for the next digest.
-- The time zone comes from the member's **Region** setting on `/settings`, then from their language, then UTC.
-- Periods follow local time, so on the night clocks change a day lasts 23 or 25 hours. No day is skipped or sent twice.
-- Each notification joins exactly one digest, and an empty digest is never sent.
-- A digest lists up to 25 notifications, newest first, and says how many more are waiting.
-
-The `notifications-schedule` cron plans digests every 5 minutes, so a digest can arrive up to 5 minutes after 08:00.
+| Rule          | Behavior                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| Period        | A daily digest covers the 24 hours before 08:00, a weekly one the seven days before Monday 08:00               |
+| Time zone     | The member's **Region** setting on `/settings`, then their language's time zone, then UTC                      |
+| Clock changes | Periods follow local time, so a day can last 23 or 25 hours. No day is skipped or sent twice                   |
+| Content       | Each notification joins exactly one digest. An empty digest is never sent                                      |
+| Length        | Up to 25 notifications, newest first, plus how many more are waiting                                           |
+| Delay         | The `notifications-schedule` cron plans digests every 5 minutes, so one can arrive up to 5 minutes after 08:00 |
 
 ## What is checked at send time
 
-Right before an email or digest goes out, core checks each notification again: the member's current email mode, the type's policy in the AdminCP, the type's `access` check, and whether the member already read it.
+Right before sending, core checks each notification again: the member's current email mode, the type's AdminCP policy, the `access` check and whether the member already read it.
 
-Digests and delayed emails include only notifications that are still unread. A member who read or archived an item in the inbox does not get it by email too. A member who switched modes since the notification arrived gets it in the new mode, or not at all for `none`. A member who takes a type by email only has no inbox item to read, so their email always goes out.
+- An item read or archived in the inbox is not emailed.
+- A member who switched modes gets it in the new mode, or not at all for `none`.
+- A member who takes a type by email only has no inbox item, so their email always goes out.
 
 ## Delivery records and retries
 
-Every notification email send is a row in `core_notification_deliveries`. List them with `GET /deliveries` in the [AdminCP API](/docs/dev/notifications/reference#admincp-endpoints).
+Each notification email is a row in `core_notification_deliveries`. List them with `GET /deliveries` from the [AdminCP endpoints](/docs/dev/notifications/reference#admincp-endpoints).
 
 | Status    | Meaning                                                                                     |
 | --------- | ------------------------------------------------------------------------------------------- |
@@ -85,10 +88,11 @@ Every notification email send is a row in `core_notification_deliveries`. List t
 | `failed`  | All 5 attempts failed. `lastError` holds the error with addresses and tokens redacted       |
 | `skipped` | Nothing to send. `skipReason` says why, such as `empty`, `email_disabled` or `user_missing` |
 
-A failed attempt is retried after 10 seconds, then 20, 40 and 80. Every attempt passes the same `idempotencyKey` to your adapter, so a provider that deduplicates, such as Resend, never delivers a retry twice. SMTP through Nodemailer cannot deduplicate, so a crash between "accepted" and "recorded" can send one email twice. To forward the key from your own adapter, see [Custom email adapter](/docs/dev/email/custom-adapter#idempotency-and-the-return-value).
+A failed attempt is retried after 10 seconds, then 20, 40 and 80. Every attempt passes the same `idempotencyKey` to your adapter, so a deduplicating provider such as Resend never delivers a retry twice. SMTP through Nodemailer cannot deduplicate: a crash between "accepted" and "recorded" can send one email twice.
+
+To forward the key from your own adapter, see [Custom email adapter](/docs/dev/email/custom-adapter#idempotency-and-the-return-value).
 
 ## Check the result
 
-1. Send a test email from **Debug Panel → Services** in the AdminCP, see [Testing email in AdminCP](/docs/dev/email#testing-email-in-admincp). It confirms your email adapter delivers.
-2. Set **Replies to your topics** to **Right away** on `/settings/notifications`, then trigger a reply as another member. The email arrives within about a minute, as long as your [cron adapter](/docs/dev/cron) runs the queue worker.
-3. If it does not, see [Emails are not sending](/docs/dev/notifications/troubleshooting#emails-are-not-sending).
+1. Send a test email from **AdminCP → Debug Panel → Services** to confirm your adapter delivers, see [Testing email in AdminCP](/docs/dev/email#testing-email-in-admincp).
+2. Set **Replies to your topics** to **Right away** on `/settings/notifications`, then reply as another member. The email arrives within about a minute when your [cron adapter](/docs/dev/cron) runs the queue worker. If not, see [Emails are not sending](/docs/dev/notifications/troubleshooting#emails-are-not-sending).

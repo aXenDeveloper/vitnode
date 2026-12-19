@@ -1,76 +1,17 @@
 ---
 title: Google reCAPTCHA v3
-description: Protect VitNode sign-up and password reset with Google reCAPTCHA v3 - register a score-based site, add your domains, and wire both keys.
+description: Protect VitNode sign-up and password reset with Google reCAPTCHA v3, an invisible score that the API accepts at 0.5 or above.
 icon: SealCheck
 ---
-
-reCAPTCHA v3 never asks the visitor to do anything. It watches the page, scores
-the request from `0.0` to `1.0`, and VitNode's API accepts anything at `0.5` or
-above. Nothing to install - the provider lives in core - so the whole job is two
-keys and one config block.
 
 import { ImgDocs } from '@/components/fumadocs/img'
 
 import recaptchaConsole from './recaptcha.webp'
 
-## Quick start
-
-If you already have a v3 site key and secret key, this is the entire
-integration.
-
-```bash title=".env"
-RECAPTCHA_SITE_KEY=6Lc...
-RECAPTCHA_SECRET_KEY=6Lc...
-```
-
-```ts title="src/vitnode.api.config.ts"
-import { buildApiConfig } from '@vitnode/api/vitnode.config'
-
-export const vitNodeApiConfig = buildApiConfig({
-  plugins: [],
-  // [!code ++:5]
-  captcha: {
-    type: 'recaptcha_v3',
-    siteKey: process.env.RECAPTCHA_SITE_KEY,
-    secretKey: process.env.RECAPTCHA_SECRET_KEY,
-  },
-})
-```
-
-Restart the API and `/register` starts minting a token on submit. There is no
-widget to look at - a reCAPTCHA badge in the corner of the page is the only
-visible change.
-
-<Callout type="warn" title="Do not ship this block without both keys">
-
-An empty `secretKey` does not disable captcha - it breaks it. `captchaMiddleware`
-steps aside only when the whole `captcha` block is missing, so a deployment with
-the block and no keys **rejects** registration and password reset with `400`.
-Gate the block on the environment variable:
-
-```ts title="src/vitnode.api.config.ts"
-export const vitNodeApiConfig = buildApiConfig({
-  // [!code ++:7]
-  captcha: process.env.RECAPTCHA_SECRET_KEY
-    ? {
-        type: 'recaptcha_v3',
-        siteKey: process.env.RECAPTCHA_SITE_KEY,
-        secretKey: process.env.RECAPTCHA_SECRET_KEY,
-      }
-    : undefined,
-})
-```
-
-</Callout>
+reCAPTCHA v3 never asks the visitor to do anything: it scores each request from `0.0` to `1.0`, and VitNode accepts `0.5` or above. The provider is built into core, so you only need two keys and one config block.
 
 <Callout title="reCAPTCHA v2 is not supported" type="error">
-  `type` accepts `'cloudflare_turnstile'` and `'recaptcha_v3'`, and nothing
-  else. VitNode loads Google's script with `render=<siteKey>` and mints the
-  token through `grecaptcha.execute`, which a v2 key cannot do - so a v2 pair in
-  this block ends as a `400`, either because no token was minted or because the
-  verification came back without a score. Register a **score based (v3)** site,
-  or use [Cloudflare Turnstile](/docs/dev/captcha/cloudflare) if you want a
-  visible widget.
+  VitNode mints the token with `grecaptcha.execute`, which a v2 key can't do, so a v2 pair ends as a `400`. Register a **Score based (v3)** site, or use [Cloudflare Turnstile](/docs/dev/captcha/cloudflare) for a visible widget.
 </Callout>
 
 ## Register the site
@@ -78,17 +19,9 @@ export const vitNodeApiConfig = buildApiConfig({
 <Steps>
 <Step>
 
-### Open the reCAPTCHA admin console
-
-Go to the [reCAPTCHA admin console](https://www.google.com/recaptcha/admin/) and
-sign in with the Google account that should own the keys.
-
-</Step>
-<Step>
-
 ### Start a new registration
 
-Press the **+** button in the console's header to register another site.
+In the [reCAPTCHA admin console](https://www.google.com/recaptcha/admin/), press **+** in the header.
 
 <ImgDocs
   src={recaptchaConsole}
@@ -101,170 +34,83 @@ Press the **+** button in the console's header to register another site.
 
 ### Choose score based (v3) and add your domains
 
-Give the registration a **Label** - internal, so your site's name will do - and
-pick **Score based (v3)** as the reCAPTCHA type.
-
-Then list every domain the form is served from. Google allows first-level
-subdomains automatically, so `your-domain.com` also covers
-`www.your-domain.com`. For local development you have to add `localhost`
-explicitly; it is not implied.
+Enter an internal **Label** and pick **Score based (v3)**. List every domain the form is served from. `your-domain.com` also covers first-level subdomains such as `www.your-domain.com`, but `localhost` must be added explicitly.
 
 {/* Image prompt: The Google reCAPTCHA "Register a new site" form with a Label filled in, the "Score based (v3)" reCAPTCHA type radio selected, and two Domains entries reading your-domain.com and localhost, light theme, 1000x700. */}
 
 </Step>
 <Step>
 
-### Copy the site key and the secret key
+### Copy both keys
 
-Google shows both on the next screen, and they stay available under the
-registration's **Settings** tab.
-
-The **site key** is public - the API publishes it so the browser can load
-Google's script. The **secret key** is not: it only ever travels from your API
-to Google's `siteverify` endpoint.
-
-{/* Image prompt: The Google reCAPTCHA admin console keys screen showing the "SITE KEY" and "SECRET KEY" values with their copy buttons, values partially redacted, light theme, 1000x500. */}
+Google shows the **site key** and **secret key** on the next screen, and later under the registration's **Settings**.
 
 </Step>
-<Step>
+</Steps>
 
-### Set the environment variables
+## Set the environment variables
 
-These names are not magic - they are whatever you read in your config on the
-next step. What matters is that both are server-side variables, because the
-secret key must never reach a browser bundle.
+| Variable               | Value                                                                     |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `RECAPTCHA_SITE_KEY`   | The site key. Public: the API publishes it so the browser loads Google's script |
+| `RECAPTCHA_SECRET_KEY` | The secret key. Only ever sent from your API to Google's `siteverify`     |
 
 ```bash title=".env"
 RECAPTCHA_SITE_KEY=6Lc... # [!code ++]
 RECAPTCHA_SECRET_KEY=6Lc... # [!code ++]
 ```
 
-</Step>
-<Step>
+## Register the provider
 
-### Register the provider
-
-Add the `captcha` block to your API config with `type: 'recaptcha_v3'`.
+Add the `captcha` block to the API config, then restart the API. Gate it on the secret key: an empty `secretKey` doesn't disable captcha, it makes registration and password reset answer `400`. `captchaMiddleware` steps aside only when the whole block is missing.
 
 ```ts title="src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
 
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [],
-  // [!code ++:5]
-  captcha: {
-    type: 'recaptcha_v3',
-    siteKey: process.env.RECAPTCHA_SITE_KEY,
-    secretKey: process.env.RECAPTCHA_SECRET_KEY,
-  },
+  // [!code ++:7]
+  captcha: process.env.RECAPTCHA_SECRET_KEY
+    ? {
+        type: 'recaptcha_v3',
+        siteKey: process.env.RECAPTCHA_SITE_KEY,
+        secretKey: process.env.RECAPTCHA_SECRET_KEY,
+      }
+    : undefined,
 })
 ```
 
-The config is evaluated when the process boots, so restart the API rather than
-waiting for a hot reload to notice.
+## Check the result
 
-</Step>
-<Step>
+Open `/register`. There's no widget: Google's badge appears in a bottom corner, **Register** is enabled once the script loads, and a completed registration means the score cleared `0.5`.
 
-### Verify it works
-
-Ask the API what it thinks it has configured. The site key comes back on the
-public middleware route:
+**AdminCP → Debug Panel → Services** (`/admin/core/debug/services`) shows the **Captcha** row as _Active_, and the registration's analytics in Google's console show each request with its score. The public middleware route returns the site key:
 
 ```bash
 curl http://localhost:3000/api/@vitnode/core/middleware
 ```
 
-The response now has a `captcha` field (abridged):
-
 ```json
 { "captcha": { "siteKey": "6Lc...", "type": "recaptcha_v3" } }
 ```
 
-Then open `/register`. Google's badge appears in the bottom corner of the page,
-the **Register** button is enabled as soon as the script loads, and a completed
-registration means the score cleared `0.5`.
-
-The AdminCP confirms it from the other side: **Debug Panel → Services**
-(`/admin/core/debug/services`) shows the **Captcha** row as _Active_.
-
-Google's own console is the third view. Under the registration's analytics you
-should see the request appear, with the score it was given.
-
-</Step>
-</Steps>
+| Problem                                          | Cause                                                                                                                  |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `400 Captcha validation failed`                  | A low score or a wrong key look the same. In Google's analytics, a low-scored request is a scoring problem; no request is a key or domain problem |
+| The submit button stays disabled after a failure | `AutoForm` calls `onReset()` after every submission, and v3 has no widget callback to re-enable it. The form needs a remount. Turnstile doesn't have this problem |
+| A new key has no effect                          | The API reads `process.env` at start-up. Restart it                                                                    |
 
 ## What VitNode sends and checks
 
-Useful when the console's numbers and your form's behaviour disagree.
-
-| Thing            | Value                                                                  |
+| Item             | Value                                                                  |
 | ---------------- | ---------------------------------------------------------------------- |
 | Script           | `https://www.google.com/recaptcha/api.js?hl=<locale>&render=<siteKey>` |
 | Token minted by  | `grecaptcha.execute(siteKey, { action: 'submit' })`                    |
-| Action name      | `submit` - always, and the API does not verify it                      |
+| Action name      | Always `submit`; the API doesn't verify it                             |
 | Verify endpoint  | `https://www.google.com/recaptcha/api/siteverify`                      |
 | Accepted when    | `success === true` **and** `score >= 0.5`                              |
-| Threshold        | `0.5`, hardcoded in `captchaMiddleware`                                |
-| Token travels as | the header `x-vitnode-captcha-token`                                   |
+| Threshold        | `0.5`, hardcoded in `captchaMiddleware`. Use Turnstile if you need no score |
+| Token travels as | The header `x-vitnode-captcha-token`                                   |
 
-The visitor's IP is forwarded as `remoteip`. It is the client address VitNode
-resolved for the request, the same one the rate limiter uses: the address your
-web server signed for a server-rendered request, otherwise `X-Forwarded-For`
-read past `VITNODE_TRUSTED_PROXY_HOPS` proxies, otherwise the socket address
-(`127.0.0.1` when the runtime exposes none). Behind a reverse proxy with the
-default of `0` hops, that is the proxy's address, so the score reflects your
-server rather than the person filling the form. [Real visitor
-IPs](/docs/dev/advanced/rate-limiter#real-visitor-ips-for-server-rendered-pages)
-shows how to set it up.
+The visitor's IP is sent as `remoteip`. It's the same client address the rate limiter uses: the address your web server signed for a server-rendered request, else `X-Forwarded-For` read past `VITNODE_TRUSTED_PROXY_HOPS` proxies, else the socket address (`127.0.0.1` when the runtime exposes none).
 
-## Gotchas
-
-<Callout type="warn" title="The 0.5 threshold is not configurable">
-  It is a constant in the middleware, not a config option, so you cannot loosen
-  it for a site that keeps scoring low or tighten it for one under attack. If
-  you need a different number, the honest options are a pull request or
-  [Cloudflare Turnstile](/docs/dev/captcha/cloudflare), which has no score in
-  the first place.
-</Callout>
-
-<Callout type="warn" title="A low score looks exactly like a wrong key">
-  Both come back as `400 Captcha validation failed`, because the middleware does
-  not pass Google's `error-codes` through to the response. Check the
-  registration's analytics in the admin console: a request that arrived with a
-  low score is a scoring problem, and no request at all is a key or domain
-  problem.
-</Callout>
-
-<Callout type="warn" title="A rejected submit leaves the button disabled">
-  `AutoForm` calls `onReset()` after every submission, which clears `isReady` -
-  and with v3 there is no widget callback to set it back. A form that stays on
-  screen after a failure ("email already exists") therefore has a dead submit
-  button until it is remounted. Turnstile does not have this problem, because
-  `turnstile.reset()` makes the widget call back again.
-</Callout>
-
-<Callout type="info" title="Env changes need a restart">
-  The API config reads `process.env` when the process starts, so a new key in
-  `.env` only takes effect after you restart the dev server.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Captcha overview"
-    description="Gate your own routes with withCaptcha and forward the token from a form."
-    href="/docs/dev/captcha"
-  />
-  <Card
-    title="Cloudflare Turnstile"
-    description="The other provider: a visible widget, no score, and dummy keys for localhost."
-    href="/docs/dev/captcha/cloudflare"
-  />
-  <Card
-    title="Custom forms"
-    description="Use the useCaptcha hook directly when AutoForm is not what you are rendering."
-    href="/docs/dev/captcha/custom-adapter"
-  />
-</Cards>
+Behind a reverse proxy with the default `0` hops, that's the proxy's address, so the score reflects your server. [Real visitor IPs](/docs/dev/advanced/rate-limiter#real-visitor-ips-for-server-rendered-pages) shows how to fix it.

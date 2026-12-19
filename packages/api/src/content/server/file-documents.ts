@@ -70,7 +70,7 @@ export const jsonbColumnsOf = (table: PgTable): PgColumn[] =>
   );
 
 export const referencesFile = (column: PgColumn, ids: readonly number[]) =>
-  sql`jsonb_path_exists(${column}, '$.** ? (@.attrs.fileId == $ids[*])', ${JSON.stringify({ ids })}::jsonb)`;
+  sql`jsonb_path_exists(${column}, '$.** ? (@.attrs.fileId == $ids[*])', ${sql.param({ ids })}::jsonb)`;
 
 type FilePatch = (
   fileId: number,
@@ -134,7 +134,7 @@ export const rewriteFileDocuments = async (
         const changes = rows.map(row => {
           if (row.recordId !== null) recordIds.add(row.recordId);
           patchDocument(row.document, patch);
-          return sql`(${row.ctid}::tid, ${row.xmin}::text, ${JSON.stringify(row.document)}::jsonb)`;
+          return sql`(${row.ctid}::tid, ${row.xmin}::text, ${sql.param(row.document)}::jsonb)`;
         });
         const saved: unknown =
           await db.execute(sql`UPDATE ${table} AS target SET ${sql.identifier(column.name)} = v.document

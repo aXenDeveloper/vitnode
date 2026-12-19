@@ -1,16 +1,19 @@
 ---
 title: Custom adapter
-description: Build a custom VitNode email adapter for any third-party provider like Postmark, AWS SES, or Mailgun.
+description: Build a VitNode email adapter for any provider, such as Postmark, AWS SES or Mailgun, with the EmailApiPlugin interface.
 icon: PuzzlePiece
 ---
 
 import { TypeTable } from "fumadocs-ui/components/type-table"
 
-You can connect any transactional email service (e.g. Postmark, AWS SES, SendGrid, Mailgun) by implementing the `EmailApiPlugin` interface. VitNode handles template rendering, i18n localization, and recipient resolution; your adapter just sends the email.
+import { ImgDocs } from '@/components/fumadocs/img'
+import testEmail from './test-email.webp'
 
-## The `EmailApiPlugin` Interface
+Connect any transactional email service by implementing `EmailApiPlugin`. VitNode renders the template, localizes it and resolves the recipient; your adapter only sends.
 
-The adapter contract consists of a single `sendEmail` method:
+## Create the adapter
+
+The contract is a single `sendEmail` method:
 
 ```ts
 export interface EmailApiPlugin {
@@ -30,11 +33,7 @@ export interface EmailSendResult {
 }
 ```
 
----
-
-## Quick start: Implementing an Adapter
-
-### 1. Create the Adapter Factory
+This Postmark adapter is a factory that takes the provider's credentials:
 
 ```ts title="apps/api/src/lib/email/postmark-adapter.ts"
 import type { EmailApiPlugin } from "@vitnode/api/models/email"
@@ -69,11 +68,9 @@ export const PostmarkEmailAdapter = ({
 })
 ```
 
----
+## Register the adapter
 
-### 2. Register in API Configuration
-
-Attach the adapter to `vitNodeApiConfig` in `apps/api/src/vitnode.api.config.ts`:
+Set it as `email.adapter` in the API config:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 import { buildApiConfig } from "@vitnode/api/vitnode.config"
@@ -90,9 +87,13 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
----
+## Check the result
 
-## `sendEmail` Arguments
+Restart the API, open **AdminCP → Debug Panel → Services → Email → Test email** and send a test message to an inbox you can read.
+
+<ImgDocs className="*:max-w-sm" src={testEmail} alt="Send a test email dialog with recipient, subject and message fields" />
+
+## `sendEmail` arguments
 
 <TypeTable
   type={{
@@ -131,11 +132,11 @@ export const vitNodeApiConfig = buildApiConfig({
   }}
 />
 
-## Idempotency and the Return Value
+## Idempotency and the return value
 
-Callers such as [notification emails](/docs/dev/notifications/email-and-digests) retry a send that failed or never got an answer, with the same `idempotencyKey`. Forward it to a provider that deduplicates on a key, and a retry after an accepted-but-unconfirmed send is dropped instead of delivered twice. Resend does this; SMTP cannot, so Nodemailer ignores the key.
+Callers such as [notification emails](/docs/dev/notifications/email-and-digests) retry a failed or unanswered send with the same `idempotencyKey`. A provider that deduplicates on it drops the retry of an accepted-but-unconfirmed send. Resend does; SMTP can't, so Nodemailer ignores the key.
 
-Return `{ id }` with the provider's message id when you have one - it shows up in the AdminCP delivery list. Returning nothing is still valid.
+Return `{ id }` with the provider's message id when you have one; it shows in the AdminCP delivery list. Returning nothing is valid.
 
 ```ts
 sendEmail: async ({ to, subject, html, text, metadata, idempotencyKey }) => {
@@ -148,18 +149,3 @@ sendEmail: async ({ to, subject, html, text, metadata, idempotencyKey }) => {
   return { id: MessageID } // [!code ++]
 },
 ```
-
-## Learn More
-
-<Cards>
-  <Card
-    title="Email Service"
-    description="Overview of transactional email features"
-    href="/docs/dev/email"
-  />
-  <Card
-    title="Email Templates"
-    description="Build React Email templates with DefaultTemplateEmail"
-    href="/docs/dev/email/templates"
-  />
-</Cards>

@@ -1,10 +1,10 @@
 ---
 title: Reconnects
-description: How VitNode's WebSocket reconnects, why realtime delivery is best effort with no replay, and how to restore rooms and reload state after a reconnect.
+description: Restore rooms and reload state after VitNode's WebSocket reconnects, since realtime delivery is best effort and nothing is replayed.
 icon: ArrowsClockwise
 ---
 
-A VitNode socket will close: a Wi-Fi drop, a deploy, a laptop lid, or a serverless host reaching its function's time limit. The client reconnects on its own, but the new connection starts empty, and nothing sent in between is replayed. This page shows how a feature gets back to the right state.
+A socket closes on a Wi-Fi drop, a deploy, a sleeping laptop or a serverless time limit. The client reconnects on its own, but the new connection has no rooms, and nothing sent in between is replayed.
 
 ## What a reconnect keeps and loses
 
@@ -16,11 +16,11 @@ A VitNode socket will close: a Wi-Fi drop, a deploy, a laptop lid, or a serverle
 | Messages sent while disconnected | Gone. Pub/sub has no replay.                                                |
 | Durable data in the database    | Untouched. Reload it.                                                       |
 
-Treat every realtime message as a hint that something changed, and the database as the truth. A toast is transient and may be missed; an unread count is durable and is reloaded.
+Treat a realtime message as a hint that something changed, and the database as the truth.
 
 ## Restore state when the connection opens
 
-`useVitNodeWebSocket` returns `connectionId`, which changes every time the shared connection opens and is `null` while it is down. All tabs share one socket, held by a leader tab, and every tab, leader or follower, gets the new `connectionId`. Depend on it to rejoin and reload. This extends the `ChatRoom` component from [Rooms](/docs/dev/websocket/rooms), and assumes the room's messages are loaded with TanStack Query under the key `["chat", roomId]`:
+`connectionId` from `useVitNodeWebSocket` changes in every tab each time the shared connection opens, and is `null` while it is down. Rejoin and reload from an effect that depends on it. This extends the `ChatRoom` from [Rooms](/docs/dev/websocket/rooms), with messages loaded by TanStack Query under `["chat", roomId]`:
 
 ```tsx title="plugins/acme-chat/src/views/chat-room.tsx (excerpt)"
 import { useQueryClient } from "@tanstack/react-query"
@@ -36,18 +36,18 @@ useEffect(() => {
 }, [clientId, connectionId, queryClient, roomId, send])
 ```
 
-New messages keep arriving on `chatChannel` as before; this effect only rejoins and reloads.
-
-Messages sent before the socket is open are queued and sent once it opens, so the join is never lost. Do not resend writes from that effect: a mutation that went over HTTP already happened, and sending it again would do it twice.
+`send` queues messages until the socket opens, so the join is never lost. Don't resend writes from this effect: a mutation that went over HTTP already happened.
 
 VitNode's own features follow the same rule:
 
-- **Notifications**: the server sends the user's unread count and revision as soon as a socket opens. Every tab compares it with what it has and refetches the inbox when it changed. While no socket is open, the bell polls every 60 seconds.
-- **Live editing**: each tab joins its record's room on every new connection, then reloads the field locks and the shared draft, and reopens its rich text documents so the server sends the edits it missed. Without a socket the form polls over HTTP.
+| Feature | On reconnect | Without a socket |
+| --- | --- | --- |
+| Notifications | The server sends the unread count and revision; each tab refetches the inbox if it changed | The bell polls every 60 seconds |
+| Live editing | Each tab rejoins its record's room, reloads field locks and the shared draft, and reopens rich text documents to get missed edits | The form polls over HTTP |
 
 ## Delivery across instances
 
-`c.get("realtime")` delivers to the sockets on the instance that called it, then publishes the message to Redis. Every other instance delivers it to its own matching sockets and ignores its own echo, so nobody gets a message twice. An instance accepts sockets only once it is subscribed.
+`c.get("realtime")` delivers to sockets on its own instance, then publishes to Redis. Other instances deliver to their matching sockets; the sender ignores its own echo, so nobody gets a message twice.
 
 | Setup                     | Who receives a message                                         |
 | ------------------------- | -------------------------------------------------------------- |
@@ -56,23 +56,6 @@ VitNode's own features follow the same rule:
 | `REDIS_URL`, many         | Matching sockets on every instance.                            |
 | Cloudflare Workers        | Matching sockets in the installation's hub. No Redis involved. |
 
-On serverless hosts such as Vercel the HTTP request that sends a message and the socket that should receive it often run on different instances, even within one deployment, so set `REDIS_URL` there. A publish started during a request is kept alive with the request's `waitUntil`, so the instance is not frozen before Redis has it.
-
-On Cloudflare every socket lives in one Durable Object hub, so a push from any request reaches it; see [Cloudflare](/docs/dev/websocket/cloudflare). When the hub restarts, for example on a deploy, its sockets drop and the clients run the restore above.
-
-When the Redis subscription drops and comes back, the instance closes its sockets with code `1012`. The clients reconnect and run the restore above, which picks up whatever was published while the instance could not hear it. While Redis is down, new handshakes on that instance answer `503` and the client keeps retrying.
-
-## Related
-
-<Cards>
-  <Card
-    title="Set up the endpoint"
-    description="Serve /api/ws from a single app or a standalone API"
-    href="/docs/dev/websocket/setup"
-  />
-  <Card
-    title="Redis"
-    description="Shared cache, rate limits and realtime pub/sub"
-    href="/docs/dev/advanced/redis"
-  />
-</Cards>
+- **Serverless hosts** such as Vercel often run the sending request and the receiving socket on different instances, so set [`REDIS_URL`](/docs/dev/advanced/redis) there. The request's `waitUntil` keeps the publish alive until Redis has it.
+- **Cloudflare** keeps every socket in the [hub](/docs/dev/websocket/cloudflare). A hub restart, such as a deploy, drops its sockets and clients run the restore above.
+- **Redis outages:** while Redis is down, new handshakes on that instance answer `503` and clients retry. When the subscription comes back, the instance closes its sockets with code `1012`, and clients reconnect and reload what they missed.

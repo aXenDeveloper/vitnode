@@ -10,9 +10,9 @@ import bulkActions from "./admincp-bulk-actions.webp";
 import createDialog from "./admincp-create-dialog.webp";
 import rowActions from "./admincp-row-actions.webp";
 
-Every content type registered in the plugin's `src/admin/content.tsx` gets an AdminCP list and a create and edit form without any UI code. Most changes are options in the definition's `admin` block. For anything the options cannot express, you swap one cell, one field or the whole form layout for your own component.
+Every content type registered in the plugin's `src/admin/content.tsx` gets an AdminCP list and a create and edit form with no UI code. Customize them with the definition's `admin` block, or swap one cell, one field or the whole form layout for your own component.
 
-This page uses the newsroom plugin's `newsroom.story`. Its screen lives at `/admin/newsroom/stories`.
+The examples use the newsroom plugin's `newsroom.story`, listed at `/admin/newsroom/stories`.
 
 ## Choose list columns, search and sorting
 
@@ -58,9 +58,10 @@ admin: {
 | `defaultOrder`     | `"asc"` or `"desc"`. Defaults to `"desc"`.                                                                                                                                                                                                          |
 | `thumbnailField`   | A single shared `field.file()` drawn at the start of the title cell. `titleField` must be one of the `columns`.                                                                                                                                     |
 
-A to-many `field.user()` or `field.relation()` can be a column. People show with their role color and relations as badges, loaded once per page instead of once per row. A gallery (`field.file({ multiple: true })`), a group or a repeatable cannot. A file column shows a thumbnail and the file name, which is why `animation` above is a column but not sortable.
-
-Every mistake here, such as an unknown field or a gallery in `columns`, throws a `ContentEngineError` when the plugin loads, so you find it before an editor does.
+- A to-many `field.user()` or `field.relation()` can be a column. People show with their role color and relations as badges, loaded once per page.
+- A gallery (`field.file({ multiple: true })`), a group or a repeatable cannot be a column.
+- A file column shows a thumbnail and the file name. It can't be sorted, which is why `animation` above is a column but not in `orderableFields`.
+- Every mistake, such as an unknown field or a gallery in `columns`, throws a `ContentEngineError` when the plugin loads.
 
 ### Other `admin` options
 
@@ -74,40 +75,53 @@ Every mistake here, such as an unknown field or a gallery in `columns`, throws a
 
 ## Bulk actions
 
-Ticking rows opens a floating bar with two menus and a **Delete** button. **Status** holds Publish and Unpublish, **Visibility** holds Hide and Unhide. Each option says how many of the ticked rows it applies to, such as **2 of 3**, and only those rows change: hiding two visible articles and one already hidden sends two requests, not three. An option that fits none of them is greyed out.
+Ticking rows opens a floating bar. There is nothing to configure: each control appears when the content type and the admin's permissions allow it.
 
-There is nothing to configure. **Status** appears with `publication` and the `can_publish` permission, **Visibility** with [`visibility`](/docs/content-engine/content-visibility) and `can_hide`, **Delete** with `can_delete`. Without any of them, the table has no checkboxes. On a phone the bar shrinks to icons.
+| Control        | Holds                  | Appears with                                                                    |
+| -------------- | ---------------------- | ------------------------------------------------------------------------------- |
+| **Status**     | Publish, Unpublish     | `publication` and the `can_publish` permission                                  |
+| **Visibility** | Hide, Unhide           | [`visibility`](/docs/content-engine/content-visibility) and `can_hide`          |
+| **Delete**     | -                      | `can_delete`                                                                    |
+
+- Each option says how many ticked rows it applies to, such as **2 of 3**, and only those change. An option that fits none is greyed out.
+- Without any of the controls, the table has no checkboxes. On a phone the bar shrinks to icons.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={bulkActions}
-  alt="Blog articles list with three rows ticked and the floating bar's Visibility menu open, showing Hide 2 of 3 and Unhide 1 of 3 above 3 selected, Status, Visibility and Delete"
+  alt="Blog articles list with three rows ticked, one marked hidden, and the floating bar's Visibility menu open, showing Hide 2 of 3 and Unhide 1 of 3 above 3 selected, Status, Visibility, Move and Delete"
 />
 
-Each action asks for confirmation and then sends one request per record to the same route the row buttons use, so events, search indexing and revisions behave as if you clicked every row. When some records fail, for example because someone else saved them meanwhile, the rest still go through. A toast says how many were skipped, and those rows stay ticked.
+Each action asks for confirmation, then sends one request per record to the route the row buttons use. Events, search indexing and revisions behave as if you clicked every row. When some records fail, for example because someone else saved them meanwhile, the rest still go through. A toast says how many were skipped, and those rows stay ticked.
 
 ## Duplicate and hide records
 
-The **More actions** menu of each row collects the less frequent actions. On a type whose records have [access rules](/docs/content-engine/access-categories), such as blog categories, **Access** stays a button beside **Edit**, and **Activity** and **Delete** move into the menu. Two of the menu's actions come from options in the definition:
+Each row's **More actions** menu holds the less frequent actions. Two come from options in the definition:
 
-- **Duplicate** appears with [`duplication`](/docs/content-engine/duplicate-content), for staff with `can_create` and `can_view`. It makes a draft copy and opens it.
-- **Hide** or **Unhide** appears with [`visibility`](/docs/content-engine/content-visibility), for staff with `can_hide`. A hidden record gets an eye-off icon before its title, with a tooltip such as **Article hidden**, and the toolbar gets a **Visibility** filter with **All**, **Visible** and **Hidden**.
+| Action              | Appears with                                                        | Staff need                | Does                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Duplicate**       | [`duplication`](/docs/content-engine/duplicate-content)             | `can_create`, `can_view`  | Makes a draft copy and opens it                                                                                                       |
+| **Hide** / **Unhide** | [`visibility`](/docs/content-engine/content-visibility)           | `can_hide`                | A hidden record gets an eye-off icon before its title, with a tooltip such as **Article hidden**. The toolbar gets a **Visibility** filter: **All**, **Visible**, **Hidden** |
+
+On a type whose records have [access rules](/docs/content-engine/access-categories), such as blog categories, **Access** stays a button beside **Edit**, and **Activity** and **Delete** move into the menu.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={rowActions}
-  alt="Blog Articles list with Status and Visibility filters and the More actions menu of Hello world open, listing Preview, Schedule, History, Delivery, Duplicate, Hide and Delete"
+  alt="Blog Articles list with Status and Visibility filters and the More actions menu of the first article open, listing Preview, Schedule, History, Activity, Delivery, Duplicate, Move, Hide and Delete"
 />
 
 Each action asks for confirmation, refreshes the list and shows a toast. On the edit page, `ContentFormActions` adds a **Hide** or **Unhide** button next to **Save changes**, and `ContentFormStatus` shows the same **Hidden** badge with a short explanation.
 
 ## Live updates
 
-Every generated list stays current while it's open, with no configuration. When a record of the same type changes in another tab or session, such as another admin's edit, a member's post or a scheduled publish, the page on screen reads again with its filters, search, sort and page. Selected rows that are still on the page stay ticked, and a burst of changes costs one read. If that read fails, the list keeps its rows and shows **Could not refresh this list** with **Try again**.
+Every generated list stays current while open, with no configuration. When a record of the same type changes elsewhere, such as another admin's edit, a member's post or a scheduled publish, the list reads again with its filters, search, sort and page.
 
-Live updates need the app to serve the [WebSocket](/docs/dev/websocket/setup). [Live refresh](/docs/content-engine/live-refresh) explains who receives what.
+- Selected rows still on the page stay ticked, and a burst of changes costs one read.
+- If the read fails, the list keeps its rows and shows **Could not refresh this list** with **Try again**.
+- Live updates need the app to serve the [WebSocket](/docs/dev/websocket/setup). [Live refresh](/docs/content-engine/live-refresh) explains who receives what.
 
 ## Group form fields into sections
 
@@ -120,7 +134,7 @@ By default the form shows every field except `field.blocks()`, one after another
   alt="The Create Story dialog with Title, Slug, Reference code, Excerpt and Views fields"
 />
 
-To pick and order fields, set `admin.form.fields`. To group them into titled cards, use `admin.form.sections` instead. For the newsroom's stories, that could look like this:
+To pick and order fields, set `admin.form.fields`. To group them into titled cards, use `admin.form.sections` instead:
 
 ```ts title="Example: story form sections"
 admin: {
@@ -157,7 +171,15 @@ The heading and an optional description come from the plugin's locale file, at `
 
 ## Open forms on their own page
 
-Forms open in a dialog. A short form, like the blog's categories (a name and a color), can slide in from the right instead with `create: { mode: "sheet" }` and `edit: { mode: "sheet" }`, so the list stays in view beside it. A long form reads better on a page, which is what the blog does for its articles:
+Forms open in a dialog by default. Set `create.mode` and `edit.mode` independently:
+
+| Mode       | Use it for                                                                         |
+| ---------- | ---------------------------------------------------------------------------------- |
+| `"dialog"` | The default                                                                        |
+| `"sheet"`  | A short form, like the blog's categories, that slides in with the list still in view |
+| `"page"`   | A long form, like the blog's articles                                              |
+
+
 
 ```ts title="plugins/blog/src/content/post.ts"
 admin: {
@@ -167,11 +189,11 @@ admin: {
 },
 ```
 
-The create form moves to `/admin/blog/articles/create` and the edit form to `/admin/blog/articles/{id}/edit`. You can set the two modes independently.
+The create form moves to `/admin/blog/articles/create` and the edit form to `/admin/blog/articles/{id}/edit`.
 
 ## Replace a field or a cell
 
-Wrap a registration in `contentTypeAdmin` to swap the component of one form field or one list column. It adds nothing at runtime; it only checks that the keys are real field names. The blog plugin does this for its category color:
+Wrap a registration in `contentTypeAdmin` to swap the component of one form field or one list column. It adds nothing at runtime and only checks that the keys are real field names. The blog plugin does this for its category color:
 
 ```tsx title="plugins/blog/src/admin/content.tsx"
 import type { ContentFrontendPluginSource } from "@vitnode/core/lib/plugin";
@@ -233,9 +255,7 @@ export const BlogCategoryColorCell = ({
 };
 ```
 
-A field component receives `ItemAutoFormComponentProps` from `@vitnode/core/components/form/auto-form` and usually wraps an [AutoForm](/docs/ui/auto-form) field with your own label or control.
-
-Add `skeleton` when the component is bigger than its field kind suggests, so the loading placeholder matches. The blog's `content` field renders a rich editor and sets `skeleton: "editor"`. The options are `"editor"`, `"input"`, `"list"`, `"media"`, `"switch"` and `"textarea"`.
+A field component receives `ItemAutoFormComponentProps` from `@vitnode/core/components/form/auto-form` and usually wraps an [AutoForm](/docs/ui/auto-form) field with your own label or control. When it is bigger than its field kind suggests, [size its placeholder](#size-a-fields-placeholder).
 
 ## Replace the whole form layout
 
@@ -292,25 +312,27 @@ contentTypeAdmin({
 }),
 ```
 
-`forms.create.layout` and `forms.edit.layout` override the shared one per action. For a content type with [`visibility`](/docs/content-engine/content-visibility), `ContentFormHiddenIcon`, `ContentFormHiddenNotice` and `ContentFormVisibilityToggle` from the same import place the icon, the explanation and the button yourself. The blog's editor puts `ContentFormHiddenIcon` before the title and `ContentFormHiddenNotice` under its header. For a one-row header, `ContentFormPublicationLabel` shows **Draft** or **Published** as plain text (hover it for the publish date), and `ContentFormSaveMenu` is **Save changes** with a ▾ menu holding **Publish** or **Unpublish** and **Hide** or **Unhide**, each behind the usual confirmation. Pass `compact` for a toolbar with little room: on phones **Save as draft** shows only its icon, while **Publish** keeps its label. `ContentFormRemainingFields` renders every form field you did not place yourself. In development, the browser console warns about fields the layout never rendered and about a missing `ContentFormHeader`, which holds the title and the back link.
+`forms.create.layout` and `forms.edit.layout` override the shared one per action. More pieces from `@vitnode/core/content/admin-form`:
+
+| Component                     | Renders                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `ContentFormHeader`           | The title and the back link. Development warns when a layout leaves it out                                                      |
+| `ContentFormRemainingFields`  | Every form field you did not place yourself. Development warns about fields the layout never rendered                           |
+| `ContentFormPublicationLabel` | **Draft** or **Published** as plain text, with the publish date on hover. For a one-row header                                  |
+| `ContentFormSaveMenu`         | **Save changes** with a ▾ menu holding **Publish** or **Unpublish** and **Hide** or **Unhide**, each confirmed. `compact` fits a small toolbar: on phones **Save as draft** shows only its icon, **Publish** keeps its label |
+| `ContentFormHiddenIcon`       | The hidden icon, for a type with [`visibility`](/docs/content-engine/content-visibility). The blog puts it before the title      |
+| `ContentFormHiddenNotice`     | The explanation for a hidden record. The blog puts it under its header                                                          |
+| `ContentFormVisibilityToggle` | The **Hide** or **Unhide** button                                                                                               |
 
 ## Show a matching skeleton
 
-A loading screen that looks nothing like the form is the visual version of a
-jump scare. The Content Engine avoids it by rendering your layout twice: first in
-**skeleton mode** while the record loads, then for real. In skeleton mode,
-`useContentForm().skeleton` is `true` and every `<ContentFormField name="..." />`
-draws a placeholder instead of the field.
+The Content Engine renders your layout twice: first in **skeleton mode** while the record loads, then for real. In skeleton mode, `useContentForm().skeleton` is `true` and every `<ContentFormField name="..." />` draws a placeholder instead of the field.
 
-So a layout built only from `ContentFormField`, `ContentFormRemainingFields` and
-the other `ContentForm*` pieces already has a matching skeleton. You only need
-two extra steps when your form draws more than fields.
+A layout built only from `ContentFormField`, `ContentFormRemainingFields` and the other `ContentForm*` pieces already has a matching skeleton. You need the steps below only when your form draws more than fields.
 
 ### Size a field's placeholder
 
-Each placeholder is sized from the field's kind. When your field component is
-bigger than its kind suggests, set `skeleton` next to `component`, as described
-in [Replace a field or a cell](#replace-a-field-or-a-cell):
+Each placeholder is sized from the field's kind. When your field component is bigger than its kind suggests, set `skeleton` next to `component`. The options are `"editor"`, `"input"`, `"list"`, `"media"`, `"switch"` and `"textarea"`:
 
 ```tsx title="plugins/blog/src/admin/content.tsx"
 fields: {
@@ -321,11 +343,7 @@ fields: {
 
 ### Draw a skeleton for a custom layout
 
-A layout with its own header, a large title or a cover image should draw a
-skeleton with the same wrappers, gaps and widths. Return it while `skeleton` is
-`true`, and use the same component as the `Suspense` fallback when the real
-editor is lazy-loaded. Then the reload goes skeleton → form with nothing in
-between.
+A layout with its own header, a large title or a cover image should draw a skeleton with the same wrappers, gaps and widths. Return it while `skeleton` is `true`, and use the same component as the `Suspense` fallback when the real editor is lazy-loaded:
 
 ```tsx title="plugins/blog/src/views/admin/article/form-layout.tsx"
 import type { ContentFormLayoutProps } from "@vitnode/core/lib/plugin";
@@ -387,26 +405,17 @@ export const BlogArticleFormLayout = ({
 };
 ```
 
-A few things that keep it smooth:
-
-- **Copy the real wrappers.** Same outer `div`, same padding, same `max-w-*`,
-  same breakpoints. A skeleton that is 20 pixels shorter still makes the page
-  jump.
-- **Branch on `mode`.** The create form often looks different, for example an
-  empty upload area instead of a cover image and other buttons in the header.
-- **Call `markHeaderRendered()`** when the skeleton draws its own header, so the
-  development warning about a missing `ContentFormHeader` stays quiet.
-- **Mark the fields as rendered in the fallback.** While the lazy editor loads,
-  the real form is up, so the skeleton tells it that the layout will place every
-  field. Without it, the console warns about missing fields for a moment.
-- **Start loading the editor from the skeleton.** The `useEffect` above fetches
-  the editor's code while the record is still loading, so the fallback is rarely
-  seen at all.
-- **Use `Skeleton` from `@vitnode/core/components/ui/skeleton`** and the
-  Tailwind spacing scale, so placeholders match the theme in light and dark mode.
+| Rule                                       | Why                                                                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Copy the real wrappers                     | Same outer `div`, padding, `max-w-*` and breakpoints. A skeleton 20 pixels shorter still makes the page jump      |
+| Branch on `mode`                           | The create form often differs, such as an empty upload area instead of a cover image                             |
+| Call `markHeaderRendered()`                | The skeleton draws its own header, so the missing `ContentFormHeader` warning stays quiet                         |
+| Mark the fields as rendered in the fallback | The real form is up while the lazy editor loads. Without it, the console briefly warns about missing fields       |
+| Start loading the editor from the skeleton | The `useEffect` fetches the editor's code while the record loads, so the fallback is rarely seen                   |
+| Use `Skeleton` from `@vitnode/core/components/ui/skeleton` | With the Tailwind spacing scale, placeholders match the theme in light and dark mode               |
 
 ## Check the result
 
-Save the definition and open **AdminCP → Newsroom → Stories**. `pnpm dev` reloads both the screens and the API, which validates sorting and form input against the same definition.
+Save the definition and open **AdminCP → Newsroom → Stories**. The dev server reloads both the screens and the API, which validates sorting and form input against the same definition.
 
-Next, give the screens the permissions they need in [Production checklist](/docs/content-engine/production), or read every option in the [reference](/docs/content-engine/reference).
+Staff need permissions to use the screens, see the [Production checklist](/docs/content-engine/production). Every `admin` option is in the [reference](/docs/content-engine/reference).

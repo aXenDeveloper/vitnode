@@ -4,12 +4,39 @@ description: Inline status lines, system notes, bordered rows and labeled separa
 icon: Flag
 ---
 
-<Preview name="marker" />
+## Preview
+
+<Playground
+  name="marker"
+  type={{
+    variant: {
+      description: 'How the marker sits between content.',
+      type: 'default | separator | border',
+      default: 'default',
+    },
+    tone: {
+      description: 'Text color, shared with Alert and Badge.',
+      type: 'neutral | info | success | warning | destructive',
+      default: 'neutral',
+    },
+    children: {
+      description: 'An optional `MarkerIcon` and a `MarkerContent`.',
+      type: 'ReactNode',
+    },
+    render: {
+      description: 'Replaces the root element, such as an `a` or `button`.',
+      type: 'ReactElement | ((props, state) => ReactElement)',
+    },
+    role: {
+      description: 'Use `status` for live progress.',
+      type: 'AriaRole',
+    },
+  }}
+/>
 
 ## Usage
 
 ```ts
-import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import {
   Marker,
   MarkerContent,
@@ -17,24 +44,16 @@ import {
 } from '@vitnode/core/components/ui/marker'
 ```
 
-```tsx
-<Marker>
-  <MarkerIcon>
-    <MagnifyingGlassIcon aria-hidden weight="duotone" />
-  </MarkerIcon>
-  <MarkerContent>Explored 4 files</MarkerContent>
-</Marker>
-```
-
 A marker is the quiet line between messages: "Switched branch", "Today",
 "Thinking...". It pairs well with [Bubble](/docs/ui/bubble) in a chat thread.
 
 ## Variants
 
-<Preview name="marker-variants" />
-
-`default` is an inline note. `separator` centers a label between two lines.
-`border` adds a line under the row.
+| Variant     | Looks like                         |
+| ----------- | ---------------------------------- |
+| `default`   | An inline note                     |
+| `separator` | A label centered between two lines |
+| `border`    | A row with a line under it         |
 
 ```tsx
 <Marker variant="separator">
@@ -46,23 +65,19 @@ Keep separator labels short. The lines only get the space the label leaves.
 
 ## Tones
 
-<Preview name="marker-tones" />
-
 Set `tone` when the note carries good or bad news. Colors match `Alert` and
 `Badge`, mixed toward the foreground to stay readable in both themes.
 
 ```tsx
-import { CheckCircleIcon } from '@phosphor-icons/react/ssr'
-
 <Marker tone="success">
   <MarkerIcon>
-    <CheckCircleIcon aria-hidden weight="duotone" />
+    <CircleCheck />
   </MarkerIcon>
   <MarkerContent>Build passed</MarkerContent>
 </Marker>
 ```
 
-Color is a bonus, not the message. Pair it with an icon or words.
+Don't rely on color alone. Pair it with an icon or words.
 
 ## Stacked icon
 
@@ -76,6 +91,8 @@ text.
 ```
 
 ## Status and shimmer
+
+<Preview name="marker" />
 
 For work in progress, set `role="status"`, put a `Spinner` in the icon slot and
 add the `shimmer` utility to the text. See the last line of the preview.
@@ -92,7 +109,7 @@ add the `shimmer` utility to the text. See the last line of the preview.
 ## Links and buttons
 
 Pass `render` to turn the marker into a link or a button. Links get an
-underline for free.
+underline.
 
 ```tsx
 <Marker render={<a href="/admin/plugins" />}>
@@ -117,33 +134,6 @@ underline for free.
   order.
 
 ## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### Marker
-
-<TypeTable
-  type={{
-    variant: {
-      description: 'How the marker sits between content.',
-      type: 'default | separator | border',
-      default: 'default',
-    },
-    tone: {
-      description: 'Text color, shared with Alert and Badge.',
-      type: 'neutral | info | success | warning | destructive',
-      default: 'neutral',
-    },
-    render: {
-      description: 'Replaces the root element, such as an `a` or `button`.',
-      type: 'ReactElement | ((props, state) => ReactElement)',
-    },
-    role: {
-      description: 'Use `status` for live progress.',
-      type: 'AriaRole',
-    },
-  }}
-/>
 
 ### MarkerIcon and MarkerContent
 

@@ -1,6 +1,6 @@
 ---
 title: Auth and sessions
-description: How VitNode manages public and admin sessions, HttpOnly cookies, device fingerprinting, and session expiration.
+description: Configure VitNode's member and AdminCP sessions, their HttpOnly cookies, device pinning, timeouts and password sign-in.
 icon: Cookie
 ---
 
@@ -9,11 +9,7 @@ import { TypeTable } from "fumadocs-ui/components/type-table"
 import { ImgDocs } from "@/components/fumadocs/img"
 import adminSignIn from "../passkeys/admin-sign-in.webp"
 
-VitNode keeps a **public session** for your app and a separate **admin session** for the AdminCP. Both use random tokens kept in `HttpOnly` cookies and stored only as SHA-256 hashes in PostgreSQL. Read this page to change how long sessions last, share them across subdomains, or switch password sign-in off.
-
-## Quick start
-
-Customize session parameters in `apps/api/src/vitnode.api.config.ts`:
+VitNode keeps a **public session** for your app and a separate **admin session** for the AdminCP. Set the `authorization` block in the API config to change how long sessions last, share them across subdomains or switch password sign-in off.
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 import { buildApiConfig } from "@vitnode/api/vitnode.config"
@@ -28,21 +24,15 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
----
-
 ## The two-session model
 
 | Session | Cookie name | Default lifetime | Table | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **Public session** | `vitnode_auth` | 90 days | `core_sessions` | Frontend member authentication |
-| **Admin session** | `vitnode_auth_admin` | 1 hour of inactivity | `core_admin_sessions` | High-privilege AdminCP access |
-| **Known device** | `vitnode_device` | 1 year | `core_sessions_known_devices` | Device authorization tracking |
+| **Public session** | `vitnode_auth` | 90 days | `core_sessions` | Member sign-in on the public site |
+| **Admin session** | `vitnode_auth_admin` | 1 hour of inactivity | `core_admin_sessions` | AdminCP access |
+| **Known device** | `vitnode_device` | 1 year | `core_sessions_known_devices` | The device both sessions are pinned to |
 
-<Callout type="info" title="Sessions are isolated">
-  Signing out of the AdminCP does not terminate the user's public session, and vice versa. An administrator compromised in a public context cannot access the AdminCP without re-authenticating with staff credentials - a password or a user-verified passkey, checked against live staff access. Neither a public session nor social SSO ever becomes an AdminCP session.
-</Callout>
-
----
+The sessions are independent: signing out of one leaves the other. The AdminCP always asks for staff credentials, a password or a user-verified passkey, checked against live staff access. A public session or social SSO never becomes an AdminCP session.
 
 <ImgDocs
   width={510}
@@ -53,33 +43,26 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ## AdminCP session timeout
 
-The AdminCP is the keys to the kingdom, so its session is deliberately short-lived. Staff are asked to sign in again when:
+Staff sign in to the AdminCP again when one of these happens:
 
-- **They go quiet for an hour.** Every AdminCP request pushes the expiry an hour ahead, so an admin who keeps working is never interrupted. Leave the tab alone for an hour and it signs itself out and lands on the sign-in page, with a toast explaining why. Tune the window with `adminCookieExpires`.
-- **They close every AdminCP tab for an hour.** Open AdminCP tabs keep a heartbeat going. Open the AdminCP again more than an hour after the last tab was closed and VitNode ends the old session instead of letting it back in. A page reload, or opening one more AdminCP tab while another is still open, is not affected. This check is skipped when `cookieDomain` is set: a browser can only see tabs on its own origin, so an AdminCP tab open on another subdomain would look closed.
-- **They close the browser.** The `vitnode_auth_admin` cookie has no expiry date, so the browser drops it when it shuts down.
+| Trigger | Behavior |
+| :--- | :--- |
+| No AdminCP request for an hour | Each AdminCP request pushes the expiry an hour ahead. An idle tab signs itself out and opens the sign-in page with a toast. Tune it with `adminCookieExpires`. |
+| Every AdminCP tab closed for an hour | Open AdminCP tabs send a heartbeat. Returning more than an hour after the last tab closed ends the old session. A reload, or one more tab while another is open, is not affected. |
+| The browser closes | `vitnode_auth_admin` has no expiry date, so the browser drops it. |
 
-<Callout type="info" title="Leaving the AdminCP counts as closing it">
-  Moving from the AdminCP to the public site in your only AdminCP tab stops the heartbeat. Come back within an hour and you are still signed in; any later and you sign in again. Background tabs the browser throttles or freezes count as open for the same hour.
-</Callout>
-
----
+Leaving the AdminCP for the public site in your only AdminCP tab stops the heartbeat, so it counts as closing the tab. Background tabs the browser throttles or freezes count as open for the same hour. The closed-tabs check is skipped when `cookieDomain` is set, because a browser can't see AdminCP tabs on another subdomain.
 
 ## Security guarantees
 
-- **Hashed tokens.** The raw token is stored only in the user's `HttpOnly` cookie. The database stores only its cryptographic hash. Sign-in, SSO and passkey answers carry the user id only, so page scripts never see the token.
-- **Device pinning.** Tokens are bound to a verified device ID. Tokens copied to another device without the matching device cookie are rejected.
-- **Short session cache.** An active session is cached for up to 60 seconds with [Redis](/docs/dev/advanced/redis), or up to 15 seconds in the API process without it, so repeated requests skip the database. The in-process cache is per instance, so run Redis when you run more than one API instance.
+- **Hashed tokens.** The raw token lives only in the `HttpOnly` cookie. PostgreSQL stores its SHA-256 hash. Sign-in, SSO and passkey responses carry only the user id, so page scripts never see the token.
+- **Device pinning.** A token copied to another device without the matching `vitnode_device` cookie is rejected.
+- **Short session cache.** An active session is cached for up to 60 seconds with [Redis](/docs/dev/advanced/redis), or up to 15 seconds in the API process without it. The in-process cache is per instance, so use Redis when you run more than one API instance.
 - **Confirmed email addresses.** With an email adapter, members confirm their address before their first sign-in. See [Email verification](/docs/dev/working-with-users/email-verification).
-- **One account per mailbox.** Addresses are stored in their canonical form, so Gmail dot, `googlemail.com` and `+tag` variants cannot become a second account. See [One mailbox, one account](#one-mailbox-one-account).
-
----
 
 ## One mailbox, one account
 
-`jankowalski@gmail.com` and `jan.kowalski@gmail.com` look like two addresses. Gmail ignores the dots, so they are one mailbox - and a site that treats them as two lets the same person hold two accounts, dodge a ban, or farm their own referral link.
-
-VitNode stores the **canonical** form of an address, so those tricks collapse into a single account:
+Gmail ignores dots, so `jankowalski@gmail.com` and `jan.kowalski@gmail.com` reach one mailbox. VitNode stores the **canonical** form of every address, so one person can't hold two accounts this way, for example to dodge a ban:
 
 | Typed at sign-up | Stored in `core_users.email` |
 | :--- | :--- |
@@ -89,20 +72,17 @@ VitNode stores the **canonical** form of an address, so those tricks collapse in
 | `piotr+news@outlook.com` | `piotr@outlook.com` |
 | `zofia.nowak@company.com` | `zofia.nowak@company.com` |
 
-The rules are per-provider, because they are only true per-provider:
+| Rule | Applies to |
+| :--- | :--- |
+| Dots removed | `gmail.com` and `googlemail.com` only. Elsewhere a dot is part of the mailbox. |
+| Domain folded into `gmail.com` | `googlemail.com` |
+| `+tag` suffix dropped | Gmail, Outlook, Hotmail, Live, MSN, iCloud, Proton, Fastmail, GMX, Yandex and Zoho, which document sub-addressing |
+| Kept as typed, lowercased | Every other domain, since `+` can be a real character there. Yahoo's `-` aliases are kept too. |
 
-- **Dots are removed for `gmail.com` and `googlemail.com` only.** Everywhere else a dot is part of the mailbox, so `jan.kowalski@company.com` is left alone.
-- **`googlemail.com` folds into `gmail.com`.** Google treats them as one domain.
-- **`+tag` suffixes are dropped** for Gmail and for the providers that document sub-addressing: Outlook, Hotmail, Live, MSN, iCloud, Proton, Fastmail, GMX, Yandex and Zoho. Mail sent to the canonical address still lands in the same inbox.
-- **Everything else is kept as typed**, lowercased. A `+` can be a real character in a corporate address, so guessing there would lock people out.
-- **Yahoo's `-` aliases are deliberately left alone**, because `jan-kowalski@yahoo.com` is a perfectly ordinary name.
-
-<Callout type="info" title="Where it applies">
-  Sign-up, sign-in, password reset, the SSO callback and AdminCP user management all resolve an address the same way. Someone who registered with a password at `jankowalski@gmail.com` and later clicks *Sign in with Google* - which hands back `jan.kowalski@gmail.com` - lands on their own account instead of a second one.
-</Callout>
+Sign-up, sign-in, password reset, the SSO callback and AdminCP user management resolve an address the same way. A member who registered with `jankowalski@gmail.com` and later signs in with Google as `jan.kowalski@gmail.com` lands on the same account.
 
 <Callout type="warn" title="Upgrading an existing install">
-  The `20260906174535_canonicalize_user_emails` migration rewrites stored addresses in place. A row whose canonical form is already taken by another row is left untouched, so nobody is locked out and no two accounts are silently merged. Run this before upgrading to see whether your install has such pairs:
+  The `20260906174535_canonicalize_user_emails` migration rewrites stored addresses. A row whose canonical form another row already holds is left untouched, so no accounts are merged. To find such pairs before upgrading:
 
   ```sql
   SELECT
@@ -126,7 +106,7 @@ The rules are per-provider, because they are only true per-provider:
     },
     adminCookieExpires: {
       default: "1 hour",
-      description: "How long an AdminCP session survives without any AdminCP activity, in milliseconds. Each request extends it.",
+      description: "How long an AdminCP session survives without AdminCP activity, in milliseconds. Each request extends it.",
       type: "number",
     },
     cookieSecure: {
@@ -155,7 +135,7 @@ The rules are per-provider, because they are only true per-provider:
       type: "number",
     },
     cookieDomain: {
-      description: "Domain attribute of the auth cookies, to share a session across subdomains. Unset means host-only cookies, which is right for most installs.",
+      description: "Domain attribute of the auth cookies, to share a session across subdomains. Unset means host-only cookies, right for most installs.",
       type: "string",
     },
     twoFactor: {
@@ -170,12 +150,12 @@ The rules are per-provider, because they are only true per-provider:
     },
     password: {
       default: "true",
-      description: "Set to false to switch off email + password sign-in and sign-up for members. Config only - there is no AdminCP toggle. AdminCP sign-in at /admin keeps using passwords (and passkeys, if enabled).",
+      description: "Set to false to switch off email + password sign-in and sign-up for members. Config only, no AdminCP toggle. AdminCP sign-in keeps passwords.",
       type: "boolean",
     },
     passkeys: {
       default: "false",
-      description: "WebAuthn passkeys: true for the defaults, or { rpId, rpName, origins } to override them. A public passkey sign-in creates a normal public session, never an AdminCP one; the AdminCP has its own passkey flow. See /docs/dev/passkeys and /docs/dev/passkeys/admincp.",
+      description: "WebAuthn passkeys: true for the defaults, or { rpId, rpName, origins } to override them. A public passkey sign-in creates a public session, never an AdminCP one. See /docs/dev/passkeys and /docs/dev/passkeys/admincp.",
       type: "boolean | PasskeysConfig",
     },
   }}
@@ -183,7 +163,7 @@ The rules are per-provider, because they are only true per-provider:
 
 ## Turning off password sign-in
 
-If your app only accepts passkeys or social sign-in, you can disable passwords.
+Turn passwords off when members sign in only with passkeys or SSO:
 
 ```ts title="apps/api/src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -194,31 +174,14 @@ export const vitNodeApiConfig = buildApiConfig({
 })
 ```
 
-With passwords off:
+| Where | With `password: false` |
+| :--- | :--- |
+| `/login` | Hides the email + password form and **Forgot password?**. Keeps [SSO](/docs/dev/sso) buttons and **Sign in with a passkey**. With neither configured, shows a "Signing in is unavailable" notice. |
+| `/register` | Hides the sign-up form. New accounts can still come through SSO. With no SSO provider, the page says registration is unavailable and `/login` drops its "Sign up" link. |
+| `/login/reset-password` | Answers "not found". |
+| API | `POST /users/sign_in` (for members), `/users/sign_up`, `/users/reset-password`, `/users/change-password` and password-based SSO linking return `403`. |
+| [Passkeys](/docs/dev/passkeys) | A stored password no longer counts as a way in, so members can't remove their last passkey without another passkey or a linked SSO provider. |
 
-- `/login` hides the email + password form and **Forgot password?**. It keeps [SSO](/docs/dev/sso) buttons and **Sign in with a passkey** - if neither is configured, members see a "Signing in is unavailable" notice.
-- `/register` hides the sign-up form. New accounts can still come in through SSO; with no SSO provider, the page says registration is unavailable and the "Sign up" link on `/login` goes away.
-- `/login/reset-password` (the page a reset email links to) answers "not found".
-- The API refuses `POST /users/sign_in` (for members), `/users/sign_up`, `/users/reset-password`, `/users/change-password` and password-based SSO linking with `403`.
-- A stored password no longer counts as a way into the account, so members can't remove their last [passkey](/docs/dev/passkeys) unless they have another passkey or a linked SSO provider.
+The AdminCP sign-in at `/admin` keeps its email + password form, so staff are never locked out. With passkeys enabled, staff can also use [AdminCP passkey sign-in](/docs/dev/passkeys/admincp).
 
-<Callout type="warn">
-  The AdminCP sign-in at `/admin` keeps its email + password form, so switching member passwords off never locks your staff out. With passkeys enabled, staff can also use [AdminCP passkey sign-in](/docs/dev/passkeys/admincp). Signing out works exactly as before.
-</Callout>
-
-Password hashes already in the database are left alone, so setting `password` back to `true` restores password sign-in for everyone who had one.
-
-## Related
-
-<Cards>
-  <Card
-    title="Current user"
-    description="Read the signed-in user in Hono routes and React components"
-    href="/docs/dev/working-with-users/users"
-  />
-  <Card
-    title="Permissions"
-    description="Permission checks for administrators and moderators"
-    href="/docs/dev/working-with-users/staff-permissions"
-  />
-</Cards>
+Stored password hashes stay in the database, so setting `password` back to `true` restores password sign-in for everyone who had one.

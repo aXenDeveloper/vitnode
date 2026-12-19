@@ -1,0 +1,8 @@
+{
+  "title": "Forum",
+  "icon": "Chats",
+  "pages": [
+    "index",
+    "api"
+  ]
+}

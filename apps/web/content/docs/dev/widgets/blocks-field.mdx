@@ -4,7 +4,7 @@ description: An ordered list of widget instances stored in one JSONB column, val
 icon: ListDashes
 ---
 
-`field.blocks()` stores an ordered list of widgets on a Content Engine record, in one JSONB column, and validates it on every write. Use it when the widgets belong to a record, such as a landing page or an article. For widgets that belong to a page of your app rather than to a record, use an [editable page](/docs/dev/widgets/editable-pages) instead.
+`field.blocks()` stores an ordered list of widgets on a Content Engine record, such as a landing page or an article, and validates it on every write. For widgets that belong to a page of your app rather than a record, use an [editable page](/docs/dev/widgets/editable-pages).
 
 ## Adding a zone to a content type
 
@@ -33,7 +33,7 @@ export const pageContentType = defineContentType({
 })
 ```
 
-`PAGE_BLOCKS_ALLOWED` is `['core:*', 'newsroom:callout', 'newsroom:features']`, kept in `content/page-blocks.ts` so the page that renders the field can [share it](/docs/dev/widgets/restrict-widgets#share-one-list). `field.widgets()` is an alias of `field.blocks()`.
+`PAGE_BLOCKS_ALLOWED` is `['core:*', 'newsroom:callout', 'newsroom:features']`, kept in `content/page-blocks.ts` so the rendering page can [share it](/docs/dev/widgets/restrict-widgets#share-one-list). `field.widgets()` is an alias of `field.blocks()`.
 
 | Option      | Default | What it does                                   |
 | :---------- | :------ | :--------------------------------------------- |
@@ -42,11 +42,8 @@ export const pageContentType = defineContentType({
 | `min`       | none    | Fewest widgets.                                |
 | `localized` | `false` | Give every language its own widgets and order. |
 
-`min` and `max` count **widget instances**, wherever they sit. A widget inside a
-[layout area](/docs/dev/widgets/layout-areas) counts towards the limit; the area
-holding it does not, so an empty area counts as nothing.
-
-A `blocks()` field is never `required` and never `nullable`. The empty list means "no widgets", so a create that says nothing about the zone gets `[]`. That empty list is still checked against `min`, so a zone that declares `min: 1` refuses a create that leaves it out.
+- `min` and `max` count **widget instances**, including those inside a [layout area](/docs/dev/widgets/layout-areas). Areas themselves don't count.
+- The field is never `required` or `nullable`. A create that leaves it out gets `[]`, which is still checked against `min`.
 
 ## Restricting what may go in
 
@@ -58,17 +55,11 @@ field.blocks({ allowed: ['core:*', 'blog:*'] }) // two whole plugins
 field.blocks({ allowed: ['core:hero', 'core:text'] }) // exactly these two
 ```
 
-A namespace wildcard is the useful middle. Installing another plugin does not silently widen what a page may contain, while adding a widget to a plugin you already trust does. The same list format works on zones and editable pages; see [Restrict widgets](/docs/dev/widgets/restrict-widgets).
+A namespace wildcard is the useful middle: installing another plugin doesn't widen the list, but a new widget in a trusted plugin does. Zones and editable pages use the same format; see [Restrict widgets](/docs/dev/widgets/restrict-widgets).
 
 ## The stored shape
 
-One JSONB column, `NOT NULL DEFAULT '[]'`:
-
-```sql
-"content" jsonb DEFAULT '[]' NOT NULL
-```
-
-holding an ordered list of instances:
+One JSONB column, `"content" jsonb DEFAULT '[]' NOT NULL`, holding an ordered list of instances:
 
 ```json
 [
@@ -85,18 +76,18 @@ holding an ordered list of instances:
 ]
 ```
 
-| Key       | Rule                                                                                                                                                 |
-| :-------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`      | Stable and unique **within the zone**. Never the array index, since a reorder must not change what a widget is.                                      |
-| `type`    | The globally unique widget id, such as `core:hero`.                                                                                                  |
-| `data`    | Validated against that widget's own fields.                                                                                                          |
-| `variant` | Optional. The look this instance picked, from the ones its widget [declares](/docs/dev/widgets/block-variants). Absent means "the widget's default". |
+| Key       | Rule |
+| :-------- | :--- |
+| `id`      | Stable and unique **within the zone**. Never the array index, so a reorder doesn't change it. |
+| `type`    | The globally unique widget id, such as `core:hero`. |
+| `data`    | Validated against that widget's fields. |
+| `variant` | Optional. One of the looks the widget [declares](/docs/dev/widgets/block-variants); absent means the widget's default. |
 
-Array order **is** the rendered order. Nothing sorts it.
+Array order **is** the rendered order.
 
 ### Areas in the same list
 
-A zone holds **content nodes**, and a node is either a widget instance or an [Area](/docs/dev/widgets/layout-areas), a small layout container with its own id, a `layout` and `children` that are widgets:
+A zone holds **content nodes**: widget instances or [Areas](/docs/dev/widgets/layout-areas). An Area is a layout container marked `kind: "area"`, with its own id, a `layout` and widget `children`:
 
 ```json
 {
@@ -113,11 +104,11 @@ A zone holds **content nodes**, and a node is either a widget instance or an [Ar
 }
 ```
 
-An Area is told apart by `kind: "area"` and cannot contain another Area. It needs no entry in `allowed`, because the API checks its children against the same list as the zone's own widgets.
+An Area cannot contain another Area and needs no entry in `allowed`. Its children are checked against the zone's list.
 
 ### Instance ids
 
-`createBlockInstanceId()` produces a 26-character identifier that sorts by creation time.
+`createBlockInstance` builds an instance with an id from `createBlockInstanceId()`: 26 characters that sort by creation time.
 
 ```ts
 import { createBlockInstance } from '@vitnode/core/widgets'
@@ -126,13 +117,11 @@ const hero = createBlockInstance('core:hero', { title: 'Build your community' })
 // { id: "01JC4Z8N9W…", type: "core:hero", data: { title: "…" } }
 ```
 
-Storage accepts any stable id of 1-64 letters, digits, `-` and `_`, so an imported document can keep the ids it arrived with.
+Storage accepts any id of 1-64 letters, digits, `-` and `_`, so an imported document can keep its ids.
 
 ## What the API checks on a write
 
-Every create and update runs the zone through the registry, once, before anything is stored. Nothing re-checks it on read; the renderer only [compares the stored shape](/docs/dev/widgets/rendering#validation) with the widget's current fields.
-
-If any instance fails, the API refuses the whole request with `400` and stores nothing:
+Every create and update validates the zone once, before anything is stored. Reads don't re-validate; the renderer only [checks the stored shape](/docs/dev/widgets/rendering#validation). If any instance fails, the API answers `400` and stores nothing:
 
 | Refused                           | Message                                                                               |
 | :-------------------------------- | :------------------------------------------------------------------------------------ |
@@ -141,7 +130,7 @@ If any instance fails, the API refuses the whole request with `400` and stores n
 | Data the widget's fields reject   | `Block "core:hero" data is invalid - title: Too big…`                                 |
 | Two instances sharing an id       | `Block instance id "01…" appears more than once.`                                     |
 
-Each message names the instance's position, so a client can point at the widget that is wrong.
+Each message names the instance's position.
 
 ## Localization
 
@@ -149,26 +138,22 @@ Each message names the instance's position, so a client can point at the widget 
 content: field.blocks({ localized: true })
 ```
 
-The column moves to the generated translation table, exactly as a localized `text` field does, and keeps the translation lifecycle, revisions and preview it already had - no new concepts.
-
-What this localizes is the **whole list**, not the text inside each widget. Each language owns its own list: which widgets are in it, what is in them, and in what order. The two need not correspond at all:
+The column moves to the generated translation table, like a localized `text` field, with the same revisions and preview. Each language owns its **whole list**: which widgets, their data and their order. Adding a widget to one language doesn't add it to the others:
 
 ```text
 en:  core:hero  →  core:text  →  core:cta
 pl:  core:hero  →  core:cta   →  blog:gallery
 ```
 
-A translated landing page is rarely the same page with different words, so a market can get a different call to action, or none. The flip side is that adding a widget to one language does not add it to the others. A field inside a widget is never `localized: true`; see [Define a widget](/docs/dev/widgets/defining-a-block#localization).
+A field inside a widget is never `localized: true`; see [Define a widget](/docs/dev/widgets/defining-a-block#localization).
 
 ## Editing one
 
-The AdminCP form leaves a `blocks()` field out, and core ships no editor for a record's field. You fill it through the API, or host the [visual editor](/docs/dev/widgets/visual-editor) on it yourself with a save route of your own. See [Custom editor host](/docs/dev/widgets/custom-editor-host). The field's `allowed`, `min` and `max` are checked on that write like any other.
-
-For widgets that belong to a page rather than to a record, such as a settings screen or a forum index, core stores and saves the layout for you. See [Editable pages](/docs/dev/widgets/editable-pages).
+The AdminCP form leaves a `blocks()` field out, and core ships no editor for it. Fill it through the API, or host the [visual editor](/docs/dev/widgets/visual-editor) with your own save route; see [Custom editor host](/docs/dev/widgets/custom-editor-host). That write checks `allowed`, `min` and `max` too.
 
 ## Exposing the zone publicly
 
-`blocks` is publicly exposable, and crosses whole:
+List the field in `publicApi.fields`. The public read returns the instances whole, in stored order:
 
 ```ts
 publicApi: {
@@ -177,13 +162,10 @@ publicApi: {
 }
 ```
 
-The public read returns the instances in stored order, each one's `data` already validated on the way in.
+## Limits
 
-## What a zone is not
-
-|                                 |                                                                                                   |
-| :------------------------------ | :------------------------------------------------------------------------------------------------ |
-| **Not indexable**               | A btree index over a JSONB document orders pages by their serialised bytes. `indexes` refuses it. |
-| **Not filterable or orderable** | For the same reason.                                                                              |
-| **Not searchable**              | Widget text is not indexed for search.                                                            |
-| **Not an AdminCP form field**   | The generated form and the DataTable both leave it out.                                           |
+| A `blocks()` field is not | Why |
+| :--- | :--- |
+| Indexable, filterable or orderable | A btree index over JSONB orders by serialised bytes, so `indexes` refuses it. |
+| Searchable | Widget text is not indexed for search. |
+| An AdminCP form field | The generated form and DataTable leave it out. |

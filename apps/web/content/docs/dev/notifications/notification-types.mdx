@@ -1,12 +1,12 @@
 ---
 title: Notification types
-description: Reference for buildNotificationType in VitNode. Every option, the arguments of present, how output is cleaned, grouping, schema versions and mandatory types.
+description: Reference for buildNotificationType in VitNode, with every option, the present arguments, output cleaning, grouping, versions and mandatory types.
 icon: Shapes
 ---
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-A notification type describes one kind of notification: the data it stores, how it reads in the inbox, who may see it and what members get by default. You build it with `buildNotificationType()` and register it on your API plugin. For a guided first type, see [Publish notifications](/docs/dev/notifications/publishing).
+A notification type describes one kind of notification: its data, inbox text, audience and member defaults. Build it with `buildNotificationType()` and register it on your API plugin, as in [Publish notifications](/docs/dev/notifications/publishing).
 
 ## Signature
 
@@ -18,9 +18,9 @@ buildNotificationType<TData>(
 ): NotificationTypeDefinition<TData>
 ```
 
-It returns the definition unchanged after checking it. Pass that same object to `notificationTypes` and to `publish({ type })`, so TypeScript checks `data` against `schema` at every call site.
+It checks the definition and returns it unchanged. Pass that object to `notificationTypes` and to `publish({ type })`, so TypeScript checks `data` against `schema` at every call site.
 
-Register types on `buildApiPlugin({ notificationTypes })`, or on any module with `buildModule({ notificationTypes })`. Core collects them from every installed plugin when the API starts.
+Register types on `buildApiPlugin({ notificationTypes })` or any `buildModule({ notificationTypes })`. Core collects them from every installed plugin when the API starts.
 
 ## Options
 
@@ -116,7 +116,14 @@ Register types on `buildApiPlugin({ notificationTypes })`, or on any module with
   }}
 />
 
-`buildNotificationType()` throws a `NotificationRegistryError` when the module loads if the id, category, icon or subject type is invalid, `version` is below 1, `grouping.windowMinutes` is outside 1 to 10,080 (one week), or `defaults.email` is not `"none"` while `email` is missing. Two registered types with the same `id` stop the API from starting.
+`buildNotificationType()` throws a `NotificationRegistryError` when the module loads if:
+
+- the id, category, icon or subject type is invalid;
+- `version` is below 1;
+- `grouping.windowMinutes` is outside 1 to 10,080 (one week);
+- `defaults.email` is not `"none"` while `email` is missing.
+
+Two registered types with the same `id` stop the API from starting.
 
 ## `present` arguments
 
@@ -161,15 +168,13 @@ A missing `label` translation shows the type id instead. Category names are look
 
 ## How core cleans `present` output
 
-Core cleans what `present` returns before anyone sees it:
-
 - `title` and `body` are plain text. Markup is never rendered, whitespace is collapsed and each string is cut at 500 characters.
 - `target` must be a path on the same site, such as `/forum/topics/42`. Absolute URLs, `//host`, `javascript:` and backslashes are dropped, and the item renders without a link.
 - If `present` throws or returns an empty title, the item is left out of the list and the error is logged.
 
 ## `access`
 
-Core calls `access` once per delivery batch, again before each email or digest, and each time a member's inbox loads. It receives a bounded batch of user ids, never the whole audience. A worked example is in [Limit who sees a notification](/docs/dev/notifications/access).
+Core calls `access` once per delivery batch, before each email or digest, and each time a member's inbox loads. It receives a bounded batch of user ids, never the whole audience. See [Limit access](/docs/dev/notifications/access) for an example.
 
 ## `grouping`
 
@@ -180,7 +185,9 @@ grouping: {
 },
 ```
 
-Notifications with the same type and key, for the same member, in the same window join one inbox item, such as "Alex and 4 others replied to Shipping day". Windows are fixed UTC slots: with 60 minutes, 14:00 to 14:59 is one window. The key defaults to the subject. A notification without a subject, or a `key` that returns `null`, is never grouped. Use `actors`, `actorCount` and `eventCount` in `present` to word a grouped item:
+Notifications with the same type and key, for the same member, in the same window join one inbox item, such as "Alex and 4 others replied to Shipping day". Windows are fixed UTC slots: with 60 minutes, 14:00 to 14:59 is one window.
+
+The key defaults to the subject. A notification without a subject, or whose `key` returns `null`, is never grouped. Word a grouped item with `actors`, `actorCount` and `eventCount` in `present`:
 
 ```json title="plugins/acme-forum/src/locales/api/en.json"
 "title": "{others, plural, =0 {{name} replied} one {{name} and # other replied} other {{name} and # others replied}} to {title}"
@@ -188,7 +195,7 @@ Notifications with the same type and key, for the same member, in the same windo
 
 ## `version` and `migrate`
 
-Stored notifications outlive your code. When `schema` changes shape, increase `version` and make `migrate` upgrade the old data. Here version 1 stored `title`, and version 2 renames it to `topicTitle`:
+Stored notifications outlive your code. When `schema` changes shape, increase `version` and upgrade the old data in `migrate`. Here version 2 renames `title` to `topicTitle`:
 
 ```ts title="plugins/acme-forum/src/api/lib/notifications.ts"
 export const topicReplyNotification = buildNotificationType({
@@ -205,20 +212,20 @@ export const topicReplyNotification = buildNotificationType({
 })
 ```
 
-Data that cannot be upgraded is never shown. That covers a missing `migrate`, a stored version newer than the code, a thrown error or a failed parse. A notification not yet delivered is marked failed, and inbox items are deleted when they next load.
+Data that cannot be upgraded is never shown: a missing `migrate`, a stored version newer than the code, a thrown error or a failed parse. An undelivered notification is marked failed, and inbox items are deleted when they next load.
 
 ## `mandatory`
 
-Set `mandatory: true` for account notices members must not miss, such as "Your role changed". The type always reaches the inbox, ignores AdminCP policies that would disable it, and shows as locked on the preferences page. Its email follows the installation default.
+Set `mandatory: true` for account notices members must not miss, such as "Your role changed". The type always reaches the inbox, ignores AdminCP policies that would disable it and shows as locked on the preferences page. Its email follows the installation default.
 
-Password resets, email verification and sign-in codes are not notifications. Keep sending them with `c.get("email").send()`, so they arrive even for members who turned every notification off.
+Password resets, email verification and sign-in codes are not notifications. Send them with `c.get("email").send()`, so they arrive even for members who turned every notification off.
 
 ## `requiresActor`
 
-Set `requiresActor: true` when a notification means nothing without the person who caused it, such as "Ada reacted to your post". Deleting an account clears it from the events it caused, and then:
+Set `requiresActor: true` when a notification means nothing without the person who caused it, such as "Ada reacted to your post". The built-in reaction and mention types set it. Deleting an account clears it from the events it caused, and then:
 
-- An event without an actor is not delivered to the inbox and not emailed.
-- An inbox item none of whose actors still has an account is removed the next time the inbox loads, and the unread count drops with it.
-- A grouped item keeps the actors that remain, so "Ada and 2 others" becomes "Ada and 1 other person".
+- An event without an actor is neither delivered nor emailed.
+- An inbox item whose actors all lost their accounts is removed on the next inbox load, and the unread count drops.
+- A grouped item keeps the remaining actors, so "Ada and 2 others" becomes "Ada and 1 other person".
 
-Without it, `present` receives an empty `actors` list and has to word the item without a name. The built-in reaction and mention types set it.
+Without `requiresActor`, `present` receives an empty `actors` list and must word the item without a name.

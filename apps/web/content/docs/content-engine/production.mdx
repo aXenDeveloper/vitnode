@@ -1,21 +1,21 @@
 ---
 title: Production
-description: "A pre-launch checklist for VitNode Content Engine content types: public field allowlists, staff permissions, migrations, scheduling, previews and health checks."
+description: "A pre-launch checklist for Content Engine content types: public fields, staff permissions, migrations, scheduling, previews and health checks."
 icon: ShieldCheck
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import searchHealth from "./production-search-health.webp";
 
-A content type that works on your machine needs a few more checks before real editors and visitors use it. Go through this list for every content type you ship.
+Go through this checklist for every content type you ship, before real editors and visitors use it.
 
 ## Expose only what you mean to
 
-- [ ] **Review `publicApi.fields`.** It is the allowlist for everything public: the public API, page metadata from `delivery` and the search index. A field not listed there never leaves the server. Keep internal notes, moderation flags and anything personal out of it.
-- [ ] **Keep `publication` on.** `publicApi` and `search` both refuse to load without it, and new records start as drafts, so nothing is public until someone publishes it.
+- [ ] **Review `publicApi.fields`.** It is the allowlist for the public API, page metadata from `delivery` and the search index. Keep internal notes, moderation flags and anything personal out of it.
+- [ ] **Keep `publication` on.** `publicApi` and `search` refuse to load without it, and new records start as drafts.
 - [ ] **Treat search as public.** `search.titleField`, `descriptionField` and `contentFields` must be public fields, and `search.authorField` shows who wrote a record in search results.
 
-The newsroom story lists eight of its own fields plus `publishedAt`. `code`, `views` and `author` stay private, because they are not in the list:
+The newsroom story keeps `code`, `views` and `author` private by leaving them out of the list:
 
 ```ts title="plugins/newsroom/src/content/story.ts (excerpt)"
 publicApi: {
@@ -37,27 +37,27 @@ publicApi: {
 
 ## Grant the right permissions
 
-- [ ] **Give staff only what they need** in **AdminCP → Staff**. Each content type gets `can_view`, `can_create`, `can_edit` and `can_delete`, plus `can_publish` with `publication`, `can_restore` with `editorial` and `can_hide` with [`visibility`](/docs/content-engine/content-visibility).
-- [ ] **Guard your own admin routes.** Generated routes check their permissions themselves. A custom route next to them needs its own `adminStaffPermission`, as shown in [Services](/docs/content-engine/services#save-like-the-admincp).
+- [ ] **Give staff only what they need** in **AdminCP → Staff**. [Permissions](/docs/content-engine/reference#permissions) lists what each content type adds.
+- [ ] **Guard your own admin routes.** Generated routes check their own permissions. A custom route beside them needs its own `adminStaffPermission`, as shown in [Services](/docs/content-engine/services#save-like-the-admincp).
 
 ## Ship the migration
 
-- [ ] Commit the migration that `pnpm db:migrate` generated together with the content type.
+- [ ] Commit the migration that `bun run db:migrate` generated together with the content type.
 - [ ] Run `db:migrate` as a deploy step. Production never migrates on startup.
 - [ ] Read the generated SQL when you change an existing content type. See [Migrations](/docs/content-engine/database).
 
 ## Configure what editorial features rely on
 
-- [ ] **Scheduled publishing** is a queue task, and the `process-queue` [cron job](/docs/dev/cron) drains the queue every minute. Make sure something calls your cron endpoint in production.
-- [ ] **Set `CRON_SECRET`** to your own random value. The API rejects the built-in default outside development, which stops cron runs and front-end revalidation calls.
-- [ ] **Preview links** are built from `VITNODE_WEB_URL` and `VITNODE_API_URL`, which default to localhost. Set both to your public URLs. If either is not a valid absolute URL, the API logs a warning at startup and previews stay off.
-- [ ] **Integrations send the version they read.** With `editorial`, a save with an outdated `expectedVersion` fails with `409 CONTENT_VERSION_CONFLICT` instead of overwriting someone else's work.
-- [ ] **A separate front end that caches public reads** is listed in `content.revalidateOrigins` with an `https` URL. See [Caching](/docs/content-engine/caching).
-- [ ] **Live editing** has its own deployment requirements, listed in the [Live editing API](/docs/content-engine/live-editing-api).
+- [ ] **Call the cron endpoint.** Scheduled publishing is a queue task, and the `process-queue` [cron job](/docs/dev/cron) drains the queue every minute.
+- [ ] **Set `CRON_SECRET`** to your own random value. Outside development the API rejects the built-in default, which stops cron runs and front-end revalidation calls.
+- [ ] **Set `VITNODE_WEB_URL` and `VITNODE_API_URL`** to your public URLs. Preview links are built from them, and they default to localhost. If either is not a valid absolute URL, the API logs a warning at startup and previews stay off.
+- [ ] **Send the version you read from integrations.** With `editorial`, a save with an outdated `expectedVersion` fails with `409 CONTENT_VERSION_CONFLICT` instead of overwriting newer work.
+- [ ] **List a separate caching front end** in `content.revalidateOrigins` with an `https` URL. See [Caching](/docs/content-engine/caching).
+- [ ] **Meet the live editing requirements** listed in the [Live editing API](/docs/content-engine/live-editing-api).
 
 ## Check content health
 
-**Debug Panel → Search** in the AdminCP (`/admin/core/debug/search`) shows how much of each content type is in the search index. Use **Reindex** on a collection, or **Rebuild index**, after a bulk import or a failed sync.
+**AdminCP → Debug Panel → Search** (`/admin/core/debug/search`) shows how much of each content type is in the search index. After a bulk import or a failed sync, use **Reindex** on a collection, or **Rebuild index**.
 
 <ImgDocs
   withoutBackground
@@ -66,7 +66,7 @@ publicApi: {
   alt="The Search section of the AdminCP Debug Panel with status, engine, indexed items and last indexed cards above a table of indexed collections with coverage bars"
 />
 
-For a monitoring probe, core has a staff-only route that reports every content type, its search drift per language and failed scheduled effects. It needs the `can_view` permission of the `system` module:
+For a monitoring probe, call the staff-only status route. It reports every content type, its search drift per language and failed scheduled effects, and needs the `can_view` permission of the `system` module:
 
 ```bash
 curl -b "vitnode_auth_admin=<session>" \
@@ -107,10 +107,12 @@ curl -b "vitnode_auth_admin=<session>" \
 }
 ```
 
-This excerpt shows two indexed documents for one published story, so search is not healthy until you reindex the collection. `failedEffects` counts scheduled publishes that committed but whose event or search update failed. In your own code, `contentEngineDiagnostics(c)` from `@vitnode/api/content/server` returns the same object.
+- Here one published story has two indexed documents, so search stays unhealthy until you reindex the collection.
+- `failedEffects` counts scheduled publishes that committed but whose event or search update failed.
+- In your own code, `contentEngineDiagnostics(c)` from `@vitnode/api/content/server` returns the same object.
 
 ## Know the limits
 
-- Content types are defined in code and shipped with migrations. There is no AdminCP screen for creating them at runtime.
+- Content types are defined in code and shipped with migrations. No AdminCP screen creates them at runtime.
 - A relation points at one content type. To link to several unrelated types, use one relation field per type.
 - `field.blocks()` is not in the generated form by default. Editors change it through [widgets](/docs/dev/widgets) or a custom field component.

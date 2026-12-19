@@ -1,19 +1,19 @@
 ---
 title: Redis
-description: Connect Redis to VitNode to share the API cache, sessions, rate-limit counters and realtime events across instances, and see what happens without it.
+description: Connect Redis to share VitNode's API cache, sessions, rate-limit counters and realtime events across instances, and see what changes without it.
 icon: Database
 ---
 
-[Redis](https://redis.io) is VitNode's shared cache and pub/sub broker. It is optional. On a single API instance VitNode works without it and uses an in-process cache and per-instance counters. Add Redis when you run more than one API instance, deploy to a serverless host, or want cached values to live longer than 15 seconds.
+[Redis](https://redis.io) is VitNode's optional shared cache and pub/sub broker. Add it when you run more than one API instance, deploy to a serverless host, or want cached values to live longer than 15 seconds.
 
 ## What Redis changes
 
 | Feature | Without Redis | With Redis |
 | :--- | :--- | :--- |
-| **API cache** (`c.get("cache")`) | In-process memory, TTLs capped at 15 seconds, per instance; a delete on one instance does not reach the others | Shared by every instance, with the TTL you ask for |
+| **API cache** (`c.get("cache")`) | In-process memory per instance, TTLs capped at 15 seconds. A delete on one instance doesn't reach the others. | Shared by every instance, with the TTL you ask for |
 | **Sessions** | Cached in process for up to 15 seconds, then read from the database | Cached in Redis for up to 60 seconds, then read from the database |
-| **Rate limiter** | Counters in memory, per instance | Counters shared by every instance |
-| **WebSocket realtime** | Delivered only to clients on the same instance | Delivered across instances through Redis pub/sub; required on serverless hosts ([details](/docs/dev/websocket/reconnects#delivery-across-instances)) |
+| **[Rate limiter](/docs/dev/advanced/rate-limiter)** | Counters in memory, per instance | Counters shared by every instance |
+| **WebSocket realtime** | Delivered only to clients on the same instance | Delivered across instances through Redis pub/sub. Required on serverless hosts ([details](/docs/dev/websocket/reconnects#delivery-across-instances)). |
 
 ## Connect Redis
 
@@ -22,7 +22,7 @@ icon: Database
 
 ### Start a Redis server
 
-For local development, run Redis with Docker Compose. `--requirepass` sets the password used in the next step:
+For local development, run Redis with Docker Compose. `--requirepass` sets the password for the next step:
 
 ```yaml title="docker-compose.yml"
 services:
@@ -41,7 +41,7 @@ In production, use your host's managed Redis or your own server.
 
 ### Set the environment variables
 
-Add the connection URL and the password to the API's `.env`. The password is a separate variable, so the URL can stay free of secrets:
+Add the connection URL and the password to the API's `.env`. A separate password variable keeps the URL free of secrets:
 
 ```bash title="apps/api/.env"
 REDIS_URL=redis://localhost:6379 # [!code ++]
@@ -66,7 +66,7 @@ export const vitNodeApiConfig = buildApiConfig({
 });
 ```
 
-`redis` accepts any option of node-redis `createClient`. When `REDIS_URL` is unset, `redis` is `undefined` and VitNode uses the in-process fallbacks from the table above. Restart the API after changing `.env`.
+`redis` accepts any option of node-redis `createClient`. Without `REDIS_URL`, VitNode uses the in-process fallbacks above. Restart the API after changing `.env`.
 
 </Step>
 </Steps>
@@ -75,11 +75,17 @@ export const vitNodeApiConfig = buildApiConfig({
 
 {/* Image prompt: VitNode AdminCP Debug Panel at /admin/core/debug/cache with the "Cache" section open. Engine "Redis" with a green "Redis connected" status, "Realtime across instances: Yes", and a "Clear Cache" button. Dark theme, 1440x900. */}
 
-Open **Debug Panel → Cache** in the AdminCP (`/admin/core/debug/cache`). With Redis connected you see **Redis connected** and whether realtime events reach every instance (**Realtime across instances**). Without Redis it says **Redis is not configured, so the cache lives in memory**. An unreachable server shows **Redis is unreachable**, also on the Debug Panel's **Overview**.
+Open **Debug Panel → Cache** in the AdminCP (`/admin/core/debug/cache`):
+
+| State | The page shows |
+| --- | --- |
+| Connected | **Redis connected**, and whether realtime events reach every instance (**Realtime across instances**) |
+| Not configured | **Redis is not configured, so the cache lives in memory** |
+| Unreachable | **Redis is unreachable**, also on the Debug Panel's **Overview** |
 
 ## Use the cache in an API route
 
-`c.get("cache")` works the same with or without Redis. Declare a cache entry with `defineCacheEntry`, then `remember` calls the loader only when the entry is missing:
+`c.get("cache")` works the same with or without Redis. Declare an entry with `defineCacheEntry`:
 
 ```ts title="plugins/site-notes/src/api/cache/notes-total.cache.ts"
 import { z } from "zod";
@@ -93,6 +99,8 @@ export const notesTotalCache = defineCacheEntry({
   ttlSeconds: 60,
 });
 ```
+
+In a route handler, `remember` calls the loader only when the entry is missing:
 
 ```ts
 import { count } from "drizzle-orm";
@@ -111,18 +119,3 @@ const total = await c
 ```
 
 Without Redis the 60-second TTL is capped at 15 seconds. [Cache API data](/docs/dev/cache/api) covers keys, invalidation after a write and checking the result.
-
-## Related
-
-<Cards>
-  <Card
-    title="Cache API data"
-    description="Cache entries in API routes, and delete them after a write"
-    href="/docs/dev/cache/api"
-  />
-  <Card
-    title="Rate limiter"
-    description="Budgets, defaults and 429 responses"
-    href="/docs/dev/advanced/rate-limiter"
-  />
-</Cards>

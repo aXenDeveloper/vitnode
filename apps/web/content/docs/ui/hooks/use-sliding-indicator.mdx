@@ -1,6 +1,6 @@
 ---
 title: useSlidingIndicator
-description: Slide a highlight between items of a segmented control, tab bar or filter group, following the active item through resizes.
+description: Slide a highlight between the items of a segmented control, tab bar or filter group, following the active item through resizes.
 icon: SlidersHorizontal
 ---
 
@@ -53,8 +53,8 @@ return (
 ```
 
 Mark every item with `data-sliding-indicator-item` and pass the active index.
-The hook sizes and moves the indicator to sit behind that item. VitNode's theme
-switcher and mobile navigation bar work this way.
+The hook sizes and moves the indicator behind that item. VitNode's theme
+switcher and mobile navigation bar use it.
 
 ## Styling checklist
 
@@ -75,7 +75,7 @@ switcher and mobile navigation bar work this way.
 - **Respects reduced motion.** The transition class slides for 300ms on
   `ease-fluid` and turns off under `prefers-reduced-motion`.
 
-## API
+## Parameters
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
@@ -94,7 +94,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   }}
 />
 
-Returns:
+## Returns
 
 <TypeTable
   type={{

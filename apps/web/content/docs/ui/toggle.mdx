@@ -6,90 +6,8 @@ icon: TextB
 
 ## Preview
 
-<Preview name="toggle" />
-
-## Usage
-
-```ts
-import { TextBIcon } from '@phosphor-icons/react/ssr'
-import { Toggle } from '@vitnode/core/components/ui/toggle'
-```
-
-```tsx
-<Toggle aria-label="Bold">
-  <TextBIcon aria-hidden weight="duotone" />
-</Toggle>
-```
-
-A toggle is a button with memory. Screen readers hear it as pressed or not
-pressed, thanks to `aria-pressed`.
-
-## Controlled
-
-```tsx
-<Toggle onPressedChange={setIsWatching} pressed={isWatching}>
-  Watch thread
-</Toggle>
-```
-
-Pair `pressed` with `onPressedChange`, or use `defaultPressed` when you don't
-need the state.
-
-## Outline
-
-<Preview name="toggle-outline" />
-
-The `outline` variant adds a border, so the toggle reads as a control even when
-it's off.
-
-```tsx
-import { PushPinIcon } from '@phosphor-icons/react/ssr'
-
-<Toggle aria-label="Pin topic" variant="outline">
-  <PushPinIcon aria-hidden weight="duotone" />
-</Toggle>
-```
-
-## Sizes
-
-<Preview name="toggle-sizes" />
-
-## With text
-
-<Preview name="toggle-text" />
-
-Put `data-icon="inline-start"` (or `inline-end`) on the icon to tighten the
-padding on that side.
-
-```tsx
-import { BookmarkIcon } from '@phosphor-icons/react/ssr'
-
-<Toggle variant="outline">
-  <BookmarkIcon aria-hidden data-icon="inline-start" weight="duotone" />
-  Bookmark
-</Toggle>
-```
-
-## Disabled
-
-<Preview name="toggle-disabled" />
-
-```tsx
-<Toggle disabled>Lock topic</Toggle>
-```
-
-## Accessibility
-
-- Icon-only toggles need an `aria-label`.
-- Keep the label the same in both states. "Bold" pressed says it all;
-  swapping it to "Not bold" confuses screen readers.
-- Need several related toggles? Use [Toggle Group](/docs/ui/toggle-group).
-
-## Props
-
-import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-<TypeTable
+<Playground
+  name="toggle"
   type={{
     variant: {
       description: 'Visual style.',
@@ -100,6 +18,10 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       description: 'Height and padding.',
       type: 'sm | default | lg',
       default: 'default',
+    },
+    children: {
+      description: 'Label, with an optional icon before it.',
+      type: 'ReactNode',
     },
     pressed: {
       description: 'Controlled pressed state.',
@@ -121,6 +43,77 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
   }}
 />
+
+## Usage
+
+```ts
+import { TextBIcon } from '@phosphor-icons/react/ssr'
+import { Toggle } from '@vitnode/core/components/ui/toggle'
+```
+
+```tsx
+<Toggle aria-label="Bold">
+  <TextBIcon aria-hidden weight="duotone" />
+</Toggle>
+```
+
+A toggle keeps its pressed state. Screen readers announce it as pressed or not
+pressed through `aria-pressed`.
+
+## Controlled
+
+```tsx
+<Toggle onPressedChange={setIsWatching} pressed={isWatching}>
+  Watch thread
+</Toggle>
+```
+
+Pair `pressed` with `onPressedChange`, or use `defaultPressed` when you don't
+need the state.
+
+## Outline
+
+The `outline` variant adds a border, so the toggle reads as a control even when
+it's off.
+
+```ts
+import { PushPinIcon } from '@phosphor-icons/react/ssr'
+```
+
+```tsx
+<Toggle aria-label="Pin topic" variant="outline">
+  <PushPinIcon aria-hidden weight="duotone" />
+</Toggle>
+```
+
+## With text
+
+Put `data-icon="inline-start"` (or `inline-end`) on the icon to tighten the
+padding on that side.
+
+```ts
+import { BookmarkIcon } from '@phosphor-icons/react/ssr'
+```
+
+```tsx
+<Toggle variant="outline">
+  <BookmarkIcon aria-hidden data-icon="inline-start" weight="duotone" />
+  Bookmark
+</Toggle>
+```
+
+## Disabled
+
+```tsx
+<Toggle disabled>Lock topic</Toggle>
+```
+
+## Accessibility
+
+- Icon-only toggles need an `aria-label`.
+- Keep the label the same in both states. "Bold" plus the pressed state is
+  enough; swapping it to "Not bold" confuses screen readers.
+- For several related toggles, use [Toggle Group](/docs/ui/toggle-group).
 
 ## API Reference
 

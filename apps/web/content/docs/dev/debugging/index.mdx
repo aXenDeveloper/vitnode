@@ -1,115 +1,112 @@
 ---
 title: Debugging
-description: Find out what a VitNode app is actually doing with the AdminCP Debug Panel, the system log, and the Router and Query devtools.
+description: Find out what a VitNode app is doing with the AdminCP Debug Panel, the server output and the TanStack devtools.
 icon: Bug
 ---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
 import { ImgDocs } from "@/components/fumadocs/img";
 import debugPanelOverview from "./debug-panel-overview.webp";
 
-Three places to look, each answering a different question. The devtools exist
-only in development. The other two, the AdminCP Debug Panel and the server's own
-output, show you inside a production deployment, which is where the bug you
-can't reproduce usually lives.
+The AdminCP Debug Panel and the server output show what a VitNode app is doing, in development and in production. In development you can also add the TanStack devtools to inspect routes and cached queries.
 
 ## Where to look first
 
-| Symptom                                     | Look here                                                 |
-| ------------------------------------------- | --------------------------------------------------------- |
-| A request 500s in production                | [Debug Panel](#the-debug-panel) → Log explorer            |
-| A screen shows data that has moved on       | [Query devtools](#devtools-in-development) → find the key |
-| A route loaded the wrong thing              | [Router devtools](#devtools-in-development) → loader data |
-| A service looks configured but does nothing | [Debug Panel](#the-debug-panel) → Services                |
-| A background job never ran                  | [Debug Panel](#the-debug-panel) → Cron & queue, Queue     |
+| Symptom                                     | Look here                                                             |
+| ------------------------------------------- | --------------------------------------------------------------------- |
+| A request 500s in production                | [Debug Panel](#the-debug-panel) → Log explorer                        |
+| A screen shows data that has moved on       | [TanStack Query devtools](#add-the-tanstack-devtools) → find the key  |
+| A route loaded the wrong thing              | [TanStack Router devtools](#add-the-tanstack-devtools) → loader data  |
+| A service looks configured but does nothing | [Debug Panel](#the-debug-panel) → Services                            |
+| A background job never ran                  | [Debug Panel](#the-debug-panel) → Cron & queue, Queue                 |
 
 ## The Debug Panel
 
-Open **Debug Panel** (`/admin/core/debug`) from the bug icon above your avatar
-in the AdminCP shortcut bar. On phones, open the navigation drawer and tap
-**Debug Panel** near the bottom. You can also use your avatar menu or search
-for "Debug Panel" with ⌘K or Ctrl+K.
+Open **Debug Panel** (`/admin/core/debug`) from the bug icon above your avatar in the AdminCP shortcut bar, from your avatar menu, or by searching "Debug Panel" with ⌘K or Ctrl+K. On phones, it is near the bottom of the navigation drawer.
 
-An amber triangle flags a warning. A red octagon means at least one issue is
-critical. The indicator disappears when the checks find no issues.
-
-It works like a settings page: a side menu on the left (a **Section** drawer on
-phones) and one section on the right. Every section has its own URL, such as
-`/admin/core/debug/cron`, so you can bookmark it or paste it to a teammate.
+An amber triangle next to the icon flags a warning, and a red octagon a critical issue. With no issues, no indicator shows.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={debugPanelOverview}
-  alt="Debug Panel Overview in the AdminCP: three things need attention (the scheduler stopped running, 6 cron jobs are overdue, 1 collection is incomplete) above a Systems list with VitNode, Plugins, Cron & queue, Cache, Search and Services, next to the side menu with Log explorer, Queue and AI logs"
+  alt="Debug Panel Overview in the AdminCP: Site is online, then the things that need attention such as a stopped scheduler, a failed erasure, overdue cron jobs and failed queue tasks, next to the side menu with Systems and Diagnostics"
 />
 
-| Section                        | What it shows                                                                                                                                                                                        |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**                   | A red alert when your VitNode version has a security update, the list of what needs attention (a row opens its section) with **Check again**, and a **Systems** list with **Clear cache**.          |
-| **VitNode** (`/debug/vitnode`)   | The running version, the update channel, the last update check and **Check for updates**. A red panel with the fixed version and release notes when a security update applies.                       |
-| **Plugins** (`/debug/plugins`)   | Every installed plugin with its version, plus a warning when it needs a security update, runs different API and web versions, has an update, or its update source is unreachable.                    |
-| **Cron & queue** (`/debug/cron`) | The scheduler status card and the cron jobs table. See [Cron jobs](/docs/dev/cron#manage-cron-jobs-in-the-debug-panel).                                                                              |
-| **Cache** (`/debug/cache`)       | Whether Redis is connected, unreachable or not configured (in memory), whether realtime works across instances, and **Clear cache**.                                                                 |
-| **Search** (`/debug/search`)     | Index status, the engine, recent sync errors and every collection with **Reindex**. See [Search](/docs/dev/search#manage-the-search-index-in-the-debug-panel).                                       |
-| **Services** (`/debug/services`) | Email, file storage, AI models, captcha and WebSocket, each active or not configured. Active ones have a test button, inactive ones a **Set up** link to the docs.                                    |
-| **Log explorer** (`/debug/logs`) | Every line anything wrote with `c.get('log')`, newest first, sortable by type, plugin or date.                                                                                                       |
-| **Queue** (`/debug/queue`)       | Background tasks with their status, attempts and last error, filterable by status. See [Queue tasks](/docs/dev/advanced/queue).                                                                      |
-| **AI logs** (`/debug/ai`)        | Every AI request: action, status, origin, model, cost and points, with filters.                                                                                                                                                |
+Each section has its own URL under `/admin/core/debug`, so you can bookmark it or share it. Opening the panel needs `debug → can_view`. A section you lack the permission for is hidden, and the API refuses its requests too.
 
-**Clear cache** marks every cached query in the AdminCP stale and re-runs every
-matched route loader.
+| Section                                    | What it shows                                                                                                                       | Permission           |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| **Overview**                               | Site status, a security-update alert, what needs attention (a row opens its section) with **Check again**, and a **Systems** list. | `debug → can_view`   |
+| **VitNode** (`/vitnode`)                   | The running version, update channel, last update check and **Check for updates**. Shows the fixed version and release notes when a security update applies. | `plugins → can_view` |
+| **Plugins** (`/plugins`)                   | Every installed plugin and its version. Warns about security updates, available updates, mismatched API and web versions, and unreachable update sources. | `plugins → can_view` |
+| **Cron & queue** (`/cron`)                 | The scheduler status and the cron jobs. See [Cron jobs](/docs/dev/cron#manage-cron-jobs-in-the-debug-panel).                        | `cron → can_view`    |
+| **Cache** (`/cache`)                       | Whether Redis is connected, unreachable or not configured (in memory), and whether realtime works across instances.                 | `system → can_view`  |
+| **Search** (`/search`)                     | Index status, engine, recent sync errors and every collection with **Reindex**. See [Search](/docs/dev/search#manage-the-search-index-in-the-debug-panel). | `system → can_view`  |
+| **Services** (`/services`)                 | Email, file storage, AI models, captcha and WebSocket. Active ones have a test button, inactive ones a **Set up** link to the docs.  | `system → can_view`  |
+| **Log explorer** (`/logs`)                 | Every [log line](/docs/dev/debugging/logging), newest first, sortable by type, plugin or date.                                      | `debug → can_view`   |
+| **Queue** (`/queue`)                       | Background tasks with status, attempts and last error. See [Queue tasks](/docs/dev/advanced/queue).                                 | `queue → can_view`   |
+| **Account deletions** (`/deletions`)       | Every request to delete an account and what happened to it. See [Account deletion](/docs/dev/working-with-users/account-deletion). | `users → can_view`   |
+| **AI logs** (`/ai`)                        | Every AI request: action, status, origin, model, cost and points.                                                                   | `ai → can_view`      |
 
-Click any row in **Log explorer** for the full record: the log id, the request
-method and path, the status code, the IP address, the user agent, the user who
-caused it (linked straight to their AdminCP profile) and the untruncated
-message. That detail dialog is usually the whole debugging session.
+**Clear Cache** on Overview and Cache needs `debug → can_clear_cache`. It marks every cached query in the AdminCP stale and re-runs the route loaders. It never touches the API's [Redis cache](/docs/dev/advanced/redis), which expires when a mutation changes the data.
 
-Opening the panel needs `debug → can_view`, and **Clear cache** needs
-`debug → can_clear_cache`. Each section also asks for its own permission and is
-hidden without it:
+Click a row in **Log explorer** for the full record: request method and path, status code, IP address, user agent, the user who caused it (linked to their AdminCP profile) and the full message.
 
-| Section                 | Permission           |
-| ----------------------- | -------------------- |
-| VitNode, Plugins        | `plugins → can_view` |
-| Cron & queue            | `cron → can_view`    |
-| Cache, Search, Services | `system → can_view`  |
-| Queue                   | `queue → can_view`   |
-| AI logs                 | `ai → can_view`      |
-
-Hono re-checks every permission on each request, so hiding a section is a
-courtesy rather than the boundary. See
-[staff permissions](/docs/dev/working-with-users/staff-permissions).
-
-<Callout
-  type="warn"
-  title="In production, the log is the only copy of the error"
->
-  An unhandled error in a route is caught by the API's error handler, written to
-  the system log as `Unhandled error: …`, and answered to the browser as the
-  string `Internal Server Error` with no detail at all. In development the same
-  handler returns the real message in the response body instead. So a 500 you
-  cannot reproduce locally is a 500 you read in the Debug Panel.
+<Callout type="warn" title="In production, the log is the only copy of the error">
+  An unhandled error in an API route answers the browser with a bare
+  `Internal Server Error`. Its message goes only to Log explorer, as
+  `Unhandled error: …`. In development the response body carries the message.
 </Callout>
 
-## Devtools in development
+## Add the TanStack devtools
 
-The scaffold mounts a floating devtools button in the bottom-right corner of
-every page, with two panels behind it. It comes from two places, and both are in
-a generated app already:
+The TanStack devtools add a floating button in the bottom-right corner of every page in development, with a Router panel and a Query panel. A generated app already has the `devtools()` Vite plugin. Install the panels and mount them yourself:
 
-```ts title="vite.config.ts"
-import { devtools } from '@tanstack/devtools-vite'
+<Steps>
 
-plugins: [
-  devtools(), // [!code ++]
-]
-```
+<Step>
 
-```tsx title="src/routes/__root.tsx"
+### Install the packages
+
+Run this in the app folder:
+
+<Tabs items={["bun", "pnpm", "npm"]}>
+  <Tab value="bun">
+    ```bash
+    bun add -D @tanstack/react-devtools @tanstack/react-router-devtools @tanstack/react-query-devtools
+    ```
+  </Tab>
+  <Tab value="pnpm">
+    ```bash
+    pnpm add -D @tanstack/react-devtools @tanstack/react-router-devtools @tanstack/react-query-devtools
+    ```
+  </Tab>
+  <Tab value="npm">
+    ```bash
+    npm install -D @tanstack/react-devtools @tanstack/react-router-devtools @tanstack/react-query-devtools
+    ```
+  </Tab>
+</Tabs>
+
+</Step>
+
+<Step>
+
+### Mount the devtools
+
+Add the block to the body of `RootDocument`:
+
+```tsx title="src/routes/__root.tsx (excerpt)"
+import { TanStackDevtools } from '@tanstack/react-devtools' // [!code ++]
+import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools' // [!code ++]
+import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools' // [!code ++]
+
 <body suppressHydrationWarning>
   {children}
 
-  {import.meta.env.DEV ? ( // [!code ++]
+  {import.meta.env.DEV ? ( // [!code ++:9]
     <TanStackDevtools
       config={{ position: 'bottom-right' }}
       plugins={[
@@ -123,88 +120,32 @@ plugins: [
 </body>
 ```
 
-That `import.meta.env.DEV` is why nothing ships to production: the whole block
-is compiled out of a `vite build`.
+The `import.meta.env.DEV` check and the `devtools()` Vite plugin keep the block out of a `vite build`.
 
-| Panel               | Reach for it when                                                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **TanStack Router** | You want the matches for the current URL, each route's loader data, and what its `head` resolved to. The answer to "why is this page rendering that". |
-| **TanStack Query**  | A screen is showing stale data. Find the key, then find the mutation that should have invalidated it.                                                 |
+</Step>
+
+</Steps>
 
 {/* Image prompt: A screenshot of a VitNode dev server at localhost:3000 with the TanStack Devtools panel open on the TanStack Query tab - a list of cached query keys down the left, one selected, its cached JSON and a fresh/stale badge in the detail pane on the right. Dark theme, 1440x900. */}
 
-Navigate around with the Query panel open and the shape of
-[data fetching](/docs/dev/fetcher) becomes obvious: a route's loader warms
-its entries before React renders, and the screen reads the same ones back.
+| Panel               | Use it when                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **TanStack Router** | A page renders the wrong thing. It shows the matches for the current URL, each loader's data and the resolved `head`. |
+| **TanStack Query**  | A screen shows stale data. Find the key, then the mutation that should have invalidated it. See [Fetcher](/docs/dev/fetcher). |
 
-<Callout type="info" title="Server-side requests are not in the panel">
-  A loader that runs during SSR runs in the Node process, so its output lands in
-  the terminal running `vite dev`, not in a browser panel. The Query panel
-  shows the entry once it is dehydrated into the page.
-</Callout>
+A loader that runs during SSR logs to the terminal running the dev server, not the browser. The Query panel shows its entry once the page is hydrated.
 
 ## Where output goes
 
-| Destination           | What arrives there                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------- |
-| The `core_logs` table | Every `c.get('log')` call, with the request that made it. Read it in the Debug Panel.  |
-| The server's stdout   | The same lines, colour-coded and prefixed `[VitNode] Error (@your/plugin):`.           |
-| The browser console   | Client-side errors.                                                                    |
-| The terminal          | Vite's dev-server output, plus anything a loader or server function logged during SSR. |
+| Destination           | What arrives there                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| The `core_logs` table | Every `c.get('log')` call, with its request. Read it in **Log explorer**.                     |
+| The server's stdout   | The same lines, color-coded and prefixed, such as `[VitNode] Error (@your/plugin):`.          |
+| The browser console   | Client-side errors.                                                                           |
+| The terminal          | The dev server's output, plus anything a loader or server function logged during SSR.         |
 
-There is no request logger, and no log-level switch: every level is written
-every time, to both the table and the console. If you want less noise, log less.
-[Logging](/docs/dev/debugging/logging) covers the whole API.
+Every log level is always written to both the table and stdout; there is no level switch. See [Logging](/docs/dev/debugging/logging).
 
-## Gotchas
+## Behind a proxy
 
-<Callout
-  type="warn"
-  title="Every log line is a database INSERT, and nothing prunes them"
->
-  `c.get('log')` writes a row per call and no cron job deletes any of them, so a
-  `debug` line in a hot request path grows the table for as long as the
-  installation runs. Log events, not traffic.
-</Callout>
-
-<Callout type="warn" title="Behind a proxy, set VITNODE_TRUSTED_PROXY_HOPS">
-  VitNode takes the IP on a log row from the socket it is talking to, and so
-  does the rate limiter, unless you say how many reverse proxies to trust.
-  Without that, every visitor behind a proxy looks like the proxy. Set
-  `VITNODE_TRUSTED_PROXY_HOPS` to the number of proxies in front of the app, and
-  VitNode reads the visitor's address from `X-Forwarded-For`. See
-  [Self-hosted](/docs/dev/deployments/self-hosted) and the [rate
-  limiter](/docs/dev/advanced/rate-limiter).
-</Callout>
-
-<Callout type="info" title="Clear cache clears the front end, not Redis">
-  The button invalidates the TanStack Query cache and the router's loaders,
-  which is the front end's memory of the API. The API's own [Redis-backed
-  cache](/docs/dev/advanced/redis) expires when a mutation changes the data.
-  This screen never touches it.
-</Callout>
-
-## Related
-
-<Cards>
-  <Card
-    title="Logging"
-    description="Write to the system log from a route handler"
-    href="/docs/dev/debugging/logging"
-  />
-  <Card
-    title="Swagger"
-    description="Every endpoint the API serves, generated from its Zod schemas"
-    href="/docs/dev/swagger"
-  />
-  <Card
-    title="Queue"
-    description="Background tasks, attempts and failures"
-    href="/docs/dev/advanced/queue"
-  />
-  <Card
-    title="Performance"
-    description="What to do once you know what is slow"
-    href="/docs/dev/performance"
-  />
-</Cards>
+Log rows and the [rate limiter](/docs/dev/advanced/rate-limiter) take the IP from the socket. Behind a reverse proxy every visitor then looks like the proxy. Set `VITNODE_TRUSTED_PROXY_HOPS` to the number of proxies in front of the app, and VitNode reads the visitor's address from `X-Forwarded-For`. See [Self-hosted](/docs/dev/deployments/self-hosted).

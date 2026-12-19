@@ -2,16 +2,34 @@ import { Spinner } from '@vitnode/core/components/ui/spinner'
 import { cn } from 'cn'
 import React from 'react'
 
+import type { PlaygroundProps } from './playground/shell'
+
 const exampleModules = import.meta.glob<{
   default: React.ComponentType
 }>('./examples/*.tsx', { eager: false })
 
-const examples: Record<string, React.ComponentType> = Object.fromEntries(
-  Object.entries(exampleModules).map(([path, load]) => [
-    path.slice('./examples/'.length, -'.tsx'.length),
-    React.lazy(load),
-  ]),
-)
+const playgroundModules = import.meta.glob<{
+  default: React.ComponentType<PlaygroundProps>
+}>('./playground/components/*.tsx', { eager: false })
+
+const PLAYGROUND_PREFIX = 'playground/'
+
+const nameOf = (path: string, folder: string) =>
+  path.slice(folder.length, -'.tsx'.length)
+
+const lazyByName = <P,>(
+  modules: Record<string, () => Promise<{ default: React.ComponentType<P> }>>,
+  folder: string,
+) =>
+  Object.fromEntries(
+    Object.entries(modules).map(([path, load]) => [
+      nameOf(path, folder),
+      React.lazy(load),
+    ]),
+  ) as Record<string, React.ComponentType<P>>
+
+const examples = lazyByName(exampleModules, './examples/')
+const playgrounds = lazyByName(playgroundModules, './playground/components/')
 
 const PREVIEW_ATTRIBUTE = 'data-docs-preview'
 
@@ -30,12 +48,17 @@ export const preloadServerRenderedExamples = async () => {
 
   await Promise.all(
     Array.from(names, async (name) => {
-      const load = exampleModules[`./examples/${name}.tsx`]
-      if (!load) return
-
       // The loaded component replaces its lazy wrapper, so it renders without suspending.
-      const { default: Example } = await load()
-      examples[name] = Example
+      if (name.startsWith(PLAYGROUND_PREFIX)) {
+        const playground = name.slice(PLAYGROUND_PREFIX.length)
+        const load =
+          playgroundModules[`./playground/components/${playground}.tsx`]
+        if (load) playgrounds[playground] = (await load()).default
+        return
+      }
+
+      const load = exampleModules[`./examples/${name}.tsx`]
+      if (load) examples[name] = (await load()).default
     }),
   )
 }
@@ -92,6 +115,37 @@ export const Preview = ({
         key={name}
       >
         <Example />
+      </React.Suspense>
+    </div>
+  )
+}
+
+/**
+ * An interactive preview with a live props table, for UI docs. `type` is the
+ * same object a `TypeTable` takes, kept inline in the MDX so `.md` and
+ * `llms.txt` still list every prop. `name` picks
+ * `src/docs/playground/components/<name>.tsx`.
+ */
+export const Playground = ({
+  name,
+  type,
+}: PlaygroundProps & { name: string }) => {
+  const key = `${PLAYGROUND_PREFIX}${name}`
+  const Component = playgrounds[name]
+
+  if (!Component) return null
+
+  return (
+    <div data-docs-preview={key}>
+      <React.Suspense
+        fallback={
+          <div className="flex min-h-112.5 items-center justify-center rounded-xl border">
+            <Spinner size="xl" />
+          </div>
+        }
+        key={key}
+      >
+        <Component type={type} />
       </React.Suspense>
     </div>
   )

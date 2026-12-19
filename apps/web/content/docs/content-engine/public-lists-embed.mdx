@@ -1,6 +1,6 @@
 ---
 title: Embedded list
-description: Show a few VitNode Content Engine records inside another page, such as a Latest articles box, by reusing a list's query options with useQuery.
+description: Show a few Content Engine records inside another page, such as a Latest articles box, by reusing a list's query options with useQuery.
 icon: Layout
 implementation:
   objective: Show the newest records of a content list inside another page, rendered on the server.
@@ -22,9 +22,9 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { ImgDocs } from "@/components/fumadocs/img";
 import latest from "./public-lists-embed-latest.webp";
 
-A list does not need its own route. The query options behind `/news` can also fill a small box on another page. This guide adds a **Latest articles** box under every article, with the five newest other articles, in the server-rendered HTML.
+The query options behind a list page can also fill a small box on another page. This guide adds a server-rendered **Latest articles** box under every article.
 
-This continues [Content page](/docs/content-engine/public-pages). It reuses `articlesQueryOptions` from `src/pages/article-list.ts`, written in [Content list](/docs/content-engine/public-lists), and changes `src/pages/article-page.tsx`.
+This continues [Content page](/docs/content-engine/public-pages) and reuses `articlesQueryOptions` from [Content list](/docs/content-engine/public-lists).
 
 <Steps>
 
@@ -32,7 +32,7 @@ This continues [Content page](/docs/content-engine/public-pages). It reuses `art
 
 ### Add TanStack Query to the plugin
 
-The box reads the list with `useQuery`, so the plugin needs `@tanstack/react-query` as a dependency. Run this from the workspace root:
+The box reads the list with `useQuery`. Add `@tanstack/react-query` to the plugin from the workspace root:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Add TanStack Query">
 
@@ -56,7 +56,7 @@ npm install @tanstack/react-query --workspace newsroom
 
 ### Write the box
 
-Create `src/pages/latest-articles.tsx`. This is the complete file:
+Create `src/pages/latest-articles.tsx`:
 
 ```tsx title="plugins/newsroom/src/pages/latest-articles.tsx"
 import { useQuery } from "@tanstack/react-query";
@@ -131,9 +131,9 @@ export const LatestArticles = ({ currentId }: { currentId?: number }) => {
 };
 ```
 
-- **`articlesQueryOptions({ locale, search: {} })`** is the plain list, the first page of `/news` with the ten newest articles. The box shares that request and its cache entry with the list page.
-- **Five of ten.** The box drops the article being read and keeps five, so it stays full while the list has at least six articles.
-- **`ContentListResults`** picks the state: `loading` until the first answer, `error` when it failed, `empty` when nothing else is published. `isFiltered` is `false` because the box never filters, so `noResults` never shows. The skeleton is hidden from screen readers, which hear the `role="status"` label instead.
+- `articlesQueryOptions({ locale, search: {} })` is the first page of `/news`, the ten newest articles. The box shares that request and cache entry with the list page.
+- The box drops the article being read and keeps five, so it stays full while six or more articles exist.
+- `ContentListResults` shows `loading` until the first answer, `error` on failure and `empty` when nothing else is published. `isFiltered={false}`, so `noResults` never shows. Screen readers hear the `role="status"` label instead of the skeleton.
 
 </Step>
 
@@ -141,9 +141,9 @@ export const LatestArticles = ({ currentId }: { currentId?: number }) => {
 
 ### Render it under the article
 
-Edit `src/pages/article-page.tsx`. Import the box and render it after the `<article>`, in a wrapper that keeps the page's width. This is an excerpt:
+Edit `src/pages/article-page.tsx`. Render the box after the `<article>`, and move the container classes to a new wrapper:
 
-```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+```tsx title="plugins/newsroom/src/pages/article-page.tsx (excerpt)"
 import { LatestArticles } from "./latest-articles"; // [!code ++]
 
 const ArticlePage = ({
@@ -159,17 +159,15 @@ const ArticlePage = ({
 );
 ```
 
-The container classes move from `<article>` to the wrapper. The box sits outside `<article>` because it is not part of the article.
-
 </Step>
 
 <Step>
 
 ### Warm the query on the server
 
-`useQuery` does not fetch during server rendering, so on its own the box arrives as a skeleton and loads in the browser. To send it with the HTML, warm the same options in the page's loader. That needs the query client, which `defineRoute` from `@vitnode/core/tanstack/plugin-routes` passes to `load`. Replace the route in `src/pages/article-page.tsx`; this is an excerpt:
+`useQuery` does not fetch during server rendering, so the box would arrive as a skeleton. Warm the same options in the loader, using the query client that `defineRoute` from `@vitnode/core/tanstack/plugin-routes` passes to `load`. Replace the route in `src/pages/article-page.tsx`:
 
-```tsx title="plugins/newsroom/src/pages/article-page.tsx"
+```tsx title="plugins/newsroom/src/pages/article-page.tsx (excerpt)"
 import type { PluginRoutePageProps } from "@vitnode/core/routing"; // [!code highlight]
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes"; // [!code ++]
 
@@ -194,7 +192,9 @@ export const route = defineRoute({
 });
 ```
 
-`definePluginRoute` is no longer imported from `@vitnode/core/routing`; only the `PluginRoutePageProps` type is. The `/news` loader passes `LOADER_DATA_QUERY_META`, which keeps its query out of the HTML because the page reads it from loader data. This loader leaves it out on purpose. The server sends the query with the page, so `useQuery` finds it in the browser without a request. Both build the same query key, so moving from `/news` to an article reuses the cached list too.
+- Only the `PluginRoutePageProps` type still comes from `@vitnode/core/routing`; drop the `definePluginRoute` import.
+- Leave out `LOADER_DATA_QUERY_META` here. Without it, the server sends the query with the page, so `useQuery` finds it in the browser without a request.
+- Both pages build the same query key, so moving from `/news` to an article reuses the cached list.
 
 </Step>
 
@@ -202,7 +202,7 @@ export const route = defineRoute({
 
 ### Add the labels
 
-Add a `latest` group under `newsroom.articles` in `src/locales/en.json`. The article page already loads the `newsroom.articles` messages:
+Add a `latest` group under `newsroom.articles` in `src/locales/en.json`, which the article page already loads:
 
 ```json title="plugins/newsroom/src/locales/en.json"
 {
@@ -232,15 +232,13 @@ Open `http://localhost:3000/news/welcome-to-the-newsroom`. Below the article, **
   withoutBackground
   className="*:max-w-full"
   src={latest}
-  alt="A Latest articles box with an All news link and five other article titles, from Our community garden to Office hours on Thursday, in a bordered list"
+  alt="A Latest articles box with an All news link and five other article titles, from Community meetup in Warsaw to Meet the editorial team, in a bordered list"
 />
 
-- **View the page source.** The five titles are in the HTML, so the box needs no request after the page loads.
-- **Open another article.** The box leaves that article out and shows the next one instead.
-- **Publish an article in the AdminCP** and reload an article page. The new article tops the box. Pages that write articles, such as the [Create form](/docs/content-engine/public-write-frontend), invalidate `[manifest.id, "articles"]`, which refreshes the box together with `/news`.
+- View the page source. The five titles are in the HTML.
+- Open another article. The box leaves that article out.
+- Publish an article in the AdminCP and reload. The new article tops the box. Pages that write articles, such as the [Create form](/docs/content-engine/public-write-frontend), invalidate `[manifest.id, "articles"]`, which refreshes the box and `/news`.
 
 ## Use a different list shape
 
-Reusing the first page of `/news` keeps one request and one cache entry, but it also means the box follows that list's sort and size. For a box that needs its own page size, sort or filter, such as the three newest articles in one category, declare a second list with [`defineContentList`](/docs/content-engine/public-lists-api#definecontentlist) and its own query options. Keep the `queryKey` prefix `[manifest.id, "articles"]`, so one invalidation still refreshes both.
-
-Next, let members write articles too with [Member writing](/docs/content-engine/public-write). To let readers flag an article first, [Reports](/docs/content-engine/reports) works from here as well.
+The box follows the sort and size of `/news`. For its own page size, sort or filter, such as the three newest articles in one category, declare a second list with [`defineContentList`](/docs/content-engine/public-lists-api#definecontentlist) and its own query options. Keep the `queryKey` prefix `[manifest.id, "articles"]`, so one invalidation refreshes both.

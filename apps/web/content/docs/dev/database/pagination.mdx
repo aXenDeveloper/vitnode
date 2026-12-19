@@ -1,25 +1,18 @@
 ---
 title: Pagination
-description: Add stable cursor pagination — or numbered pages — to a plugin API route and navigate its results from a typed plugin page.
+description: Page a plugin API route by cursor or page number with withPagination, and step through the results from a typed plugin page.
 icon: CaretDoubleRight
 ---
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
-`withPagination` turns a Drizzle select into a paged list route that returns `{ edges, pageInfo }`. It pages with cursors by default. Cursors keep page boundaries stable even while records are created or deleted, and they cost the same whether you are on page 2 or page 20,000.
-
-When a list needs numbered pages, the 1, 2, 3 … 38 kind that admin tables show, the same route also accepts `?page=`. You do not have to choose up front, because one route serves both. In this guide the `site-notes` plugin gets a paged notes route and a page that steps through it.
+`withPagination` turns a Drizzle select into a paged list route that returns `{ edges, pageInfo }`. One route serves both stable cursor pages and numbered pages (`?page=`), so you don't choose up front.
 
 ## Before you begin
 
-- The `site-notes` plugin with its `site_notes` table, `notes` module and `zodNote` schema from the beginner path up to [Database](/docs/dev/database). Any table with a unique integer, bigint or UUID id works the same way.
+- The `site-notes` plugin with its `site_notes` table, `notes` module and `zodNote` schema from [Database](/docs/dev/database). Any table with a unique integer, bigint or UUID id works the same way.
 
-## Quick start
-
-<Steps>
-<Step>
-
-### Add a paginated API route
+## Add a paginated route
 
 Create `src/api/modules/notes/routes/paged.route.ts`. Validate the query with `zodPaginationQuery`, describe the response with `zodPaginationPageInfo`, and let `withPagination` build the page:
 
@@ -83,191 +76,15 @@ export const pagedNotesRoute = buildRoute({
 })
 ```
 
-Add `pagedNotesRoute` to the `routes` of `notesModule`, **before** `showNoteRoute` (`routes: [listNotesRoute, pagedNotesRoute, showNoteRoute]`). Routes match in the order they are listed, so after `/{id}` the path `/paged` would be read as an id and answer `400`. The route now answers `GET /api/site-notes/notes/paged`, accepts `?first=10&cursor=...` (cursor walk) or `?page=3&first=10` (numbered page), and returns `{ edges, pageInfo }`. The page size defaults to 50 and is capped at 100.
+Add `pagedNotesRoute` to the `routes` of `notesModule` before `showNoteRoute`: `routes: [listNotesRoute, pagedNotesRoute, showNoteRoute]`. Routes match in order, so after `/{id}` the path `/paged` would be read as an id and answer `400`.
 
-<Callout type="warn">
-  Always spread `offset` into the statement. Without it, `?page=` silently
-  returns the first page over and over.
+`GET /api/site-notes/notes/paged` now accepts `?first=10&cursor=...` (cursor walk) or `?page=3&first=10` (numbered page). The page size defaults to 50 and is capped at 100.
+
+<Callout type="warn" title="Pass every callback argument to Drizzle">
+  `withPagination` puts the cursor conditions into `where` and `orderBy`, and
+  the page offset into `offset`. Pass them to the query unchanged. Without
+  `offset`, `?page=` returns the first page every time.
 </Callout>
-
-</Step>
-</Steps>
-
-## Cursors or numbered pages?
-
-| Metric                        | `?page=` (offset)               | `?cursor=` (keyset)                    |
-| ----------------------------- | ------------------------------- | -------------------------------------- |
-| Insert / Delete mid-walk      | Rows shift, duplicate, or skip  | Unaffected (stable pointer)            |
-| Deep pagination (page 10,000) | Walks every skipped row         | Single indexed B-tree lookup           |
-| Sort order stability          | Prone to non-deterministic ties | Guaranteed by primaryCursor tiebreaker |
-| Jump to an arbitrary page     | Yes                             | No — you can only step                 |
-| "Page 4 of 38"                | Yes                             | No — there is no page number           |
-
-Rule of thumb: **numbered pages for admin tables**, where people want page 7 and the lists are short; **cursors for public feeds and infinite scroll**, where depth is unbounded and nobody counts pages.
-
-### Index the column you order by
-
-Both modes need an index on the ordered tuple, and neither is fast without one:
-
-```ts title="plugins/site-notes/src/database/notes.ts"
-import { camelCase, index } from 'drizzle-orm/pg-core'
-
-export const site_notes = camelCase.table.withRLS(
-  'site_notes',
-  t => ({
-    // columns unchanged
-  }),
-  t => [index('site_notes_created_at_id_idx').on(t.createdAt, t.id)], // [!code ++]
-)
-```
-
-Generate and apply a migration afterwards, as in [Database](/docs/dev/database).
-
-`withPagination` emits the cursor predicate as a row comparison, `(createdAt, id) < ($1, $2)`, so Postgres can seek straight to the boundary on that index. Without the index, the same query scans and sorts the whole table on every page.
-
----
-
-## `withPagination` options
-
-<TypeTable
-  type={{
-    c: {
-      description: 'Hono request context.',
-      required: true,
-      type: 'Context',
-    },
-    params: {
-      description:
-        'Validated query parameters: { query: { cursor?, first?, last?, page?, search? } }, all strings. search is read only when the search option is set.',
-      required: true,
-      type: 'object',
-    },
-    table: {
-      description: 'Drizzle table being paged, used for totalCount.',
-      required: true,
-      type: 'PgTable',
-    },
-    primaryCursor: {
-      description:
-        'Integer, bigint or UUID row identifier acting as deterministic tiebreaker.',
-      required: true,
-      type: 'PaginationCursorColumn',
-    },
-    orderBy: {
-      description: 'Sorting column and direction.',
-      required: true,
-      type: "{ column: PgColumn; order: 'asc' | 'desc' }",
-    },
-    query: {
-      description: 'Callback executing the paged Drizzle select query.',
-      required: true,
-      type: '(args) => Promise<Row[]>',
-    },
-    where: {
-      description:
-        'Additional SQL filter conditions applied before pagination.',
-      required: false,
-      type: 'SQL',
-    },
-    search: {
-      description:
-        'Text columns matched against params.query.search, case-insensitive. Add search to the query schema yourself.',
-      required: false,
-      type: 'PgColumn[]',
-    },
-  }}
-/>
-
----
-
-## Integer, bigint and UUID identifiers
-
-`primaryCursor` accepts integer, bigint and UUID columns. Bigints travel as
-decimal strings inside the opaque cursor, so values above JavaScript's
-safe-integer limit keep their precision. UUIDs stay strings and are validated
-before they reach PostgreSQL.
-
-The order column and the identifier can use different types. A bigint order
-column can take a UUID primary key as its stable tiebreaker:
-
-```ts
-import { bigint, pgTable, uuid } from 'drizzle-orm/pg-core'
-
-const events = pgTable('events', {
-  id: uuid().defaultRandom().primaryKey(),
-  sequence: bigint({ mode: 'bigint' }).notNull(),
-})
-
-await withPagination({
-  // ...
-  primaryCursor: events.id,
-  orderBy: { column: events.sequence, order: 'asc' },
-})
-```
-
-Keep the cursor opaque on the client and hand it back unchanged in the next
-request.
-
----
-
-## Response (`pageInfo`)
-
-```json
-{
-  "edges": [
-    { "id": 12, "title": "Welcome", "body": "Our first note." }
-  ],
-  "pageInfo": {
-    "totalCount": 120,
-    "totalPages": 12,
-    "currentPage": 1,
-    "pageSize": 10,
-    "count": 10,
-    "hasNextPage": true,
-    "hasPreviousPage": false,
-    "startCursor": "eyJjIjoiY3Jl...",
-    "endCursor": "eyJjIjoiY3Jl..."
-  }
-}
-```
-
-<TypeTable
-  type={{
-    totalCount: {
-      description: 'Total rows matching criteria across all pages.',
-      type: 'number',
-    },
-    totalPages: {
-      description: 'How many numbered pages totalCount divides into.',
-      type: 'number',
-    },
-    currentPage: {
-      description:
-        'The page being shown, clamped onto the last one if you ask past the end. Null whenever the walk is by cursor.',
-      type: 'number | null',
-    },
-    pageSize: { description: 'The page size used: first or last, 50 by default.', type: 'number' },
-    count: { description: 'Number of rows in current page.', type: 'number' },
-    hasNextPage: {
-      description: 'True if another page exists forward.',
-      type: 'boolean',
-    },
-    hasPreviousPage: {
-      description: 'True if a previous page exists backward.',
-      type: 'boolean',
-    },
-    startCursor: {
-      description: 'Cursor for first row in page (null if empty).',
-      type: 'string | null',
-    },
-    endCursor: {
-      description: 'Cursor for last row in page (null if empty).',
-      type: 'string | null',
-    },
-  }}
-/>
-
----
 
 ## Step through pages in the browser
 
@@ -276,7 +93,7 @@ request.
 
 ### Create the page
 
-A plugin page parses its own query string with `parseSearch`, loads data with `load`, and receives the typed `search`, `loaderData` and a same-page `navigate` function. The loader calls the route with `fetcher`, passing the cursor as a query parameter:
+A plugin page parses its query string with `parseSearch` and loads data with `load`. It receives typed `search`, `loaderData` and a same-page `navigate`. The loader calls the route with `fetcher`, passing the cursor as a query parameter:
 
 ```tsx title="plugins/site-notes/src/pages/browse-page.tsx"
 import type { PluginRoutePageProps } from '@vitnode/core/routing'
@@ -357,79 +174,185 @@ page('/site-notes/browse', {
 ```
 
 </Step>
-</Steps>
+<Step>
 
 ### Check the result
 
-Open `/site-notes/browse`. The page lists up to 10 notes, newest first. With more than 10 notes, **Next page** adds `?cursor=...` to the URL and shows the next 10; on the last page the button is disabled.
+Open `/site-notes/browse`. The page lists up to 10 notes, newest first. With more than 10 notes, **Next page** adds `?cursor=...` to the URL and shows the next 10. On the last page the button is disabled.
 
-## Search and custom filters
+</Step>
+</Steps>
 
-`withPagination` filters with `search` (text columns matched case-insensitively against `?search=`) and `where` (any extra condition). Neither is in `zodPaginationQuery`, so extend the query schema with the parameters your route accepts:
+## Cursors or numbered pages
+
+|                                 | `?page=` (offset)              | `?cursor=` (keyset)           |
+| ------------------------------- | ------------------------------ | ----------------------------- |
+| Rows inserted or deleted mid-walk | Rows shift, repeat or are skipped | Unaffected                 |
+| Deep pages (page 10,000)        | Walks every skipped row        | One indexed lookup            |
+| Jump to any page                | Yes                            | No, only step                 |
+| "Page 4 of 38"                  | Yes                            | No page number                |
+
+Use numbered pages for admin tables, where lists are short and people want page 7. Use cursors for public feeds and infinite scroll.
+
+When the filters or sort order change, reset the cursor to `undefined`. A cursor encodes one ordering and means nothing in another.
+
+### Index the ordered columns
+
+Both modes need an index on the ordered columns plus the id:
+
+```ts title="plugins/site-notes/src/database/notes.ts"
+import { camelCase, index } from 'drizzle-orm/pg-core'
+
+export const site_notes = camelCase.table.withRLS(
+  'site_notes',
+  t => ({
+    // columns unchanged
+  }),
+  t => [index('site_notes_created_at_id_idx').on(t.createdAt, t.id)], // [!code ++]
+)
+```
+
+Then generate and apply a migration, as in [Database](/docs/dev/database). `withPagination` emits the cursor condition as a row comparison, `(createdAt, id) < ($1, $2)`, so Postgres seeks straight to the boundary on this index. Without it, every page scans and sorts the whole table.
+
+## Filter the list
+
+`where` adds any condition, and `search` matches text columns against `?search=` (see [Search](/docs/dev/database/search)). `zodPaginationQuery` has neither parameter, so extend it with the ones your route accepts:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/paged.route.ts (excerpt)"
 import { gte } from 'drizzle-orm'
 
 // in route.request
 query: zodPaginationQuery.extend({
-  search: z.string().max(100).optional(), // [!code ++]
   since: z.iso.datetime().optional(), // [!code ++]
 }),
 
-// in the handler
+// in the handler, next to the other withPagination options
 const query = c.req.valid('query')
 const data = await withPagination({
   c,
   params: { query },
-  table: site_notes,
-  primaryCursor: site_notes.id,
-  orderBy: { column: site_notes.createdAt, order: 'desc' },
-  search: [site_notes.title, site_notes.body], // [!code ++]
   where: query.since ? gte(site_notes.createdAt, new Date(query.since)) : undefined, // [!code ++]
-  query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
-    await c
-      .get('db')
-      .select({
-        ...cursorSelection,
-        id: site_notes.id,
-        title: site_notes.title,
-        body: site_notes.body,
-      })
-      .from(site_notes)
-      .where(where)
-      .orderBy(orderBy)
-      .limit(limit)
-      .offset(offset),
+  // table, primaryCursor, orderBy and query unchanged
 })
 ```
 
-`GET /api/site-notes/notes/paged?search=welcome` now returns only notes whose title or body contains "welcome". `totalCount` counts the filtered rows.
+`GET /api/site-notes/notes/paged?since=2026-01-01T00:00:00Z` returns only newer notes, and `totalCount` counts only the filtered rows.
 
-## Best practices
+## `withPagination` options
 
-<Callout type="info" title="Opaque cursors">
-  Cursors encode the specific column ordering. If the user changes sort order or
-  filter criteria, reset the cursor to `undefined` so pagination starts from the
-  first page.
-</Callout>
+<TypeTable
+  type={{
+    c: {
+      description: 'Hono request context.',
+      required: true,
+      type: 'Context',
+    },
+    params: {
+      description:
+        'Validated query parameters: { query: { cursor?, first?, last?, page?, search? } }, all strings. search is read only when the search option is set.',
+      required: true,
+      type: 'object',
+    },
+    table: {
+      description: 'The table being paged, for the total count and the cursor columns.',
+      required: true,
+      type: 'PgTable',
+    },
+    primaryCursor: {
+      description:
+        'Unique integer, bigint or UUID column, the ordering tiebreaker.',
+      required: true,
+      type: 'PaginationCursorColumn',
+    },
+    orderBy: {
+      description: 'Sort column and direction.',
+      required: true,
+      type: "{ column: PgColumn; order: 'asc' | 'desc' }",
+    },
+    query: {
+      description:
+        'Runs the page query with the cursorSelection, where, orderBy, limit and offset it receives.',
+      required: true,
+      type: '(args) => Promise<Row[]>',
+    },
+    where: {
+      description: 'Your own filter, applied to the page and to totalCount.',
+      required: false,
+      type: 'SQL',
+    },
+    search: {
+      description:
+        'Text columns matched against params.query.search, case-insensitive. Add search to the query schema yourself.',
+      required: false,
+      type: 'PgColumn[]',
+    },
+    includeTotal: {
+      description:
+        'false skips the count query for a cursor-only feed. totalCount, totalPages and currentPage are then null (response schema zodCursorPageInfo), and ?page= answers 400.',
+      required: false,
+      type: 'boolean',
+      default: 'true',
+    },
+  }}
+/>
 
-<Callout type="warn" title="Always apply callback where and orderBy">
-  `withPagination` injects cursor conditions directly into the callback's
-  `where` and `orderBy`. Always pass those arguments straight to Drizzle's query
-  methods without rebuilding them.
-</Callout>
+`withPagination` throws `HTTPException(400)` for invalid or conflicting parameters (`first` with `last`, `page` with `last` or `cursor`), a tampered or stale cursor, a `primaryCursor` that isn't an integer, bigint or UUID column, or an order column that can't be paged.
 
-## Related
+`primaryCursor` and the order column may have different types, such as a bigint `sequence` ordered with a UUID `id` as tiebreaker. Bigints travel as decimal strings inside the cursor, so values above JavaScript's safe-integer limit keep their precision. UUIDs are validated before they reach PostgreSQL.
 
-<Cards>
-  <Card
-    title="Data Table UI"
-    description="Render sortable, searchable data tables on the frontend"
-    href="/docs/ui/data-table"
-  />
-  <Card
-    title="Search & Discovery"
-    description="Full-text search indexing across VitNode"
-    href="/docs/dev/search"
-  />
-</Cards>
+## Response
+
+```json
+{
+  "edges": [
+    { "id": 12, "title": "Welcome", "body": "Our first note." }
+  ],
+  "pageInfo": {
+    "totalCount": 120,
+    "totalPages": 12,
+    "currentPage": 1,
+    "pageSize": 10,
+    "count": 10,
+    "hasNextPage": true,
+    "hasPreviousPage": false,
+    "startCursor": "eyJjIjoiY3Jl...",
+    "endCursor": "eyJjIjoiY3Jl..."
+  }
+}
+```
+
+<TypeTable
+  type={{
+    totalCount: {
+      description: 'Rows matching the filters across all pages.',
+      type: 'number',
+    },
+    totalPages: {
+      description: 'How many numbered pages totalCount divides into.',
+      type: 'number',
+    },
+    currentPage: {
+      description:
+        'The page shown, clamped to the last page if you ask past the end. Null for a cursor walk.',
+      type: 'number | null',
+    },
+    pageSize: { description: 'The page size used: first or last, 50 by default.', type: 'number' },
+    count: { description: 'Rows on this page.', type: 'number' },
+    hasNextPage: {
+      description: 'Another page exists forward.',
+      type: 'boolean',
+    },
+    hasPreviousPage: {
+      description: 'A previous page exists.',
+      type: 'boolean',
+    },
+    startCursor: {
+      description: 'Opaque cursor of the first row, null when the page is empty. Hand it back unchanged.',
+      type: 'string | null',
+    },
+    endCursor: {
+      description: 'Opaque cursor of the last row, null when the page is empty. Hand it back unchanged.',
+      type: 'string | null',
+    },
+  }}
+/>

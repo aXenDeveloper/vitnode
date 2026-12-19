@@ -4,11 +4,46 @@ description: A button that opens a calendar in a popover, for picking a single d
 icon: CalendarCheck
 ---
 
-The Date Picker is a [Calendar](/docs/ui/calendar) tucked inside a popover. It takes little space until someone needs it, then closes as soon as they pick a day.
+The Date Picker is a [Calendar](/docs/ui/calendar) inside a popover that closes as soon as a day is picked.
 
 ## Preview
 
-<Preview name="date-picker-auto-form" />
+<Playground
+  name="date-picker"
+  type={{
+    value: { description: 'The selected date.', type: 'Date' },
+    onChange: {
+      description: 'Called with the picked date, or `undefined` when cleared.',
+      type: '(date: Date | undefined) => void',
+    },
+    placeholder: {
+      description: 'Text shown before a date is picked.',
+      type: 'string',
+      default: "'Pick a date'",
+    },
+    allowClear: {
+      description: 'Show a Clear button in the popover.',
+      type: 'boolean',
+      default: 'false (AutoForm: true for optional fields)',
+    },
+    dateFormat: {
+      description: 'How the button formats the date.',
+      type: 'Intl.DateTimeFormatOptions',
+      default: "{ dateStyle: 'long' }",
+    },
+    calendarProps: {
+      description: 'Props for the inner Calendar, minus the selection ones.',
+      type: 'CalendarProps',
+    },
+    disabled: {
+      description:
+        'Disables the button. `DatePicker` also takes every other `<button>` prop.',
+      type: 'boolean',
+    },
+  }}
+/>
+
+`AutoFormDatePicker` takes the same props, except its `onChange` receives the `YYYY-MM-DD` string.
 
 ## Usage
 
@@ -16,6 +51,8 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
+
+<Preview name="date-picker-auto-form" />
 
 ```ts
 import { z } from 'zod'
@@ -48,23 +85,14 @@ const formSchema = z.object({
 />
 ```
 
-The value is a `YYYY-MM-DD` string, so use `z.iso.date()` in the schema. It is the user's local day, with no time zone surprises on the way to your API. Optional fields get a **Clear** button.
+The value is a `YYYY-MM-DD` string of the user's local day, so use `z.iso.date()` in the schema. No time zone conversion happens on the way to your API. Optional fields get a **Clear** button.
 
   </Tab>
 
   <Tab value="Manual">
 
-<Preview name="date-picker" />
-
 ```ts
 import { DatePicker } from '@vitnode/core/components/ui/date-picker'
-```
-
-```tsx
-const [date, setDate] = React.useState<Date>()
-
-<Label htmlFor="event-date">Event date</Label>
-<DatePicker allowClear id="event-date" onChange={setDate} value={date} />
 ```
 
   </Tab>
@@ -78,7 +106,7 @@ const [date, setDate] = React.useState<Date>()
 
 ## Calendar options
 
-`calendarProps` passes any [Calendar](/docs/ui/calendar) prop through, except the selection ones. A birthday field with year dropdowns and no future dates:
+`calendarProps` passes any [Calendar](/docs/ui/calendar) prop through, except the selection ones. This birthday field has year dropdowns and no future dates:
 
 ```tsx
 <AutoFormDatePicker
@@ -95,7 +123,7 @@ const [date, setDate] = React.useState<Date>()
 
 ## Date format
 
-The button shows the date in the active VitNode language, `October 7, 2026` in English. Pass `Intl.DateTimeFormat` options to change it.
+The button shows the date in the active VitNode language, `October 7, 2026` in English. Pass `Intl.DateTimeFormat` options as `dateFormat` to change it.
 
 ```tsx
 <DatePicker
@@ -109,7 +137,7 @@ The button shows the date in the active VitNode language, `October 7, 2026` in E
 
 <Preview name="date-picker-range" className="*:max-w-none" />
 
-`DateRangePicker` picks a start and an end day. Quick ranges on the left apply in one click; a range picked on the calendar waits for **Apply range**, so a half-finished pick never fires a request. The button shows the preset's name, or the dates like `Oct 7 – 12, 2026`.
+`DateRangePicker` picks a start and an end day. Quick ranges on the left apply in one click. A range picked on the calendar waits for **Apply range**, so a half-finished pick never fires a request. The button shows the preset's name, or dates like `Oct 7 – 12, 2026`.
 
 ```ts
 import { DateRangePicker } from '@vitnode/core/components/ui/date-range-picker'
@@ -139,7 +167,7 @@ const [preset, setPreset] = React.useState<'7d' | '30d' | null>('7d')
 />
 ```
 
-You own the presets: `onPresetSelect` hands you the key and you work out the dates, so "Last 7 days" can mean the site's time zone instead of the browser's. The calendar shows two months on wide screens and one on phones.
+`onPresetSelect` gives you the preset key and you compute the dates, so "Last 7 days" can use the site's time zone instead of the browser's. The calendar shows two months on wide screens and one on phones.
 
 ## Accessibility
 
@@ -151,41 +179,6 @@ You own the presets: `onPresetSelect` hands you the key and you work out the dat
 ## Props
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
-
-### DatePicker
-
-`DatePicker` also takes every `<button>` prop.
-
-<TypeTable
-  type={{
-    value: { description: 'The selected date.', type: 'Date' },
-    onChange: {
-      description: 'Called with the picked date, or `undefined` when cleared.',
-      type: '(date: Date | undefined) => void',
-    },
-    placeholder: {
-      description: 'Text shown before a date is picked.',
-      type: 'string',
-      default: "'Pick a date'",
-    },
-    allowClear: {
-      description: 'Show a Clear button in the popover.',
-      type: 'boolean',
-      default: 'false (AutoForm: true for optional fields)',
-    },
-    dateFormat: {
-      description: 'How the button formats the date.',
-      type: 'Intl.DateTimeFormatOptions',
-      default: "{ dateStyle: 'long' }",
-    },
-    calendarProps: {
-      description: 'Props for the inner Calendar, minus the selection ones.',
-      type: 'CalendarProps',
-    },
-  }}
-/>
-
-`AutoFormDatePicker` takes the same props, except its `onChange` receives the `YYYY-MM-DD` string.
 
 ### DateRangePicker
 

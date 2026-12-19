@@ -1,0 +1,269 @@
+---
+title: Moderation reference
+description: Reference for VitNode reports and scoped moderator permissions, from the reports option and report targets to ModCP routes, snapshots and limits.
+icon: BookOpen
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import exampleScreen from '../moderation-modcp-report.webp'
+
+Exact names, types and behavior of the report and scope APIs. [Approvals](/docs/dev/moderation/reference/approvals) and [warnings](/docs/dev/moderation/reference/warnings) have their own reference pages.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="Report detail showing a stored snapshot and its current status" />
+
+## `reports` on a content type
+
+`defineContentType({ reports })` from `@vitnode/core/content`. `reports: true` uses both defaults. Omitted or `false` registers nothing.
+
+| Name             | Type        | Required | Default                                                                            | Description                                                                                              |
+| ---------------- | ----------- | -------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `titleField`     | field name  | No       | `admin.titleField` when it is in `publicApi.fields`, else none                     | A `text`, `textarea` or `slug` field                                                                     |
+| `snapshotFields` | field names | No       | Public `text`, `textarea`, `richText`, `enum` and `file` fields, without the title | Fields of kind `text`, `textarea`, `richText`, `slug`, `number`, `boolean`, `enum`, `dateTime` or `file` |
+
+`defineContentType` throws without `publicApi`, for an unknown option or `reports.enabled`, and for a field that does not exist or cannot be snapshotted.
+
+To scope reports, pass `moderationScope: { column, family }` to `createContentModel(definition, { ... })` on the server. `column` is a base-table column holding the resource id. A content type that reaches its container through a relation, such as a forum comment through its topic, has no such column, so its report permissions stay unscoped.
+
+## Generated moderator permissions
+
+Core adds these to the content type's `permissionModule` in the **moderator** catalog. They carry the target's scope family when it has one. A module the plugin declares itself in `permissionStaff.moderator` is left as declared.
+
+| Permission           | Depends on           | Added when               | Allows                                                                 |
+| -------------------- | -------------------- | ------------------------ | ---------------------------------------------------------------------- |
+| `can_view_reports`   |                      | Always                   | The reports board, report details and related reports                  |
+| `can_manage_reports` | `can_view_reports`   | Always                   | Take, reassign, notes, resolve, reopen; edit and delete your own notes |
+| `can_edit_notes`     | `can_manage_reports` | Always                   | Edit any moderator's notes                                             |
+| `can_delete_notes`   | `can_manage_reports` | Always                   | Delete any moderator's notes                                           |
+| `can_view_hidden`    |                      | The target can be hidden | Opening hidden content on the public site                              |
+| `can_hide`           | `can_view_hidden`    | The target can be hidden | **Hide content** and **Restore content** in the ModCP                  |
+
+Content actions also need `can_manage_reports`, because the report records them.
+
+The [public write API](/docs/content-engine/public-write-api#moderator-permission) adds `can_edit` to the same module. In a container collection with [publishing policies](/docs/content-engine/container-policies), `can_edit` and `can_approve` are scoped by the collection, see [Container-scoped permissions](/docs/dev/moderation/scoped-permissions#container-scoped-permissions).
+
+## Scoped grants
+
+A stored grant is `{ plugin, module, permission, scope? }`, where `scope` is one of:
+
+```ts
+{ family: "newsroom.category", mode: "all" }
+{ family: "newsroom.category", mode: "selected", ids: ["1", "2"] }
+```
+
+Declare a scoped permission with `{ permission, dependsOn?, scope: "family.id" }` under `moderator` in the plugin's `defineStaffPermissions(manifest, { ... })`. Admin permissions cannot be scoped. Resource ids match `/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/`.
+
+| Route                                                    | Behavior                                                                                                                                                                                                       |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /api/@vitnode/core/admin/staff/entry/moderator/{id}` | `400 { error: "invalid_permissions", issues }`, each issue `{ key, type }` with `type` one of `missing_scope`, `empty_selection`, `invalid_resource`, `unknown_resource`, `unexpected_scope`, `wrong_family`, `dependency_scope`. `403` for a grant wider than the caller's own permissions |
+| `GET /api/@vitnode/core/users/permissions`               | The signed-in user's moderator grants, each with its `scope`                                                                                                                                                   |
+
+## `defineModerationScope`
+
+From `@vitnode/api/moderation`. Register with `buildApiPlugin({ moderation: { scopes } })`. Guide: [Scoped moderator permissions](/docs/dev/moderation/scoped-permissions).
+
+| Name          | Type                                                               | Required | Description                                        |
+| ------------- | ------------------------------------------------------------------ | -------- | -------------------------------------------------- |
+| `id`          | `string`                                                           | Yes      | Lowercase and dot separated, unique across plugins |
+| `label`       | `string`                                                           | Yes      | i18n key                                           |
+| `description` | `string`                                                           | No       | i18n key shown in the picker                       |
+| `list`        | `(c, { cursor, limit, search }) => Promise<{ items, nextCursor }>` | Yes      | One page of resources for the AdminCP picker       |
+| `find`        | `(c, ids) => Promise<items>`                                       | Yes      | The resources with these ids that exist            |
+
+An item is `{ id: string; label: string; context?: string[] }`. The AdminCP reads items through `GET /api/@vitnode/core/admin/staff/scope-resources/{family}?search=&cursor=`. With `?ids=1,2` it labels a saved selection and also returns the `missing` ids.
+
+## Custom report targets
+
+Content Engine types register their target automatically. Anything else registers one with `defineReportTarget` from `@vitnode/api/moderation` and `buildApiPlugin({ moderation: { reportTargets } })`.
+
+| Name               | Type                                                            | Required     | Description                                                                                   |
+| ------------------ | --------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| `type`             | `string`                                                        | Yes          | Stable id stored in reports, such as `forum.topic`                                            |
+| `label`            | `string`                                                        | Yes          | i18n key for the kind of thing, an ICU plural called with `count: 1`                          |
+| `permissionModule` | `string`                                                        | Yes          | Moderator module the report permissions are added to                                          |
+| `parseId`          | `(value) => string \| null`                                     | Yes          | Validates a client id before anything reads it                                                |
+| `capture`          | `(c, { targetId, locale }) => Promise<capture \| null>`         | Yes          | The snapshot body, or `null` when the reporter cannot read the target                         |
+| `current`          | `(c, { targetId, locale }) => Promise<{ hidden, url } \| null>` | Yes          | The target now, or `null` once deleted                                                        |
+| `scope`            | `string`                                                        | No           | Scope family id                                                                               |
+| `resolveScope`     | `(c, targetId) => Promise<string \| undefined>`                 | With `scope` | The resource id now, `""` for none, `undefined` once deleted                                  |
+| `resolveAuthors`   | `(c, { targetId }) => Promise<{ authorIds, title } \| null>`    | No           | Current authors, or `null` once deleted. Makes the target [warnable](/docs/dev/moderation/warn-content) |
+| `actions`          | `{ hide?, unhide? }`                                            | No           | Each `{ permission, available(state), run(c, { actorUserId, targetId, tx }) }`                |
+
+`run` executes inside the report's transaction and returns `{ changed, effects }`. `effects` runs after the commit. When `run` throws, the transaction rolls back and no timeline entry is written.
+
+## Report UI
+
+Public pages report a target with components from `@vitnode/core/tanstack/moderation`. Both load their own messages (`REPORT_NAMESPACES`), lazy-load the form and show guests a **Sign in** link instead. Guide: [Enable reports](/docs/dev/moderation/enable-reports).
+
+### `contentTarget`
+
+`contentTarget(pluginId, definition, id)` from `@vitnode/core/content` returns the `ContentTarget` of one record: `{ pluginId, type, id }`. `type` is `definition.id` and `id` is the record id as a string. A custom report target uses the same shape with its own `type`.
+
+### `ReportButton`
+
+A ghost button labelled **Report** that opens the dialog. Its accessible name is "Report `typeLabel`".
+
+| Name              | Type             | Required | Default | Description                                                                                         |
+| ----------------- | ---------------- | -------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `target`          | `ContentTarget`  | Yes      |         | The reported record                                                                                 |
+| `typeLabel`       | `string`         | Yes      |         | What the item is called, already translated                                                         |
+| `describedBy`     | `string`         | No       |         | Id of the element naming the item, read after the label so buttons in a list differ                 |
+| `locale`          | `string \| null` | No       | `null`  | The locale the reader was served, for moderators                                                    |
+| `requestedLocale` | `string \| null` | No       | `null`  | The locale the reader asked for, when the content fell back to another                              |
+| `preview`         | `ReportPreview`  | No       |         | `{ title, imageUrl?, meta? }`, already translated, shown at the top of the dialog                   |
+| `className`       | `string`         | No       |         | Classes for the button                                                                              |
+
+### `ReportDialog`
+
+The same dialog, controlled by you, for your own trigger such as a menu item, or to share one dialog across a long list. It takes `target`, `typeLabel`, `locale`, `requestedLocale` and `preview` like `ReportButton`, plus `open: boolean` and `onOpenChange(open: boolean)`.
+
+```tsx
+import type { ContentTarget } from "@vitnode/core/content";
+
+import { ReportDialog } from "@vitnode/core/tanstack/moderation";
+
+const [reporting, setReporting] = useState<ContentTarget | null>(null);
+const [open, setOpen] = useState(false);
+
+const report = (target: ContentTarget) => {
+  setReporting(target);
+  setOpen(true);
+};
+
+{reporting ? (
+  <ReportDialog
+    onOpenChange={setOpen}
+    open={open}
+    target={reporting}
+    typeLabel={t("report_type")}
+  />
+) : null}
+```
+
+Keep the dialog rendered after it closes. Unmounting it as soon as `open` turns `false` skips its close animation.
+
+The dialog has three screens: pick a reason, add details, and **Report sent**. Click, tap, Space or Enter on a reason moves on; arrow keys only move the selection. A failure shows a toast with a description:
+
+| Response                  | Toast                                     |
+| ------------------------- | ----------------------------------------- |
+| `409 duplicate`           | Already reported                          |
+| `404`                     | No longer available                       |
+| `429`                     | Too many reports                          |
+| `401`                     | Session ended                             |
+| `400 reason_not_found`    | Reason just removed; back to the reasons |
+| `400 details_required`    | Missing details                           |
+| Anything else             | A generic error                           |
+
+## Report lifecycle
+
+| Status        | Reached by                                                      |
+| ------------- | --------------------------------------------------------------- |
+| `new`         | Filing a report, unassigning, or reopening an unassigned report |
+| `in_progress` | Taking or assigning a report, or reopening an assigned one      |
+| `done`        | Resolving with `no_violation`, `action_taken` or `duplicate`    |
+
+A report stores its reason's `code`. The four starter codes are `spam`, `abusive`, `rule_violation` and `other`. Only a reason with `requiresDetails` needs details.
+
+Every change except a note needs `expectedVersion`. A stale version answers `409 { error: "conflict", current }`. Taking a report someone else holds answers `409 already_claimed`.
+
+## ModCP report routes
+
+All under `/api/@vitnode/core/moderation`, with the user session. A guest gets `401`, a user without a moderator entry `403`, and a report outside the moderator's scopes `404`.
+
+| Method and path                            | Permission                                                         | Body or answer                                                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /reasons`                             | Anyone                                                             | `{ reasons }` in display order, each `{ id, code, requiresDetails, title, description }`, translations as `{ languageCode, value }[]` |
+| `POST /reports`                            | Signed in                                                          | `{ pluginId, targetType, targetId, locale?, requestedLocale?, reason, description? }`, where `reason` is a reason `code`             |
+| `GET /reports`                             | `can_view_reports`                                                 | Query `status`, `assigned`, `search`, `page`, `pageSize`                                                                               |
+| `GET /reports/{id}`                        | `can_view_reports`                                                 |                                                                                                                                        |
+| `POST /reports/{id}/claim`                 | `can_manage_reports`                                               | `{ expectedVersion }`                                                                                                                  |
+| `POST /reports/{id}/assign`                | `can_manage_reports`                                               | `{ expectedVersion, assigneeId }`                                                                                                      |
+| `POST /reports/{id}/notes`                 | `can_manage_reports`                                               | `{ body }`: plain text or a rich-text document                                                                                         |
+| `POST /reports/{id}/notes/{noteId}/edit`   | `can_manage_reports` and the note's author, or `can_edit_notes`    | `{ body }`                                                                                                                             |
+| `POST /reports/{id}/notes/{noteId}/delete` | `can_manage_reports` and the note's author, or `can_delete_notes`  |                                                                                                                                        |
+| `POST /reports/{id}/resolve`               | `can_manage_reports`                                               | `{ expectedVersion, resolution, explanation? }`                                                                                        |
+| `POST /reports/{id}/reopen`                | `can_manage_reports`                                               | `{ expectedVersion, reason }`                                                                                                          |
+| `POST /reports/{id}/actions/{action}`      | `can_manage_reports` and the action's permission                   | `{ expectedVersion }`                                                                                                                  |
+| `GET /reports/{id}/assignees`              | `can_manage_reports`                                               |                                                                                                                                        |
+
+## Report reason routes
+
+The AdminCP routes behind [Report reasons](/docs/dev/moderation/manage-report-reasons), under `/api/@vitnode/core/admin/report-reasons`, with the AdminCP session. Each needs the matching `report_reasons` admin permission.
+
+| Method and path | Permission   | Body                                             | Success                       |
+| --------------- | ------------ | ------------------------------------------------ | ----------------------------- |
+| `GET /`         | `can_view`   |                                                  | `{ reasons }` with `position` |
+| `POST /create`  | `can_create` | `{ title, description, requiresDetails }`        | `201 { id }`, added last      |
+| `PATCH /{id}`   | `can_edit`   | Any of `{ title, description, requiresDetails }` | `{ id }`                      |
+| `PUT /reorder`  | `can_edit`   | `{ ids }`: every reason id once, in the new order | `200`                         |
+| `DELETE /{id}`  | `can_delete` |                                                  | `200`                         |
+
+`title` and `description` are `{ languageCode, value }[]`, and `title` needs at least one value. Empty values are dropped, and the dialog falls back to the default language. A new reason gets a generated `code`.
+
+| `error`         | Status | When                                      |
+| --------------- | ------ | ----------------------------------------- |
+| `limit_reached` | `409`  | Creating an 11th reason                   |
+| `last_reason`   | `409`  | Deleting the only reason left             |
+| `mismatch`      | `400`  | `ids` misses, repeats or invents a reason |
+| `not_found`     | `404`  | No reason with that id                    |
+
+## Report events
+
+| Event                                | Payload                                                |
+| ------------------------------------ | ------------------------------------------------------ |
+| `moderation.report.created`          | `{ reportId, pluginId, targetType, targetId, reason }` |
+| `moderation.report.assigned`         | `{ reportId, assigneeId, previousAssigneeId }`         |
+| `moderation.report.action`           | `{ reportId, action, pluginId, targetType, targetId }` |
+| `moderation.report.resolved`         | `{ reportId, resolution }`                             |
+| `moderation.report.reopened`         | `{ reportId }`                                         |
+| `moderation.report.note_updated`     | `{ reportId, noteId }`                                 |
+| `moderation.report.note_deleted`     | `{ reportId, noteId }`                                 |
+| `moderation.report_reason.created`   | `{ reasonId, code }`                                   |
+| `moderation.report_reason.updated`   | `{ reasonId, code }`                                   |
+| `moderation.report_reason.deleted`   | `{ reasonId, code }`                                   |
+| `moderation.report_reason.reordered` | `{ reasonIds }` in the new order                       |
+
+Adding a note emits no event. Hiding through a report also emits the content type's own `hidden` or `unhidden` event. Imports are in [Built-in events](/docs/dev/events/built-in-events/moderation#moderation-events).
+
+## Snapshot format
+
+Stored in `core_moderation_reports.snapshot` as JSON, `version: 1`:
+
+| Field        | Description                                                                       |
+| ------------ | --------------------------------------------------------------------------------- |
+| `capturedAt` | When the server captured it                                                       |
+| `target`     | `{ pluginId, type, id }`                                                          |
+| `title`      | The display title                                                                 |
+| `fields`     | `{ name, label, kind, value }` with `kind` `text`, `richText`, `file` or `value`  |
+| `locale`     | `{ requested, served, fallback }`                                                 |
+| `source`     | `{ version, updatedAt, publishedAt }` of the captured state                       |
+| `authors`    | `{ id, name }` of the record's authors                                            |
+| `scope`      | The scope resource at capture time, as evidence                                   |
+| `url`        | The public address at capture time                                                |
+| `truncated`  | `true` when text was cut to fit                                                   |
+
+The server reads the snapshot in one read-only transaction, so `fields` and `source` describe the same state. The ModCP renders every snapshot with a generic viewer that needs no plugin code. Rich text goes through the same element allowlist as the public site.
+
+File fields keep `{ id, name, mimeType, size, url }` only. The file's bytes are never copied, so a file deleted later cannot be opened from the report.
+
+## Limits
+
+| Limit                                | Value                                                                |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| Report details                       | 2000 characters, at least 10 when the reason requires details        |
+| Report reasons                       | 1 to 10; titles up to 100 characters, descriptions up to 255         |
+| Plain-text notes, reopen reasons     | 3 to 2000 characters                                                 |
+| Resolution explanations              | Optional, up to 2000 characters                                      |
+| Rich-text notes                      | 64 KB, not empty                                                     |
+| One text value in a snapshot         | 20,000 characters                                                    |
+| Whole snapshot                       | 256 KB; rich text falls back to plain text, then fields are dropped |
+| Reports per user                     | 20 per hour                                                          |
+| Open reports per reporter and target | 1                                                                    |
+| Queue page size                      | 25 by default, up to 100                                             |
+
+## Database
+
+| Table                            | Migration                                     | Notes                                                                                                                                                         |
+| -------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core_moderation_reports`        | `20261011193321_add_moderation_reports`       | No reference to the reported content, so deleting content keeps its reports. Reporter, assignee and resolver are `ON DELETE SET NULL`, so deleting an account keeps the evidence. The unique `openKey` enforces one open report per reporter and target, even under concurrent submissions. `reason` holds the reason's `code` without a foreign key, so deleting a reason keeps its reports |
+| `core_moderation_report_events`  | `20261011193321_add_moderation_reports`       | The report timeline                                                                                                                                           |
+| `core_moderation_report_reasons` | `20261019161102_add_moderation_report_reasons` | Unique `code`, `requiresDetails` and `position`. Titles and descriptions live in `core_languages_words`. `db:prepare` and `db:migrate` add the four starter reasons only while the table is empty |

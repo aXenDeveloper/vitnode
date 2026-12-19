@@ -1,12 +1,12 @@
 ---
 title: Database
-description: Store the site-notes VitNode plugin's notes in PostgreSQL with Drizzle ORM, generate and apply the migration, and replace the sample data with real queries.
+description: Store the site-notes plugin's notes in PostgreSQL with Drizzle ORM, migrate the database and replace the sample data with real queries.
 icon: Database
 ---
 
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-VitNode stores data in [PostgreSQL](https://www.postgresql.org) through [Drizzle ORM](https://orm.drizzle.team). A plugin defines its tables in TypeScript, VitNode turns them into SQL migrations, and routes query them with `c.get("db")`. In this lesson the `site-notes` endpoints stop returning sample data and read a real `site_notes` table.
+A plugin defines its [PostgreSQL](https://www.postgresql.org) tables in TypeScript with [Drizzle ORM](https://orm.drizzle.team), VitNode turns them into migrations, and routes query them with `c.get("db")`. In this lesson the `site-notes` endpoints stop returning sample data and read a real `site_notes` table.
 
 ## Before you begin
 
@@ -31,9 +31,14 @@ export const site_notes = camelCase.table.withRLS("site_notes", t => ({
 }));
 ```
 
-- **Every table is a named export of a file in `src/database/`.** The migration generator reads those exports from the plugin's build output; a table that is not exported there never reaches the database.
-- **Prefix the table name with the plugin**, as `site_notes` does, so two plugins never claim the same table.
-- **`camelCase.table`** keeps the TypeScript and column names identical (`createdAt`). **`withRLS`** turns on row-level security, as every core table does.
+| Rule | Why |
+| --- | --- |
+| Export every table by name from a file in `src/database/`. | The migration generator reads those exports from the plugin's build output. An unexported table never reaches the database. |
+| Prefix the table name with the plugin, as in `site_notes`. | Two plugins never claim the same table. |
+| Use `camelCase.table`. | The TypeScript and column names stay identical (`createdAt`). |
+| Use `withRLS`. | It turns on row-level security, as every core table does. |
+
+If the table holds editorial content, a [Content Engine content type](/docs/content-engine/create-a-content-type) generates the table, API and AdminCP screens from one definition instead.
 
 </Step>
 
@@ -59,7 +64,9 @@ npm run db:migrate
 
 </Tabs>
 
-`db:migrate` compares your tables with the last migration, writes a new folder such as `migrations/20261024183641_little_the_phantom/` in the app that owns the database (`apps/web` in a Single App, `apps/api` in a Monorepo App), applies it and seeds core data. **Commit that folder**, because production applies the same files. Without `pnpm dev` running, run `pnpm build:plugins` first so the generator sees the new table.
+`db:migrate` compares your tables with the last migration and writes a folder such as `migrations/20261024183641_little_the_phantom/`. It goes in the app that owns the database: `apps/web` in a Single App, `apps/api` in a Monorepo App. Then it applies the migration and seeds core data.
+
+**Commit that folder**, because production applies the same files. Without `pnpm dev` running, run `pnpm build:plugins` first so the generator sees the new table. To generate and apply in separate steps, see [Database commands](/docs/dev/cli/database).
 
 </Step>
 
@@ -73,9 +80,9 @@ There is no write endpoint yet, so add three notes with SQL. With the Docker dat
 docker compose -p my-vitnode-vitnode-dev exec -T database psql -U root -d vitnode -c "INSERT INTO site_notes (title, body) VALUES ('Welcome to site notes', 'Short updates for everyone on the site.'), ('Office closed on Friday', 'We are back on Monday at 9:00.'), ('New coffee machine', 'It is in the kitchen. Please descale it on Fridays.');"
 ```
 
-It answers `INSERT 0 3`. `database` is the PostgreSQL service in the generated `docker-compose.yml`, and `-p my-vitnode-vitnode-dev` is the Compose project that `docker:dev` started it in. If you named your project something else, use the `-p` value from the `docker:dev` script in your root `package.json`.
+It answers `INSERT 0 3`. `database` is the PostgreSQL service in the generated `docker-compose.yml`, and `-p` names the Compose project from the `docker:dev` script in your root `package.json`. With your own PostgreSQL, run the `INSERT` in any client connected to `POSTGRES_URL`.
 
-The notes get the ids `1`, `2` and `3` in that order, which later lessons use. With your own PostgreSQL, run the same `INSERT` in any client connected to `POSTGRES_URL`. The [Permissions](/docs/dev/working-with-users/staff-permissions) lesson adds the endpoint that creates notes properly.
+The notes get the ids `1`, `2` and `3`, which later lessons use. The [Permissions](/docs/dev/working-with-users/staff-permissions) lesson adds an endpoint that creates notes.
 
 </Step>
 
@@ -83,7 +90,7 @@ The notes get the ids `1`, `2` and `3` in that order, which later lessons use. W
 
 ### Read the table in the list route
 
-Replace the handler of `src/api/modules/notes/routes/list.route.ts`, and its imports. Select only the columns the response schema declares:
+Replace the handler of `src/api/modules/notes/routes/list.route.ts`, and its imports. Select only the columns the response schema declares, or [return only allowed fields](/docs/dev/plugins/api/response-fields) from whole rows:
 
 ```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -161,12 +168,4 @@ Then delete `src/api/modules/notes/lib/sample-notes.ts`; nothing imports it any 
 curl http://localhost:3000/api/site-notes/notes
 ```
 
-The list now starts with **New coffee machine**, the newest note, and `GET /api/site-notes/notes/2` returns **Office closed on Friday**. Reload `http://localhost:3000/site-notes/notes` and the page shows all three notes, with no change to its code. Run the `INSERT` again with another title and it appears on the next reload.
-
-## Go further
-
-- [Pagination](/docs/dev/database/pagination) and [table search](/docs/dev/database/search) for long lists.
-- [Return only allowed fields](/docs/dev/plugins/api/response-fields): select whole rows and still answer with only the columns a route's schema declares.
-- [Database commands](/docs/dev/cli/database): `vitnode db generate`, `migrate`, `status` and `push`, when you need the steps separately.
-- [Connection pool](/docs/dev/database/connection-pool): sizing the pool for production, serverless and poolers.
-- [Content Engine](/docs/content-engine/create-a-content-type): if your table is editorial content, one definition generates the table, the API and the AdminCP screens.
+The list starts with **New coffee machine**, the newest note, and `GET /api/site-notes/notes/2` returns **Office closed on Friday**. Reload `http://localhost:3000/site-notes/notes`: the page shows all three notes with no change to its code. Insert another note and it appears on the next reload.
