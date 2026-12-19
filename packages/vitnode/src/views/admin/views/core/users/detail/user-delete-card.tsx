@@ -1,4 +1,8 @@
-import { BanIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  ProhibitIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -79,7 +83,10 @@ export const UserDeletionNotice = ({
   const failed = pending.status === "failed";
 
   return (
-    <Alert icon={<Trash2Icon />} variant={failed ? "destructive" : "warning"}>
+    <Alert
+      icon={<TrashIcon aria-hidden weight="duotone" />}
+      variant={failed ? "destructive" : "warning"}
+    >
       <AlertTitle>
         {failed
           ? t("failed_title", { attempts: pending.attempts })
@@ -110,7 +117,7 @@ export const UserDeletionNotice = ({
         {failed ? (
           <ConfirmActionAlertDialog
             description={t("retry.desc", { name: user.name })}
-            icon={<RotateCwIcon />}
+            icon={<ArrowClockwiseIcon aria-hidden weight="duotone" />}
             onSubmit={async ({ onClose }) => {
               const result = await onRetry(pending.id);
               onClose();
@@ -131,21 +138,21 @@ export const UserDeletionNotice = ({
             }}
             textSubmit={
               <>
-                <RotateCwIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                 {t("retry.confirm")}
               </>
             }
             title={t("retry.title")}
           >
             <Button size="sm" variant="destructive">
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {t("retry.action")}
             </Button>
           </ConfirmActionAlertDialog>
         ) : null}
         <ConfirmActionAlertDialog
           description={t("cancel.desc", { name: user.name })}
-          icon={<BanIcon />}
+          icon={<ProhibitIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onCancel(pending.id);
             onClose();
@@ -161,14 +168,14 @@ export const UserDeletionNotice = ({
           submitVariant="default"
           textSubmit={
             <>
-              <BanIcon aria-hidden="true" />
+              <ProhibitIcon aria-hidden="true" weight="duotone" />
               {t("cancel.confirm")}
             </>
           }
           title={t("cancel.title")}
         >
           <Button size="sm" variant="outline">
-            <BanIcon aria-hidden="true" />
+            <ProhibitIcon aria-hidden="true" weight="duotone" />
             {t("cancel.action")}
           </Button>
         </ConfirmActionAlertDialog>
@@ -192,7 +199,7 @@ export const UserDeleteCard = ({
       <DangerZoneItem description={<p>{t("desc")}</p>} title={t("title")}>
         <Dialog>
           <DialogTrigger render={<Button size="sm" variant="destructive" />}>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("action")}
           </DialogTrigger>
           <DialogContent framed>
@@ -202,7 +209,7 @@ export const UserDeleteCard = ({
                 <>
                   <AuthDialogHeader
                     description={t("dialog_desc")}
-                    icon={Trash2Icon}
+                    icon={TrashIcon}
                     title={t("dialog_title", { name: user.name })}
                   />
                   <React.Suspense

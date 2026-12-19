@@ -1,5 +1,9 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowLeftIcon,
+  StackIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ArrowLeftIcon, LayersIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -16,7 +20,11 @@ const ALL = "all";
 
 interface NavEntry {
   count: number;
-  icon: React.ComponentType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ComponentType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   id: string;
   label: string;
 }
@@ -53,7 +61,11 @@ const TypeNav = ({
                 }}
                 type="button"
               >
-                <entry.icon aria-hidden className="size-4 shrink-0" />
+                <entry.icon
+                  aria-hidden
+                  className="size-4 shrink-0"
+                  weight="duotone"
+                />
                 <span className="min-w-0 flex-1 truncate text-start">
                   {entry.label}
                 </span>
@@ -104,7 +116,7 @@ export const ProfileBrowse = ({
   const entries: NavEntry[] = [
     {
       count: total,
-      icon: LayersIcon,
+      icon: StackIcon,
       id: ALL,
       label: t("all"),
     },
@@ -126,7 +138,11 @@ export const ProfileBrowse = ({
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24">
         <Button className="self-start" onClick={onExit} variant="ghost">
-          <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
+          <ArrowLeftIcon
+            aria-hidden="true"
+            className="rtl:-scale-x-100"
+            weight="duotone"
+          />
           {tProfile("back_to_profile")}
         </Button>
         {facets.isPending ? (
@@ -143,7 +159,7 @@ export const ProfileBrowse = ({
               size="sm"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {t("retry")}
             </Button>
           </div>

@@ -1,4 +1,12 @@
 import {
+  ArrowCounterClockwiseIcon,
+  FileTextIcon,
+  ImageIcon,
+  UploadIcon,
+  WarningIcon,
+  XIcon,
+} from '@phosphor-icons/react/ssr'
+import {
   Attachment,
   AttachmentAction,
   AttachmentActions,
@@ -7,14 +15,6 @@ import {
   AttachmentMedia,
   AttachmentTitle,
 } from '@vitnode/core/components/ui/attachment'
-import {
-  FileTextIcon,
-  ImageIcon,
-  RotateCcwIcon,
-  TriangleAlertIcon,
-  UploadIcon,
-  XIcon,
-} from 'lucide-react'
 
 import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
 
@@ -23,7 +23,7 @@ export default function AttachmentStatesExample() {
     <div className="not-prose flex w-full flex-col gap-3">
       <Attachment state="idle">
         <AttachmentMedia>
-          <UploadIcon />
+          <UploadIcon aria-hidden weight="duotone" />
         </AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>Drop a cover image</AttachmentTitle>
@@ -48,14 +48,14 @@ export default function AttachmentStatesExample() {
         </AttachmentContent>
         <AttachmentActions>
           <AttachmentAction aria-label="Cancel community-banner.webp">
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </AttachmentAction>
         </AttachmentActions>
       </Attachment>
 
       <Attachment state="processing">
         <AttachmentMedia>
-          <ImageIcon />
+          <ImageIcon aria-hidden weight="duotone" />
         </AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>event-photos.zip</AttachmentTitle>
@@ -67,7 +67,7 @@ export default function AttachmentStatesExample() {
 
       <Attachment state="done">
         <AttachmentMedia>
-          <FileTextIcon />
+          <FileTextIcon aria-hidden weight="duotone" />
         </AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>forum-rules-2026.pdf</AttachmentTitle>
@@ -75,14 +75,14 @@ export default function AttachmentStatesExample() {
         </AttachmentContent>
         <AttachmentActions>
           <AttachmentAction aria-label="Remove forum-rules-2026.pdf">
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </AttachmentAction>
         </AttachmentActions>
       </Attachment>
 
       <Attachment state="error">
         <AttachmentMedia>
-          <TriangleAlertIcon />
+          <WarningIcon aria-hidden weight="duotone" />
         </AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>meetup-recording.mov</AttachmentTitle>
@@ -92,7 +92,7 @@ export default function AttachmentStatesExample() {
         </AttachmentContent>
         <AttachmentActions>
           <AttachmentAction aria-label="Retry meetup-recording.mov">
-            <RotateCcwIcon />
+            <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
           </AttachmentAction>
         </AttachmentActions>
       </Attachment>

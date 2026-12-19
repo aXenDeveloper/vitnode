@@ -1,6 +1,6 @@
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import React from "react";
 
 /**
@@ -55,9 +55,11 @@ function AccordionTrigger({
         {...props}
       >
         {children}
-        <ChevronDownIcon
+        <CaretDownIcon
+          aria-hidden
           className="ease-fluid pointer-events-none shrink-0 transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
           data-slot="accordion-trigger-icon"
+          weight="duotone"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>

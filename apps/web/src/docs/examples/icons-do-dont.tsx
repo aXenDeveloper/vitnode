@@ -1,13 +1,13 @@
-import { Button, buttonVariants } from '@vitnode/core/components/ui/button'
 import {
   BellIcon,
   CheckIcon,
+  EnvelopeIcon,
+  GearSixIcon,
   GitBranchIcon,
-  MailIcon,
-  SettingsIcon,
-  Trash2Icon,
+  TrashIcon,
   XIcon,
-} from 'lucide-react'
+} from '@phosphor-icons/react/ssr'
+import { Button, buttonVariants } from '@vitnode/core/components/ui/button'
 
 import { GitHubIcon } from '@/site/marketing/shared'
 
@@ -15,7 +15,11 @@ const Verdict = ({ good }: { good: boolean }) => (
   <span
     className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
   >
-    {good ? <CheckIcon className="size-3.5" /> : <XIcon className="size-3.5" />}
+    {good ? (
+      <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
+    ) : (
+      <XIcon aria-hidden className="size-3.5" weight="duotone" />
+    )}
     {good ? 'Do' : "Don't"}
   </span>
 )
@@ -48,7 +52,7 @@ export default function IconsDoDont() {
         good
       >
         <Button aria-label="Delete post" size="icon" variant="outline">
-          <Trash2Icon />
+          <TrashIcon aria-hidden weight="duotone" />
         </Button>
       </Example>
       <Example
@@ -59,7 +63,7 @@ export default function IconsDoDont() {
           aria-hidden
           className={buttonVariants({ size: 'icon', variant: 'outline' })}
         >
-          <Trash2Icon />
+          <TrashIcon aria-hidden weight="duotone" />
         </span>
       </Example>
       <Example caption="Use the real brand mark as an SVG." good>
@@ -68,21 +72,24 @@ export default function IconsDoDont() {
           GitHub
         </Button>
       </Example>
-      <Example caption="Fake a logo with a lookalike lucide icon." good={false}>
+      <Example
+        caption="Use a generic icon in place of a brand mark."
+        good={false}
+      >
         <Button variant="outline">
-          <GitBranchIcon />
+          <GitBranchIcon aria-hidden weight="duotone" />
           GitHub
         </Button>
       </Example>
-      <Example caption="Keep one size and stroke in a row." good>
-        <MailIcon className="size-5" />
-        <BellIcon className="size-5" />
-        <SettingsIcon className="size-5" />
+      <Example caption="Use a consistent icon size in a row." good>
+        <EnvelopeIcon aria-hidden className="size-5" weight="duotone" />
+        <BellIcon aria-hidden className="size-5" weight="duotone" />
+        <GearSixIcon aria-hidden className="size-5" weight="duotone" />
       </Example>
-      <Example caption="Mix sizes and strokes side by side." good={false}>
-        <MailIcon className="size-4" strokeWidth={1} />
-        <BellIcon className="size-6" strokeWidth={2.5} />
-        <SettingsIcon className="size-5" strokeWidth={1.5} />
+      <Example caption="Mix icon sizes in the same toolbar." good={false}>
+        <EnvelopeIcon aria-hidden className="size-4" weight="duotone" />
+        <BellIcon aria-hidden className="size-6" weight="duotone" />
+        <GearSixIcon aria-hidden className="size-5" weight="duotone" />
       </Example>
     </div>
   )

@@ -1,7 +1,7 @@
 ---
 title: Write a complete operation
 description: "Build a VitNode write operation end to end: a staff-guarded route, a service, a transaction that queues a task, a cache generation bump and an event."
-icon: Workflow
+icon: FlowArrow
 ---
 
 A real write rarely touches only one table. Filing a correction on a newsroom article stores a row, queues an announcement, invalidates a cached list and tells other plugins about it, and each of those has to happen at the right moment. This guide walks through the newsroom plugin's corrections feature, which ships in the VitNode repository, so every file below compiles there. Use it as the template for your own operations.
@@ -517,7 +517,7 @@ The cache entry needs no registration.
    ```tsx title="plugins/newsroom/src/pages/check-correction.tsx"
    import { Button } from "@vitnode/core/components/ui/button";
    import { fetcher } from "@vitnode/core/tanstack/fetcher";
-   import { SendIcon } from "lucide-react";
+   import { PaperPlaneTiltIcon } from "@phosphor-icons/react/ssr";
    import { useState } from "react";
 
    export const CheckCorrection = () => {
@@ -543,7 +543,7 @@ The cache entry needs no registration.
      return (
        <div className="flex items-center gap-3">
          <Button isLoading={isPending} onClick={onClick}>
-           <SendIcon aria-hidden="true" />
+           <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
            File a correction
          </Button>
          {result ? <output>{result}</output> : null}

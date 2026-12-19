@@ -1,3 +1,10 @@
+import {
+  ArrowRightIcon,
+  ChatIcon,
+  ChatsIcon,
+  RowsIcon,
+  ShareNetworkIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { lazyDrawer } from "@vitnode/core/components/lazy-drawer";
@@ -9,13 +16,6 @@ import { contentTarget } from "@vitnode/core/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  MessageSquareIcon,
-  MessagesSquareIcon,
-  PanelBottomOpenIcon,
-  Share2Icon,
-} from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -143,7 +143,7 @@ const TopicShareButton = ({
   return (
     <SharePopover align="end" title={topicTitle} url={topicHref(topicSlug)}>
       <Button className={className} size="sm" variant={variant}>
-        <Share2Icon aria-hidden="true" />
+        <ShareNetworkIcon aria-hidden="true" weight="duotone" />
         {t("title")}
       </Button>
     </SharePopover>
@@ -208,6 +208,7 @@ const ForumCoverCard = ({
             <ArrowRightIcon
               aria-hidden="true"
               className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5"
+              weight="duotone"
             />
           </HrefLink>
           {forumMetadata.description ? (
@@ -271,7 +272,9 @@ export const ForumCard = ({
         >
           <ContainerIcon
             className="size-7 rounded-md text-2xl"
-            fallback={<MessagesSquareIcon className="size-6" />}
+            fallback={
+              <ChatsIcon aria-hidden className="size-6" weight="duotone" />
+            }
             value={forumMetadata.icon}
           />
         </span>
@@ -304,6 +307,7 @@ export const ForumCard = ({
           "text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5",
           description && (parent ? "mt-5" : "mt-0.5"),
         )}
+        weight="duotone"
       />
     </div>
   );
@@ -477,7 +481,7 @@ export const TopicDetails = ({
           href="#comments"
           onClick={props.onCommentsClick}
         >
-          <MessageSquareIcon aria-hidden="true" className="size-4" />
+          <ChatIcon aria-hidden="true" className="size-4" weight="duotone" />
           {t("replies", { count: props.commentCount })}
         </a>
         <span className="ms-auto flex gap-1">
@@ -499,7 +503,7 @@ export const TopicDetails = ({
             size="sm"
             variant="ghost"
           >
-            <PanelBottomOpenIcon aria-hidden="true" />
+            <RowsIcon aria-hidden="true" weight="duotone" />
             {t("rail.details")}
           </Button>
           {open !== null && (

@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { TrayIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
@@ -18,7 +19,6 @@ import {
   type AuthenticatedRouteLoadContext,
   defineAuthenticatedRoute,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { InboxIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -195,7 +195,7 @@ const PendingPage = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <InboxIcon aria-hidden="true" />
+              <TrayIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle render={<h2 />}>{t("empty.title")}</EmptyTitle>
             <EmptyDescription>{t("empty.desc")}</EmptyDescription>

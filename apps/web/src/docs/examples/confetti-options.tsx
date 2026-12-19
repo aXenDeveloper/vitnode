@@ -1,6 +1,10 @@
+import {
+  ArrowUpLeftIcon,
+  ArrowUpRightIcon,
+  SparkleIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { confetti } from '@vitnode/core/components/ui/confetti'
-import { ArrowUpLeftIcon, ArrowUpRightIcon, SparklesIcon } from 'lucide-react'
 
 export default function ConfettiOptionsExample() {
   return (
@@ -11,7 +15,7 @@ export default function ConfettiOptionsExample() {
         }
         variant="outline"
       >
-        <ArrowUpLeftIcon aria-hidden />
+        <ArrowUpLeftIcon aria-hidden weight="duotone" />
         Left
       </Button>
       <Button
@@ -26,7 +30,7 @@ export default function ConfettiOptionsExample() {
         }
         variant="outline"
       >
-        <SparklesIcon aria-hidden />
+        <SparkleIcon aria-hidden weight="duotone" />
         Big pop
       </Button>
       <Button
@@ -35,7 +39,7 @@ export default function ConfettiOptionsExample() {
         }
         variant="outline"
       >
-        <ArrowUpRightIcon aria-hidden />
+        <ArrowUpRightIcon aria-hidden weight="duotone" />
         Right
       </Button>
     </div>

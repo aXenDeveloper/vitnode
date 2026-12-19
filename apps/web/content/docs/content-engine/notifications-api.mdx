@@ -1,7 +1,7 @@
 ---
 title: Notifications API
 description: 'Reference for buildContentNotifications: the threadReply, moderationDecision and approvalPending presets, custom rules, deduplication, delivery and cleanup.'
-icon: BellRing
+icon: BellRinging
 ---
 
 This page lists everything `buildContentNotifications` accepts and how its notifications behave. For a guided setup, follow [Notifications](/docs/content-engine/notifications). Examples use `newsroom.comment` and `newsroom.article` from the newsroom plugin.
@@ -40,7 +40,7 @@ It throws `ContentEngineError` when an author field is not a to-one, shared `fie
 | `defaults.inApp` | `boolean`                                            | No       | `true`      | Whether members get it in the bell before choosing                                                                                                                                                                                   |
 | `defaults.email` | `"none"` \| `"immediate"` \| `"daily"` \| `"weekly"` | No       | `"none"`    | Email before choosing. Anything but `"none"` enables email for the type                                                                                                                                                              |
 | `email`          | `boolean`                                            | No       | `false`     | Allows email so members can opt in while the default stays `"none"`                                                                                                                                                                  |
-| `icon`           | `string`                                             | No       | per preset  | Lucide icon name in kebab case shown next to the type on the preferences page and in the AdminCP. Defaults to `"message-square-reply"` for `threadReply`, `"gavel"` for `moderationDecision` and `"hourglass"` for `approvalPending` |
+| `icon`           | `string`                                             | No       | per preset  | Phosphor icon name in kebab case shown next to the type on the preferences page and in the AdminCP. Defaults to `"chat-circle-dots"` for `threadReply`, `"gavel"` for `moderationDecision` and `"hourglass"` for `approvalPending` |
 
 ### Stable ids
 

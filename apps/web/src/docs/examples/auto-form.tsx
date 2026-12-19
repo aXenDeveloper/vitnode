@@ -1,3 +1,4 @@
+import { AtIcon as AtSign } from '@phosphor-icons/react/ssr'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormCheckbox } from '@vitnode/core/components/form/fields/checkbox'
 import { AutoFormEditor } from '@vitnode/core/components/form/fields/editor'
@@ -5,7 +6,6 @@ import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
 import { AutoFormSelect } from '@vitnode/core/components/form/fields/select'
 import { AutoFormTextarea } from '@vitnode/core/components/form/fields/textarea'
 import { InputGroupAddon } from '@vitnode/core/components/ui/input-group'
-import { AtSign } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -39,7 +39,7 @@ export default function AutoFormExample() {
           component: (props) => (
             <AutoFormInput {...props} label="Username" placeholder="captain">
               <InputGroupAddon>
-                <AtSign />
+                <AtSign aria-hidden weight="duotone" />
               </InputGroupAddon>
             </AutoFormInput>
           ),

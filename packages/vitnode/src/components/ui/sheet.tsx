@@ -1,6 +1,6 @@
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -93,7 +93,7 @@ function SheetContent({
               />
             }
           >
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

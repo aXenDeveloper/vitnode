@@ -1,7 +1,7 @@
 ---
 title: Generate an API resource
 description: Scaffold a VitNode API resource with vitnode generate resource, including a module, Zod schemas, service stubs and list, show, create, update and delete routes.
-icon: Layers
+icon: Stack
 ---
 
 `vitnode g resource <name> --kind api` writes a wired set of CRUD endpoints: a module, shared Zod schemas, a service with one typed function per operation, and five routes that call it. Nothing is stored yet. Every route answers `501 Not Implemented` until you implement the service, so the scaffold never returns made-up data.

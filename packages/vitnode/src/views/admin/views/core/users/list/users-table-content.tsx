@@ -1,11 +1,11 @@
-import { Link } from "@tanstack/react-router";
 import {
   CheckIcon,
-  MailIcon,
+  EnvelopeIcon,
   PenIcon,
-  UserSearchIcon,
-  UserXIcon,
-} from "lucide-react";
+  UserFocusIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -65,7 +65,7 @@ const UserRowActions = ({
           className={buttonVariants({ variant: "ghost" })}
           to={`/admin/core/users/${row.id}`}
         >
-          <PenIcon aria-hidden />
+          <PenIcon aria-hidden weight="duotone" />
         </Link>
       </TooltipWithContent>
     </>
@@ -83,7 +83,7 @@ const DeletionBadge = ({
 }) => (
   <TooltipWithContent text={description}>
     <Badge variant={status === "failed" ? "destructive" : "warning"}>
-      <UserXIcon aria-hidden="true" />
+      <UserMinusIcon aria-hidden="true" weight="duotone" />
       {label}
       <span className="sr-only">: {description}</span>
     </Badge>
@@ -137,7 +137,7 @@ const VerifyEmailButton = ({
         size="icon"
         type="button"
       >
-        <CheckIcon />
+        <CheckIcon aria-hidden weight="duotone" />
       </Button>
     </TooltipWithContent>
   );
@@ -220,7 +220,11 @@ export const UsersAdminTableContent = ({
             return (
               <div className="flex items-center gap-2">
                 <TooltipWithContent text={t("emailNotVerified")}>
-                  <MailIcon className="text-destructive size-4" />
+                  <EnvelopeIcon
+                    aria-hidden
+                    className="text-destructive size-4"
+                    weight="duotone"
+                  />
                 </TooltipWithContent>
 
                 <span className="text-muted-foreground italic">
@@ -267,7 +271,7 @@ export const UsersAdminTableContent = ({
       ]}
       customNoResults={{
         description: t("noResults.description"),
-        icon: <UserSearchIcon />,
+        icon: <UserFocusIcon aria-hidden weight="duotone" />,
         title: t("noResults.title"),
       }}
       edges={data.edges}

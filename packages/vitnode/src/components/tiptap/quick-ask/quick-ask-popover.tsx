@@ -1,8 +1,8 @@
 import type { Editor } from "@tiptap/react";
 
+import { ArrowBendDownLeftIcon, SparkleIcon } from "@phosphor-icons/react/ssr";
 import { QueryClientContext } from "@tanstack/react-query";
 import { cn } from "cn";
-import { CornerDownLeftIcon, SparklesIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -487,9 +487,10 @@ const QuickAskPanel = ({
                   choose(items[activeIndex]);
                 }}
               >
-                <SparklesIcon
+                <SparkleIcon
                   aria-hidden="true"
                   className="text-primary pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2"
+                  weight="duotone"
                 />
                 <input
                   aria-activedescendant={
@@ -598,7 +599,11 @@ const QuickAskPanel = ({
                         >
                           <span className="text-muted-foreground flex size-5 shrink-0 items-center justify-center [&_svg]:size-4">
                             {item.kind === "custom" ? (
-                              <SparklesIcon className="text-primary" />
+                              <SparkleIcon
+                                aria-hidden
+                                className="text-primary"
+                                weight="duotone"
+                              />
                             ) : item.kind === "operation" ? (
                               item.operation.icon
                             ) : (
@@ -616,9 +621,10 @@ const QuickAskPanel = ({
                               : item.label}
                           </span>
                           {isActive ? (
-                            <CornerDownLeftIcon
+                            <ArrowBendDownLeftIcon
                               aria-hidden="true"
                               className="text-muted-foreground size-3.5"
+                              weight="duotone"
                             />
                           ) : null}
                         </div>

@@ -1,7 +1,7 @@
 ---
 title: Plugin nav items
 description: Offer a plugin's pages and features to the site menus with defineNavItem, so admins pick them by name in the AdminCP, and add a button with a count badge to the header.
-icon: LayoutGrid
+icon: SquaresFour
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
@@ -59,13 +59,13 @@ Create `src/navigation.tsx` and declare the inbox page:
 
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
-import { InboxIcon } from 'lucide-react'
+import { TrayIcon } from '@phosphor-icons/react/ssr'
 
 export const inboxNavItem = defineNavItem({
   id: 'inbox',
   title: '@acme/messages.nav.inbox',
   description: '@acme/messages.nav.inbox_desc',
-  icon: InboxIcon,
+  icon: TrayIcon,
   href: '/messages',
 })
 ```
@@ -93,7 +93,7 @@ An action item has an `action` instead of an `href`:
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
 import { useSessionQuery } from '@vitnode/core/tanstack/auth'
-import { MessageCircleIcon } from 'lucide-react'
+import { ChatCircleIcon } from '@phosphor-icons/react/ssr'
 import React from 'react'
 
 import { useUnreadMessages } from './hooks/use-unread-messages'
@@ -109,7 +109,7 @@ const useMessagesStatus = () => {
 export const messagesNavItem = defineNavItem({
   id: 'messages',
   title: '@acme/messages.nav.messages',
-  icon: MessageCircleIcon,
+  icon: ChatCircleIcon,
   action: {
     useStatus: useMessagesStatus,
     panel: React.lazy(() => import('./views/messages-panel')),
@@ -251,9 +251,11 @@ The menus in `vitnode.config.ts` can show an item too. Reference it by its
 plugin id and its own id, the same pair a menu saved in the AdminCP stores:
 
 ```ts title="src/vitnode.config.ts"
+import { ChatsIcon } from '@phosphor-icons/react/ssr'
+
 navigation: {
   mobileBottomBar: [
-    { href: '/forum', icon: MessagesSquareIcon, title: 'app.menu.forum' },
+    { href: '/forum', icon: ChatsIcon, title: 'app.menu.forum' },
     { item: { pluginId: '@vitnode/core', itemId: 'search' } },
     { item: { pluginId: '@acme/messages', itemId: 'messages' } },
   ],

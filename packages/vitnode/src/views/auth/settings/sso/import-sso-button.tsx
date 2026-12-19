@@ -1,6 +1,6 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
-import { DownloadIcon } from "lucide-react";
+import { DownloadIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -75,7 +75,7 @@ export const ImportSsoButton = ({
           />
         }
       >
-        <DownloadIcon aria-hidden="true" />
+        <DownloadIcon aria-hidden="true" weight="duotone" />
         {action}
       </DialogTrigger>
 

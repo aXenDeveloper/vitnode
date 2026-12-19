@@ -1,13 +1,13 @@
+import {
+  ArrowClockwiseIcon,
+  CheckCircleIcon,
+  FlagIcon,
+  PaperPlaneTiltIcon,
+  PencilIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
 import { cn } from "cn";
-import {
-  CheckCircleIcon,
-  FlagIcon,
-  PencilIcon,
-  RotateCwIcon,
-  SendIcon,
-} from "lucide-react";
 import { animate, AnimatePresence, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -339,7 +339,7 @@ const ReportReceipt = ({
                   type="button"
                   variant="ghost"
                 >
-                  <PencilIcon aria-hidden />
+                  <PencilIcon aria-hidden weight="duotone" />
                   {t("change")}
                 </Button>
               ) : null}
@@ -376,7 +376,7 @@ const ReasonStep = (
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <FlagIcon aria-hidden="true" />
+          <FlagIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("load_error.title")}</EmptyTitle>
         <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -390,7 +390,7 @@ const ReasonStep = (
           size="sm"
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </EmptyContent>
@@ -464,7 +464,7 @@ const DetailsStep = ({
         <>
           {rendered.description}
           <AutoFormSubmitButton className="w-full">
-            <SendIcon aria-hidden />
+            <PaperPlaneTiltIcon aria-hidden weight="duotone" />
             {t("submit")}
           </AutoFormSubmitButton>
         </>
@@ -606,11 +606,13 @@ export const ReportDialogContent = ({
                       <CheckCircleIcon
                         aria-hidden
                         className="text-success size-10"
+                        weight="duotone"
                       />
                     ) : (
                       <FlagIcon
                         aria-hidden
                         className="text-muted-foreground size-10"
+                        weight="duotone"
                       />
                     )}
                     <div className="flex w-full flex-col gap-1">

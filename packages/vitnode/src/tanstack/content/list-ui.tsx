@@ -1,5 +1,5 @@
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
@@ -78,13 +78,21 @@ export const ContentListPagination = ({
     const content =
       direction === "previous" ? (
         <>
-          <ChevronLeftIcon aria-hidden="true" className="rtl:rotate-180" />
+          <CaretLeftIcon
+            aria-hidden="true"
+            className="rtl:rotate-180"
+            weight="duotone"
+          />
           <span className="hidden sm:block">{t("previous")}</span>
         </>
       ) : (
         <>
           <span className="hidden sm:block">{t("next")}</span>
-          <ChevronRightIcon aria-hidden="true" className="rtl:rotate-180" />
+          <CaretRightIcon
+            aria-hidden="true"
+            className="rtl:rotate-180"
+            weight="duotone"
+          />
         </>
       );
     const className = buttonVariants({ variant: "ghost" });

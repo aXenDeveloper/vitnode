@@ -1,5 +1,5 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
@@ -27,7 +27,7 @@ export const WarnDialogFrame = ({
       <div className="p-4 sm:p-7">
         <AuthDialogHeader
           description={description}
-          icon={TriangleAlertIcon}
+          icon={WarningIcon}
           title={title}
         />
       </div>

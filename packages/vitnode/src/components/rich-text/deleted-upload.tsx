@@ -1,9 +1,9 @@
 import {
   FileLockIcon,
   FileXIcon,
-  ImageOffIcon,
-  VideoOffIcon,
-} from "lucide-react";
+  ImageBrokenIcon,
+  VideoCameraSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 /** Whether a rich-text node is an upload whose file was deleted. */
@@ -37,11 +37,11 @@ export const DeletedUpload = ({
     <span className="tiptap-upload-deleted" data-drag-image="" role="note">
       <span aria-hidden="true" className="tiptap-upload-deleted-icon">
         {isImage ? (
-          <ImageOffIcon />
+          <ImageBrokenIcon aria-hidden weight="duotone" />
         ) : type === "video" ? (
-          <VideoOffIcon />
+          <VideoCameraSlashIcon aria-hidden weight="duotone" />
         ) : (
-          <FileXIcon />
+          <FileXIcon aria-hidden weight="duotone" />
         )}
       </span>
       <span className="flex min-w-0 flex-col">
@@ -82,7 +82,7 @@ export const RestrictedUpload = () => {
   return (
     <span className="tiptap-upload-deleted" data-restricted="" role="note">
       <span aria-hidden="true" className="tiptap-upload-deleted-icon">
-        <FileLockIcon />
+        <FileLockIcon aria-hidden weight="duotone" />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="tiptap-attachment-name">{t("restricted_title")}</span>

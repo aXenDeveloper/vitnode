@@ -1,4 +1,4 @@
-import { LockIcon } from "lucide-react";
+import { LockIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import type { ActivityDetail } from "./activity-query";
@@ -113,7 +113,7 @@ export const ActivityChanges = ({ rows }: { rows: ActivityChangeRow[] }) => {
           <dt className="text-sm font-medium">{row.label}</dt>
           {row.redacted ? (
             <dd className="text-muted-foreground flex items-center gap-2 text-sm">
-              <LockIcon aria-hidden className="size-4" />
+              <LockIcon aria-hidden className="size-4" weight="duotone" />
               {t("redacted")}
             </dd>
           ) : (

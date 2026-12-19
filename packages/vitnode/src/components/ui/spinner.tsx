@@ -1,6 +1,6 @@
+import { SpinnerGapIcon } from "@phosphor-icons/react/ssr";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { Loader2Icon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 const spinnerVariants = cva("shrink-0 animate-spin", {
@@ -21,11 +21,12 @@ type SpinnerProps = React.ComponentProps<"svg"> &
   VariantProps<typeof spinnerVariants>;
 
 const SpinnerIcon = ({ className, size, ...props }: SpinnerProps) => (
-  <Loader2Icon
+  <SpinnerGapIcon
     className={cn(spinnerVariants({ size }), className)}
     data-size={size ?? "default"}
     data-slot="spinner"
     role="status"
+    weight="duotone"
     {...props}
   />
 );

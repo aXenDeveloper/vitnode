@@ -1,3 +1,4 @@
+import { ChatIcon } from '@phosphor-icons/react/ssr'
 import { Avatar, AvatarFallback } from '@vitnode/core/components/ui/avatar'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
@@ -5,7 +6,6 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from '@vitnode/core/components/ui/hover-card'
-import { MessageSquareIcon } from 'lucide-react'
 
 const linkClassName =
   'text-primary font-medium underline-offset-4 hover:underline'
@@ -44,7 +44,7 @@ export default function HoverCardMentionExample() {
             Login fails after password reset
           </p>
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <MessageSquareIcon aria-hidden className="size-3.5" />
+            <ChatIcon aria-hidden className="size-3.5" weight="duotone" />
             14 replies · last one 2 hours ago
           </p>
         </HoverCardContent>

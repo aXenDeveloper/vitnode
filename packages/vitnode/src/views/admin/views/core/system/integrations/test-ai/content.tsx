@@ -1,5 +1,5 @@
+import { SpinnerGapIcon } from "@phosphor-icons/react/ssr";
 import { manifest } from "@vitnode/api/manifest";
-import { LoaderCircleIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -148,7 +148,11 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
         <div className="bg-muted max-h-80 min-h-24 overflow-y-auto rounded-md p-4 text-sm whitespace-pre-wrap">
           {text}
           {status === "streaming" ? (
-            <LoaderCircleIcon className="ms-1 inline size-4 animate-spin align-text-bottom" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="ms-1 inline size-4 animate-spin align-text-bottom"
+              weight="duotone"
+            />
           ) : null}
         </div>
         {status === "streaming" ? (

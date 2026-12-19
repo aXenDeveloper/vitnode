@@ -1,4 +1,4 @@
-import { SendIcon } from "lucide-react";
+import { PaperPlaneTiltIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -27,14 +27,18 @@ export const SendTestEmailAction = ({ onSend }: { onSend: SendTestEmail }) => {
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        <SendIcon />
+        <PaperPlaneTiltIcon aria-hidden weight="duotone" />
         {t("label")}
       </DialogTrigger>
 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SendIcon className="size-5" />
+            <PaperPlaneTiltIcon
+              aria-hidden
+              className="size-5"
+              weight="duotone"
+            />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

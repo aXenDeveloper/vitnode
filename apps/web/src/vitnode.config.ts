@@ -1,16 +1,16 @@
+import {
+  BookOpenIcon,
+  ChatsIcon,
+  CompassIcon,
+  LightbulbIcon,
+  ListIcon,
+  NewspaperIcon,
+  PuzzlePieceIcon,
+} from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
-import {
-  BookOpenIcon,
-  CompassIcon,
-  LightbulbIcon,
-  ListIcon,
-  MessagesSquareIcon,
-  NewspaperIcon,
-  PuzzleIcon,
-} from 'lucide-react'
 import { newsroomPlugin } from 'newsroom/config'
 import { paymentsDemoPlugin } from 'payments-demo/config'
 
@@ -56,7 +56,7 @@ export const vitNodeConfig = buildConfig({
   navigation: {
     header: [
       { href: '/docs', icon: BookOpenIcon, title: 'site.menu.docs' },
-      { href: '/plugins', icon: PuzzleIcon, title: 'site.menu.plugins' },
+      { href: '/plugins', icon: PuzzlePieceIcon, title: 'site.menu.plugins' },
       {
         href: '/solutions',
         icon: LightbulbIcon,
@@ -65,7 +65,7 @@ export const vitNodeConfig = buildConfig({
       { href: '/blog', icon: NewspaperIcon, title: 'site.menu.blog' },
       {
         href: '/forum',
-        icon: MessagesSquareIcon,
+        icon: ChatsIcon,
         items: [
           {
             description: 'site.menu.discover_description',
@@ -85,7 +85,7 @@ export const vitNodeConfig = buildConfig({
     ],
     // Search and Notifications open a panel from the bottom on phones.
     mobileBottomBar: [
-      { href: '/forum', icon: MessagesSquareIcon, title: 'site.menu.forum' },
+      { href: '/forum', icon: ChatsIcon, title: 'site.menu.forum' },
       { item: { itemId: 'search', pluginId: '@vitnode/core' } },
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],

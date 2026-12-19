@@ -1,5 +1,5 @@
+import { ChatsIcon, EyeIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { EyeIcon, MessagesSquareIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
@@ -231,12 +231,12 @@ export const TimelineCard = ({
           {views !== undefined && replies !== undefined && (
             <span className="text-muted-foreground inline-flex items-center gap-3 text-sm">
               <span className="inline-flex items-center gap-1">
-                <MessagesSquareIcon aria-hidden className="size-3.5" />
+                <ChatsIcon aria-hidden className="size-3.5" weight="duotone" />
                 <span className="sr-only">{t("discover.replies")}</span>
                 <SlidingNumber value={replies} />
               </span>
               <span className="inline-flex items-center gap-1">
-                <EyeIcon aria-hidden className="size-3.5" />
+                <EyeIcon aria-hidden className="size-3.5" weight="duotone" />
                 <span className="sr-only">{t("discover.views")}</span>
                 <SlidingNumber value={views} />
               </span>

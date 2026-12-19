@@ -1,4 +1,8 @@
-import { ArrowRightIcon, QrCodeIcon, SmartphoneIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  DeviceMobileIcon,
+  QrCodeIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -46,7 +50,7 @@ export const ChangeAppDialogContent = ({
                 type="button"
                 variant="link"
               >
-                <QrCodeIcon aria-hidden />
+                <QrCodeIcon aria-hidden weight="duotone" />
                 {t("show_qr")}
               </Button>
             ) : null}
@@ -59,7 +63,7 @@ export const ChangeAppDialogContent = ({
                 {step === "scan" ? t("desc") : t("code_desc")}
               </StepText>
             }
-            icon={SmartphoneIcon}
+            icon={DeviceMobileIcon}
             title={t("title")}
           />
         }
@@ -73,7 +77,7 @@ export const ChangeAppDialogContent = ({
                 setStep("code");
               }}
             >
-              <ArrowRightIcon aria-hidden="true" />
+              <ArrowRightIcon aria-hidden="true" weight="duotone" />
               {t("continue")}
             </Button>
           </div>
@@ -104,7 +108,7 @@ export const ChangeAppDialogContent = ({
             }}
             submitLabel={
               <>
-                <SmartphoneIcon aria-hidden="true" />
+                <DeviceMobileIcon aria-hidden="true" weight="duotone" />
                 {t("submit")}
               </>
             }

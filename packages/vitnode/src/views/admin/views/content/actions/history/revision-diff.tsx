@@ -3,6 +3,7 @@ import type {
   ContentSnapshotValue,
 } from "@vitnode/api/content/revisions";
 
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { contentRevisionDiff } from "@vitnode/api/content/revisions";
 import {
   isRichTextDocument,
@@ -10,7 +11,6 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { cn } from "cn";
-import { ArrowRightIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -239,6 +239,7 @@ export const RevisionDiff = ({
               <ArrowRightIcon
                 aria-hidden
                 className="text-muted-foreground/50 size-3.5 shrink-0"
+                weight="duotone"
               />
               <span className="sr-only">{t("history.changed_to")}</span>
               <Side {...shared} value={entry.after} />

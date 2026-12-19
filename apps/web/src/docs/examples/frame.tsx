@@ -1,3 +1,4 @@
+import { RobotIcon, SparkleIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
   Frame,
@@ -14,7 +15,6 @@ import {
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
 import { Switch } from '@vitnode/core/components/ui/switch'
-import { BotIcon, SparklesIcon } from 'lucide-react'
 
 export default function FrameExample() {
   return (
@@ -25,7 +25,7 @@ export default function FrameExample() {
       <FramePanel>
         <Item>
           <ItemMedia aria-hidden variant="tile">
-            <BotIcon />
+            <RobotIcon aria-hidden weight="duotone" />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>
@@ -41,7 +41,7 @@ export default function FrameExample() {
         </Item>
         <Item>
           <ItemMedia aria-hidden variant="tile">
-            <SparklesIcon />
+            <SparkleIcon aria-hidden weight="duotone" />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>

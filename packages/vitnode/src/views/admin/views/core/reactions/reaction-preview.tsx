@@ -1,6 +1,6 @@
+import { SmileyIcon } from "@phosphor-icons/react/ssr";
 import { parseEmojiIcon } from "@vitnode/api/lib/emoji-icon";
 import { cn } from "cn";
-import { SmileIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -59,7 +59,11 @@ export const ReactionLivePreview = ({
     visible ? (
       <ReactionIcon className={className} reaction={look} />
     ) : (
-      <SmileIcon aria-hidden="true" className={cn(className, "opacity-30")} />
+      <SmileyIcon
+        aria-hidden="true"
+        className={cn(className, "opacity-30")}
+        weight="duotone"
+      />
     );
 
   return (

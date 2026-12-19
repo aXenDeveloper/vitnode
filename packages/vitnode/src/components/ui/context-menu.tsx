@@ -1,6 +1,6 @@
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
+import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import React from "react";
 
 /** A Base UI menu opened by right-click or long-press on its trigger. */
@@ -142,7 +142,11 @@ function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon
+        aria-hidden
+        className="ms-auto rtl:rotate-180"
+        weight="duotone"
+      />
     </ContextMenuPrimitive.SubmenuTrigger>
   );
 }
@@ -208,7 +212,7 @@ function ContextMenuCheckboxItem({
         data-slot="context-menu-checkbox-item-indicator"
       >
         <ContextMenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon />
+          <CheckIcon aria-hidden weight="duotone" />
         </ContextMenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}
@@ -239,7 +243,7 @@ function ContextMenuRadioItem({
         data-slot="context-menu-radio-item-indicator"
       >
         <ContextMenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
+          <CheckIcon aria-hidden weight="duotone" />
         </ContextMenuPrimitive.RadioItemIndicator>
       </span>
       {children}

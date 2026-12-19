@@ -1,4 +1,4 @@
-import { ImageIcon, ImagesIcon } from "lucide-react";
+import { ImageIcon, ImagesIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -91,7 +91,13 @@ export const SocialImageField = ({
           <ImageThumb
             className="aspect-[1.91/1] h-16 w-auto"
             image={image}
-            placeholder={<ImageIcon aria-hidden="true" className="size-5" />}
+            placeholder={
+              <ImageIcon
+                aria-hidden="true"
+                className="size-5"
+                weight="duotone"
+              />
+            }
           />
           <Button
             onClick={() => {
@@ -101,7 +107,7 @@ export const SocialImageField = ({
             type="button"
             variant="outline"
           >
-            <ImagesIcon aria-hidden="true" />
+            <ImagesIcon aria-hidden="true" weight="duotone" />
             <ActionSwapText
               value={value.fileId === null ? "choose" : "replace"}
             >

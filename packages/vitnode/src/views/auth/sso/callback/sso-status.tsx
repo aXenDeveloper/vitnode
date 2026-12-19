@@ -1,5 +1,5 @@
+import { ArrowLeftIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, CircleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -58,7 +58,11 @@ export const SsoNotice = ({
             replace
             to={signInHref}
           >
-            <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+            <ArrowLeftIcon
+              aria-hidden
+              className="rtl:rotate-180"
+              weight="duotone"
+            />
             {t("start_again")}
           </Link>
         )
@@ -67,7 +71,7 @@ export const SsoNotice = ({
         <div className="flex flex-col items-center gap-3" role="alert">
           <AuthCardHeading
             description={description}
-            icon={CircleAlertIcon}
+            icon={WarningCircleIcon}
             title={title}
           />
         </div>

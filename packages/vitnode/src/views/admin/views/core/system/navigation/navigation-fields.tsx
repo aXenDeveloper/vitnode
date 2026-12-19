@@ -3,6 +3,7 @@ import type {
   SiteNavigationTextKind,
 } from "@vitnode/api/lib/site-navigation";
 
+import { MagicWandIcon } from "@phosphor-icons/react/ssr";
 import {
   findLangValue,
   upsertLangValue,
@@ -12,7 +13,6 @@ import {
   SITE_NAVIGATION_ICON_IDS,
   siteNavigationTextGuidance,
 } from "@vitnode/api/lib/site-navigation";
-import { WandSparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -298,7 +298,7 @@ export const NavigationHrefField = ({
               type="button"
               variant="outline"
             >
-              <WandSparklesIcon aria-hidden="true" />
+              <MagicWandIcon aria-hidden="true" weight="duotone" />
               {t("href_use_unprefixed", { path: unprefixed })}
             </Button>
           </>

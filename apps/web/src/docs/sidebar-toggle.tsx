@@ -1,7 +1,10 @@
+import {
+  SidebarSimpleIcon,
+  SidebarSimpleIcon as PanelLeftOpenIcon,
+} from '@phosphor-icons/react/ssr'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { Button } from '@vitnode/core/components/ui/button'
 import { useSidebar } from 'fumadocs-ui/components/sidebar/base'
-import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
 
 export const DocsSidebarToggle = () => {
   const { collapsed, setCollapsed } = useSidebar()
@@ -17,7 +20,11 @@ export const DocsSidebarToggle = () => {
       variant="ghost"
     >
       <ActionSwapIcon value={collapsed ? 'open' : 'close'}>
-        {collapsed ? <PanelLeftOpenIcon /> : <PanelLeftCloseIcon />}
+        {collapsed ? (
+          <PanelLeftOpenIcon aria-hidden weight="duotone" />
+        ) : (
+          <SidebarSimpleIcon aria-hidden weight="duotone" />
+        )}
       </ActionSwapIcon>
     </Button>
   )

@@ -1,5 +1,5 @@
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { Settings2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -53,7 +53,7 @@ export const AiSettingsSheet = ({
         onPointerEnter={warm}
         render={<Button variant="outline" />}
       >
-        <Settings2Icon />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
         {t("open")}
       </SheetTrigger>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">

@@ -1,5 +1,10 @@
 import type { AutoFormOnSubmit } from "@vitnode/core/components/form/auto-form";
 
+import {
+  MagnifyingGlassMinusIcon,
+  ShieldWarningIcon,
+  SignInIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -17,7 +22,6 @@ import {
 import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
-import { LogInIcon, SearchXIcon, ShieldAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -187,7 +191,7 @@ const LetterEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<LogInIcon aria-hidden="true" />}
+        icon={<SignInIcon aria-hidden="true" weight="duotone" />}
         title={t("state.unauthenticated.title")}
       />
     );
@@ -209,9 +213,9 @@ const LetterEditPage = ({
         description={t(`state.${key}.desc`)}
         icon={
           key === "forbidden" ? (
-            <ShieldAlertIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           ) : (
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           )
         }
         title={t(`state.${key}.title`)}

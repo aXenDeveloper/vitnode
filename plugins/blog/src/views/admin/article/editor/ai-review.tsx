@@ -1,5 +1,10 @@
 import type { RichTextDocument } from "@vitnode/core/content/rich-text";
 
+import {
+  CheckIcon,
+  MagicWandIcon,
+  SparkleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useAvailableAiActions } from "@vitnode/core/components/ai/use-available-ai-actions";
 import { ActionSwapText } from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
@@ -10,7 +15,6 @@ import {
   requestAiAssist,
 } from "@vitnode/core/lib/ai/assist-client";
 import { cn } from "cn";
-import { CheckIcon, SparklesIcon, WandSparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -90,6 +94,7 @@ const SuggestionCard = ({
             "size-4 shrink-0",
             state === "applied" && "text-success",
           )}
+          weight="duotone"
         />
         <span className="min-w-0 flex-1 truncate">
           {t(`fix.${state}`)}: {suggestion.message}
@@ -144,7 +149,7 @@ const SuggestionCard = ({
             size="xs"
             type="button"
           >
-            <CheckIcon aria-hidden />
+            <CheckIcon aria-hidden weight="duotone" />
             {t("fix.apply")}
           </Button>
         ) : null}
@@ -158,7 +163,7 @@ const SuggestionCard = ({
             type="button"
             variant="ghost"
           >
-            <WandSparklesIcon aria-hidden />
+            <MagicWandIcon aria-hidden weight="duotone" />
             {t("fix.show")}
           </Button>
         ) : null}
@@ -224,7 +229,7 @@ export const ArticleAiReview = ({
       type="button"
       variant="outline"
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden weight="duotone" />
       <ActionSwapText value={review ? "again" : "run"}>
         {review ? t("again") : t("run")}
       </ActionSwapText>

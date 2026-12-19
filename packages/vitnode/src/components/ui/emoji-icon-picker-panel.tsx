@@ -1,6 +1,6 @@
 import type { EmojiIconValue } from "@vitnode/api/lib/emoji-icon";
 
-import { ShapesIcon, SmileIcon } from "lucide-react";
+import { ShapesIcon, SmileyIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -81,11 +81,11 @@ export const EmojiIconPickerPanel = ({
       <div className="flex items-center gap-2 border-b p-2">
         <TabsList className="flex-1">
           <TabsTrigger value="emoji">
-            <SmileIcon />
+            <SmileyIcon aria-hidden weight="duotone" />
             {t("emoji")}
           </TabsTrigger>
           <TabsTrigger value="icon">
-            <ShapesIcon />
+            <ShapesIcon aria-hidden weight="duotone" />
             {t("icon")}
           </TabsTrigger>
         </TabsList>

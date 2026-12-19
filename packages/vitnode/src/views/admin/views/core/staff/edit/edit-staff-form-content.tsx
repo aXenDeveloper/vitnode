@@ -4,17 +4,17 @@ import type {
   PermissionStaffType,
 } from "@vitnode/api/lib/permission-staff";
 
-import { cn } from "cn";
 import {
-  ChevronRightIcon,
+  CaretRightIcon,
   GlobeIcon,
   ListChecksIcon,
   LockIcon,
-  SearchIcon,
+  MagnifyingGlassIcon,
   ShieldCheckIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  SparkleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -151,9 +151,13 @@ const ScopeSummary = ({
         {scope ? (
           <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium">
             {scope.mode === "all" ? (
-              <GlobeIcon aria-hidden className="size-3.5" />
+              <GlobeIcon aria-hidden className="size-3.5" weight="duotone" />
             ) : (
-              <ListChecksIcon aria-hidden className="size-3.5" />
+              <ListChecksIcon
+                aria-hidden
+                className="size-3.5"
+                weight="duotone"
+              />
             )}
             {scope.mode === "all"
               ? t("scope.all")
@@ -172,7 +176,11 @@ const ScopeSummary = ({
           key={`${issue.type}:${issue.dependency ?? ""}`}
           role="alert"
         >
-          <TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <WarningIcon
+            aria-hidden
+            className="mt-0.5 size-3.5 shrink-0"
+            weight="duotone"
+          />
           {issueText(issue)}
         </p>
       ))}
@@ -229,7 +237,11 @@ const PermissionRow = ({
             )}
           >
             {locked ? (
-              <LockIcon aria-hidden className="size-3.5 shrink-0" />
+              <LockIcon
+                aria-hidden
+                className="size-3.5 shrink-0"
+                weight="duotone"
+              />
             ) : null}
             {permission.label}
           </p>
@@ -296,11 +308,13 @@ const ModuleSection = ({
           }}
           type="button"
         >
-          <ChevronRightIcon
+          <CaretRightIcon
+            aria-hidden
             className={cn(
               "text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none",
               open && "rotate-90",
             )}
+            weight="duotone"
           />
           <span className="truncate text-sm font-semibold sm:text-base">
             {module.label}
@@ -553,7 +567,7 @@ export const EditStaffFormContent = ({
             description={t("mode.unrestricted.desc")}
             icon={
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
-                <SparklesIcon className="size-5" />
+                <SparkleIcon aria-hidden className="size-5" weight="duotone" />
               </span>
             }
             onSelect={() => {
@@ -566,7 +580,11 @@ export const EditStaffFormContent = ({
             description={t("mode.restricted.desc")}
             icon={
               <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                <ShieldCheckIcon className="size-5" />
+                <ShieldCheckIcon
+                  aria-hidden
+                  className="size-5"
+                  weight="duotone"
+                />
               </span>
             }
             onSelect={() => {
@@ -585,7 +603,11 @@ export const EditStaffFormContent = ({
           <div className="flex flex-col gap-4 lg:flex-row">
             <aside className="flex flex-col gap-3 lg:sticky lg:top-4 lg:w-72 lg:shrink-0 lg:self-start">
               <div className="relative">
-                <SearchIcon className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2" />
+                <MagnifyingGlassIcon
+                  aria-hidden
+                  className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2"
+                  weight="duotone"
+                />
                 <Input
                   aria-label={t("search_plugins")}
                   className="ps-8"

@@ -1,7 +1,10 @@
 import type { AuditStaffLog } from "@vitnode/api/lib/audit/const";
 
+import {
+  ArrowClockwiseIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { HistoryIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -157,7 +160,7 @@ export const ActivityScreen = ({
         <Empty role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <HistoryIcon aria-hidden="true" />
+              <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("error_title")}</EmptyTitle>
             <EmptyDescription>{t("error_desc")}</EmptyDescription>
@@ -170,7 +173,7 @@ export const ActivityScreen = ({
               }}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

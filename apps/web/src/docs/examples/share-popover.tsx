@@ -1,7 +1,7 @@
+import { ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { SharePopover } from '@vitnode/core/components/share-popover'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
-import { Share2Icon } from 'lucide-react'
 
 export default function SharePopoverExample() {
   return (
@@ -12,7 +12,7 @@ export default function SharePopoverExample() {
         url="/docs/ui/share-popover"
       >
         <Button variant="outline">
-          <Share2Icon aria-hidden="true" />
+          <ShareNetworkIcon aria-hidden="true" weight="duotone" />
           Share
         </Button>
       </SharePopover>

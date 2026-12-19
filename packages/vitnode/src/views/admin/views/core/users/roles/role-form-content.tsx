@@ -1,3 +1,11 @@
+import {
+  IdentificationCardIcon,
+  ImageIcon,
+  PencilLineIcon,
+  ShieldStarIcon,
+  SparkleIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
@@ -21,14 +29,6 @@ import {
   EDITOR_UPLOAD_KINDS,
   type EditorUploadKind,
 } from "@vitnode/api/lib/shared/editor-uploads";
-import {
-  IdCardIcon,
-  ImageUpIcon,
-  PenLineIcon,
-  ShieldUserIcon,
-  SparklesIcon,
-  UsersRoundIcon,
-} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -616,7 +616,7 @@ export const AdminRoleFormContent = ({
 
   const categories: RoleSettingsCategory[] = [
     {
-      icon: IdCardIcon,
+      icon: IdentificationCardIcon,
       id: "general",
       label: t("settings.categories.general"),
       sections: [
@@ -627,7 +627,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: PenLineIcon,
+      icon: PencilLineIcon,
       id: "posting",
       label: t("settings.categories.posting"),
       sections: [
@@ -653,7 +653,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: ImageUpIcon,
+      icon: ImageIcon,
       id: "media",
       label: t("settings.categories.media"),
       sections: [
@@ -672,7 +672,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: ShieldUserIcon,
+      icon: ShieldStarIcon,
       id: "profile",
       label: t("settings.categories.profile"),
       sections: [
@@ -704,7 +704,7 @@ export const AdminRoleFormContent = ({
       ],
     },
     {
-      icon: UsersRoundIcon,
+      icon: UsersIcon,
       id: "community",
       label: t("settings.categories.community"),
       sections: [
@@ -731,7 +731,7 @@ export const AdminRoleFormContent = ({
     ...(ai
       ? [
           {
-            icon: SparklesIcon,
+            icon: SparkleIcon,
             id: "ai",
             label: t("settings.categories.ai"),
             sections: [

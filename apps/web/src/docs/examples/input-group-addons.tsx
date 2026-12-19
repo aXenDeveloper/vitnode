@@ -1,4 +1,8 @@
 import {
+  CopyIcon as Copy,
+  MagnifyingGlassIcon as Search,
+} from '@phosphor-icons/react/ssr'
+import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -6,7 +10,6 @@ import {
   InputGroupText,
 } from '@vitnode/core/components/ui/input-group'
 import { Kbd } from '@vitnode/core/components/ui/kbd'
-import { Copy, Search } from 'lucide-react'
 import { toast } from 'sonner'
 
 export default function InputGroupAddonsExample() {
@@ -18,7 +21,7 @@ export default function InputGroupAddonsExample() {
           placeholder="Search threads"
         />
         <InputGroupAddon>
-          <Search />
+          <Search aria-hidden weight="duotone" />
         </InputGroupAddon>
         <InputGroupAddon align="inline-end">
           <Kbd>/</Kbd>
@@ -57,7 +60,7 @@ export default function InputGroupAddonsExample() {
             }}
             size="icon-xs"
           >
-            <Copy />
+            <Copy aria-hidden weight="duotone" />
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>

@@ -1,8 +1,8 @@
 import type React from "react";
 
+import { ChecksIcon, SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CheckCheckIcon, Settings2Icon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -78,7 +78,7 @@ export const NotificationsPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <Settings2Icon />
+                <SlidersHorizontalIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
           </div>
@@ -122,7 +122,7 @@ export const NotificationsPanelContent = ({
               size="sm"
               variant="ghost"
             >
-              <CheckCheckIcon />
+              <ChecksIcon aria-hidden weight="duotone" />
               {t("mark_all_read")}
             </Button>
           </MarkAllReadConfirm>

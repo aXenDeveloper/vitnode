@@ -1,4 +1,4 @@
-import { UserIcon } from "lucide-react";
+import { UserIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -51,7 +51,7 @@ export const MobileUserMenuContent = (props: MobileUserMenuProps) => {
         {state.status === "authenticated" ? (
           <Avatar size={24} user={state.user} />
         ) : (
-          <UserIcon />
+          <UserIcon aria-hidden weight="duotone" />
         )}
       </Button>
       {open !== null && (

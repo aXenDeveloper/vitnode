@@ -1,6 +1,6 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -165,7 +165,7 @@ function DialogContent({
               />
             }
           >
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

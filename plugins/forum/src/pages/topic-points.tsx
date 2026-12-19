@@ -1,10 +1,10 @@
+import { ArrowFatDownIcon, ArrowFatUpIcon } from "@phosphor-icons/react/ssr";
 import { FEEDBACK_TONE_TEXT } from "@vitnode/core/components/ui/feedback-tone";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { contentTarget } from "@vitnode/core/content";
 import { useReactionPoints } from "@vitnode/core/tanstack/reactions";
 import { cn } from "cn";
-import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { topicRef } from "@/content/refs";
@@ -63,7 +63,7 @@ export const TopicPoints = ({
   const styles = LAYOUTS[layout];
   if (points === null) return <Skeleton className={styles.skeleton} />;
   const formatter = topicFormatter(locale);
-  const Arrow = points < 0 ? ArrowBigDownIcon : ArrowBigUpIcon;
+  const Arrow = points < 0 ? ArrowFatDownIcon : ArrowFatUpIcon;
 
   return (
     <span
@@ -75,10 +75,11 @@ export const TopicPoints = ({
         className={cn(
           "shrink-0 transition-colors duration-150 ease-out",
           styles.icon,
-          points > 0 && ["fill-current", FEEDBACK_TONE_TEXT.success],
-          points < 0 && ["fill-current", FEEDBACK_TONE_TEXT.destructive],
+          points > 0 && FEEDBACK_TONE_TEXT.success,
+          points < 0 && FEEDBACK_TONE_TEXT.destructive,
           points === 0 && "text-muted-foreground",
         )}
+        weight="duotone"
       />
       <span className="sr-only">
         {format.number(points, { signDisplay: "exceptZero" })}{" "}

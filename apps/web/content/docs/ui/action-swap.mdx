@@ -32,13 +32,19 @@ and its label in `ActionSwapText`. Give both a `value` that names the state; a
 new `value` plays the swap.
 
 ```tsx
+import { PushPinIcon, PushPinSlashIcon } from '@phosphor-icons/react/ssr'
+
 <Button
   isLoading={mutation.isPending}
   onClick={() => mutation.mutate({ pinned: !pinned })}
   variant="outline"
 >
   <ActionSwapIcon value={pinned ? 'unpin' : 'pin'}>
-    {pinned ? <PinOffIcon /> : <PinIcon />}
+    {pinned ? (
+      <PushPinSlashIcon aria-hidden weight="duotone" />
+    ) : (
+      <PushPinIcon aria-hidden weight="duotone" />
+    )}
   </ActionSwapIcon>
   <ActionSwapText value={pinned ? 'unpin' : 'pin'}>
     {pinned ? t('unpin') : t('pin')}
@@ -56,10 +62,12 @@ For a state that lives only in the browser, like play/pause or list/grid,
 [Button](/docs/ui/button) prop except `children`.
 
 ```tsx
+import { PauseIcon, PlayIcon } from '@phosphor-icons/react/ssr'
+
 <ActionSwapButton
   items={[
-    { id: 'play', icon: <PlayIcon />, label: t('play') },
-    { id: 'pause', icon: <PauseIcon />, label: t('pause') },
+    { id: 'play', icon: <PlayIcon aria-hidden weight="duotone" />, label: t('play') },
+    { id: 'pause', icon: <PauseIcon aria-hidden weight="duotone" />, label: t('pause') },
   ]}
   onValueChange={(id) => setPlaying(id === 'pause')}
   variant="outline"
@@ -70,19 +78,21 @@ On icon sizes only the icon shows. Give each item an `ariaLabel`, so the
 button's name follows its state.
 
 ```tsx
+import { ListIcon, SquaresFourIcon } from '@phosphor-icons/react/ssr'
+
 <ActionSwapButton
   aria-label={t('show_grid')}
   items={[
     {
       ariaLabel: t('show_grid'),
       id: 'list',
-      icon: <ListIcon />,
+      icon: <ListIcon aria-hidden weight="duotone" />,
       label: 'List',
     },
     {
       ariaLabel: t('show_list'),
       id: 'grid',
-      icon: <LayoutGridIcon />,
+      icon: <SquaresFourIcon aria-hidden weight="duotone" />,
       label: 'Grid',
     },
   ]}

@@ -1,6 +1,6 @@
+import { ProhibitIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import { BanIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -124,14 +124,14 @@ export const MarkSpammerButton = ({
         size={size}
         variant="destructive"
       >
-        <BanIcon aria-hidden="true" />
+        <ProhibitIcon aria-hidden="true" weight="duotone" />
         {label ?? t("button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
         <DialogContent framed>
           <ModerationDialogCard
             description={t("desc")}
-            icon={BanIcon}
+            icon={ProhibitIcon}
             title={t("title", { name })}
           >
             <AutoForm
@@ -156,7 +156,7 @@ export const MarkSpammerButton = ({
                     className="w-full"
                     variant="destructive"
                   >
-                    <BanIcon aria-hidden />
+                    <ProhibitIcon aria-hidden weight="duotone" />
                     {t("submit")}
                   </AutoFormSubmitButton>
                 </>

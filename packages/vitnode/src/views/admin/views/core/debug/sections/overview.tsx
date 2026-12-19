@@ -1,5 +1,5 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { RefreshCwIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { AdminPluginUpdates } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
@@ -84,7 +84,9 @@ export const DebugOverview = ({
               size="sm"
               variant="outline"
             >
-              {isRechecking ? null : <RefreshCwIcon aria-hidden />}
+              {isRechecking ? null : (
+                <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+              )}
               {t("overview.recheck")}
             </Button>
           </FrameAction>
@@ -125,6 +127,7 @@ export const DebugOverview = ({
                   <Icon
                     aria-hidden
                     className="text-muted-foreground size-4 shrink-0"
+                    weight="duotone"
                   />
                   <span className="w-32 shrink-0 text-sm font-medium sm:w-40">
                     {t(`nav.${area.id}`)}

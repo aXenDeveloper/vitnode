@@ -1,5 +1,5 @@
+import { EnvelopeIcon, ShareNetworkIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { MailIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -182,7 +182,7 @@ const ShareLinks = ({
                 href={emailHref(link)}
                 onClick={onShared}
               >
-                <MailIcon aria-hidden="true" />
+                <EnvelopeIcon aria-hidden="true" weight="duotone" />
               </a>
             </TooltipWithContent>
           </li>
@@ -197,7 +197,7 @@ const ShareLinks = ({
           }}
           variant="secondary"
         >
-          <Share2Icon aria-hidden="true" />
+          <ShareNetworkIcon aria-hidden="true" weight="duotone" />
           {t("more")}
         </Button>
       ) : null}

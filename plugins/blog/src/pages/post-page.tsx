@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { ArrowLeftIcon, ShareNetworkIcon } from "@phosphor-icons/react/ssr";
 import { useRouter } from "@tanstack/react-router";
 import { SharePopover } from "@vitnode/core/components/share-popover";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
@@ -36,7 +37,6 @@ import {
   PageWidgetsZone,
   usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
-import { ArrowLeftIcon, Share2Icon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -144,7 +144,7 @@ const BlogPostAccessRequired = () => {
           className={buttonVariants({ variant: "outline" })}
           href={BLOG_HREF}
         >
-          <ArrowLeftIcon aria-hidden="true" />
+          <ArrowLeftIcon aria-hidden="true" weight="duotone" />
           {t("back")}
         </HrefLink>
       </ContentAccessRequired>
@@ -278,7 +278,7 @@ const BlogPostArticle = ({
                       />
                     }
                   >
-                    <Share2Icon aria-hidden="true" />
+                    <ShareNetworkIcon aria-hidden="true" weight="duotone" />
                   </TooltipGroupTrigger>
                 </SharePopover>
               </TooltipGroup>

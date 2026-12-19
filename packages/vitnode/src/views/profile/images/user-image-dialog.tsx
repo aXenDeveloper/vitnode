@@ -1,4 +1,4 @@
-import { CameraIcon } from "lucide-react";
+import { CameraIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -64,7 +64,7 @@ export const UserImageDialog = ({
             />
           }
         >
-          <CameraIcon />
+          <CameraIcon aria-hidden weight="duotone" />
         </DialogTrigger>
       </TooltipWithContent>
 

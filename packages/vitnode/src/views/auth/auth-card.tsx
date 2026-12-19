@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { cn } from "cn";
 import { createContext, use } from "react";
@@ -60,13 +60,17 @@ export const AuthCardHeading = ({
   title,
 }: {
   description: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: PhosphorIcon;
   title: React.ReactNode;
 }) => (
   <div className="flex flex-col items-center gap-3 text-center">
     {Icon ? (
       <AuthMark>
-        <Icon aria-hidden className="text-muted-foreground size-10" />
+        <Icon
+          aria-hidden
+          className="text-muted-foreground size-10"
+          weight="duotone"
+        />
       </AuthMark>
     ) : null}
     <div className="flex w-full flex-col gap-1">
@@ -122,7 +126,7 @@ export const AuthCard = ({
   description?: React.ReactNode;
   footer?: React.ReactNode;
   form?: React.ReactNode;
-  icon?: LucideIcon;
+  icon?: PhosphorIcon;
   notice?: React.ReactNode;
   /** Leave it out when `form` brings its own {@link AuthCardHeading}. */
   title?: React.ReactNode;

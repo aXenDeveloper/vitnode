@@ -27,7 +27,7 @@ export interface DemoForum {
    * shows it as the checked swatch. Tints the forum's icon tile.
    */
   color: string;
-  /** `emoji:☕` or `icon:<lucide-name>`. */
+  /** `emoji:☕` or `icon:<phosphor-name>`. */
   icon: string;
   key: string;
   name: string;

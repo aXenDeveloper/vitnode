@@ -1,3 +1,4 @@
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import {
   aiMonthOf,
@@ -6,7 +7,6 @@ import {
 } from "@vitnode/api/lib/ai/overview-range";
 import { AI_USAGE_TONE_BAR, aiUsageTone } from "@vitnode/api/lib/ai/usage-tone";
 import { cn } from "cn";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -166,7 +166,7 @@ export const AiBudgetRow = ({
             size="icon-sm"
             variant="ghost"
           >
-            <ChevronLeftIcon />
+            <CaretLeftIcon aria-hidden weight="duotone" />
           </Button>
           <p aria-live="polite" className="text-muted-foreground text-xs">
             <span className="text-foreground font-medium">
@@ -182,7 +182,7 @@ export const AiBudgetRow = ({
             size="icon-sm"
             variant="ghost"
           >
-            <ChevronRightIcon />
+            <CaretRightIcon aria-hidden weight="duotone" />
           </Button>
         </div>
         <p className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3 text-sm tabular-nums">

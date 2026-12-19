@@ -1,13 +1,13 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
-import type { LucideIcon } from "lucide-react";
 
-import { cn } from "cn";
 import {
-  BadgeCheckIcon,
-  CalendarDaysIcon,
-  ChevronRightIcon,
+  CalendarDotsIcon,
+  CaretRightIcon,
   InfoIcon,
-} from "lucide-react";
+  SealCheckIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -251,10 +251,10 @@ export const ProfileBadge = ({
   icon: Icon,
 }: {
   children: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
 }) => (
   <span className="bg-muted text-muted-foreground inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium">
-    <Icon aria-hidden="true" className="size-3.5" />
+    <Icon aria-hidden="true" className="size-3.5" weight="duotone" />
     {children}
   </span>
 );
@@ -295,7 +295,7 @@ export const ProfileSidebarSection = ({
   title,
 }: {
   children: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   title: string;
 }) => {
   const id = React.useId();
@@ -303,7 +303,11 @@ export const ProfileSidebarSection = ({
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="text-muted-foreground flex items-center gap-2">
-        <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+        <Icon
+          aria-hidden="true"
+          className="size-3.5 shrink-0"
+          weight="duotone"
+        />
         <h2 className="text-xs font-medium tracking-wide uppercase" id={id}>
           {title}
         </h2>
@@ -336,9 +340,10 @@ const AboutSections = ({
           <ul className="text-muted-foreground flex flex-col gap-1.5 text-sm">
             {presence ? <li className="flex min-w-0">{presence}</li> : null}
             <li className="flex min-w-0 items-center gap-2">
-              <CalendarDaysIcon
+              <CalendarDotsIcon
                 aria-hidden="true"
                 className="size-4 shrink-0"
+                weight="duotone"
               />
               <span className="sr-only">{t("memberSince")}: </span>
               <time dateTime={joinedAt.toISOString()}>
@@ -356,7 +361,7 @@ const AboutSections = ({
 
       {/* The primary role sits under the name; this lists the rest, if any. */}
       {user.secondaryRoles.length > 0 ? (
-        <ProfileSidebarSection icon={BadgeCheckIcon} title={t("other_roles")}>
+        <ProfileSidebarSection icon={SealCheckIcon} title={t("other_roles")}>
           <ul className="flex flex-wrap gap-1.5">
             {user.secondaryRoles.map(role => (
               <li
@@ -570,9 +575,10 @@ export const ProfileContent = ({
                     </>
                   ) : null}
                   <span className="inline-flex items-center gap-1.5">
-                    <CalendarDaysIcon
+                    <CalendarDotsIcon
                       aria-hidden="true"
                       className="size-3.5 shrink-0"
+                      weight="duotone"
                     />
                     <span className="sr-only">{t("memberSince")}: </span>
                     <time dateTime={joinedAt.toISOString()}>{joinedLabel}</time>
@@ -662,7 +668,11 @@ export const ProfileContent = ({
                         type="button"
                       >
                         <span className="bg-muted text-muted-foreground grid size-8 shrink-0 place-items-center rounded-lg">
-                          <InfoIcon aria-hidden="true" className="size-4" />
+                          <InfoIcon
+                            aria-hidden="true"
+                            className="size-4"
+                            weight="duotone"
+                          />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="text-foreground text-sm font-medium">
@@ -672,9 +682,10 @@ export const ProfileContent = ({
                             {t("about_toggle_desc")}
                           </span>
                         </span>
-                        <ChevronRightIcon
+                        <CaretRightIcon
                           aria-hidden="true"
                           className="text-muted-foreground size-4 shrink-0"
+                          weight="duotone"
                         />
                       </button>
                     </DrawerTrigger>

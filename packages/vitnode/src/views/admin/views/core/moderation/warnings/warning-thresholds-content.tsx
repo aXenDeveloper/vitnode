@@ -1,5 +1,10 @@
+import {
+  GaugeIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { GaugeIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -58,7 +63,7 @@ export const CreateWarningThresholdButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {t("create")}
     </Button>
   );
@@ -144,7 +149,7 @@ export const WarningThresholdsContent = ({
                         size="icon"
                         variant="ghost"
                       >
-                        <PencilIcon aria-hidden="true" />
+                        <PencilIcon aria-hidden="true" weight="duotone" />
                       </Button>
                     </TooltipWithContent>
                     <TooltipWithContent text={t("delete.button")}>
@@ -156,7 +161,7 @@ export const WarningThresholdsContent = ({
                         size="icon"
                         variant="destructive"
                       >
-                        <Trash2Icon aria-hidden="true" />
+                        <TrashIcon aria-hidden="true" weight="duotone" />
                       </Button>
                     </TooltipWithContent>
                   </div>
@@ -168,7 +173,7 @@ export const WarningThresholdsContent = ({
           ]}
           customNoResults={{
             description: t("empty_desc"),
-            icon: <GaugeIcon />,
+            icon: <GaugeIcon aria-hidden weight="duotone" />,
             title: t("empty_title"),
           }}
           edges={thresholds}
@@ -210,7 +215,7 @@ export const WarningThresholdsContent = ({
 
       <ConfirmActionAlertDialog
         description={t("delete.desc")}
-        icon={<Trash2Icon />}
+        icon={<TrashIcon aria-hidden weight="duotone" />}
         onOpenChange={open => {
           if (!open) setDeleting(null);
         }}
@@ -231,7 +236,7 @@ export const WarningThresholdsContent = ({
         submitVariant="destructive"
         textSubmit={
           <>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("delete.button")}
           </>
         }

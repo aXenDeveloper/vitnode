@@ -1,3 +1,4 @@
+import { ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 import { Input } from '@vitnode/core/components/ui/input'
@@ -9,7 +10,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@vitnode/core/components/ui/popover'
-import { Share2Icon } from 'lucide-react'
 
 const inviteLink = 'https://community.example.com/invite/7Hq2x'
 
@@ -19,7 +19,7 @@ export default function PopoverDemo() {
       <PopoverTrigger
         render={
           <Button variant="outline">
-            <Share2Icon />
+            <ShareNetworkIcon aria-hidden weight="duotone" />
             Invite
           </Button>
         }

@@ -1,6 +1,6 @@
+import { DownloadIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { PageTitle } from '@vitnode/core/components/ui/page-title'
-import { DownloadIcon, PlusIcon } from 'lucide-react'
 
 export default function PageTitleActionsExample() {
   return (
@@ -10,11 +10,11 @@ export default function PageTitleActionsExample() {
       h2="Blog posts"
     >
       <Button variant="outline">
-        <DownloadIcon />
+        <DownloadIcon aria-hidden weight="duotone" />
         Export
       </Button>
       <Button>
-        <PlusIcon />
+        <PlusIcon aria-hidden weight="duotone" />
         New post
       </Button>
     </PageTitle>

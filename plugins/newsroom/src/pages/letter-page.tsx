@@ -1,5 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import { EyeSlashIcon, PencilLineIcon } from "@phosphor-icons/react/ssr";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import {
   Alert,
@@ -27,7 +28,6 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { EyeOffIcon, PenLineIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -180,7 +180,10 @@ const LetterView = ({
       </p>
 
       {item.hidden ? (
-        <Alert icon={<EyeOffIcon />} variant="warning">
+        <Alert
+          icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+          variant="warning"
+        >
           <AlertTitle>{t("hidden.title")}</AlertTitle>
           <AlertDescription>{t("hidden.desc")}</AlertDescription>
         </Alert>
@@ -193,7 +196,7 @@ const LetterView = ({
           className={buttonVariants({ variant: "ghost" })}
           href={letterNewHref(item.desk)}
         >
-          <PenLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" weight="duotone" />
           {t("new")}
         </HrefLink>
         <LetterActions

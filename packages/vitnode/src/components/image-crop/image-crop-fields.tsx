@@ -1,6 +1,10 @@
 import type { FileConstraints } from "@vitnode/api/lib/file-constraints";
 
-import { ImageIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react";
+import {
+  ImageIcon,
+  MagnifyingGlassMinusIcon,
+  MagnifyingGlassPlusIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -283,9 +287,10 @@ export const ImageCropFields = ({
       />
 
       <div className="flex items-center gap-3">
-        <ZoomOutIcon
+        <MagnifyingGlassMinusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         <Slider
           aria-label={t("zoom")}
@@ -299,9 +304,10 @@ export const ImageCropFields = ({
           step={0.01}
           value={crop.zoom}
         />
-        <ZoomInIcon
+        <MagnifyingGlassPlusIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
       </div>
 
@@ -318,7 +324,7 @@ export const ImageCropFields = ({
           type="button"
           variant="outline"
         >
-          <ImageIcon />
+          <ImageIcon aria-hidden weight="duotone" />
           {t("change")}
         </Button>
       </div>

@@ -1,4 +1,4 @@
-import { SparklesIcon } from "lucide-react";
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -155,7 +155,7 @@ const RewriteAction = ({
         type="button"
         variant="ghost"
       >
-        <SparklesIcon aria-hidden="true" />
+        <SparkleIcon aria-hidden="true" weight="duotone" />
         {t("button", { language: language.name })}
       </Button>
     </div>

@@ -55,7 +55,7 @@ export const contentTranslateAiAction = defineAiAction({
     timeoutMs: 60_000,
   },
   description: "ai_actions.@vitnode/core.content_translate.description",
-  icon: "languages",
+  icon: "translate",
   id: "content.translate",
   title: "ai_actions.@vitnode/core.content_translate.title",
   inputSchema,

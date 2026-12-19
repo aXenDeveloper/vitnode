@@ -1,7 +1,7 @@
 ---
 title: API translations
 description: Translate emails and API responses with VitNode's request-scoped API translator.
-icon: Server
+icon: HardDrives
 ---
 
 The API has its own translator, reachable in any route as `c.get("i18n")`. Use it for output that has no UI to translate it, such as an email. Anything the web app shows, return as an i18n key and let the frontend translate it, so the text follows the visitor's language and a cached response works in every language.

@@ -1,27 +1,43 @@
-import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { Card } from '@vitnode/core/components/ui/card'
 import {
-  BellOffIcon,
-  BellRingIcon,
-  LayoutGridIcon,
+  BellRingingIcon,
+  BellSlashIcon,
   ListIcon,
   PauseIcon,
   PlayIcon,
-} from 'lucide-react'
+  SquaresFourIcon,
+} from '@phosphor-icons/react/ssr'
+import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
+import { Card } from '@vitnode/core/components/ui/card'
 
 export default function ActionSwapExample() {
   return (
     <Card className="not-prose flex w-full flex-row flex-wrap items-center justify-center gap-4 p-8">
       <ActionSwapButton
         items={[
-          { id: 'play', icon: <PlayIcon />, label: 'Play' },
-          { id: 'pause', icon: <PauseIcon />, label: 'Pause' },
+          {
+            id: 'play',
+            icon: <PlayIcon aria-hidden weight="duotone" />,
+            label: 'Play',
+          },
+          {
+            id: 'pause',
+            icon: <PauseIcon aria-hidden weight="duotone" />,
+            label: 'Pause',
+          },
         ]}
       />
       <ActionSwapButton
         items={[
-          { id: 'watch', icon: <BellRingIcon />, label: 'Watch thread' },
-          { id: 'mute', icon: <BellOffIcon />, label: 'Muted' },
+          {
+            id: 'watch',
+            icon: <BellRingingIcon aria-hidden weight="duotone" />,
+            label: 'Watch thread',
+          },
+          {
+            id: 'mute',
+            icon: <BellSlashIcon aria-hidden weight="duotone" />,
+            label: 'Muted',
+          },
         ]}
         variant="outline"
       />
@@ -31,13 +47,13 @@ export default function ActionSwapExample() {
           {
             ariaLabel: 'Show as grid',
             id: 'list',
-            icon: <ListIcon />,
+            icon: <ListIcon aria-hidden weight="duotone" />,
             label: 'List',
           },
           {
             ariaLabel: 'Show as list',
             id: 'grid',
-            icon: <LayoutGridIcon />,
+            icon: <SquaresFourIcon aria-hidden weight="duotone" />,
             label: 'Grid',
           },
         ]}

@@ -1,7 +1,7 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
-import { KeyRoundIcon } from "lucide-react";
+import { KeyIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
@@ -67,7 +67,7 @@ export const ChangePasswordFormContent = ({
               className: "w-full",
               children: (
                 <>
-                  <KeyRoundIcon aria-hidden />
+                  <KeyIcon aria-hidden weight="duotone" />
                   {t("submit")}
                 </>
               ),

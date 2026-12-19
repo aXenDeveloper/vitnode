@@ -1,9 +1,13 @@
 import {
+  MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import { SearchIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";
@@ -101,7 +105,7 @@ const SearchField = ({
   return (
     <InputGroup className="h-14 rounded-2xl shadow-sm">
       <InputGroupAddon className="ps-4">
-        <SearchIcon className="size-5" />
+        <MagnifyingGlassIcon aria-hidden className="size-5" weight="duotone" />
       </InputGroupAddon>
       <InputGroupInput
         aria-label={t("placeholder")}
@@ -124,7 +128,7 @@ const SearchField = ({
             }}
             type="button"
           >
-            <XIcon className="size-4" />
+            <XIcon aria-hidden className="size-4" weight="duotone" />
           </button>
         ) : (
           <Kbd className="max-sm:hidden">/</Kbd>
@@ -226,7 +230,7 @@ export const SearchControlsContent = ({
           <div className="lg:hidden">
             <Sheet>
               <SheetTrigger render={<Button variant="outline" />}>
-                <SlidersHorizontalIcon />
+                <SlidersHorizontalIcon aria-hidden weight="duotone" />
                 {t("filters.title")}
                 {active > 0 && (
                   <span className="bg-foreground text-background flex size-5 items-center justify-center rounded-full text-xs tabular-nums">

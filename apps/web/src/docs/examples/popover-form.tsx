@@ -1,3 +1,4 @@
+import { LinkIcon } from '@phosphor-icons/react/ssr'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
 import { Button } from '@vitnode/core/components/ui/button'
@@ -8,7 +9,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@vitnode/core/components/ui/popover'
-import { LinkIcon } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -26,7 +26,7 @@ export default function PopoverFormDemo() {
       <PopoverTrigger
         render={
           <Button variant="outline">
-            <LinkIcon />
+            <LinkIcon aria-hidden weight="duotone" />
             Add link
           </Button>
         }

@@ -1,6 +1,9 @@
+import {
+  ArrowClockwiseIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { AI_USAGE_TONE_BAR, aiUsageTone } from "@vitnode/api/lib/ai/usage-tone";
-import { HistoryIcon, RotateCwIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { AiActionIcon } from "@/components/ai/action-icon";
@@ -229,7 +232,7 @@ const AiFeatureRunsContent = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <HistoryIcon aria-hidden="true" />
+            <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("runs_error.title")}</EmptyTitle>
           <EmptyDescription>{t("runs_error.desc")}</EmptyDescription>
@@ -243,7 +246,7 @@ const AiFeatureRunsContent = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

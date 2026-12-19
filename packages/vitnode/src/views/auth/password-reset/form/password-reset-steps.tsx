@@ -1,7 +1,10 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type z from "zod";
 
-import { MailCheckIcon, MailIcon } from "lucide-react";
+import {
+  EnvelopeIcon,
+  EnvelopeSimpleOpenIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
@@ -49,7 +52,7 @@ const PasswordResetRequestStep = ({
               label={t("address.label")}
             >
               <InputGroupAddon>
-                <MailIcon />
+                <EnvelopeIcon aria-hidden weight="duotone" />
               </InputGroupAddon>
             </AutoFormInput>
           ),
@@ -63,7 +66,7 @@ const PasswordResetRequestStep = ({
         className: "w-full",
         children: (
           <>
-            <MailIcon aria-hidden />
+            <EnvelopeIcon aria-hidden weight="duotone" />
             {t("submit")}
           </>
         ),
@@ -93,7 +96,11 @@ export const PasswordResetSteps = ({
           role="status"
         >
           <AuthMark>
-            <MailCheckIcon aria-hidden className="text-success size-10" />
+            <EnvelopeSimpleOpenIcon
+              aria-hidden
+              className="text-success size-10"
+              weight="duotone"
+            />
           </AuthMark>
           <AuthCardHeading
             description={

@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ShieldCheckIcon } from "lucide-react";
+import { ArrowLeftIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -114,7 +114,11 @@ export const MfaCodeStep = ({
 
   const back = (
     <button className={LINK_BUTTON} onClick={onCancel} type="button">
-      <ArrowLeftIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+      <ArrowLeftIcon
+        aria-hidden="true"
+        className="size-4 rtl:rotate-180"
+        weight="duotone"
+      />
       {t("back")}
     </button>
   );
@@ -173,7 +177,7 @@ export const MfaCodeStep = ({
             <>
               {code}
               <AutoFormSubmitButton className="w-full">
-                <ShieldCheckIcon aria-hidden="true" />
+                <ShieldCheckIcon aria-hidden="true" weight="duotone" />
                 {t("submit")}
               </AutoFormSubmitButton>
             </>

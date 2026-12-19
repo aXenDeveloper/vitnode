@@ -1,11 +1,11 @@
 import {
   ArrowLeftIcon,
-  KeyRoundIcon,
-  LogOutIcon,
+  DeviceMobileIcon,
+  KeyIcon,
   QrCodeIcon,
   ShieldCheckIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -27,9 +27,9 @@ import {
 } from "@/views/auth/settings/two-factor/setup-steps";
 
 const STEPS = [
-  { icon: SmartphoneIcon, id: "app" },
+  { icon: DeviceMobileIcon, id: "app" },
   { icon: QrCodeIcon, id: "scan" },
-  { icon: KeyRoundIcon, id: "codes" },
+  { icon: KeyIcon, id: "codes" },
 ] as const;
 
 const SetupInstructions = () => {
@@ -40,7 +40,7 @@ const SetupInstructions = () => {
       {STEPS.map(({ icon: Icon, id }) => (
         <li className="flex items-start gap-3" key={id}>
           <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-            <Icon aria-hidden className="size-4.5" />
+            <Icon aria-hidden className="size-4.5" weight="duotone" />
           </span>
           <div className="flex min-w-0 flex-col gap-0.5 text-sm">
             <span className="font-medium">{t(`${id}.title`)}</span>
@@ -125,7 +125,7 @@ export const TwoFactorSetupScreen = ({
       size="sm"
       variant="link"
     >
-      <LogOutIcon aria-hidden />
+      <SignOutIcon aria-hidden weight="duotone" />
       {t("sign_out")}
     </Button>
   );
@@ -151,7 +151,7 @@ export const TwoFactorSetupScreen = ({
                   }}
                   submitLabel={
                     <>
-                      <ShieldCheckIcon aria-hidden />
+                      <ShieldCheckIcon aria-hidden weight="duotone" />
                       {t("action")}
                     </>
                   }
@@ -175,7 +175,11 @@ export const TwoFactorSetupScreen = ({
                     size="sm"
                     variant="link"
                   >
-                    <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+                    <ArrowLeftIcon
+                      aria-hidden
+                      className="rtl:rotate-180"
+                      weight="duotone"
+                    />
                     {tGlobal("go_back")}
                   </Button>
                   {signOutButton}
@@ -209,7 +213,7 @@ export const TwoFactorSetupScreen = ({
                   standalone
                 />
               }
-              icon={KeyRoundIcon}
+              icon={KeyIcon}
               title={tSetup("codes_title")}
             />
           ) : null}

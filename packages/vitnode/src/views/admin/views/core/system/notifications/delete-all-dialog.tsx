@@ -1,4 +1,4 @@
-import { Trash2Icon } from "lucide-react";
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -50,7 +50,7 @@ export const DeleteAllDialog = ({
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>{`${t("title")}?`}</AlertDialogTitle>
           <AlertDialogDescription className="leading-relaxed text-pretty">

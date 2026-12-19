@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
 import { useTranslations } from 'use-intl'
 
 import { appPictures } from '@/site/home/sections/core-features'
@@ -27,7 +27,11 @@ export const Features = () => {
               <a className="vn-ink-copy" href={siteHref(href)}>
                 <span>
                   {t(`cards.${id}.label`)}
-                  <ArrowUpRight aria-hidden className="size-5" />
+                  <ArrowUpRightIcon
+                    aria-hidden
+                    className="size-5"
+                    weight="duotone"
+                  />
                 </span>
                 <h3>{t(`cards.${id}.title`)}</h3>
                 <p>{t(`cards.${id}.body`)}</p>

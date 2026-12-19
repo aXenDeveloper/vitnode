@@ -30,3 +30,6 @@ yarn-error.log*
 .vercel
 # next-agents-md
 .next-docs/
+
+# Phosphor Duotone data for the icon picker and SSR
+/packages/vitnode/src/icon-data/

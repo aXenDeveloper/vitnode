@@ -1,16 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import {
-  BellOffIcon,
-  BellRingIcon,
-  EyeOffIcon,
-  type LucideIcon,
+  ArrowClockwiseIcon,
+  BellRingingIcon,
+  BellSlashIcon,
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  EyeSlashIcon,
   MonitorIcon,
-  RotateCwIcon,
-  SendIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  Trash2Icon,
-} from "lucide-react";
+  PaperPlaneTiltIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -54,10 +55,10 @@ const notifySupport = () => {
   });
 };
 
-const DEVICE_ICONS: Record<"desktop" | "mobile" | "tablet", LucideIcon> = {
+const DEVICE_ICONS: Record<"desktop" | "mobile" | "tablet", PhosphorIcon> = {
   desktop: MonitorIcon,
-  mobile: SmartphoneIcon,
-  tablet: TabletIcon,
+  mobile: DeviceMobileIcon,
+  tablet: DeviceTabletIcon,
 };
 
 type BrowserPushState =
@@ -100,7 +101,7 @@ const ThisBrowserControl = ({
   if (state === "off") {
     return (
       <Button isLoading={isTurningOn} onClick={onTurnOn} size="sm">
-        <BellRingIcon aria-hidden />
+        <BellRingingIcon aria-hidden weight="duotone" />
         {tChannels("push.enable_short")}
       </Button>
     );
@@ -115,7 +116,7 @@ const ThisBrowserControl = ({
         size="sm"
         variant="outline"
       >
-        <SendIcon aria-hidden />
+        <PaperPlaneTiltIcon aria-hidden weight="duotone" />
         {t("send_test")}
       </Button>
       <Button
@@ -125,7 +126,7 @@ const ThisBrowserControl = ({
         size="sm"
         variant="outline"
       >
-        <BellOffIcon aria-hidden />
+        <BellSlashIcon aria-hidden weight="duotone" />
         {t("turn_off")}
       </Button>
     </>
@@ -145,7 +146,7 @@ export const PushUnavailableRow = () => {
   return (
     <SettingsRow
       description={t("site_off")}
-      icon={SmartphoneIcon}
+      icon={DeviceMobileIcon}
       label={tChannels("push.title")}
       stacked
     >
@@ -155,7 +156,7 @@ export const PushUnavailableRow = () => {
         size="sm"
         variant="outline"
       >
-        <BellRingIcon aria-hidden />
+        <BellRingingIcon aria-hidden weight="duotone" />
         {tChannels("push.enable_short")}
       </Button>
     </SettingsRow>
@@ -286,7 +287,7 @@ export const PushRows = ({
             {t("load_error.title")}. {t("load_error.desc")}
           </span>
         }
-        icon={SmartphoneIcon}
+        icon={DeviceMobileIcon}
         label={tChannels("push.title")}
         stacked
       >
@@ -296,7 +297,7 @@ export const PushRows = ({
           size="sm"
           variant="outline"
         >
-          <RotateCwIcon aria-hidden />
+          <ArrowClockwiseIcon aria-hidden weight="duotone" />
           {tErrors("try_again")}
         </Button>
       </SettingsRow>
@@ -336,7 +337,7 @@ export const PushRows = ({
                 size="sm"
                 variant="outline"
               >
-                <RotateCwIcon aria-hidden />
+                <ArrowClockwiseIcon aria-hidden weight="duotone" />
                 {tErrors("try_again")}
               </Button>
             </div>
@@ -346,7 +347,7 @@ export const PushRows = ({
       <SettingsRow
         aria-busy={state === "loading" || undefined}
         description={description}
-        icon={SmartphoneIcon}
+        icon={DeviceMobileIcon}
         label={tChannels("push.title")}
         stacked
       >
@@ -369,7 +370,7 @@ export const PushRows = ({
       {devices > 0 ? (
         <SettingsRow
           description={previews ? t("previews_on") : t("previews_off")}
-          icon={EyeOffIcon}
+          icon={EyeSlashIcon}
           label={t("previews")}
           labelFor={previewsId}
         >
@@ -399,7 +400,7 @@ export const PushRows = ({
             size="sm"
             variant="ghost"
           >
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("remove")}
           </Button>
         </SettingsRow>

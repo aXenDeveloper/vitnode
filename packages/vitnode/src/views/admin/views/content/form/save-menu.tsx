@@ -1,14 +1,14 @@
 import type { ContentPublicationAction } from "@vitnode/api/content/publication";
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
+import {
+  CaretDownIcon,
+  FileIcon,
+  FloppyDiskIcon,
+  PaperPlaneTiltIcon,
+} from "@phosphor-icons/react/ssr";
 import { contentPublicationTransition } from "@vitnode/api/content/publication";
 import { contentVisibilityTransition } from "@vitnode/api/content/visibility";
-import {
-  ChevronDownIcon,
-  FileClockIcon,
-  SaveIcon,
-  SendIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -36,8 +36,8 @@ type ContentFormMenuAction = ContentPublicationAction | ContentVisibilityAction;
 
 const MENU_ICONS: Record<ContentFormMenuAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
-  publish: <SendIcon />,
-  unpublish: <FileClockIcon />,
+  publish: <PaperPlaneTiltIcon aria-hidden weight="duotone" />,
+  unpublish: <FileIcon aria-hidden weight="duotone" />,
 };
 
 const PublicationDialog = ({
@@ -132,7 +132,7 @@ export const ContentFormSaveMenu = ({
     <>
       <ButtonGroup>
         <AutoFormSubmitButton>
-          <SaveIcon />
+          <FloppyDiskIcon aria-hidden weight="duotone" />
           <span className="max-sm:sr-only">{t("edit.submit")}</span>
         </AutoFormSubmitButton>
         {menuActions.length > 0 ? (
@@ -147,7 +147,7 @@ export const ContentFormSaveMenu = ({
                 />
               }
             >
-              <ChevronDownIcon />
+              <CaretDownIcon aria-hidden weight="duotone" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {menuActions.map(action => (

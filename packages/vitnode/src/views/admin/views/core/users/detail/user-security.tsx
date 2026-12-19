@@ -1,15 +1,15 @@
 import {
+  ArrowClockwiseIcon,
+  FingerprintIcon,
+  LockIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   useQuery,
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import {
-  FingerprintIcon,
-  LockIcon,
-  PencilIcon,
-  RotateCwIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -97,7 +97,7 @@ const PasskeyRow = ({
   return (
     <li className="flex items-center gap-3">
       <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-        <FingerprintIcon aria-hidden className="size-4" />
+        <FingerprintIcon aria-hidden className="size-4" weight="duotone" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col text-sm">
         <span className="text-foreground truncate font-medium">
@@ -130,7 +130,7 @@ const PasskeyRow = ({
                   />
                 }
               >
-                <PencilIcon />
+                <PencilIcon aria-hidden weight="duotone" />
               </DialogTrigger>
             </TooltipWithContent>
             <EditSheetContent
@@ -155,7 +155,7 @@ const PasskeyRow = ({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <Trash2Icon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </Button>
               </span>
             </TooltipWithContent>
@@ -166,7 +166,7 @@ const PasskeyRow = ({
                   name: user.name,
                   passkey: passkey.name,
                 })}
-                icon={<Trash2Icon />}
+                icon={<TrashIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const result = await deleteAdminUserPasskey(
                     user.id,
@@ -205,7 +205,7 @@ const PasskeyRow = ({
                     />
                   }
                 >
-                  <Trash2Icon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </TooltipTrigger>
               </ConfirmActionAlertDialog>
               <TooltipContent>{t("passkeyDelete")}</TooltipContent>
@@ -236,7 +236,7 @@ const PasswordSection = ({
       <SubHeading>{t("password")}</SubHeading>
       <div className="flex items-center gap-3">
         <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-          <LockIcon aria-hidden className="size-4" />
+          <LockIcon aria-hidden className="size-4" weight="duotone" />
         </span>
         <span className="text-foreground flex-1 text-sm">
           {sso.isPending ? (
@@ -310,7 +310,7 @@ const PasskeysSection = ({
         <Empty className="md:p-6" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <FingerprintIcon aria-hidden="true" />
+              <FingerprintIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("passkeysLoadError.title")}</EmptyTitle>
             <EmptyDescription>{t("passkeysLoadError.desc")}</EmptyDescription>
@@ -322,7 +322,7 @@ const PasskeysSection = ({
               size="sm"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

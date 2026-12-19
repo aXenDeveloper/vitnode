@@ -4,26 +4,26 @@ import type {
 } from "@vitnode/api/lib/site-navigation";
 
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CursorClickIcon,
+  DeviceMobileIcon,
+  LinkIcon,
+  ListIcon,
+  ListPlusIcon,
+  MonitorIcon,
+  PlusIcon,
+  TextIndentIcon,
+  TextOutdentIcon,
+  TrashIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   resolveSiteNavigationText,
   SITE_NAVIGATION_LIMITS,
   siteNavigationItemKey,
 } from "@vitnode/api/lib/site-navigation";
 import { cn } from "cn";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CircleAlertIcon,
-  IndentDecreaseIcon,
-  IndentIncreaseIcon,
-  LinkIcon,
-  ListPlusIcon,
-  MonitorIcon,
-  MousePointerClickIcon,
-  PlusIcon,
-  SmartphoneIcon,
-  SquareMenuIcon,
-  Trash2Icon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -140,7 +140,7 @@ const ItemSource = ({ item }: { item: SiteNavigationItemRef }) => {
   if (!option) {
     return (
       <Alert variant="warning">
-        <CircleAlertIcon aria-hidden="true" />
+        <WarningCircleIcon aria-hidden="true" weight="duotone" />
         <AlertTitle>{t("unavailable.title")}</AlertTitle>
         <AlertDescription>
           {t("unavailable.desc", { plugin: item.pluginId })}
@@ -155,6 +155,7 @@ const ItemSource = ({ item }: { item: SiteNavigationItemRef }) => {
       <Icon
         aria-hidden="true"
         className="text-muted-foreground mt-0.5 size-4 shrink-0"
+        weight="duotone"
       />
       <div className="flex min-w-0 flex-col gap-0.5 text-sm leading-relaxed">
         <span className="font-medium">
@@ -241,6 +242,7 @@ const RowIcon = ({
     <Icon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0"
+      weight="duotone"
     />
   );
 };
@@ -262,7 +264,7 @@ const RemoveRowButton = ({
       type="button"
       variant="destructive"
     >
-      <Trash2Icon aria-hidden="true" />
+      <TrashIcon aria-hidden="true" weight="duotone" />
     </Button>
   );
 };
@@ -353,7 +355,7 @@ const TreeRow = ({
           type="button"
         >
           <RowIcon
-            fallback={isDropdown ? SquareMenuIcon : LinkIcon}
+            fallback={isDropdown ? ListIcon : LinkIcon}
             icon={iconOf(link)}
           />
           <span className="truncate font-medium">{nameOf(link)}</span>
@@ -372,7 +374,11 @@ const TreeRow = ({
         </button>
         {problems > 0 ? (
           <span className="text-destructive flex shrink-0 items-center px-1">
-            <CircleAlertIcon aria-hidden="true" className="size-4" />
+            <WarningCircleIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
             <span className="sr-only">
               {t("problems", { count: problems })}
             </span>
@@ -410,13 +416,18 @@ const SectionHead = ({
 
   return (
     <div className="flex items-center gap-2 px-2 pt-2 pb-1">
-      <Icon aria-hidden="true" className="text-muted-foreground size-4" />
+      <Icon
+        aria-hidden="true"
+        className="text-muted-foreground size-4"
+        weight="duotone"
+      />
       <h2 className="text-sm font-semibold">{title}</h2>
       {hasIssues ? (
         <>
-          <CircleAlertIcon
+          <WarningCircleIcon
             aria-hidden="true"
             className="text-destructive size-4"
+            weight="duotone"
           />
           <span className="sr-only">{t("has_errors")}</span>
         </>
@@ -505,7 +516,7 @@ const HeaderRowMoves = ({
       type="button"
       variant="ghost"
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" weight="duotone" />
     </Button>
   );
 
@@ -527,7 +538,7 @@ const HeaderRowMoves = ({
         ? button(
             "out",
             t("unnest", { name, parent: nameOf(parent) }),
-            IndentDecreaseIcon,
+            TextOutdentIcon,
             unnested === null,
             () => {
               if (unnested) setHeader(unnested, "in");
@@ -536,7 +547,7 @@ const HeaderRowMoves = ({
         : button(
             "in",
             t("nest", { name, parent: above ? nameOf(above) : "" }),
-            IndentIncreaseIcon,
+            TextIndentIcon,
             nested === null,
             () => {
               if (nested) setHeader(nested, "out");
@@ -655,7 +666,7 @@ const HeaderSection = ({
                   }
                   usedKeys={usedItemKeys(parent.items)}
                 >
-                  <PlusIcon aria-hidden="true" />
+                  <PlusIcon aria-hidden="true" weight="duotone" />
                   {t("add_child", { name: nameOf(parent) })}
                 </AddDialog>
               </div>
@@ -705,7 +716,7 @@ const HeaderSection = ({
           trigger={<Button size="sm" type="button" variant="ghost" />}
           usedKeys={usedItemKeys(draft.header)}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon aria-hidden="true" weight="duotone" />
           {t("add_link")}
         </AddDialog>
       </div>
@@ -747,7 +758,7 @@ const MobileSection = ({
         hasIssues={
           problemsWithin(tree.issues, ["mobileBottomBar"], tree.submitted) > 0
         }
-        icon={SmartphoneIcon}
+        icon={DeviceMobileIcon}
         title={tTree("mobile")}
       />
       <ListIssues issues={issuesAt(tree.issues, ["mobileBottomBar"])} />
@@ -796,7 +807,7 @@ const MobileSection = ({
           trigger={<Button size="sm" type="button" variant="ghost" />}
           usedKeys={usedItemKeys(draft.mobileBottomBar)}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon aria-hidden="true" weight="duotone" />
           {t("add_link")}
         </AddDialog>
       </div>
@@ -871,7 +882,7 @@ const InspectorActions = ({
           trigger={<Button size="sm" type="button" variant="outline" />}
           usedKeys={usedItemKeys((link as DraftHeaderItem).items)}
         >
-          <ListPlusIcon aria-hidden="true" />
+          <ListPlusIcon aria-hidden="true" weight="duotone" />
           {t("inspector.add_child")}
         </AddDialog>
       ) : null}
@@ -890,7 +901,7 @@ const InspectorActions = ({
         type="button"
         variant="outline"
       >
-        <SmartphoneIcon aria-hidden="true" />
+        <DeviceMobileIcon aria-hidden="true" weight="duotone" />
         {t("inspector.add_to_bar")}
       </Button>
     </div>
@@ -1127,9 +1138,10 @@ export const NavigationEditor = ({
           />
         ) : (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
-            <MousePointerClickIcon
+            <CursorClickIcon
               aria-hidden="true"
               className="text-muted-foreground size-5"
+              weight="duotone"
             />
             <h2 className="text-base font-semibold">
               {t("inspector.empty_title")}

@@ -1,4 +1,9 @@
-import { FilePlusIcon, FilterIcon, LinkIcon, PencilIcon } from "lucide-react";
+import {
+  FilePlusIcon,
+  FunnelIcon,
+  LinkIcon,
+  PencilIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import type { ModcpApprovalItem, ModcpApprovalStatus } from "../modcp-query";
@@ -55,7 +60,7 @@ export const ApprovalFilterReasonChips = ({
   return reasons.map(reason => {
     if (reason.code === "filtered_word") {
       return (
-        <Chip icon={FilterIcon} key={reason.code} tone="warning">
+        <Chip icon={FunnelIcon} key={reason.code} tone="warning">
           {t("filtered_word", { words: reason.words.join(", ") })}
         </Chip>
       );

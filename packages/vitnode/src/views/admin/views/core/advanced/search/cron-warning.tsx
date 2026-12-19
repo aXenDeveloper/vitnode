@@ -1,4 +1,4 @@
-import { XIcon } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -39,7 +39,7 @@ export const CronWarning = () => {
           size="icon"
           variant="ghost"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
         </Button>
       </AlertAction>
     </Alert>

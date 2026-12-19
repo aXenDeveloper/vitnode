@@ -1,5 +1,5 @@
+import { EnvelopeIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { LockIcon, MailIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
@@ -80,7 +80,7 @@ export const SignInFormContent = ({
                 {...props}
               >
                 <InputGroupAddon>
-                  <MailIcon />
+                  <EnvelopeIcon aria-hidden weight="duotone" />
                 </InputGroupAddon>
               </AutoFormInput>
             ),
@@ -100,7 +100,7 @@ export const SignInFormContent = ({
                 {...props}
               >
                 <InputGroupAddon>
-                  <LockIcon />
+                  <LockIcon aria-hidden weight="duotone" />
                 </InputGroupAddon>
               </AutoFormInput>
             ),

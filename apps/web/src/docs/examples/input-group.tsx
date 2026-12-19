@@ -1,3 +1,4 @@
+import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react/ssr'
 import {
   InputGroup,
   InputGroupAddon,
@@ -5,7 +6,6 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from '@vitnode/core/components/ui/input-group'
-import { Search } from 'lucide-react'
 
 export default function InputGroupDemo() {
   return (
@@ -13,7 +13,7 @@ export default function InputGroupDemo() {
       <InputGroup>
         <InputGroupInput aria-label="Search" placeholder="Search..." />
         <InputGroupAddon>
-          <Search />
+          <Search aria-hidden weight="duotone" />
         </InputGroupAddon>
         <InputGroupAddon align="inline-end">12 results</InputGroupAddon>
       </InputGroup>

@@ -1,6 +1,7 @@
 import type { ContentId } from "@vitnode/core/content";
 import type { RichTextDocument } from "@vitnode/core/content/rich-text";
 
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import { useEditorConfig } from "@vitnode/core/components/editor-provider";
 import { useLanguages } from "@vitnode/core/components/languages-provider";
 import { Button } from "@vitnode/core/components/ui/button";
@@ -25,7 +26,6 @@ import {
   getLangValue,
   upsertLangValue,
 } from "@vitnode/core/lib/helpers/multi-lang";
-import { SparklesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -278,7 +278,7 @@ export const useArticleEditor = ({
       type="button"
       variant="ghost"
     >
-      <SparklesIcon aria-hidden />
+      <SparkleIcon aria-hidden weight="duotone" />
       <span className="max-sm:sr-only">{t("review.open")}</span>
     </Button>
   ) : null;

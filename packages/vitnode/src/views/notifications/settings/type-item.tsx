@@ -1,14 +1,14 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
-import { cn } from "cn";
 import {
   BellIcon,
-  ChevronDownIcon,
+  CaretDownIcon,
+  DeviceMobileIcon,
+  EnvelopeIcon,
   LockIcon,
-  type LucideIcon,
-  MailIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -35,7 +35,7 @@ const ChannelChip = ({
   on,
 }: {
   available: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   on: boolean;
 }) => {
@@ -52,7 +52,7 @@ const ChannelChip = ({
             : "text-muted-foreground/60",
       )}
     >
-      <Icon aria-hidden className="size-4" />
+      <Icon aria-hidden className="size-4" weight="duotone" />
       <span className="sr-only">
         {label}: {!available ? t("unavailable") : on ? t("on") : t("off")}
       </span>
@@ -72,7 +72,7 @@ const ChannelSwitch = ({
   children?: React.ReactNode;
   description: string;
   disabled: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   onChange: (value: boolean) => void;
   value: boolean;
@@ -88,6 +88,7 @@ const ChannelSwitch = ({
         <Icon
           aria-hidden
           className="text-muted-foreground mt-0.5 size-4 shrink-0"
+          weight="duotone"
         />
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-medium">{label}</span>
@@ -158,6 +159,7 @@ const NotificationTypeSummary = ({
                 <LockIcon
                   aria-hidden
                   className="text-muted-foreground size-3.5 shrink-0"
+                  weight="duotone"
                 />
               </span>
             </TooltipWithContent>
@@ -187,23 +189,24 @@ const NotificationTypeSummary = ({
         />
         <ChannelChip
           available={type.pushAvailable}
-          Icon={SmartphoneIcon}
+          Icon={DeviceMobileIcon}
           label={t("types.summary.push")}
           on={type.value.push}
         />
         <ChannelChip
           available={emailShown}
-          Icon={MailIcon}
+          Icon={EnvelopeIcon}
           label={t("types.summary.email")}
           on={emailOn}
         />
       </span>
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden
         className={cn(
           "text-muted-foreground col-start-3 row-start-1 size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
+        weight="duotone"
       />
     </div>
   );
@@ -286,7 +289,7 @@ export const NotificationTypeItem = ({
         <div className="bg-muted/30 flex flex-col divide-y border-t px-4 py-1 sm:px-5">
           {type.locked ? (
             <p className="text-muted-foreground flex items-center gap-1.5 py-3 text-sm">
-              <LockIcon aria-hidden className="size-3.5" />
+              <LockIcon aria-hidden className="size-3.5" weight="duotone" />
               {type.mandatory ? t("types.mandatory") : t("types.locked")}
             </p>
           ) : null}
@@ -306,7 +309,7 @@ export const NotificationTypeItem = ({
             <ChannelSwitch
               description={t("types.push_desc")}
               disabled={type.locked}
-              Icon={SmartphoneIcon}
+              Icon={DeviceMobileIcon}
               label={t("types.summary.push")}
               onChange={push => {
                 onChange({ push });
@@ -318,7 +321,7 @@ export const NotificationTypeItem = ({
             <ChannelSwitch
               description={t(EMAIL_DESCRIPTION_KEY[type.value.email])}
               disabled={type.locked}
-              Icon={MailIcon}
+              Icon={EnvelopeIcon}
               label={t("types.summary.email")}
               onChange={on => {
                 if (!on && emailOn) lastFrequencyRef.current = type.value.email;

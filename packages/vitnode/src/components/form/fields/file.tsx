@@ -1,3 +1,4 @@
+import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useMutation } from "@tanstack/react-query";
 import {
   fileAcceptAttribute,
@@ -6,7 +7,6 @@ import {
 } from "@vitnode/api/lib/file-constraints";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { cn } from "cn";
-import { RotateCcwIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -268,7 +268,7 @@ export const AutoFormFile = ({
                 type="button"
                 variant="outline"
               >
-                <XIcon />
+                <XIcon aria-hidden weight="duotone" />
               </AttachmentAction>
             </FileCover>
           ) : resolved && !upload.isPending ? (
@@ -284,7 +284,7 @@ export const AutoFormFile = ({
                 onClick={remove}
                 type="button"
               >
-                <XIcon />
+                <XIcon aria-hidden weight="duotone" />
               </AttachmentAction>
             </FileCard>
           ) : (
@@ -311,7 +311,7 @@ export const AutoFormFile = ({
                     type="button"
                     variant="outline"
                   >
-                    <RotateCcwIcon aria-hidden />
+                    <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
                     {t("retry")}
                   </Button>
                 ) : null
@@ -387,7 +387,7 @@ const ReplaceAction = ({
           type="button"
           variant="outline"
         >
-          <RotateCcwIcon aria-hidden />
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
           {t("replace")}
         </Button>
       ) : (
@@ -396,7 +396,7 @@ const ReplaceAction = ({
           onClick={() => inputRef.current?.click()}
           type="button"
         >
-          <RotateCcwIcon />
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         </AttachmentAction>
       )}
     </>

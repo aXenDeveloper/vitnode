@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from "lucide-react";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -49,7 +49,7 @@ const SyncNowButton = ({
       size="sm"
       variant="outline"
     >
-      <RefreshCwIcon aria-hidden="true" />
+      <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("sync.sync_now")}
     </Button>
   );
@@ -117,7 +117,7 @@ export const SsoSyncGroup = ({
       {rows.map(({ fields, provider }) => (
         <SettingsRow
           description={fields.map(field => t(`fields.${field}`)).join(", ")}
-          icon={RefreshCwIcon}
+          icon={ArrowsClockwiseIcon}
           key={provider.id}
           label={provider.name}
           stacked

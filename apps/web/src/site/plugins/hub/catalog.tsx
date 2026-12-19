@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRightIcon } from '@phosphor-icons/react/ssr'
 import { useTranslations } from 'use-intl'
 
 const integrations = [
@@ -46,7 +46,11 @@ export const Integrations = () => {
                   {t(`items.${name}`)}
                 </span>
               </span>
-              <ArrowUpRight aria-hidden className="size-5 shrink-0" />
+              <ArrowUpRightIcon
+                aria-hidden
+                className="size-5 shrink-0"
+                weight="duotone"
+              />
             </a>
           </li>
         ))}

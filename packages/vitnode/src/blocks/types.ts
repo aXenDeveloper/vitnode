@@ -57,7 +57,10 @@ export type BlockComponent<
   TVariant extends string = string,
 > = ComponentType<BlockComponentProps<TData, TVariant>>;
 
-export type BlockIcon = ComponentType<{ className?: string }>;
+export type BlockIcon = ComponentType<{
+  className?: string;
+  weight?: "duotone";
+}>;
 
 /**
  * A widget as the browser registers it: the schema the API validates against

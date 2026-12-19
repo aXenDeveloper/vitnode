@@ -1,5 +1,11 @@
 import type { RichTextNodeRenderer } from "@vitnode/core/components/rich-text";
 
+import {
+  ArrowLeftIcon,
+  CaretDownIcon,
+  EyeSlashIcon,
+  TextAlignLeftIcon,
+} from "@phosphor-icons/react/ssr";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
@@ -28,12 +34,6 @@ import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import {
-  ArrowLeftIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  TextAlignStartIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -231,15 +231,17 @@ const PostTocCollapsible = ({
     <Collapsible className="bg-card text-card-foreground rounded-lg border lg:hidden">
       <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium">
         <span className="flex items-center gap-2">
-          <TextAlignStartIcon
+          <TextAlignLeftIcon
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
           />
           {t("on_this_page")}
         </span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden="true"
           className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
+          weight="duotone"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
@@ -320,9 +322,10 @@ const PostSidebar = ({
             className="flex max-w-60 flex-col gap-4"
           >
             <p className="text-muted-foreground flex items-center gap-2 text-sm">
-              <TextAlignStartIcon
+              <TextAlignLeftIcon
                 aria-hidden="true"
                 className="size-4 shrink-0"
+                weight="duotone"
               />
               {t("on_this_page")}
             </p>
@@ -402,6 +405,7 @@ export const BlogArticle = ({
         <ArrowLeftIcon
           aria-hidden="true"
           className="size-4 transition-transform duration-150 ease-out group-hover/back:-translate-x-0.5 motion-reduce:transition-none rtl:rotate-180"
+          weight="duotone"
         />
         {t("back")}
       </HrefLink>
@@ -458,7 +462,10 @@ export const BlogArticle = ({
           )}
         >
           {hidden ? (
-            <Alert icon={<EyeOffIcon />} variant="warning">
+            <Alert
+              icon={<EyeSlashIcon aria-hidden weight="duotone" />}
+              variant="warning"
+            >
               <AlertTitle>{t("hidden.title")}</AlertTitle>
               <AlertDescription>{t("hidden.desc")}</AlertDescription>
             </Alert>

@@ -1,4 +1,11 @@
 import {
+  ArrowClockwiseIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CursorClickIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
+import {
   ContextMenu,
   ContextMenuCheckboxItem,
   ContextMenuContent,
@@ -14,13 +21,6 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from '@vitnode/core/components/ui/context-menu'
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  MousePointerClickIcon,
-  RotateCwIcon,
-  Trash2Icon,
-} from 'lucide-react'
 import React from 'react'
 
 export default function ContextMenuExample() {
@@ -31,7 +31,11 @@ export default function ContextMenuExample() {
   return (
     <ContextMenu>
       <ContextMenuTrigger className="border-muted-foreground/30 bg-muted/40 text-muted-foreground flex h-40 w-full max-w-sm flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center">
-        <MousePointerClickIcon aria-hidden="true" className="size-6" />
+        <CursorClickIcon
+          aria-hidden="true"
+          className="size-6"
+          weight="duotone"
+        />
         <span className="text-foreground text-sm font-medium text-balance">
           Right-click here
         </span>
@@ -42,17 +46,17 @@ export default function ContextMenuExample() {
       <ContextMenuContent className="w-56">
         <ContextMenuGroup>
           <ContextMenuItem>
-            <ArrowLeftIcon />
+            <ArrowLeftIcon aria-hidden weight="duotone" />
             Back
             <ContextMenuShortcut>⌘[</ContextMenuShortcut>
           </ContextMenuItem>
           <ContextMenuItem disabled>
-            <ArrowRightIcon />
+            <ArrowRightIcon aria-hidden weight="duotone" />
             Forward
             <ContextMenuShortcut>⌘]</ContextMenuShortcut>
           </ContextMenuItem>
           <ContextMenuItem>
-            <RotateCwIcon />
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
             Reload
             <ContextMenuShortcut>⌘R</ContextMenuShortcut>
           </ContextMenuItem>
@@ -99,7 +103,7 @@ export default function ContextMenuExample() {
         </ContextMenuRadioGroup>
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive">
-          <Trash2Icon />
+          <TrashIcon aria-hidden weight="duotone" />
           Delete
           <ContextMenuShortcut>⌘⌫</ContextMenuShortcut>
         </ContextMenuItem>

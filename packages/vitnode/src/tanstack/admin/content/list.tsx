@@ -1,6 +1,6 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -238,7 +238,7 @@ const ContentListTable = ({
                 size="sm"
                 variant="outline"
               >
-                <RotateCwIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                 {t("list_refresh.retry")}
               </Button>
             </div>

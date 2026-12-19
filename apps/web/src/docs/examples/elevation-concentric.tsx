@@ -1,5 +1,5 @@
+import { CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Slider } from '@vitnode/core/components/ui/slider'
-import { CheckIcon, XIcon } from 'lucide-react'
 import React from 'react'
 
 const OUTER_RADIUS = 'calc(var(--radius) * 1.8)'
@@ -8,7 +8,11 @@ const Verdict = ({ good }: { good: boolean }) => (
   <span
     className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
   >
-    {good ? <CheckIcon className="size-3.5" /> : <XIcon className="size-3.5" />}
+    {good ? (
+      <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
+    ) : (
+      <XIcon aria-hidden className="size-3.5" weight="duotone" />
+    )}
     {good ? 'Do' : "Don't"}
   </span>
 )

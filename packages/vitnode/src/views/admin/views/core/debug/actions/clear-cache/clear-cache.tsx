@@ -1,4 +1,4 @@
-import { BrushCleaningIcon } from "lucide-react";
+import { BroomIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -16,7 +16,7 @@ export const ClearCacheAction = ({
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<BrushCleaningIcon />}
+      icon={<BroomIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         try {
           await onClearCache();
@@ -35,7 +35,7 @@ export const ClearCacheAction = ({
       title={t("title")}
     >
       <Button>
-        <BrushCleaningIcon />
+        <BroomIcon aria-hidden weight="duotone" />
         {t("label")}
       </Button>
     </ConfirmActionAlertDialog>

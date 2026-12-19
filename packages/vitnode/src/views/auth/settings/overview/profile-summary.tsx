@@ -3,15 +3,15 @@ import type {
   UserPersonalInformation,
 } from "@vitnode/api/lib/user-personal-information";
 
-import { fullNameOf } from "@vitnode/api/lib/user-personal-information";
 import {
   EyeIcon,
-  EyeOffIcon,
+  EyeSlashIcon,
   GlobeIcon,
   PhoneIcon,
-  QuoteIcon,
-  UserRoundIcon,
-} from "lucide-react";
+  QuotesIcon,
+  UserIcon,
+} from "@phosphor-icons/react/ssr";
+import { fullNameOf } from "@vitnode/api/lib/user-personal-information";
 import { useTranslations } from "use-intl";
 
 import type { ProfileRole } from "@/views/profile/profile-query";
@@ -58,7 +58,7 @@ export const ProfileSummary = ({
         <FramePanel render={<ul />}>
           {fields.firstName || fields.lastName ? (
             <OverviewFact
-              icon={UserRoundIcon}
+              icon={UserIcon}
               label={t("name")}
               value={fullNameOf({
                 firstName: fields.firstName ? user.firstName : null,
@@ -68,7 +68,7 @@ export const ProfileSummary = ({
           ) : null}
           {fields.headline ? (
             <OverviewFact
-              icon={QuoteIcon}
+              icon={QuotesIcon}
               label={t("headline")}
               value={user.headline}
             />
@@ -94,7 +94,7 @@ export const ProfileSummary = ({
           />
           {fields.showRealName ? (
             <OverviewFact
-              icon={user.showRealName ? EyeIcon : EyeOffIcon}
+              icon={user.showRealName ? EyeIcon : EyeSlashIcon}
               label={t("realName")}
               value={
                 user.showRealName ? t("realNameShown") : t("realNameHidden")

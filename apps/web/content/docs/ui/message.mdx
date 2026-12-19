@@ -1,7 +1,7 @@
 ---
 title: Message
 description: Lay out a chat message with an avatar, sender name, timestamp, footer actions and start or end alignment.
-icon: MessagesSquare
+icon: Chats
 ---
 
 ## Preview
@@ -103,6 +103,8 @@ For several bubbles in one message, use
 receipts or actions like copy and retry.
 
 ```tsx
+import { CopyIcon } from '@phosphor-icons/react/ssr'
+
 <MessageContent>
   <MessageHeader className="gap-1.5">
     <span className="text-foreground">Ava</span>
@@ -113,7 +115,7 @@ receipts or actions like copy and retry.
   </Bubble>
   <MessageFooter>
     <Button aria-label="Copy message" size="icon-xs" variant="ghost">
-      <CopyIcon />
+      <CopyIcon aria-hidden weight="duotone" />
     </Button>
   </MessageFooter>
 </MessageContent>

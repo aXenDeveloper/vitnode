@@ -1,5 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { ShieldWarningIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
   keepPreviousData,
@@ -12,7 +13,6 @@ import {
 } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -490,7 +490,7 @@ const WarnForm = ({
                   {t("cancel")}
                 </DialogClose>
                 <AutoFormSubmitButton variant="destructive">
-                  <TriangleAlertIcon aria-hidden="true" />
+                  <WarningIcon aria-hidden="true" weight="duotone" />
                   {t("submit")}
                 </AutoFormSubmitButton>
               </div>
@@ -500,7 +500,10 @@ const WarnForm = ({
           title={t("title", { name: initial.user.name })}
         >
           {base.content || base.reportId ? (
-            <Alert icon={<ShieldAlertIcon />} variant="warning">
+            <Alert
+              icon={<ShieldWarningIcon aria-hidden weight="duotone" />}
+              variant="warning"
+            >
               <AlertTitle>{t("global.title")}</AlertTitle>
               <AlertDescription className="text-pretty">
                 {t("global.desc")}
@@ -636,7 +639,7 @@ export const WarnDialogContent = ({
     return (
       <ModerationDialogCard
         description={<span role="alert">{failure(failureOfError(error))}</span>}
-        icon={ShieldAlertIcon}
+        icon={ShieldWarningIcon}
         title={t("title_loading")}
       />
     );

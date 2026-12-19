@@ -1,5 +1,5 @@
+import { PlayIcon } from "@phosphor-icons/react/ssr";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
-import { PlayIcon } from "lucide-react";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -49,7 +49,7 @@ export const RunActionCronTable = ({
           type="submit"
           variant="ghost"
         >
-          <PlayIcon />
+          <PlayIcon aria-hidden weight="duotone" />
         </Button>
       </TooltipWithContent>
     </form>

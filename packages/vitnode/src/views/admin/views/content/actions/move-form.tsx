@@ -1,7 +1,7 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { AnyContentTypeDefinition } from "@vitnode/api/content/types";
 
-import { FolderInputIcon } from "lucide-react";
+import { FolderOpenIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -121,7 +121,7 @@ export const ContentMoveForm = ({
               }
             />
             <AutoFormSubmitButton>
-              <FolderInputIcon aria-hidden="true" />
+              <FolderOpenIcon aria-hidden="true" weight="duotone" />
               {t("confirm")}
             </AutoFormSubmitButton>
           </DialogFooter>

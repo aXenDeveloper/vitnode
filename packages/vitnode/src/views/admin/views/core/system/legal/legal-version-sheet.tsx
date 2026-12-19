@@ -1,12 +1,12 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
+import { ArrowsClockwiseIcon, GitDiffIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   diffLegalDocuments,
   pickLegalTranslation,
 } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
-import { GitCompareArrowsIcon, RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
@@ -101,7 +101,7 @@ const LoadError = ({
         size="sm"
         variant="outline"
       >
-        <RefreshCwIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
         {t("load_error.retry")}
       </Button>
     </Empty>
@@ -186,7 +186,7 @@ const RetryFailed = ({
       size="sm"
       variant="outline"
     >
-      <RefreshCwIcon aria-hidden="true" />
+      <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("retry.action", { count: failed })}
     </Button>
   );
@@ -448,7 +448,7 @@ export const LegalVersionSheet = ({
                         {t("sheet.full_text")}
                       </ToggleGroupItem>
                       <ToggleGroupItem value="changes">
-                        <GitCompareArrowsIcon aria-hidden="true" />
+                        <GitDiffIcon aria-hidden="true" weight="duotone" />
                         {t("sheet.compare", { version: detail.version - 1 })}
                       </ToggleGroupItem>
                     </ToggleGroup>

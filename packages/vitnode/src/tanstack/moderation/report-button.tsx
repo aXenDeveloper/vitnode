@@ -1,7 +1,7 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { FlagIcon, SignInIcon } from "@phosphor-icons/react/ssr";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { FlagIcon, LogInIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -117,7 +117,7 @@ const ReportDialogInner = ({
               search={{ returnTo }}
               to={LOGIN_PATH}
             >
-              <LogInIcon aria-hidden />
+              <SignInIcon aria-hidden weight="duotone" />
               {t("sign_in")}
             </Link>
           </ModerationDialogCard>
@@ -148,7 +148,7 @@ const ReportButtonInner = ({
         size="sm"
         variant="ghost"
       >
-        <FlagIcon aria-hidden />
+        <FlagIcon aria-hidden weight="duotone" />
         {t("button")}
       </Button>
 

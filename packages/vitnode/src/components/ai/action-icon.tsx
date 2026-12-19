@@ -1,5 +1,5 @@
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { SparklesIcon } from "lucide-react";
 
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 
@@ -20,11 +20,13 @@ export const AiActionIcon = ({
     {icon ? (
       <DynamicIcon
         className="size-4"
-        fallback={<SparklesIcon className="size-4" />}
+        fallback={
+          <SparkleIcon aria-hidden className="size-4" weight="duotone" />
+        }
         name={icon}
       />
     ) : (
-      <SparklesIcon className="size-4" />
+      <SparkleIcon aria-hidden className="size-4" weight="duotone" />
     )}
   </span>
 );

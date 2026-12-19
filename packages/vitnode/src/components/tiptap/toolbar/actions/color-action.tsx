@@ -1,5 +1,5 @@
+import { TextAaIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
-import { BaselineIcon, XIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -49,7 +49,7 @@ export const ColorAction = () => {
             />
           }
         >
-          <BaselineIcon className="-mb-0.5" />
+          <TextAaIcon aria-hidden className="-mb-0.5" weight="duotone" />
           <span
             className="border-input h-1 w-4.5 rounded-full border"
             style={{ backgroundColor: activeColor || "currentColor" }}
@@ -69,7 +69,7 @@ export const ColorAction = () => {
           type="button"
           variant="outline"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
           {t("remove")}
         </Button>
       </PopoverContent>

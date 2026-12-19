@@ -1,6 +1,9 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { RotateCcwIcon, ShieldOffIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 import { z } from "zod";
@@ -170,12 +173,15 @@ const StandingConfirmContent = ({
             <ReasonFormFooter>
               {revoking ? (
                 <>
-                  <RotateCcwIcon aria-hidden="true" />
+                  <ArrowCounterClockwiseIcon
+                    aria-hidden="true"
+                    weight="duotone"
+                  />
                   {tWarn("revoke.button")}
                 </>
               ) : (
                 <>
-                  <ShieldOffIcon aria-hidden="true" />
+                  <ShieldSlashIcon aria-hidden="true" weight="duotone" />
                   {tWarn("sanctions.lift")}
                 </>
               )}

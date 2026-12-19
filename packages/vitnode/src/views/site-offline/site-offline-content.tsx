@@ -1,8 +1,8 @@
 import type { SiteStatus } from "@vitnode/api/lib/site-status";
 
+import { WrenchIcon } from "@phosphor-icons/react/ssr";
 import { pickSiteOfflineMessage } from "@vitnode/api/lib/site-status";
 import { cn } from "cn";
-import { WrenchIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { RichTextContent } from "@/components/rich-text";
@@ -62,7 +62,11 @@ export const SiteOfflineContent = ({
         }
         form={
           <div className="flex flex-col items-center gap-3 text-center wrap-anywhere">
-            <WrenchIcon aria-hidden className="text-muted-foreground size-10" />
+            <WrenchIcon
+              aria-hidden
+              className="text-muted-foreground size-10"
+              weight="duotone"
+            />
             <div className="flex w-full flex-col gap-1">
               {/* `render` puts the text inside the heading. */}
               {/* react-doctor-disable-next-line react-doctor/heading-has-content */}

@@ -1,14 +1,14 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
+  CaretRightIcon,
+  ChatTeardropTextIcon,
+  ShieldSlashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  ChevronRightIcon,
-  MessageSquareWarningIcon,
-  RotateCcwIcon,
-  RotateCwIcon,
-  ShieldOffIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -99,7 +99,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <RotateCcwIcon aria-hidden="true" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
         </Button>
       </TooltipWithContent>
     );
@@ -123,7 +123,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <ShieldOffIcon aria-hidden="true" />
+          <ShieldSlashIcon aria-hidden="true" weight="duotone" />
         </Button>
       </TooltipWithContent>
     );
@@ -331,7 +331,7 @@ const StandingCard = ({
                 }}
                 variant="outline"
               >
-                <ShieldOffIcon aria-hidden="true" />
+                <ShieldSlashIcon aria-hidden="true" weight="duotone" />
                 {t("lift")}
               </Button>
             ) : null}
@@ -343,7 +343,7 @@ const StandingCard = ({
                 }}
                 variant="secondary"
               >
-                <TriangleAlertIcon aria-hidden="true" />
+                <WarningIcon aria-hidden="true" weight="duotone" />
                 {t("warn")}
               </Button>
             ) : null}
@@ -390,9 +390,10 @@ const StandingCard = ({
               className="text-muted-foreground"
               value={entries.length}
             />
-            <ChevronRightIcon
+            <CaretRightIcon
               aria-hidden="true"
               className="size-4 rtl:-scale-x-100"
+              weight="duotone"
             />
           </Link>
         </div>
@@ -531,7 +532,7 @@ export const ProfileWarnings = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <MessageSquareWarningIcon aria-hidden="true" />
+            <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -542,7 +543,7 @@ export const ProfileWarnings = ({
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

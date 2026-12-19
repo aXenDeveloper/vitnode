@@ -1,9 +1,9 @@
+import { TrashIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Checkbox } from '@vitnode/core/components/ui/checkbox'
 import { Label } from '@vitnode/core/components/ui/label'
 import { Switch } from '@vitnode/core/components/ui/switch'
 import { cn } from 'cn'
-import { Trash2Icon } from 'lucide-react'
 import React from 'react'
 
 const HIT_AREA_OUTLINE =
@@ -113,7 +113,7 @@ export default function AccessibilityTouchTargets() {
             size="icon-xs"
             variant="outline"
           >
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </Target>
       </ul>

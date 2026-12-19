@@ -1,6 +1,6 @@
 import type { SiteStatus } from "@vitnode/api/lib/site-status";
 
-import { ClockIcon, SettingsIcon } from "lucide-react";
+import { ClockIcon, GearSixIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -82,7 +82,11 @@ const ReopenTime = ({ opensAt }: { opensAt: string }) => {
 
   return (
     <p className="text-muted-foreground flex items-start gap-1.5 text-sm leading-relaxed tabular-nums">
-      <ClockIcon aria-hidden="true" className="mt-1 size-3.5 shrink-0" />
+      <ClockIcon
+        aria-hidden="true"
+        className="mt-1 size-3.5 shrink-0"
+        weight="duotone"
+      />
       {parts.done
         ? t("opening_soon")
         : t("label", {
@@ -158,7 +162,7 @@ export const SiteOfflineStaffChip = ({
             className={buttonVariants({ variant: "outline", size: "sm" })}
             href={MANAGE_HREF}
           >
-            <SettingsIcon aria-hidden="true" />
+            <GearSixIcon aria-hidden="true" weight="duotone" />
             {t("manage")}
           </HrefLink>
         </PopoverContent>

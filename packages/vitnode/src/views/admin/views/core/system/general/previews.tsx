@@ -1,9 +1,9 @@
 import type { PublicSiteSettings } from "@vitnode/api/lib/site-settings";
 
+import { GlobeIcon, ImageBrokenIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { formatPageTitle } from "@vitnode/api/lib/metadata";
 import { normalizeXHandle } from "@vitnode/api/lib/site-settings";
 import { cn } from "cn";
-import { GlobeIcon, ImageOffIcon, XIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -178,7 +178,11 @@ const BrowserTab = ({
     {favicon ? (
       <img alt="" className="size-4 shrink-0 object-contain" src={favicon} />
     ) : (
-      <GlobeIcon aria-hidden="true" className="size-4 shrink-0" />
+      <GlobeIcon
+        aria-hidden="true"
+        className="size-4 shrink-0"
+        weight="duotone"
+      />
     )}
     <span className="truncate" title={title}>
       {title}
@@ -187,6 +191,7 @@ const BrowserTab = ({
       <XIcon
         aria-hidden="true"
         className="text-muted-foreground size-3.5 shrink-0"
+        weight="duotone"
       />
     ) : null}
   </div>
@@ -243,7 +248,11 @@ const SocialCardMedia = ({
   if (image.kind === "none") {
     return (
       <div className="text-muted-foreground bg-muted flex items-center gap-2 px-4 py-3 text-xs">
-        <ImageOffIcon aria-hidden="true" className="size-4" />
+        <ImageBrokenIcon
+          aria-hidden="true"
+          className="size-4"
+          weight="duotone"
+        />
         {t("no_image")}
       </div>
     );

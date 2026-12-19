@@ -1,5 +1,9 @@
+import {
+  IdentificationCardIcon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { IdCardIcon, PencilIcon, SlidersHorizontalIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -61,7 +65,7 @@ export const DetailFrame = ({
   children: React.ReactNode;
   contentClassName?: string;
   description?: React.ReactNode;
-  icon: React.ElementType<{ className?: string }>;
+  icon: React.ElementType<{ className?: string; weight?: "duotone" }>;
   title: React.ReactNode;
 }) => {
   const titleId = React.useId();
@@ -74,7 +78,11 @@ export const DetailFrame = ({
           id={titleId}
           render={<h2 />}
         >
-          <Icon className="text-muted-foreground size-4 shrink-0" />
+          <Icon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
         </FrameTitle>
         {description ? (
@@ -105,7 +113,7 @@ const EditGroupDialog = ({
       <DialogTrigger
         render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
       >
-        <PencilIcon />
+        <PencilIcon aria-hidden weight="duotone" />
       </DialogTrigger>
     </TooltipWithContent>
     <EditSheetContent description={description} title={title}>
@@ -141,7 +149,7 @@ export const UserPersonalCard = ({
           </EditGroupDialog>
         ) : null
       }
-      icon={IdCardIcon}
+      icon={IdentificationCardIcon}
       title={t("title")}
     >
       <dl className="divide-border -my-2.5 flex flex-col divide-y">

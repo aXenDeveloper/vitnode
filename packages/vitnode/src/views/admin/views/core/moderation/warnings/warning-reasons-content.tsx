@@ -1,5 +1,5 @@
+import { PencilIcon, PlusIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
-import { PencilIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -58,7 +58,7 @@ export const CreateWarningReasonButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {t("create")}
     </Button>
   );
@@ -161,7 +161,7 @@ export const WarningReasonsContent = ({
                       size="icon"
                       variant="ghost"
                     >
-                      <PencilIcon aria-hidden="true" />
+                      <PencilIcon aria-hidden="true" weight="duotone" />
                     </Button>
                   </TooltipWithContent>
                 ) : null;
@@ -173,7 +173,7 @@ export const WarningReasonsContent = ({
           ]}
           customNoResults={{
             description: t("empty_desc"),
-            icon: <TriangleAlertIcon />,
+            icon: <WarningIcon aria-hidden weight="duotone" />,
             title: t("empty_title"),
           }}
           edges={reasons}

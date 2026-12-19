@@ -1,12 +1,12 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { CheckIcon, PaperPlaneRightIcon } from "@phosphor-icons/react/ssr";
 import {
   emptyRichTextDocument,
   isRichTextEmpty,
   type RichTextDocument,
   zodRichTextDocument,
 } from "@vitnode/api/content/rich-text";
-import { CheckIcon, SendHorizontalIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -184,9 +184,9 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
           {unavailable ? null : (
             <AutoFormSubmitButton>
               {props.mode === "edit" ? (
-                <CheckIcon aria-hidden="true" />
+                <CheckIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <SendHorizontalIcon aria-hidden="true" />
+                <PaperPlaneRightIcon aria-hidden="true" weight="duotone" />
               )}
               {props.mode === "edit" ? t("form.save") : t("form.submit")}
             </AutoFormSubmitButton>

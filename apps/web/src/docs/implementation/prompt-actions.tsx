@@ -1,3 +1,4 @@
+import { EyeIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   ButtonGroup,
@@ -5,7 +6,6 @@ import {
 } from '@vitnode/core/components/ui/button-group'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
-import { EyeIcon } from 'lucide-react'
 import React from 'react'
 
 import type { ImplementationPromptInput } from './prompt'
@@ -51,7 +51,7 @@ export const ImplementationPromptActions = (
             onPointerEnter={prefetchPreviewDialog}
             size="icon-sm"
           >
-            <EyeIcon />
+            <EyeIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
       </ButtonGroup>

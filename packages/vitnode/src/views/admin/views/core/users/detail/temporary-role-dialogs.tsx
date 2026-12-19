@@ -1,4 +1,8 @@
-import { ArrowRightIcon, HourglassIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  HourglassIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -66,7 +70,11 @@ const AnswerForm = ({
           className="mb-2 flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm"
         >
           <RoleFormat className="max-w-full" role={role} />
-          <ArrowRightIcon className="text-muted-foreground size-4 shrink-0 rtl:rotate-180" />
+          <ArrowRightIcon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
+            weight="duotone"
+          />
           <RoleFormat className="max-w-full" role={next} />
         </div>
         <AlertDialogTitle className="text-xl" id={titleId}>
@@ -158,7 +166,7 @@ export const RemoveTemporaryRoleDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={until ? t("desc", { date: until }) : t("desc_no_date")}
-      icon={<HourglassIcon />}
+      icon={<HourglassIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
       onSubmit={({ onClose }) => {
         onConfirm();
@@ -167,7 +175,7 @@ export const RemoveTemporaryRoleDialog = ({
       open={open}
       textSubmit={
         <>
-          <Trash2Icon aria-hidden="true" />
+          <TrashIcon aria-hidden="true" weight="duotone" />
           {t("confirm")}
         </>
       }

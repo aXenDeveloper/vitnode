@@ -1,4 +1,4 @@
-import { RefreshCwIcon } from "lucide-react";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -31,7 +31,7 @@ export const SearchHeaderActions = ({
 
   return (
     <Button isLoading={isPending} onClick={rebuild}>
-      <RefreshCwIcon />
+      <ArrowsClockwiseIcon aria-hidden weight="duotone" />
       {t("admin.rebuild")}
     </Button>
   );

@@ -1,7 +1,7 @@
+import { ArrowRightIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Card } from '@vitnode/core/components/ui/card'
 import { TextCascade } from '@vitnode/core/components/ui/text-animation'
-import { ArrowRightIcon } from 'lucide-react'
 import React from 'react'
 
 const statuses = ['Draft', 'In review', 'Published']
@@ -19,7 +19,7 @@ export default function TextAnimationCascadeExample() {
         size="sm"
         variant="outline"
       >
-        <ArrowRightIcon aria-hidden="true" />
+        <ArrowRightIcon aria-hidden="true" weight="duotone" />
         Next status
       </Button>
     </Card>

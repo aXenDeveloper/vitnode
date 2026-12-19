@@ -1,4 +1,4 @@
-import { ShieldCheckIcon } from "lucide-react";
+import { ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";

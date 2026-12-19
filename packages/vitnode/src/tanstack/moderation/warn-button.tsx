@@ -1,6 +1,6 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
-import { TriangleAlertIcon } from "lucide-react";
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -143,7 +143,7 @@ const WarnAuthorButtonLabel = ({
       onClick={onClick}
       variant="outline"
     >
-      <TriangleAlertIcon aria-hidden="true" />
+      <WarningIcon aria-hidden="true" weight="duotone" />
       {t("button")}
     </Button>
   );

@@ -1,7 +1,7 @@
 ---
 title: Tooltip
 description: A small hint on hover or focus, with a short delay, warm-up between neighbours and a gliding group mode for toolbars.
-icon: MessageCircleMore
+icon: ChatCircleDots
 ---
 
 ## Preview
@@ -11,6 +11,7 @@ icon: MessageCircleMore
 ## Usage
 
 ```ts
+import { BookmarkIcon } from '@phosphor-icons/react/ssr'
 import {
   Tooltip,
   TooltipContent,
@@ -23,7 +24,7 @@ import {
   <TooltipTrigger
     render={
       <Button aria-label="Bookmark thread" size="icon" variant="outline">
-        <BookmarkIcon />
+        <BookmarkIcon aria-hidden weight="duotone" />
       </Button>
     }
   />
@@ -40,13 +41,14 @@ A tooltip is a hint, not a label. Icon buttons still need their own
 on the trigger.
 
 ```ts
+import { ChatIcon } from '@phosphor-icons/react/ssr'
 import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
 ```
 
 ```tsx
 <TooltipWithContent text="Reply">
   <Button aria-label="Reply" size="icon" variant="ghost">
-    <MessageSquareIcon />
+    <ChatIcon aria-hidden weight="duotone" />
   </Button>
 </TooltipWithContent>
 ```
@@ -93,6 +95,7 @@ They share one tooltip that glides from button to button, resizes to fit and
 slides the text in from the direction you came.
 
 ```ts
+import { TextBIcon } from '@phosphor-icons/react/ssr'
 import {
   TooltipGroup,
   TooltipGroupTrigger,
@@ -106,7 +109,7 @@ import {
       content="Bold"
       render={<Button aria-label="Bold" size="icon-sm" variant="ghost" />}
     >
-      <BoldIcon />
+      <TextBIcon aria-hidden weight="duotone" />
     </TooltipGroupTrigger>
   </div>
 </TooltipGroup>

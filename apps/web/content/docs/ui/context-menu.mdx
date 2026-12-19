@@ -1,7 +1,7 @@
 ---
 title: Context Menu
 description: A menu that opens on right-click or long-press, with shortcuts, submenus, checkbox and radio items.
-icon: MousePointerClick
+icon: CursorClick
 ---
 
 ## Preview
@@ -79,8 +79,10 @@ sub-triggers in the same menu so their text lines up.
 `variant="destructive"` for actions you can't take back.
 
 ```tsx
+import { TrashIcon } from '@phosphor-icons/react/ssr'
+
 <ContextMenuItem variant="destructive">
-  <Trash2Icon />
+  <TrashIcon aria-hidden weight="duotone" />
   Delete
   <ContextMenuShortcut>⌘⌫</ContextMenuShortcut>
 </ContextMenuItem>

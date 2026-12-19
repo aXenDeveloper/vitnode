@@ -6,6 +6,10 @@ import type {
 } from "@vitnode/api/content/containers/policies";
 import type { AnyContentContainerDefinition } from "@vitnode/api/content/containers/types";
 
+import {
+  ArrowClockwiseIcon,
+  ShieldWarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
 import {
@@ -15,7 +19,6 @@ import {
   CONTENT_CONTAINER_POLICY_MODES,
 } from "@vitnode/api/content/containers/const";
 import { zodContentContainerPolicyOverrides } from "@vitnode/api/content/containers/policies";
-import { RotateCwIcon, ShieldAlertIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -365,7 +368,7 @@ export const ContentContainerPoliciesFormContent = ({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ShieldAlertIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -378,7 +381,7 @@ export const ContentContainerPoliciesFormContent = ({
             }}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

@@ -1,3 +1,9 @@
+import {
+  ArrowCounterClockwiseIcon as RotateCcw,
+  FileTextIcon as FileText,
+  GitBranchIcon as GitBranch,
+  MagnifyingGlassIcon as Search,
+} from '@phosphor-icons/react/ssr'
 import { Bubble, BubbleContent } from '@vitnode/core/components/ui/bubble'
 import { Card } from '@vitnode/core/components/ui/card'
 import {
@@ -6,7 +12,6 @@ import {
   MarkerIcon,
 } from '@vitnode/core/components/ui/marker'
 import { Spinner } from '@vitnode/core/components/ui/spinner'
-import { FileText, GitBranch, RotateCcw, Search } from 'lucide-react'
 import { toast } from 'sonner'
 
 export default function MarkerExample() {
@@ -26,7 +31,7 @@ export default function MarkerExample() {
 
       <Marker>
         <MarkerIcon>
-          <GitBranch />
+          <GitBranch aria-hidden weight="duotone" />
         </MarkerIcon>
         <MarkerContent>Switched to chore/stale-routes</MarkerContent>
       </Marker>
@@ -34,13 +39,13 @@ export default function MarkerExample() {
       <div className="flex flex-col gap-3">
         <Marker variant="border">
           <MarkerIcon>
-            <Search />
+            <Search aria-hidden weight="duotone" />
           </MarkerIcon>
           <MarkerContent>Explored 4 files</MarkerContent>
         </Marker>
         <Marker variant="border">
           <MarkerIcon>
-            <FileText />
+            <FileText aria-hidden weight="duotone" />
           </MarkerIcon>
           <MarkerContent>Opened routeTree.gen.ts</MarkerContent>
         </Marker>
@@ -66,7 +71,7 @@ export default function MarkerExample() {
         }
       >
         <MarkerIcon>
-          <RotateCcw />
+          <RotateCcw aria-hidden weight="duotone" />
         </MarkerIcon>
         <MarkerContent>Revert this change</MarkerContent>
       </Marker>

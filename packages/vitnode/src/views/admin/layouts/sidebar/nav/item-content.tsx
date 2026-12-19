@@ -1,5 +1,5 @@
+import { CaretRightIcon, ListIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronRight, MenuIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -86,11 +86,11 @@ export const ItemNavAdminContent = ({
     <>
       {isIconOnly && badge ? (
         <span className="relative flex shrink-0 [&>svg]:size-4">
-          {icon ?? <MenuIcon />}
+          {icon ?? <ListIcon aria-hidden weight="duotone" />}
           <NavBadgeDot badge={badge} />
         </span>
       ) : (
-        (icon ?? <MenuIcon />)
+        (icon ?? <ListIcon aria-hidden weight="duotone" />)
       )}
       <span
         className="ease-fluid min-w-0 truncate transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none motion-safe:starting:opacity-0"
@@ -176,11 +176,13 @@ export const ItemNavAdminContent = ({
           }
         >
           {content}
-          <ChevronRight
+          <CaretRightIcon
+            aria-hidden
             className={cn(
               "ease-fluid transition-transform duration-250 group-data-panel-open/collapsible:rotate-90 motion-reduce:transition-none",
               !badge && "ms-auto",
             )}
+            weight="duotone"
           />
         </CollapsibleTrigger>
       )}

@@ -1,5 +1,8 @@
+import {
+  CaretRightIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronRightIcon, HistoryIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -40,7 +43,7 @@ export const ActivityEmpty = () => {
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <HistoryIcon aria-hidden />
+          <ClockCounterClockwiseIcon aria-hidden weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("empty_title")}</EmptyTitle>
         <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -108,12 +111,13 @@ const ActivityRow = ({
           }}
           type="button"
         >
-          <ChevronRightIcon
+          <CaretRightIcon
             aria-hidden
             className={cn(
               "size-4 transition-transform duration-200 ease-out motion-reduce:transition-none",
               isOpen && "rotate-90",
             )}
+            weight="duotone"
           />
         </button>
       </div>

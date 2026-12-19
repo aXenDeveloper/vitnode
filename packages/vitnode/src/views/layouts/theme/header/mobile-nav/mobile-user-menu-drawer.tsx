@@ -1,11 +1,11 @@
+import {
+  PencilRulerIcon,
+  SignOutIcon,
+  TranslateIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  LanguagesIcon,
-  LogOutIcon,
-  PencilRulerIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -57,9 +57,10 @@ const LanguageSelect = ({
 
   return (
     <div className="flex min-h-11 items-center gap-3 ps-3 pe-1">
-      <LanguagesIcon
+      <TranslateIcon
         aria-hidden
         className="text-muted-foreground size-5 shrink-0"
+        weight="duotone"
       />
       <label className="text-sm font-medium" htmlFor={selectId}>
         {t("language")}
@@ -171,7 +172,11 @@ const EditWidgetsRow = ({ onNavigate }: { onNavigate: () => void }) => {
         }}
         type="button"
       >
-        <PencilRulerIcon aria-hidden className="text-muted-foreground size-5" />
+        <PencilRulerIcon
+          aria-hidden
+          className="text-muted-foreground size-5"
+          weight="duotone"
+        />
         <span className="flex-1">{t("edit_widgets")}</span>
       </button>
     </li>
@@ -209,7 +214,11 @@ const AccountLinks = ({
                 item={{ href, isOpenInNewTab: newTab }}
                 onNavigate={onNavigate}
               >
-                <Icon aria-hidden className="text-muted-foreground size-5" />
+                <Icon
+                  aria-hidden
+                  className="text-muted-foreground size-5"
+                  weight="duotone"
+                />
                 <span className="flex-1">{tUser(key)}</span>
                 {newTab ? <NewTabIndicator /> : null}
               </MobileNavLink>
@@ -229,7 +238,7 @@ const SignOutRow = ({ onSignOut }: { onSignOut: () => void }) => {
       onClick={onSignOut}
       type="button"
     >
-      <LogOutIcon aria-hidden className="size-5" />
+      <SignOutIcon aria-hidden className="size-5" weight="duotone" />
       {t("log_out")}
     </button>
   );
@@ -271,7 +280,7 @@ export const MobileUserMenuDrawer = ({
           </DrawerTitle>
           <DrawerClose asChild>
             <Button aria-label={t("close")} size="icon" variant="ghost">
-              <XIcon />
+              <XIcon aria-hidden weight="duotone" />
             </Button>
           </DrawerClose>
         </div>

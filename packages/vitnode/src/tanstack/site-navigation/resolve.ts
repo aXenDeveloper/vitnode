@@ -5,7 +5,10 @@ import type {
   SiteNavigationLink,
 } from "@vitnode/api/lib/site-navigation";
 
-import { resolveSiteNavigationText } from "@vitnode/api/lib/site-navigation-display";
+import {
+  isSiteNavigationIconId,
+  resolveSiteNavigationText,
+} from "@vitnode/api/lib/site-navigation-display";
 
 import type { NavItemDefinition } from "@/lib/nav-items";
 import type { NavigationConfig } from "@/lib/navigation";
@@ -19,7 +22,6 @@ import type {
 
 import { isNavActionItem } from "@/lib/nav-items";
 import { isNavigationItemConfig } from "@/lib/navigation";
-import { navigationIconOf } from "@/lib/navigation-icons";
 import { headerNavItemsFrom } from "@/views/layouts/theme/header/header-nav";
 
 /** Both menus as the header, the mobile bar and its menu render them. */
@@ -39,7 +41,7 @@ const childOf = (
   link: SiteNavigationDropdownLink,
   language: Language,
 ): HeaderNavChildItem => {
-  const icon = navigationIconOf(link.icon);
+  const icon = isSiteNavigationIconId(link.icon) ? link.icon : undefined;
   const description = resolveSiteNavigationText(link.description, language);
 
   return {
@@ -78,7 +80,7 @@ const entryOf = (
   if (!link.item) return childOf(link, language);
   const item = items.find(link.item);
   if (!item) return null;
-  const icon = navigationIconOf(link.icon) ?? item.icon;
+  const icon = isSiteNavigationIconId(link.icon) ? link.icon : item.icon;
   const label =
     resolveSiteNavigationText(link.label, language) ||
     (items.translate(item.title) ?? item.title);

@@ -1,4 +1,4 @@
-import { LogOutIcon, MonitorXIcon } from "lucide-react";
+import { MonitorIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -33,7 +33,7 @@ export const RevokeDeviceButton = ({
       <Tooltip>
         <ConfirmActionAlertDialog
           description={t("desc", { os })}
-          icon={<MonitorXIcon aria-hidden />}
+          icon={<MonitorIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onRevoke({ publicId });
 
@@ -60,7 +60,7 @@ export const RevokeDeviceButton = ({
                 size="icon-sm"
                 variant="destructive"
               >
-                <LogOutIcon />
+                <SignOutIcon aria-hidden weight="duotone" />
               </Button>
             }
           />

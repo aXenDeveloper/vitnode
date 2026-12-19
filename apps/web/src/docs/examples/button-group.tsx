@@ -1,3 +1,20 @@
+import {
+  ArchiveIcon as Archive,
+  ArrowLeftIcon as ArrowLeft,
+  CalendarDotsIcon as CalendarClock,
+  CaretDownIcon as ChevronDown,
+  ClockIcon as Clock,
+  FlagIcon as Flag,
+  MagnifyingGlassIcon as Search,
+  MagnifyingGlassMinusIcon as ZoomOut,
+  MagnifyingGlassPlusIcon as ZoomIn,
+  MinusIcon as Minus,
+  PlusIcon as Plus,
+  TextAlignCenterIcon as AlignCenter,
+  TextAlignLeftIcon as AlignLeft,
+  TextAlignRightIcon as AlignRight,
+  TrashIcon as Trash2,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   ButtonGroup,
@@ -14,23 +31,6 @@ import {
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
 import { Input } from '@vitnode/core/components/ui/input'
-import {
-  AlignCenter,
-  AlignLeft,
-  AlignRight,
-  Archive,
-  ArrowLeft,
-  CalendarClock,
-  ChevronDown,
-  Clock,
-  Flag,
-  Minus,
-  Plus,
-  Search,
-  Trash2,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react'
 import React from 'react'
 
 const QuantityStepper = () => {
@@ -45,7 +45,7 @@ const QuantityStepper = () => {
         size="icon"
         variant="outline"
       >
-        <Minus />
+        <Minus aria-hidden weight="duotone" />
       </Button>
       <ButtonGroupText
         aria-live="polite"
@@ -60,7 +60,7 @@ const QuantityStepper = () => {
         size="icon"
         variant="outline"
       >
-        <Plus />
+        <Plus aria-hidden weight="duotone" />
       </Button>
     </ButtonGroup>
   )
@@ -75,21 +75,21 @@ export default function ButtonGroupExample() {
       >
         <ButtonGroup>
           <Button aria-label="Go back" size="icon" variant="outline">
-            <ArrowLeft />
+            <ArrowLeft aria-hidden weight="duotone" />
           </Button>
         </ButtonGroup>
         <ButtonGroup>
           <Button variant="outline">
-            <Archive data-icon="inline-start" />
+            <Archive aria-hidden data-icon="inline-start" weight="duotone" />
             Archive
           </Button>
           <Button aria-label="Report" size="icon" variant="outline">
-            <Flag />
+            <Flag aria-hidden weight="duotone" />
           </Button>
         </ButtonGroup>
         <ButtonGroup>
           <Button variant="outline">
-            <Clock data-icon="inline-start" />
+            <Clock aria-hidden data-icon="inline-start" weight="duotone" />
             Snooze
           </Button>
           <DropdownMenu>
@@ -102,22 +102,22 @@ export default function ButtonGroupExample() {
                 />
               }
             >
-              <ChevronDown />
+              <ChevronDown aria-hidden weight="duotone" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <Clock />
+                  <Clock aria-hidden weight="duotone" />
                   Later today
                 </DropdownMenuItem>
                 <DropdownMenuItem>
-                  <CalendarClock />
+                  <CalendarClock aria-hidden weight="duotone" />
                   Next week
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive">
-                <Trash2 />
+                <Trash2 aria-hidden weight="duotone" />
                 Delete
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -128,22 +128,22 @@ export default function ButtonGroupExample() {
       <ButtonGroup aria-label="Search members" className="w-full max-w-sm">
         <Input aria-label="Search members" placeholder="Search members..." />
         <Button aria-label="Search" size="icon" variant="outline">
-          <Search />
+          <Search aria-hidden weight="duotone" />
         </Button>
       </ButtonGroup>
 
       <div className="flex flex-wrap items-center justify-center gap-6">
         <ButtonGroup aria-label="Text alignment">
           <Button aria-label="Align left" size="icon" variant="secondary">
-            <AlignLeft />
+            <AlignLeft aria-hidden weight="duotone" />
           </Button>
           <ButtonGroupSeparator />
           <Button aria-label="Align center" size="icon" variant="secondary">
-            <AlignCenter />
+            <AlignCenter aria-hidden weight="duotone" />
           </Button>
           <ButtonGroupSeparator />
           <Button aria-label="Align right" size="icon" variant="secondary">
-            <AlignRight />
+            <AlignRight aria-hidden weight="duotone" />
           </Button>
         </ButtonGroup>
 
@@ -151,10 +151,10 @@ export default function ButtonGroupExample() {
 
         <ButtonGroup aria-label="Zoom" orientation="vertical">
           <Button aria-label="Zoom in" size="icon-sm" variant="outline">
-            <ZoomIn />
+            <ZoomIn aria-hidden weight="duotone" />
           </Button>
           <Button aria-label="Zoom out" size="icon-sm" variant="outline">
-            <ZoomOut />
+            <ZoomOut aria-hidden weight="duotone" />
           </Button>
         </ButtonGroup>
       </div>

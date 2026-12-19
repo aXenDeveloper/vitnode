@@ -1,6 +1,6 @@
+import { FloppyDiskIcon, HourglassIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { HourglassIcon, SaveIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useDebouncedCallback } from "use-debounce";
@@ -106,7 +106,11 @@ const RoleRow = ({
 /** Fades in, because it shows up in response to an answer. */
 const RoleNote = ({ children }: { children: React.ReactNode }) => (
   <span className="text-muted-foreground ease-fluid inline-flex min-w-0 items-center gap-1 text-xs tabular-nums transition-opacity duration-200 starting:opacity-0">
-    <HourglassIcon aria-hidden="true" className="size-3 shrink-0" />
+    <HourglassIcon
+      aria-hidden="true"
+      className="size-3 shrink-0"
+      weight="duotone"
+    />
     <span className="truncate">{children}</span>
   </span>
 );
@@ -443,7 +447,7 @@ const UserRolesForm = ({
             isLoading={isPending}
             type="submit"
           >
-            <SaveIcon aria-hidden="true" />
+            <FloppyDiskIcon aria-hidden="true" weight="duotone" />
             {tShow("saveRoles")}
           </Button>
         </DialogFooter>

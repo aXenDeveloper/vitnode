@@ -1,5 +1,15 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
+import {
+  DotsThreeIcon,
+  FlagIcon,
+  FolderOpenIcon,
+  LockIcon,
+  LockOpenIcon,
+  PencilIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
   DropdownMenu,
@@ -10,16 +20,6 @@ import {
 } from "@vitnode/core/components/ui/dropdown-menu";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReportDialog } from "@vitnode/core/tanstack/moderation";
-import {
-  EllipsisIcon,
-  FlagIcon,
-  FolderInputIcon,
-  LockIcon,
-  LockOpenIcon,
-  PencilIcon,
-  PinIcon,
-  PinOffIcon,
-} from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -93,7 +93,7 @@ const Menu = ({
             />
           }
         >
-          <EllipsisIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
           {canPin ? (
@@ -103,9 +103,9 @@ const Menu = ({
               }}
             >
               {pinned ? (
-                <PinOffIcon aria-hidden="true" />
+                <PushPinSlashIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <PinIcon aria-hidden="true" />
+                <PushPinIcon aria-hidden="true" weight="duotone" />
               )}
               {pinned ? t("pin.unpin") : t("pin.pin")}
             </DropdownMenuItem>
@@ -117,9 +117,9 @@ const Menu = ({
               }}
             >
               {closed ? (
-                <LockOpenIcon aria-hidden="true" />
+                <LockOpenIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <LockIcon aria-hidden="true" />
+                <LockIcon aria-hidden="true" weight="duotone" />
               )}
               {closed ? t("reopen") : t("close")}
             </DropdownMenuItem>
@@ -130,7 +130,7 @@ const Menu = ({
                 setMoveOpen(true);
               }}
             >
-              <FolderInputIcon aria-hidden="true" />
+              <FolderOpenIcon aria-hidden="true" weight="duotone" />
               {t("move")}
             </DropdownMenuItem>
           ) : null}
@@ -138,7 +138,7 @@ const Menu = ({
             <DropdownMenuItem
               render={<HrefLink href={topicEditHref(topicId)} />}
             >
-              <PencilIcon aria-hidden="true" />
+              <PencilIcon aria-hidden="true" weight="duotone" />
               {t("edit")}
             </DropdownMenuItem>
           ) : null}
@@ -152,7 +152,7 @@ const Menu = ({
                   setReportOpen(true);
                 }}
               >
-                <FlagIcon aria-hidden="true" />
+                <FlagIcon aria-hidden="true" weight="duotone" />
                 {t("report")}
               </DropdownMenuItem>
             </>

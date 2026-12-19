@@ -1,7 +1,12 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
+import {
+  EyeIcon,
+  EyeSlashIcon,
+  ProhibitIcon,
+  UserCheckIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BanIcon, EyeIcon, EyeOffIcon, UserRoundCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -41,7 +46,7 @@ export const BlockDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={t("dialog.desc", { name: user.name })}
-      icon={<BanIcon aria-hidden />}
+      icon={<ProhibitIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
       onSubmit={async ({ onClose }) => {
         if (await onBlock()) onClose();
@@ -49,7 +54,7 @@ export const BlockDialog = ({
       open={open}
       textSubmit={
         <>
-          <BanIcon aria-hidden="true" />
+          <ProhibitIcon aria-hidden="true" weight="duotone" />
           {t("action.block")}
         </>
       }
@@ -177,18 +182,18 @@ export const UserBlockMenuItems = ({
     <>
       {current === "ignore" ? (
         <DropdownMenuItem onClick={() => void unset()}>
-          <EyeIcon aria-hidden="true" />
+          <EyeIcon aria-hidden="true" weight="duotone" />
           {t("stop_ignoring")}
         </DropdownMenuItem>
       ) : (
         <DropdownMenuItem disabled={isPending} onClick={() => void ignore()}>
-          <EyeOffIcon aria-hidden="true" />
+          <EyeSlashIcon aria-hidden="true" weight="duotone" />
           {t("action.ignore")}
         </DropdownMenuItem>
       )}
       {current === "block" ? (
         <DropdownMenuItem onClick={() => void unset()}>
-          <UserRoundCheckIcon aria-hidden="true" />
+          <UserCheckIcon aria-hidden="true" weight="duotone" />
           {t("unblock")}
         </DropdownMenuItem>
       ) : (
@@ -197,7 +202,7 @@ export const UserBlockMenuItems = ({
           onClick={onBlock}
           variant="destructive"
         >
-          <BanIcon aria-hidden="true" />
+          <ProhibitIcon aria-hidden="true" weight="duotone" />
           {t("action.block")}
         </DropdownMenuItem>
       )}

@@ -1,7 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 
+import { ArrowClockwiseIcon, SealCheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { BadgeCheckIcon, RotateCwIcon } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
@@ -45,7 +45,7 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <BadgeCheckIcon aria-hidden="true" />
+          <SealCheckIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -60,7 +60,7 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

@@ -1,7 +1,7 @@
 ---
 title: Item
 description: A row for lists, settings and menus that lines up media, a title, a description and actions without the CSS headache.
-icon: LayoutList
+icon: ListDashes
 ---
 
 <Preview name="item" />
@@ -9,6 +9,7 @@ icon: LayoutList
 ## Usage
 
 ```ts
+import { ShieldCheckIcon } from '@phosphor-icons/react/ssr'
 import {
   Item,
   ItemActions,
@@ -22,7 +23,7 @@ import {
 ```tsx
 <Item variant="outline">
   <ItemMedia variant="icon">
-    <ShieldCheck />
+    <ShieldCheckIcon aria-hidden weight="duotone" />
   </ItemMedia>
   <ItemContent>
     <ItemTitle>Two-factor authentication</ItemTitle>
@@ -84,6 +85,8 @@ Put the row's content inside it so the link wraps everything. Links get a hover
 background.
 
 ```tsx
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
+
 <Item
   render={
     <a href="/docs/ui/avatar">
@@ -91,7 +94,7 @@ background.
         <ItemTitle>Read the Avatar docs</ItemTitle>
       </ItemContent>
       <ItemActions>
-        <ChevronRight aria-hidden className="size-4" />
+        <CaretRightIcon aria-hidden className="size-4" weight="duotone" />
       </ItemActions>
     </a>
   }

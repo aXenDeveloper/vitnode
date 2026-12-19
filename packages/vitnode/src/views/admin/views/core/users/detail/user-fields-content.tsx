@@ -1,4 +1,10 @@
-import { CheckIcon, LinkIcon, MailIcon, PencilIcon, XIcon } from "lucide-react";
+import {
+  CheckIcon,
+  EnvelopeIcon,
+  LinkIcon,
+  PencilIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -120,7 +126,7 @@ export const EditUserFieldContent = ({
             size="icon-sm"
             type="submit"
           >
-            <CheckIcon />
+            <CheckIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
         <TooltipWithContent text={tGlobal("cancel")}>
@@ -134,7 +140,7 @@ export const EditUserFieldContent = ({
             type="button"
             variant="ghost"
           >
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
       </form>
@@ -153,7 +159,7 @@ export const EditUserFieldContent = ({
         size={inline ? "icon-xs" : "icon-sm"}
         variant={inline ? "ghost" : "secondary"}
       >
-        <PencilIcon />
+        <PencilIcon aria-hidden weight="duotone" />
       </Button>
     </TooltipWithContent>
   );
@@ -173,7 +179,11 @@ export const EditUserFieldContent = ({
         <Tag className={valueClassName}>{value}</Tag>
         {showUnverified && (
           <TooltipWithContent text={t("show.emailNotVerified")}>
-            <MailIcon className="text-destructive size-5 shrink-0" />
+            <EnvelopeIcon
+              aria-hidden
+              className="text-destructive size-5 shrink-0"
+              weight="duotone"
+            />
           </TooltipWithContent>
         )}
       </div>
@@ -211,7 +221,7 @@ export const EditNameCodeContent = ({
             />
           }
         >
-          <PencilIcon />
+          <PencilIcon aria-hidden weight="duotone" />
         </DialogTrigger>
       </TooltipWithContent>
 
@@ -219,7 +229,7 @@ export const EditNameCodeContent = ({
         description={t("editNameCodeDesc")}
         title={
           <>
-            <LinkIcon className="size-5" />
+            <LinkIcon aria-hidden className="size-5" weight="duotone" />
             {t("editNameCode")}
           </>
         }

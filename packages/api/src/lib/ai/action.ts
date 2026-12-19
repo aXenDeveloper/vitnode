@@ -85,7 +85,7 @@ interface AiActionDefinitionBase<
     >;
   /** Message key of one sentence on what the action does. */
   description: string;
-  /** Lucide icon name in kebab case, e.g. `"languages"`. */
+  /** Phosphor icon name in kebab case, e.g. `"translate"`. */
   icon?: string;
   /**
    * Lowercase, dot-separated id local to the plugin, e.g. `"excerpt.generate"`.
@@ -266,7 +266,7 @@ export function defineAiAction<
     !ICON_NAME_PATTERN.test(definition.icon)
   ) {
     throw new AiActionDefinitionError(
-      `AI action "${id}" has an invalid icon "${definition.icon}". Use a Lucide icon name in kebab case, e.g. "languages".`,
+      `AI action "${id}" has an invalid icon "${definition.icon}". Use a Phosphor icon name in kebab case, e.g. "translate".`,
     );
   }
 

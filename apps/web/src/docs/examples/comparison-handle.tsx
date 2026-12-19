@@ -1,9 +1,9 @@
+import { ArrowsOutLineHorizontalIcon } from '@phosphor-icons/react/ssr'
 import {
   Comparison,
   ComparisonHandle,
   ComparisonItem,
 } from '@vitnode/core/components/ui/comparison'
-import { ChevronsLeftRightIcon } from 'lucide-react'
 
 import adminDashboardDark from '@/site/home/assets/admin-dashboard-dark-800.webp'
 import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
@@ -39,7 +39,11 @@ export default function ComparisonCustomHandle() {
       </ComparisonItem>
       <ComparisonHandle>
         <div className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full shadow-md">
-          <ChevronsLeftRightIcon className="size-4" />
+          <ArrowsOutLineHorizontalIcon
+            aria-hidden
+            className="size-4"
+            weight="duotone"
+          />
         </div>
       </ComparisonHandle>
     </Comparison>

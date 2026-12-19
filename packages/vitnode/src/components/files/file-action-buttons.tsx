@@ -3,7 +3,11 @@ import type {
   FileInUse,
 } from "@vitnode/api/lib/files/in-use";
 
-import { DownloadIcon, LoaderCircleIcon, Trash2Icon } from "lucide-react";
+import {
+  DownloadIcon,
+  SpinnerGapIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -65,9 +69,13 @@ export const FileActionButtons = ({
             variant="ghost"
           >
             {isDownloading ? (
-              <LoaderCircleIcon className="animate-spin" />
+              <SpinnerGapIcon
+                aria-hidden
+                className="animate-spin"
+                weight="duotone"
+              />
             ) : (
-              <DownloadIcon />
+              <DownloadIcon aria-hidden weight="duotone" />
             )}
           </Button>
         </TooltipWithContent>
@@ -82,7 +90,7 @@ export const FileActionButtons = ({
                 })
               : t("delete.desc")
           }
-          icon={<Trash2Icon />}
+          icon={<TrashIcon aria-hidden weight="duotone" />}
           onOpenChange={open => {
             if (!open) setHeldByRevisions(null);
           }}
@@ -124,7 +132,7 @@ export const FileActionButtons = ({
             size="icon-sm"
             variant="destructive"
           >
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </ConfirmActionAlertDialog>
       )}

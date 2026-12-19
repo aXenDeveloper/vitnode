@@ -1,5 +1,5 @@
+import { CodeBlockIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
-import { CodeSquareIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Toggle } from "@/components/ui/toggle";
@@ -33,7 +33,7 @@ export const CodeBlockAction = () => {
           pressed={isCodeBlock}
           size="sm"
         >
-          <CodeSquareIcon />
+          <CodeBlockIcon aria-hidden weight="duotone" />
         </Toggle>
       </div>
     </TooltipWithContent>

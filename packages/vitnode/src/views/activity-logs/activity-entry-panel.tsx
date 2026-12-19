@@ -1,6 +1,10 @@
+import {
+  ArrowSquareOutIcon,
+  FunnelIcon,
+  LockIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ExternalLinkIcon, FilterIcon, LockIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -70,7 +74,7 @@ const ChangesTable = ({ rows }: { rows: ActivityChangeRow[] }) => {
             {row.redacted ? (
               <td className="text-muted-foreground py-2" colSpan={2}>
                 <span className="inline-flex items-center gap-1.5">
-                  <LockIcon aria-hidden className="size-3.5" />
+                  <LockIcon aria-hidden className="size-3.5" weight="duotone" />
                   {t("redacted")}
                 </span>
               </td>
@@ -229,7 +233,7 @@ const ActivityEntryPanelContent = ({
               className={buttonVariants({ size: "sm", variant: "outline" })}
               to={entry.targetHref}
             >
-              <ExternalLinkIcon aria-hidden />
+              <ArrowSquareOutIcon aria-hidden weight="duotone" />
               {t("open_target")}
             </Link>
           ) : null}
@@ -241,7 +245,7 @@ const ActivityEntryPanelContent = ({
               size="sm"
               variant="ghost"
             >
-              <FilterIcon aria-hidden />
+              <FunnelIcon aria-hidden weight="duotone" />
               {t("filter_actor")}
             </Button>
           ) : null}

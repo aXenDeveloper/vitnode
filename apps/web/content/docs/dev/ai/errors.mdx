@@ -1,7 +1,7 @@
 ---
 title: Errors and limits
 description: "Handle VitNode AI action errors: the AiError body, every error code with its status and fix, browser error messages, budget stops in jobs and ai.run events."
-icon: ShieldAlert
+icon: ShieldWarning
 ---
 
 When an AI action is refused or fails, VitNode throws an `AiError` with a stable `code` such as `AI_USER_LIMIT_REACHED`. This page shows how to read that code in a route, in the browser and in a background job, what each code means and how to fix it, and how to react to finished runs with events.

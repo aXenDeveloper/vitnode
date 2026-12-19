@@ -1,11 +1,11 @@
-import { useMutation } from "@tanstack/react-query";
-import { manifest } from "@vitnode/api/manifest";
 import {
   HardDriveIcon,
   ImageIcon,
-  LoaderCircleIcon,
+  SpinnerGapIcon,
   XIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { useMutation } from "@tanstack/react-query";
+import { manifest } from "@vitnode/api/manifest";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -79,7 +79,10 @@ export const ContentTestStorage = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert icon={<HardDriveIcon />} variant="info">
+      <Alert
+        icon={<HardDriveIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("info.title")}</AlertTitle>
         <AlertDescription>{t("info.desc")}</AlertDescription>
       </Alert>
@@ -111,9 +114,14 @@ export const ContentTestStorage = () => {
               width={40}
             />
           ) : upload.isPending ? (
-            <LoaderCircleIcon className="animate-spin" data-slot="spinner" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="animate-spin"
+              data-slot="spinner"
+              weight="duotone"
+            />
           ) : (
-            <ImageIcon />
+            <ImageIcon aria-hidden weight="duotone" />
           )}
         </AttachmentMedia>
         <AttachmentContent>
@@ -131,7 +139,7 @@ export const ContentTestStorage = () => {
               onClick={reset}
               type="button"
             >
-              <XIcon aria-hidden />
+              <XIcon aria-hidden weight="duotone" />
             </AttachmentAction>
           </AttachmentActions>
         ) : (

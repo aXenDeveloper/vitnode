@@ -1,4 +1,9 @@
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -100,7 +105,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <ArrowUpIcon aria-hidden />
+                    <ArrowUpIcon aria-hidden weight="duotone" />
                   </Button>
                   <Button
                     aria-label={t("list.move_down", { position: index + 1 })}
@@ -112,7 +117,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <ArrowDownIcon aria-hidden />
+                    <ArrowDownIcon aria-hidden weight="duotone" />
                   </Button>
                   <Button
                     aria-label={t("list.remove", { position: index + 1 })}
@@ -123,7 +128,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <Trash2Icon aria-hidden />
+                    <TrashIcon aria-hidden weight="duotone" />
                   </Button>
                 </div>
               </div>
@@ -168,7 +173,7 @@ export const ContentRepeatableField = ({
         type="button"
         variant="outline"
       >
-        <PlusIcon aria-hidden />
+        <PlusIcon aria-hidden weight="duotone" />
         {t("list.add", { label: spec.label })}
       </Button>
     </fieldset>

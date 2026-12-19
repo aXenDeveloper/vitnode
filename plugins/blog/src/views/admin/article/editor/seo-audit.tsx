@@ -1,8 +1,8 @@
 import type { ContentFileFieldValue } from "@vitnode/core/content/files";
 
+import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { getLangValue } from "@vitnode/core/lib/helpers/multi-lang";
 import { cn } from "cn";
-import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -61,14 +61,16 @@ const AuditRow = ({
   return (
     <li className="flex gap-3 py-3">
       {ok ? (
-        <CircleCheckIcon
+        <CheckCircleIcon
           aria-label={t("done")}
           className="text-success mt-0.5 size-4 shrink-0"
+          weight="duotone"
         />
       ) : (
-        <CircleAlertIcon
+        <WarningCircleIcon
           aria-label={t("needs_work")}
           className="text-warn mt-0.5 size-4 shrink-0"
+          weight="duotone"
         />
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

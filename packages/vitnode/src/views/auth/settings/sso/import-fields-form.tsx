@@ -1,7 +1,7 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
-import { ArrowRightIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -81,7 +81,7 @@ export const ImportFieldsForm = ({
             {t("import.redirect_note", { provider: providerName })}
           </p>
           <AutoFormSubmitButton className="h-auto min-h-9 w-full wrap-anywhere whitespace-normal">
-            <ArrowRightIcon aria-hidden />
+            <ArrowRightIcon aria-hidden weight="duotone" />
             {t("import.continue", { provider: providerName })}
           </AutoFormSubmitButton>
         </>

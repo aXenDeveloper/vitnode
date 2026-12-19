@@ -1,5 +1,5 @@
+import { EyeIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { EyeIcon } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import type { ColumnDef } from "@/components/table/data-table-content";
@@ -118,7 +118,7 @@ export const LegalVersionsTable = ({
           size="sm"
           variant="ghost"
         >
-          <EyeIcon aria-hidden="true" />
+          <EyeIcon aria-hidden="true" weight="duotone" />
           {t("view")}
         </Button>
       ),

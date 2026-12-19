@@ -1,9 +1,9 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
+import { EnvelopeIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { removeSpecialCharacters } from "@vitnode/api/lib/special-characters";
-import { MailIcon, UserIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import {
@@ -78,7 +78,7 @@ export const SignUpFormContent = ({
                   {...props}
                 >
                   <InputGroupAddon>
-                    <UserIcon />
+                    <UserIcon aria-hidden weight="duotone" />
                   </InputGroupAddon>
                 </AutoFormInput>
                 {value.length >= 3 && (
@@ -106,7 +106,7 @@ export const SignUpFormContent = ({
               {...props}
             >
               <InputGroupAddon>
-                <MailIcon />
+                <EnvelopeIcon aria-hidden weight="duotone" />
               </InputGroupAddon>
             </AutoFormInput>
           ),

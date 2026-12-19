@@ -1,12 +1,13 @@
-import { Switch } from '@vitnode/core/components/ui/switch'
-import { cn } from 'cn'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+
 import {
   BookOpenIcon,
-  type LucideIcon,
-  MessagesSquareIcon,
+  ChatsIcon,
   NewspaperIcon,
   ShoppingBagIcon,
-} from 'lucide-react'
+} from '@phosphor-icons/react/ssr'
+import { Switch } from '@vitnode/core/components/ui/switch'
+import { cn } from 'cn'
 import React from 'react'
 
 import { DataTable } from '../preview-data-table'
@@ -14,7 +15,7 @@ import { DataTable } from '../preview-data-table'
 interface DemoPlugin {
   description: string
   enabled: boolean
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   id: number
   name: string
 }
@@ -32,7 +33,7 @@ const plugins: DemoPlugin[] = [
     name: 'Forum',
     description: 'Threads and replies where members help each other out.',
     enabled: true,
-    Icon: MessagesSquareIcon,
+    Icon: ChatsIcon,
   },
   {
     id: 3,
@@ -70,7 +71,7 @@ const PluginRow = ({
             : 'bg-muted text-muted-foreground',
         )}
       >
-        <plugin.Icon className="size-4" />
+        <plugin.Icon aria-hidden className="size-4" weight="duotone" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span

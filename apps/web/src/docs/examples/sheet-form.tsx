@@ -1,3 +1,4 @@
+import { SlidersHorizontalIcon } from '@phosphor-icons/react/ssr'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormSheetFooter } from '@vitnode/core/components/form/auto-form-sheet-footer'
 import { AutoFormSwitch } from '@vitnode/core/components/form/fields/switch'
@@ -11,7 +12,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@vitnode/core/components/ui/sheet'
-import { Settings2Icon } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -32,7 +32,7 @@ export default function SheetFormDemo() {
       <SheetTrigger
         render={
           <Button variant="outline">
-            <Settings2Icon />
+            <SlidersHorizontalIcon aria-hidden weight="duotone" />
             Settings
           </Button>
         }

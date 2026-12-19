@@ -1,4 +1,8 @@
-import { ChevronLeftIcon, LayoutGridIcon, Trash2Icon } from "lucide-react";
+import {
+  CaretLeftIcon,
+  SquaresFourIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -190,7 +194,11 @@ export const WidgetPropertiesPanel = ({
             size="icon-sm"
             variant="ghost"
           >
-            <ChevronLeftIcon className="rtl:rotate-180" />
+            <CaretLeftIcon
+              aria-hidden
+              className="rtl:rotate-180"
+              weight="duotone"
+            />
           </Button>
         </TooltipWithContent>
 
@@ -198,7 +206,7 @@ export const WidgetPropertiesPanel = ({
           aria-hidden="true"
           className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
         >
-          {widget.icon ?? <LayoutGridIcon />}
+          {widget.icon ?? <SquaresFourIcon aria-hidden weight="duotone" />}
         </span>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -220,7 +228,7 @@ export const WidgetPropertiesPanel = ({
             size="icon-sm"
             variant="ghost"
           >
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
       </header>

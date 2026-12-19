@@ -1,17 +1,17 @@
+import {
+  ArrowDownIcon,
+  ArrowRightIcon,
+  CodeIcon,
+  ImagesIcon,
+  PauseIcon,
+  PlayIcon,
+  ScalesIcon,
+  SealCheckIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import {
-  ArrowDown,
-  ArrowRight,
-  BadgeCheck,
-  CodeXml,
-  Images,
-  Pause,
-  Play,
-  Scale,
-} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -33,7 +33,7 @@ const HeroLinks = () => {
     <div className="vn-hero-links flex flex-col items-center text-sm font-medium">
       <div className="flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-6">
         <a href={LICENSE_URL} rel="noopener noreferrer" target="_blank">
-          <Scale aria-hidden />
+          <ScalesIcon aria-hidden weight="duotone" />
           MIT
         </a>
         <a href={REPOSITORY_URL} rel="noopener noreferrer" target="_blank">
@@ -41,9 +41,9 @@ const HeroLinks = () => {
           {t('steal_code')}
         </a>
         <a href="#plugins">
-          <CodeXml aria-hidden />
+          <CodeIcon aria-hidden weight="duotone" />
           {t('fewer_tokens', { percent: tokenEstimate.percent })}
-          <ArrowDown aria-hidden />
+          <ArrowDownIcon aria-hidden weight="duotone" />
         </a>
       </div>
       <a
@@ -69,7 +69,7 @@ const HeroLinks = () => {
             name: AUTHOR_HANDLE,
           })}
         </span>
-        <BadgeCheck aria-hidden className="text-primary" />
+        <SealCheckIcon aria-hidden className="text-primary" weight="duotone" />
       </a>
     </div>
   )
@@ -94,7 +94,7 @@ export const Hero = () => {
             params={{ _splat: 'dev/setup' }}
             to="/docs/$"
           >
-            <ArrowRight aria-hidden />
+            <ArrowRightIcon aria-hidden weight="duotone" />
             {t('start')}
           </Link>
           <a
@@ -104,7 +104,7 @@ export const Hero = () => {
             )}
             href="#screens"
           >
-            <Images aria-hidden />
+            <ImagesIcon aria-hidden weight="duotone" />
             {t('see_app')}
           </a>
         </div>
@@ -120,9 +120,9 @@ export const Hero = () => {
         >
           <ActionSwapIcon value={paused ? 'play' : 'pause'}>
             {paused ? (
-              <Play aria-hidden className="size-4" />
+              <PlayIcon aria-hidden className="size-4" weight="duotone" />
             ) : (
-              <Pause aria-hidden className="size-4" />
+              <PauseIcon aria-hidden className="size-4" weight="duotone" />
             )}
           </ActionSwapIcon>
         </button>

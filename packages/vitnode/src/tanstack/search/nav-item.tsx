@@ -1,6 +1,6 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -108,7 +108,7 @@ export const searchNavItem = defineNavItem({
     useStatus: () => SHOWN,
   },
   description: "core.global.nav_items.search_desc",
-  icon: SearchIcon,
+  icon: MagnifyingGlassIcon,
   id: "search",
   title: "core.global.nav_items.search",
 });

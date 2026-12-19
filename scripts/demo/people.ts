@@ -39,7 +39,7 @@ export interface DemoRole {
   key: string;
   /** Per language. English is required; others are added when installed. */
   name: { en: string; pl?: string };
-  /** `emoji:<one emoji>` or `icon:<lucide-icon-name>`. Unset: no prefix. */
+  /** `emoji:<one emoji>` or `icon:<phosphor-icon-name>`. Unset: no prefix. */
   prefix?: string;
 }
 

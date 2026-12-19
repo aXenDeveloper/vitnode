@@ -1,4 +1,4 @@
-import { LinkIcon } from "lucide-react";
+import { LinkIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -36,7 +36,7 @@ export const ConnectSsoButton = ({
       }}
       size="sm"
     >
-      <LinkIcon aria-hidden="true" />
+      <LinkIcon aria-hidden="true" weight="duotone" />
       {t("connect.action")}
     </Button>
   );

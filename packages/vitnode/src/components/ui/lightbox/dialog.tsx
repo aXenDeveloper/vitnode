@@ -1,15 +1,15 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import {
+  CaretLeftIcon,
+  CaretRightIcon,
+  MagnifyingGlassMinusIcon,
+  MagnifyingGlassPlusIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  XIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
-} from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -308,16 +308,28 @@ export const LightboxDialog = ({
                     type="button"
                   >
                     {zoomed ? (
-                      <ZoomOutIcon aria-hidden="true" className="size-5" />
+                      <MagnifyingGlassMinusIcon
+                        aria-hidden="true"
+                        className="size-5"
+                        weight="duotone"
+                      />
                     ) : (
-                      <ZoomInIcon aria-hidden="true" className="size-5" />
+                      <MagnifyingGlassPlusIcon
+                        aria-hidden="true"
+                        className="size-5"
+                        weight="duotone"
+                      />
                     )}
                   </button>
                   <DialogPrimitive.Close
                     aria-label={tGlobal("close")}
                     className={CONTROL_CLASS_NAME}
                   >
-                    <XIcon aria-hidden="true" className="size-5" />
+                    <XIcon
+                      aria-hidden="true"
+                      className="size-5"
+                      weight="duotone"
+                    />
                   </DialogPrimitive.Close>
                 </div>
               </div>
@@ -339,7 +351,11 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <ChevronLeftIcon aria-hidden="true" className="size-6" />
+                      <CaretLeftIcon
+                        aria-hidden="true"
+                        className="size-6"
+                        weight="duotone"
+                      />
                     </button>
                     {/* Flex keeps the rolling number on the text's line;
                         whitespace-pre keeps the space before "of". */}
@@ -374,7 +390,11 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <ChevronRightIcon aria-hidden="true" className="size-6" />
+                      <CaretRightIcon
+                        aria-hidden="true"
+                        className="size-6"
+                        weight="duotone"
+                      />
                     </button>
                   </div>
                 ) : null}

@@ -1,14 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { cn } from "cn";
 import {
-  ChevronDownIcon,
+  CaretDownIcon,
   EyeIcon,
-  EyeOffIcon,
+  EyeSlashIcon,
   FlagIcon,
-  PuzzleIcon,
+  PuzzlePieceIcon,
   TrashIcon,
   UserCheckIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -227,7 +227,7 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           }
         >
           {t(`statuses.${report.status}`)}
-          <ChevronDownIcon aria-hidden />
+          <CaretDownIcon aria-hidden weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-60">
           <DropdownMenuLabel>
@@ -282,7 +282,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
           render={<Button className="h-9" variant="outline" />}
         >
           {t("actions.menu")}
-          <ChevronDownIcon aria-hidden />
+          <CaretDownIcon aria-hidden weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {actions.map(action => (
@@ -294,9 +294,9 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
               variant={action.action === "hide" ? "destructive" : "default"}
             >
               {action.action === "hide" ? (
-                <EyeOffIcon aria-hidden />
+                <EyeSlashIcon aria-hidden weight="duotone" />
               ) : (
-                <EyeIcon aria-hidden />
+                <EyeIcon aria-hidden weight="duotone" />
               )}
               {t(`actions.${action.action}`)}
             </DropdownMenuItem>
@@ -407,7 +407,11 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
         aria-hidden
         className="flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed"
       >
-        <UserCheckIcon className="text-muted-foreground size-3.5" />
+        <UserCheckIcon
+          aria-hidden
+          className="text-muted-foreground size-3.5"
+          weight="duotone"
+        />
       </span>
       <span className="text-muted-foreground">{t("details.unassigned")}</span>
     </>
@@ -428,9 +432,10 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
             }
           >
             {current}
-            <ChevronDownIcon
+            <CaretDownIcon
               aria-hidden
               className="text-muted-foreground size-3.5 shrink-0"
+              weight="duotone"
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64">
@@ -494,7 +499,7 @@ const ContentCard = ({
   return (
     <div className="bg-muted/40 ring-foreground/5 flex gap-3 rounded-lg p-3 ring-1">
       <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-md">
-        <PuzzleIcon aria-hidden className="size-4" />
+        <PuzzlePieceIcon aria-hidden className="size-4" weight="duotone" />
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-muted-foreground text-xs">{typeLabel}</span>
@@ -523,14 +528,14 @@ const Visibility = ({ data }: { data: ModcpReportDetail }) => {
   if (!data.current.registered || !data.current.exists) {
     return (
       <span className="text-muted-foreground flex items-center gap-1.5">
-        <TrashIcon aria-hidden className="size-3.5" />
+        <TrashIcon aria-hidden className="size-3.5" weight="duotone" />
         {t(data.current.registered ? "deleted" : "unregistered")}
       </span>
     );
   }
 
   return data.current.hidden ? (
-    <Chip icon={EyeOffIcon} tone="warning">
+    <Chip icon={EyeSlashIcon} tone="warning">
       {t("hidden")}
     </Chip>
   ) : (
@@ -593,9 +598,10 @@ export const ReportSidebar = ({
               className="flex min-w-0 items-center gap-2"
               title={report.pluginId}
             >
-              <PuzzleIcon
+              <PuzzlePieceIcon
                 aria-hidden
                 className="text-muted-foreground size-4 shrink-0"
+                weight="duotone"
               />
               <span className="truncate">{pluginName}</span>
             </span>

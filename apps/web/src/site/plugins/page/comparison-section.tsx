@@ -1,6 +1,6 @@
+import { ArrowDownIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowDown, Check } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
 import type { MigrationSpec } from './types'
@@ -39,6 +39,7 @@ export const MigrationSection = ({
                 <row.Icon
                   aria-hidden
                   className="text-muted-foreground size-5 shrink-0"
+                  weight="duotone"
                 />
                 {row.criterion}
               </dt>
@@ -49,10 +50,10 @@ export const MigrationSection = ({
                 {row.alternative}
               </dd>
               <dd className="flex items-start gap-2 font-medium">
-                <Check
+                <CheckIcon
                   aria-hidden
                   className="text-success mt-1 size-4 shrink-0"
-                  strokeWidth={3}
+                  weight="duotone"
                 />
                 <span>
                   <span className="sr-only">{migration.vitnodeLabel}: </span>
@@ -74,7 +75,7 @@ export const MigrationSection = ({
           )}
           href="#add"
         >
-          <ArrowDown aria-hidden /> {t('compare.steps')}
+          <ArrowDownIcon aria-hidden weight="duotone" /> {t('compare.steps')}
         </a>
       </div>
     </section>

@@ -1,13 +1,13 @@
-import { cn } from "cn";
 import {
-  EllipsisIcon,
+  DotsThreeIcon,
   EyeIcon,
-  EyeOffIcon,
+  EyeSlashIcon,
   FlagIcon,
   PencilIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -284,7 +284,7 @@ export const ContentCommentActions = ({
             />
           }
         >
-          <EllipsisIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-44" ref={menuRef}>
           {children}
@@ -294,7 +294,7 @@ export const ContentCommentActions = ({
                 void item.startEditing();
               }}
             >
-              <PencilIcon aria-hidden="true" />
+              <PencilIcon aria-hidden="true" weight="duotone" />
               {t("edit")}
             </DropdownMenuItem>
           ) : null}
@@ -304,7 +304,7 @@ export const ContentCommentActions = ({
                 requestReport(node);
               }}
             >
-              <FlagIcon aria-hidden="true" />
+              <FlagIcon aria-hidden="true" weight="duotone" />
               {t("report")}
             </DropdownMenuItem>
           ) : null}
@@ -314,7 +314,7 @@ export const ContentCommentActions = ({
                 requestWarn(node);
               }}
             >
-              <TriangleAlertIcon aria-hidden="true" />
+              <WarningIcon aria-hidden="true" weight="duotone" />
               {t("warn")}
             </DropdownMenuItem>
           ) : null}
@@ -338,9 +338,9 @@ export const ContentCommentActions = ({
               }}
             >
               {isHidden ? (
-                <EyeIcon aria-hidden="true" />
+                <EyeIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <EyeOffIcon aria-hidden="true" />
+                <EyeSlashIcon aria-hidden="true" weight="duotone" />
               )}
               {isHidden
                 ? t("visibility.unhide.action")
@@ -354,7 +354,7 @@ export const ContentCommentActions = ({
               }}
               variant="destructive"
             >
-              <Trash2Icon aria-hidden="true" />
+              <TrashIcon aria-hidden="true" weight="duotone" />
               {t("delete.action")}
             </DropdownMenuItem>
           ) : null}
@@ -419,7 +419,7 @@ const DropdownMenuShell = ({
         />
       }
     >
-      <EllipsisIcon aria-hidden="true" />
+      <DotsThreeIcon aria-hidden="true" weight="duotone" />
     </DropdownMenuTrigger>
     <DropdownMenuContent className="min-w-44">{children}</DropdownMenuContent>
   </DropdownMenu>

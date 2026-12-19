@@ -1,4 +1,4 @@
-import { SearchIcon } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -33,14 +33,18 @@ export const MoreActionSystemLogs = (
             <Button aria-label={t("title")} size="icon" variant="ghost" />
           }
         >
-          <SearchIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </DialogTrigger>
       </TooltipWithContent>
 
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SearchIcon className="size-5" />
+            <MagnifyingGlassIcon
+              aria-hidden
+              className="size-5"
+              weight="duotone"
+            />
             {t("title")}
           </DialogTitle>
           <DialogDescription>

@@ -1,5 +1,10 @@
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  EyeIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
-import { ArrowDown, ArrowLeft, Eye, LayoutGrid } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -46,7 +51,7 @@ const Stage = ({ spec }: { spec: StageSpec }) => {
         label={t('label')}
         onChange={setActive}
         options={[
-          { Icon: LayoutGrid, label: t('all'), value: OVERVIEW },
+          { Icon: SquaresFourIcon, label: t('all'), value: OVERVIEW },
           ...spec.highlights.map((item) => ({
             Icon: item.Icon,
             label: item.label,
@@ -86,14 +91,14 @@ export const StageHero = ({
         slug={plugin.slug}
       >
         <a className="sp-button" href="#add">
-          <ArrowDown aria-hidden size={18} />
+          <ArrowDownIcon aria-hidden size={18} weight="duotone" />
           {content.hero.installLabel}
         </a>
         <Link<RegisteredRouter, string, string>
           className="sp-link"
           href={plugin.live}
         >
-          <Eye aria-hidden size={18} />
+          <EyeIcon aria-hidden size={18} weight="duotone" />
           {content.hero.live}
         </Link>
       </PluginHero>
@@ -107,11 +112,11 @@ export const StageHero = ({
             className="ps-link text-muted-foreground hover:text-foreground"
             to="/plugins"
           >
-            <ArrowLeft aria-hidden />
+            <ArrowLeftIcon aria-hidden weight="duotone" />
             {t('all_plugins')}
           </Link>
           <a className="ps-link" href="#migrate">
-            <ArrowDown aria-hidden />
+            <ArrowDownIcon aria-hidden weight="duotone" />
             {t('why')}
           </a>
         </div>

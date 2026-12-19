@@ -20,8 +20,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  DotsSixVerticalIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -104,7 +108,7 @@ export const DragHandle = ({
       {...attributes}
       {...listeners}
     >
-      <GripVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
     </Button>
   );
 };
@@ -188,7 +192,7 @@ const SortableRow = ({
         type="button"
         variant="ghost"
       >
-        <ArrowUpIcon aria-hidden="true" />
+        <ArrowUpIcon aria-hidden="true" weight="duotone" />
       </Button>
       <Button
         aria-label={t("move_down", { name })}
@@ -202,7 +206,7 @@ const SortableRow = ({
         type="button"
         variant="ghost"
       >
-        <ArrowDownIcon aria-hidden="true" />
+        <ArrowDownIcon aria-hidden="true" weight="duotone" />
       </Button>
     </>
   );

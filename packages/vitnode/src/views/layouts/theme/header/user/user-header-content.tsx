@@ -1,5 +1,5 @@
+import { SignOutIcon, SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { LogOutIcon, Settings2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -63,7 +63,7 @@ const PreferencesMenu = ({
           <Button aria-label={t("preferences")} size="icon" variant="ghost" />
         }
       >
-        <Settings2Icon />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56 p-2">
@@ -137,7 +137,7 @@ const AuthenticatedUserHeader = ({
                     <Link target={newTab ? "_blank" : undefined} to={href} />
                   }
                 >
-                  <Icon />
+                  <Icon aria-hidden weight="duotone" />
                   <span>{t(key)}</span>
                   {newTab && <NewTabIndicator />}
                 </DropdownMenuItem>
@@ -157,7 +157,7 @@ const AuthenticatedUserHeader = ({
 
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onSignOut} variant="destructive">
-            <LogOutIcon />
+            <SignOutIcon aria-hidden weight="duotone" />
             <span>{t("log_out")}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

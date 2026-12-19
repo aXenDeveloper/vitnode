@@ -188,7 +188,7 @@ export interface PluginProfile {
  * @example
  * ```tsx
  * import { defineProfileMenuItem } from "@vitnode/core/lib/plugin";
- * import { FlagIcon } from "lucide-react";
+ * import { FlagIcon } from "@phosphor-icons/react/ssr";
  *
  * export const reportMemberItem = defineProfileMenuItem({
  *   dialog: ReportMemberDialog,
@@ -210,7 +210,7 @@ export const defineProfileMenuItem = <const Id extends string>(
  * @example
  * ```tsx
  * import { defineProfileTab } from "@vitnode/core/lib/plugin";
- * import { StarIcon } from "lucide-react";
+ * import { StarIcon } from "@phosphor-icons/react/ssr";
  *
  * export const reviewsTab = defineProfileTab({
  *   icon: StarIcon,

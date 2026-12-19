@@ -1,7 +1,7 @@
 {
   "title": "Content Engine",
   "description": "Declare a content type once and get the table, API, AdminCP, permissions and public pages",
-  "icon": "Boxes",
+  "icon": "Stack",
   "root": true,
   "pages": [
     "---Getting started---",

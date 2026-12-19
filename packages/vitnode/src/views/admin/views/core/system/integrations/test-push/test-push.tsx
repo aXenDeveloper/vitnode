@@ -1,6 +1,6 @@
+import { BellRingingIcon } from "@phosphor-icons/react/ssr";
 import { useMutation } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import { BellRingIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -56,7 +56,7 @@ export const TestPushAction = () => {
       size="sm"
       variant="outline"
     >
-      <BellRingIcon aria-hidden />
+      <BellRingingIcon aria-hidden weight="duotone" />
       {t("label")}
     </Button>
   );

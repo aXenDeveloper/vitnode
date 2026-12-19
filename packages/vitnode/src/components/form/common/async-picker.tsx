@@ -1,5 +1,5 @@
+import { CaretUpDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronsUpDownIcon } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
@@ -100,7 +100,11 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
         }
       >
         {trigger}
-        <ChevronsUpDownIcon className="ms-auto opacity-50" />
+        <CaretUpDownIcon
+          aria-hidden
+          className="ms-auto opacity-50"
+          weight="duotone"
+        />
       </PopoverTrigger>
 
       <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">

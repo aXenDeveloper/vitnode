@@ -1,5 +1,9 @@
+import {
+  ArrowClockwiseIcon,
+  DevicesIcon,
+  ListIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ListIcon, MonitorSmartphoneIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -90,7 +94,7 @@ const DeviceList = ({
           <SheetTrigger
             render={<Button className="w-full" size="sm" variant="ghost" />}
           >
-            <ListIcon aria-hidden="true" />
+            <ListIcon aria-hidden="true" weight="duotone" />
             {t("manageAll", { count: devices.length })}
           </SheetTrigger>
           <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
@@ -178,7 +182,7 @@ export const UserDevicesCard = ({
           />
         ) : null
       }
-      icon={MonitorSmartphoneIcon}
+      icon={DevicesIcon}
       title={t("title")}
     >
       {isPending ? (
@@ -191,7 +195,7 @@ export const UserDevicesCard = ({
         <Empty className="md:p-6" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <MonitorSmartphoneIcon aria-hidden="true" />
+              <DevicesIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("loadError.title")}</EmptyTitle>
             <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -205,7 +209,7 @@ export const UserDevicesCard = ({
               size="sm"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

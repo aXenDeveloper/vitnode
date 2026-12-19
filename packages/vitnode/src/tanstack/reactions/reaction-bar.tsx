@@ -1,6 +1,11 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
 import {
+  ArrowClockwiseIcon,
+  SmileyStickerIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useMutation,
   useQuery,
@@ -8,7 +13,6 @@ import {
 } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
-import { RotateCwIcon, SmilePlusIcon, UsersIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -350,7 +354,11 @@ const GuestReactLink = () => {
         search={{ returnTo }}
         to={LOGIN_PATH}
       >
-        <SmilePlusIcon aria-hidden="true" className="size-4.5" />
+        <SmileyStickerIcon
+          aria-hidden="true"
+          className="size-4.5"
+          weight="duotone"
+        />
       </Link>
     </TooltipWithContent>
   );
@@ -488,7 +496,7 @@ const ReactionBarItems = ({
           size="icon-xs"
           variant="ghost"
         >
-          <UsersIcon aria-hidden="true" className="size-4" />
+          <UsersIcon aria-hidden="true" className="size-4" weight="duotone" />
         </Button>
       ) : null}
       {who ? (
@@ -593,7 +601,7 @@ const ReactionBarInner = ({
           size="xs"
           variant="ghost"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </div>

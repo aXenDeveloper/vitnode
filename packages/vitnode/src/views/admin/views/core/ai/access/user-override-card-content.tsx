@@ -1,4 +1,4 @@
-import { PencilIcon, SparklesIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, SparkleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -101,7 +101,7 @@ export const AiUserOverrideCardContent = ({
                     />
                   }
                 >
-                  <PencilIcon />
+                  <PencilIcon aria-hidden weight="duotone" />
                 </DialogTrigger>
               </TooltipWithContent>
               <DialogContent>
@@ -129,12 +129,12 @@ export const AiUserOverrideCardContent = ({
                     size="icon-sm"
                     variant="ghost"
                   >
-                    <Trash2Icon />
+                    <TrashIcon aria-hidden weight="duotone" />
                   </Button>
                 </TooltipWithContent>
                 <ConfirmActionAlertDialog
                   description={t("remove.desc")}
-                  icon={<Trash2Icon />}
+                  icon={<TrashIcon aria-hidden weight="duotone" />}
                   onOpenChange={setRemoveOpen}
                   onSubmit={async ({ onClose }) => {
                     const result = await onDelete(userId);
@@ -160,7 +160,7 @@ export const AiUserOverrideCardContent = ({
         ) : null
       }
       description={t("desc")}
-      icon={SparklesIcon}
+      icon={SparkleIcon}
       title={t("title")}
     >
       <OverrideSummary override={override} />

@@ -1,5 +1,5 @@
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 import React from "react";
 
 interface SelectableCardProps {
@@ -46,7 +46,9 @@ export const SelectableCard = ({
             : "border-input",
         )}
       >
-        {selected ? <CheckIcon className="size-3.5" /> : null}
+        {selected ? (
+          <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
+        ) : null}
       </span>
     </button>
   );

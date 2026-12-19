@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
+import { PencilIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { LogOutIcon, PencilIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -36,12 +36,12 @@ export const EditorPreviewBar = ({
           size="sm"
           variant="secondary"
         >
-          <PencilIcon />
+          <PencilIcon aria-hidden weight="duotone" />
           {t("back_to_editing")}
         </Button>
 
         <Button onClick={exit} size="sm">
-          <LogOutIcon />
+          <SignOutIcon aria-hidden weight="duotone" />
           {t("finish")}
         </Button>
       </nav>

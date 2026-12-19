@@ -1,7 +1,7 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { CaretRightIcon, DotsThreeIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -89,7 +89,13 @@ function BreadcrumbSeparator({
       role="presentation"
       {...props}
     >
-      {children ?? <ChevronRightIcon className="rtl:rotate-180" />}
+      {children ?? (
+        <CaretRightIcon
+          aria-hidden
+          className="rtl:rotate-180"
+          weight="duotone"
+        />
+      )}
     </li>
   );
 }
@@ -109,7 +115,7 @@ function BreadcrumbEllipsis({
       data-slot="breadcrumb-ellipsis"
       {...props}
     >
-      <MoreHorizontalIcon aria-hidden="true" />
+      <DotsThreeIcon aria-hidden="true" weight="duotone" />
       <span className="sr-only">{t("more_navigation")}</span>
     </span>
   );

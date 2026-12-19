@@ -1,7 +1,7 @@
 {
   "title": "AdminCP",
   "description": "Add plugin-owned AdminCP pages, navigation, permissions and dashboard widgets",
-  "icon": "LayoutDashboard",
+  "icon": "SquaresFour",
   "pages": [
     "index",
     "dashboard-widgets"

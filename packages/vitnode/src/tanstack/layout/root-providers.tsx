@@ -2,7 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 
 import type { VitNodeProvidersConfig } from "@/views/layouts/providers";
 
-import { LucideIconCollectorContext } from "@/components/ui/icon-registry";
+import { PhosphorIconCollectorContext } from "@/components/ui/icon-registry";
 import { UserPreviewProvider } from "@/components/user-preview-provider";
 import { VitNodeProviders } from "@/views/layouts/providers";
 import { VitNodeWebSocketProvider } from "@/ws/provider";
@@ -10,7 +10,7 @@ import { VitNodeWebSocketProvider } from "@/ws/provider";
 import { IdentityConfirmationHost } from "../auth/identity-confirmation-host";
 import { RememberUrlLocale } from "../i18n/remember-url-locale";
 import { RouteMessages } from "../i18n/route-messages";
-import { lucideIconCollectorOf } from "../icons/ssr";
+import { phosphorIconCollectorOf } from "../icons/ssr";
 import { NavigationProgress } from "../pending/navigation-progress";
 import { RealtimeListeners } from "../realtime/realtime-listeners";
 import { useSiteLogoComponent } from "../site-settings/hooks";
@@ -38,7 +38,9 @@ export const VitNodeRootProviders = ({
   const logo = useSiteLogoComponent(config.logo);
 
   return (
-    <LucideIconCollectorContext.Provider value={lucideIconCollectorOf(router)}>
+    <PhosphorIconCollectorContext.Provider
+      value={phosphorIconCollectorOf(router)}
+    >
       <RouteMessages>
         <VitNodeProviders config={{ ...config, logo }} toaster={toaster}>
           <VitNodeWebSocketProvider>
@@ -50,6 +52,6 @@ export const VitNodeRootProviders = ({
           </VitNodeWebSocketProvider>
         </VitNodeProviders>
       </RouteMessages>
-    </LucideIconCollectorContext.Provider>
+    </PhosphorIconCollectorContext.Provider>
   );
 };

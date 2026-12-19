@@ -1,4 +1,4 @@
-import { Settings2Icon } from "lucide-react";
+import { SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -45,7 +45,7 @@ export const NotificationsSettingsSheet = (
         }}
         variant="outline"
       >
-        <Settings2Icon aria-hidden />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
         {t("button")}
       </Button>
       <Sheet onOpenChange={setOpen} open={open}>

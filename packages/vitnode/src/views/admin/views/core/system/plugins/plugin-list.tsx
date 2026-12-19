@@ -1,5 +1,9 @@
+import {
+  CaretDownIcon,
+  PackageIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ChevronDownIcon, PackageIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -37,7 +41,7 @@ const StatusBadge = ({ tone }: { tone: PluginTone }) => {
 
   return (
     <Badge className={cn("gap-1", className)} variant="secondary">
-      <Icon aria-hidden data-icon="inline-start" />
+      <Icon aria-hidden data-icon="inline-start" weight="duotone" />
       {t(tone)}
     </Badge>
   );
@@ -49,7 +53,7 @@ const RowIcon = ({ row }: { row: PluginRow }) =>
       aria-hidden="true"
       className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg"
     >
-      <PackageIcon className="size-5" />
+      <PackageIcon aria-hidden className="size-5" weight="duotone" />
     </span>
   ) : (
     <PluginIcon icon={row.icon} />
@@ -177,9 +181,10 @@ const Panel = ({
         <div className="flex flex-col gap-3">
           {mismatch === null ? null : (
             <p className="text-warn flex items-start gap-1.5 text-sm leading-relaxed text-pretty">
-              <TriangleAlertIcon
+              <WarningIcon
                 aria-hidden
                 className="mt-0.5 size-4 shrink-0"
+                weight="duotone"
               />
               {t("mismatch", mismatch)}
             </p>
@@ -247,9 +252,10 @@ const PluginListRow = ({
           <PluginVersion className="text-sm" version={row.version} />
           {row.tone === null ? null : <StatusBadge tone={row.tone} />}
         </span>
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden
           className="text-muted-foreground mt-3 hidden size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none sm:block"
+          weight="duotone"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">

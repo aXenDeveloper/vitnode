@@ -1,3 +1,4 @@
+import { PencilLineIcon } from "@phosphor-icons/react/ssr";
 import { AutoFormFileDisplayContext } from "@vitnode/core/components/form/fields/file-display";
 import { MultiLangLanguageContext } from "@vitnode/core/components/form/fields/multi-lang-language";
 import { Separator } from "@vitnode/core/components/ui/separator";
@@ -10,7 +11,6 @@ import {
 } from "@vitnode/core/content/admin-form";
 import { getLangValue } from "@vitnode/core/lib/helpers/multi-lang";
 import { cn } from "cn";
-import { PenLineIcon } from "lucide-react";
 import React from "react";
 
 import type { TranslatedField } from "./readiness";
@@ -151,7 +151,7 @@ export const ArticleEditor = (props: ArticleEditorProps) => {
                   })
                 : t("article.desc", { language: editor.sourceName })
             }
-            icon={PenLineIcon}
+            icon={PencilLineIcon}
             panelClassName="gap-6 p-4 sm:p-6"
             title={t("article.title")}
           >

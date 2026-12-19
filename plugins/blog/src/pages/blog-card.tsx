@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ImageIcon } from "@phosphor-icons/react/ssr";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { HiddenIcon } from "@vitnode/core/components/hidden-icon";
 import { UserFormat } from "@vitnode/core/components/user-format";
@@ -8,7 +9,6 @@ import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import { ImageIcon } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import type { BlogIndexCategory, BlogPostCardData } from "./blog-queries";
@@ -236,7 +236,7 @@ const BlogPostCover = ({
         aria-hidden="true"
         className="text-muted-foreground/50 flex size-full items-center justify-center select-none"
       >
-        <ImageIcon className="size-8" strokeWidth={1.5} />
+        <ImageIcon aria-hidden className="size-8" weight="duotone" />
       </div>
     )}
   </div>

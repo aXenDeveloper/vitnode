@@ -1,6 +1,6 @@
 import type { LocaleConfig } from "@vitnode/api/lib/i18n/types";
 
-import { LanguagesIcon } from "lucide-react";
+import { TranslateIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import {
@@ -40,7 +40,7 @@ export const LanguageSwitcherMenu = ({
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={isPending === true || !onSelect}>
-        <LanguagesIcon />
+        <TranslateIcon aria-hidden weight="duotone" />
         <span>{t("language")}</span>
       </DropdownMenuSubTrigger>
 

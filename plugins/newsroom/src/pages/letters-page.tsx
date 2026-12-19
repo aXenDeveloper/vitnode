@@ -1,6 +1,12 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
+import {
+  ChatsIcon,
+  FunnelXIcon,
+  MagnifyingGlassMinusIcon,
+  PencilLineIcon,
+} from "@phosphor-icons/react/ssr";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -29,12 +35,6 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import {
-  FilterXIcon,
-  MessagesSquareIcon,
-  PenLineIcon,
-  SearchXIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -205,7 +205,7 @@ const LettersPage = ({
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref(search.desk)}
         >
-          <PenLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" weight="duotone" />
           {t("new")}
         </HrefLink>
       </header>
@@ -270,12 +270,12 @@ const LettersPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={letterNewHref()}
               >
-                <PenLineIcon aria-hidden="true" />
+                <PencilLineIcon aria-hidden="true" weight="duotone" />
                 {t("new")}
               </HrefLink>
             }
             description={t("empty.desc")}
-            icon={<MessagesSquareIcon aria-hidden="true" />}
+            icon={<ChatsIcon aria-hidden="true" weight="duotone" />}
             title={t("empty.title")}
           />
         }
@@ -301,12 +301,14 @@ const LettersPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={LETTERS_HREF}
               >
-                <FilterXIcon aria-hidden="true" />
+                <FunnelXIcon aria-hidden="true" weight="duotone" />
                 {t("no_results.clear")}
               </HrefLink>
             }
             description={t("no_results.desc")}
-            icon={<SearchXIcon aria-hidden="true" />}
+            icon={
+              <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
+            }
             title={t("no_results.title")}
           />
         }

@@ -1,20 +1,24 @@
+import {
+  ArrowUpRightIcon as ArrowUpRight,
+  ClockIcon as Clock,
+  SealCheckIcon as BadgeCheck,
+} from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
-import { ArrowUpRight, BadgeCheck, Clock } from 'lucide-react'
 
 export default function BadgeIconExample() {
   return (
     <div className="not-prose flex flex-wrap justify-center gap-2">
       <Badge variant="success">
-        <BadgeCheck data-icon="inline-start" />
+        <BadgeCheck aria-hidden data-icon="inline-start" weight="duotone" />
         Verified
       </Badge>
       <Badge variant="warning">
-        <Clock data-icon="inline-start" />
+        <Clock aria-hidden data-icon="inline-start" weight="duotone" />
         Scheduled
       </Badge>
       <Badge variant="outline">
         Changelog
-        <ArrowUpRight data-icon="inline-end" />
+        <ArrowUpRight aria-hidden data-icon="inline-end" weight="duotone" />
       </Badge>
     </div>
   )

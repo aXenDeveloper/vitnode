@@ -1,13 +1,13 @@
+import {
+  ArrowClockwiseIcon,
+  MinusIcon,
+  TrendDownIcon,
+  TrendUpIcon,
+  UserMinusIcon,
+  UserPlusIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  MinusIcon,
-  RotateCwIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-  UserPlusIcon,
-  UserRoundXIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -96,7 +96,7 @@ export const NewMembersWidget = () => {
       <Empty className="flex-1 p-0" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UserRoundXIcon aria-hidden="true" />
+            <UserMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -108,7 +108,7 @@ export const NewMembersWidget = () => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -121,7 +121,7 @@ export const NewMembersWidget = () => {
       <Empty className="flex-1 p-0">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UserPlusIcon aria-hidden="true" />
+            <UserPlusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("empty_title")}</EmptyTitle>
           <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -172,7 +172,11 @@ export const NewMembersWidget = () => {
       {/* Always one line, so switching ranges never moves the chart. */}
       {change === null ? (
         <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-          <MinusIcon aria-hidden="true" className="size-4 shrink-0" />
+          <MinusIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("no_previous", { days: range })}
         </p>
       ) : (
@@ -187,9 +191,17 @@ export const NewMembersWidget = () => {
           )}
         >
           {change >= 0 ? (
-            <TrendingUpIcon aria-hidden="true" className="size-4 shrink-0" />
+            <TrendUpIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
           ) : (
-            <TrendingDownIcon aria-hidden="true" className="size-4 shrink-0" />
+            <TrendDownIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
           )}
           <SlidingNumber formatter={percent} value={change} />
           <span className="text-muted-foreground font-normal">

@@ -1,4 +1,4 @@
-import { LockIcon, Trash2Icon, UserIcon } from "lucide-react";
+import { LockIcon, TrashIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -49,7 +49,7 @@ export const DeleteAccountForm = ({
                     type="password"
                   >
                     <InputGroupAddon>
-                      <LockIcon aria-hidden />
+                      <LockIcon aria-hidden weight="duotone" />
                     </InputGroupAddon>
                   </AutoFormInput>
                 ),
@@ -79,7 +79,7 @@ export const DeleteAccountForm = ({
               spellCheck={false}
             >
               <InputGroupAddon>
-                <UserIcon aria-hidden />
+                <UserIcon aria-hidden weight="duotone" />
               </InputGroupAddon>
             </AutoFormInput>
           ),
@@ -93,7 +93,7 @@ export const DeleteAccountForm = ({
             {rendered.confirmName}
           </div>
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("confirm")}
           </AutoFormSubmitButton>
         </div>

@@ -1,7 +1,7 @@
+import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { ArrowRight, Check } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -89,7 +89,11 @@ export const FinalCtaSection = () => {
               key={point}
             >
               <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15">
-                <Check aria-hidden className="size-3.5 text-white" />
+                <CheckIcon
+                  aria-hidden
+                  className="size-3.5 text-white"
+                  weight="duotone"
+                />
               </span>
               {t(`cta.points.${point}`)}
             </li>
@@ -117,7 +121,7 @@ export const FinalCtaSection = () => {
             params={{ _splat: 'dev/setup' }}
             to="/docs/$"
           >
-            <ArrowRight aria-hidden />
+            <ArrowRightIcon aria-hidden weight="duotone" />
             {t('hero.start')}
           </Link>
           {/* The switch before the command, so a longer command never moves it. */}

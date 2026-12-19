@@ -1,11 +1,11 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CaretDownIcon,
+  CheckIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  RotateCcwIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -63,7 +63,7 @@ export const FiltersPanelToggle = ({
       }}
       variant={isOpen ? "secondary" : "outline"}
     >
-      <SlidersHorizontalIcon aria-hidden />
+      <SlidersHorizontalIcon aria-hidden weight="duotone" />
       {t("toggle")}
       {count ? (
         <span
@@ -73,12 +73,13 @@ export const FiltersPanelToggle = ({
           {count}
         </span>
       ) : null}
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden
         className={cn(
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
+        weight="duotone"
       />
     </Button>
   );
@@ -263,11 +264,11 @@ export const FiltersPanelDataTable = ({
               type="button"
               variant="ghost"
             >
-              <RotateCcwIcon aria-hidden />
+              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
               {t("clear_all")}
             </Button>
             <Button isLoading={isPending} type="submit">
-              <CheckIcon aria-hidden />
+              <CheckIcon aria-hidden weight="duotone" />
               {t("apply")}
             </Button>
           </div>

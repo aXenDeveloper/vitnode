@@ -1,5 +1,9 @@
+import {
+  ListChecksIcon,
+  ListIcon,
+  ListNumbersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
-import { ListChecksIcon, ListIcon, ListOrderedIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Toggle } from "@/components/ui/toggle";
@@ -40,7 +44,7 @@ export const ListAction = () => {
             pressed={isBulletList}
             size="sm"
           >
-            <ListIcon />
+            <ListIcon aria-hidden weight="duotone" />
           </Toggle>
         </div>
       </TooltipWithContent>
@@ -61,7 +65,7 @@ export const ListAction = () => {
             pressed={isOrderedList}
             size="sm"
           >
-            <ListOrderedIcon />
+            <ListNumbersIcon aria-hidden weight="duotone" />
           </Toggle>
         </div>
       </TooltipWithContent>
@@ -82,7 +86,7 @@ export const ListAction = () => {
             pressed={isTaskList}
             size="sm"
           >
-            <ListChecksIcon />
+            <ListChecksIcon aria-hidden weight="duotone" />
           </Toggle>
         </div>
       </TooltipWithContent>

@@ -1,17 +1,17 @@
 import type { SiteStatusUpdate } from "@vitnode/api/lib/site-status";
 
+import {
+  CheckCircleIcon,
+  FloppyDiskIcon,
+  ToggleLeftIcon,
+  ToggleRightIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
   isRichTextDocument,
   isRichTextEmpty,
 } from "@vitnode/api/content/rich-text/document";
 import { cn } from "cn";
-import {
-  CircleCheckIcon,
-  PowerIcon,
-  PowerOffIcon,
-  SaveIcon,
-} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -110,8 +110,16 @@ const StatusIcon = ({ offline }: { offline: boolean }) => {
         offline ? "bg-warn/10 text-warn" : "bg-success/10 text-success",
       )}
     >
-      <CircleCheckIcon className={cn(icon, offline ? hidden : shown)} />
-      <PowerOffIcon className={cn(icon, offline ? shown : hidden)} />
+      <CheckCircleIcon
+        aria-hidden
+        className={cn(icon, offline ? hidden : shown)}
+        weight="duotone"
+      />
+      <ToggleLeftIcon
+        aria-hidden
+        className={cn(icon, offline ? shown : hidden)}
+        weight="duotone"
+      />
     </span>
   );
 };
@@ -162,9 +170,9 @@ const SubmitButton = ({ data }: { data: AdminSiteStatus }) => {
   let action: "save" | "turn_off" | "turn_on" = "save";
   if (switching) action = offline ? "turn_off" : "turn_on";
   const Icon = {
-    save: SaveIcon,
-    turn_off: PowerOffIcon,
-    turn_on: PowerIcon,
+    save: FloppyDiskIcon,
+    turn_off: ToggleLeftIcon,
+    turn_on: ToggleRightIcon,
   }[action];
 
   return (
@@ -173,7 +181,7 @@ const SubmitButton = ({ data }: { data: AdminSiteStatus }) => {
       type="submit"
       variant={action === "turn_off" ? "destructive" : "default"}
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" weight="duotone" />
       <ValueSwap swapKey={action}>{t(action)}</ValueSwap>
     </Button>
   );

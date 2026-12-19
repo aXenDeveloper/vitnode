@@ -1,7 +1,7 @@
 ---
 title: Translations
 description: "Make VitNode AI translations safe: reject HTML structure changes with assertSameHtmlStructure() and track outdated fields with useTranslationFreshness()."
-icon: Languages
+icon: Translate
 ---
 
 Two helpers make AI translation of Content Engine fields trustworthy. `assertSameHtmlStructure()` rejects a rich-text translation that changed the markup, and `useTranslationFreshness()` shows which translated fields no longer match their source. The `@vitnode/blog` plugin uses both in its article editor; the examples below are its code.

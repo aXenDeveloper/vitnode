@@ -1,10 +1,10 @@
 import type { ProfileExtensionProps } from "@vitnode/core/lib/plugin";
 
+import { ChatIcon, ChatsIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale } from "@vitnode/core/tanstack/i18n";
 import { ProfileSidebarSection } from "@vitnode/core/tanstack/profile";
 import { searchFacetsQueryOptions } from "@vitnode/core/views/search/search-filters-query";
-import { MessageSquareIcon, MessagesSquareIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { ForumSectionPending } from "./forum-section-pending";
@@ -25,14 +25,22 @@ const ForumSection = ({ user }: ProfileExtensionProps) => {
   if (topics + posts === 0) return null;
 
   return (
-    <ProfileSidebarSection icon={MessagesSquareIcon} title={t("section")}>
+    <ProfileSidebarSection icon={ChatsIcon} title={t("section")}>
       <ul className="text-muted-foreground flex flex-col gap-1.5 text-sm">
         <li className="flex items-center gap-2 tabular-nums">
-          <MessagesSquareIcon aria-hidden="true" className="size-4 shrink-0" />
+          <ChatsIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("topics", { count: topics })}
         </li>
         <li className="flex items-center gap-2 tabular-nums">
-          <MessageSquareIcon aria-hidden="true" className="size-4 shrink-0" />
+          <ChatIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("posts", { count: posts })}
         </li>
       </ul>

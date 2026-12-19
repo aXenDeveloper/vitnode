@@ -11,7 +11,7 @@ const MESSAGES: Record<ContentContainerErrorCode, string> = {
   hasContent:
     "The container still holds content. Move or delete that content first.",
   invalidIcon:
-    "The icon is not an emoji, a Lucide icon or an image uploaded for this collection.",
+    "The icon is not an emoji, a Phosphor icon or an image uploaded for this collection.",
   invalidInput: "The request does not describe a valid container.",
   invalidLocale: "The translation names a language this install does not have.",
   invalidMetadata: "The container's values do not match its definition.",

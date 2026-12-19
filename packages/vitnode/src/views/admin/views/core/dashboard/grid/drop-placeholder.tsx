@@ -1,7 +1,7 @@
 import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
+import { PlusIcon, SquaresFourIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { LayoutGridIcon, PlusIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type {
@@ -43,7 +43,7 @@ export const DropPlaceholder = ({ isEmpty }: { isEmpty: boolean }) => {
           isOver ? "bg-primary text-primary-foreground" : "bg-primary/10",
         )}
       >
-        <PlusIcon className="size-5" />
+        <PlusIcon aria-hidden className="size-5" weight="duotone" />
       </span>
 
       <p className="text-sm leading-relaxed font-medium text-balance">
@@ -86,7 +86,7 @@ export const IncomingPlaceholder = ({
       ref={setNodeRef}
     >
       <span className="[&_svg]:size-5">
-        {widget.icon ?? <LayoutGridIcon />}
+        {widget.icon ?? <SquaresFourIcon aria-hidden weight="duotone" />}
       </span>
 
       <p className="text-sm leading-relaxed font-medium text-balance">

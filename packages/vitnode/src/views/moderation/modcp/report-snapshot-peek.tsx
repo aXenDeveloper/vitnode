@@ -3,8 +3,8 @@ import type {
   ModerationSnapshotField,
 } from "@vitnode/api/lib/shared/moderation-snapshot";
 
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
-import { ExternalLinkIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -98,7 +98,11 @@ export const SnapshotPeek = ({
               rel="noopener"
               target="_blank"
             >
-              <ExternalLinkIcon aria-hidden className="size-3.5" />
+              <ArrowSquareOutIcon
+                aria-hidden
+                className="size-3.5"
+                weight="duotone"
+              />
               {t("current.open")}
             </a>
           ) : null}

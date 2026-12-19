@@ -1,3 +1,4 @@
+import { HeartIcon } from '@phosphor-icons/react/ssr'
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { LogoVitNode } from '@vitnode/core/components/logo-vitnode'
 import {
@@ -5,7 +6,6 @@ import {
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
 import { LegalLinks } from '@vitnode/core/tanstack/legal'
-import { Heart } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
 import { LedgePet } from '@/site/home/illustrations/cat-moments'
@@ -161,7 +161,11 @@ export const SiteFooter = () => {
             rel="noopener noreferrer"
             target="_blank"
           >
-            <Heart aria-hidden className="size-4 text-rose-500" />
+            <HeartIcon
+              aria-hidden
+              className="size-4 text-rose-500"
+              weight="duotone"
+            />
             {t('sponsor')}
           </a>
         </div>

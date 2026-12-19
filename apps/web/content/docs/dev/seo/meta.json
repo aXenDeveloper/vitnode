@@ -1,7 +1,7 @@
 {
   "title": "SEO",
   "description": "Indexing, robots.txt, sitemaps, page metadata, hreflang and social images",
-  "icon": "SearchCheck",
+  "icon": "MagnifyingGlassPlus",
   "pages": [
     "index",
     "setup",

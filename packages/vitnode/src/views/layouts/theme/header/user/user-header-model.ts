@@ -1,12 +1,12 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import {
   FileIcon,
-  KeyRoundIcon,
-  SettingsIcon,
+  GearSixIcon,
+  KeyIcon,
   ShieldIcon,
   UserIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
 
 export interface UserHeaderUser {
   avatarColor: string;
@@ -44,7 +44,7 @@ export const userProfileHref = (nameCode: string): string =>
  */
 export interface UserHeaderMenuItem {
   href: string;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   key: UserHeaderMenuItemKey;
   /** Opens in a new tab, as the AdminCP link always has. */
   newTab?: boolean;
@@ -76,7 +76,7 @@ export const userHeaderMenu = (
       key: "my_profile",
     },
     { href: USER_HEADER_HREF.files, Icon: FileIcon, key: "files" },
-    { href: USER_HEADER_HREF.settings, Icon: SettingsIcon, key: "settings" },
+    { href: USER_HEADER_HREF.settings, Icon: GearSixIcon, key: "settings" },
   ];
 
   const staff: UserHeaderMenuItem[] = [
@@ -93,7 +93,7 @@ export const userHeaderMenu = (
       ? [
           {
             href: USER_HEADER_HREF.adminCp,
-            Icon: KeyRoundIcon,
+            Icon: KeyIcon,
             key: "admin_cp" as const,
             newTab: true,
           },

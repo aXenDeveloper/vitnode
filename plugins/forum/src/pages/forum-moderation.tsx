@@ -1,3 +1,11 @@
+import {
+  ArrowClockwiseIcon,
+  FolderOpenIcon,
+  LockIcon,
+  LockOpenIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
@@ -14,14 +22,6 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { Checkbox } from "@vitnode/core/components/ui/checkbox";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
-import {
-  FolderInputIcon,
-  LockIcon,
-  LockOpenIcon,
-  PinIcon,
-  PinOffIcon,
-  RotateCwIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -104,7 +104,7 @@ export const ForumModeration = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden />
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
             {t("retry")}
           </Button>
         </div>
@@ -178,11 +178,11 @@ const ModeratedFeed = ({
 
 type Action = "close" | "move" | "pin" | "reopen" | "unpin";
 const icons = {
-  pin: PinIcon,
-  unpin: PinOffIcon,
+  pin: PushPinIcon,
+  unpin: PushPinSlashIcon,
   close: LockIcon,
   reopen: LockOpenIcon,
-  move: FolderInputIcon,
+  move: FolderOpenIcon,
 };
 
 const TopicActions = ({
@@ -265,7 +265,7 @@ const TopicActions = ({
         variant="ghost"
       >
         <ActionSwapIcon value={action}>
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
         </ActionSwapIcon>
         <span className="max-sm:hidden">
           <ActionSwapText value={action}>{label}</ActionSwapText>
@@ -277,7 +277,7 @@ const TopicActions = ({
     ) : (
       <ConfirmActionAlertDialog
         description={t(`desc.${action}`)}
-        icon={<Icon aria-hidden />}
+        icon={<Icon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           await submit(action);
           onClose();

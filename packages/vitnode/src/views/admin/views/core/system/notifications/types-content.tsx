@@ -1,13 +1,14 @@
-import { cn } from "cn";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
 import {
-  BellOffIcon,
-  ChevronDownIcon,
+  BellSlashIcon,
+  CaretDownIcon,
+  DeviceMobileIcon,
+  EnvelopeIcon,
   ListIcon,
   LockIcon,
-  type LucideIcon,
-  MailIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -52,7 +53,7 @@ const SummaryChip = ({
   muted,
   value,
 }: {
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   label: string;
   muted: boolean;
   value: string;
@@ -63,7 +64,7 @@ const SummaryChip = ({
       muted ? "text-muted-foreground border-dashed" : "bg-card text-foreground",
     )}
   >
-    <Icon aria-hidden className="size-3.5 shrink-0" />
+    <Icon aria-hidden className="size-3.5 shrink-0" weight="duotone" />
     <span className="sr-only">{label}:</span>
     {value}
   </li>
@@ -79,7 +80,7 @@ const ChoiceGroup = <V extends string>({
   value,
 }: {
   disabled: boolean;
-  Icon: LucideIcon;
+  Icon: PhosphorIcon;
   legend: string;
   note?: string;
   onChange: (value: V) => void;
@@ -89,7 +90,11 @@ const ChoiceGroup = <V extends string>({
   return (
     <fieldset className="flex min-w-0 flex-col" disabled={disabled}>
       <legend className="mb-3 flex items-center gap-2 text-sm font-medium">
-        <Icon aria-hidden className="text-muted-foreground size-4" />
+        <Icon
+          aria-hidden
+          className="text-muted-foreground size-4"
+          weight="duotone"
+        />
         {legend}
       </legend>
       <RadioGroup
@@ -155,7 +160,7 @@ const TypeBadges = ({
     <span className="flex flex-wrap gap-1">
       {lockBadge ? (
         <Badge variant="outline">
-          <LockIcon aria-hidden />
+          <LockIcon aria-hidden weight="duotone" />
           {lockBadge}
         </Badge>
       ) : null}
@@ -199,13 +204,13 @@ const TypeSummaryChips = ({
         value={short[choices.list]}
       />
       <SummaryChip
-        Icon={SmartphoneIcon}
+        Icon={DeviceMobileIcon}
         label={t("summary.push")}
         muted={choices.push === "disabled"}
         value={short[choices.push]}
       />
       <SummaryChip
-        Icon={MailIcon}
+        Icon={EnvelopeIcon}
         label={t("summary.email")}
         muted={choices.email === null || choices.email === "disabled"}
         value={
@@ -313,12 +318,13 @@ const TypeItem = ({
         </div>
         <div className="flex items-center justify-between gap-3 ps-11 md:justify-end md:ps-0">
           <TypeSummaryChips choices={choices} type={type} />
-          <ChevronDownIcon
+          <CaretDownIcon
             aria-hidden
             className={cn(
               "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isOpen && "rotate-180",
             )}
+            weight="duotone"
           />
         </div>
       </div>
@@ -334,6 +340,7 @@ const TypeItem = ({
                 <LockIcon
                   aria-hidden
                   className="text-muted-foreground size-4"
+                  weight="duotone"
                 />
                 {t("member_can_edit.label")}
               </span>
@@ -367,7 +374,7 @@ const TypeItem = ({
             />
             <ChoiceGroup
               disabled={locked}
-              Icon={SmartphoneIcon}
+              Icon={DeviceMobileIcon}
               legend={t("push.legend")}
               note={t("push.note")}
               onChange={choice => {
@@ -379,9 +386,10 @@ const TypeItem = ({
             {choices.email === null ? (
               <div className="flex min-w-0 flex-col">
                 <p className="mb-3 flex items-center gap-2 text-sm font-medium">
-                  <MailIcon
+                  <EnvelopeIcon
                     aria-hidden
                     className="text-muted-foreground size-4"
+                    weight="duotone"
                   />
                   {t("email.legend")}
                 </p>
@@ -392,7 +400,7 @@ const TypeItem = ({
             ) : (
               <ChoiceGroup
                 disabled={locked}
-                Icon={MailIcon}
+                Icon={EnvelopeIcon}
                 legend={t("email.legend")}
                 onChange={choice => {
                   save(emailPatch(choice, type));
@@ -439,7 +447,7 @@ export const NotificationsTypesSection = ({
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <BellOffIcon aria-hidden />
+                <BellSlashIcon aria-hidden weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>{t("empty.title")}</EmptyTitle>
               <EmptyDescription>{t("empty.desc")}</EmptyDescription>

@@ -1,4 +1,4 @@
-import { HomeIcon, MailCheckIcon } from "lucide-react";
+import { EnvelopeSimpleOpenIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
@@ -52,11 +52,17 @@ export const DeletionScheduledDialog = ({
               size="sm"
               variant="link"
             >
-              <HomeIcon aria-hidden />
+              <HouseIcon aria-hidden weight="duotone" />
               {t("done_action")}
             </Button>
           }
-          icon={<MailCheckIcon aria-hidden className="text-success size-10" />}
+          icon={
+            <EnvelopeSimpleOpenIcon
+              aria-hidden
+              className="text-success size-10"
+              weight="duotone"
+            />
+          }
           title={t("success")}
         >
           {scheduledAt && daysLeft > 0 ? (

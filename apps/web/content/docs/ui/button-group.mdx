@@ -1,7 +1,7 @@
 ---
 title: Button Group
 description: Glue related buttons, inputs and menus into one tidy row or column with shared borders and rounded ends.
-icon: Group
+icon: SelectionAll
 ---
 
 ## Preview
@@ -32,12 +32,17 @@ extra props.
 ## Orientation
 
 ```tsx
+import {
+  MagnifyingGlassMinusIcon,
+  MagnifyingGlassPlusIcon,
+} from '@phosphor-icons/react/ssr'
+
 <ButtonGroup aria-label="Zoom" orientation="vertical">
   <Button aria-label="Zoom in" size="icon-sm" variant="outline">
-    <ZoomInIcon />
+    <MagnifyingGlassPlusIcon aria-hidden weight="duotone" />
   </Button>
   <Button aria-label="Zoom out" size="icon-sm" variant="outline">
-    <ZoomOutIcon />
+    <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
   </Button>
 </ButtonGroup>
 ```
@@ -47,10 +52,12 @@ extra props.
 Groups inside a group get a small gap between them, the classic toolbar look.
 
 ```tsx
+import { ArrowLeftIcon } from '@phosphor-icons/react/ssr'
+
 <ButtonGroup aria-label="Message actions">
   <ButtonGroup>
     <Button aria-label="Go back" size="icon" variant="outline">
-      <ArrowLeftIcon />
+      <ArrowLeftIcon aria-hidden weight="duotone" />
     </Button>
   </ButtonGroup>
   <ButtonGroup>
@@ -66,13 +73,15 @@ Borderless variants like `secondary` blur into one blob. Put a
 `ButtonGroupSeparator` between them.
 
 ```tsx
+import { TextAlignCenterIcon, TextAlignLeftIcon } from '@phosphor-icons/react/ssr'
+
 <ButtonGroup aria-label="Text alignment">
   <Button aria-label="Align left" size="icon" variant="secondary">
-    <AlignLeftIcon />
+    <TextAlignLeftIcon aria-hidden weight="duotone" />
   </Button>
   <ButtonGroupSeparator />
   <Button aria-label="Align center" size="icon" variant="secondary">
-    <AlignCenterIcon />
+    <TextAlignCenterIcon aria-hidden weight="duotone" />
   </Button>
 </ButtonGroup>
 ```
@@ -85,13 +94,15 @@ Inside a vertical group, use `<ButtonGroupSeparator orientation="horizontal" />`
 to swap the element, for example to a `<label>`.
 
 ```tsx
+import { MinusIcon, PlusIcon } from '@phosphor-icons/react/ssr'
+
 <ButtonGroup aria-label="Quantity">
   <Button aria-label="Decrease quantity" size="icon" variant="outline">
-    <MinusIcon />
+    <MinusIcon aria-hidden weight="duotone" />
   </Button>
   <ButtonGroupText aria-live="polite">{quantity}</ButtonGroupText>
   <Button aria-label="Increase quantity" size="icon" variant="outline">
-    <PlusIcon />
+    <PlusIcon aria-hidden weight="duotone" />
   </Button>
 </ButtonGroup>
 ```
@@ -101,10 +112,12 @@ to swap the element, for example to a `<label>`.
 An `Input` stretches to fill the free space.
 
 ```tsx
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
+
 <ButtonGroup className="w-full max-w-sm">
   <Input aria-label="Search members" placeholder="Search members..." />
   <Button aria-label="Search" size="icon" variant="outline">
-    <SearchIcon />
+    <MagnifyingGlassIcon aria-hidden weight="duotone" />
   </Button>
 </ButtonGroup>
 ```
@@ -114,6 +127,8 @@ An `Input` stretches to fill the free space.
 Pair a button with a [Dropdown Menu](/docs/ui/dropdown-menu) trigger.
 
 ```tsx
+import { CaretDownIcon } from '@phosphor-icons/react/ssr'
+
 <ButtonGroup>
   <Button variant="outline">Snooze</Button>
   <DropdownMenu>
@@ -126,7 +141,7 @@ Pair a button with a [Dropdown Menu](/docs/ui/dropdown-menu) trigger.
         />
       }
     >
-      <ChevronDownIcon />
+      <CaretDownIcon aria-hidden weight="duotone" />
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
       <DropdownMenuItem>Later today</DropdownMenuItem>

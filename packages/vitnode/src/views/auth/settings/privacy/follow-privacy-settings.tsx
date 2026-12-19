@@ -1,6 +1,10 @@
+import {
+  ArrowClockwiseIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
-import { RotateCwIcon, UserRoundPlusIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -132,7 +136,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
           <Empty role="alert">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <UsersIcon aria-hidden="true" />
+                <UsersIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>{t("load_error.title")}</EmptyTitle>
               <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -143,7 +147,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
                 onClick={() => void query.refetch()}
                 variant="outline"
               >
-                <RotateCwIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                 {tErrors("try_again")}
               </Button>
             </EmptyContent>
@@ -161,7 +165,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
         <SettingsRow
           description={t(description)}
           descriptionId={`${id}-${key}-desc`}
-          icon={key === "allowFollowers" ? UserRoundPlusIcon : UsersIcon}
+          icon={key === "allowFollowers" ? UserPlusIcon : UsersIcon}
           key={key}
           label={t(label)}
           labelId={`${id}-${key}`}

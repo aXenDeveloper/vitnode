@@ -1,5 +1,10 @@
+import {
+  FlagIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
-import { FlagIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -65,7 +70,7 @@ const DeleteReasonDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={t("desc")}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={open => {
         if (!open) onClose();
       }}
@@ -112,7 +117,7 @@ export const CreateReportReasonButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon />
+      <PlusIcon aria-hidden weight="duotone" />
       {t("create")}
     </Button>
   );
@@ -200,7 +205,7 @@ export const ReportReasonsContent = ({
                           size="icon"
                           variant="ghost"
                         >
-                          <PencilIcon />
+                          <PencilIcon aria-hidden weight="duotone" />
                         </Button>
                       </TooltipWithContent>
                     ) : null}
@@ -214,7 +219,7 @@ export const ReportReasonsContent = ({
                           size="icon"
                           variant="destructive"
                         >
-                          <Trash2Icon />
+                          <TrashIcon aria-hidden weight="duotone" />
                         </Button>
                       </TooltipWithContent>
                     ) : null}
@@ -228,7 +233,7 @@ export const ReportReasonsContent = ({
           ]}
           customNoResults={{
             description: t("desc"),
-            icon: <FlagIcon />,
+            icon: <FlagIcon aria-hidden weight="duotone" />,
             title: t("title"),
           }}
           edges={reasons}

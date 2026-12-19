@@ -1,5 +1,5 @@
+import { QuestionIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CircleQuestionMarkIcon } from "lucide-react";
 import { useId } from "react";
 import { useTranslations } from "use-intl";
 
@@ -59,7 +59,7 @@ export const AutoFormTip = ({
         openOnHover
         type="button"
       >
-        <CircleQuestionMarkIcon aria-hidden className="size-4" />
+        <QuestionIcon aria-hidden className="size-4" weight="duotone" />
         <span className="sr-only">{t("field_tip")}</span>
       </PopoverTrigger>
 

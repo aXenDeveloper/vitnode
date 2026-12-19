@@ -1,21 +1,21 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import {
+  ArrowBendUpLeftIcon,
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  ChatIcon,
+  ChatTeardropTextIcon,
+  EyeSlashIcon,
+  LockIcon,
+  PencilIcon,
+  SortAscendingIcon,
+  SortDescendingIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import { cn } from "cn";
-import {
-  ArrowDownWideNarrowIcon,
-  ArrowUpNarrowWideIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  LockIcon,
-  MessageSquareIcon,
-  MessageSquareWarningIcon,
-  PencilIcon,
-  ReplyIcon,
-  RotateCwIcon,
-  TrendingUpIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -286,7 +286,12 @@ export const ContentCommentItem = <TRecord,>({
                 {isEdited ? <span>· {t("edited_label")}</span> : null}
                 {node.hidden ? (
                   <span className="inline-flex items-center gap-1 font-medium">
-                    · <EyeOffIcon aria-hidden="true" className="size-3.5" />
+                    ·{" "}
+                    <EyeSlashIcon
+                      aria-hidden="true"
+                      className="size-3.5"
+                      weight="duotone"
+                    />
                     {t("visibility.hidden_label")}
                   </span>
                 ) : null}
@@ -329,7 +334,7 @@ export const ContentCommentItem = <TRecord,>({
                 size="sm"
                 variant="ghost"
               >
-                <ReplyIcon aria-hidden="true" />
+                <ArrowBendUpLeftIcon aria-hidden="true" weight="duotone" />
                 {t("reply")}
               </Button>
             ) : null}
@@ -415,7 +420,7 @@ export const ContentCommentsLoadMore = ({
       }}
       variant="outline"
     >
-      <ChevronDownIcon aria-hidden="true" />
+      <CaretDownIcon aria-hidden="true" weight="duotone" />
       {t("load_more")}
     </Button>
   );
@@ -507,7 +512,7 @@ export const ContentCommentsLiveStatus = ({
             size="sm"
             variant="ghost"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("live.retry")}
           </Button>
         </div>
@@ -551,6 +556,7 @@ export const ContentCommentsComposer = ({
         <LockIcon
           aria-hidden="true"
           className="text-muted-foreground mt-0.5 size-5 shrink-0"
+          weight="duotone"
         />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="font-semibold text-balance">{t("closed.title")}</h3>
@@ -598,7 +604,7 @@ export const ContentCommentsComposer = ({
                 onPointerEnter={preloadContentCommentComposer}
                 variant="outline"
               >
-                <PencilIcon aria-hidden="true" />
+                <PencilIcon aria-hidden="true" weight="duotone" />
                 {t("compose.open")}
               </Button>
             </CommentRevealPanel>
@@ -833,9 +839,9 @@ const ConversationRowCard = ({
 const NO_POINTS: PointTotals = new Map();
 
 const SORT_ICONS = {
-  newest: ArrowDownWideNarrowIcon,
-  oldest: ArrowUpNarrowWideIcon,
-  top: TrendingUpIcon,
+  newest: SortDescendingIcon,
+  oldest: SortAscendingIcon,
+  top: TrendUpIcon,
 } as const;
 
 /**
@@ -958,7 +964,7 @@ const CommentList = ({
                   key={item}
                   value={item}
                 >
-                  <Icon aria-hidden="true" />
+                  <Icon aria-hidden="true" weight="duotone" />
                   <span className={cn(item !== sort && "max-sm:sr-only")}>
                     {t(`sort.${item}`)}
                   </span>
@@ -1012,7 +1018,7 @@ const CommentsLoadError = () => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareWarningIcon aria-hidden="true" />
+          <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t("load_failed.title")}</EmptyTitle>
         <EmptyDescription>{t("load_failed.desc")}</EmptyDescription>
@@ -1025,7 +1031,7 @@ const CommentsLoadError = () => {
           }}
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("load_failed.retry")}
         </Button>
       </EmptyContent>
@@ -1040,7 +1046,7 @@ const CommentsEmpty = () => {
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareIcon aria-hidden="true" />
+          <ChatIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t("empty.title")}</EmptyTitle>
         <EmptyDescription>{t("empty.desc")}</EmptyDescription>
@@ -1146,9 +1152,10 @@ const ContentCommentsSection = ({
           )}
           id={headingId}
         >
-          <MessageSquareIcon
+          <ChatIcon
             aria-hidden="true"
             className="text-muted-foreground size-5"
+            weight="duotone"
           />
           {title ?? t("title", { count: comments.replyCount })}
         </h2>

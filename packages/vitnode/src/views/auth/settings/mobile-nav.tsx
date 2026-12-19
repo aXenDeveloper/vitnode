@@ -1,4 +1,8 @@
-import { ChevronDownIcon, Settings2Icon, XIcon } from "lucide-react";
+import {
+  CaretDownIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -51,11 +55,12 @@ export const SettingsMobileNav = ({
           className="h-11 max-w-1/2 shrink-0 gap-2 md:hidden"
           variant="outline"
         >
-          <Settings2Icon aria-hidden />
+          <SlidersHorizontalIcon aria-hidden weight="duotone" />
           <span className="truncate">{t("title")}</span>
-          <ChevronDownIcon
+          <CaretDownIcon
             aria-hidden
             className="text-muted-foreground @max-xs:hidden"
+            weight="duotone"
           />
         </Button>
       </DrawerTrigger>
@@ -71,7 +76,7 @@ export const SettingsMobileNav = ({
               size="icon"
               variant="ghost"
             >
-              <XIcon aria-hidden />
+              <XIcon aria-hidden weight="duotone" />
             </Button>
           </DrawerClose>
         </div>

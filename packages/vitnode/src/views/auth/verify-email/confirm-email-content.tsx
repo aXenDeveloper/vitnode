@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import {
-  LogInIcon,
-  MailCheckIcon,
-  MailWarningIcon,
-  RotateCwIcon,
-} from "lucide-react";
+  ArrowClockwiseIcon,
+  EnvelopeSimpleIcon,
+  EnvelopeSimpleOpenIcon,
+  SignInIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -42,7 +42,11 @@ const ConfirmResult = ({
           replace
           to={invalid ? resendHref : signInHref}
         >
-          {invalid ? <RotateCwIcon aria-hidden /> : <LogInIcon aria-hidden />}
+          {invalid ? (
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
+          ) : (
+            <SignInIcon aria-hidden weight="duotone" />
+          )}
           {invalid ? t("invalid.resend") : t("success.sign_in")}
         </Link>
       }
@@ -52,12 +56,17 @@ const ConfirmResult = ({
           role={invalid ? "alert" : "status"}
         >
           {invalid ? (
-            <MailWarningIcon
+            <EnvelopeSimpleIcon
               aria-hidden
               className="text-muted-foreground size-10"
+              weight="duotone"
             />
           ) : (
-            <MailCheckIcon aria-hidden className="text-success size-10" />
+            <EnvelopeSimpleOpenIcon
+              aria-hidden
+              className="text-success size-10"
+              weight="duotone"
+            />
           )}
           <AuthCardHeading
             description={
@@ -132,11 +141,11 @@ export const ConfirmEmailContent = ({
               onClick={onClick}
               type="button"
             >
-              <MailCheckIcon aria-hidden />
+              <EnvelopeSimpleOpenIcon aria-hidden weight="duotone" />
               {t("confirm.submit")}
             </Button>
           }
-          icon={MailCheckIcon}
+          icon={EnvelopeSimpleOpenIcon}
           title={t("title")}
         />
       )}

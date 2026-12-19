@@ -1,5 +1,5 @@
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { RotateCcwIcon } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -51,7 +51,7 @@ const DiscardChanges = ({
   return (
     <ConfirmActionAlertDialog
       description={t("discard_desc")}
-      icon={<RotateCcwIcon />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
       onSubmit={({ onClose }) => {
         onClose();
         window.setTimeout(() => {
@@ -68,7 +68,7 @@ const DiscardChanges = ({
         type="button"
         variant="ghost"
       >
-        <RotateCcwIcon aria-hidden />
+        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         <span className="max-sm:sr-only">{t("discard")}</span>
       </Button>
     </ConfirmActionAlertDialog>

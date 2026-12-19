@@ -138,8 +138,8 @@ interface ContentNotificationPresetBase {
    */
   email?: boolean;
   /**
-   * Lucide icon name in kebab case shown next to the type on the preferences
-   * page and in the AdminCP. Defaults to `"message-square-reply"` for
+   * Phosphor icon name in kebab case shown next to the type on the preferences
+   * page and in the AdminCP. Defaults to `"chat-circle-dots"` for
    * `threadReply`, `"gavel"` for `moderationDecision` and `"hourglass"` for
    * `approvalPending`.
    */
@@ -907,7 +907,7 @@ export function buildContentNotifications<
             only: true,
             since: new Date(data.followSince),
           }),
-          icon: rule.icon ?? "user-pen",
+          icon: rule.icon ?? "user",
           id: rule.id,
           label: messages.label,
           present: ({ actors, data, t }) => ({
@@ -973,7 +973,7 @@ export function buildContentNotifications<
             only: true,
             since: new Date(data.followSince),
           }),
-          icon: rule.icon ?? "bell-plus",
+          icon: rule.icon ?? "bell-ringing",
           id: rule.id,
           label: messages.label,
           present: ({ actors, data, t }) => ({
@@ -1083,7 +1083,7 @@ export function buildContentNotifications<
               windowMinutes: rule.grouping.windowMinutes,
             }
           : undefined,
-        icon: rule.icon ?? "message-square-reply",
+        icon: rule.icon ?? "chat-circle-dots",
         id: rule.id,
         label: messages.label,
         present: ({ actors, data, t }) => ({

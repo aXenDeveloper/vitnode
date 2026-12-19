@@ -1,4 +1,4 @@
-import { PencilIcon, UsersIcon } from "lucide-react";
+import { PencilIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -93,7 +93,7 @@ export const UserRolesCardContent = ({
                   />
                 }
               >
-                <PencilIcon />
+                <PencilIcon aria-hidden weight="duotone" />
               </DialogTrigger>
             </TooltipWithContent>
 

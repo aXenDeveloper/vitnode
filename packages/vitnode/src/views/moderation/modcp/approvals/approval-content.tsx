@@ -1,11 +1,16 @@
 import {
+  ArrowSquareOutIcon,
+  CheckIcon,
+  FolderIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CheckIcon, ExternalLinkIcon, FolderIcon, XIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -264,7 +269,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
           }
         }}
       >
-        <CheckIcon aria-hidden />
+        <CheckIcon aria-hidden weight="duotone" />
         {t("approve.button")}
       </Button>
       <Button
@@ -275,7 +280,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         }}
         variant="destructive"
       >
-        <XIcon aria-hidden />
+        <XIcon aria-hidden weight="duotone" />
         {t("reject.button")}
       </Button>
 
@@ -377,6 +382,7 @@ const Sidebar = ({
                 <FolderIcon
                   aria-hidden
                   className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                  weight="duotone"
                 />
                 <span className="break-words">{containerPath}</span>
               </span>
@@ -418,7 +424,7 @@ const Sidebar = ({
           rel="noopener"
           target="_blank"
         >
-          <ExternalLinkIcon aria-hidden />
+          <ArrowSquareOutIcon aria-hidden weight="duotone" />
           {t(data.record.public ? "view_live" : "view_draft")}
           <span className="sr-only">{t("new_tab")}</span>
         </a>

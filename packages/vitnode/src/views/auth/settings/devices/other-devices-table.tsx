@@ -66,6 +66,7 @@ export const OtherDevicesTable = ({
               <Icon
                 aria-hidden
                 className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                weight="duotone"
               />
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <DeviceName device={row} id={prefix + row.id} />

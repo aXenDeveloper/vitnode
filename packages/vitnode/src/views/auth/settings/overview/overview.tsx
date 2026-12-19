@@ -1,15 +1,15 @@
 import type { PersonalInformationFields } from "@vitnode/api/lib/user-personal-information";
 
-import { Link } from "@tanstack/react-router";
-import { displayNameOf } from "@vitnode/api/lib/user-personal-information";
 import {
   ArrowUpRightIcon,
-  AtSignIcon,
-  CalendarDaysIcon,
-  MailIcon,
+  AtIcon,
+  CalendarDotsIcon,
+  EnvelopeIcon,
   ShieldIcon,
   UsersIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
+import { displayNameOf } from "@vitnode/api/lib/user-personal-information";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { UserImageEditor } from "@/views/profile/images/types";
@@ -107,6 +107,7 @@ export const OverviewSettingsContent = ({
                       <ArrowUpRightIcon
                         aria-hidden
                         className="text-muted-foreground inline size-4 align-middle"
+                        weight="duotone"
                       />
                     </Link>
                     <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
@@ -150,7 +151,7 @@ export const OverviewSettingsContent = ({
               </FrameHeader>
               <FramePanel render={<ul />}>
                 <OverviewFact
-                  icon={AtSignIcon}
+                  icon={AtIcon}
                   label={t("nickname")}
                   value={user.name}
                 />
@@ -160,7 +161,7 @@ export const OverviewSettingsContent = ({
                       <Badge variant="success">{t("emailVerified")}</Badge>
                     ) : null
                   }
-                  icon={MailIcon}
+                  icon={EnvelopeIcon}
                   label={t("email")}
                   value={user.email}
                 />
@@ -184,7 +185,7 @@ export const OverviewSettingsContent = ({
                 )}
                 {joined ? (
                   <OverviewFact
-                    icon={CalendarDaysIcon}
+                    icon={CalendarDotsIcon}
                     label={profile("memberSince")}
                     value={
                       <time dateTime={joined.toISOString()}>

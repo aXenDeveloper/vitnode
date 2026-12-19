@@ -1,17 +1,18 @@
-import { Pet, type PetState } from '@vitnode/core/components/pet/pet'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+
 import {
-  CheckCircle2,
-  FilePenLine,
-  Fingerprint,
-  Flag,
-  Globe,
-  KeyRound,
-  LockKeyhole,
-  type LucideIcon,
-  MessageSquare,
-  Shield,
-  UserRound,
-} from 'lucide-react'
+  ChatIcon,
+  CheckCircleIcon,
+  FingerprintIcon,
+  FlagIcon,
+  GlobeIcon,
+  KeyIcon,
+  LockKeyIcon,
+  NotePencilIcon,
+  ShieldIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
+import { Pet, type PetState } from '@vitnode/core/components/pet/pet'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -20,27 +21,27 @@ import './security.css'
 const roles = [
   {
     id: 'guest',
-    icon: Globe,
+    icon: GlobeIcon,
     pet: 'hello',
   },
   {
     id: 'member',
-    icon: UserRound,
+    icon: UserIcon,
     pet: 'coffee',
   },
   {
     id: 'editor',
-    icon: FilePenLine,
+    icon: NotePencilIcon,
     pet: 'coding',
   },
   {
     id: 'moderator',
-    icon: Shield,
+    icon: ShieldIcon,
     pet: 'searching',
   },
   {
     id: 'admin',
-    icon: KeyRound,
+    icon: KeyIcon,
     pet: 'building',
   },
 ] as const
@@ -50,24 +51,24 @@ type RoleId = (typeof roles)[number]['id']
 const permissions = [
   {
     id: 'read',
-    icon: Globe,
+    icon: GlobeIcon,
     allow: ['guest', 'member', 'editor', 'moderator', 'admin'],
   },
   {
     id: 'reply',
-    icon: MessageSquare,
+    icon: ChatIcon,
     allow: ['member', 'editor', 'moderator', 'admin'],
   },
   {
     id: 'edit',
-    icon: FilePenLine,
+    icon: NotePencilIcon,
     allow: ['editor', 'admin'],
   },
-  { id: 'reports', icon: Flag, allow: ['moderator', 'admin'] },
-  { id: 'admincp', icon: KeyRound, allow: ['admin'] },
+  { id: 'reports', icon: FlagIcon, allow: ['moderator', 'admin'] },
+  { id: 'admincp', icon: KeyIcon, allow: ['admin'] },
 ] as const satisfies readonly {
   allow: readonly RoleId[]
-  icon: LucideIcon
+  icon: PhosphorIcon
   id: string
 }[]
 
@@ -107,7 +108,7 @@ const Badge = ({
       </svg>
       <span className="relative flex items-center justify-between gap-2 text-sm font-medium">
         <span className="flex items-center gap-2">
-          <Fingerprint aria-hidden className="size-5" />
+          <FingerprintIcon aria-hidden className="size-5" weight="duotone" />
           {t('pass')}
         </span>
         <span aria-hidden className="trust-code" />
@@ -144,7 +145,7 @@ export const SecurityDemo = () => {
             }}
             type="button"
           >
-            <role.icon aria-hidden className="size-4" />
+            <role.icon aria-hidden className="size-4" weight="duotone" />
             {t(`roles.${role.id}.title`)}
           </button>
         ))}
@@ -173,7 +174,11 @@ export const SecurityDemo = () => {
               const granted = allow.some((allowed) => allowed === picked.id)
               return (
                 <li key={id}>
-                  <Icon aria-hidden className="text-muted-foreground size-4" />
+                  <Icon
+                    aria-hidden
+                    className="text-muted-foreground size-4"
+                    weight="duotone"
+                  />
                   {t(`permissions.${id}`)}
                   <span
                     className={
@@ -182,9 +187,17 @@ export const SecurityDemo = () => {
                     key={String(granted)}
                   >
                     {granted ? (
-                      <CheckCircle2 aria-hidden className="size-4" />
+                      <CheckCircleIcon
+                        aria-hidden
+                        className="size-4"
+                        weight="duotone"
+                      />
                     ) : (
-                      <LockKeyhole aria-hidden className="size-4" />
+                      <LockKeyIcon
+                        aria-hidden
+                        className="size-4"
+                        weight="duotone"
+                      />
                     )}
                     <span>{t(granted ? 'allowed' : 'locked')}</span>
                   </span>

@@ -1,7 +1,7 @@
 import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/navigation-menu";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import React from "react";
 
 function NavigationMenu({
@@ -193,10 +193,11 @@ function NavigationMenuTrigger({
       {...props}
     >
       {children}{" "}
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden="true"
         className="ease-fluid relative top-px ms-1 size-3 shrink-0 transition-transform duration-300 group-data-popup-open/navigation-menu-trigger:rotate-180 motion-reduce:transition-none"
         data-slot="navigation-menu-chevron"
+        weight="duotone"
       />
     </NavigationMenuPrimitive.Trigger>
   );

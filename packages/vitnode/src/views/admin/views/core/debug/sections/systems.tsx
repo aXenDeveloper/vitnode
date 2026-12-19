@@ -1,5 +1,5 @@
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ExternalLinkIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { AdminIntegrations } from "@/views/admin/views/core/system/integrations/integrations-query";
@@ -299,7 +299,7 @@ export const ServicesSection = ({
                   target="_blank"
                 >
                   {t("set_up")}
-                  <ExternalLinkIcon aria-hidden />
+                  <ArrowSquareOutIcon aria-hidden weight="duotone" />
                 </a>
               )}
             </FrameRow>

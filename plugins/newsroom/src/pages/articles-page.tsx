@@ -1,5 +1,10 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  FunnelXIcon,
+  MagnifyingGlassMinusIcon,
+  NewspaperIcon,
+} from "@phosphor-icons/react/ssr";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -27,7 +32,6 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { FilterXIcon, NewspaperIcon, SearchXIcon } from "lucide-react";
 import { useTransition } from "react";
 import { useTranslations } from "use-intl";
 
@@ -156,7 +160,7 @@ const ArticlesPage = ({
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <NewspaperIcon aria-hidden="true" />
+                <NewspaperIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle render={props => <h2 {...props} />}>
                 {t("empty.title")}
@@ -184,7 +188,7 @@ const ArticlesPage = ({
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <SearchXIcon aria-hidden="true" />
+                <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle render={props => <h2 {...props} />}>
                 {t("no_results.title")}
@@ -196,7 +200,7 @@ const ArticlesPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href="/news"
               >
-                <FilterXIcon aria-hidden="true" />
+                <FunnelXIcon aria-hidden="true" weight="duotone" />
                 {t("no_results.clear")}
               </HrefLink>
             </EmptyContent>

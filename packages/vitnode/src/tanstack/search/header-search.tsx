@@ -1,6 +1,6 @@
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -30,9 +30,10 @@ const HeaderSearchSkeleton = () => {
       className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
     >
       <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
-        <SearchIcon
+        <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"
+          weight="duotone"
         />
         <span className="text-muted-foreground flex-1 truncate text-lg sm:text-xl">
           {t("search_placeholder")}
@@ -151,7 +152,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         size="icon"
         variant="ghost"
       >
-        <SearchIcon />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
       </Button>
 
       <InputGroup
@@ -175,7 +176,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
           {t("search_placeholder")}
         </button>
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
 
         {isApple !== undefined && (

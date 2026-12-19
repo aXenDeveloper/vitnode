@@ -123,7 +123,7 @@ export interface NotificationTypeDefinition<TData = Record<string, unknown>> {
   /** Merges repeat notifications into one inbox item within a time window. Off by default: each publish is its own item. */
   grouping?: NotificationGroupingConfig<TData>;
   /**
-   * Lucide icon name in kebab case, e.g. `"at-sign"`, shown next to the type
+   * Phosphor icon name in kebab case, e.g. `"at"`, shown next to the type
    * on the member preferences page and in the AdminCP. Without it the UI
    * shows a bell.
    */
@@ -246,7 +246,7 @@ export function buildNotificationType<TData>(
     !ICON_NAME_PATTERN.test(definition.icon)
   ) {
     throw new NotificationRegistryError(
-      `Notification type "${definition.id}" has an invalid icon "${definition.icon}". Use a Lucide icon name in kebab case, e.g. "at-sign".`,
+      `Notification type "${definition.id}" has an invalid icon "${definition.icon}". Use a Phosphor icon name in kebab case, e.g. "at".`,
     );
   }
 

@@ -1,4 +1,4 @@
-import { AudioLinesIcon } from "lucide-react";
+import { WaveformIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -31,7 +31,7 @@ export const AudioDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AudioLinesIcon className="size-5" />
+            <WaveformIcon aria-hidden className="size-5" weight="duotone" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

@@ -1,7 +1,7 @@
 ---
 title: Profile tabs
 description: Add your plugin's own tab to member profiles, next to Timeline. Its code and data load only when someone opens it.
-icon: PanelTop
+icon: Browser
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
@@ -91,7 +91,7 @@ The file is a separate chunk because core loads it with `import()` (next step). 
 
 ```tsx title="src/profile/index.ts"
 import { defineProfileTab } from '@vitnode/core/lib/plugin'
-import { StarIcon } from 'lucide-react'
+import { StarIcon } from '@phosphor-icons/react/ssr'
 
 export const reviewsTab = defineProfileTab({
   icon: StarIcon,
@@ -143,7 +143,7 @@ Open a member's profile at `/users/{nameCode}`. A tab bar with **Timeline** and 
 | `id`       | `string`                                | Yes      |         | The `?tab=` value: lowercase letters, digits and dashes. `timeline` is core's. If two plugins use the same id, the first one in `buildConfig({ plugins })` keeps it. |
 | `title`    | `string`                                | Yes      |         | Message key (`namespace.name`) for the label.                                                                                                                        |
 | `load`     | `() => Promise<{ default: Component }>` | Yes      |         | Loads the tab's component, usually `() => import('./reviews-tab')`.                                                                                                  |
-| `icon`     | `ComponentType<{ className?: string }>` | No       |         | Shown before the label, usually a `lucide-react` icon.                                                                                                               |
+| `icon`     | `ComponentType<{ className?: string }>` | No       |         | Shown before the label, usually a Phosphor Duotone icon.                                                                                                               |
 | `messages` | `string[]`                              | No       | `[]`    | Namespaces the tab renders with. Add `core.search` when the tab renders core's search feed.                                                                          |
 | `visible`  | `(props) => boolean`                    | No       | Always  | Return `false` to hide the tab on a profile, such as `({ isOwner }) => isOwner` for an owner-only tab. Keep it synchronous.                                          |
 

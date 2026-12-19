@@ -1,4 +1,4 @@
-import { CopyPlusIcon } from "lucide-react";
+import { CopySimpleIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -26,7 +26,7 @@ export const ContentDuplicateDialog = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
       })}
       finalFocus={finalFocus}
-      icon={<CopyPlusIcon />}
+      icon={<CopySimpleIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
       onSubmit={async ({ onClose }) => {
         if (await onConfirm()) onClose();

@@ -1,5 +1,10 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ChatsIcon,
+  MagnifyingGlassMinusIcon,
+  PencilLineIcon,
+} from "@phosphor-icons/react/ssr";
 import { DateFormat } from "@vitnode/core/components/date-format";
 import {
   BreadcrumbItem,
@@ -23,7 +28,6 @@ import {
   defineRoute,
   type RouteLoadContext,
 } from "@vitnode/core/tanstack/plugin-routes";
-import { MessagesSquareIcon, PenLineIcon, SearchXIcon } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -116,7 +120,7 @@ const DeskNotFound = () => {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -205,7 +209,7 @@ const DeskPage = ({
           className={buttonVariants({ className: "self-start" })}
           href={letterNewHref(container.id)}
         >
-          <PenLineIcon aria-hidden="true" />
+          <PencilLineIcon aria-hidden="true" weight="duotone" />
           {t("new_letter")}
         </HrefLink>
       </header>
@@ -240,7 +244,7 @@ const DeskPage = ({
           <Empty className="border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <MessagesSquareIcon aria-hidden="true" />
+                <ChatsIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle render={<h3 />}>{t("empty_desk.title")}</EmptyTitle>
               <EmptyDescription>{t("empty_desk.desc")}</EmptyDescription>
@@ -250,7 +254,7 @@ const DeskPage = ({
                 className={buttonVariants({ variant: "outline" })}
                 href={letterNewHref(container.id)}
               >
-                <PenLineIcon aria-hidden="true" />
+                <PencilLineIcon aria-hidden="true" weight="duotone" />
                 {t("new_letter")}
               </HrefLink>
             </EmptyContent>

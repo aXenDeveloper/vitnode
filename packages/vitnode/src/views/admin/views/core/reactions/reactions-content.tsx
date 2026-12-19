@@ -1,13 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import { REACTIONS_LIMITS } from "@vitnode/api/lib/reactions/const";
 import {
+  ArrowsClockwiseIcon,
   PencilIcon,
   PlusIcon,
-  RefreshCwIcon,
-  SmileIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  SmileyIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
+import { REACTIONS_LIMITS } from "@vitnode/api/lib/reactions/const";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -104,7 +104,7 @@ const DeleteReactionDialog = ({
   return (
     <ConfirmActionAlertDialog
       description={impact ? `${t("desc")} ${t("impact", impact)}` : t("desc")}
-      icon={<Trash2Icon />}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={open => {
         if (!open) onClose();
       }}
@@ -146,7 +146,7 @@ export const CreateReactionButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {t("create")}
     </Button>
   );
@@ -162,7 +162,7 @@ export const RecountReputationButton = ({
   return (
     <ConfirmActionAlertDialog
       description={t("recount_confirm.desc")}
-      icon={<TriangleAlertIcon />}
+      icon={<WarningIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         const result = await onRecount();
         if ("error" in result) {
@@ -177,14 +177,14 @@ export const RecountReputationButton = ({
       }}
       textSubmit={
         <>
-          <RefreshCwIcon aria-hidden="true" />
+          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("recount_confirm.submit")}
         </>
       }
       title={t("recount_confirm.title")}
     >
       <Button variant="outline">
-        <RefreshCwIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
         {t("recount")}
       </Button>
     </ConfirmActionAlertDialog>
@@ -341,7 +341,7 @@ export const ReactionsContent = ({
                         size="icon"
                         variant="ghost"
                       >
-                        <PencilIcon aria-hidden="true" />
+                        <PencilIcon aria-hidden="true" weight="duotone" />
                       </Button>
                     </TooltipWithContent>
                     <TooltipWithContent text={t("actions.delete")}>
@@ -353,7 +353,7 @@ export const ReactionsContent = ({
                         size="icon"
                         variant="destructive"
                       >
-                        <Trash2Icon aria-hidden="true" />
+                        <TrashIcon aria-hidden="true" weight="duotone" />
                       </Button>
                     </TooltipWithContent>
                   </div>
@@ -366,7 +366,7 @@ export const ReactionsContent = ({
           ]}
           customNoResults={{
             description: t("desc"),
-            icon: <SmileIcon />,
+            icon: <SmileyIcon aria-hidden weight="duotone" />,
             title: t("title"),
           }}
           edges={reactions}

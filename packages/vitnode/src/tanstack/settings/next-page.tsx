@@ -1,10 +1,10 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import {
   useQueryClient,
   useQueryErrorResetBoundary,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { CatchBoundary } from "@tanstack/react-router";
-import { RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -124,7 +124,7 @@ const SettingsPageError = ({
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>
           {t("load_error.title", { page: t(`nav.${page}`) })}
@@ -140,7 +140,7 @@ const SettingsPageError = ({
             }}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden />
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
             {errors("try_again")}
           </Button>
         </EmptyContent>

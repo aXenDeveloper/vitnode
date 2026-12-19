@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { cn } from "cn";
 import React from "react";
@@ -121,7 +121,7 @@ export const SettingsRow = ({
   children?: React.ReactNode;
   description?: React.ReactNode;
   descriptionId?: string;
-  icon?: LucideIcon;
+  icon?: PhosphorIcon;
   label: React.ReactNode;
   /** The control's id, which makes the label clickable. */
   labelFor?: string;
@@ -149,7 +149,7 @@ export const SettingsRow = ({
       <div className="flex min-w-0 flex-1 items-center gap-3 @max-sm:contents">
         {Icon ? (
           <ItemMedia aria-hidden className="@max-sm:size-8" variant="tile">
-            <Icon />
+            <Icon aria-hidden weight="duotone" />
           </ItemMedia>
         ) : (
           media

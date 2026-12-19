@@ -1,7 +1,7 @@
 ---
 title: Profile blocks
 description: Add a button beside a member's name, a block above the timeline, or a section to the profile card from your plugin.
-icon: PanelRight
+icon: Sidebar
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
@@ -48,7 +48,7 @@ Put the block in its own file with a default export. Use `ProfileSidebarSection`
 import type { ProfileExtensionProps } from '@vitnode/core/lib/plugin'
 
 import { ProfileSidebarSection } from '@vitnode/core/tanstack/profile'
-import { StarIcon } from 'lucide-react'
+import { StarIcon } from '@phosphor-icons/react/ssr'
 import { useTranslations } from 'use-intl'
 
 import { useAverageRating } from './use-average-rating'
@@ -139,7 +139,7 @@ A `title` block is declared the same way. Keep it to one compact control, such a
 import type { ProfileExtensionProps } from '@vitnode/core/lib/plugin'
 
 import { Button } from '@vitnode/core/components/ui/button'
-import { PenLineIcon } from 'lucide-react'
+import { PencilLineIcon } from '@phosphor-icons/react/ssr'
 import { useTranslations } from 'use-intl'
 
 import { useWriteReviewDialog } from './use-write-review-dialog'
@@ -150,7 +150,7 @@ const WriteReview = ({ user }: ProfileExtensionProps) => {
 
   return (
     <Button onClick={() => open(user.id)} variant="outline">
-      <PenLineIcon aria-hidden="true" />
+      <PencilLineIcon aria-hidden="true" weight="duotone" />
       {t('write')}
     </Button>
   )

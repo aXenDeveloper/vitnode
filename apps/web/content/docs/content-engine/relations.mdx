@@ -105,13 +105,22 @@ import { categoryContent } from "@/database/categories"; // [!code ++]
 Then add its link to `contentTypes` in `src/admin/nav.tsx`. This is an excerpt. `src/admin/content.tsx` re-exports the same list, so the screen needs no change:
 
 ```tsx title="plugins/newsroom/src/admin/nav.tsx"
-import { FolderIcon, NewspaperIcon } from "lucide-react"; // [!code highlight]
+import {
+  FolderIcon,
+  NewspaperIcon,
+} from "@phosphor-icons/react/ssr"; // [!code highlight]
 
 import { categoryContentType } from "@/content/category"; // [!code ++]
 
   contentTypes: [
-    { definition: articleContentType, icon: <NewspaperIcon /> },
-    { definition: categoryContentType, icon: <FolderIcon /> }, // [!code ++]
+    {
+      definition: articleContentType,
+      icon: <NewspaperIcon aria-hidden weight="duotone" />,
+    },
+    { // [!code ++:4]
+      definition: categoryContentType,
+      icon: <FolderIcon aria-hidden weight="duotone" />,
+    },
   ],
 ```
 

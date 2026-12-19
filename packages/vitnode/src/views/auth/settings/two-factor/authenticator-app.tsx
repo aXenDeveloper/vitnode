@@ -1,4 +1,4 @@
-import { ChevronDownIcon } from "lucide-react";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -37,9 +37,10 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
       <Collapsible className="w-full text-sm">
         <CollapsibleTrigger className="group/manual text-primary focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3">
           {t("manual")}
-          <ChevronDownIcon
+          <CaretDownIcon
             aria-hidden="true"
             className="ease-fluid size-4 shrink-0 transition-transform duration-200 group-aria-expanded/manual:rotate-180 motion-reduce:transition-none"
+            weight="duotone"
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">

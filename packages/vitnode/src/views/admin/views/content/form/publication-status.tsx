@@ -1,5 +1,5 @@
+import { CheckCircleIcon, FileIcon } from "@phosphor-icons/react/ssr";
 import { isContentPublished } from "@vitnode/api/content/publication";
-import { CircleCheckIcon, FileClockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -26,9 +26,9 @@ export const ContentFormPublication = ({
       <span className="text-muted-foreground">{t("label")}</span>
       <Badge variant={published ? "default" : "secondary"}>
         {published ? (
-          <CircleCheckIcon aria-hidden />
+          <CheckCircleIcon aria-hidden weight="duotone" />
         ) : (
-          <FileClockIcon aria-hidden />
+          <FileIcon aria-hidden weight="duotone" />
         )}
         {published ? t("published") : t("draft")}
       </Badge>

@@ -1,27 +1,38 @@
-import type { LucideIconData } from "lucide-react";
-
 import React from "react";
 
-export type LucideIconSnapshot = Record<string, LucideIconData | null>;
+import type { PhosphorIconData } from "./phosphor";
 
-export interface LucideIconCollector {
-  collect: (name: string, icon: LucideIconData | null) => void;
-  snapshot: () => LucideIconSnapshot;
+export type PhosphorIconSnapshot = Record<string, null | PhosphorIconData>;
+
+export interface PhosphorIconCollector {
+  collect: (name: string, icon: null | PhosphorIconData) => void;
+  snapshot: () => PhosphorIconSnapshot;
 }
 
-let prepared: ((name: string) => LucideIconData | undefined) | undefined;
+let prepared: ((name: string) => PhosphorIconData | undefined) | undefined;
 
-const icons = new Map<string, LucideIconData | null>();
-const requests = new Map<string, Promise<LucideIconData | undefined>>();
+const icons = new Map<string, null | PhosphorIconData>();
+const requests = new Map<string, Promise<PhosphorIconData | undefined>>();
 const listeners = new Set<() => void>();
 
 const notify = () => {
   for (const listener of listeners) listener();
 };
 
-export const readLucideIcon = (
+// Icons in the visible picker rows often resolve together from one group.
+let updatePending = false;
+const notifyLoaded = () => {
+  if (updatePending) return;
+  updatePending = true;
+  queueMicrotask(() => {
+    updatePending = false;
+    notify();
+  });
+};
+
+export const readPhosphorIcon = (
   name: string,
-): LucideIconData | null | undefined => {
+): null | PhosphorIconData | undefined => {
   const icon = icons.get(name);
 
   if (icon !== undefined) return icon;
@@ -29,7 +40,7 @@ export const readLucideIcon = (
   return prepared ? (prepared(name) ?? null) : undefined;
 };
 
-export const subscribeLucideIcons = (listener: () => void): (() => void) => {
+export const subscribePhosphorIcons = (listener: () => void): (() => void) => {
   listeners.add(listener);
 
   return () => {
@@ -37,26 +48,26 @@ export const subscribeLucideIcons = (listener: () => void): (() => void) => {
   };
 };
 
-export const seedLucideIcons = (seeded: LucideIconSnapshot): void => {
+export const seedPhosphorIcons = (seeded: PhosphorIconSnapshot): void => {
   for (const [name, icon] of Object.entries(seeded)) icons.set(name, icon);
 
   notify();
 };
 
 // oxlint-disable-next-line typescript/promise-function-async
-export const loadLucideIcon = (name: string) => {
+export const loadPhosphorIcon = (name: string) => {
   const cached = requests.get(name);
 
   if (cached) return cached;
 
-  const known = readLucideIcon(name);
+  const known = readPhosphorIcon(name);
   const request =
     known === undefined
       ? import("./icon-source").then(async source => {
           const icon = await source.load(name);
 
           icons.set(name, icon ?? null);
-          notify();
+          notifyLoaded();
 
           return icon;
         })
@@ -70,7 +81,7 @@ export const loadLucideIcon = (name: string) => {
 let everyIcon: Promise<void> | undefined;
 
 // oxlint-disable-next-line typescript/promise-function-async
-export const preloadAllLucideIcons = (): Promise<void> => {
+export const preloadAllPhosphorIcons = (): Promise<void> => {
   everyIcon ??= import("./icon-source").then(async source => {
     prepared = await source.prepare();
     notify();
@@ -79,8 +90,8 @@ export const preloadAllLucideIcons = (): Promise<void> => {
   return everyIcon;
 };
 
-export const createLucideIconCollector = (): LucideIconCollector => {
-  const collected = new Map<string, LucideIconData | null>();
+export const createPhosphorIconCollector = (): PhosphorIconCollector => {
+  const collected = new Map<string, null | PhosphorIconData>();
 
   return {
     collect: (name, icon) => {
@@ -90,6 +101,6 @@ export const createLucideIconCollector = (): LucideIconCollector => {
   };
 };
 
-export const LucideIconCollectorContext = React.createContext<
-  LucideIconCollector | undefined
+export const PhosphorIconCollectorContext = React.createContext<
+  PhosphorIconCollector | undefined
 >(undefined);

@@ -1,6 +1,10 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select";
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  CheckIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import React from "react";
 
 import { ValueSwap, valueSwapKey } from "@/components/ui/value-swap";
@@ -74,7 +78,11 @@ function SelectTrigger({
       {children}
       <SelectPrimitive.Icon
         render={
-          <ChevronDownIcon className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/select-trigger:rotate-180 motion-reduce:transition-none" />
+          <CaretDownIcon
+            aria-hidden
+            className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/select-trigger:rotate-180 motion-reduce:transition-none"
+            weight="duotone"
+          />
         }
       />
     </SelectPrimitive.Trigger>
@@ -163,7 +171,11 @@ function SelectItem({
     >
       <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="pointer-events-none" />
+          <CheckIcon
+            aria-hidden
+            className="pointer-events-none"
+            weight="duotone"
+          />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
@@ -200,7 +212,7 @@ function SelectScrollUpButton({
       data-slot="select-scroll-up-button"
       {...props}
     >
-      <ChevronUpIcon />
+      <CaretUpIcon aria-hidden weight="duotone" />
     </SelectPrimitive.ScrollUpArrow>
   );
 }
@@ -218,7 +230,7 @@ function SelectScrollDownButton({
       data-slot="select-scroll-down-button"
       {...props}
     >
-      <ChevronDownIcon />
+      <CaretDownIcon aria-hidden weight="duotone" />
     </SelectPrimitive.ScrollDownArrow>
   );
 }

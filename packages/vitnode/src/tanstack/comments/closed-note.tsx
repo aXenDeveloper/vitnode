@@ -1,5 +1,5 @@
+import { LockIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { LockIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { useContentCommentsContext } from "./root";
@@ -25,7 +25,11 @@ export const ContentCommentsClosedNote = ({
         className,
       )}
     >
-      <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <LockIcon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0"
+        weight="duotone"
+      />
       {t("closed.moderator")}
     </p>
   );

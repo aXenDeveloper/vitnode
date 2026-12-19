@@ -1,9 +1,13 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { zodContentPublicPerson } from "@vitnode/api/content/public-person";
 import { cn } from "cn";
-import { ChevronDownIcon, HistoryIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -154,14 +158,14 @@ const HistoryLoadError = ({
     <Empty className="p-6" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <HistoryIcon aria-hidden="true" />
+          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t(`${copy}.title`)}</EmptyTitle>
         <EmptyDescription>{t(`${copy}.desc`)}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </EmptyContent>
@@ -390,7 +394,11 @@ export const ContentCommentEditHistory = ({
           }
         >
           {t("trigger")}
-          <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+          <CaretDownIcon
+            aria-hidden="true"
+            className="size-3.5"
+            weight="duotone"
+          />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 gap-0 p-0 sm:w-96">
           <p className="text-muted-foreground border-b px-4 py-2.5 text-sm">

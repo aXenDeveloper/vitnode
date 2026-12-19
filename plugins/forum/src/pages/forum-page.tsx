@@ -2,6 +2,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
+  ArrowLeftIcon,
+  MagnifyingGlassMinusIcon,
+  NotePencilIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbPage,
@@ -28,7 +33,6 @@ import {
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
-import { ArrowLeftIcon, PenSquareIcon, SearchXIcon } from "lucide-react";
 import { Fragment } from "react";
 import { useTranslations } from "use-intl";
 
@@ -104,7 +108,7 @@ const ForumNotFound = () => {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -246,7 +250,7 @@ const ForumHeader = ({
               className={buttonVariants()}
               href={topicNewHref(container.id)}
             >
-              <PenSquareIcon aria-hidden="true" />
+              <NotePencilIcon aria-hidden="true" weight="duotone" />
               {t("new_topic")}
             </HrefLink>
           </div>
@@ -315,6 +319,7 @@ const ForumPage = ({
           <ArrowLeftIcon
             aria-hidden
             className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
+            weight="duotone"
           />
           {t("back", { name: parent?.name ?? t("title") })}
         </HrefLink>

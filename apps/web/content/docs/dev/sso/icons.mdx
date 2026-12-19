@@ -179,7 +179,7 @@ and in development the console names the provider.
 
 ## From the browser (React component or JSX)
 
-To ship an icon as a component, such as a `lucide-react` icon, a component
+To ship an icon as a component, such as a Phosphor Duotone icon, a component
 from your own design system or plain JSX, register it by provider id. A registered icon wins over whatever the adapter sent.
 
 ```tsx title="apps/web/src/router.tsx"
@@ -219,7 +219,7 @@ needs a wrapper element.
     },
     configureSSOIcons: {
       description:
-        'Registers browser-side icons by provider id. A value is either a component taking `className` (a lucide icon counts), or a React element.',
+        'Registers browser-side icons by provider id. A value is either a component taking `className` (a Phosphor icon counts), or a React element.',
       required: false,
       type: '(icons: Record<string, SSOIcon>) => void',
     },

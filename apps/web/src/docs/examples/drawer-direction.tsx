@@ -1,3 +1,9 @@
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   Drawer,
@@ -7,12 +13,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@vitnode/core/components/ui/drawer'
-import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowUpIcon,
-} from 'lucide-react'
 
 const directions = [
   { direction: 'top', icon: ArrowUpIcon, swipe: 'up' },
@@ -42,7 +42,7 @@ export default function DrawerDirectionExample() {
               </DrawerDescription>
             </DrawerHeader>
             <div className="text-muted-foreground flex flex-1 items-center justify-center p-8">
-              <Icon aria-hidden className="size-8" />
+              <Icon aria-hidden className="size-8" weight="duotone" />
             </div>
           </DrawerContent>
         </Drawer>

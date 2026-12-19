@@ -1,15 +1,15 @@
-import { Link } from "@tanstack/react-router";
-import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
-import { cn } from "cn";
 import {
   BookOpenIcon,
   BugIcon,
-  CircleHelpIcon,
   GlobeIcon,
-  HomeIcon,
-  LogOut,
+  HouseIcon,
   MegaphoneIcon,
-} from "lucide-react";
+  QuestionIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
+import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
@@ -111,13 +111,13 @@ export const UserBarAdminContent = ({
       )}
     >
       <UtilityLink href={VITNODE_DOCS_URL} title={tNav("documentation")}>
-        <BookOpenIcon aria-hidden className="size-4" />
+        <BookOpenIcon aria-hidden className="size-4" weight="duotone" />
       </UtilityLink>
       <UtilityLink href={VITNODE_RELEASES_URL} title={tNav("whats_new")}>
-        <MegaphoneIcon aria-hidden className="size-4" />
+        <MegaphoneIcon aria-hidden className="size-4" weight="duotone" />
       </UtilityLink>
       <UtilityLink href={VITNODE_ISSUES_URL} title={t("report_issue")}>
-        <CircleHelpIcon aria-hidden className="size-4" />
+        <QuestionIcon aria-hidden className="size-4" weight="duotone" />
       </UtilityLink>
       {canViewDebug && (
         <SidebarMenuItem>
@@ -129,7 +129,7 @@ export const UserBarAdminContent = ({
               }}
               to="/admin/core/debug"
             >
-              <BugIcon aria-hidden className="size-4" />
+              <BugIcon aria-hidden className="size-4" weight="duotone" />
               <span className="sr-only">{t("debug")}</span>
               <span className="bg-sidebar absolute end-0 top-0 rounded-full empty:hidden [&>svg]:size-3.5">
                 {debugStatus}
@@ -164,13 +164,13 @@ export const UserBarAdminContent = ({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem render={<Link target="_blank" to="/" />}>
-                <HomeIcon />
+                <HouseIcon aria-hidden weight="duotone" />
                 {t("home_page")}
                 <NewTabIndicator />
               </DropdownMenuItem>
               {canViewDebug && (
                 <DropdownMenuItem render={<Link to="/admin/core/debug" />}>
-                  <BugIcon />
+                  <BugIcon aria-hidden weight="duotone" />
                   {t("debug")}
                   {debugStatus}
                 </DropdownMenuItem>
@@ -187,7 +187,7 @@ export const UserBarAdminContent = ({
                   />
                 }
               >
-                <GlobeIcon />
+                <GlobeIcon aria-hidden weight="duotone" />
                 {t("website")}
                 <NewTabIndicator />
               </DropdownMenuItem>
@@ -199,7 +199,7 @@ export const UserBarAdminContent = ({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onSignOut} variant="destructive">
-              <LogOut />
+              <SignOutIcon aria-hidden weight="duotone" />
               {t("log_out")}
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -1,8 +1,8 @@
 import type { SuggestionKeyDownProps } from "@tiptap/suggestion";
 
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -178,7 +178,7 @@ export const MentionSuggestionList = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         )}

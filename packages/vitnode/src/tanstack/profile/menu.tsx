@@ -1,6 +1,6 @@
+import { DotsThreeIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { MoreHorizontalIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -135,7 +135,7 @@ export const ProfileMenu = ({
             />
           }
         >
-          <MoreHorizontalIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {items.map(({ item, key }) => {
@@ -145,7 +145,7 @@ export const ProfileMenu = ({
             );
             const children = (
               <>
-                <Icon aria-hidden="true" />
+                <Icon aria-hidden="true" weight="duotone" />
                 {label}
               </>
             );

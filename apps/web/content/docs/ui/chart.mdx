@@ -1,7 +1,7 @@
 ---
 title: Chart
 description: Bar, area, line and pie charts built with TanStack Charts, plus tooltips, legends and colors that follow your VitNode theme.
-icon: ChartColumn
+icon: ChartBar
 ---
 
 <Preview name="chart" />
@@ -119,8 +119,10 @@ Each config key matches a series value (`desktop`, `mobile`) or a category
 stays clean.
 
 ```tsx
+import { MonitorIcon } from '@phosphor-icons/react/ssr'
+
 const chartConfig = {
-  desktop: { label: 'Desktop', icon: Monitor, color: 'var(--chart-1)' },
+  desktop: { label: 'Desktop', icon: MonitorIcon, color: 'var(--chart-1)' },
   mobile: {
     label: 'Mobile',
     theme: { light: 'var(--chart-2)', dark: 'var(--chart-4)' },

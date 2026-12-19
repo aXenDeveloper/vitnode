@@ -7,7 +7,7 @@ import type {
 import { parseEmojiIcon, serializeEmojiIcon } from "../../lib/emoji-icon";
 
 /**
- * A container icon: an emoji, a Lucide icon, or an uploaded image addressed by
+ * A container icon: an emoji, a Phosphor icon, or an uploaded image addressed by
  * its public URL. Browser-safe.
  */
 export type ContentContainerIconValue =

@@ -1,3 +1,11 @@
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
+
+import {
+  AtIcon,
+  EnvelopeIcon,
+  GlobeIcon,
+  PhoneIcon,
+} from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
   Frame,
@@ -11,13 +19,6 @@ import {
   ItemContent,
   ItemMedia,
 } from '@vitnode/core/components/ui/item'
-import {
-  AtSignIcon,
-  GlobeIcon,
-  type LucideIcon,
-  MailIcon,
-  PhoneIcon,
-} from 'lucide-react'
 
 const Fact = ({
   badge,
@@ -26,13 +27,13 @@ const Fact = ({
   value,
 }: {
   badge?: React.ReactNode
-  icon: LucideIcon
+  icon: PhosphorIcon
   label: string
   value: string
 }) => (
   <Item render={<li />}>
     <ItemMedia aria-hidden variant="tile">
-      <Icon />
+      <Icon aria-hidden weight="duotone" />
     </ItemMedia>
     <ItemContent className="min-w-0 gap-0">
       <span className="text-muted-foreground">{label}</span>
@@ -64,10 +65,10 @@ export default function FrameGridExample() {
           <FrameTitle render={<h3 />}>Account</FrameTitle>
         </FrameHeader>
         <FramePanel render={<ul />}>
-          <Fact icon={AtSignIcon} label="Nickname" value="ada" />
+          <Fact icon={AtIcon} label="Nickname" value="ada" />
           <Fact
             badge={<Badge variant="success">Verified</Badge>}
-            icon={MailIcon}
+            icon={EnvelopeIcon}
             label="Email address"
             value="ada@example.com"
           />

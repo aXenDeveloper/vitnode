@@ -1,6 +1,10 @@
+import {
+  DeviceMobileIcon,
+  ImagesIcon,
+  UploadIcon,
+} from "@phosphor-icons/react/ssr";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { SITE_SETTINGS_UPLOAD_LIMITS } from "@vitnode/api/lib/site-settings";
-import { ImagesIcon, SmartphoneIcon, UploadIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -107,7 +111,13 @@ export const AppIconField = ({
         <ImageThumb
           className="rounded-2xl"
           image={icon}
-          placeholder={<SmartphoneIcon aria-hidden="true" className="size-5" />}
+          placeholder={
+            <DeviceMobileIcon
+              aria-hidden="true"
+              className="size-5"
+              weight="duotone"
+            />
+          }
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-muted-foreground text-sm leading-relaxed">
@@ -147,7 +157,7 @@ export const AppIconField = ({
               type="button"
               variant="outline"
             >
-              <ImagesIcon aria-hidden="true" />
+              <ImagesIcon aria-hidden="true" weight="duotone" />
               {t("choose")}
             </Button>
             <Button
@@ -157,7 +167,7 @@ export const AppIconField = ({
               type="button"
               variant="outline"
             >
-              <UploadIcon aria-hidden="true" />
+              <UploadIcon aria-hidden="true" weight="duotone" />
               {t("upload")}
             </Button>
             {value ? (

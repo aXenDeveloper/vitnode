@@ -110,7 +110,7 @@ const SettingsLink = ({
       data-active={isActive ? "" : undefined}
       data-sidebar="menu-button"
     >
-      <Icon aria-hidden className="size-4 shrink-0" />
+      <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
       <span>
         <SettingsHighlight text={tNav(item.key)} />
       </span>

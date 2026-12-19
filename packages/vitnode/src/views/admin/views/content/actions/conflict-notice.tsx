@@ -1,6 +1,6 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
-import { TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -106,9 +106,10 @@ export const ConflictNotice = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-amber-500/10">
-            <TriangleAlertIcon
+            <WarningIcon
               aria-hidden
               className="text-amber-700 dark:text-amber-300"
+              weight="duotone"
             />
           </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>

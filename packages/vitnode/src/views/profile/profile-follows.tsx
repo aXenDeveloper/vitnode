@@ -1,4 +1,4 @@
-import { UsersIcon } from "lucide-react";
+import { UsersIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -92,7 +92,11 @@ export const ProfileFollowStats = ({
     if (!canOpen) {
       return (
         <li className="flex min-w-0 items-center gap-2 tabular-nums">
-          <UsersIcon aria-hidden="true" className="size-4 shrink-0" />
+          <UsersIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {text}
         </li>
       );
@@ -114,7 +118,11 @@ export const ProfileFollowStats = ({
             }}
             type="button"
           >
-            <UsersIcon aria-hidden="true" className="size-4 shrink-0" />
+            <UsersIcon
+              aria-hidden="true"
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
             {text}
           </button>
         </TooltipWithContent>

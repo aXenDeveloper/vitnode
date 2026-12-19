@@ -35,7 +35,7 @@ export interface AdminNotificationType {
   emailAvailable: boolean;
   emailSupported: boolean;
   grouped: boolean;
-  /** Lucide icon name in kebab case, or `null` when the type sets none. */
+  /** Phosphor icon name in kebab case, or `null` when the type sets none. */
   icon: null | string;
   id: string;
   label: string;

@@ -1,6 +1,18 @@
 import type { ContentApprovalState } from "@vitnode/core/content";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ArrowLeftIcon,
+  ClockIcon,
+  FloppyDiskIcon,
+  HourglassIcon,
+  MagnifyingGlassMinusIcon,
+  PencilLineIcon,
+  ShieldWarningIcon,
+  SignInIcon,
+  TreeStructureIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AutoForm,
@@ -22,18 +34,6 @@ import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import {
-  ArrowLeftIcon,
-  ClockIcon,
-  FolderTreeIcon,
-  HourglassIcon,
-  LogInIcon,
-  PenLineIcon,
-  SaveIcon,
-  SearchXIcon,
-  ShieldAlertIcon,
-  XCircleIcon,
-} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -196,7 +196,10 @@ const ApprovalNotice = ({
 
   if (approval?.status === "rejected") {
     return (
-      <Alert icon={<XCircleIcon />} variant="destructive">
+      <Alert
+        icon={<XCircleIcon aria-hidden weight="duotone" />}
+        variant="destructive"
+      >
         <AlertTitle>{t("rejected.title")}</AlertTitle>
         <AlertDescription>
           {approval.reason
@@ -209,7 +212,10 @@ const ApprovalNotice = ({
 
   if (approval?.status === "pending" && approval.kind === "edit") {
     return (
-      <Alert icon={<HourglassIcon />} variant="info">
+      <Alert
+        icon={<HourglassIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("pending_edit.title")}</AlertTitle>
         <AlertDescription>{t("pending_edit.desc")}</AlertDescription>
       </Alert>
@@ -218,7 +224,10 @@ const ApprovalNotice = ({
 
   if (approval?.status === "pending" && approval.kind === "create") {
     return (
-      <Alert icon={<HourglassIcon />} variant="info">
+      <Alert
+        icon={<HourglassIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("pending_create.title")}</AlertTitle>
         <AlertDescription>
           {t("pending_create.desc")}{" "}
@@ -343,7 +352,11 @@ const TopicEditForm = ({
                       : FORUM_HREF
                   }
                 >
-                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                  <ArrowLeftIcon
+                    aria-hidden="true"
+                    className="size-4"
+                    weight="duotone"
+                  />
                   {published ? t("edit.back") : t("new.back")}
                 </HrefLink>
                 <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
@@ -356,7 +369,7 @@ const TopicEditForm = ({
               <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                 <PreviewDialog forumId={forumId} forums={forums} />
                 <AutoFormSubmitButton>
-                  <SaveIcon aria-hidden="true" />
+                  <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                   {t("edit.submit")}
                 </AutoFormSubmitButton>
               </div>
@@ -368,7 +381,7 @@ const TopicEditForm = ({
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
               <ComposerFrame
-                icon={PenLineIcon}
+                icon={PencilLineIcon}
                 panelClassName="gap-6 p-4 sm:p-6"
                 title={t("new.frames.topic")}
               >
@@ -379,7 +392,7 @@ const TopicEditForm = ({
               <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
                 {forum ? (
                   <ComposerFrame
-                    icon={FolderTreeIcon}
+                    icon={TreeStructureIcon}
                     title={t("edit.frames.forum")}
                   >
                     <ForumCard
@@ -419,7 +432,7 @@ const TopicEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<LogInIcon aria-hidden="true" />}
+        icon={<SignInIcon aria-hidden="true" weight="duotone" />}
         title={t("state.unauthenticated.title")}
       />
     );
@@ -446,11 +459,11 @@ const TopicEditPage = ({
         description={t(`state.${key}.desc`)}
         icon={
           key === "forbidden" ? (
-            <ShieldAlertIcon aria-hidden="true" />
+            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           ) : key === "window_closed" ? (
-            <ClockIcon aria-hidden="true" />
+            <ClockIcon aria-hidden="true" weight="duotone" />
           ) : (
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           )
         }
         title={t(`state.${key}.title`)}

@@ -1,4 +1,12 @@
 import {
+  CalculatorIcon,
+  CalendarIcon,
+  CreditCardIcon,
+  GearSixIcon,
+  SmileyIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
+import {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -8,14 +16,6 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from '@vitnode/core/components/ui/command'
-import {
-  CalculatorIcon,
-  CalendarIcon,
-  CreditCardIcon,
-  SettingsIcon,
-  SmileIcon,
-  UserIcon,
-} from 'lucide-react'
 
 export default function CommandExample() {
   return (
@@ -25,32 +25,32 @@ export default function CommandExample() {
         <CommandEmpty>No results found.</CommandEmpty>
         <CommandGroup heading="Suggestions">
           <CommandItem>
-            <CalendarIcon />
+            <CalendarIcon aria-hidden weight="duotone" />
             <span>Calendar</span>
           </CommandItem>
           <CommandItem>
-            <SmileIcon />
+            <SmileyIcon aria-hidden weight="duotone" />
             <span>Search Emoji</span>
           </CommandItem>
           <CommandItem disabled>
-            <CalculatorIcon />
+            <CalculatorIcon aria-hidden weight="duotone" />
             <span>Calculator</span>
           </CommandItem>
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading="Settings">
           <CommandItem>
-            <UserIcon />
+            <UserIcon aria-hidden weight="duotone" />
             <span>Profile</span>
             <CommandShortcut>⌘P</CommandShortcut>
           </CommandItem>
           <CommandItem>
-            <CreditCardIcon />
+            <CreditCardIcon aria-hidden weight="duotone" />
             <span>Billing</span>
             <CommandShortcut>⌘B</CommandShortcut>
           </CommandItem>
           <CommandItem>
-            <SettingsIcon />
+            <GearSixIcon aria-hidden weight="duotone" />
             <span>Settings</span>
             <CommandShortcut>⌘S</CommandShortcut>
           </CommandItem>

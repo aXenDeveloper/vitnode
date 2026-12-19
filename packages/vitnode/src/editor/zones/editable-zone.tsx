@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 
+import { PlusIcon, ProhibitIcon } from "@phosphor-icons/react/ssr";
 import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { cn } from "cn";
-import { BanIcon, PlusIcon } from "lucide-react";
 import { createElement, Fragment, memo, useEffect, useMemo } from "react";
 import { useTranslations } from "use-intl";
 
@@ -181,7 +181,7 @@ export const EditableZone = ({
       size="sm"
       variant="outline"
     >
-      <PlusIcon />
+      <PlusIcon aria-hidden weight="duotone" />
       {t("zone.add_block")}
     </Button>
   );
@@ -196,7 +196,11 @@ export const EditableZone = ({
 
   const notAllowed = (
     <p className="text-destructive flex items-center gap-1.5 text-xs leading-relaxed text-pretty">
-      <BanIcon aria-hidden="true" className="size-3.5 shrink-0" />
+      <ProhibitIcon
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+        weight="duotone"
+      />
       {t(
         rejection === null ? "zone.rejected" : ZONE_REJECTION_LABELS[rejection],
       )}
@@ -250,7 +254,11 @@ export const EditableZone = ({
                     : "bg-primary/10 text-primary",
                 )}
               >
-                <PlusIcon aria-hidden="true" className="size-5" />
+                <PlusIcon
+                  aria-hidden="true"
+                  className="size-5"
+                  weight="duotone"
+                />
               </span>
               <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
                 {t("zone.drop_here")}

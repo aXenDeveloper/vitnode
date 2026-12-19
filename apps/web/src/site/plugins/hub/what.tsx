@@ -32,7 +32,7 @@ export const HubWhat = () => {
                 type="button"
               >
                 <span>
-                  <Icon aria-hidden />
+                  <Icon aria-hidden weight="duotone" />
                   {t(`parts.${key}.title`)}
                 </span>
                 <span>{t(`parts.${key}.text`)}</span>

@@ -1,10 +1,10 @@
 import {
   ClockIcon,
-  FileWarningIcon,
+  FileXIcon,
   GitMergeIcon,
-  LockKeyholeIcon,
-  ServerCrashIcon,
-} from "lucide-react";
+  HardDriveIcon,
+  LockKeyIcon,
+} from "@phosphor-icons/react/ssr";
 
 import { Oops } from "@/components/pet/parts";
 import { PetSvg } from "@/components/pet/pet-svg";
@@ -19,11 +19,11 @@ import {
 import { AuthFrame } from "../auth/auth-card";
 
 const ERROR_ICONS = {
-  400: FileWarningIcon,
-  403: LockKeyholeIcon,
+  400: FileXIcon,
+  403: LockKeyIcon,
   409: GitMergeIcon,
   429: ClockIcon,
-  500: ServerCrashIcon,
+  500: HardDriveIcon,
 };
 
 type ErrorCode = 404 | keyof typeof ERROR_ICONS;
@@ -54,7 +54,7 @@ const ErrorMark = ({ code }: { code: ErrorCode }) => {
       className="text-muted-foreground flex flex-col items-center gap-2 font-mono text-3xl font-medium @lg:text-4xl"
       data-slot="error-numerals"
     >
-      <Icon className="size-16 @lg:size-24" />
+      <Icon aria-hidden className="size-16 @lg:size-24" weight="duotone" />
       {code}
     </div>
   );

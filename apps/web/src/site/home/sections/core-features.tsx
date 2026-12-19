@@ -1,15 +1,15 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  DeviceMobileIcon,
+  EyeSlashIcon,
+  FingerprintIcon,
+  FlagIcon,
+  LockKeyIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
 import { cn } from 'cn'
-import {
-  Check,
-  EyeOff,
-  Fingerprint,
-  Flag,
-  LockKeyhole,
-  RotateCcw,
-  Smartphone,
-} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -25,17 +25,24 @@ const Passkey = () => {
   return (
     <div className={cn('grid justify-items-center gap-4 p-5 text-sm', SURFACE)}>
       <span className="flex items-center gap-2 font-medium">
-        <LockKeyhole aria-hidden className="size-4" /> {t('title')}
+        <LockKeyIcon aria-hidden className="size-4" weight="duotone" />{' '}
+        {t('title')}
       </span>
       <span className="bg-primary/10 text-primary grid size-16 place-items-center rounded-full">
         {signedIn ? (
-          <Check aria-hidden className="vn-in size-9" />
+          <CheckIcon aria-hidden className="vn-in size-9" weight="duotone" />
         ) : (
-          <Fingerprint aria-hidden className="vn-in size-10" />
+          <FingerprintIcon
+            aria-hidden
+            className="vn-in size-10"
+            weight="duotone"
+          />
         )}
       </span>
       <strong className="flex items-center gap-2" role="status">
-        {!signedIn && <Smartphone aria-hidden className="size-4" />}
+        {!signedIn && (
+          <DeviceMobileIcon aria-hidden className="size-4" weight="duotone" />
+        )}
         {t(signedIn ? 'welcome' : 'phone')}
       </strong>
       <ActionSwapButton
@@ -43,10 +50,14 @@ const Passkey = () => {
         items={[
           {
             id: 'login',
-            icon: <Fingerprint aria-hidden />,
+            icon: <FingerprintIcon aria-hidden weight="duotone" />,
             label: t('sign_in'),
           },
-          { id: 'reset', icon: <RotateCcw aria-hidden />, label: t('reset') },
+          {
+            id: 'reset',
+            icon: <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />,
+            label: t('reset'),
+          },
         ]}
         onValueChange={(id) => setSignedIn(id === 'reset')}
         size="lg"
@@ -62,7 +73,11 @@ const Moderation = () => {
     <div className={cn('overflow-hidden text-sm', SURFACE)}>
       <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
         <strong className="flex items-center gap-2 font-medium">
-          <Flag aria-hidden className="size-4 text-rose-500" />
+          <FlagIcon
+            aria-hidden
+            className="size-4 text-rose-500"
+            weight="duotone"
+          />
           {t('report', { id: 42 })}
         </strong>
         <span className="text-muted-foreground text-xs">
@@ -102,7 +117,7 @@ const Moderation = () => {
             onClick={() => decide(null)}
             type="button"
           >
-            <RotateCcw aria-hidden />
+            <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
             {t('undo')}
           </button>
         ) : (
@@ -112,7 +127,7 @@ const Moderation = () => {
               onClick={() => decide('hidden')}
               type="button"
             >
-              <EyeOff aria-hidden />
+              <EyeSlashIcon aria-hidden weight="duotone" />
               {t('hide')}
             </button>
             <button
@@ -120,7 +135,7 @@ const Moderation = () => {
               onClick={() => decide('kept')}
               type="button"
             >
-              <Check aria-hidden />
+              <CheckIcon aria-hidden weight="duotone" />
               {t('keep')}
             </button>
           </div>

@@ -1,4 +1,4 @@
-import { SmilePlusIcon } from "lucide-react";
+import { SmileyStickerIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -29,7 +29,7 @@ export const EmojiAction = () => {
             <Button aria-label={t("label")} size="icon-sm" variant="ghost" />
           }
         >
-          <SmilePlusIcon />
+          <SmileyStickerIcon aria-hidden weight="duotone" />
         </PopoverTrigger>
       </TooltipWithContent>
 

@@ -1,15 +1,15 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  UserCheckIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { USER_BLOCK_LEVELS } from "@vitnode/api/lib/user-blocks/const";
 import { cn } from "cn";
-import {
-  ChevronDownIcon,
-  RotateCwIcon,
-  UserRoundCheckIcon,
-  UserRoundXIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -152,7 +152,7 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
         size="sm"
         variant="outline"
       >
-        <UserRoundCheckIcon aria-hidden="true" />
+        <UserCheckIcon aria-hidden="true" weight="duotone" />
         {t("remove")}
       </Button>
     </SettingsRow>
@@ -174,7 +174,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UserRoundXIcon aria-hidden="true" />
+            <UserMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -185,7 +185,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>
@@ -204,7 +204,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             size="sm"
             variant="outline"
           >
-            <ChevronDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" weight="duotone" />
             {t("load_more")}
           </Button>
         ) : undefined

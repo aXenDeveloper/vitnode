@@ -1,7 +1,7 @@
 ---
 title: Demo data
 description: Fill a local VitNode install with a demo community - members with roles, forums, weeks of conversations and reactions - using pnpm demo:seed, and remove it again.
-icon: Sparkles
+icon: Sparkle
 ---
 
 `pnpm demo:seed` fills a running VitNode install with content that reads like a real community: twelve members with avatars, profile covers and roles, a forum tree, and six weeks of topics and replies with formatted text (quotes, tables, mentions), photos and YouTube videos, plus reactions, follows, edits and reports. It also gives members temporary roles and adds promotion rules. Use it in the VitNode repository to see how pages look with real data, to take screenshots, or to try a change against a busy forum.
@@ -103,15 +103,15 @@ Each member has a primary role, secondary roles, or both; members without a prim
 | Home Roaster     | `rgb(220 38 38)`         | `emoji:🔥`          | dev (primary)                                  |
 | Latte Artist     | `hsl(330 75% 55%)`       | `icon:palette`      | sofia (primary)                                |
 | Cold Brew Club   | `oklch(0.62 0.14 235)`   | `icon:snowflake`    | jonas (primary)                                |
-| Pour-over Purist | `rgba(37, 99, 235, 0.9)` | `icon:droplets`     | tomasz (primary)                               |
-| Gear Reviewer    | `#ca8a04cc`              | `icon:scale`        | oliver (primary)                               |
-| Founding Member  | `oklch(55% 0.15 160)`    | `icon:award`        | maya, tomasz, dev, sofia, jonas, oliver, nadia |
+| Pour-over Purist | `rgba(37, 99, 235, 0.9)` | `icon:drop`         | tomasz (primary)                               |
+| Gear Reviewer    | `#ca8a04cc`              | `icon:scales`        | oliver (primary)                               |
+| Founding Member  | `oklch(55% 0.15 160)`    | `icon:medal`        | maya, tomasz, dev, sofia, jonas, oliver, nadia |
 | Supporter        | `goldenrod`              | `emoji:⭐`          | maya, tomasz, oliver                           |
 | Regular          | `#0891b2`                | `icon:coffee`       | given by a promotion rule                      |
 | Top Contributor  | `hsl(38 92% 45%)`        | `icon:trophy`       | given by a promotion rule                      |
 | Student          | `crimson`                | none                | leo                                            |
 | Newcomer         | none                     | `emoji:🌱`          | ines, priya, leo, hana                         |
-| Restricted       | `hsl(0 0% 50%)`          | `icon:ban`          | deals, the spam account (primary)              |
+| Restricted       | `hsl(0 0% 50%)`          | `icon:prohibit`          | deals, the spam account (primary)              |
 
 The colours are written in every CSS format a role accepts (hex with 3, 6 and 8 digits, `rgb()`, `rgba()`, `hsl()`, `oklch()` and named colours), so the demo shows they all render. Two roles leave out the colour or the prefix, to show a role without one. [Roles](/docs/dev/working-with-users/roles#role-fields) describes both fields.
 
@@ -144,7 +144,7 @@ export const DEMO_PEOPLE: readonly DemoPerson[] = [
 ]
 ```
 
-`prefix` takes `emoji:` followed by one emoji, or `icon:` followed by a Lucide icon name in kebab case. An invalid prefix is dropped by the API, and the role is created without one.
+`prefix` takes `emoji:` followed by one emoji, or `icon:` followed by a Phosphor icon name in kebab case. An invalid prefix is dropped by the API, and the role is created without one.
 
 ## Temporary roles and promotions
 

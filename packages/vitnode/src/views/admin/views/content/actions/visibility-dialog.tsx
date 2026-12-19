@@ -1,6 +1,6 @@
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
-import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -9,8 +9,8 @@ export const CONTENT_VISIBILITY_ICONS: Record<
   ContentVisibilityAction,
   React.ReactNode
 > = {
-  hide: <EyeOffIcon />,
-  unhide: <EyeIcon />,
+  hide: <EyeSlashIcon aria-hidden weight="duotone" />,
+  unhide: <EyeIcon aria-hidden weight="duotone" />,
 };
 
 export const ContentVisibilityDialog = ({

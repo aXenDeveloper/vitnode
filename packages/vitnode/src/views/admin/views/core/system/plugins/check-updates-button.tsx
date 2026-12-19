@@ -1,6 +1,6 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
-import { RefreshCwIcon } from "lucide-react";
 import { useActionState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -85,7 +85,7 @@ export const CheckUpdatesButton = ({
   return (
     <form action={formAction}>
       <Button isLoading={isPending} type="submit" variant="outline">
-        <RefreshCwIcon aria-hidden />
+        <ArrowsClockwiseIcon aria-hidden weight="duotone" />
         <ActionSwapText value={retry ? "retry" : "check"}>
           {retry ? t("retry") : t("button")}
         </ActionSwapText>

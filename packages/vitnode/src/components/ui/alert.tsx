@@ -1,16 +1,16 @@
-import { cn } from "cn";
 import {
-  CircleCheckIcon,
-  CircleXIcon,
+  CheckCircleIcon,
   InfoIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  WarningIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 
 const ALERT_VARIANTS: Record<
   "default" | "destructive" | "info" | "success" | "warning",
   {
-    Icon: null | React.ComponentType;
+    Icon: null | typeof InfoIcon;
     icon: string;
     role: "alert" | "status";
     surface: string;
@@ -31,20 +31,20 @@ const ALERT_VARIANTS: Record<
   success: {
     surface: "border-success/30 bg-success/5 dark:border-success/40",
     icon: "text-success",
-    Icon: CircleCheckIcon,
+    Icon: CheckCircleIcon,
     role: "status",
   },
   warning: {
     surface: "border-warn/30 bg-warn/5 dark:border-warn/40",
     icon: "text-warn",
-    Icon: TriangleAlertIcon,
+    Icon: WarningIcon,
     role: "alert",
   },
   destructive: {
     surface:
       "border-destructive/30 bg-destructive/5 dark:border-destructive/40",
     icon: "text-destructive",
-    Icon: CircleXIcon,
+    Icon: XCircleIcon,
     role: "alert",
   },
 };
@@ -68,7 +68,8 @@ function Alert({
   variant?: AlertVariant;
 }) {
   const { surface, icon: iconClassName, Icon, role } = ALERT_VARIANTS[variant];
-  const resolvedIcon = icon === undefined ? Icon && <Icon /> : icon;
+  const resolvedIcon =
+    icon === undefined ? Icon && <Icon aria-hidden weight="duotone" /> : icon;
 
   return (
     <div

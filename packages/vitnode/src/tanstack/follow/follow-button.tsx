@@ -1,26 +1,26 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 import type { NotificationEmailMode } from "@vitnode/api/lib/notifications/types";
 
+import {
+  ArrowClockwiseIcon,
+  BellIcon,
+  BellSimpleIcon,
+  BellSlashIcon,
+  CalendarBlankIcon,
+  CalendarDotsIcon,
+  CaretDownIcon,
+  CheckIcon,
+  EnvelopeSimpleIcon,
+  EyeSlashIcon,
+  LightningIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  BellIcon,
-  BellOffIcon,
-  BellPlusIcon,
-  CalendarDaysIcon,
-  CalendarRangeIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  EyeOffIcon,
-  type LucideIcon,
-  MailXIcon,
-  PlusIcon,
-  RotateCwIcon,
-  Settings2Icon,
-  UsersIcon,
-  ZapIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -75,12 +75,12 @@ export const CONTENT_FOLLOW_NAMESPACES = [
 const DEFAULT_MESSAGES: FollowMessages = "core.follow";
 
 const EMAIL_OPTIONS = [
-  { icon: MailXIcon, mode: "none" },
-  { icon: ZapIcon, mode: "immediate" },
-  { icon: CalendarDaysIcon, mode: "daily" },
-  { icon: CalendarRangeIcon, mode: "weekly" },
+  { icon: EnvelopeSimpleIcon, mode: "none" },
+  { icon: LightningIcon, mode: "immediate" },
+  { icon: CalendarDotsIcon, mode: "daily" },
+  { icon: CalendarBlankIcon, mode: "weekly" },
 ] as const satisfies readonly {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   mode: NotificationEmailMode;
 }[];
 
@@ -247,7 +247,7 @@ const GuestFollowButton = ({
       search={{ returnTo }}
       to={LOGIN_PATH}
     >
-      <PlusIcon aria-hidden="true" />
+      <PlusIcon aria-hidden="true" weight="duotone" />
       {iconOnly ? null : t("follow")}
     </Link>
   );
@@ -310,7 +310,7 @@ const FollowPanel = ({
           onClick={onOpenFollowers}
           type="button"
         >
-          <UsersIcon aria-hidden="true" className="size-4" />
+          <UsersIcon aria-hidden="true" className="size-4" weight="duotone" />
           {t("panel.followers", { count: state.followerCount })}
         </button>
       </div>
@@ -334,7 +334,11 @@ const FollowPanel = ({
               setDelivery(current => ({ ...current, inApp: checked }));
             }}
           />
-          <BellIcon aria-hidden="true" className={iconClassName} />
+          <BellIcon
+            aria-hidden="true"
+            className={iconClassName}
+            weight="duotone"
+          />
           <span className="text-foreground">{t("panel.in_app")}</span>
         </label>
       </section>
@@ -372,7 +376,11 @@ const FollowPanel = ({
                   id={`${id}-${mode}`}
                   value={mode}
                 />
-                <Icon aria-hidden="true" className={iconClassName} />
+                <Icon
+                  aria-hidden="true"
+                  className={iconClassName}
+                  weight="duotone"
+                />
                 <span className="text-foreground">
                   {t(`panel.email_${mode}`)}
                 </span>
@@ -387,7 +395,11 @@ const FollowPanel = ({
           className="text-muted-foreground mx-4 mb-2 flex items-center gap-2 text-sm leading-relaxed"
           role="status"
         >
-          <BellOffIcon aria-hidden="true" className="size-4 shrink-0" />
+          <BellSlashIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("panel.silent")}
         </p>
       )}
@@ -403,9 +415,10 @@ const FollowPanel = ({
           id={`${id}-anonymous`}
           onCheckedChange={setAnonymous}
         />
-        <EyeOffIcon
+        <EyeSlashIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0"
+          weight="duotone"
         />
         <span className="text-foreground">{t("panel.anonymous")}</span>
       </label>
@@ -418,9 +431,9 @@ const FollowPanel = ({
           type="submit"
         >
           {state.following ? (
-            <CheckIcon aria-hidden="true" />
+            <CheckIcon aria-hidden="true" weight="duotone" />
           ) : (
-            <BellPlusIcon aria-hidden="true" />
+            <BellSimpleIcon aria-hidden="true" weight="duotone" />
           )}
           {state.following ? t("panel.save") : t("follow")}
         </Button>
@@ -429,7 +442,11 @@ const FollowPanel = ({
           onClick={onSaved}
           to={NOTIFICATION_SETTINGS_HREF}
         >
-          <Settings2Icon aria-hidden="true" className="size-4" />
+          <SlidersHorizontalIcon
+            aria-hidden="true"
+            className="size-4"
+            weight="duotone"
+          />
           {t("panel.settings")}
         </Link>
       </div>
@@ -469,7 +486,7 @@ const FollowLoadError = ({
       size="icon"
       variant="outline"
     >
-      <RotateCwIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
       {alert}
     </Button>
   ) : (
@@ -480,7 +497,7 @@ const FollowLoadError = ({
       size={size}
       variant="outline"
     >
-      <RotateCwIcon aria-hidden="true" />
+      <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("retry")}
       {alert}
     </Button>
@@ -631,7 +648,7 @@ const SignedInFollowButton = ({
               />
             }
           >
-            <ChevronDownIcon aria-hidden="true" />
+            <CaretDownIcon aria-hidden="true" weight="duotone" />
           </PopoverTrigger>
           <PopoverContent
             align="end"

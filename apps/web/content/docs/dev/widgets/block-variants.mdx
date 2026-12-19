@@ -23,13 +23,15 @@ Keep those three apart and every screen that touches a widget stays honest. Mix 
 Two optional keys on `defineWidget`:
 
 ```tsx title="plugins/newsroom/src/widgets/features.tsx (excerpt)"
+import { SparkleIcon } from '@phosphor-icons/react/ssr'
+
 export const featuresWidget = defineWidget({
   component: Features,
   defaultVariant: 'grid',
   description:
     'Up to three features, told the same way in three different shapes.',
   fields: featuresFields,
-  icon: SparklesIcon,
+  icon: SparkleIcon,
   id: 'features',
   name: 'Features',
   variants: [

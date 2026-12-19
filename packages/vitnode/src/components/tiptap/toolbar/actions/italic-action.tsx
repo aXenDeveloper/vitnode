@@ -1,5 +1,5 @@
+import { TextItalicIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
-import { ItalicIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Toggle } from "@/components/ui/toggle";
@@ -37,7 +37,7 @@ export const ItalicAction = () => {
           pressed={isItalic}
           size="sm"
         >
-          <ItalicIcon />
+          <TextItalicIcon aria-hidden weight="duotone" />
         </Toggle>
       </div>
     </TooltipWithContent>

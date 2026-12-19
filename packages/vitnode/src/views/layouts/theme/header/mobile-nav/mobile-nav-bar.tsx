@@ -1,4 +1,4 @@
-import { MenuIcon } from "lucide-react";
+import { ListIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -55,7 +55,7 @@ export const MobileNavMenuButton = ({
       type="button"
     >
       <MobileNavTabLens current={isCurrent} id="menu" open={open} />
-      <MenuIcon aria-hidden className="size-6" />
+      <ListIcon aria-hidden className="size-6" weight="duotone" />
       <span className={tabLabelClassName}>{t("menu")}</span>
     </button>
   );

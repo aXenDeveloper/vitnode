@@ -1,6 +1,6 @@
+import { LockIcon, SignOutIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { LockIcon, LogOutIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -99,7 +99,11 @@ const ProgressIcon = ({ served }: { served: number }) => {
           initial={reduce ? false : { opacity: 0, scale: 0.9 }}
           transition={{ type: "spring", duration: 0.45, bounce: 0.15 }}
         >
-          <LockIcon className={cn("size-6", FEEDBACK_TONE_TEXT.destructive)} />
+          <LockIcon
+            aria-hidden
+            className={cn("size-6", FEEDBACK_TONE_TEXT.destructive)}
+            weight="duotone"
+          />
         </m.span>
       </span>
     </MotionFeatures>
@@ -169,7 +173,7 @@ const DevSignOut = () => {
       }}
       variant="outline"
     >
-      <LogOutIcon aria-hidden="true" />
+      <SignOutIcon aria-hidden="true" weight="duotone" />
       {t("sign_out")}
     </Button>
   );

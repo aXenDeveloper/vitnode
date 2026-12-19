@@ -49,7 +49,7 @@ const utcDateTimeFormat = (locale: string): Intl.DateTimeFormat => {
 /** Sent to a member when a moderator warns them. Never carries staff notes. */
 export const warningIssuedNotification = buildNotificationType({
   id: "core.warning_issued",
-  icon: "triangle-alert",
+  icon: "warning",
   version: 2,
   schema: z.object({
     message: z
@@ -113,7 +113,7 @@ export const warningRevokedNotification = buildNotificationType({
 /** Sent to a member whose account a threshold suspended. */
 export const accountSuspendedNotification = buildNotificationType({
   id: "core.account_suspended",
-  icon: "ban",
+  icon: "prohibit",
   version: 1,
   schema: z.object({
     endsAt: z.string().nullable(),
@@ -139,7 +139,7 @@ export const accountSuspendedNotification = buildNotificationType({
 /** Sent to a member when staff lift one of their suspensions. */
 export const suspensionRevokedNotification = buildNotificationType({
   id: "core.suspension_revoked",
-  icon: "user-round-check",
+  icon: "user-check",
   version: 1,
   schema: z.object({ sanctionId: z.number().int() }),
   category: "account",
@@ -163,7 +163,7 @@ export const suspensionRevokedNotification = buildNotificationType({
  */
 export const reactionReceivedNotification = buildNotificationType({
   id: "core.reaction_received",
-  icon: "smile-plus",
+  icon: "smiley",
   version: 1,
   schema: z.object({
     pluginId: z.string(),
@@ -243,7 +243,7 @@ export const mfaEnabledNotification = buildNotificationType({
  */
 export const mfaDisabledNotification = buildNotificationType({
   id: "core.mfa_disabled",
-  icon: "shield-off",
+  icon: "shield-slash",
   version: 1,
   schema: z.object({ source: z.enum(["user", "admin"]) }),
   category: "account",
@@ -265,7 +265,7 @@ export const mfaDisabledNotification = buildNotificationType({
 /** Sent to a member each time one of their recovery codes is used. */
 export const mfaRecoveryCodeUsedNotification = buildNotificationType({
   id: "core.mfa_recovery_code_used",
-  icon: "key-round",
+  icon: "key",
   version: 1,
   schema: z.object({ remaining: z.number().int().min(0) }),
   category: "account",
@@ -286,7 +286,7 @@ export const mfaRecoveryCodeUsedNotification = buildNotificationType({
 /** Sent to a member when another authenticator app replaces the one on their account. */
 export const mfaAppChangedNotification = buildNotificationType({
   id: "core.mfa_app_changed",
-  icon: "smartphone",
+  icon: "device-mobile",
   version: 1,
   schema: z.object({}),
   category: "account",
@@ -383,7 +383,7 @@ export const ssoConnectedNotification = buildNotificationType({
 /** Sent to a member when a connected provider account is removed, by them or by staff. */
 export const ssoDisconnectedNotification = buildNotificationType({
   id: "core.sso_disconnected",
-  icon: "unlink",
+  icon: "link-break",
   version: 1,
   schema: z.object({ provider: z.string() }),
   category: "account",
@@ -404,7 +404,7 @@ export const ssoDisconnectedNotification = buildNotificationType({
 /** Sent to a member when their password changes, through a reset link or by staff. */
 export const passwordChangedNotification = buildNotificationType({
   id: "core.password_changed",
-  icon: "key-round",
+  icon: "key",
   version: 1,
   schema: z.object({}),
   category: "account",
@@ -423,7 +423,7 @@ export const passwordChangedNotification = buildNotificationType({
 /** Sent to a member when their account is signed in to on a device it never used before. */
 export const newDeviceSignInNotification = buildNotificationType({
   id: "core.new_device_sign_in",
-  icon: "monitor-smartphone",
+  icon: "devices",
   version: 1,
   schema: z.object({ device: z.string(), ipAddress: z.string() }),
   category: "account",
@@ -458,7 +458,7 @@ const roleNameIn = (
 /** Sent to a member who received a temporary role. */
 export const roleGrantedNotification = buildNotificationType({
   id: "core.role_granted",
-  icon: "badge-check",
+  icon: "seal-check",
   version: 1,
   schema: roleGrantSchema,
   category: "account",
@@ -506,7 +506,7 @@ export const roleExpiringNotification = buildNotificationType({
 /** Sent when a member's temporary role ended on its own. */
 export const roleExpiredNotification = buildNotificationType({
   id: "core.role_expired",
-  icon: "clock-alert",
+  icon: "clock-countdown",
   version: 1,
   schema: roleGrantSchema,
   category: "account",

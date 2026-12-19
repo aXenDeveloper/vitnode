@@ -1,10 +1,10 @@
+import { ArrowClockwiseIcon, ChartBarIcon } from "@phosphor-icons/react/ssr";
 import {
   keepPreviousData,
   useQuery,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChartNoAxesColumnIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -61,14 +61,14 @@ const AiOverviewLoadError = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ChartNoAxesColumnIcon aria-hidden="true" />
+            <ChartBarIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>

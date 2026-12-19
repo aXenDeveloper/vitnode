@@ -1,7 +1,7 @@
 ---
 title: Button
 description: Buttons for every kind of action, with variants by weight, sizes, a loading state and disabled tooltips.
-icon: MousePointerClick
+icon: CursorClick
 ---
 
 ## Preview
@@ -11,12 +11,13 @@ icon: MousePointerClick
 ## Usage
 
 ```ts
+import { PaperPlaneTiltIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 ```
 
 ```tsx
 <Button>
-  <SendIcon />
+  <PaperPlaneTiltIcon aria-hidden weight="duotone" />
   Post reply
 </Button>
 ```

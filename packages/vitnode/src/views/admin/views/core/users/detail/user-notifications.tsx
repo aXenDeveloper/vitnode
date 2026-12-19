@@ -1,5 +1,5 @@
+import { ArrowClockwiseIcon, BellSlashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellOffIcon, RotateCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -116,7 +116,7 @@ export const UserNotificationsPanel = ({
       <Empty className="md:p-6" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <BellOffIcon aria-hidden="true" />
+            <BellSlashIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("loadError.title")}</EmptyTitle>
           <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
@@ -130,7 +130,7 @@ export const UserNotificationsPanel = ({
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {tError("try_again")}
           </Button>
         </EmptyContent>

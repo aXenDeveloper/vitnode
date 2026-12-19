@@ -1,4 +1,4 @@
-import { RotateCwIcon } from "lucide-react";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ export const Error500Page = ({ actions }: { actions?: React.ReactNode }) => {
           onClick={() => window.location.reload()}
           size="lg"
         >
-          <RotateCwIcon aria-hidden />
+          <ArrowClockwiseIcon aria-hidden weight="duotone" />
           {t("errors.try_again")}
         </Button>
       }

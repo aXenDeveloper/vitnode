@@ -1,4 +1,4 @@
-import { XIcon } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -53,7 +53,7 @@ const ApprovalRejectForm = ({
         <>
           {reason}
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <XIcon aria-hidden />
+            <XIcon aria-hidden weight="duotone" />
             {t("submit")}
           </AutoFormSubmitButton>
         </>

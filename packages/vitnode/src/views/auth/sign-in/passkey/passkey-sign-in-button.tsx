@@ -1,4 +1,4 @@
-import { KeyRoundIcon } from "lucide-react";
+import { KeyIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -85,7 +85,7 @@ export const PasskeySignInButton = ({
         type="button"
         variant="outline"
       >
-        <KeyRoundIcon aria-hidden="true" />
+        <KeyIcon aria-hidden="true" weight="duotone" />
         {t("action")}
         {isLastUsed ? <LastUsedBadge id={lastUsedBadgeId} /> : null}
       </Button>

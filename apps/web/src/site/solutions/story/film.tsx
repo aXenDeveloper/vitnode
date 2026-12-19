@@ -1,5 +1,5 @@
+import { ArrowsOutIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react/ssr'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
-import { Expand, Pause, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -84,7 +84,7 @@ export const Film = ({ scene, label }: { label: string; scene: Recording }) => {
               onClick={() => setExpanded(true)}
               type="button"
             >
-              <Expand aria-hidden size={18} />
+              <ArrowsOutIcon aria-hidden size={18} weight="duotone" />
             </button>
             <button
               aria-label={t(playing ? 'pause' : 'play', { label })}
@@ -100,9 +100,9 @@ export const Film = ({ scene, label }: { label: string; scene: Recording }) => {
             >
               <ActionSwapIcon value={playing ? 'pause' : 'play'}>
                 {playing ? (
-                  <Pause aria-hidden size={18} />
+                  <PauseIcon aria-hidden size={18} weight="duotone" />
                 ) : (
-                  <Play aria-hidden size={18} />
+                  <PlayIcon aria-hidden size={18} weight="duotone" />
                 )}
               </ActionSwapIcon>
             </button>

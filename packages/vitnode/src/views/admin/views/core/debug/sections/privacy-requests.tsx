@@ -1,6 +1,6 @@
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRightIcon } from "lucide-react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import type { AccountDeletionsSummary } from "@/views/admin/views/core/users/deletions/deletions-query";
@@ -143,7 +143,7 @@ export const PrivacyRequestsFrame = ({
             to={debugTabPath("deletions")}
           >
             {t("open")}
-            <ChevronRightIcon aria-hidden />
+            <CaretRightIcon aria-hidden weight="duotone" />
           </Link>
         </FrameAction>
       </FrameHeader>

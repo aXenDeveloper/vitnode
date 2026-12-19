@@ -1,3 +1,7 @@
+import {
+  MagnifyingGlassIcon as Search,
+  MagnifyingGlassMinusIcon as SearchX,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   Empty,
@@ -12,7 +16,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@vitnode/core/components/ui/input-group'
-import { Search, SearchX } from 'lucide-react'
 import React from 'react'
 
 const integrations = [
@@ -40,7 +43,7 @@ export default function EmptySearchExample() {
           value={query}
         />
         <InputGroupAddon>
-          <Search />
+          <Search aria-hidden weight="duotone" />
         </InputGroupAddon>
       </InputGroup>
 
@@ -62,7 +65,7 @@ export default function EmptySearchExample() {
         <Empty className="border p-6 md:p-8">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <SearchX />
+              <SearchX aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>No integrations found</EmptyTitle>
             <EmptyDescription>

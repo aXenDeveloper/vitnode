@@ -1,10 +1,10 @@
+import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import {
   useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRightIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -60,7 +60,11 @@ const OverviewAiPoints = ({ userId }: { userId: number }) => {
           variant="outline"
         >
           {t("details")}
-          <ArrowUpRightIcon className="rtl:-scale-x-100" />
+          <ArrowUpRightIcon
+            aria-hidden
+            className="rtl:-scale-x-100"
+            weight="duotone"
+          />
         </Button>
       }
       title={t("title")}

@@ -1,16 +1,16 @@
 import type { LegalVersionDetail } from "@vitnode/api/lib/legal";
 
+import {
+  CaretDownIcon,
+  CheckIcon,
+  FileIcon,
+  FileTextIcon,
+  NotePencilIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { diffLegalDocuments } from "@vitnode/api/lib/legal";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  FileCheckIcon,
-  FilePenLineIcon,
-  FileTextIcon,
-  LogOutIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -67,7 +67,7 @@ const FullTextSheet = ({
       <DialogTrigger
         render={<Button className="-me-2" size="sm" variant="ghost" />}
       >
-        <FileTextIcon aria-hidden="true" />
+        <FileTextIcon aria-hidden="true" weight="duotone" />
         {t("full_text")}
       </DialogTrigger>
       <SheetContent
@@ -138,7 +138,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
       size="sm"
       variant="link"
     >
-      <LogOutIcon aria-hidden="true" />
+      <SignOutIcon aria-hidden="true" weight="duotone" />
       {t("sign_out")}
     </Button>
   );
@@ -207,7 +207,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
       >
         <AuthCardHeading
           description={effective.summary}
-          icon={lastAccepted ? FilePenLineIcon : FileCheckIcon}
+          icon={lastAccepted ? NotePencilIcon : FileIcon}
           title={lastAccepted ? t("title_updated") : t("title_first")}
         />
 
@@ -254,9 +254,10 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
                       {lastAccepted ? (
                         <LegalChangeBadge kind={section.kind} />
                       ) : null}
-                      <ChevronDownIcon
+                      <CaretDownIcon
                         aria-hidden="true"
                         className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
+                        weight="duotone"
                       />
                     </CollapsibleTrigger>
                     <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
@@ -294,7 +295,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
             onClick={() => void onAccept()}
             size="lg"
           >
-            <CheckIcon aria-hidden="true" />
+            <CheckIcon aria-hidden="true" weight="duotone" />
             {t("accept")}
           </Button>
         </div>

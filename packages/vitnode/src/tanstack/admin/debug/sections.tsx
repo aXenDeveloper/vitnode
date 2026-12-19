@@ -1,4 +1,4 @@
-import { PowerOffIcon, RotateCwIcon } from "lucide-react";
+import { ArrowClockwiseIcon, PowerIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,7 @@ const DebugSiteStatus = () => {
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <PowerOffIcon aria-hidden="true" />
+            <PowerIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -84,7 +84,7 @@ const DebugSiteStatus = () => {
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>

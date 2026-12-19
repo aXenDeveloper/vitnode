@@ -1,5 +1,5 @@
+import { ShieldSlashIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ShieldBanIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
@@ -63,7 +63,7 @@ export const SuspensionNode = ({
         : "bg-muted text-muted-foreground",
     )}
   >
-    <ShieldBanIcon className={ICON_SIZE[size]} />
+    <ShieldSlashIcon aria-hidden className={ICON_SIZE[size]} weight="duotone" />
   </span>
 );
 

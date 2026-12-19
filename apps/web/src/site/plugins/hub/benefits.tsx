@@ -1,5 +1,10 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowUpRightIcon,
+  LockKeyIcon,
+  TranslateIcon,
+} from '@phosphor-icons/react/ssr'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
-import { ArrowUpRight, Languages, LockKeyhole, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -19,7 +24,7 @@ export const HubBenefits = () => {
         <h2 id="benefits-title">{t('title')}</h2>
         <p>{t('lead')}</p>
         <a className="ps-link" href="/docs/dev/plugins/create">
-          {t('guide')} <ArrowUpRight aria-hidden />
+          {t('guide')} <ArrowUpRightIcon aria-hidden weight="duotone" />
         </a>
       </div>
       <article className="ps-sheet grid gap-5">
@@ -48,12 +53,14 @@ export const HubBenefits = () => {
             items={[
               {
                 id: 'original',
-                icon: <Languages aria-hidden />,
+                icon: <TranslateIcon aria-hidden weight="duotone" />,
                 label: t('translate'),
               },
               {
                 id: 'translated',
-                icon: <RotateCcw aria-hidden />,
+                icon: (
+                  <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+                ),
                 label: t('show_original'),
               },
             ]}
@@ -68,7 +75,7 @@ export const HubBenefits = () => {
           role="switch"
           type="button"
         >
-          <LockKeyhole aria-hidden className="size-4" />
+          <LockKeyIcon aria-hidden className="size-4" weight="duotone" />
           {t('members_only')}
           <span aria-hidden />
         </button>

@@ -1,5 +1,5 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { TriangleAlertIcon } from "lucide-react";
 import React from "react";
 
 /**
@@ -46,7 +46,11 @@ export const DangerZone = ({
           className="text-destructive flex items-center gap-2 text-base leading-normal font-semibold text-balance"
           id={titleId}
         >
-          <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+          <WarningIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
         </Heading>
         {description ? (

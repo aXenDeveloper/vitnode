@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -17,7 +17,7 @@ export const OverviewFact = ({
   value,
 }: {
   badge?: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   label: string;
   value: null | React.ReactNode;
 }) => {
@@ -26,7 +26,7 @@ export const OverviewFact = ({
   return (
     <Item className="gap-3 py-3" render={<li />}>
       <ItemMedia aria-hidden variant="tile">
-        <Icon />
+        <Icon aria-hidden weight="duotone" />
       </ItemMedia>
       <ItemContent className="min-w-0 gap-0">
         <span className="text-muted-foreground text-sm">{label}</span>

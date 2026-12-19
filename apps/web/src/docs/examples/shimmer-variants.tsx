@@ -1,5 +1,5 @@
+import { ArrowCounterClockwiseIcon as RotateCcw } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { RotateCcw } from 'lucide-react'
 import React from 'react'
 
 const variants = [
@@ -56,7 +56,7 @@ export default function ShimmerVariantsExample() {
           size="sm"
           variant="outline"
         >
-          <RotateCcw />
+          <RotateCcw aria-hidden weight="duotone" />
           Replay
         </Button>
       </div>

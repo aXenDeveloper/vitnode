@@ -1,5 +1,5 @@
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -42,7 +42,11 @@ export const ReindexCollectionAction = ({
       size="sm"
       variant="ghost"
     >
-      <RefreshCwIcon className={cn(isPending && "animate-spin")} />
+      <ArrowsClockwiseIcon
+        aria-hidden
+        className={cn(isPending && "animate-spin")}
+        weight="duotone"
+      />
       {t("admin.reindex")}
     </Button>
   );

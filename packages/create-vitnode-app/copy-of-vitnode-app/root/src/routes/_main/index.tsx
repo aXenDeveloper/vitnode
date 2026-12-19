@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { Messages } from "use-intl";
 
 import { createFileRoute } from "@tanstack/react-router";
@@ -17,13 +17,11 @@ import {
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { pageHead } from "@vitnode/core/tanstack/metadata";
 import { cn } from "cn";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Globe,
-  ShieldCheck,
-  UserRoundPlus,
-} from "lucide-react";
+import { ArrowUpRightIcon as ArrowUpRight, BookOpenIcon as BookOpen, GlobeIcon as Globe, ShieldCheckIcon as ShieldCheck, UserPlusIcon as UserRoundPlus } from "@phosphor-icons/react/ssr";
+
+
+
+
 import { createTranslator, useTranslations } from "use-intl";
 
 const REGISTER_HREF = "/register";
@@ -59,7 +57,7 @@ type StepId = "admin" | "docs" | "register" | "website";
 interface NextStep {
   external?: boolean;
   href: string;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   id: StepId;
 }
 
@@ -124,7 +122,7 @@ function HomeContent() {
               className={cn(buttonVariants({ size: "lg" }), "px-5")}
               href={REGISTER_HREF}
             >
-              <UserRoundPlus />
+              <UserRoundPlus aria-hidden weight="duotone" />
               {t("create_account")}
             </HrefLink>
           )}
@@ -139,7 +137,7 @@ function HomeContent() {
             )}
             href={ADMIN_HREF}
           >
-            <ShieldCheck />
+            <ShieldCheck aria-hidden weight="duotone" />
             {t("open_admin")}
           </HrefLink>
         </div>
@@ -180,10 +178,10 @@ function NextStepCard({ external = false, href, icon: Icon, id }: NextStep) {
     <>
       <div className="flex items-center justify-between">
         <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-          <Icon className="size-4.5" />
+          <Icon aria-hidden weight="duotone" className="size-4.5" />
         </span>
 
-        <ArrowUpRight className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        <ArrowUpRight aria-hidden weight="duotone" className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
 
       <div className="flex flex-col gap-1">

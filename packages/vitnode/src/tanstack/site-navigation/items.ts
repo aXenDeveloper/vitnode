@@ -1,8 +1,8 @@
 import type { SiteNavigationItemRef } from "@vitnode/api/lib/site-navigation";
 
+import { CompassIcon, HouseIcon } from "@phosphor-icons/react/ssr";
 import { siteNavigationItemKey } from "@vitnode/api/lib/site-navigation-display";
 import { manifest } from "@vitnode/api/manifest";
-import { CompassIcon, HouseIcon } from "lucide-react";
 
 import type {
   NavActionItemDefinition,

@@ -1,17 +1,17 @@
 import type { PermissionStaffScope } from "@vitnode/api/lib/permission-staff";
 
 import {
+  ArrowClockwiseIcon,
+  MagnifyingGlassIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  RotateCwIcon,
-  SearchIcon,
-  TriangleAlertIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -179,7 +179,11 @@ export const StaffScopeDialogContent = ({
                       title={gone ? t("removed_desc") : undefined}
                     >
                       {gone ? (
-                        <TriangleAlertIcon aria-hidden className="size-3" />
+                        <WarningIcon
+                          aria-hidden
+                          className="size-3"
+                          weight="duotone"
+                        />
                       ) : null}
                       <span>
                         {name}
@@ -193,7 +197,11 @@ export const StaffScopeDialogContent = ({
                         }}
                         type="button"
                       >
-                        <XIcon aria-hidden className="size-3" />
+                        <XIcon
+                          aria-hidden
+                          className="size-3"
+                          weight="duotone"
+                        />
                       </button>
                     </li>
                   );
@@ -207,7 +215,11 @@ export const StaffScopeDialogContent = ({
           )}
 
           <div className="relative">
-            <SearchIcon className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2" />
+            <MagnifyingGlassIcon
+              aria-hidden
+              className="text-muted-foreground pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2"
+              weight="duotone"
+            />
             <Input
               aria-label={t("search", { family: family.label })}
               className="ps-8"
@@ -248,7 +260,7 @@ export const StaffScopeDialogContent = ({
                   size="sm"
                   variant="outline"
                 >
-                  <RotateCwIcon aria-hidden="true" />
+                  <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                   {t("retry")}
                 </Button>
               </div>

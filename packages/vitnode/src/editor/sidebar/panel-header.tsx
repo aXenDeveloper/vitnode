@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 
-import { ChevronLeftIcon } from "lucide-react";
+import { CaretLeftIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,11 @@ export const EditorPanelBack = (): ReactElement => {
         size="icon-sm"
         variant="ghost"
       >
-        <ChevronLeftIcon className="rtl:rotate-180" />
+        <CaretLeftIcon
+          aria-hidden
+          className="rtl:rotate-180"
+          weight="duotone"
+        />
       </Button>
     </TooltipWithContent>
   );

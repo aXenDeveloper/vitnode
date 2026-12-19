@@ -1,9 +1,9 @@
 import {
-  CircleCheckIcon,
-  CircleXIcon,
+  CheckCircleIcon,
   ClockIcon,
-  LoaderIcon,
-} from "lucide-react";
+  SpinnerIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,8 @@ export const QueueStatusBadge = ({ status }: { status: QueueTaskStatus }) => {
         className="border-primary/50 bg-primary/10 text-primary"
         variant="outline"
       >
-        <LoaderIcon className="animate-spin" /> {t("processing")}
+        <SpinnerIcon aria-hidden className="animate-spin" weight="duotone" />{" "}
+        {t("processing")}
       </Badge>
     );
   }
@@ -27,7 +28,7 @@ export const QueueStatusBadge = ({ status }: { status: QueueTaskStatus }) => {
   if (status === "completed") {
     return (
       <Badge className="border-success/50" variant="success">
-        <CircleCheckIcon /> {t("completed")}
+        <CheckCircleIcon aria-hidden weight="duotone" /> {t("completed")}
       </Badge>
     );
   }
@@ -35,14 +36,14 @@ export const QueueStatusBadge = ({ status }: { status: QueueTaskStatus }) => {
   if (status === "failed") {
     return (
       <Badge className="border-destructive/50" variant="destructive">
-        <CircleXIcon /> {t("failed")}
+        <XCircleIcon aria-hidden weight="duotone" /> {t("failed")}
       </Badge>
     );
   }
 
   return (
     <Badge variant="secondary">
-      <ClockIcon /> {t("pending")}
+      <ClockIcon aria-hidden weight="duotone" /> {t("pending")}
     </Badge>
   );
 };

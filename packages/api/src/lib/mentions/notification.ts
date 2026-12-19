@@ -13,7 +13,7 @@ import { findMentionTarget } from "./targets";
  */
 export const mentionNotification = buildNotificationType({
   id: "core.mention",
-  icon: "at-sign",
+  icon: "at",
   version: 1,
   schema: z.object({
     mentionId: z.number().int(),

@@ -1,4 +1,8 @@
-import { BanIcon, RotateCwIcon, Trash2Icon } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  ProhibitIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -31,13 +35,13 @@ export const AccountDeletionActions = ({
   const t = useTranslations("admin.user.deletions");
   const tErrors = useTranslations("core.global.errors");
   const failed = status === "failed";
-  const EraseIcon = failed ? RotateCwIcon : Trash2Icon;
+  const EraseIcon = failed ? ArrowClockwiseIcon : TrashIcon;
 
   return (
     <div className="flex flex-wrap gap-2">
       <ConfirmActionAlertDialog
         description={t("retry.desc")}
-        icon={<EraseIcon />}
+        icon={<EraseIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           const result = await onErase(deletionId);
           onClose();
@@ -61,7 +65,7 @@ export const AccountDeletionActions = ({
         }}
         textSubmit={
           <>
-            <EraseIcon aria-hidden="true" />
+            <EraseIcon aria-hidden="true" weight="duotone" />
             {t(failed ? "retry.action" : "retry.now")}
           </>
         }
@@ -69,7 +73,7 @@ export const AccountDeletionActions = ({
       >
         <Button size={size} variant={failed ? "destructive" : "outline"}>
           <ActionSwapIcon value={status}>
-            <EraseIcon aria-hidden="true" />
+            <EraseIcon aria-hidden="true" weight="duotone" />
           </ActionSwapIcon>
           <ActionSwapText value={status}>
             {t(failed ? "retry.action" : "retry.now")}
@@ -79,7 +83,7 @@ export const AccountDeletionActions = ({
 
       <ConfirmActionAlertDialog
         description={t("cancel.desc")}
-        icon={<BanIcon />}
+        icon={<ProhibitIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           const result = await onCancel(deletionId);
           onClose();
@@ -97,14 +101,14 @@ export const AccountDeletionActions = ({
         submitVariant="default"
         textSubmit={
           <>
-            <BanIcon aria-hidden="true" />
+            <ProhibitIcon aria-hidden="true" weight="duotone" />
             {t("cancel.confirm")}
           </>
         }
         title={t("cancel.title")}
       >
         <Button size={size} variant="ghost">
-          <BanIcon aria-hidden="true" />
+          <ProhibitIcon aria-hidden="true" weight="duotone" />
           {t("cancel.action")}
         </Button>
       </ConfirmActionAlertDialog>

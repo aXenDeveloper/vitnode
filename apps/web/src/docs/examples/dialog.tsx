@@ -1,3 +1,4 @@
+import { ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 import {
@@ -11,7 +12,6 @@ import {
   DialogTrigger,
 } from '@vitnode/core/components/ui/dialog'
 import { Input } from '@vitnode/core/components/ui/input'
-import { Share2Icon } from 'lucide-react'
 
 const shareLink = 'https://vitnode.com/docs/ui/dialog'
 
@@ -21,7 +21,7 @@ export default function DialogDemo() {
       <DialogTrigger
         render={
           <Button variant="outline">
-            <Share2Icon />
+            <ShareNetworkIcon aria-hidden weight="duotone" />
             Share
           </Button>
         }

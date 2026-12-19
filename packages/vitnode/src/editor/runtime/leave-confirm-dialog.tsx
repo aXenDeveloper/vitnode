@@ -1,6 +1,10 @@
 import type { ReactElement } from "react";
 
-import { FilePenLineIcon, LogOutIcon, SaveIcon } from "lucide-react";
+import {
+  FileTextIcon,
+  FloppyDiskIcon,
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import {
@@ -48,13 +52,13 @@ export const LeaveConfirmDialog = ({
               onClick={onConfirm}
               variant="destructive"
             >
-              <LogOutIcon aria-hidden />
+              <SignOutIcon aria-hidden weight="duotone" />
               {t("leave.confirm")}
             </AlertDialogAction>
 
             {onSave ? (
               <Button disabled={saving} isLoading={saving} onClick={onSave}>
-                <SaveIcon aria-hidden />
+                <FloppyDiskIcon aria-hidden weight="duotone" />
                 {t("leave.save")}
               </Button>
             ) : null}
@@ -63,7 +67,7 @@ export const LeaveConfirmDialog = ({
       >
         <AlertDialogHeader>
           <AlertDialogMedia aria-hidden>
-            <FilePenLineIcon />
+            <FileTextIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>
             {onSave ? t("leave.choice_title") : t("leave.title")}

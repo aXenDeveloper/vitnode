@@ -1,3 +1,4 @@
+import { PencilIcon } from '@phosphor-icons/react/ssr'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
 import { AutoFormTextarea } from '@vitnode/core/components/form/fields/textarea'
@@ -11,7 +12,6 @@ import {
   DialogTrigger,
   useDialog,
 } from '@vitnode/core/components/ui/dialog'
-import { PencilIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -55,7 +55,7 @@ export default function DialogFormDemo() {
       <DialogTrigger
         render={
           <Button variant="outline">
-            <PencilIcon />
+            <PencilIcon aria-hidden weight="duotone" />
             Edit category
           </Button>
         }

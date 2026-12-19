@@ -1,7 +1,11 @@
 import { useDraggable } from "@dnd-kit/core";
+import {
+  DotsSixVerticalIcon,
+  DotsThreeIcon,
+  FlagIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { FlagIcon, GripVerticalIcon, MoreHorizontalIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -80,7 +84,7 @@ const CardMenu = ({
             />
           }
         >
-          <MoreHorizontalIcon aria-hidden="true" />
+          <DotsThreeIcon aria-hidden="true" weight="duotone" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuLabel>{t("detail.status.move_to")}</DropdownMenuLabel>
@@ -203,7 +207,11 @@ export const BoardCard = ({
             ref={setActivatorNodeRef}
             type="button"
           >
-            <GripVerticalIcon aria-hidden="true" className="size-4" />
+            <DotsSixVerticalIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
           </button>
         }
         onMove={onMove}

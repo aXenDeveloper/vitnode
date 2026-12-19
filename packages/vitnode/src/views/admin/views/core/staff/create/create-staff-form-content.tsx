@@ -1,6 +1,6 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
-import { ShieldIcon, UserIcon } from "lucide-react";
+import { ShieldIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -92,7 +92,7 @@ export const CreateStaffFormContent = ({
             description={t("tabs.role_desc")}
             icon={
               <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-                <ShieldIcon className="size-5" />
+                <ShieldIcon aria-hidden className="size-5" weight="duotone" />
               </span>
             }
             onSelect={() => {
@@ -105,7 +105,7 @@ export const CreateStaffFormContent = ({
             description={t("tabs.user_desc")}
             icon={
               <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg">
-                <UserIcon className="size-5" />
+                <UserIcon aria-hidden className="size-5" weight="duotone" />
               </span>
             }
             onSelect={() => {

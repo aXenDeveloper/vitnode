@@ -1,7 +1,12 @@
 import type { Editor } from "@tiptap/react";
 
+import {
+  ArrowsClockwiseIcon,
+  ArrowUUpLeftIcon,
+  CheckIcon,
+  SquareIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CheckIcon, RefreshCwIcon, SquareIcon, Undo2Icon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -205,7 +210,7 @@ export const QuickAskStreamingRow = ({
         type="button"
         variant="ghost"
       >
-        <SquareIcon aria-hidden="true" />
+        <SquareIcon aria-hidden="true" weight="duotone" />
       </Button>
     </div>
   );
@@ -267,15 +272,15 @@ export const QuickAskReviewBar = ({
         type="button"
         variant="ghost"
       >
-        <RefreshCwIcon aria-hidden="true" />
+        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
         {t("retry")}
       </Button>
       <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <Undo2Icon aria-hidden="true" />
+        <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
         {t("undo")}
       </Button>
       <Button autoFocus onClick={review.done} size="sm" type="button">
-        <CheckIcon aria-hidden="true" />
+        <CheckIcon aria-hidden="true" weight="duotone" />
         {t("done")}
       </Button>
     </div>

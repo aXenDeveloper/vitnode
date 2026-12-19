@@ -1,4 +1,4 @@
-import { KeyRoundIcon, PencilIcon } from "lucide-react";
+import { KeyIcon, PencilIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -95,7 +95,7 @@ export const PasskeyItem = ({
           ]}
         />
       }
-      icon={KeyRoundIcon}
+      icon={KeyIcon}
       label={
         <>
           {passkey.name}
@@ -117,7 +117,7 @@ export const PasskeyItem = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <PencilIcon />
+                <PencilIcon aria-hidden weight="duotone" />
               </Button>
             }
           />

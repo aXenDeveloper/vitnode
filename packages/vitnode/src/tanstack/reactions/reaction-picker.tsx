@@ -1,6 +1,6 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+import { SmileyStickerIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { SmilePlusIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -240,7 +240,11 @@ export const ReactionPicker = ({
             />
           }
         >
-          <SmilePlusIcon aria-hidden="true" className="size-4.5" />
+          <SmileyStickerIcon
+            aria-hidden="true"
+            className="size-4.5"
+            weight="duotone"
+          />
         </PopoverPrimitive.Trigger>
       </TooltipWithContent>
       <AnimatePresence>

@@ -1,4 +1,9 @@
-import { BellIcon, MailIcon, MailXIcon, Volume2Icon } from "lucide-react";
+import {
+  BellIcon,
+  EnvelopeIcon,
+  EnvelopeSimpleIcon,
+  SpeakerHighIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -38,7 +43,7 @@ const SoundRow = () => {
   return (
     <SettingsRow
       description={t("desc")}
-      icon={Volume2Icon}
+      icon={SpeakerHighIcon}
       label={t("title")}
       labelFor={switchId}
     >
@@ -103,7 +108,7 @@ export const NotificationChannelsGroup = ({
               </>
             )
           }
-          icon={MailIcon}
+          icon={EnvelopeIcon}
           label={t("channels.email.title")}
           labelFor={emailState === "unavailable" ? undefined : emailSwitchId}
         >
@@ -130,7 +135,7 @@ export const NotificationChannelsGroup = ({
       <ConfirmActionAlertDialog
         description={t("channels.email.stop_desc")}
         finalFocus={emailSwitchRef}
-        icon={<MailXIcon />}
+        icon={<EnvelopeSimpleIcon aria-hidden weight="duotone" />}
         onOpenChange={setConfirmOpen}
         onSubmit={({ onClose }) => {
           onClose();

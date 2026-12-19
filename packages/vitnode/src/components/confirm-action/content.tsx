@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -37,7 +37,7 @@ export const ContentConfirmAction = ({
         </AlertDialogCancel>
         <Button isLoading={isLoading} type="submit" variant={submitVariant}>
           {textSubmit == null || typeof textSubmit === "string" ? (
-            <CheckIcon aria-hidden />
+            <CheckIcon aria-hidden weight="duotone" />
           ) : null}
           {textSubmit ?? t("confirm")}
         </Button>

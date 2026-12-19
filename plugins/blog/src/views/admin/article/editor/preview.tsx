@@ -1,5 +1,13 @@
 import type { RichTextDocument } from "@vitnode/core/content/rich-text";
 
+import {
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  EyeIcon,
+  MonitorIcon,
+  RectangleIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@vitnode/core/components/ui/button";
 import {
@@ -16,15 +24,6 @@ import {
   getLangValue,
 } from "@vitnode/core/lib/helpers/multi-lang";
 import { cn } from "cn";
-import {
-  EyeIcon,
-  MonitorIcon,
-  RectangleHorizontalIcon,
-  RectangleVerticalIcon,
-  SmartphoneIcon,
-  TabletIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "use-intl";
@@ -397,7 +396,11 @@ const PreviewPane = ({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <EyeIcon aria-hidden className="text-muted-foreground size-4" />
+        <EyeIcon
+          aria-hidden
+          className="text-muted-foreground size-4"
+          weight="duotone"
+        />
         <SheetTitle className="text-sm font-medium">{t("title")}</SheetTitle>
         <SheetDescription className="text-muted-foreground text-xs">
           {t("unsaved", { language: editor.languageName(editor.fieldLocale) })}
@@ -426,7 +429,11 @@ const PreviewPane = ({
                   aria-label={t("orientation.portrait")}
                   value="portrait"
                 >
-                  <RectangleVerticalIcon aria-hidden />
+                  <RectangleIcon
+                    aria-hidden
+                    className="rotate-90"
+                    weight="duotone"
+                  />
                   <span className="max-lg:sr-only">
                     {t("orientation.portrait")}
                   </span>
@@ -435,7 +442,7 @@ const PreviewPane = ({
                   aria-label={t("orientation.landscape")}
                   value="landscape"
                 >
-                  <RectangleHorizontalIcon aria-hidden />
+                  <RectangleIcon aria-hidden weight="duotone" />
                   <span className="max-lg:sr-only">
                     {t("orientation.landscape")}
                   </span>
@@ -451,15 +458,15 @@ const PreviewPane = ({
           >
             <TabsList aria-label={t("device.label")}>
               <TabsTrigger aria-label={t("device.desktop")} value="desktop">
-                <MonitorIcon aria-hidden />
+                <MonitorIcon aria-hidden weight="duotone" />
                 <span className="max-md:sr-only">{t("device.desktop")}</span>
               </TabsTrigger>
               <TabsTrigger aria-label={t("device.tablet")} value="tablet">
-                <TabletIcon aria-hidden />
+                <DeviceTabletIcon aria-hidden weight="duotone" />
                 <span className="max-md:sr-only">{t("device.tablet")}</span>
               </TabsTrigger>
               <TabsTrigger aria-label={t("device.mobile")} value="mobile">
-                <SmartphoneIcon aria-hidden />
+                <DeviceMobileIcon aria-hidden weight="duotone" />
                 <span className="max-md:sr-only">{t("device.mobile")}</span>
               </TabsTrigger>
             </TabsList>
@@ -473,7 +480,7 @@ const PreviewPane = ({
               type="button"
               variant="ghost"
             >
-              <XIcon aria-hidden />
+              <XIcon aria-hidden weight="duotone" />
             </Button>
           </TooltipWithContent>
         </div>
@@ -554,7 +561,7 @@ export const ArticlePreview = ({
           type="button"
           variant="outline"
         >
-          <EyeIcon aria-hidden />
+          <EyeIcon aria-hidden weight="duotone" />
           <span className={compact ? "max-sm:sr-only" : undefined}>
             {t("open")}
           </span>

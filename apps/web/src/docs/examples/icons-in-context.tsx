@@ -1,3 +1,10 @@
+import {
+  ArrowRightIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+  SealCheckIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
@@ -11,13 +18,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import {
-  ArrowRightIcon,
-  BadgeCheckIcon,
-  PlusIcon,
-  SearchIcon,
-  Trash2Icon,
-} from 'lucide-react'
 
 const Row = ({
   children,
@@ -42,14 +42,18 @@ export default function IconsInContext() {
       <div className="not-prose flex w-full flex-col">
         <Row label="leading">
           <Button>
-            <PlusIcon data-icon="inline-start" />
+            <PlusIcon aria-hidden data-icon="inline-start" weight="duotone" />
             New post
           </Button>
         </Row>
         <Row label="trailing">
           <Button variant="outline">
             Continue
-            <ArrowRightIcon data-icon="inline-end" />
+            <ArrowRightIcon
+              aria-hidden
+              data-icon="inline-end"
+              weight="duotone"
+            />
           </Button>
         </Row>
         <Row label="icon only">
@@ -57,7 +61,7 @@ export default function IconsInContext() {
             <TooltipTrigger
               render={
                 <Button aria-label="Delete post" size="icon" variant="ghost">
-                  <Trash2Icon />
+                  <TrashIcon aria-hidden weight="duotone" />
                 </Button>
               }
             />
@@ -66,7 +70,11 @@ export default function IconsInContext() {
         </Row>
         <Row label="badge">
           <Badge variant="success">
-            <BadgeCheckIcon data-icon="inline-start" />
+            <SealCheckIcon
+              aria-hidden
+              data-icon="inline-start"
+              weight="duotone"
+            />
             Verified
           </Badge>
         </Row>
@@ -77,7 +85,7 @@ export default function IconsInContext() {
               placeholder="Search members..."
             />
             <InputGroupAddon>
-              <SearchIcon />
+              <MagnifyingGlassIcon aria-hidden weight="duotone" />
             </InputGroupAddon>
           </InputGroup>
         </Row>

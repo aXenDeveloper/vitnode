@@ -1,4 +1,4 @@
-import { MailCheckIcon } from "lucide-react";
+import { EnvelopeSimpleOpenIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
@@ -16,7 +16,10 @@ export const ContentSendTestEmail = ({ onSend }: { onSend: SendTestEmail }) => {
 
   return (
     <div className="flex flex-col gap-4">
-      <Alert icon={<MailCheckIcon />} variant="info">
+      <Alert
+        icon={<EnvelopeSimpleOpenIcon aria-hidden weight="duotone" />}
+        variant="info"
+      >
         <AlertTitle>{t("info.title")}</AlertTitle>
         <AlertDescription>{t("info.desc")}</AlertDescription>
       </Alert>

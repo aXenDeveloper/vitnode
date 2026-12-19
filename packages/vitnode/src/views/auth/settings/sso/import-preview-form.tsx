@@ -1,6 +1,6 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
-import { DownloadIcon } from "lucide-react";
+import { DownloadIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -245,7 +245,7 @@ export const ImportPreviewForm = ({
           </p>
 
           <AutoFormSubmitButton className="w-full">
-            <DownloadIcon aria-hidden />
+            <DownloadIcon aria-hidden weight="duotone" />
             {t("preview.apply")}
           </AutoFormSubmitButton>
         </>

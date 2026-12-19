@@ -3,13 +3,13 @@ import type {
   SiteTextGuidance,
 } from "@vitnode/api/lib/site-settings";
 
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import {
   findLangValue,
   upsertLangValue,
 } from "@vitnode/api/lib/helpers/multi-lang";
 import { siteTextGuidance } from "@vitnode/api/lib/site-settings";
 import { cn } from "cn";
-import { RotateCcwIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
@@ -100,7 +100,7 @@ export const InheritControl = ({
     <Badge variant="secondary">{t("from_config")}</Badge>
   ) : (
     <Button onClick={onUseDefault} size="xs" type="button" variant="ghost">
-      <RotateCcwIcon aria-hidden="true" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("use_default")}
     </Button>
   );

@@ -1,5 +1,5 @@
+import { CalendarIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CalendarIcon, ChevronDownIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -127,9 +127,17 @@ const DateRangePicker = <TKey extends string>({
           />
         }
       >
-        <CalendarIcon className="text-muted-foreground" />
+        <CalendarIcon
+          aria-hidden
+          className="text-muted-foreground"
+          weight="duotone"
+        />
         <span className="truncate">{presetLabel ?? describe(value)}</span>
-        <ChevronDownIcon className="text-muted-foreground ms-auto" />
+        <CaretDownIcon
+          aria-hidden
+          className="text-muted-foreground ms-auto"
+          weight="duotone"
+        />
       </PopoverTrigger>
 
       <PopoverContent align={align} className="w-min gap-0 p-0">

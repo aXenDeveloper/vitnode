@@ -1,5 +1,9 @@
+import {
+  CheckIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { AlertTriangleIcon, CheckIcon, LoaderCircleIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -71,19 +75,23 @@ export const NotesContent = ({
       >
         {status === "error" && (
           <>
-            <AlertTriangleIcon className="size-3" />
+            <WarningIcon aria-hidden className="size-3" weight="duotone" />
             {t("error")}
           </>
         )}
         {status === "saving" && (
           <>
-            <LoaderCircleIcon className="size-3 animate-spin" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="size-3 animate-spin"
+              weight="duotone"
+            />
             {t("saving")}
           </>
         )}
         {status === "saved" && (
           <>
-            <CheckIcon className="size-3" />
+            <CheckIcon aria-hidden className="size-3" weight="duotone" />
             {t("saved")}
           </>
         )}

@@ -1,4 +1,4 @@
-import { LogOutIcon } from "lucide-react";
+import { SignOutIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -75,7 +75,7 @@ function Dialog({ onOpenChange, open: openProp, ...props }: DialogProps) {
         <ConfirmActionAlertDialog
           description={t("are_you_sure_want_to_leave_form.desc")}
           finalFocus={alwaysRestoreFocus}
-          icon={<LogOutIcon />}
+          icon={<SignOutIcon aria-hidden weight="duotone" />}
           onOpenChange={setOpenAlertDialogBeforeClose}
           onSubmit={({ onClose }) => {
             setIsDirty(false);

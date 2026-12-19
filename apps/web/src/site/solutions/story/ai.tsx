@@ -1,13 +1,13 @@
+import {
+  AddressBookIcon,
+  ArrowCounterClockwiseIcon,
+  BriefcaseIcon,
+  CheckIcon,
+  GraduationCapIcon,
+  PencilLineIcon,
+} from '@phosphor-icons/react/ssr'
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import {
-  BriefcaseBusiness,
-  Check,
-  ContactRound,
-  GraduationCap,
-  PencilLine,
-  RotateCcw,
-} from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -17,19 +17,19 @@ import './ai.css'
 const projects = [
   {
     id: 'jobs',
-    Icon: BriefcaseBusiness,
+    Icon: BriefcaseIcon,
     request:
       'Build a job board plugin. Let guests filter published jobs by city. Keep drafts private.',
   },
   {
     id: 'courses',
-    Icon: GraduationCap,
+    Icon: GraduationCapIcon,
     request:
       'Build a courses plugin. Group published courses by instructor. Keep drafts private.',
   },
   {
     id: 'crm',
-    Icon: ContactRound,
+    Icon: AddressBookIcon,
     request:
       'Build a private CRM plugin. List follow-ups by date. Restrict all records to staff.',
   },
@@ -74,7 +74,7 @@ export const AiDemo = () => {
               }}
               type="button"
             >
-              <Icon aria-hidden className="size-4" />
+              <Icon aria-hidden className="size-4" weight="duotone" />
               {t(`projects.${id}.name`)}
             </button>
           ))}
@@ -95,10 +95,10 @@ export const AiDemo = () => {
                 t(`projects.${project.id}.form`),
               ].map((item, index) => (
                 <li key={item} style={{ animationDelay: `${index * 65}ms` }}>
-                  <Check
+                  <CheckIcon
                     aria-hidden
                     className="size-4 shrink-0 text-success"
-                    strokeWidth={2.5}
+                    weight="duotone"
                   />
                   <span>{item}</span>
                 </li>
@@ -112,7 +112,11 @@ export const AiDemo = () => {
           <div className="sa-editor">
             <div className="sa-heading">
               <label htmlFor={promptId}>
-                <PencilLine aria-hidden className="size-4" />
+                <PencilLineIcon
+                  aria-hidden
+                  className="size-4"
+                  weight="duotone"
+                />
                 {t('edit')}
               </label>
               <button
@@ -124,7 +128,11 @@ export const AiDemo = () => {
                 title={t('reset')}
                 type="button"
               >
-                <RotateCcw aria-hidden className="size-4" />
+                <ArrowCounterClockwiseIcon
+                  aria-hidden
+                  className="size-4"
+                  weight="duotone"
+                />
               </button>
             </div>
             <textarea

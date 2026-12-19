@@ -1,19 +1,19 @@
+import { ListIcon, RowsIcon, SquaresFourIcon } from '@phosphor-icons/react/ssr'
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
-import { LayoutGridIcon, ListIcon, RowsIcon } from 'lucide-react'
 
 const VIEWS = [
   { Icon: ListIcon, label: 'List', value: 'list' },
   { Icon: RowsIcon, label: 'Compact', value: 'compact' },
-  { Icon: LayoutGridIcon, label: 'Grid', value: 'grid' },
+  { Icon: SquaresFourIcon, label: 'Grid', value: 'grid' },
 ] as const
 
 const ViewItems = () =>
   VIEWS.map(({ Icon, label, value }) => (
     <ToggleGroupItem key={value} value={value}>
-      <Icon data-icon="inline-start" />
+      <Icon aria-hidden data-icon="inline-start" weight="duotone" />
       {label}
     </ToggleGroupItem>
   ))

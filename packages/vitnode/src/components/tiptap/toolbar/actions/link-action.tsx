@@ -1,5 +1,5 @@
+import { LinkIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
-import { LinkIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -60,7 +60,7 @@ export const LinkAction = () => {
             />
           }
         >
-          <LinkIcon />
+          <LinkIcon aria-hidden weight="duotone" />
         </PopoverTrigger>
       </TooltipWithContent>
 

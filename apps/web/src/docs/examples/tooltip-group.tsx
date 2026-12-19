@@ -1,20 +1,20 @@
+import {
+  ImageIcon,
+  LinkIcon,
+  TextBIcon,
+  TextItalicIcon,
+  TextUnderlineIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   TooltipGroup,
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
-import {
-  BoldIcon,
-  ImageIcon,
-  ItalicIcon,
-  LinkIcon,
-  UnderlineIcon,
-} from 'lucide-react'
 
 const tools = [
-  { icon: BoldIcon, label: 'Bold' },
-  { icon: ItalicIcon, label: 'Italic' },
-  { icon: UnderlineIcon, label: 'Underline' },
+  { icon: TextBIcon, label: 'Bold' },
+  { icon: TextItalicIcon, label: 'Italic' },
+  { icon: TextUnderlineIcon, label: 'Underline' },
   { icon: LinkIcon, label: 'Insert link' },
   { icon: ImageIcon, label: 'Add an image from your files' },
 ]
@@ -35,7 +35,7 @@ export default function TooltipGroupExample() {
               <Button aria-label={label} size="icon-sm" variant="ghost" />
             }
           >
-            <Icon />
+            <Icon aria-hidden weight="duotone" />
           </TooltipGroupTrigger>
         ))}
       </div>

@@ -1,11 +1,11 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowsClockwiseIcon,
+  CaretDownIcon,
+  FloppyDiskIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { SITE_SETTINGS_LIMITS } from "@vitnode/api/lib/site-settings";
-import {
-  ChevronDownIcon,
-  RefreshCwIcon,
-  RotateCcwIcon,
-  SaveIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -201,7 +201,7 @@ const RestoreDefaultsButton = ({
       type="button"
       variant="outline"
     >
-      <RotateCcwIcon aria-hidden="true" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
       {t("restore.button")}
     </Button>
   );
@@ -223,9 +223,10 @@ const AdditionalOptions = ({ children }: { children: React.ReactNode }) => {
           />
         }
       >
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden="true"
           className="transition-transform duration-150 ease-out motion-reduce:transition-none"
+          weight="duotone"
         />
         {t("additional")}
       </CollapsibleTrigger>
@@ -268,7 +269,7 @@ const RevisionAlert = ({
             type="button"
             variant="outline"
           >
-            <RefreshCwIcon aria-hidden="true" />
+            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("conflict.reload")}
           </Button>
         </AlertDescription>
@@ -284,7 +285,7 @@ const RevisionAlert = ({
       <AlertDescription className="flex flex-col items-start gap-3">
         <span>{t("newer.desc")}</span>
         <Button onClick={onTakeNewer} size="sm" type="button" variant="outline">
-          <RefreshCwIcon aria-hidden="true" />
+          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("conflict.reload")}
         </Button>
       </AlertDescription>
@@ -518,7 +519,7 @@ export const GeneralSettingsForm = ({
                     ) : null
                   }
                 >
-                  <SaveIcon aria-hidden="true" />
+                  <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                   {t("save_bar.save")}
                 </AutoFormStickyFooter>
               </div>

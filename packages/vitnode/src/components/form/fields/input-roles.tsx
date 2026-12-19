@@ -1,4 +1,4 @@
-import { XIcon } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -185,7 +185,7 @@ export const AutoFormRoles = ({
                   type="button"
                   variant="ghost"
                 >
-                  <XIcon aria-hidden />
+                  <XIcon aria-hidden weight="duotone" />
                 </Button>
               </Badge>
             </li>

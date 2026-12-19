@@ -1,7 +1,7 @@
 {
   "title": "SSO",
   "description": "OAuth and OpenID Connect sign-in with 15 built-in providers or your own adapter",
-  "icon": "KeyRound",
+  "icon": "Key",
   "pages": [
     "index",
     "email-confirmation",

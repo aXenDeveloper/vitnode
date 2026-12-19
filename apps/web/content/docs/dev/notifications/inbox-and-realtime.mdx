@@ -1,7 +1,7 @@
 ---
 title: Inbox and realtime
 description: How the VitNode notification inbox tracks read state, groups related notifications, keeps the unread count exact and pushes it live over the WebSocket.
-icon: Inbox
+icon: Tray
 ---
 
 Every recipient gets their own inbox items, and every member has one stored unread count. Each change to an inbox updates that count in the same database transaction and then pushes the new value to the member's open tabs. This page explains how read state, grouping and the live count behave, so you can predict what members see.

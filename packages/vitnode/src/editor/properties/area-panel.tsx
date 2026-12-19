@@ -1,12 +1,17 @@
 import type { ReactElement, ReactNode } from "react";
 
 import {
+  ColumnsIcon,
+  CopyIcon,
+  ExcludeIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   areaLayoutWithDefaults,
   isAreaAlign,
   isAreaColumns,
   isAreaJustify,
 } from "@vitnode/api/blocks/area";
-import { Columns2Icon, CopyIcon, Trash2Icon, UngroupIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -239,7 +244,7 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <CopyIcon />
+                <CopyIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
 
@@ -251,7 +256,7 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <UngroupIcon />
+                <ExcludeIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
 
@@ -268,13 +273,13 @@ export const AreaPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <Trash2Icon />
+                <TrashIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
           </>
         }
         description={t("area.columns_value", { columns })}
-        icon={<Columns2Icon />}
+        icon={<ColumnsIcon aria-hidden weight="duotone" />}
         leading={<EditorPanelBack />}
         title={t("area.name")}
       />
@@ -358,13 +363,13 @@ export const AreaPropertiesPanelContent = ({
                 size="sm"
                 variant="outline"
               >
-                <UngroupIcon />
+                <ExcludeIcon aria-hidden weight="duotone" />
                 {t("area.delete.ungroup")}
               </Button>
             </>
           )
         }
-        icon={<Trash2Icon />}
+        icon={<TrashIcon aria-hidden weight="duotone" />}
         onOpenChange={setConfirming}
         onSubmit={({ onClose }) => {
           afterDialogExit(onClose, () => {

@@ -1,3 +1,4 @@
+import { DownloadIcon } from '@phosphor-icons/react/ssr'
 import {
   downloadPetPng,
   downloadPetSvg,
@@ -7,7 +8,6 @@ import { Pet, type PetState } from '@vitnode/core/components/pet/pet'
 import { Button } from '@vitnode/core/components/ui/button'
 import { ButtonGroup } from '@vitnode/core/components/ui/button-group'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import { DownloadIcon } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -76,7 +76,7 @@ const PetCard = ({ name, state, use }: (typeof STATES)[number]) => {
           size="sm"
           variant="outline"
         >
-          <DownloadIcon data-icon="inline-start" />
+          <DownloadIcon aria-hidden data-icon="inline-start" weight="duotone" />
           SVG
         </Button>
         <Button
@@ -85,7 +85,7 @@ const PetCard = ({ name, state, use }: (typeof STATES)[number]) => {
           size="sm"
           variant="outline"
         >
-          <DownloadIcon data-icon="inline-start" />
+          <DownloadIcon aria-hidden data-icon="inline-start" weight="duotone" />
           PNG
         </Button>
       </ButtonGroup>

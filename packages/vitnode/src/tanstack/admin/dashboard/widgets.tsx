@@ -1,11 +1,11 @@
-import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import {
-  CogIcon,
-  NotebookPenIcon,
-  RefreshCwIcon,
-  SparklesIcon,
-  UsersRoundIcon,
-} from "lucide-react";
+  ArrowsClockwiseIcon,
+  GearIcon,
+  NotePencilIcon,
+  SparkleIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
+import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 
 import type { AdminDashboardWidget } from "@/lib/plugin";
 
@@ -19,7 +19,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "system-updates",
     component: SystemUpdatesWidget,
-    icon: <RefreshCwIcon />,
+    icon: <ArrowsClockwiseIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 1,
     defaultEnabled: true,
@@ -28,7 +28,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "new-members",
     component: NewMembersWidget,
-    icon: <UsersRoundIcon />,
+    icon: <UsersIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,
@@ -37,7 +37,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "ai-usage",
     component: AiUsageWidget,
-    icon: <SparklesIcon />,
+    icon: <SparkleIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,
@@ -47,7 +47,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "background-jobs",
     component: BackgroundJobsWidget,
-    icon: <CogIcon />,
+    icon: <GearIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,
@@ -56,7 +56,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "notes",
     component: NotesWidget,
-    icon: <NotebookPenIcon />,
+    icon: <NotePencilIcon aria-hidden weight="duotone" />,
     defaultSpan: 2,
     defaultRows: 2,
     defaultEnabled: true,

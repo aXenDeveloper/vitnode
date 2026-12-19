@@ -1,5 +1,5 @@
+import { CalendarDotsIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CalendarClockIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -109,9 +109,10 @@ export const SiteOpening = ({
   if (!showCountdown) {
     return (
       <div className={cn(frame, "flex-row gap-3")}>
-        <CalendarClockIcon
+        <CalendarDotsIcon
           aria-hidden="true"
           className="text-muted-foreground size-5 shrink-0"
+          weight="duotone"
         />
         <div className="flex flex-col gap-0.5">
           <p className="text-muted-foreground text-sm font-medium">
@@ -157,7 +158,11 @@ export const SiteOpening = ({
         </p>
       </div>
       <p className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-sm leading-relaxed">
-        <CalendarClockIcon aria-hidden="true" className="size-4" />
+        <CalendarDotsIcon
+          aria-hidden="true"
+          className="size-4"
+          weight="duotone"
+        />
         <OpensAtDate opensAt={opensAt} />
       </p>
     </div>

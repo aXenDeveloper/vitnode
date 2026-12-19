@@ -1,7 +1,7 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { RotateCwIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -61,7 +61,7 @@ const PeekPeople = ({
           size="xs"
           variant="ghost"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </div>

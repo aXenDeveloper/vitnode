@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { getBy, useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
@@ -29,7 +29,7 @@ export interface RoleSettingsSection {
 }
 
 export interface RoleSettingsCategory {
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   id: string;
   label: string;
   sections: RoleSettingsSection[];
@@ -405,7 +405,11 @@ export const RoleSettingsLayout = ({
                   }}
                   type="button"
                 >
-                  <Icon aria-hidden className="size-4 shrink-0" />
+                  <Icon
+                    aria-hidden
+                    className="size-4 shrink-0"
+                    weight="duotone"
+                  />
                   <span>
                     <SettingsHighlight text={category.label} />
                   </span>
@@ -437,7 +441,7 @@ export const RoleSettingsLayout = ({
                       id={`${anchorOf(category.id)}-title`}
                     >
                       <span className="bg-muted flex size-8 items-center justify-center rounded-md">
-                        <Icon aria-hidden className="size-4" />
+                        <Icon aria-hidden className="size-4" weight="duotone" />
                       </span>
                       <span>
                         <SettingsHighlight text={category.label} />

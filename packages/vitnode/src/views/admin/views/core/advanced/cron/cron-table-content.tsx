@@ -1,4 +1,8 @@
-import { CircleCheckIcon, ClockIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  CheckCircleIcon,
+  ClockIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -25,7 +29,7 @@ const CronStatusBadge = ({ status }: { status: CronJobStatus }) => {
   if (status === "on_schedule") {
     return (
       <Badge className="border-success/50" variant="success">
-        <CircleCheckIcon /> {t(status)}
+        <CheckCircleIcon aria-hidden weight="duotone" /> {t(status)}
       </Badge>
     );
   }
@@ -33,14 +37,14 @@ const CronStatusBadge = ({ status }: { status: CronJobStatus }) => {
   if (status === "overdue") {
     return (
       <Badge className="border-warn/50" variant="warning">
-        <TriangleAlertIcon /> {t(status)}
+        <WarningIcon aria-hidden weight="duotone" /> {t(status)}
       </Badge>
     );
   }
 
   return (
     <Badge variant="secondary">
-      <ClockIcon /> {t(status)}
+      <ClockIcon aria-hidden weight="duotone" /> {t(status)}
     </Badge>
   );
 };

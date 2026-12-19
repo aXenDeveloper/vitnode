@@ -3,17 +3,22 @@ import { expect, it } from "vitest";
 
 import { createSharedIcons, vitNodeClientChunks } from "./client-chunks";
 
-it("keeps lazy controls and picker icons out of the static entry, even through a barrel", async () => {
+const installed = "/node_modules/@vitnode/core/dist/src/icon-data/";
+const phosphor = "/node_modules/@phosphor-icons/react/dist/";
+
+it("tree-shakes the SSR barrel and keeps deferred icons, controls and picker groups lazy", async () => {
   const sources = new Map([
     [
       "/editor.js",
-      `import { Music } from "/node_modules/lucide-react/index.js";
+      `import { groups } from "${installed}_index.js";
+      import { terms } from "${installed}_terms.js";
       import { form } from "/node_modules/@base-ui/react/internals/form.js";
-      console.log(Music, form);`,
+      import { MusicNotesIcon } from "@phosphor-icons/react/ssr";
+      console.log(groups[0](), terms, form, MusicNotesIcon);`,
     ],
     [
       "/index.js",
-      `import { Busy } from "/node_modules/lucide-react/index.js";
+      `import { SpinnerGapIcon as Busy } from "@phosphor-icons/react/ssr";
       import { button } from "/node_modules/@base-ui/react/button/index.js";
       console.log(button, Busy, () => import("/editor.js"));`,
     ],
@@ -25,13 +30,12 @@ it("keeps lazy controls and picker icons out of the static entry, even through a
       "/node_modules/@base-ui/react/internals/form.js",
       'export const form = "form";',
     ],
-    ["/node_modules/lucide-react/icons/loader.js", 'export default "loader";'],
-    ["/node_modules/lucide-react/icons/music.js", 'export default "music";'],
+    [installed + "_group-0.js", 'export const icons = ["spinner", "music"];'],
     [
-      "/node_modules/lucide-react/index.js",
-      `export { default as Busy } from "/node_modules/lucide-react/icons/loader.js";
-      export { default as Music } from "/node_modules/lucide-react/icons/music.js";`,
+      installed + "_index.js",
+      `export const groups = [() => import("${installed}_group-0.js")];`,
     ],
+    [installed + "_terms.js", 'export const terms = ["music", "spinner"];'],
   ]);
   const output = await build({
     configFile: false,
@@ -61,10 +65,30 @@ it("keeps lazy controls and picker icons out of the static entry, even through a
   const modules = chunks
     .filter(chunk => seen.has(chunk.fileName))
     .flatMap(chunk => chunk.moduleIds);
-  expect(modules).toContain("/node_modules/lucide-react/icons/loader.js");
+  const shared = chunks.find(chunk => chunk.name === "shared-icons");
+  expect(seen.has(shared?.fileName)).toBe(true);
+  const iconModules = chunks
+    .flatMap(chunk => chunk.moduleIds)
+    .filter(id => id.includes(phosphor))
+    .map(id => id.split(phosphor)[1]);
+  expect(iconModules.sort()).toEqual([
+    "defs/MusicNotes.es.js",
+    "defs/SpinnerGap.es.js",
+    "lib/SSRBase.es.js",
+    "ssr/MusicNotes.es.js",
+    "ssr/SpinnerGap.es.js",
+  ]);
+  for (const id of ["defs/SpinnerGap", "ssr/SpinnerGap", "lib/SSRBase"]) {
+    expect(shared?.moduleIds.some(path => path.endsWith(id + ".es.js"))).toBe(
+      true,
+    );
+  }
+  expect(modules.some(path => path.endsWith("/MusicNotes.es.js"))).toBe(false);
   expect(modules).toContain("/node_modules/@base-ui/react/button/index.js");
   for (const path of [
-    "/node_modules/lucide-react/icons/music.js",
+    installed + "_index.js",
+    installed + "_terms.js",
+    installed + "_group-0.js",
     "/node_modules/@base-ui/react/internals/form.js",
   ]) {
     expect(chunks.some(chunk => chunk.moduleIds.includes(path))).toBe(true);
@@ -72,80 +96,63 @@ it("keeps lazy controls and picker icons out of the static entry, even through a
   }
 });
 
-it("groups aliases from distinct consumers and keeps picker-only icons lazy", () => {
+it("counts distinct consumers of named SSR imports, ignoring type bindings", () => {
   const icons = createSharedIcons();
-  const file = "/node_modules/lucide-react/dist/esm/icons/arrow-up.mjs";
-  const code = 'import { ArrowUpIcon as Up, ArrowUp } from "lucide-react";';
+  const file = phosphor + "ssr/ArrowUp.es.js";
+  const code = 'import { ArrowUpIcon as Up } from "@phosphor-icons/react/ssr"';
   icons.add(code, "a");
   icons.add(code, "a");
-  icons.add("import { ArrowUp } from 'lucide-react'", "b");
-  icons.add("import type { ArrowUp } from 'lucide-react'", "types");
+  icons.add("import { ArrowUpIcon } from '@phosphor-icons/react/ssr'", "b");
+  icons.add(
+    "import type { ArrowUpIcon } from '@phosphor-icons/react/ssr'",
+    "types",
+  );
+  icons.add(
+    "import {type ArrowUpIcon} from '@phosphor-icons/react/ssr'",
+    "inline-types",
+  );
   expect(icons.test(file)).toBe(false);
 
-  icons.add('import {\n  ArrowUpIcon, XIcon\n} from "lucide-react"', "c");
+  icons.add('import{ArrowUpIcon as i}from"@phosphor-icons/react/ssr"', "c");
   expect(icons.test(file)).toBe(true);
   expect(icons.test(file.replaceAll("/", "\\"))).toBe(true);
-  expect(icons.test(file.replace("arrow-up", "x"))).toBe(false);
-  expect(icons.test(file.replace("lucide-react", "another-package"))).toBe(
+  expect(icons.test(phosphor + "defs/ArrowUp.es.js")).toBe(true);
+  expect(icons.test(phosphor + "ssr/X.es.js")).toBe(false);
+  expect(icons.test(file.replace("@phosphor-icons", "another-package"))).toBe(
     false,
   );
   expect(createSharedIcons().test(file)).toBe(false);
 });
 
-it("groups the public menu's icons without promoting other single imports", () => {
+it("groups the mobile menu's icons without promoting other single imports", () => {
   const icons = createSharedIcons();
   icons.add(
-    'import { GiftIcon } from "lucide-react"',
-    "/core/lib/navigation-icons.js",
+    'import { GiftIcon, ListIcon as Menu } from "@phosphor-icons/react/ssr"',
+    "/core/header/mobile-nav-bar.js",
   );
-  icons.add('import { Gamepad2Icon } from "lucide-react"', "/plugin/game.js");
-  const dir = "/lucide-react/dist/esm/icons/";
-  expect(icons.test(dir + "gift.mjs")).toBe(true);
-  expect(icons.test(dir + "gamepad-2.mjs")).toBe(false);
+  icons.add(
+    'import { GameControllerIcon } from "@phosphor-icons/react/ssr"',
+    "/plugin/game.js",
+  );
+  expect(icons.test(phosphor + "ssr/Gift.es.js")).toBe(true);
+  expect(icons.test(phosphor + "defs/List.es.js")).toBe(true);
+  expect(icons.test(phosphor + "ssr/GameController.es.js")).toBe(false);
 });
 
-it("keeps icons used mostly by admin and editor tools out of the public group", () => {
+it("keeps admin, editor and picker modules out of the public group", () => {
   const icons = createSharedIcons();
-  const code = 'import { PencilIcon } from "lucide-react"';
+  const code = 'import { PencilIcon } from "@phosphor-icons/react/ssr"';
   icons.add(code, "/views/admin/edit.js");
   icons.add(code, "C:\\plugin\\admin\\menu.js");
   icons.add(code, "/editor/toolbar.js");
   icons.add(code, "/profile.js");
-  expect(icons.test("/lucide-react/dist/esm/icons/pencil.mjs")).toBe(false);
-});
-
-it("groups the shell's single-use icons without dragging in admin menus", () => {
-  const icons = createSharedIcons();
   icons.add(
-    'import { MenuIcon } from "lucide-react"',
-    "/layout/mobile-nav-bar.js",
-  );
-  icons.add(
-    'import { SunIcon } from "lucide-react"',
+    'import { SunIcon } from "@phosphor-icons/react/ssr"',
     "/admin/theme-options.js",
   );
-  const dir = "/lucide-react/dist/esm/icons/";
-  expect(icons.test(dir + "menu.mjs")).toBe(true);
-  expect(icons.test(dir + "sun.mjs")).toBe(false);
-});
-
-it("groups renamed shell icons without pulling other barrel exports into the entry", () => {
-  const icons = createSharedIcons();
-  const dir = "/lucide-react/dist/esm/";
-  icons.add(
-    'import { Loader2Icon as Busy } from "lucide-react"',
-    "/ui/sonner.js",
-  );
-  icons.add(
-    `export { default as Loader2Icon, default as LoaderCircle } from './icons/loader-circle.mjs';
-     export { default as MusicIcon } from './icons/eighth-notes.mjs';`,
-    dir + "lucide-react.mjs",
-  );
-  expect(icons.test(dir + "icons/loader-circle.mjs")).toBe(true);
-  expect(icons.test(dir + "icons/eighth-notes.mjs")).toBe(false);
-  icons.add(
-    'import { MusicIcon } from "lucide-react"',
-    "/lib/navigation-icons.js",
-  );
-  expect(icons.test(dir + "icons/eighth-notes.mjs")).toBe(true);
+  expect(icons.test(phosphor + "ssr/Pencil.es.js")).toBe(false);
+  expect(icons.test(phosphor + "defs/Sun.es.js")).toBe(false);
+  for (const file of ["_index", "_terms", "_group-0"]) {
+    expect(icons.test(installed + file + ".js")).toBe(false);
+  }
 });

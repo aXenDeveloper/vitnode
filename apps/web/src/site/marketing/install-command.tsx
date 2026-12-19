@@ -1,6 +1,6 @@
+import { CheckIcon, CopyIcon } from '@phosphor-icons/react/ssr'
 import { Card } from '@vitnode/core/components/ui/card'
 import { cn } from 'cn'
-import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { PackageManager } from './use-package-manager'
@@ -88,9 +88,13 @@ export const InstallCommand = ({
         type="button"
       >
         {isCopied ? (
-          <Check aria-hidden className="text-primary size-4" />
+          <CheckIcon
+            aria-hidden
+            className="text-primary size-4"
+            weight="duotone"
+          />
         ) : (
-          <Copy aria-hidden className="size-4" />
+          <CopyIcon aria-hidden className="size-4" weight="duotone" />
         )}
       </button>
       <span aria-live="polite" className="sr-only">

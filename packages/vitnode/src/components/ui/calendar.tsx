@@ -1,9 +1,9 @@
-import { cn } from "cn";
 import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "lucide-react";
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import {
   type Chevron,
@@ -51,8 +51,10 @@ const CalendarChevron = ({
 }: React.ComponentProps<typeof Chevron>) => {
   if (orientation === "left") {
     return (
-      <ChevronLeftIcon
+      <CaretLeftIcon
+        aria-hidden
         className={cn("size-4 rtl:rotate-180", className)}
+        weight="duotone"
         {...props}
       />
     );
@@ -60,14 +62,23 @@ const CalendarChevron = ({
 
   if (orientation === "right") {
     return (
-      <ChevronRightIcon
+      <CaretRightIcon
+        aria-hidden
         className={cn("size-4 rtl:rotate-180", className)}
+        weight="duotone"
         {...props}
       />
     );
   }
 
-  return <ChevronDownIcon className={cn("size-4", className)} {...props} />;
+  return (
+    <CaretDownIcon
+      aria-hidden
+      className={cn("size-4", className)}
+      weight="duotone"
+      {...props}
+    />
+  );
 };
 
 const CalendarWeekNumber = ({

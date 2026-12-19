@@ -1,25 +1,25 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
-import { cn } from 'cn'
 import {
-  Flag,
-  LayoutDashboard,
-  Server,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from 'lucide-react'
+  FlagIcon,
+  HardDrivesIcon,
+  ShieldCheckIcon,
+  SparkleIcon,
+  SquaresFourIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
+import { cn } from 'cn'
 
 import { WindowDots } from '@/site/marketing/screen-frame'
 
 /** The built-in sections, as the real sidebar lists them; named by `site.plugins.hub.sidebar.<key>`. */
 export const CORE_ITEMS = [
-  { Icon: LayoutDashboard, key: 'dashboard' },
-  { Icon: Server, key: 'system' },
-  { Icon: Users, key: 'users' },
-  { Icon: ShieldCheck, key: 'staff' },
-  { Icon: Flag, key: 'moderation' },
-  { Icon: Sparkles, key: 'ai' },
+  { Icon: SquaresFourIcon, key: 'dashboard' },
+  { Icon: HardDrivesIcon, key: 'system' },
+  { Icon: UsersIcon, key: 'users' },
+  { Icon: ShieldCheckIcon, key: 'staff' },
+  { Icon: FlagIcon, key: 'moderation' },
+  { Icon: SparkleIcon, key: 'ai' },
 ] as const
 
 const SIDEBAR_ROW =
@@ -51,12 +51,12 @@ export const SidebarItem = ({
   isActive = false,
   label,
 }: {
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   isActive?: boolean
   label: string
 }) => (
   <li className={cn(SIDEBAR_ROW, isActive && SIDEBAR_ROW_ACTIVE)}>
-    <Icon aria-hidden className="size-4 shrink-0" />
+    <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
     <span className="truncate">{label}</span>
   </li>
 )

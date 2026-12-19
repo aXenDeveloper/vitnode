@@ -1,11 +1,11 @@
 import type { VariantProps } from "class-variance-authority";
 
-import { cn } from "cn";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  MoreHorizontalIcon,
-} from "lucide-react";
+  CaretLeftIcon,
+  CaretRightIcon,
+  DotsThreeIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -93,7 +93,12 @@ function PaginationPrevious({
       size="default"
       {...props}
     >
-      <ChevronLeftIcon className="rtl:rotate-180" data-icon="inline-start" />
+      <CaretLeftIcon
+        aria-hidden
+        className="rtl:rotate-180"
+        data-icon="inline-start"
+        weight="duotone"
+      />
       <span className="hidden sm:block">{text ?? t("previous")}</span>
     </PaginationLink>
   );
@@ -118,7 +123,12 @@ function PaginationNext({
       {...props}
     >
       <span className="hidden sm:block">{text ?? t("next")}</span>
-      <ChevronRightIcon className="rtl:rotate-180" data-icon="inline-end" />
+      <CaretRightIcon
+        aria-hidden
+        className="rtl:rotate-180"
+        data-icon="inline-end"
+        weight="duotone"
+      />
     </PaginationLink>
   );
 }
@@ -139,7 +149,7 @@ function PaginationEllipsis({
       data-slot="pagination-ellipsis"
       {...props}
     >
-      <MoreHorizontalIcon aria-hidden="true" />
+      <DotsThreeIcon aria-hidden="true" weight="duotone" />
       <span className="sr-only">{t("more_pages")}</span>
     </span>
   );

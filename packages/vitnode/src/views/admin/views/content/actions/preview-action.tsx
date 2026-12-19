@@ -1,6 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { ExternalLinkIcon } from "lucide-react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -87,7 +87,11 @@ const PreviewLink = ({
           nativeButton={false}
           render={
             <a href={preview.url} rel="noopener noreferrer" target="_blank">
-              <ExternalLinkIcon className="size-4" />
+              <ArrowSquareOutIcon
+                aria-hidden
+                className="size-4"
+                weight="duotone"
+              />
               {t("open")}
             </a>
           }

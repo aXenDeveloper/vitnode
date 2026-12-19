@@ -1,16 +1,16 @@
 import type { FileRejectionReason } from "@vitnode/api/lib/file-constraints";
 
+import {
+  ArrowCounterClockwiseIcon,
+  FileIcon,
+  SpinnerGapIcon,
+  UploadIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { fileFormatLabels } from "@vitnode/api/lib/file-constraints";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { cn } from "cn";
-import {
-  FileIcon,
-  LoaderCircleIcon,
-  RotateCcwIcon,
-  TriangleAlertIcon,
-  UploadIcon,
-  XIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -341,7 +341,11 @@ export const FileDropzone = ({
       >
         <div className={frameClassName}>
           <span aria-hidden className={iconClassName}>
-            <LoaderCircleIcon className="text-muted-foreground animate-spin motion-reduce:animate-none" />
+            <SpinnerGapIcon
+              aria-hidden
+              className="text-muted-foreground animate-spin motion-reduce:animate-none"
+              weight="duotone"
+            />
           </span>
           <div className={cn(textClassName, "w-full max-w-xs")}>
             <span className="text-sm font-medium">{t("uploading")}</span>
@@ -395,7 +399,7 @@ export const FileDropzone = ({
       >
         <span className={frameClassName}>
           <span aria-hidden className={iconClassName}>
-            <UploadIcon />
+            <UploadIcon aria-hidden weight="duotone" />
           </span>
           <span className={textClassName}>
             <span className="text-sm font-medium text-balance">
@@ -439,7 +443,7 @@ export const FileCard = ({
       {isImageFile(file) ? (
         <img alt="" decoding="async" loading="lazy" src={file.url} />
       ) : (
-        <FileIcon />
+        <FileIcon aria-hidden weight="duotone" />
       )}
     </AttachmentMedia>
     <AttachmentContent>
@@ -492,7 +496,7 @@ export const FileCardSkeleton = ({
       )}
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
       <AttachmentMedia>
-        <FileIcon aria-hidden />
+        <FileIcon aria-hidden weight="duotone" />
       </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle>{name}</AttachmentTitle>
@@ -521,7 +525,7 @@ export const FileCardSkeleton = ({
             onClick={onCancel}
             type="button"
           >
-            <XIcon />
+            <XIcon aria-hidden weight="duotone" />
           </AttachmentAction>
         )}
       </AttachmentActions>
@@ -548,7 +552,7 @@ export const FileCardFailed = ({
     <Attachment className="bg-destructive/5 w-full" state="error">
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
       <AttachmentMedia>
-        <TriangleAlertIcon aria-hidden />
+        <WarningIcon aria-hidden weight="duotone" />
       </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle>{name}</AttachmentTitle>
@@ -565,14 +569,14 @@ export const FileCardFailed = ({
           onClick={onRetry}
           type="button"
         >
-          <RotateCcwIcon />
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         </AttachmentAction>
         <AttachmentAction
           aria-label={t("dismiss_named", { name })}
           onClick={onDismiss}
           type="button"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
         </AttachmentAction>
       </AttachmentActions>
     </Attachment>
@@ -591,7 +595,11 @@ export const FileError = ({
       className="text-destructive flex flex-1 items-start gap-1.5 text-sm"
       role="alert"
     >
-      <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <WarningIcon
+        aria-hidden
+        className="mt-0.5 size-4 shrink-0"
+        weight="duotone"
+      />
       <span>{children}</span>
     </p>
     {action}

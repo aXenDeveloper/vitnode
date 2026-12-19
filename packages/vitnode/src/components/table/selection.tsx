@@ -1,5 +1,5 @@
+import { XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { XIcon } from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -263,7 +263,7 @@ export function BulkActionsDataTable({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <XIcon />
+                  <XIcon aria-hidden weight="duotone" />
                 </Button>
               </TooltipWithContent>
             </div>

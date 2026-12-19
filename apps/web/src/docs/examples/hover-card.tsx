@@ -1,3 +1,4 @@
+import { GitBranchIcon } from '@phosphor-icons/react/ssr'
 import {
   Avatar,
   AvatarFallback,
@@ -8,7 +9,6 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from '@vitnode/core/components/ui/hover-card'
-import { GitBranchIcon } from 'lucide-react'
 
 export default function HoverCardExample() {
   return (
@@ -30,7 +30,7 @@ export default function HoverCardExample() {
             Creator of VitNode. Probably renaming a variable right now.
           </p>
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <GitBranchIcon aria-hidden className="size-3.5" />
+            <GitBranchIcon aria-hidden className="size-3.5" weight="duotone" />
             github.com/aXenDeveloper
           </p>
         </div>

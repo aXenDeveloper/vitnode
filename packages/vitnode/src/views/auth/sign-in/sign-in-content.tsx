@@ -1,8 +1,8 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
+import { SignInIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { LogInIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
@@ -83,7 +83,7 @@ export const SignInContent = ({
                   <SignInFormContent onSignIn={onSignIn} reset={reset} />
                 ) : undefined
               }
-              icon={LogInIcon}
+              icon={SignInIcon}
               notice={
                 isUnavailable ? (
                   <Alert>

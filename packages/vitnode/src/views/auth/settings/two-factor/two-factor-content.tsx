@@ -1,9 +1,9 @@
 import {
-  RefreshCwIcon,
+  ArrowsClockwiseIcon,
+  DeviceMobileIcon,
   ShieldCheckIcon,
-  ShieldOffIcon,
-  SmartphoneIcon,
-} from "lucide-react";
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useTranslations } from "use-intl";
@@ -133,7 +133,7 @@ export const TwoFactorContent = ({
               {status.required ? <p>{t("required")}</p> : null}
             </>
           }
-          icon={SmartphoneIcon}
+          icon={DeviceMobileIcon}
           label={
             <>
               {t("app")}
@@ -155,7 +155,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <RefreshCwIcon aria-hidden="true" />
+                <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
                 {t("regenerate.button")}
               </Button>
               <Button
@@ -167,7 +167,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <SmartphoneIcon aria-hidden="true" />
+                <DeviceMobileIcon aria-hidden="true" weight="duotone" />
                 {t("change.button")}
               </Button>
               {status.required ? null : (
@@ -180,7 +180,7 @@ export const TwoFactorContent = ({
                   size="sm"
                   variant="destructive"
                 >
-                  <ShieldOffIcon aria-hidden="true" />
+                  <ShieldSlashIcon aria-hidden="true" weight="duotone" />
                   {t("disable.button")}
                 </Button>
               )}
@@ -192,7 +192,7 @@ export const TwoFactorContent = ({
               }}
               size="sm"
             >
-              <ShieldCheckIcon aria-hidden="true" />
+              <ShieldCheckIcon aria-hidden="true" weight="duotone" />
               {t("setup.button")}
             </Button>
           )}

@@ -1,3 +1,4 @@
+import { CheckIcon, CreditCardIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button } from "@vitnode/core/components/ui/button";
@@ -18,7 +19,6 @@ import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import { CheckIcon, CreditCardIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -167,7 +167,7 @@ const ShopPage = () => {
           <CardFooter className="flex flex-wrap items-center gap-3">
             {purchase?.paid ? (
               <Badge variant="success">
-                <CheckIcon aria-hidden="true" />
+                <CheckIcon aria-hidden="true" weight="duotone" />
                 {t("shop.owned")}
               </Badge>
             ) : (
@@ -176,7 +176,7 @@ const ShopPage = () => {
                 isLoading={isPending}
                 onClick={signedIn ? onBuy : onSignInToBuy}
               >
-                <CreditCardIcon aria-hidden="true" />
+                <CreditCardIcon aria-hidden="true" weight="duotone" />
                 {t("shop.buy")}
               </Button>
             )}

@@ -1,5 +1,5 @@
+import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -152,6 +152,7 @@ const DateOptions = ({
         <CheckIcon
           aria-hidden
           className={cn("text-primary size-4", i !== index && "invisible")}
+          weight="duotone"
         />
         <span className="font-medium">{day.weekday}</span>
         <span className="text-muted-foreground ms-auto tabular-nums">
@@ -221,9 +222,10 @@ export const TimelineHeading = ({
               className="group focus-visible:outline-ring flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg text-start outline-offset-2 motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-98"
             >
               {label}
-              <ChevronDownIcon
+              <CaretDownIcon
                 aria-hidden
                 className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
+                weight="duotone"
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="max-h-[min(22rem,var(--available-height))] w-72 max-w-[calc(100vw-2rem)] rounded-xl">

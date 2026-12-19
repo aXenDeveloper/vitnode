@@ -1,9 +1,9 @@
 import {
+  DeviceMobileIcon,
+  DeviceTabletIcon,
   LaptopIcon,
-  LogOutIcon,
-  SmartphoneIcon,
-  TabletIcon,
-} from "lucide-react";
+  SignOutIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
@@ -20,8 +20,8 @@ import type { AdminUserDevice } from "./user-account-query";
 
 const DEVICE_ICONS = {
   desktop: LaptopIcon,
-  mobile: SmartphoneIcon,
-  tablet: TabletIcon,
+  mobile: DeviceMobileIcon,
+  tablet: DeviceTabletIcon,
 };
 
 const known = (value: null | string) =>
@@ -57,7 +57,7 @@ const RevokeDeviceButton = ({
     <Tooltip>
       <ConfirmActionAlertDialog
         description={t("signOutDesc", { device: deviceName, name: userName })}
-        icon={<LogOutIcon />}
+        icon={<SignOutIcon aria-hidden weight="duotone" />}
         onSubmit={async ({ onClose }) => {
           await onRevoke();
           onClose();
@@ -68,7 +68,7 @@ const RevokeDeviceButton = ({
         <TooltipTrigger
           render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
         >
-          <LogOutIcon />
+          <SignOutIcon aria-hidden weight="duotone" />
         </TooltipTrigger>
       </ConfirmActionAlertDialog>
       <TooltipContent>{t("signOut")}</TooltipContent>
@@ -94,7 +94,7 @@ export const DeviceRow = ({
   return (
     <li className="flex items-center gap-3">
       <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-        <Icon aria-hidden className="size-4" />
+        <Icon aria-hidden className="size-4" weight="duotone" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col text-sm">
         <span className="flex min-w-0 items-center gap-2">
@@ -136,7 +136,7 @@ export const SignOutAllButton = ({
   return (
     <ConfirmActionAlertDialog
       description={t("signOutAllDesc", { count })}
-      icon={<LogOutIcon />}
+      icon={<SignOutIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         if (await onSignOutAll()) onClose();
       }}
@@ -144,7 +144,7 @@ export const SignOutAllButton = ({
       title={t("signOutAllTitle", { name: userName })}
     >
       <Button size="xs" variant="outline">
-        <LogOutIcon />
+        <SignOutIcon aria-hidden weight="duotone" />
         {t("signOutAll")}
       </Button>
     </ConfirmActionAlertDialog>

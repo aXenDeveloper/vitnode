@@ -15,7 +15,7 @@ export const pluginInfoTemplate = (pluginName: string): string =>
 
 export const pluginInfo: PluginInfo = {
   title: ${JSON.stringify(pluginTitleFor(pluginName))},
-  icon: "puzzle",
+  icon: "puzzle-piece",
 };
 `;
 

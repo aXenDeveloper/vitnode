@@ -1,21 +1,16 @@
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { DynamicIcon } from '@vitnode/core/components/ui/dynamic-icon'
-import { loadLucideIcon } from '@vitnode/core/components/ui/icon-registry'
+import { loadPhosphorIcon } from '@vitnode/core/components/ui/icon-registry'
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from '@vitnode/core/components/ui/input-group'
 import { Skeleton } from '@vitnode/core/components/ui/skeleton'
-import { SearchIcon } from 'lucide-react'
 import React from 'react'
 
-const SUGGESTIONS = [
-  'rocket',
-  'shield-check',
-  'party-popper',
-  'coffee',
-] as const
+const SUGGESTIONS = ['rocket', 'shield-check', 'confetti', 'coffee'] as const
 
 const useIconExists = (name: string) => {
   const [result, setResult] = React.useState<{
@@ -26,7 +21,7 @@ const useIconExists = (name: string) => {
   React.useEffect(() => {
     let isCurrent = true
 
-    void loadLucideIcon(name).then((icon) => {
+    void loadPhosphorIcon(name).then((icon) => {
       if (isCurrent) setResult({ exists: icon !== undefined, name })
     })
 
@@ -64,16 +59,16 @@ export default function IconsDynamic() {
       </p>
       <InputGroup>
         <InputGroupInput
-          aria-label="Lucide icon name"
+          aria-label="Phosphor icon name"
           autoCapitalize="none"
           autoComplete="off"
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Type a lucide name..."
+          placeholder="Try shield-check"
           spellCheck={false}
           value={query}
         />
         <InputGroupAddon>
-          <SearchIcon />
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>
       </InputGroup>
       <div className="flex flex-wrap justify-center gap-2">

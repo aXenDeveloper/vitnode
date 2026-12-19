@@ -1,5 +1,5 @@
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
@@ -95,7 +95,7 @@ const StaffEditHeader = ({
       h1={title}
     >
       <Link className={buttonVariants({ variant: "outline" })} to={backHref}>
-        <ArrowLeftIcon />
+        <ArrowLeftIcon aria-hidden weight="duotone" />
         {backLabel}
       </Link>
     </PageTitle>

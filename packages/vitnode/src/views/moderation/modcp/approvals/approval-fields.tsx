@@ -1,6 +1,6 @@
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
 import { cn } from "cn";
-import { ChevronDownIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -242,9 +242,10 @@ export const ComparedFields = ({
         <details className="group ring-border flex flex-col rounded-lg ring-1">
           <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-3">
             {t("unchanged", { count: unchanged.length })}
-            <ChevronDownIcon
+            <CaretDownIcon
               aria-hidden
               className="size-4 shrink-0 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none"
+              weight="duotone"
             />
           </summary>
           <div className="flex flex-col gap-5 border-t p-3">

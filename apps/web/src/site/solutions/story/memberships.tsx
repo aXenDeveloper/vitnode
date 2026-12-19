@@ -1,33 +1,33 @@
-import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import {
-  BookOpen,
-  Check,
-  Coffee,
-  Crown,
-  Headphones,
-  Heart,
-  LockKeyhole,
-  MessagesSquare,
-  Newspaper,
-  RotateCcw,
-  UserRound,
-} from 'lucide-react'
+  ArrowCounterClockwiseIcon,
+  BookOpenIcon,
+  ChatsIcon,
+  CheckIcon,
+  CoffeeIcon,
+  CrownIcon,
+  HeadphonesIcon,
+  HeartIcon,
+  LockKeyIcon,
+  NewspaperIcon,
+  UserIcon,
+} from '@phosphor-icons/react/ssr'
+import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import './memberships.css'
 
 const perks = [
-  { id: 'articles', Icon: Newspaper },
-  { id: 'discussions', Icon: MessagesSquare },
-  { id: 'guides', Icon: BookOpen },
-  { id: 'workshops', Icon: Headphones },
+  { id: 'articles', Icon: NewspaperIcon },
+  { id: 'discussions', Icon: ChatsIcon },
+  { id: 'guides', Icon: BookOpenIcon },
+  { id: 'workshops', Icon: HeadphonesIcon },
 ] as const
 
 const roles = [
-  { id: 'free', Icon: UserRound, access: [true, false, false, false] },
-  { id: 'supporter', Icon: Heart, access: [true, true, true, false] },
-  { id: 'insider', Icon: Crown, access: [true, true, true, true] },
+  { id: 'free', Icon: UserIcon, access: [true, false, false, false] },
+  { id: 'supporter', Icon: HeartIcon, access: [true, true, true, false] },
+  { id: 'insider', Icon: CrownIcon, access: [true, true, true, true] },
 ]
 
 const initial = roles.map((role) => role.access)
@@ -73,7 +73,7 @@ export const MembershipsDemo = () => {
               onClick={() => update(current.access)}
               type="button"
             >
-              <RotateCcw aria-hidden />
+              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
               {t('reset')}
             </button>
           </div>
@@ -85,7 +85,7 @@ export const MembershipsDemo = () => {
                 onClick={() => setSelected(i)}
                 type="button"
               >
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 {t(`roles.${id}`)}
               </button>
             ))}
@@ -105,7 +105,7 @@ export const MembershipsDemo = () => {
                 role="switch"
                 type="button"
               >
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 {t(`perks.${id}`)}
                 <span aria-hidden className="sm-club-switch" />
               </button>
@@ -121,7 +121,7 @@ export const MembershipsDemo = () => {
           <div className="sm-club-stub" key={current.id}>
             <Waves />
             <span>
-              <Coffee aria-hidden />
+              <CoffeeIcon aria-hidden weight="duotone" />
               Coffee Club
             </span>
             <strong>{role}</strong>
@@ -132,9 +132,9 @@ export const MembershipsDemo = () => {
               <li data-access={access[i]} key={id}>
                 <ActionSwapIcon value={String(access[i])}>
                   {access[i] ? (
-                    <Check aria-hidden />
+                    <CheckIcon aria-hidden weight="duotone" />
                   ) : (
-                    <LockKeyhole aria-hidden />
+                    <LockKeyIcon aria-hidden weight="duotone" />
                   )}
                 </ActionSwapIcon>
                 <span className="sr-only">

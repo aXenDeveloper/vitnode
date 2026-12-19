@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { queryOptions } from "@tanstack/react-query";
 
@@ -10,7 +10,7 @@ export interface SearchSourceItem {
   context?: null | string;
   /** Plain text; the part around the search term is shown and highlighted. */
   excerpt?: null | string;
-  /** A Lucide icon name; the source's icon when unset. */
+  /** A Phosphor icon name; the source's icon when unset. */
   icon?: string;
   /** Unique within the source. */
   id: string;
@@ -34,7 +34,7 @@ export interface SearchSourceQuery {
  */
 export interface SearchSource {
   /** The fallback icon for results without their own. */
-  icon: LucideIcon;
+  icon: PhosphorIcon;
   /** Unique across sources; part of the query key. */
   id: string;
   /** The full message key of the group heading (e.g. `site.search.docs`), which must live in `namespace`. */

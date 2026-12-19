@@ -1,6 +1,6 @@
+import { EyeSlashIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react/ssr";
 import { isContentPublished } from "@vitnode/api/content/publication";
 import { cn } from "cn";
-import { EyeOffIcon, SendIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -134,7 +134,13 @@ export const ContentFormStatusSwitch = ({
               : null}
           </>
         }
-        icon={action === "publish" ? <SendIcon /> : <EyeOffIcon />}
+        icon={
+          action === "publish" ? (
+            <PaperPlaneTiltIcon aria-hidden weight="duotone" />
+          ) : (
+            <EyeSlashIcon aria-hidden weight="duotone" />
+          )
+        }
         onOpenChange={open => {
           if (!open) setPending(null);
         }}

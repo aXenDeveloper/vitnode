@@ -1,20 +1,20 @@
 import {
-  BoxIcon,
   ClockIcon,
-  DatabaseZapIcon,
-  LayoutGridIcon,
-  ListTodoIcon,
-  MenuIcon,
-  OctagonAlertIcon,
+  CubeIcon,
+  DatabaseIcon,
+  ListChecksIcon,
+  ListIcon,
+  MagnifyingGlassIcon,
   PlugIcon,
-  PuzzleIcon,
-  ScrollTextIcon,
-  SearchIcon,
-  SparklesIcon,
-  TriangleAlertIcon,
-  UserXIcon,
+  PuzzlePieceIcon,
+  ScrollIcon,
+  SparkleIcon,
+  SquaresFourIcon,
+  UserMinusIcon,
+  WarningIcon,
+  WarningOctagonIcon,
   XIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -47,19 +47,19 @@ import { isProblem } from "../health/health";
 
 export const DEBUG_TAB_ICONS: Record<
   DebugTab,
-  React.ComponentType<{ className?: string }>
+  React.ComponentType<{ className?: string; weight?: "duotone" }>
 > = {
-  ai: SparklesIcon,
-  cache: DatabaseZapIcon,
+  ai: SparkleIcon,
+  cache: DatabaseIcon,
   cron: ClockIcon,
-  deletions: UserXIcon,
-  logs: ScrollTextIcon,
-  overview: LayoutGridIcon,
-  plugins: PuzzleIcon,
-  queue: ListTodoIcon,
-  search: SearchIcon,
+  deletions: UserMinusIcon,
+  logs: ScrollIcon,
+  overview: SquaresFourIcon,
+  plugins: PuzzlePieceIcon,
+  queue: ListChecksIcon,
+  search: MagnifyingGlassIcon,
   services: PlugIcon,
-  vitnode: BoxIcon,
+  vitnode: CubeIcon,
 };
 
 const IssueBadge = ({
@@ -70,14 +70,14 @@ const IssueBadge = ({
   tone: "critical" | "warn";
 }) => {
   const t = useTranslations("admin.debug.nav");
-  const Icon = tone === "critical" ? OctagonAlertIcon : TriangleAlertIcon;
+  const Icon = tone === "critical" ? WarningOctagonIcon : WarningIcon;
 
   return (
     <Badge
       className="h-6 min-w-6 gap-1 px-2 font-semibold ring-1 ring-current/25 ring-inset"
       variant={tone === "critical" ? "destructive" : "warning"}
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" weight="duotone" />
       <span aria-hidden="true">{count}</span>
       <span className="sr-only">{t("issues", { count })}</span>
     </Badge>
@@ -197,7 +197,7 @@ export const DebugNav = ({
         <Drawer direction="left" onOpenChange={setIsOpen} open={isOpen}>
           <DrawerTrigger asChild>
             <Button className="w-full justify-start" variant="outline">
-              <MenuIcon aria-hidden />
+              <ListIcon aria-hidden weight="duotone" />
               <span className="text-muted-foreground">{t("nav.menu")}</span>
               <span className="truncate">{t(`nav.${active}`)}</span>
             </Button>
@@ -213,7 +213,7 @@ export const DebugNav = ({
                   size="icon"
                   variant="ghost"
                 >
-                  <XIcon />
+                  <XIcon aria-hidden weight="duotone" />
                 </Button>
               </DrawerClose>
             </div>

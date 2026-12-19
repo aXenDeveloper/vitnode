@@ -1,6 +1,6 @@
 import type { QueueCleanScope } from "@vitnode/api/modules/queue/lib/process-queue-tasks";
 
-import { Trash2Icon } from "lucide-react";
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -55,7 +55,7 @@ export const CleanQueueAction = ({
       <AlertDialogTrigger
         render={
           <Button variant="outline">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("label")}
           </Button>
         }
@@ -63,7 +63,7 @@ export const CleanQueueAction = ({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>{t("desc")}</AlertDialogDescription>
@@ -126,7 +126,7 @@ export const CleanQueueAction = ({
           }}
           textSubmit={
             <>
-              <Trash2Icon aria-hidden />
+              <TrashIcon aria-hidden weight="duotone" />
               {t("confirm")}
             </>
           }

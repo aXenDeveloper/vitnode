@@ -1,12 +1,12 @@
+import {
+  ArrowsClockwiseIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ScalesIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  CircleCheckIcon,
-  CircleDashedIcon,
-  RefreshCwIcon,
-  ScaleIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
@@ -39,9 +39,9 @@ const isVisible = (row: TermsRow | undefined): row is VisibleRow =>
   row.state !== "covered";
 
 const STATE_ICON = {
-  accepted: { className: FEEDBACK_TONE_TEXT.success, icon: CircleCheckIcon },
+  accepted: { className: FEEDBACK_TONE_TEXT.success, icon: CheckCircleIcon },
   not_accepted: { className: "text-muted-foreground", icon: CircleDashedIcon },
-  required: { className: FEEDBACK_TONE_TEXT.warning, icon: TriangleAlertIcon },
+  required: { className: FEEDBACK_TONE_TEXT.warning, icon: WarningIcon },
 } as const;
 
 const STATUS_VARIANT = {
@@ -68,7 +68,7 @@ const Standing = ({ standing }: { standing: MemberTerms["standing"] }) => {
   if (standing.status === "required") {
     return (
       <Badge variant="warning">
-        <TriangleAlertIcon aria-hidden="true" />
+        <WarningIcon aria-hidden="true" weight="duotone" />
         {t("standing.required", { version: standing.effectiveVersion ?? 0 })}
       </Badge>
     );
@@ -76,7 +76,7 @@ const Standing = ({ standing }: { standing: MemberTerms["standing"] }) => {
   if (standing.status === "cleared") {
     return (
       <Badge variant="success">
-        <CircleCheckIcon aria-hidden="true" />
+        <CheckCircleIcon aria-hidden="true" weight="duotone" />
         {t("standing.cleared")}
       </Badge>
     );
@@ -102,6 +102,7 @@ const VersionRow = ({ row }: { row: VisibleRow }) => {
       <Icon
         aria-hidden="true"
         className={cn("mt-0.5 size-4 shrink-0", className)}
+        weight="duotone"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-2">
@@ -153,7 +154,7 @@ export const UserTermsCard = ({
   return (
     <DetailFrame
       action={query.data ? <Standing standing={query.data.standing} /> : null}
-      icon={ScaleIcon}
+      icon={ScalesIcon}
       title={t("title")}
     >
       {query.isPending ? (
@@ -173,7 +174,7 @@ export const UserTermsCard = ({
             size="sm"
             variant="outline"
           >
-            <RefreshCwIcon aria-hidden="true" />
+            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </div>

@@ -1,7 +1,7 @@
 ---
 title: AdminCP page
 description: Add an AdminCP page to the site-notes VitNode plugin that lists and creates notes through a permission-guarded endpoint, with a sidebar link for allowed staff.
-icon: LayoutDashboard
+icon: SquaresFour
 ---
 
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
@@ -251,7 +251,7 @@ Create `src/admin/nav.tsx`. VitNode finds the file by name and adds a **Site Not
 ```tsx title="plugins/site-notes/src/admin/nav.tsx"
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { StickyNoteIcon } from "lucide-react";
+import { NoteIcon } from "@phosphor-icons/react/ssr";
 
 import { manifest } from "@/manifest.gen";
 import { staffPermissions } from "@/staff-permissions";
@@ -263,7 +263,7 @@ export const adminNav = {
       {
         id: "notes",
         href: "/admin/site-notes",
-        icon: <StickyNoteIcon />,
+        icon: <NoteIcon aria-hidden weight="duotone" />,
         permission: staffPermissions.admin.notes.canCreate,
       },
     ],

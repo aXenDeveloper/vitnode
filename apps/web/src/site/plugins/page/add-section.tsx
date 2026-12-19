@@ -1,14 +1,14 @@
+import {
+  AppWindowIcon,
+  ArrowRightIcon,
+  BookOpenIcon,
+  CaretDownIcon,
+  FolderPlusIcon,
+  RobotIcon,
+  TerminalIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link } from '@tanstack/react-router'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
-import {
-  AppWindow,
-  ArrowRight,
-  BookOpen,
-  Bot,
-  ChevronDown,
-  FolderPlus,
-  Terminal,
-} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -32,8 +32,8 @@ import { KnockOnButtons } from './pets/knock'
 import { ReactorPet } from './pets/reactor'
 
 const paths = [
-  { Icon: AppWindow, value: 'existing' },
-  { Icon: FolderPlus, value: 'new' },
+  { Icon: AppWindowIcon, value: 'existing' },
+  { Icon: FolderPlusIcon, value: 'new' },
 ] as const
 
 type Path = (typeof paths)[number]['value']
@@ -70,7 +70,7 @@ const ManualSteps = ({
     <article className="ps-sheet flex min-w-0 flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 text-xl font-semibold text-balance">
-          <Terminal aria-hidden /> {t('manual')}
+          <TerminalIcon aria-hidden weight="duotone" /> {t('manual')}
         </h3>
         <ManagerSwitch />
       </div>
@@ -140,7 +140,7 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
       <section aria-labelledby="plugin-add" className="ps-build" id="add">
         <div className="ps-wrap ps-block">
           <div className="ps-copy">
-            <BlockEyebrow Icon={Terminal}>{t('eyebrow')}</BlockEyebrow>
+            <BlockEyebrow Icon={TerminalIcon}>{t('eyebrow')}</BlockEyebrow>
             <h2 id="plugin-add">{add.title}</h2>
             <p>{add.text}</p>
             <Segmented<Path>
@@ -157,7 +157,7 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
           <div className="grid gap-6 lg:grid-cols-2">
             <article className="ps-sheet flex min-w-0 flex-col gap-5">
               <h3 className="flex items-center gap-2 text-xl font-semibold text-balance">
-                <Bot aria-hidden /> {t('agent')}
+                <RobotIcon aria-hidden weight="duotone" /> {t('agent')}
               </h3>
               <Stack className="bg-primary/10 text-foreground rounded-2xl rounded-bl-sm p-4 text-sm leading-relaxed wrap-anywhere sm:p-5 sm:text-base">
                 {paths.map(({ value }) => (
@@ -202,7 +202,8 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
               params={{ _splat: content.guide }}
               to="/docs/$"
             >
-              <BookOpen aria-hidden /> {t('guide', { name: plugin.name })}
+              <BookOpenIcon aria-hidden weight="duotone" />{' '}
+              {t('guide', { name: plugin.name })}
             </Link>
             <a
               className="ps-link"
@@ -218,9 +219,10 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
               <details className="mk-fold group" key={item.key}>
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 font-semibold [&::-webkit-details-marker]:hidden">
                   {item.question}
-                  <ChevronDown
+                  <CaretDownIcon
                     aria-hidden
                     className="size-5 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                    weight="duotone"
                   />
                 </summary>
                 <div>
@@ -239,7 +241,7 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
               to="/plugins/$slug"
             >
               {other.link}
-              <ArrowRight aria-hidden />
+              <ArrowRightIcon aria-hidden weight="duotone" />
             </Link>
           </div>
         </div>

@@ -1,10 +1,14 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
+import {
+  FileArrowDownIcon,
+  FileIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { pickLegalTranslation } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
-import { FileIcon, FileInputIcon, TriangleAlertIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -167,7 +171,7 @@ export const LegalStartFromButton = ({
         size="sm"
         variant="ghost"
       >
-        <FileInputIcon aria-hidden="true" />
+        <FileArrowDownIcon aria-hidden="true" weight="duotone" />
         {t("start_from_button")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
@@ -219,6 +223,7 @@ export const LegalStartFromButton = ({
                     <FileIcon
                       aria-hidden="true"
                       className="text-muted-foreground mt-0.5 size-4"
+                      weight="duotone"
                     />
                     <span className="text-sm">{t("start_blank")}</span>
                   </Option>
@@ -253,7 +258,11 @@ export const LegalStartFromButton = ({
               )}
             >
               {isDirty ? (
-                <TriangleAlertIcon aria-hidden="true" className="size-4" />
+                <WarningIcon
+                  aria-hidden="true"
+                  className="size-4"
+                  weight="duotone"
+                />
               ) : null}
               {isDirty ? t("start_replaces") : t("start_nothing_saved")}
             </p>
@@ -267,7 +276,7 @@ export const LegalStartFromButton = ({
                   onLoad(selected);
                 }}
               >
-                <FileInputIcon aria-hidden="true" />
+                <FileArrowDownIcon aria-hidden="true" weight="duotone" />
                 {selected === null
                   ? t("start_load_blank")
                   : t("start_load", { version: selected })}

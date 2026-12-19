@@ -1,24 +1,24 @@
 import type { StaffPermissionSet } from "@vitnode/api/lib/permission-staff";
 import type { AdminStaffPermissionRef } from "@vitnode/api/lib/staff-permissions";
 
+import {
+  BugIcon,
+  ClockCounterClockwiseIcon,
+  ClockIcon,
+  CpuIcon,
+  DatabaseIcon,
+  ListChecksIcon,
+  MagnifyingGlassIcon,
+  PlugIcon,
+  PuzzlePieceIcon,
+  RobotIcon,
+  ScrollIcon,
+  ShieldWarningIcon,
+  UserMinusIcon,
+} from "@phosphor-icons/react/ssr";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
 import { hasStaffPermission } from "@vitnode/api/lib/staff-permission";
 import { staffPermissionArgs } from "@vitnode/api/lib/staff-permissions";
-import {
-  BotIcon,
-  BugIcon,
-  ClockIcon,
-  CpuIcon,
-  DatabaseZapIcon,
-  HistoryIcon,
-  ListTodoIcon,
-  PlugIcon,
-  PuzzleIcon,
-  ScrollTextIcon,
-  SearchIcon,
-  ShieldAlertIcon,
-  UserXIcon,
-} from "lucide-react";
 
 import type { AdminNavTranslator } from "@/views/admin/layouts/sidebar/nav/nav-model";
 
@@ -47,98 +47,98 @@ const pageTitle = (slug: string) => `admin.global.search.pages.${slug}.title`;
 export const ADMIN_SEARCH_ONLY_PAGES: AdminSearchOnlyPage[] = [
   {
     href: "/admin/core/debug",
-    icon: <BugIcon />,
+    icon: <BugIcon aria-hidden weight="duotone" />,
     permission: admin.debug.canView,
     slug: "debug",
     titleKey: "admin.global.nav.user_bar.debug",
   },
   {
     href: "/admin/core/debug/vitnode",
-    icon: <CpuIcon />,
+    icon: <CpuIcon aria-hidden weight="duotone" />,
     permission: admin.plugins.canView,
     slug: "debug_vitnode",
     titleKey: pageTitle("debug_vitnode"),
   },
   {
     href: "/admin/core/debug/plugins",
-    icon: <PuzzleIcon />,
+    icon: <PuzzlePieceIcon aria-hidden weight="duotone" />,
     permission: admin.plugins.canView,
     slug: "debug_plugins",
     titleKey: pageTitle("debug_plugins"),
   },
   {
     href: "/admin/core/debug/cron",
-    icon: <ClockIcon />,
+    icon: <ClockIcon aria-hidden weight="duotone" />,
     permission: admin.cron.canView,
     slug: "debug_cron",
     titleKey: "admin.global.nav.debug.cron",
   },
   {
     href: "/admin/core/debug/cache",
-    icon: <DatabaseZapIcon />,
+    icon: <DatabaseIcon aria-hidden weight="duotone" />,
     permission: admin.system.canView,
     slug: "debug_cache",
     titleKey: pageTitle("debug_cache"),
   },
   {
     href: "/admin/core/debug/search",
-    icon: <SearchIcon />,
+    icon: <MagnifyingGlassIcon aria-hidden weight="duotone" />,
     permission: admin.system.canView,
     slug: "debug_search",
     titleKey: "admin.global.nav.debug.search",
   },
   {
     href: "/admin/core/debug/services",
-    icon: <PlugIcon />,
+    icon: <PlugIcon aria-hidden weight="duotone" />,
     permission: admin.system.canView,
     slug: "debug_services",
     titleKey: pageTitle("debug_services"),
   },
   {
     href: "/admin/core/debug/logs",
-    icon: <ScrollTextIcon />,
+    icon: <ScrollIcon aria-hidden weight="duotone" />,
     permission: admin.debug.canView,
     slug: "debug_logs",
     titleKey: pageTitle("debug_logs"),
   },
   {
     href: "/admin/core/debug/queue",
-    icon: <ListTodoIcon />,
+    icon: <ListChecksIcon aria-hidden weight="duotone" />,
     permission: admin.queue.canView,
     slug: "debug_queue",
     titleKey: "admin.global.nav.debug.queue",
   },
   {
     href: "/admin/core/debug/deletions",
-    icon: <UserXIcon />,
+    icon: <UserMinusIcon aria-hidden weight="duotone" />,
     permission: admin.users.canView,
     slug: "debug_deletions",
     titleKey: pageTitle("debug_deletions"),
   },
   {
     href: "/admin/core/debug/ai",
-    icon: <BotIcon />,
+    icon: <RobotIcon aria-hidden weight="duotone" />,
     permission: admin.ai.canView,
     slug: "debug_ai",
     titleKey: pageTitle("debug_ai"),
   },
   {
     href: "/admin/core/moderation/warnings/actions",
-    icon: <ShieldAlertIcon />,
+    icon: <ShieldWarningIcon aria-hidden weight="duotone" />,
     permission: admin.warning_settings.canView,
     slug: "warning_actions",
     titleKey: pageTitle("warning_actions"),
   },
   {
     href: "/admin/core/staff/admins/logs",
-    icon: <HistoryIcon />,
+    icon: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
     permission: admin.activity_logs.canView,
     slug: "admin_logs",
     titleKey: pageTitle("admin_logs"),
   },
   {
     href: "/admin/core/staff/moderators/logs",
-    icon: <HistoryIcon />,
+    icon: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
     permission: admin.activity_logs.canView,
     slug: "moderator_logs",
     titleKey: pageTitle("moderator_logs"),

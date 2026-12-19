@@ -1,15 +1,15 @@
-import { cn } from "cn";
 import {
+  ArrowCircleUpIcon,
   ArrowRightIcon,
-  ArrowUpCircleIcon,
-  CircleCheckIcon,
-  CircleHelpIcon,
-  CircleOffIcon,
+  CheckCircleIcon,
   ClockIcon,
-  LoaderCircleIcon,
-  ShieldAlertIcon,
-  TriangleAlertIcon,
-} from "lucide-react";
+  ProhibitIcon,
+  QuestionIcon,
+  ShieldWarningIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -31,15 +31,15 @@ import {
 } from "./update-status";
 
 const STATUS_ICON: Record<UpdateStatus, React.ElementType> = {
-  disabled: CircleOffIcon,
-  no_info: CircleHelpIcon,
+  disabled: ProhibitIcon,
+  no_info: QuestionIcon,
   not_checked: ClockIcon,
-  running: LoaderCircleIcon,
-  security: ShieldAlertIcon,
-  unavailable: CircleHelpIcon,
-  unconfirmed: CircleCheckIcon,
-  up_to_date: CircleCheckIcon,
-  updates: ArrowUpCircleIcon,
+  running: SpinnerGapIcon,
+  security: ShieldWarningIcon,
+  unavailable: QuestionIcon,
+  unconfirmed: CheckCircleIcon,
+  up_to_date: CheckCircleIcon,
+  updates: ArrowCircleUpIcon,
 };
 
 const STATUS_TONE: Record<UpdateStatus, string> = {
@@ -79,7 +79,7 @@ const Unknown = () => {
 
 const Warning = ({ children }: { children: React.ReactNode }) => (
   <span className="text-warn inline-flex items-center gap-1">
-    <TriangleAlertIcon aria-hidden className="size-4 shrink-0" />
+    <WarningIcon aria-hidden className="size-4 shrink-0" weight="duotone" />
     <span>{children}</span>
   </span>
 );
@@ -115,6 +115,7 @@ const Verdict = ({
           STATUS_TONE[status],
           status === "running" && "motion-safe:animate-spin",
         )}
+        weight="duotone"
       />
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
         <p className="font-medium text-balance">{t(`${status}.title`)}</p>
@@ -219,9 +220,10 @@ export const SystemUpdatesWidget = () => {
     return (
       <div className="flex flex-col gap-3">
         <p className="flex items-start gap-2 text-sm leading-relaxed">
-          <TriangleAlertIcon
+          <WarningIcon
             aria-hidden
             className="text-warn mt-0.5 size-4 shrink-0"
+            weight="duotone"
           />
           <span className="text-pretty">{t("load_error")}</span>
         </p>
@@ -280,7 +282,11 @@ export const SystemUpdatesWidget = () => {
             <Unknown />
           ) : data.affectedComponents > 0 ? (
             <span className="text-destructive inline-flex items-center gap-1">
-              <ShieldAlertIcon aria-hidden className="size-4 shrink-0" />
+              <ShieldWarningIcon
+                aria-hidden
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
               {t("security.affected", { count: data.affectedComponents })}
             </span>
           ) : (
@@ -315,7 +321,7 @@ const ViewPlugins = () => {
       href={ADMIN_PLUGINS_HREF}
     >
       {t("view_plugins")}
-      <ArrowRightIcon aria-hidden className="size-4" />
+      <ArrowRightIcon aria-hidden className="size-4" weight="duotone" />
     </AdminLink>
   );
 };

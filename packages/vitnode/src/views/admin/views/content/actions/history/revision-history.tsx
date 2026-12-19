@@ -1,8 +1,8 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
-import { HistoryIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -87,7 +87,11 @@ export const RevisionHistory = ({
     return (
       <HistoryNotice>
         <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-full">
-          <HistoryIcon aria-hidden className="size-5" />
+          <ClockCounterClockwiseIcon
+            aria-hidden
+            className="size-5"
+            weight="duotone"
+          />
         </span>
         <p className="text-muted-foreground max-w-xs text-sm text-balance">
           {error !== null && error !== "" ? error : t("empty")}

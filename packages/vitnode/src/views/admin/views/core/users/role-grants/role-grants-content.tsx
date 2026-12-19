@@ -1,18 +1,19 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+
+import {
+  ArrowUUpLeftIcon,
+  CalendarPlusIcon,
+  HourglassIcon,
+  PlusIcon,
+  SealCheckIcon,
+  ShieldIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react/ssr";
 import {
   ROLE_GRANT_EXPIRING_DAYS,
   ROLE_GRANT_STATUSES,
 } from "@vitnode/api/lib/shared/role-automation";
 import { cn } from "cn";
-import {
-  BadgeCheckIcon,
-  CalendarPlusIcon,
-  HourglassIcon,
-  type LucideIcon,
-  PlusIcon,
-  ShieldIcon,
-  TrendingUpIcon,
-  UndoIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -103,7 +104,7 @@ const SOURCE_BADGE: Record<
   AdminRoleGrant["source"],
   {
     className?: string;
-    icon: LucideIcon;
+    icon: PhosphorIcon;
     variant: "secondary" | "warning";
   }
 > = {
@@ -112,7 +113,7 @@ const SOURCE_BADGE: Record<
     icon: ShieldIcon,
     variant: "secondary",
   },
-  promotion: { icon: TrendingUpIcon, variant: "warning" },
+  promotion: { icon: TrendUpIcon, variant: "warning" },
 };
 
 /** Where a temporary role came from: staff or a promotion rule. */
@@ -127,7 +128,7 @@ export const RoleGrantSourceBadge = ({
 
   return (
     <Badge className={className} variant={variant}>
-      <Icon aria-hidden="true" data-icon="inline-start" />
+      <Icon aria-hidden="true" data-icon="inline-start" weight="duotone" />
       {t(source)}
     </Badge>
   );
@@ -200,7 +201,13 @@ export const useRoleGrantActions = ({
               ? t("end.desc_primary")
               : t("end.desc_secondary")
         }
-        icon={shownEnding?.keep ? <BadgeCheckIcon /> : <UndoIcon />}
+        icon={
+          shownEnding?.keep ? (
+            <SealCheckIcon aria-hidden weight="duotone" />
+          ) : (
+            <ArrowUUpLeftIcon aria-hidden weight="duotone" />
+          )
+        }
         onOpenChange={open => {
           if (!open) setEnding(null);
         }}
@@ -224,12 +231,12 @@ export const useRoleGrantActions = ({
         textSubmit={
           shownEnding?.keep ? (
             <>
-              <BadgeCheckIcon aria-hidden="true" />
+              <SealCheckIcon aria-hidden="true" weight="duotone" />
               {t("keep.button")}
             </>
           ) : (
             <>
-              <UndoIcon aria-hidden="true" />
+              <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
               {t("end.button")}
             </>
           )
@@ -255,7 +262,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="ghost"
           >
-            <CalendarPlusIcon aria-hidden="true" />
+            <CalendarPlusIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
         <TooltipWithContent text={t("keep.button")}>
@@ -267,7 +274,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="ghost"
           >
-            <BadgeCheckIcon aria-hidden="true" />
+            <SealCheckIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
         <TooltipWithContent text={t("end.button")}>
@@ -279,7 +286,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="destructive"
           >
-            <UndoIcon aria-hidden="true" />
+            <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
       </div>
@@ -314,7 +321,7 @@ export const GrantRoleAction = ({
             size="icon-sm"
             variant="ghost"
           >
-            <PlusIcon aria-hidden="true" />
+            <PlusIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
       ) : (
@@ -323,7 +330,7 @@ export const GrantRoleAction = ({
             setOpen(true);
           }}
         >
-          <PlusIcon aria-hidden="true" />
+          <PlusIcon aria-hidden="true" weight="duotone" />
           {t("create")}
         </Button>
       )}
@@ -459,7 +466,7 @@ export const RoleGrantsContent = ({
         ]}
         customNoResults={{
           description: t("empty_desc"),
-          icon: <HourglassIcon />,
+          icon: <HourglassIcon aria-hidden weight="duotone" />,
           title: t("empty_title"),
         }}
         edges={data.edges}

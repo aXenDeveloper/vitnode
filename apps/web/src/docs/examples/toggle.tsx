@@ -1,5 +1,5 @@
+import { BellIcon, BellSlashIcon } from '@phosphor-icons/react/ssr'
 import { Toggle } from '@vitnode/core/components/ui/toggle'
-import { BellIcon, BellOffIcon } from 'lucide-react'
 import React from 'react'
 
 export default function ToggleDemo() {
@@ -12,7 +12,11 @@ export default function ToggleDemo() {
         pressed={isWatching}
         variant="outline"
       >
-        {isWatching ? <BellIcon /> : <BellOffIcon />}
+        {isWatching ? (
+          <BellIcon aria-hidden weight="duotone" />
+        ) : (
+          <BellSlashIcon aria-hidden weight="duotone" />
+        )}
         {isWatching ? 'Watching thread' : 'Watch thread'}
       </Toggle>
       <p className="text-muted-foreground text-sm leading-relaxed">

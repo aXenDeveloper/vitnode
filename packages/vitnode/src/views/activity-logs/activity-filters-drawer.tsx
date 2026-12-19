@@ -1,6 +1,10 @@
+import {
+  CheckIcon,
+  FunnelXIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { CheckIcon, FilterXIcon, SlidersHorizontalIcon } from "lucide-react";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
@@ -45,7 +49,9 @@ export const OptionChip = ({
     onClick={onSelect}
     type="button"
   >
-    {isSelected ? <CheckIcon aria-hidden className="size-4" /> : null}
+    {isSelected ? (
+      <CheckIcon aria-hidden className="size-4" weight="duotone" />
+    ) : null}
     {children}
   </button>
 );
@@ -234,7 +240,7 @@ export const ActivityFiltersDrawer = ({
           />
         }
       >
-        <SlidersHorizontalIcon aria-hidden />
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
         {t("open")}
         {activeCount ? (
           <span
@@ -252,7 +258,7 @@ export const ActivityFiltersDrawer = ({
           </DrawerTitle>
           {activeCount ? (
             <Button onClick={clearAll} size="sm" variant="ghost">
-              <FilterXIcon aria-hidden />
+              <FunnelXIcon aria-hidden weight="duotone" />
               {t("clear_all")}
             </Button>
           ) : null}
@@ -265,7 +271,7 @@ export const ActivityFiltersDrawer = ({
         </div>
         <DrawerFooter className="border-t pb-[max(env(safe-area-inset-bottom),1rem)]">
           <DrawerClose render={<Button className="h-11 w-full" />}>
-            <CheckIcon aria-hidden />
+            <CheckIcon aria-hidden weight="duotone" />
             {resultCount === undefined
               ? t("show_results")
               : t("show_count", { count: resultCount })}

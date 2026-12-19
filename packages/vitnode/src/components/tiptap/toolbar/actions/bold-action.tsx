@@ -1,5 +1,5 @@
+import { TextBIcon } from "@phosphor-icons/react/ssr";
 import { useEditorState } from "@tiptap/react";
-import { BoldIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Toggle } from "@/components/ui/toggle";
@@ -36,7 +36,7 @@ export const BoldAction = () => {
           pressed={isBold}
           size="sm"
         >
-          <BoldIcon />
+          <TextBIcon aria-hidden weight="duotone" />
         </Toggle>
       </div>
     </TooltipWithContent>

@@ -1,14 +1,14 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import {
-  ChevronRightIcon,
-  ExternalLinkIcon,
+  ArrowCounterClockwiseIcon,
+  ArrowSquareOutIcon,
+  ArrowUUpLeftIcon,
+  CaretRightIcon,
   FlagIcon,
   LockIcon,
-  RotateCcwIcon,
-  ShieldOffIcon,
-  Undo2Icon,
-} from "lucide-react";
+  ShieldSlashIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -104,9 +104,10 @@ const LinkedCard = ({
       </span>
       <span className="text-muted-foreground text-xs">{meta}</span>
     </span>
-    <ChevronRightIcon
+    <CaretRightIcon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0 rtl:-scale-x-100"
+      weight="duotone"
     />
   </button>
 );
@@ -200,9 +201,10 @@ const WarningBody = ({
               <span className="text-pretty">
                 {warning.content.title ?? tList("untitled")}
               </span>
-              <ExternalLinkIcon
+              <ArrowSquareOutIcon
                 aria-hidden="true"
                 className="mt-1 size-3.5 shrink-0"
+                weight="duotone"
               />
             </a>
           ) : (
@@ -219,7 +221,11 @@ const WarningBody = ({
             className="text-primary inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
             to={`/modcp/reports/${warning.reportId}`}
           >
-            <FlagIcon aria-hidden="true" className="size-3.5" />
+            <FlagIcon
+              aria-hidden="true"
+              className="size-3.5"
+              weight="duotone"
+            />
             {tList("report_link", { id: warning.reportId })}
           </Link>
         </Section>
@@ -229,7 +235,11 @@ const WarningBody = ({
         <Section title={t("staff_note")}>
           <div className="bg-muted/60 flex flex-col gap-2 rounded-lg p-3">
             <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-              <LockIcon aria-hidden="true" className="size-3.5" />
+              <LockIcon
+                aria-hidden="true"
+                className="size-3.5"
+                weight="duotone"
+              />
               {t("staff_only")}
             </p>
             {warning.staffNote ? (
@@ -269,9 +279,10 @@ const WarningBody = ({
       {revokedAt ? (
         <Section title={t("revoked")}>
           <div className="text-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
-            <Undo2Icon
+            <ArrowUUpLeftIcon
               aria-hidden="true"
               className="text-muted-foreground mt-0.5 size-4 shrink-0"
+              weight="duotone"
             />
             <p>
               {tList.rich("revoked", {
@@ -533,7 +544,7 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <RotateCcwIcon aria-hidden="true" />
+            <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("revoke")}
           </Button>
         </SheetFooter>
@@ -546,7 +557,7 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <ShieldOffIcon aria-hidden="true" />
+            <ShieldSlashIcon aria-hidden="true" weight="duotone" />
             {t("lift")}
           </Button>
         </SheetFooter>

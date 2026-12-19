@@ -1,5 +1,5 @@
+import { TranslateIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
-import { LanguagesIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -48,7 +48,7 @@ export const ContentTranslationSheet = ({
         onPointerEnter={warm}
         render={<Button variant="outline" />}
       >
-        <LanguagesIcon aria-hidden="true" />
+        <TranslateIcon aria-hidden="true" weight="duotone" />
         {t("open")}
       </SheetTrigger>
       <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">

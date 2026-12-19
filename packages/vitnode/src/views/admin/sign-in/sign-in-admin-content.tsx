@@ -1,5 +1,5 @@
+import { ArrowLeftIcon, ShieldStarIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, ShieldUserIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
@@ -32,12 +32,16 @@ export const SignInAdminContent = ({
                 className="text-primary inline-flex items-center gap-1.5 font-medium underline-offset-4 hover:underline focus-visible:underline pointer-coarse:min-h-11"
                 to="/"
               >
-                <ArrowLeftIcon aria-hidden className="size-4 rtl:rotate-180" />
+                <ArrowLeftIcon
+                  aria-hidden
+                  className="size-4 rtl:rotate-180"
+                  weight="duotone"
+                />
                 {tGlobal("back_home")}
               </Link>
             }
             form={form}
-            icon={ShieldUserIcon}
+            icon={ShieldStarIcon}
             title={t("title")}
           />
         )}

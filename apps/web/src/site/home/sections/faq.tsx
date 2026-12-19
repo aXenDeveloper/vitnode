@@ -1,4 +1,8 @@
-import { ArrowUpRight, BookOpen, Plus } from 'lucide-react'
+import {
+  ArrowUpRightIcon,
+  BookOpenIcon,
+  PlusIcon,
+} from '@phosphor-icons/react/ssr'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -47,7 +51,7 @@ export const FAQ = () => {
           <h2 id="faq-title">{t('title')}</h2>
           <Tips />
           <a href="/docs/dev">
-            <BookOpen aria-hidden size={18} />
+            <BookOpenIcon aria-hidden size={18} weight="duotone" />
             {t('docs')}
           </a>
         </div>
@@ -56,14 +60,14 @@ export const FAQ = () => {
             <details className="mk-fold" key={id} open={i === 0}>
               <summary>
                 {t(`items.${id}.question`)}
-                <Plus aria-hidden size={19} />
+                <PlusIcon aria-hidden size={19} weight="duotone" />
               </summary>
               <div>
                 <div className="vn-faq-answer">
                   <p>{t(`items.${id}.answer`)}</p>
                   <a href={siteHref(href)}>
                     {t(`items.${id}.link`)}
-                    <ArrowUpRight aria-hidden size={17} />
+                    <ArrowUpRightIcon aria-hidden size={17} weight="duotone" />
                   </a>
                 </div>
               </div>

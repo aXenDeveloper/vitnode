@@ -1,6 +1,6 @@
+import { FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
-import { SaveIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -136,7 +136,7 @@ export const AutoFormStickyHeader = ({
           >
             {submit ?? (
               <>
-                <SaveIcon aria-hidden="true" />
+                <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                 {t("save")}
               </>
             )}

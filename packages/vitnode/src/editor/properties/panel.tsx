@@ -1,6 +1,6 @@
 import type z from "zod";
 
-import { CopyIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
+import { CopyIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import {
   Fragment,
   type ReactElement,
@@ -240,7 +240,7 @@ const BlockPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <CopyIcon />
+                <CopyIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
 
@@ -258,7 +258,7 @@ const BlockPropertiesPanelContent = ({
                 size="icon-sm"
                 variant="ghost"
               >
-                <Trash2Icon />
+                <TrashIcon aria-hidden weight="duotone" />
               </Button>
             </TooltipWithContent>
           </>
@@ -275,9 +275,10 @@ const BlockPropertiesPanelContent = ({
             className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
             role="status"
           >
-            <TriangleAlertIcon
+            <WarningIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
+              weight="duotone"
             />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm leading-relaxed text-pretty">

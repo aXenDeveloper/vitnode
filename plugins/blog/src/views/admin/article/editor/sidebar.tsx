@@ -1,7 +1,11 @@
+import {
+  ListChecksIcon,
+  MagnifyingGlassIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import { Button } from "@vitnode/core/components/ui/button";
 import { ContentFormField } from "@vitnode/core/content/admin-form";
 import { ContentAccessEffectiveNotice } from "@vitnode/core/views/admin/views/access/effective-notice";
-import { FolderTreeIcon, ListChecksIcon, SearchIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { blogPostContentType } from "@/content/post";
@@ -23,7 +27,7 @@ export const OrganisationFrame = ({
   const categoryId = editor.values.categoryId;
 
   return (
-    <EditorFrame icon={FolderTreeIcon} title={t("organisation.title")}>
+    <EditorFrame icon={TreeStructureIcon} title={t("organisation.title")}>
       <div className="flex flex-col gap-2">
         <ContentFormField name="categoryId" />
         <ContentAccessEffectiveNotice
@@ -100,7 +104,7 @@ const ReadinessFrame = ({ editor }: { editor: ArticleEditorState }) => {
         type="button"
         variant="outline"
       >
-        <SearchIcon aria-hidden />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
         {t("seo.title")}
       </Button>
     </EditorFrame>

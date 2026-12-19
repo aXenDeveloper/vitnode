@@ -1,7 +1,7 @@
 ---
 title: Empty
 description: Empty states for lists, tables and searches with nothing to show yet - an icon, a short message and a next step.
-icon: PackageOpen
+icon: Package
 ---
 
 <Preview name="empty" />
@@ -9,6 +9,7 @@ icon: PackageOpen
 ## Usage
 
 ```ts
+import { FolderSimpleIcon } from '@phosphor-icons/react/ssr'
 import {
   Empty,
   EmptyContent,
@@ -23,7 +24,7 @@ import {
 <Empty>
   <EmptyHeader>
     <EmptyMedia variant="icon">
-      <FolderCode />
+      <FolderSimpleIcon aria-hidden weight="duotone" />
     </EmptyMedia>
     <EmptyTitle>No projects yet</EmptyTitle>
     <EmptyDescription>

@@ -1,3 +1,4 @@
+import { BellIcon as Bell } from '@phosphor-icons/react/ssr'
 import {
   Avatar,
   AvatarFallback,
@@ -11,7 +12,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@vitnode/core/components/ui/item'
-import { Bell } from 'lucide-react'
 
 export default function ItemMediaExample() {
   return (
@@ -33,7 +33,7 @@ export default function ItemMediaExample() {
       </Item>
       <Item role="listitem" variant="outline">
         <ItemMedia variant="icon">
-          <Bell />
+          <Bell aria-hidden weight="duotone" />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Mentions</ItemTitle>

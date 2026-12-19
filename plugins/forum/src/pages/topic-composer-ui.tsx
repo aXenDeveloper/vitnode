@@ -1,3 +1,4 @@
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import {
   Frame,
   FrameAction,
@@ -7,7 +8,6 @@ import {
   FrameTitle,
 } from "@vitnode/core/components/ui/frame";
 import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
 import React from "react";
 
 /**
@@ -26,7 +26,11 @@ export const ComposerFrame = ({
   action?: React.ReactNode;
   children: React.ReactNode;
   description?: React.ReactNode;
-  icon: React.ElementType<{ "aria-hidden"?: boolean; className?: string }>;
+  icon: React.ElementType<{
+    "aria-hidden"?: boolean;
+    className?: string;
+    weight?: "duotone";
+  }>;
   panelClassName?: string;
   title: React.ReactNode;
 }) => {
@@ -40,7 +44,11 @@ export const ComposerFrame = ({
           id={titleId}
           render={<h2 />}
         >
-          <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
+          <Icon
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0"
+            weight="duotone"
+          />
           {title}
         </FrameTitle>
         {description ? (
@@ -88,6 +96,7 @@ export const CheckMark = ({ ok }: { ok: boolean }) => (
     )}
   >
     <CheckIcon
+      aria-hidden
       className={cn(
         "size-3 transition-[scale,opacity,filter] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-opacity",
         ok
@@ -95,6 +104,7 @@ export const CheckMark = ({ ok }: { ok: boolean }) => (
           : "scale-25 opacity-0 blur-[2px]",
       )}
       strokeWidth={3}
+      weight="duotone"
     />
   </span>
 );

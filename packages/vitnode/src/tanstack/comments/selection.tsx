@@ -1,6 +1,6 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { EyeIcon, EyeOffIcon, Trash2Icon } from "lucide-react";
+import { EyeIcon, EyeSlashIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -248,7 +248,7 @@ const BulkActions = () => {
                 />
               }
             >
-              <EyeOffIcon aria-hidden="true" />
+              <EyeSlashIcon aria-hidden="true" weight="duotone" />
               <span className="max-sm:sr-only">
                 {tComments("visibility.hide.action")}
               </span>
@@ -288,7 +288,7 @@ const BulkActions = () => {
             size="sm"
             variant="ghost"
           >
-            <EyeIcon aria-hidden="true" />
+            <EyeIcon aria-hidden="true" weight="duotone" />
             <span className="max-sm:sr-only">
               {tComments("visibility.unhide.action")}
             </span>
@@ -312,13 +312,13 @@ const BulkActions = () => {
             size="sm"
             variant="destructive"
           >
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             <span className="max-sm:sr-only">{tComments("delete.action")}</span>
             <SlidingNumber value={counts.delete} />
           </Button>
           <ConfirmActionAlertDialog
             description={t("delete.desc", { count: deleteCount })}
-            icon={<Trash2Icon />}
+            icon={<TrashIcon aria-hidden weight="duotone" />}
             onOpenChange={setIsDeleteOpen}
             onSubmit={async ({ onClose }) => {
               const result = await run("delete");
@@ -328,7 +328,7 @@ const BulkActions = () => {
             open={isDeleteOpen}
             textSubmit={
               <>
-                <Trash2Icon aria-hidden="true" />
+                <TrashIcon aria-hidden="true" weight="duotone" />
                 {t("delete.confirm", { count: deleteCount })}
               </>
             }

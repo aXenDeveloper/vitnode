@@ -1,5 +1,5 @@
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { PlusIcon } from 'lucide-react'
 
 export default function ButtonSizes() {
   return (
@@ -15,16 +15,16 @@ export default function ButtonSizes() {
       </div>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Button aria-label="New topic" size="icon-xs" variant="outline">
-          <PlusIcon />
+          <PlusIcon aria-hidden weight="duotone" />
         </Button>
         <Button aria-label="New topic" size="icon-sm" variant="outline">
-          <PlusIcon />
+          <PlusIcon aria-hidden weight="duotone" />
         </Button>
         <Button aria-label="New topic" size="icon" variant="outline">
-          <PlusIcon />
+          <PlusIcon aria-hidden weight="duotone" />
         </Button>
         <Button aria-label="New topic" size="icon-lg" variant="outline">
-          <PlusIcon />
+          <PlusIcon aria-hidden weight="duotone" />
         </Button>
       </div>
     </div>

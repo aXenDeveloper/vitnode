@@ -1,7 +1,7 @@
 ---
 title: Change a task payload
 description: Change the Zod payload schema of a VitNode queue task without failing queued rows, and see what happens to a stored payload the new schema rejects.
-icon: FileCheck
+icon: File
 ---
 
 Queued tasks are durable. A row in `core_queue` keeps the JSON it was dispatched with, and the worker parses it with the task's **current** schema right before the handler runs. So a schema change also applies to rows queued by the previous version of your plugin. This guide adds a field to the `announce-note` task without failing the rows already waiting.

@@ -1,4 +1,4 @@
-import { Trash2Icon } from "lucide-react";
+import { TrashIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -63,7 +63,7 @@ export const UserDeleteForm = ({
           {immediately}
           {understand}
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <Trash2Icon aria-hidden />
+            <TrashIcon aria-hidden weight="duotone" />
             {t("submit")}
           </AutoFormSubmitButton>
         </>

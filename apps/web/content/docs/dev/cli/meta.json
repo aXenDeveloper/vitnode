@@ -1,7 +1,7 @@
 {
   "title": "CLI",
   "description": "Run, build and start VitNode apps, generate plugin API code, validate plugins and manage migrations with the vitnode command.",
-  "icon": "SquareTerminal",
+  "icon": "TerminalWindow",
   "pages": [
     "index",
     "dev",

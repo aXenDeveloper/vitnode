@@ -5,9 +5,12 @@ import type {
   ContentRevisionSnapshot,
 } from "@vitnode/api/content/revisions";
 
+import {
+  ArrowCounterClockwiseIcon,
+  CaretDownIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ChevronDownIcon, RotateCcwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -137,7 +140,7 @@ const RevisionRestoreAction = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
         version: revision.version,
       })}
-      icon={<RotateCcwIcon />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         const mutation = await transport.restoreRevision(
           contentTypeId,
@@ -181,7 +184,7 @@ const RevisionRestoreAction = ({
         type="button"
         variant="outline"
       >
-        <RotateCcwIcon aria-hidden />
+        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         {t("restore.action")}
       </Button>
     </ConfirmActionAlertDialog>
@@ -205,12 +208,13 @@ const RevisionChangesToggle = ({
       type="button"
       variant="ghost"
     >
-      <ChevronDownIcon
+      <CaretDownIcon
         aria-hidden
         className={cn(
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           open && "rotate-180",
         )}
+        weight="duotone"
       />
       <ActionSwapText value={open ? "hide" : "show"}>
         {open ? t("hide_changes") : t("show_changes")}

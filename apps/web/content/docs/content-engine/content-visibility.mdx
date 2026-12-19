@@ -1,7 +1,7 @@
 ---
 title: Visibility
 description: Hide a published VitNode Content Engine record from the site, search and sitemap without unpublishing it, then restore it with the same URL and date.
-icon: EyeOff
+icon: EyeSlash
 ---
 
 import { ImgDocs } from "@/components/fumadocs/img";
@@ -176,6 +176,7 @@ The people who still see a hidden record should know readers don't. Tell them on
 - **A page without delivery** reads the `X-Content-Hidden` header of `GET /{slug}`, which is `"true"` only for a hidden record:
 
 ```tsx title="plugins/newsroom/src/pages/letter-page.tsx (excerpt)"
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { CONTENT_HIDDEN_HEADER } from "@vitnode/core/content";
 
 const detail = await fetcher({
@@ -190,7 +191,7 @@ const hidden = detail.headers.get(CONTENT_HIDDEN_HEADER) === "true";
 
 // The loader returns `hidden` with the letter, and the page reads it:
 {item.hidden ? (
-  <Alert icon={<EyeOffIcon />} variant="warning">
+  <Alert icon={<EyeSlashIcon aria-hidden weight="duotone" />} variant="warning">
     <AlertTitle>{t("hidden.title")}</AlertTitle>
     <AlertDescription>{t("hidden.desc")}</AlertDescription>
   </Alert>

@@ -1,7 +1,7 @@
 ---
 title: Toggle
 description: A two-state button that stays pressed, for on/off options like bold text, pinning a topic or watching a thread.
-icon: Bold
+icon: TextB
 ---
 
 ## Preview
@@ -11,12 +11,13 @@ icon: Bold
 ## Usage
 
 ```ts
+import { TextBIcon } from '@phosphor-icons/react/ssr'
 import { Toggle } from '@vitnode/core/components/ui/toggle'
 ```
 
 ```tsx
 <Toggle aria-label="Bold">
-  <BoldIcon />
+  <TextBIcon aria-hidden weight="duotone" />
 </Toggle>
 ```
 
@@ -42,8 +43,10 @@ The `outline` variant adds a border, so the toggle reads as a control even when
 it's off.
 
 ```tsx
+import { PushPinIcon } from '@phosphor-icons/react/ssr'
+
 <Toggle aria-label="Pin topic" variant="outline">
-  <PinIcon />
+  <PushPinIcon aria-hidden weight="duotone" />
 </Toggle>
 ```
 
@@ -59,8 +62,10 @@ Put `data-icon="inline-start"` (or `inline-end`) on the icon to tighten the
 padding on that side.
 
 ```tsx
+import { BookmarkIcon } from '@phosphor-icons/react/ssr'
+
 <Toggle variant="outline">
-  <BookmarkIcon data-icon="inline-start" />
+  <BookmarkIcon aria-hidden data-icon="inline-start" weight="duotone" />
   Bookmark
 </Toggle>
 ```

@@ -1,11 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
-import { cn } from "cn";
 import {
-  MessageSquareWarningIcon,
-  RotateCwIcon,
+  ArrowClockwiseIcon,
+  ChatTeardropTextIcon,
   ShieldCheckIcon,
   ShieldIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -158,12 +158,14 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
               )}
             >
               <Icon
+                aria-hidden
                 className={cn(
                   "size-7",
                   withPoints
                     ? FEEDBACK_TONE_TEXT.warning
                     : FEEDBACK_TONE_TEXT.success,
                 )}
+                weight="duotone"
               />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -268,14 +270,14 @@ const LoadError = ({
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <MessageSquareWarningIcon aria-hidden="true" />
+          <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("load_error.title")}</EmptyTitle>
         <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button isLoading={isFetching} onClick={onRetry} variant="outline">
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("retry")}
         </Button>
       </EmptyContent>

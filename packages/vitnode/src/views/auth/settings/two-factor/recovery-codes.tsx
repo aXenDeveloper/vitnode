@@ -1,4 +1,4 @@
-import { CheckIcon, DownloadIcon } from "lucide-react";
+import { CheckIcon, DownloadIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -26,7 +26,7 @@ export const RecoveryCodeActions = ({ codes }: { codes: string[] }) => {
         size="sm"
         variant="outline"
       >
-        <DownloadIcon aria-hidden="true" />
+        <DownloadIcon aria-hidden="true" weight="duotone" />
         {t("download")}
       </Button>
     </div>
@@ -77,7 +77,7 @@ export const RecoveryCodes = ({
         {t("saved")}
       </label>
       <Button disabled={!saved} isLoading={isLeaving} onClick={onDone}>
-        <CheckIcon aria-hidden="true" />
+        <CheckIcon aria-hidden="true" weight="duotone" />
         {t("done")}
       </Button>
     </div>

@@ -1,7 +1,11 @@
+import {
+  ClipboardTextIcon,
+  FlagIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ClipboardCheckIcon, FlagIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
@@ -12,14 +16,14 @@ export type ModcpNavKey = "approvals" | "reports" | "warnings";
 
 interface ModcpNavItem {
   href: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; weight?: "duotone" }>;
   key: ModcpNavKey;
 }
 
 export const MODCP_NAV_ITEMS: readonly ModcpNavItem[] = [
   { href: "/modcp/reports", icon: FlagIcon, key: "reports" },
-  { href: "/modcp/approvals", icon: ClipboardCheckIcon, key: "approvals" },
-  { href: "/modcp/warnings", icon: TriangleAlertIcon, key: "warnings" },
+  { href: "/modcp/approvals", icon: ClipboardTextIcon, key: "approvals" },
+  { href: "/modcp/warnings", icon: WarningIcon, key: "warnings" },
 ];
 
 export const isModcpNavItemActive = (
@@ -58,7 +62,7 @@ const ModcpNavChip = ({
       )}
       to={item.href}
     >
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <Icon aria-hidden="true" className="size-4 shrink-0" weight="duotone" />
       {t(`${item.key}.title`)}
       {count ? (
         <span className="text-xs tabular-nums opacity-70">{count}</span>

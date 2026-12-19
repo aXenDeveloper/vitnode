@@ -1,5 +1,5 @@
+import { FileIcon, FolderIcon } from "@phosphor-icons/react/ssr";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
-import { FileIcon, FolderIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -57,7 +57,11 @@ export const MyFilesTableContent = ({
           header: t("list.folder"),
           cell: ({ row }) => (
             <div className="text-muted-foreground flex items-center gap-2">
-              <FolderIcon className="size-4 shrink-0" />
+              <FolderIcon
+                aria-hidden
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
               <span className="truncate">{row.folder}</span>
             </div>
           ),
@@ -110,7 +114,7 @@ export const MyFilesTableContent = ({
       customNoResults={{
         title: t("noResults.title"),
         description: t("noResults.description"),
-        icon: <FileIcon />,
+        icon: <FileIcon aria-hidden weight="duotone" />,
       }}
       edges={data.edges}
       id="my-files-table"

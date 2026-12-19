@@ -1,9 +1,9 @@
 import {
+  ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
-  CalendarClockIcon,
-  ClockAlertIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+  CalendarDotsIcon,
+  ClockCountdownIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -110,7 +110,11 @@ export const AccountDeletionHoldStep = ({
                 type="button"
                 variant="link"
               >
-                <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
+                <ArrowLeftIcon
+                  aria-hidden
+                  className="rtl:rotate-180"
+                  weight="duotone"
+                />
                 {isExpired ? t("back") : t("keep")}
               </Button>
             }
@@ -121,14 +125,16 @@ export const AccountDeletionHoldStep = ({
                   role={isExpired ? "alert" : undefined}
                 >
                   {isExpired ? (
-                    <ClockAlertIcon
+                    <ClockCountdownIcon
                       aria-hidden
                       className="text-muted-foreground size-10"
+                      weight="duotone"
                     />
                   ) : (
-                    <CalendarClockIcon
+                    <CalendarDotsIcon
                       aria-hidden
                       className="text-destructive size-10"
+                      weight="duotone"
                     />
                   )}
                   <AuthCardHeading
@@ -146,7 +152,7 @@ export const AccountDeletionHoldStep = ({
                       onClick={onClick}
                       type="button"
                     >
-                      <RotateCcwIcon aria-hidden />
+                      <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
                       {t("confirm")}
                     </Button>
                   </>

@@ -1,7 +1,7 @@
 ---
 title: Dropdown Menu
 description: A menu of actions or options that opens from a button, with shortcuts, submenus, checkbox and radio items.
-icon: EllipsisVertical
+icon: DotsThreeVertical
 ---
 
 ## Preview
@@ -53,16 +53,18 @@ sits at the end of a row, and `variant="destructive"` for actions you can't
 take back.
 
 ```tsx
+import { DotsThreeIcon, TrashIcon } from '@phosphor-icons/react/ssr'
+
 <DropdownMenuTrigger
   render={
     <Button aria-label="Post actions" size="icon-sm" variant="ghost">
-      <EllipsisIcon />
+      <DotsThreeIcon aria-hidden weight="duotone" />
     </Button>
   }
 />
 <DropdownMenuContent align="end">
   <DropdownMenuItem variant="destructive">
-    <Trash2Icon />
+    <TrashIcon aria-hidden weight="duotone" />
     Delete
   </DropdownMenuItem>
 </DropdownMenuContent>

@@ -1,4 +1,8 @@
-import { MailIcon, PencilIcon, RotateCwIcon } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  EnvelopeIcon,
+  PencilIcon,
+} from "@phosphor-icons/react/ssr";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -108,7 +112,7 @@ export const SSOEmailCompletion = ({
                   size="sm"
                   variant="link"
                 >
-                  <RotateCwIcon aria-hidden />
+                  <ArrowClockwiseIcon aria-hidden weight="duotone" />
                   {t("sent.resend")}
                 </Button>
                 <Button
@@ -119,7 +123,7 @@ export const SSOEmailCompletion = ({
                   size="sm"
                   variant="link"
                 >
-                  <PencilIcon aria-hidden />
+                  <PencilIcon aria-hidden weight="duotone" />
                   {t("sent.change_email")}
                 </Button>
               </div>
@@ -154,7 +158,7 @@ export const SSOEmailCompletion = ({
                       type="email"
                     >
                       <InputGroupAddon>
-                        <MailIcon aria-hidden />
+                        <EnvelopeIcon aria-hidden weight="duotone" />
                       </InputGroupAddon>
                     </AutoFormInput>
                   ),
@@ -168,14 +172,14 @@ export const SSOEmailCompletion = ({
                 className: "w-full",
                 children: (
                   <>
-                    <MailIcon aria-hidden />
+                    <EnvelopeIcon aria-hidden weight="duotone" />
                     {t("email.submit")}
                   </>
                 ),
               }}
             />
           }
-          icon={MailIcon}
+          icon={EnvelopeIcon}
           title={t("title")}
         />
       )}

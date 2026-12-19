@@ -1,7 +1,7 @@
 ---
 title: Share Popover
 description: A share menu with the link, a copy button, one-click sharing to social networks and the device's own share sheet.
-icon: Share2
+icon: ShareNetwork
 ---
 
 ## Preview
@@ -11,13 +11,14 @@ icon: Share2
 ## Usage
 
 ```ts
+import { ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { SharePopover } from '@vitnode/core/components/share-popover'
 ```
 
 ```tsx
 <SharePopover title="Hello world" url="/blog/article/hello-world">
   <Button variant="outline">
-    <Share2Icon aria-hidden="true" />
+    <ShareNetworkIcon aria-hidden="true" weight="duotone" />
     Share
   </Button>
 </SharePopover>
@@ -42,7 +43,7 @@ The child is the trigger. Any button that forwards its ref and props works.
   url={`/blog/article/${slug}#comment-${commentSlug}`}
 >
   <Button size="xs" variant="ghost">
-    <Share2Icon aria-hidden="true" />
+    <ShareNetworkIcon aria-hidden="true" weight="duotone" />
     Share
   </Button>
 </SharePopover>

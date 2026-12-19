@@ -1,3 +1,11 @@
+import {
+  FileTextIcon,
+  MagnifyingGlassIcon,
+  MoonIcon,
+  SignOutIcon,
+  SquaresFourIcon,
+  UserPlusIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   Command,
@@ -10,14 +18,6 @@ import {
   CommandSeparator,
 } from '@vitnode/core/components/ui/command'
 import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
-import {
-  FileTextIcon,
-  LayoutDashboardIcon,
-  LogOutIcon,
-  MoonIcon,
-  SearchIcon,
-  UserPlusIcon,
-} from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -34,7 +34,7 @@ const actions = [
   {
     group: 'Navigation',
     items: [
-      { label: 'Dashboard', icon: LayoutDashboardIcon },
+      { label: 'Dashboard', icon: SquaresFourIcon },
       { label: 'Documentation', icon: FileTextIcon },
     ],
   },
@@ -43,7 +43,7 @@ const actions = [
     items: [
       { label: 'Invite a teammate', icon: UserPlusIcon },
       { label: 'Toggle dark mode', icon: MoonIcon },
-      { label: 'Sign out', icon: LogOutIcon },
+      { label: 'Sign out', icon: SignOutIcon },
     ],
   },
 ]
@@ -79,7 +79,7 @@ export default function CommandDialogExample() {
         onClick={() => setOpen(true)}
         variant="outline"
       >
-        <SearchIcon />
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
         Open command palette
       </Button>
       <p className="not-prose text-muted-foreground flex items-center gap-2 text-sm leading-relaxed">
@@ -101,7 +101,7 @@ export default function CommandDialogExample() {
                 <CommandGroup heading={group}>
                   {items.map(({ label, icon: Icon }) => (
                     <CommandItem key={label} onSelect={() => runAction(label)}>
-                      <Icon />
+                      <Icon aria-hidden weight="duotone" />
                       <span>{label}</span>
                     </CommandItem>
                   ))}

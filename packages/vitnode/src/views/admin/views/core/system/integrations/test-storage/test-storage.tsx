@@ -1,4 +1,4 @@
-import { HardDriveIcon } from "lucide-react";
+import { HardDriveIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -25,14 +25,14 @@ export const TestStorageAction = () => {
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        <HardDriveIcon />
+        <HardDriveIcon aria-hidden weight="duotone" />
         {t("label")}
       </DialogTrigger>
 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <HardDriveIcon className="size-5" />
+            <HardDriveIcon aria-hidden className="size-5" weight="duotone" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

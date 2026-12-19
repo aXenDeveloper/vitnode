@@ -1,27 +1,27 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import {
-  BadgeCheckIcon,
   BellIcon,
   DatabaseIcon,
-  KeyRoundIcon,
+  DevicesIcon,
+  KeyIcon,
   LinkIcon,
-  MonitorSmartphoneIcon,
+  SealCheckIcon,
   ShieldCheckIcon,
-  SparklesIcon,
-  UserRoundIcon,
-} from "lucide-react";
+  SparkleIcon,
+  UserIcon,
+} from "@phosphor-icons/react/ssr";
 
 import type { SettingsNavKey } from "./settings-nav";
 
-export const SETTINGS_NAV_ICONS: Record<SettingsNavKey, LucideIcon> = {
-  ai: SparklesIcon,
-  devices: MonitorSmartphoneIcon,
-  memberships: BadgeCheckIcon,
+export const SETTINGS_NAV_ICONS: Record<SettingsNavKey, PhosphorIcon> = {
+  ai: SparkleIcon,
+  devices: DevicesIcon,
+  memberships: SealCheckIcon,
   notifications: BellIcon,
-  overview: UserRoundIcon,
+  overview: UserIcon,
   privacy: DatabaseIcon,
-  security: KeyRoundIcon,
+  security: KeyIcon,
   sso: LinkIcon,
   standing: ShieldCheckIcon,
 };

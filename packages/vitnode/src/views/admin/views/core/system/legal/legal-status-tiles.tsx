@@ -1,14 +1,14 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
-import { cn } from "cn";
 import {
-  CalendarClockIcon,
+  CalendarDotsIcon,
   CalendarIcon,
-  CircleCheckBigIcon,
+  CheckCircleIcon,
   EyeIcon,
-  FilePenLineIcon,
+  FileTextIcon,
   InfoIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -27,18 +27,18 @@ type Tone = "draft" | "effective" | "upcoming";
 
 const TONE = {
   draft: {
-    icon: FilePenLineIcon,
+    icon: FileTextIcon,
     tile: "bg-primary/10 text-primary dark:bg-primary/20",
   },
   effective: {
-    icon: CircleCheckBigIcon,
+    icon: CheckCircleIcon,
     tile: "bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_20%)] dark:bg-success/20",
   },
   upcoming: {
-    icon: CalendarClockIcon,
+    icon: CalendarDotsIcon,
     tile: "bg-warn/10 text-[color-mix(in_oklab,var(--warn),var(--foreground)_20%)] dark:bg-warn/20",
   },
-} satisfies Record<Tone, { icon: LucideIcon; tile: string }>;
+} satisfies Record<Tone, { icon: PhosphorIcon; tile: string }>;
 
 const DAY_MS = 86_400_000;
 
@@ -64,10 +64,10 @@ const Meta = ({
   icon: Icon,
 }: {
   children: React.ReactNode;
-  icon: LucideIcon;
+  icon: PhosphorIcon;
 }) => (
   <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
-    <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+    <Icon aria-hidden="true" className="size-3.5 shrink-0" weight="duotone" />
     <span className="min-w-0 truncate">{children}</span>
   </span>
 );
@@ -115,7 +115,7 @@ const Tile = ({
               : TONE[tone].tile,
           )}
         >
-          <Icon />
+          <Icon aria-hidden weight="duotone" />
         </span>
         <h3 className="text-muted-foreground min-w-0 flex-1 truncate text-xs font-medium tracking-wide uppercase">
           {label}
@@ -189,7 +189,7 @@ const Metric = ({
             size="icon-xs"
             variant="ghost"
           >
-            <InfoIcon aria-hidden="true" />
+            <InfoIcon aria-hidden="true" weight="duotone" />
           </Button>
         </TooltipWithContent>
       ) : null}
@@ -230,7 +230,7 @@ export const LegalStatusTiles = ({
           size="icon-sm"
           variant="ghost"
         >
-          <EyeIcon aria-hidden="true" />
+          <EyeIcon aria-hidden="true" weight="duotone" />
         </Button>
       </TooltipWithContent>
     );

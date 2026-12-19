@@ -1,7 +1,7 @@
+import { FlagIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { FlagIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -208,7 +208,7 @@ const ModcpReportDetailView = ({
               TONE_SURFACE[REASON_TONE],
             )}
           >
-            <FlagIcon aria-hidden className="size-4" />
+            <FlagIcon aria-hidden className="size-4" weight="duotone" />
             <ReportReasonLabel code={report.reason} />
             <span className="sr-only">:</span>
           </span>

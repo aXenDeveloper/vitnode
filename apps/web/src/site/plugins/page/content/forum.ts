@@ -1,19 +1,19 @@
 import {
-  ArrowUpDown,
-  Coins,
-  DoorOpen,
-  Gauge,
-  Globe,
-  Heart,
-  KeyRound,
-  Languages,
-  ListTree,
-  PenLine,
-  Pin,
-  SearchCheck,
-  ShieldAlert,
-  ShieldCheck,
-} from 'lucide-react'
+  ArrowsDownUpIcon,
+  CoinsIcon,
+  DoorOpenIcon,
+  GaugeIcon,
+  GlobeIcon,
+  HeartIcon,
+  KeyIcon,
+  MagnifyingGlassIcon,
+  PencilLineIcon,
+  PushPinIcon,
+  ShieldCheckIcon,
+  ShieldWarningIcon,
+  TranslateIcon,
+  TreeStructureIcon,
+} from '@phosphor-icons/react/ssr'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { Translator } from '@/site/marketing/messages'
@@ -124,12 +124,14 @@ export const forumPage = (t: Translator): PluginPageContent => {
       lead: t('migration.lead'),
       title: marked(t, 'migration.title'),
       vitnodeLabel: t('migration.vitnode'),
-      rows: [SearchCheck, Globe, KeyRound, Coins].map((Icon, index) => ({
-        Icon,
-        criterion: t(`migration.rows.${index}.criterion`),
-        alternative: t(`migration.rows.${index}.alternative`),
-        vitnode: t(`migration.rows.${index}.vitnode`),
-      })),
+      rows: [MagnifyingGlassIcon, GlobeIcon, KeyIcon, CoinsIcon].map(
+        (Icon, index) => ({
+          Icon,
+          criterion: t(`migration.rows.${index}.criterion`),
+          alternative: t(`migration.rows.${index}.alternative`),
+          vitnode: t(`migration.rows.${index}.vitnode`),
+        }),
+      ),
     },
     other: {
       line: t('other.line'),
@@ -162,19 +164,19 @@ export const forumPage = (t: Translator): PluginPageContent => {
           eyebrow: t('pair.cards.moderation.eyebrow'),
           features: [
             {
-              Icon: ShieldCheck,
+              Icon: ShieldCheckIcon,
               key: 'scope',
               text: t('pair.cards.moderation.features.scope.text'),
               title: t('pair.cards.moderation.features.scope.title'),
             },
             {
-              Icon: ShieldAlert,
+              Icon: ShieldWarningIcon,
               key: 'warnings',
               text: t('pair.cards.moderation.features.warnings.text'),
               title: t('pair.cards.moderation.features.warnings.title'),
             },
             {
-              Icon: Pin,
+              Icon: PushPinIcon,
               key: 'pin',
               text: t('pair.cards.moderation.features.pin.text'),
               title: t('pair.cards.moderation.features.pin.title'),
@@ -212,19 +214,19 @@ export const forumPage = (t: Translator): PluginPageContent => {
           eyebrow: t('pair.cards.languages.eyebrow'),
           features: [
             {
-              Icon: Languages,
+              Icon: TranslateIcon,
               key: 'translate',
               text: t('pair.cards.languages.features.translate.text'),
               title: t('pair.cards.languages.features.translate.title'),
             },
             {
-              Icon: PenLine,
+              Icon: PencilLineIcon,
               key: 'ask',
               text: t('pair.cards.languages.features.ask.text'),
               title: t('pair.cards.languages.features.ask.title'),
             },
             {
-              Icon: Gauge,
+              Icon: GaugeIcon,
               key: 'budget',
               text: t('pair.cards.languages.features.budget.text'),
               title: t('pair.cards.languages.features.budget.title'),
@@ -245,28 +247,28 @@ export const forumPage = (t: Translator): PluginPageContent => {
       height: { lg: 47.4, sm: 74.86 },
       highlights: [
         {
-          Icon: ArrowUpDown,
+          Icon: ArrowsDownUpIcon,
           caption: t('stage.highlights.feed.caption'),
           key: 'feed',
           label: t('stage.highlights.feed.label'),
           pieces: ['feedSort', 'feedCard'],
         },
         {
-          Icon: ListTree,
+          Icon: TreeStructureIcon,
           caption: t('stage.highlights.tree.caption'),
           key: 'tree',
           label: t('stage.highlights.tree.label'),
           pieces: ['forumTree'],
         },
         {
-          Icon: Heart,
+          Icon: HeartIcon,
           caption: t('stage.highlights.points.caption'),
           key: 'points',
           label: t('stage.highlights.points.label'),
           pieces: ['topicHeader'],
         },
         {
-          Icon: DoorOpen,
+          Icon: DoorOpenIcon,
           caption: t('stage.highlights.door.caption'),
           key: 'door',
           label: t('stage.highlights.door.label'),

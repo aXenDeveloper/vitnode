@@ -1,5 +1,5 @@
+import { EyedropperIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { PipetteIcon, XIcon } from "lucide-react";
 import {
   AnimatePresence,
   type MotionValue,
@@ -397,7 +397,7 @@ const EyeDropperButton = ({ onPick }: { onPick: (color: string) => void }) => {
       type="button"
       variant="outline"
     >
-      <PipetteIcon aria-hidden />
+      <EyedropperIcon aria-hidden weight="duotone" />
     </Button>
   );
 };
@@ -737,7 +737,7 @@ export const ColorPickerPanel = ({
         type="button"
         variant="ghost"
       >
-        <XIcon aria-hidden />
+        <XIcon aria-hidden weight="duotone" />
         {t("remove")}
       </Button>
     ) : null,

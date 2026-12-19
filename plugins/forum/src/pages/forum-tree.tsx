@@ -1,8 +1,8 @@
+import { ArrowRightIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
 import { CopyButton } from "@vitnode/core/components/ui/copy-button";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
-import { ArrowRightIcon, LockIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -137,6 +137,7 @@ const Rows = ({
                         <ArrowRightIcon
                           aria-hidden="true"
                           className="text-foreground col-start-1 row-start-1 size-4 translate-y-3 opacity-0 transition-[translate,opacity] duration-150 ease-out group-data-active/row:translate-y-0 group-data-active/row:opacity-100 motion-reduce:translate-y-0!"
+                          weight="duotone"
                         />
                       </span>
                     ) : (
@@ -144,6 +145,7 @@ const Rows = ({
                         aria-label={t("members_only")}
                         className="text-muted-foreground size-3.5"
                         role="img"
+                        weight="duotone"
                       />
                     )}
                   </span>

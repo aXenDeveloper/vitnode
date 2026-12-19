@@ -1,4 +1,8 @@
-import { ArrowDown, Blocks, Download } from 'lucide-react'
+import {
+  ArrowDownIcon,
+  DownloadIcon,
+  ShapesIcon,
+} from '@phosphor-icons/react/ssr'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -27,11 +31,11 @@ export const PluginsPage = () => {
             slug="plugins"
           >
             <a className="sp-button" href="#plugins">
-              <ArrowDown aria-hidden size={18} />
+              <ArrowDownIcon aria-hidden size={18} weight="duotone" />
               {t('browse')}
             </a>
             <a className="sp-link" href="#build">
-              <Blocks aria-hidden size={18} />
+              <ShapesIcon aria-hidden size={18} weight="duotone" />
               {t('build')}
             </a>
           </PluginHero>
@@ -52,7 +56,7 @@ export const PluginsPage = () => {
                   href="#add"
                   onClick={() => select(item)}
                 >
-                  <Download aria-hidden />
+                  <DownloadIcon aria-hidden weight="duotone" />
                   {t('install', { name: item.name })}
                 </a>
               </div>

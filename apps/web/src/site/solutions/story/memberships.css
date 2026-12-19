@@ -177,7 +177,6 @@
 }
 .sm-club-pass li[data-access='true'] svg {
   color: var(--success);
-  stroke-width: 2.5;
 }
 .sm-club-pass li[data-access='false'] {
   color: var(--muted-foreground);

@@ -1,8 +1,8 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
+import { DownloadIcon } from "@phosphor-icons/react/ssr";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
-import { DownloadIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -67,7 +67,7 @@ const ExportButton = ({
       }}
       variant="outline"
     >
-      <DownloadIcon aria-hidden />
+      <DownloadIcon aria-hidden weight="duotone" />
       {t("export")}
     </Button>
   );

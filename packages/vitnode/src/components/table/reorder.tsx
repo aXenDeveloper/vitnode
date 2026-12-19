@@ -21,8 +21,8 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { DotsSixVerticalIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { GripVerticalIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -185,7 +185,7 @@ export function SortableRowGroupDataTable({
       size="icon-sm"
       variant="ghost"
     >
-      <GripVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
     </Button>
   ) : (
     <Button
@@ -198,7 +198,7 @@ export function SortableRowGroupDataTable({
       {...attributes}
       {...listeners}
     >
-      <GripVerticalIcon aria-hidden="true" />
+      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
     </Button>
   );
 

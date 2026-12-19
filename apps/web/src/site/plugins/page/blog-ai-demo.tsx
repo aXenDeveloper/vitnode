@@ -1,18 +1,18 @@
+import {
+  ArrowCounterClockwiseIcon,
+  CheckCircleIcon,
+  CheckIcon,
+  ClipboardTextIcon,
+  EyeIcon,
+  ListChecksIcon,
+  TranslateIcon,
+  WarningCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import { Link, type RegisteredRouter } from '@tanstack/react-router'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import {
-  Check,
-  CheckCircle2,
-  CircleAlert,
-  ClipboardCheck,
-  Eye,
-  Languages,
-  RotateCcw,
-  SearchCheck,
-} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -27,7 +27,7 @@ export const BlogEditorAiDemo = () => {
   const [tab, setTab] = useState<Tab>('review')
   const [isApplied, setIsApplied] = useState(false)
   const [isTranslated, setIsTranslated] = useState(false)
-  const TranslationIcon = isTranslated ? CheckCircle2 : CircleAlert
+  const TranslationIcon = isTranslated ? CheckCircleIcon : WarningCircleIcon
 
   return (
     <section
@@ -47,7 +47,7 @@ export const BlogEditorAiDemo = () => {
             )}
             href="/blog"
           >
-            <Eye aria-hidden />
+            <EyeIcon aria-hidden weight="duotone" />
             {t('read_blog')}
           </Link>
         </div>
@@ -60,17 +60,17 @@ export const BlogEditorAiDemo = () => {
               onChange={setTab}
               options={[
                 {
-                  Icon: ClipboardCheck,
+                  Icon: ClipboardTextIcon,
                   label: t('tabs.review'),
                   value: 'review',
                 },
                 {
-                  Icon: Languages,
+                  Icon: TranslateIcon,
                   label: t('tabs.translate'),
                   value: 'translate',
                 },
                 {
-                  Icon: SearchCheck,
+                  Icon: ListChecksIcon,
                   label: t('tabs.checks'),
                   value: 'checks',
                 },
@@ -118,12 +118,17 @@ export const BlogEditorAiDemo = () => {
                   className="pointer-coarse:min-h-11"
                   items={[
                     {
-                      icon: <Check aria-hidden />,
+                      icon: <CheckIcon aria-hidden weight="duotone" />,
                       id: 'apply',
                       label: t('review.apply'),
                     },
                     {
-                      icon: <RotateCcw aria-hidden />,
+                      icon: (
+                        <ArrowCounterClockwiseIcon
+                          aria-hidden
+                          weight="duotone"
+                        />
+                      ),
                       id: 'undo',
                       label: t('review.undo'),
                     },
@@ -194,12 +199,17 @@ export const BlogEditorAiDemo = () => {
                   className="pointer-coarse:min-h-11"
                   items={[
                     {
-                      icon: <RotateCcw aria-hidden />,
+                      icon: (
+                        <ArrowCounterClockwiseIcon
+                          aria-hidden
+                          weight="duotone"
+                        />
+                      ),
                       id: 'simulate',
                       label: t('translate.simulate'),
                     },
                     {
-                      icon: <Languages aria-hidden />,
+                      icon: <TranslateIcon aria-hidden weight="duotone" />,
                       id: 'translate',
                       label: t('translate.run'),
                     },
@@ -236,9 +246,10 @@ export const BlogEditorAiDemo = () => {
                       className="flex items-start gap-2.5 leading-snug"
                       key={check}
                     >
-                      <CheckCircle2
+                      <CheckCircleIcon
                         aria-hidden
                         className="text-success mt-0.5 size-4 shrink-0"
+                        weight="duotone"
                       />
                       <span>{t(`checks.${check}`)}</span>
                     </li>
@@ -250,6 +261,7 @@ export const BlogEditorAiDemo = () => {
                         'mt-0.5 size-4 shrink-0',
                         isTranslated ? 'text-success' : 'text-warn',
                       )}
+                      weight="duotone"
                     />
                     {t(isTranslated ? 'checks.up_to_date' : 'checks.stale')}
                   </li>

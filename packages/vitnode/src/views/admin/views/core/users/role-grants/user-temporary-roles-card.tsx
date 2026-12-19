@@ -1,5 +1,5 @@
+import { HourglassIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { HourglassIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { RoleSearch } from "@/components/form/fields/input-roles";

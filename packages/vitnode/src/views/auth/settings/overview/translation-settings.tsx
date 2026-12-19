@@ -1,4 +1,4 @@
-import { LanguagesIcon } from "lucide-react";
+import { TranslateIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -32,7 +32,7 @@ export const TranslationSettings = ({
       <SettingsRow
         description={t("autoTranslateDesc")}
         descriptionId={descId}
-        icon={LanguagesIcon}
+        icon={TranslateIcon}
         label={t("autoTranslate")}
         labelId={labelId}
       >

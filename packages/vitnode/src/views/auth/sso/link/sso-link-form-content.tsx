@@ -1,7 +1,7 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
-import { KeyRoundIcon, LinkIcon, LockIcon } from "lucide-react";
+import { KeyIcon, LinkIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
@@ -56,7 +56,7 @@ const LinkAction = ({
         }}
         type="button"
       >
-        <KeyRoundIcon aria-hidden />
+        <KeyIcon aria-hidden weight="duotone" />
         {t("no_password.set_password")}
       </Button>
     );
@@ -88,7 +88,7 @@ const LinkAction = ({
               {...props}
             >
               <InputGroupAddon>
-                <LockIcon aria-hidden />
+                <LockIcon aria-hidden weight="duotone" />
               </InputGroupAddon>
             </AutoFormInput>
           ),
@@ -101,7 +101,7 @@ const LinkAction = ({
         className: "w-full",
         children: (
           <>
-            <KeyRoundIcon aria-hidden />
+            <KeyIcon aria-hidden weight="duotone" />
             {t("submit")}
           </>
         ),

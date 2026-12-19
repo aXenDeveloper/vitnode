@@ -3,7 +3,8 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { loadLucideIconCatalog } from "./icon-catalog";
+import { DynamicIcon } from "./dynamic-icon";
+import { loadPhosphorIconCatalog } from "./icon-catalog";
 import { Input } from "./input";
 
 const COLUMNS = 8;
@@ -16,9 +17,6 @@ const sameVisibleRows = (left: number, right: number, height: number) =>
   Math.floor(left / ROW_HEIGHT) === Math.floor(right / ROW_HEIGHT) &&
   Math.ceil((left + height) / ROW_HEIGHT) ===
     Math.ceil((right + height) / ROW_HEIGHT);
-
-const matchesSearch = (name: string, terms: string[]) =>
-  terms.every(term => name.includes(term));
 
 export const nextIconIndex = ({
   columns,
@@ -74,14 +72,12 @@ const IconGrid = ({
   value?: string;
 }) => {
   const t = useTranslations("core.global.emoji_icon_picker");
-  const catalog = React.use(loadLucideIconCatalog());
-  const { get } = catalog;
+  const catalog = React.use(loadPhosphorIconCatalog());
+  const selected = value && !icons ? catalog.canonicalIconName(value) : value;
   const names = React.useMemo(() => {
     if (!icons) return catalog.names;
-    const allowed = new Set(icons);
-
-    return catalog.names.filter(name => allowed.has(name));
-  }, [catalog.names, icons]);
+    return catalog.allowed(icons);
+  }, [catalog, icons]);
   const [scroll, setScroll] = React.useState({ search, top: 0 });
   const scrollTop = scroll.search === search ? scroll.top : 0;
   const [active, setActive] = React.useState({ index: 0, search });
@@ -92,9 +88,9 @@ const IconGrid = ({
     const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
 
     return terms.length
-      ? names.filter(name => matchesSearch(name, terms))
+      ? names.filter(name => catalog.matches(name, terms))
       : names;
-  }, [names, search]);
+  }, [catalog, names, search]);
 
   const activeIndex =
     active.search === search
@@ -192,18 +188,15 @@ const IconGrid = ({
         >
           {results.slice(firstRendered, lastRow * COLUMNS).map((name, at) => {
             const index = firstRendered + at;
-            const Icon = get(name);
             const label = humanizeIconName(name);
-
-            if (!Icon) return null;
 
             return (
               <button
                 aria-label={label}
-                aria-pressed={value === name}
+                aria-pressed={selected === name}
                 className={cn(
                   "text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:inset-ring-ring ease-fluid flex h-9 items-center justify-center rounded-md transition-colors duration-150 focus-visible:inset-ring-2 focus-visible:outline-none motion-reduce:transition-none",
-                  value === name &&
+                  selected === name &&
                     "bg-accent text-accent-foreground inset-ring-primary inset-ring-2",
                 )}
                 data-icon-index={index}
@@ -218,7 +211,7 @@ const IconGrid = ({
                 title={label}
                 type="button"
               >
-                {React.createElement(Icon, { className: "size-4.5" })}
+                <DynamicIcon className="size-4.5" name={name} />
               </button>
             );
           })}
@@ -229,7 +222,7 @@ const IconGrid = ({
 };
 
 /**
- * A searchable, virtualized grid of Lucide icons with arrow-key navigation.
+ * A searchable, virtualized grid of Phosphor icons with arrow-key navigation.
  * Calls `onSelect` with the picked icon's name; `height` is the grid height in
  * pixels, default `288`.
  */
@@ -242,7 +235,7 @@ export const IconPicker = ({
 }: {
   autoFocus?: boolean;
   height?: number;
-  /** Only offer these icons (kebab-case Lucide names); every icon when omitted. */
+  /** Only offer these icons (kebab-case Phosphor names); every icon when omitted. */
   icons?: readonly string[];
   onSelect: (name: string) => void;
   value?: string;

@@ -1,5 +1,6 @@
 import type { Root } from 'fumadocs-core/page-tree'
 
+import { BookOpenIcon } from '@phosphor-icons/react/ssr'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { MainHeader } from '@vitnode/core/tanstack/layout'
 import { cn } from 'cn'
@@ -10,7 +11,6 @@ import {
   SidebarProvider,
 } from 'fumadocs-ui/layouts/spacious/slots/sidebar'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
-import { BookOpenIcon } from 'lucide-react'
 import React from 'react'
 
 import { docsSearchSource } from './search-source'
@@ -19,7 +19,11 @@ import { DocsSidebarToggle } from './sidebar-toggle'
 
 const DocsNavTitle = ({ className }: React.ComponentProps<'a'>) => (
   <Link className={className} to="/docs">
-    <BookOpenIcon aria-hidden className="text-fd-muted-foreground size-4" />
+    <BookOpenIcon
+      aria-hidden
+      className="text-fd-muted-foreground size-4"
+      weight="duotone"
+    />
     Documentation
   </Link>
 )

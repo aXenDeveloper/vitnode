@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 
+import { PencilIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { PencilIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -162,7 +162,7 @@ export const EditableBlockShell = ({
             type="button"
             variant="ghost"
           >
-            <PencilIcon />
+            <PencilIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
 
@@ -180,14 +180,14 @@ export const EditableBlockShell = ({
             type="button"
             variant="ghost"
           >
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </TooltipWithContent>
       </NodeToolbar>
 
       {issue === null ? null : (
         <p className="border-destructive/40 bg-card text-destructive pointer-events-none absolute start-2 top-2 z-10 flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs leading-relaxed shadow-xs">
-          <TriangleAlertIcon aria-hidden="true" className="size-3" />
+          <WarningIcon aria-hidden="true" className="size-3" weight="duotone" />
           {t(ISSUE_LABELS[issue.kind])}
         </p>
       )}

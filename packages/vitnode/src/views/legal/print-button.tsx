@@ -1,4 +1,4 @@
-import { PrinterIcon } from "lucide-react";
+import { PrinterIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ export const LegalPrintButton = () => {
         size="icon-sm"
         variant="ghost"
       >
-        <PrinterIcon aria-hidden="true" />
+        <PrinterIcon aria-hidden="true" weight="duotone" />
       </Button>
     </TooltipWithContent>
   );

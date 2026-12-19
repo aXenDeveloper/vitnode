@@ -1,6 +1,12 @@
+import {
+  ArrowsOutIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  PauseIcon,
+  PlayIcon,
+} from '@phosphor-icons/react/ssr'
 import { ActionSwapIcon } from '@vitnode/core/components/ui/action-swap'
 import { cn } from 'cn'
-import { ChevronLeft, ChevronRight, Expand, Pause, Play } from 'lucide-react'
 import { useTranslations } from 'use-intl'
 
 import { STRIP_COPIES, useScreenStrip } from '@/site/home/use-screen-strip'
@@ -66,7 +72,11 @@ export const CoreTour = () => {
               type="button"
             >
               <ActionSwapIcon value={isPaused ? 'paused' : 'playing'}>
-                {isPaused ? <Play aria-hidden /> : <Pause aria-hidden />}
+                {isPaused ? (
+                  <PlayIcon aria-hidden weight="duotone" />
+                ) : (
+                  <PauseIcon aria-hidden weight="duotone" />
+                )}
               </ActionSwapIcon>
             </button>
             <button
@@ -74,14 +84,14 @@ export const CoreTour = () => {
               onClick={() => goTo(centre - 1)}
               type="button"
             >
-              <ChevronLeft aria-hidden />
+              <CaretLeftIcon aria-hidden weight="duotone" />
             </button>
             <button
               aria-label={t('next')}
               onClick={() => goTo(centre + 1)}
               type="button"
             >
-              <ChevronRight aria-hidden />
+              <CaretRightIcon aria-hidden weight="duotone" />
             </button>
           </div>
         </div>
@@ -120,7 +130,11 @@ export const CoreTour = () => {
                 aria-hidden
                 className="bg-card text-card-foreground pointer-events-none absolute right-3 bottom-3 grid size-11 place-items-center rounded-full border shadow-sm"
               >
-                <Expand className="size-4" />
+                <ArrowsOutIcon
+                  aria-hidden
+                  className="size-4"
+                  weight="duotone"
+                />
               </span>
             ) : (
               <button

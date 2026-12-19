@@ -1,12 +1,12 @@
-import { useEditorState } from "@tiptap/react";
 import {
-  ChevronDown,
-  Heading1Icon,
-  Heading2Icon,
-  Heading3Icon,
-  Heading4Icon,
-  PilcrowIcon,
-} from "lucide-react";
+  CaretDownIcon,
+  ParagraphIcon,
+  TextHFourIcon,
+  TextHOneIcon,
+  TextHThreeIcon,
+  TextHTwoIcon,
+} from "@phosphor-icons/react/ssr";
+import { useEditorState } from "@tiptap/react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -24,11 +24,11 @@ import { SUPPORTED_HEADINGS_LEVELS } from "../../extension";
 import { useToolbarEditor } from "../use-toolbar-editor";
 
 const ICONS = {
-  paragraph: <PilcrowIcon />,
-  heading_1: <Heading1Icon />,
-  heading_2: <Heading2Icon />,
-  heading_3: <Heading3Icon />,
-  heading_4: <Heading4Icon />,
+  paragraph: <ParagraphIcon aria-hidden weight="duotone" />,
+  heading_1: <TextHOneIcon aria-hidden weight="duotone" />,
+  heading_2: <TextHTwoIcon aria-hidden weight="duotone" />,
+  heading_3: <TextHThreeIcon aria-hidden weight="duotone" />,
+  heading_4: <TextHFourIcon aria-hidden weight="duotone" />,
 };
 
 export const HeadingsAction = () => {
@@ -70,7 +70,7 @@ export const HeadingsAction = () => {
         {activeOption.icon}
         {activeOption.label}
 
-        <ChevronDown className="ml-auto" />
+        <CaretDownIcon aria-hidden className="ml-auto" weight="duotone" />
       </DropdownMenuTrigger>
 
       <DropdownMenuContent className="min-w-56">

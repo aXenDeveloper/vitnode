@@ -1,6 +1,6 @@
+import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { cn } from "cn";
-import { TriangleAlertIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -201,7 +201,7 @@ export const ModcpWarningsTable = ({
         columns={columns}
         customNoResults={{
           description: t("list.empty_desc"),
-          icon: <TriangleAlertIcon aria-hidden="true" />,
+          icon: <WarningIcon aria-hidden="true" weight="duotone" />,
           title: t("list.empty_title"),
         }}
         edges={data.items}

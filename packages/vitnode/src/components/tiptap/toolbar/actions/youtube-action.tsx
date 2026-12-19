@@ -1,4 +1,4 @@
-import { SquarePlayIcon } from "lucide-react";
+import { PlayCircleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -31,7 +31,7 @@ export const YoutubeDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SquarePlayIcon className="size-5" />
+            <PlayCircleIcon aria-hidden className="size-5" weight="duotone" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

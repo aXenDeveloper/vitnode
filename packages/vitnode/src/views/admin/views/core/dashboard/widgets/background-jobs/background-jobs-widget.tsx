@@ -1,15 +1,15 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  GearIcon,
+  ProhibitIcon,
+  SpinnerGapIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  CircleCheckIcon,
-  CircleOffIcon,
-  CircleXIcon,
-  ClockIcon,
-  CogIcon,
-  LoaderCircleIcon,
-  RotateCwIcon,
-} from "lucide-react";
 import { useNow, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -48,11 +48,11 @@ const MORE_LINK_CLASS =
   "text-muted-foreground w-fit py-1 text-xs underline-offset-4 hover:underline";
 
 const VERDICT_ICON: Record<BackgroundJobsVerdict, React.ElementType> = {
-  down: CircleOffIcon,
-  failed: CircleXIcon,
+  down: ProhibitIcon,
+  failed: XCircleIcon,
   first_run: ClockIcon,
-  idle: CircleCheckIcon,
-  running: LoaderCircleIcon,
+  idle: CheckCircleIcon,
+  running: SpinnerGapIcon,
 };
 
 const VERDICT_TONE: Record<BackgroundJobsVerdict, string> = {
@@ -179,6 +179,7 @@ const Verdict = ({ summary }: { summary: AdminCronSummary }) => {
       <Icon
         aria-hidden="true"
         className={cn("mt-0.5 size-5 shrink-0", VERDICT_TONE[verdict])}
+        weight="duotone"
       />
       <div aria-live="polite" className="flex min-w-0 flex-col gap-1">
         <p className="font-medium text-balance">{title}</p>
@@ -212,9 +213,10 @@ const RunningJobs = ({
       <ul className="flex flex-col gap-2">
         {queue.runningJobs.map(job => (
           <li className="flex items-center gap-2 text-sm" key={job.id}>
-            <LoaderCircleIcon
+            <SpinnerGapIcon
               aria-hidden="true"
               className="text-primary size-4 shrink-0 motion-safe:animate-spin"
+              weight="duotone"
             />
             <span
               className="min-w-0 flex-1 truncate font-mono text-xs"
@@ -269,9 +271,10 @@ const FailedJobs = ({
       <ul className="flex flex-col gap-3">
         {queue.failedJobs.map(job => (
           <li className="flex items-start gap-2 text-sm" key={job.id}>
-            <CircleXIcon
+            <XCircleIcon
               aria-hidden="true"
               className="text-destructive mt-0.5 size-4 shrink-0"
+              weight="duotone"
             />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-baseline gap-2">
@@ -366,7 +369,7 @@ export const BackgroundJobsWidget = () => {
       <Empty className="flex-1 p-0" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <CogIcon aria-hidden="true" />
+            <GearIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -378,7 +381,7 @@ export const BackgroundJobsWidget = () => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -403,12 +406,20 @@ export const BackgroundJobsWidget = () => {
         {summary.queue === null ? null : (
           <AdminLink className={LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
             {t("unfinished_jobs")}
-            <ArrowRightIcon aria-hidden="true" className="size-4" />
+            <ArrowRightIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
           </AdminLink>
         )}
         <AdminLink className={LINK_CLASS} href={ADMIN_CRON_HREF}>
           {t("cron")}
-          <ArrowRightIcon aria-hidden="true" className="size-4" />
+          <ArrowRightIcon
+            aria-hidden="true"
+            className="size-4"
+            weight="duotone"
+          />
         </AdminLink>
       </div>
     </div>

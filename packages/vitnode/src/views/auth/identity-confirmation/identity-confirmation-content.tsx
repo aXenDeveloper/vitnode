@@ -1,4 +1,4 @@
-import { KeyRoundIcon, ShieldCheckIcon } from "lucide-react";
+import { KeyIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -228,7 +228,7 @@ export const IdentityConfirmationContent = ({
                   className="w-full"
                   disabled={isPasskeyPending}
                 >
-                  <ShieldCheckIcon aria-hidden />
+                  <ShieldCheckIcon aria-hidden weight="duotone" />
                   {t("submit")}
                 </AutoFormSubmitButton>
                 {methods.includes("passkey") && isPasskeySupported ? (
@@ -240,7 +240,7 @@ export const IdentityConfirmationContent = ({
                     type="button"
                     variant="outline"
                   >
-                    <KeyRoundIcon aria-hidden="true" />
+                    <KeyIcon aria-hidden="true" weight="duotone" />
                     {t("use_passkey")}
                   </Button>
                 ) : null}

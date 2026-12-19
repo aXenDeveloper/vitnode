@@ -1,6 +1,11 @@
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 
 import {
+  ArrowClockwiseIcon,
+  UserMinusIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   keepPreviousData,
   useMutation,
   useQuery,
@@ -8,7 +13,6 @@ import {
 } from "@tanstack/react-query";
 import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
 import { cn } from "cn";
-import { RotateCwIcon, UserRoundMinusIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -264,7 +268,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
         <Empty role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <UsersIcon aria-hidden="true" />
+              <UsersIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("member_follows.load_error.title")}</EmptyTitle>
             <EmptyDescription>
@@ -277,7 +281,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -368,7 +372,7 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
           size="sm"
           variant="outline"
         >
-          <UserRoundMinusIcon aria-hidden="true" />
+          <UserMinusIcon aria-hidden="true" weight="duotone" />
           {t("member_follows.unfollow")}
         </Button>
       ),

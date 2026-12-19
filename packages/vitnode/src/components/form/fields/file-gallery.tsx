@@ -20,8 +20,8 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { DotsSixVerticalIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { GripVerticalIcon, XIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { useTranslations } from "use-intl";
 
@@ -97,7 +97,7 @@ const RemoveAction = ({
       onClick={onClick}
       type="button"
     >
-      <XIcon />
+      <XIcon aria-hidden weight="duotone" />
     </AttachmentAction>
   );
 };
@@ -154,7 +154,11 @@ const SortableFileRow = ({
               {...attributes}
               {...listeners}
             >
-              <GripVerticalIcon aria-hidden className="size-4" />
+              <DotsSixVerticalIcon
+                aria-hidden
+                className="size-4"
+                weight="duotone"
+              />
             </button>
           }
         >

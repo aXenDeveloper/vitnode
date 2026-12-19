@@ -1,8 +1,8 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 import type React from "react";
 
+import { ImageIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
-import { ImageIcon, UserRoundIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -128,7 +128,7 @@ export const SsoFieldsGroup = ({
         return (
           <SettingsRow
             description={<CurrentValue field={field} profile={profile} />}
-            icon={field === "avatar" ? ImageIcon : UserRoundIcon}
+            icon={field === "avatar" ? ImageIcon : UserIcon}
             key={field}
             label={t(`fields.${field}`)}
             labelFor={selectId}

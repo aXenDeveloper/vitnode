@@ -1,7 +1,7 @@
 ---
 title: Permission references
 description: "How VitNode's typed staff permission references work: defineStaffPermissions naming, admin and moderator refs, other plugins and Content Engine permissions."
-icon: KeyRound
+icon: Key
 ---
 
 `defineStaffPermissions(manifest, { admin, moderator })` from `@vitnode/core/lib/staff-permissions` declares a plugin's staff permissions and returns a typed reference for each one. Route guards, AdminCP navigation items and dashboard widgets accept only these references, so a typo, an undeclared permission or a moderator permission on an admin route is a compile error. [Permissions](/docs/dev/working-with-users/staff-permissions) walks through declaring and granting one; this page is the lookup for how references behave.

@@ -1,5 +1,5 @@
+import { XIcon } from '@phosphor-icons/react/ssr'
 import { cn } from 'cn'
-import { X } from 'lucide-react'
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from 'react'
 
 const reducedMotion = '(prefers-reduced-motion: reduce)'
@@ -135,7 +135,7 @@ export const VideoDialog = ({
           onClick={close}
           type="button"
         >
-          <X aria-hidden size={20} />
+          <XIcon aria-hidden size={20} weight="duotone" />
         </button>
       </div>
       {children}

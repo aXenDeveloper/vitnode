@@ -1,7 +1,7 @@
 ---
 title: Frame
 description: A titled settings card that wraps a list of rows in a soft outer frame, with icon tiles, badges and controls on each row.
-icon: SquareStack
+icon: Stack
 ---
 
 <Preview name="frame" />
@@ -13,6 +13,7 @@ soft outer layer, and the rows sit on a raised inner panel. It is the card the
 ## Usage
 
 ```ts
+import { RobotIcon } from '@phosphor-icons/react/ssr'
 import {
   Frame,
   FrameAction,
@@ -32,7 +33,7 @@ import {
   <FramePanel>
     <Item>
       <ItemMedia aria-hidden variant="tile">
-        <BotIcon />
+        <RobotIcon aria-hidden weight="duotone" />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>

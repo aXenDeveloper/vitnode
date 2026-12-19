@@ -1,3 +1,4 @@
+import { CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
   Select,
@@ -6,7 +7,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@vitnode/core/components/ui/select'
-import { CheckIcon, XIcon } from 'lucide-react'
 import React from 'react'
 
 import { useCssVariables } from '../use-css-variables'
@@ -174,7 +174,11 @@ export default function AccessibilityContrast() {
             return (
               <li key={level.label}>
                 <Badge variant={isPassing ? 'success' : 'destructive'}>
-                  {isPassing ? <CheckIcon /> : <XIcon />}
+                  {isPassing ? (
+                    <CheckIcon aria-hidden weight="duotone" />
+                  ) : (
+                    <XIcon aria-hidden weight="duotone" />
+                  )}
                   {level.label}
                   <span className="sr-only">
                     {isPassing ? ' passes' : ' fails'}

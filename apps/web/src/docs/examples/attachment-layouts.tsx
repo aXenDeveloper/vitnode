@@ -1,3 +1,4 @@
+import { FileTextIcon } from '@phosphor-icons/react/ssr'
 import {
   Attachment,
   AttachmentContent,
@@ -7,7 +8,6 @@ import {
   AttachmentTitle,
   AttachmentTrigger,
 } from '@vitnode/core/components/ui/attachment'
-import { FileTextIcon } from 'lucide-react'
 
 import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.webp'
 import adminRolesLight from '@/site/home/assets/admin-roles-light-800.webp'
@@ -29,7 +29,7 @@ export default function AttachmentLayoutsExample() {
         {SIZES.map((size) => (
           <Attachment key={size} size={size}>
             <AttachmentMedia>
-              <FileTextIcon />
+              <FileTextIcon aria-hidden weight="duotone" />
             </AttachmentMedia>
             <AttachmentContent>
               <AttachmentTitle>size-{size}.pdf</AttachmentTitle>

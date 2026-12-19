@@ -1,11 +1,11 @@
+import { LockIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import { LockIcon, SendIcon } from 'lucide-react'
 
 export default function ButtonDisabled() {
   return (
     <div className="not-prose flex flex-wrap items-center justify-center gap-3">
       <Button disabled variant="outline">
-        <SendIcon />
+        <PaperPlaneTiltIcon aria-hidden weight="duotone" />
         No reason given
       </Button>
       <Button
@@ -13,7 +13,7 @@ export default function ButtonDisabled() {
         disabledTooltip="You need the Publish permission"
         variant="outline"
       >
-        <LockIcon />
+        <LockIcon aria-hidden weight="duotone" />
         Publish
       </Button>
     </div>

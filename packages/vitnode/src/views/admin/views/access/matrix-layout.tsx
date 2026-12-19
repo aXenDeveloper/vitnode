@@ -1,13 +1,13 @@
 import type { ContentAccessAction } from "@vitnode/api/content/access/policy";
 
-import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
-import { cn } from "cn";
 import {
   BookOpenIcon,
+  ChatIcon,
   EyeIcon,
-  MessageSquareIcon,
   PaperclipIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -18,7 +18,7 @@ export const MATRIX_GROUP_CELL =
 export const MATRIX_ACTION_CELL = "flex justify-center px-1 py-2.5";
 
 const ACTION_ICONS: Record<ContentAccessAction, React.ElementType> = {
-  comment: MessageSquareIcon,
+  comment: ChatIcon,
   downloadAttachments: PaperclipIcon,
   read: BookOpenIcon,
   view: EyeIcon,
@@ -54,7 +54,11 @@ export const ContentAccessMatrixHeader = () => {
               role="columnheader"
               title={t(`actions.${action}.desc`)}
             >
-              <Icon aria-hidden="true" className="size-4 sm:hidden" />
+              <Icon
+                aria-hidden="true"
+                className="size-4 sm:hidden"
+                weight="duotone"
+              />
               <span className="max-sm:sr-only">
                 {tMatrix(`columns.${action}`)}
               </span>

@@ -1,5 +1,5 @@
+import { ListIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
 import { defineNavItem } from "@vitnode/core/lib/plugin";
-import { ListIcon, NewspaperIcon } from "lucide-react";
 
 export const homeNavItem = defineNavItem({
   description: "newsroom.nav.home_desc",

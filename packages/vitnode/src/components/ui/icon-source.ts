@@ -1,28 +1,52 @@
-import type { LucideIconData } from "lucide-react";
+import { aliases, groups, groupSize, names } from "../../icon-data/_index";
+import { legacyIconNames } from "../../lib/icon-aliases";
 
-import imports from "lucide-react/dynamicIconImports.mjs";
+const indices = new Map(names.map((name, index) => [name, index]));
+for (const mapping of [aliases, legacyIconNames]) {
+  for (const [alias, name] of Object.entries(mapping)) {
+    const index = indices.get(name);
+    if (index !== undefined && !indices.has(alias)) indices.set(alias, index);
+  }
+}
 
-import { iconAliases } from "../../lib/icon-aliases";
+/** All resolvable public names. The picker lists only the canonical set. */
+export const iconNames = () => [...indices.keys()];
+export const canonicalIconName = (name: string) => {
+  const index = indices.get(name);
+  return index === undefined ? undefined : names[index];
+};
 
-// Browser and Node. Nitro supplies the same interface from prebuilt data on Workers.
-type IconLoader = () => Promise<{ __iconData: LucideIconData }>;
-const loaders = iconAliases(imports as Record<string, IconLoader>);
+type IconGroup = ReturnType<(typeof groups)[number]>;
+const pending = new Map<number, IconGroup>();
 
-/** The original Lucide names, including aliases, in package order. */
-export const iconNames = () => Object.keys(imports);
+// oxlint-disable-next-line typescript/promise-function-async
+const loadGroup = (group: number) => {
+  const cached = pending.get(group);
+  if (cached) return cached;
+  const request = groups[group]().catch((error: unknown) => {
+    pending.delete(group);
+    throw error;
+  });
+  pending.set(group, request);
+  return request;
+};
 
-/** Load only the requested icon in the browser. */
-export const load = async (name: string) =>
-  (await loaders.get(name)?.())?.__iconData;
+/** Browser loads are shared by all names in the same group, including aliases. */
+export const load = async (name: string) => {
+  const index = indices.get(name);
+  if (index === undefined) return undefined;
+  const group = await loadGroup(Math.floor(index / groupSize));
+  return group[`i${index}`];
+};
 
-/** Return the synchronous lookup needed while rendering server HTML. */
+/** Prepare a synchronous lookup once per server process, never per request. */
 export const prepare = async () => {
-  const pending: ReturnType<IconLoader>[] = [];
-  for (const loadIcon of loaders.values()) pending.push(loadIcon());
-  const loaded = await Promise.all(pending);
-  const icons = new Map<string, LucideIconData>();
-  let index = 0;
-  for (const name of loaders.keys())
-    icons.set(name, loaded[index++].__iconData);
-  return (name: string) => icons.get(name);
+  const loaded = await Promise.all(
+    groups.map(async (_, group) => loadGroup(group)),
+  );
+  return (name: string) => {
+    const index = indices.get(name);
+    if (index === undefined) return undefined;
+    return loaded[Math.floor(index / groupSize)][`i${index}`];
+  };
 };

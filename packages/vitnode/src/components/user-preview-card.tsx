@@ -1,17 +1,17 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
+import {
+  ArrowClockwiseIcon,
+  CaretRightIcon,
+  IdentificationCardIcon,
+  ShieldCheckIcon,
+  UserIcon,
+  UserMinusIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  ChevronRightIcon,
-  IdCardIcon,
-  RotateCwIcon,
-  ShieldCheckIcon,
-  TriangleAlertIcon,
-  UserRoundIcon,
-  UserRoundXIcon,
-} from "lucide-react";
 import React from "react";
 import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
@@ -169,7 +169,7 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
           size="xs"
           variant="ghost"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {tPreview("retry")}
         </Button>
       </div>
@@ -190,14 +190,16 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
         )}
       >
         {flagged ? (
-          <TriangleAlertIcon
+          <WarningIcon
             aria-hidden="true"
             className={cn("size-5 shrink-0", FEEDBACK_TONE_TEXT.warning)}
+            weight="duotone"
           />
         ) : (
           <ShieldCheckIcon
             aria-hidden="true"
             className="text-muted-foreground size-5 shrink-0"
+            weight="duotone"
           />
         )}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -214,7 +216,11 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
             to={`/modcp/warnings?user=${userId}`}
           >
             {t("review")}
-            <ChevronRightIcon aria-hidden="true" className="size-4" />
+            <CaretRightIcon
+              aria-hidden="true"
+              className="size-4"
+              weight="duotone"
+            />
           </Link>
         ) : null}
       </div>
@@ -327,7 +333,7 @@ const PreviewProfile = ({
           className={cn(buttonVariants({ variant: "outline" }), "w-full")}
           to={href}
         >
-          <UserRoundIcon aria-hidden="true" />
+          <UserIcon aria-hidden="true" weight="duotone" />
           {t("view_profile")}
         </Link>
       </div>
@@ -371,9 +377,9 @@ const PreviewBody = ({
           <EmptyHeader>
             <EmptyMedia variant="icon">
               {notFound ? (
-                <UserRoundXIcon aria-hidden="true" />
+                <UserMinusIcon aria-hidden="true" weight="duotone" />
               ) : (
-                <IdCardIcon aria-hidden="true" />
+                <IdentificationCardIcon aria-hidden="true" weight="duotone" />
               )}
             </EmptyMedia>
             <EmptyTitle>
@@ -391,7 +397,7 @@ const PreviewBody = ({
                 size="sm"
                 variant="outline"
               >
-                <RotateCwIcon aria-hidden="true" />
+                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                 {t("preview.retry")}
               </Button>
             </EmptyContent>

@@ -1,7 +1,7 @@
 ---
 title: Profile menu items
 description: Add your plugin's own items to the "⋯" menu on member profiles, next to Ignore and Block, as a link, an action or a dialog.
-icon: Ellipsis
+icon: DotsThree
 ---
 
 A plugin can add items to the **⋯** menu beside a member's name on their profile. Your items appear above **Ignore** and **Block**, separated by a line. The menu shows only to a signed-in member looking at someone else's profile.
@@ -50,7 +50,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@vitnode/core/components/ui/alert-dialog'
-import { FlagIcon } from 'lucide-react'
+import { FlagIcon } from '@phosphor-icons/react/ssr'
 import { toast } from 'sonner'
 import { useTranslations } from 'use-intl'
 
@@ -76,7 +76,7 @@ export const ReportDialog = ({
           }}
           textSubmit={
             <>
-              <FlagIcon aria-hidden="true" />
+              <FlagIcon aria-hidden="true" weight="duotone" />
               {t('submit')}
             </>
           }
@@ -96,7 +96,7 @@ Core mounts the dialog the first time someone picks the item and keeps it mounte
 
 ```tsx title="src/profile/report-item.ts"
 import { defineProfileMenuItem } from '@vitnode/core/lib/plugin'
-import { FlagIcon } from 'lucide-react'
+import { FlagIcon } from '@phosphor-icons/react/ssr'
 
 import { ReportDialog } from './report-dialog'
 
@@ -151,7 +151,7 @@ Give each item exactly one of `href`, `onSelect` or `dialog`.
 | ---------- | --------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------- |
 | `id`       | `string`                                | Yes      |             | Unique within the plugin. `buildPlugin` throws when an id repeats.                                |
 | `title`    | `string`                                | Yes      |             | Message key (`namespace.name`) for the label.                                                     |
-| `icon`     | `ComponentType<{ className?: string }>` | Yes      |             | Shown before the label, usually a `lucide-react` icon.                                            |
+| `icon`     | `ComponentType<{ className?: string }>` | Yes      |             | Shown before the label, usually a Phosphor Duotone icon.                                            |
 | `href`     | `(context) => string`                   | One of   |             | Opens a page, such as `` ({ user }) => `/messages/new?to=${user.nameCode}` ``.                    |
 | `onSelect` | `(context) => void \| Promise<void>`    | One of   |             | Runs straight away, for an action that needs no confirmation.                                     |
 | `dialog`   | `ComponentType<ProfileMenuDialogProps>` | One of   |             | Opens your dialog.                                                                                |

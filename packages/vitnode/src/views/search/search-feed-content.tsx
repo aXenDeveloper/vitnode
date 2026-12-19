@@ -1,6 +1,10 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowDownIcon,
+  MagnifyingGlassMinusIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { ArrowDownIcon, RotateCwIcon, SearchXIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -217,14 +221,14 @@ const SearchResultCard = ({ item }: { item: SearchResultItem }) => {
             <Avatar size={40} user={item.author} />
           ) : (
             <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-              <Icon className="size-5" />
+              <Icon aria-hidden className="size-5" weight="duotone" />
             </span>
           )}
 
           <div className="flex min-w-0 flex-col gap-1">
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
               <span className="bg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5">
-                <Icon className="size-3.5" />
+                <Icon aria-hidden className="size-3.5" weight="duotone" />
                 {t(renderer.labelKey)}
               </span>
               {activity ? (
@@ -404,7 +408,7 @@ export const SearchFeedList = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <SearchXIcon aria-hidden="true" />
+            <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -416,7 +420,7 @@ export const SearchFeedList = ({
               onClick={() => void refetch()}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -442,7 +446,7 @@ export const SearchFeedList = ({
           onClick={() => void fetchNextPage()}
           variant="outline"
         >
-          <ArrowDownIcon aria-hidden />
+          <ArrowDownIcon aria-hidden weight="duotone" />
           {t("loadMore")}
         </Button>
       )}
@@ -464,7 +468,7 @@ export const SearchFeedList = ({
                   }
                   variant="outline"
                 >
-                  <RotateCwIcon aria-hidden />
+                  <ArrowClockwiseIcon aria-hidden weight="duotone" />
                   {tErrors("try_again")}
                 </Button>
               )}

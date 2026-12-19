@@ -133,7 +133,6 @@
   flex: none;
   color: color-mix(in srgb, var(--branch) 68%, var(--foreground));
   background: color-mix(in srgb, var(--card) 76%, transparent);
-  stroke-width: 1.85;
 }
 .vn-flow-list small {
   display: block;

@@ -12,7 +12,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { HouseIcon } from "lucide-react";
+import { HouseIcon } from "@phosphor-icons/react/ssr";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -94,6 +94,19 @@ describe("the mobile tab bar", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("renders both a configured Duotone component and a saved icon by ID", async () => {
+    await mount({ shown: [items[0], { ...items[1], icon: "book-open" }] });
+
+    const home = await screen.findByRole("link", { name: /Home/ });
+    expect(home.querySelector('svg path[opacity="0.2"]')).not.toBeNull();
+    const blog = screen.getByRole("link", { name: "Blog" });
+    await waitFor(() => {
+      expect(
+        blog.querySelector('svg.phosphor-book-open path[opacity="0.2"]'),
+      ).not.toBeNull();
+    });
   });
 
   it("mounts a prepared action inside the tap so the keyboard can open", async () => {

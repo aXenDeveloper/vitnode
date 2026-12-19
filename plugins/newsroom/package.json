@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.6.4",
+    "@phosphor-icons/react": "^2.1.10",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.8",
     "@tanstack/react-router": "^1.171.0",
@@ -33,7 +34,6 @@
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.3",
-    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sonner": "^2.0.8",

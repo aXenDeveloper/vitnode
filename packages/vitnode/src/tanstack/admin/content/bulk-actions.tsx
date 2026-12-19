@@ -1,15 +1,15 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { useQueryClient } from "@tanstack/react-query";
 import {
-  ChevronDownIcon,
-  CircleDotIcon,
+  CaretDownIcon,
   EyeIcon,
-  FileClockIcon,
-  FolderInputIcon,
-  SendIcon,
-  Trash2Icon,
-} from "lucide-react";
+  FileIcon,
+  FolderOpenIcon,
+  PaperPlaneTiltIcon,
+  RadioButtonIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -54,15 +54,15 @@ const TITLES_IN_TOAST = 3;
 
 const ACTION_ICONS: Record<ContentBulkAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
-  delete: <Trash2Icon />,
-  move: <FolderInputIcon />,
-  publish: <SendIcon />,
-  unpublish: <FileClockIcon />,
+  delete: <TrashIcon aria-hidden weight="duotone" />,
+  move: <FolderOpenIcon aria-hidden weight="duotone" />,
+  publish: <PaperPlaneTiltIcon aria-hidden weight="duotone" />,
+  unpublish: <FileIcon aria-hidden weight="duotone" />,
 };
 
 const GROUP_ICONS: Record<ContentBulkGroupId, React.ReactNode> = {
-  status: <CircleDotIcon />,
-  visibility: <EyeIcon />,
+  status: <RadioButtonIcon aria-hidden weight="duotone" />,
+  visibility: <EyeIcon aria-hidden weight="duotone" />,
 };
 
 const CONFIRMS_WITHOUT_LOSS = new Set<ContentBulkAction>(["publish", "unhide"]);
@@ -244,7 +244,11 @@ export const ContentBulkActions = ({
             <span className="max-sm:sr-only">
               {tContent(`${group.id}.label`)}
             </span>
-            <ChevronDownIcon className="text-muted-foreground" />
+            <CaretDownIcon
+              aria-hidden
+              className="text-muted-foreground"
+              weight="duotone"
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" className="w-56" side="top">
             {group.actions.map(action => {

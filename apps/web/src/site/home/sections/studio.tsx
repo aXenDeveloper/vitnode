@@ -1,12 +1,12 @@
 import {
-  BriefcaseBusiness,
-  ChevronDown,
-  Database,
-  GraduationCap,
-  Layers,
-  Library,
-  PanelTop,
-} from 'lucide-react'
+  BooksIcon,
+  BriefcaseIcon,
+  BrowserIcon,
+  CaretDownIcon,
+  DatabaseIcon,
+  GraduationCapIcon,
+  StackIcon,
+} from '@phosphor-icons/react/ssr'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -18,7 +18,7 @@ import { tokenEstimate } from '@/site/home/token-estimate'
 const examples = [
   {
     id: 'jobs',
-    Icon: BriefcaseBusiness,
+    Icon: BriefcaseIcon,
     request: 'Build a job board plugin.',
     definition:
       'Define a Job with a title, location, salary and application URL.',
@@ -27,7 +27,7 @@ const examples = [
   },
   {
     id: 'courses',
-    Icon: GraduationCap,
+    Icon: GraduationCapIcon,
     request: 'Build a courses plugin.',
     definition:
       'Define a Course with a title, instructor, duration and lesson outline.',
@@ -36,7 +36,7 @@ const examples = [
   },
   {
     id: 'books',
-    Icon: Library,
+    Icon: BooksIcon,
     request: 'Build a book club plugin.',
     definition: 'Define a Book with a title, author, genre and synopsis.',
     page: 'a reading list with individual book pages',
@@ -45,9 +45,9 @@ const examples = [
 ] as const
 
 const outputs = [
-  ['storage', Database],
-  ['engine', Layers],
-  ['admin', PanelTop],
+  ['storage', DatabaseIcon],
+  ['engine', StackIcon],
+  ['admin', BrowserIcon],
 ] as const
 
 const Wires = ({ active }: { active?: number }) => (
@@ -111,7 +111,7 @@ export const Studio = () => {
                 onClick={() => setPicked(index)}
                 type="button"
               >
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 <span>
                   {t(`types.${option}.label`)}
                   <small>{t(`types.${option}.fields`)}</small>
@@ -137,7 +137,7 @@ export const Studio = () => {
           >
             {outputs.map(([feature, Icon]) => (
               <li key={feature}>
-                <Icon aria-hidden />
+                <Icon aria-hidden weight="duotone" />
                 <span>
                   {t(`outputs.${feature}`)}
                   <small key={id}>{t(`types.${id}.${feature}`)}</small>
@@ -151,9 +151,10 @@ export const Studio = () => {
           <details className="mk-fold text-muted-foreground max-w-2xl text-sm leading-relaxed">
             <summary className="flex min-h-11 cursor-pointer items-center justify-center gap-2 text-center font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
               {t('estimate', { percent: tokenEstimate.percent })}
-              <ChevronDown
+              <CaretDownIcon
                 aria-hidden
                 className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
+                weight="duotone"
               />
             </summary>
             <div>

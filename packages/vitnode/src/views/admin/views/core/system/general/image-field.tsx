@@ -1,5 +1,13 @@
 import type { SiteSettingsImageKind } from "@vitnode/api/lib/site-settings";
 
+import {
+  ArrowsClockwiseIcon,
+  ImageBrokenIcon,
+  ImageIcon,
+  ImagesIcon,
+  MagnifyingGlassIcon,
+  UploadIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import {
@@ -7,14 +15,6 @@ import {
   SITE_SETTINGS_UPLOAD_LIMITS,
 } from "@vitnode/api/lib/site-settings";
 import { cn } from "cn";
-import {
-  ImageIcon,
-  ImageOffIcon,
-  ImagesIcon,
-  RefreshCwIcon,
-  SearchIcon,
-  UploadIcon,
-} from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -159,7 +159,7 @@ const UploadButton = ({
         type="button"
         variant="outline"
       >
-        <UploadIcon aria-hidden="true" />
+        <UploadIcon aria-hidden="true" weight="duotone" />
         {t("upload")}
       </Button>
     </>
@@ -197,7 +197,7 @@ const LibraryGrid = ({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ImageOffIcon aria-hidden="true" />
+            <ImageBrokenIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{tError("title")}</EmptyTitle>
           <EmptyDescription>{tError("desc")}</EmptyDescription>
@@ -209,7 +209,7 @@ const LibraryGrid = ({
             type="button"
             variant="outline"
           >
-            <RefreshCwIcon aria-hidden="true" />
+            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
             {tError("retry")}
           </Button>
         </EmptyContent>
@@ -223,7 +223,7 @@ const LibraryGrid = ({
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ImagesIcon aria-hidden="true" />
+            <ImagesIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("empty.title")}</EmptyTitle>
           <EmptyDescription>{t("empty.desc")}</EmptyDescription>
@@ -301,9 +301,10 @@ export const ImagePickerDialog = ({
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <SearchIcon
+              <MagnifyingGlassIcon
                 aria-hidden="true"
                 className="text-muted-foreground pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2"
+                weight="duotone"
               />
               <Input
                 aria-label={t("library.search")}
@@ -404,7 +405,9 @@ export const InheritableImageField = ({
       >
         <ImageThumb
           image={image}
-          placeholder={<ImageIcon aria-hidden="true" className="size-5" />}
+          placeholder={
+            <ImageIcon aria-hidden="true" className="size-5" weight="duotone" />
+          }
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-sm leading-relaxed">
@@ -432,7 +435,7 @@ export const InheritableImageField = ({
               type="button"
               variant="outline"
             >
-              <ImagesIcon aria-hidden="true" />
+              <ImagesIcon aria-hidden="true" weight="duotone" />
               <ActionSwapText value={fileId === null ? "choose" : "replace"}>
                 {fileId === null ? t("choose") : t("replace")}
               </ActionSwapText>

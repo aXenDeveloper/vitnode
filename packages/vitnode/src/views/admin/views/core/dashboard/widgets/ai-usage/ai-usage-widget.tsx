@@ -1,12 +1,12 @@
+import {
+  ArrowClockwiseIcon,
+  ArrowRightIcon,
+  SparkleIcon,
+  TrendDownIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import {
-  ArrowRightIcon,
-  RotateCwIcon,
-  SparklesIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-} from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -132,7 +132,7 @@ const AiUsageContent = () => {
       <Empty className="flex-1 p-6" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <SparklesIcon aria-hidden="true" />
+            <SparkleIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -144,7 +144,7 @@ const AiUsageContent = () => {
             size="sm"
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -277,7 +277,7 @@ const AiUsageContent = () => {
         <Empty className="flex-1 p-6">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <SparklesIcon aria-hidden="true" />
+              <SparkleIcon aria-hidden="true" weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -298,9 +298,12 @@ const AiUsageContent = () => {
                   className="bg-muted/60 text-muted-foreground ring-foreground/10 flex size-8 shrink-0 items-center justify-center rounded-md ring-1 [&_svg]:size-4"
                 >
                   {row.icon ? (
-                    <DynamicIcon fallback={<SparklesIcon />} name={row.icon} />
+                    <DynamicIcon
+                      fallback={<SparkleIcon aria-hidden weight="duotone" />}
+                      name={row.icon}
+                    />
                   ) : (
-                    <SparklesIcon />
+                    <SparkleIcon aria-hidden weight="duotone" />
                   )}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -337,14 +340,16 @@ const AiUsageContent = () => {
                         )}
                       >
                         {change > 0 ? (
-                          <TrendingUpIcon
+                          <TrendUpIcon
                             aria-hidden="true"
                             className="size-3.5"
+                            weight="duotone"
                           />
                         ) : (
-                          <TrendingDownIcon
+                          <TrendDownIcon
                             aria-hidden="true"
                             className="size-3.5"
+                            weight="duotone"
                           />
                         )}
                         {percent.format(change)}
@@ -365,7 +370,11 @@ const AiUsageContent = () => {
           href={AI_OVERVIEW_HREF}
         >
           {t("overview")}
-          <ArrowRightIcon aria-hidden="true" className="size-4" />
+          <ArrowRightIcon
+            aria-hidden="true"
+            className="size-4"
+            weight="duotone"
+          />
         </AdminLink>
         <span className="text-muted-foreground text-xs">{t("footer")}</span>
       </div>

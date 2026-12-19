@@ -1,12 +1,12 @@
 import {
-  ChevronsDownIcon,
+  CaretDoubleDownIcon,
+  FunnelIcon,
   GlobeIcon,
-  ListFilterIcon,
-  SearchIcon,
-  SearchXIcon,
+  MagnifyingGlassIcon,
+  MagnifyingGlassMinusIcon,
   ShieldIcon,
   XIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -50,7 +50,7 @@ const PAGE_SIZE = 25;
 type SessionKind = AdminUserDevice["sessionKinds"][number];
 
 const SESSION_KINDS: {
-  icon: React.ElementType<{ "aria-hidden"?: boolean }>;
+  icon: React.ElementType<{ "aria-hidden"?: boolean; weight?: "duotone" }>;
   kind: SessionKind;
 }[] = [
   { icon: GlobeIcon, kind: "user" },
@@ -122,7 +122,7 @@ export const UserDevicesSheetContent = ({
       <div className="flex items-center gap-2 border-b p-4">
         <InputGroup className="flex-1">
           <InputGroupAddon>
-            <SearchIcon aria-hidden="true" />
+            <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
           </InputGroupAddon>
           <InputGroupInput
             aria-label={t("search")}
@@ -144,7 +144,7 @@ export const UserDevicesSheetContent = ({
               />
             }
           >
-            <ListFilterIcon aria-hidden="true" />
+            <FunnelIcon aria-hidden="true" weight="duotone" />
             <span className="hidden sm:inline">{t("filter")}</span>
             {kinds.length > 0 ? (
               <Badge className="tabular-nums">{kinds.length}</Badge>
@@ -165,7 +165,7 @@ export const UserDevicesSheetContent = ({
                     );
                   }}
                 >
-                  <Icon aria-hidden />
+                  <Icon aria-hidden weight="duotone" />
                   {t(kind === "admin" ? "admincp" : "public")}
                   <span className="text-muted-foreground ms-auto text-xs tabular-nums">
                     {counts[kind]}
@@ -181,7 +181,7 @@ export const UserDevicesSheetContent = ({
                     updateKinds([]);
                   }}
                 >
-                  <XIcon aria-hidden="true" />
+                  <XIcon aria-hidden="true" weight="duotone" />
                   {t("clearFilters")}
                 </DropdownMenuItem>
               </>
@@ -207,7 +207,7 @@ export const UserDevicesSheetContent = ({
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <SearchXIcon aria-hidden="true" />
+                <MagnifyingGlassMinusIcon aria-hidden="true" weight="duotone" />
               </EmptyMedia>
               <EmptyTitle>{t("noMatch.title")}</EmptyTitle>
               <EmptyDescription>{t("noMatch.desc")}</EmptyDescription>
@@ -237,7 +237,7 @@ export const UserDevicesSheetContent = ({
             size="sm"
             variant="outline"
           >
-            <ChevronsDownIcon aria-hidden="true" />
+            <CaretDoubleDownIcon aria-hidden="true" weight="duotone" />
             {t("showMore", {
               count: Math.min(PAGE_SIZE, filtered.length - visible),
             })}

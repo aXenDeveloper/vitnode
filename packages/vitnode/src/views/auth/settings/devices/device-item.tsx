@@ -1,4 +1,8 @@
-import { MonitorIcon, SmartphoneIcon, TabletIcon } from "lucide-react";
+import {
+  DeviceMobileIcon,
+  DeviceTabletIcon,
+  MonitorIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -10,8 +14,8 @@ import { SettingsFacts, SettingsRow } from "../settings-group";
 
 export const deviceIcons = {
   desktop: MonitorIcon,
-  mobile: SmartphoneIcon,
-  tablet: TabletIcon,
+  mobile: DeviceMobileIcon,
+  tablet: DeviceTabletIcon,
 } as const;
 
 export const DeviceName = ({ device, id }: { device: Device; id?: string }) => {

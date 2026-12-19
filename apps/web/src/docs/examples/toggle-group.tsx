@@ -1,8 +1,12 @@
 import {
+  TextBIcon,
+  TextItalicIcon,
+  TextUnderlineIcon,
+} from '@phosphor-icons/react/ssr'
+import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
-import { BoldIcon, ItalicIcon, UnderlineIcon } from 'lucide-react'
 
 export default function ToggleGroupDemo() {
   return (
@@ -13,13 +17,13 @@ export default function ToggleGroupDemo() {
       variant="outline"
     >
       <ToggleGroupItem aria-label="Bold" value="bold">
-        <BoldIcon />
+        <TextBIcon aria-hidden weight="duotone" />
       </ToggleGroupItem>
       <ToggleGroupItem aria-label="Italic" value="italic">
-        <ItalicIcon />
+        <TextItalicIcon aria-hidden weight="duotone" />
       </ToggleGroupItem>
       <ToggleGroupItem aria-label="Underline" value="underline">
-        <UnderlineIcon />
+        <TextUnderlineIcon aria-hidden weight="duotone" />
       </ToggleGroupItem>
     </ToggleGroup>
   )

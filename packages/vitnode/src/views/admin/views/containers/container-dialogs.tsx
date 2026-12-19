@@ -1,9 +1,9 @@
 import type { ContentLabelTranslator } from "@vitnode/api/content/admin/labels";
 import type { ContentContainerContentDisposal } from "@vitnode/api/content/containers/types";
 
+import { ArrowClockwiseIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { contentNouns } from "@vitnode/api/content/admin/labels";
-import { RotateCwIcon, Trash2Icon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -298,7 +298,7 @@ const DeleteBody = ({
               type="button"
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {t("delete.content.retry")}
             </Button>
           )}
@@ -353,7 +353,7 @@ const DeleteBody = ({
             type="button"
             variant="destructive"
           >
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("delete.confirm")}
           </Button>
         </AlertDialogFooter>

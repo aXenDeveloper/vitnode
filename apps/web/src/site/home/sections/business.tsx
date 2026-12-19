@@ -1,13 +1,13 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ArrowUpRightIcon,
+  CaretDownIcon,
+  CopyIcon,
+  FlameIcon,
+  SlidersHorizontalIcon,
+} from '@phosphor-icons/react/ssr'
 import { Slider } from '@vitnode/core/components/ui/slider'
 import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
-import {
-  ArrowUpRight,
-  ChevronDown,
-  Copy,
-  Flame,
-  RotateCcw,
-  SlidersHorizontal,
-} from 'lucide-react'
 import {
   createContext,
   type CSSProperties,
@@ -287,7 +287,11 @@ const Bill = ({ model, period }: { model: Costs; period: string }) => {
         <div className="biz-slip">
           <div className="flex items-center justify-between gap-2">
             <strong className="flex items-center gap-2">
-              <Flame aria-hidden className="text-warn" />
+              <FlameIcon
+                aria-hidden
+                className="size-4.5 shrink-0 text-warn"
+                weight="duotone"
+              />
               {t('bill.title')}
             </strong>
             <HomePet className="h-12 w-11" state="coffee" />
@@ -388,9 +392,17 @@ const Assumptions = ({ model }: { model: Costs }) => {
   return (
     <details className="mk-fold biz-settings text-sm leading-relaxed">
       <summary>
-        <SlidersHorizontal aria-hidden />
+        <SlidersHorizontalIcon
+          aria-hidden
+          className="size-4.5 shrink-0"
+          weight="duotone"
+        />
         {t('settings.summary')}
-        <ChevronDown aria-hidden className="ml-auto" />
+        <CaretDownIcon
+          aria-hidden
+          className="size-4.5 shrink-0 ml-auto"
+          weight="duotone"
+        />
       </summary>
       <div>
         <div className="grid gap-5 pt-4 pb-3">
@@ -414,11 +426,19 @@ const Assumptions = ({ model }: { model: Costs }) => {
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <button onClick={() => setValues(DEFAULTS)} type="button">
-              <RotateCcw aria-hidden />
+              <ArrowCounterClockwiseIcon
+                aria-hidden
+                className="size-4.5 shrink-0"
+                weight="duotone"
+              />
               {t('settings.reset')}
             </button>
             <button onClick={() => void copy()} type="button">
-              <Copy aria-hidden />
+              <CopyIcon
+                aria-hidden
+                className="size-4.5 shrink-0"
+                weight="duotone"
+              />
               {t('settings.copy')}
             </button>
             <span role="status">
@@ -437,7 +457,11 @@ const Assumptions = ({ model }: { model: Costs }) => {
                 target="_blank"
               >
                 {label}
-                <ArrowUpRight aria-hidden />
+                <ArrowUpRightIcon
+                  aria-hidden
+                  className="size-4.5 shrink-0"
+                  weight="duotone"
+                />
               </a>
             ))}
           </div>

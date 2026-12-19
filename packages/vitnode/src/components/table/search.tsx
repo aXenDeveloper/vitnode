@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
@@ -44,7 +44,13 @@ export function SearchDataTable({
         type="search"
         value={value}
       />
-      <InputGroupAddon>{isPending ? <Spinner /> : <Search />}</InputGroupAddon>
+      <InputGroupAddon>
+        {isPending ? (
+          <Spinner />
+        ) : (
+          <MagnifyingGlassIcon aria-hidden weight="duotone" />
+        )}
+      </InputGroupAddon>
     </InputGroup>
   );
 }

@@ -1,11 +1,11 @@
 import {
-  ArrowUpRight,
-  Cloud,
-  Container,
-  Server,
-  Terminal,
-  Triangle,
-} from 'lucide-react'
+  ArrowUpRightIcon,
+  CloudIcon,
+  HardDrivesIcon,
+  ShippingContainerIcon,
+  TerminalIcon,
+  TriangleIcon,
+} from '@phosphor-icons/react/ssr'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -15,35 +15,35 @@ const targets = [
   {
     id: 'docker',
     name: 'Docker',
-    Icon: Container,
+    Icon: ShippingContainerIcon,
     app: 'Compose',
     path: 'docker',
   },
   {
     id: 'node',
     name: 'Node.js',
-    Icon: Server,
+    Icon: HardDrivesIcon,
     app: 'Node.js',
     path: 'self-hosted',
   },
   {
     id: 'bun',
     name: 'Bun',
-    Icon: Terminal,
+    Icon: TerminalIcon,
     app: 'Bun',
     path: 'bun',
   },
   {
     id: 'cloudflare',
     name: 'Cloudflare',
-    Icon: Cloud,
+    Icon: CloudIcon,
     app: 'Worker',
     path: 'cloud/cloudflare',
   },
   {
     id: 'vercel',
     name: 'Vercel',
-    Icon: Triangle,
+    Icon: TriangleIcon,
     app: 'Function',
     path: 'cloud/vercel',
   },
@@ -186,7 +186,7 @@ export const DeploymentDemo = () => {
               onClick={() => setPicked(index)}
               type="button"
             >
-              <Icon aria-hidden className="size-4 shrink-0" />
+              <Icon aria-hidden className="size-4 shrink-0" weight="duotone" />
               {name}
             </button>
           ))}
@@ -205,7 +205,7 @@ export const DeploymentDemo = () => {
             className="underline-offset-4 hover:underline"
             href={`/docs/dev/deployments/${target.path}`}
           >
-            <ArrowUpRight aria-hidden className="size-4" />
+            <ArrowUpRightIcon aria-hidden className="size-4" weight="duotone" />
             {t('guide', { name: target.name })}
           </a>
         </div>

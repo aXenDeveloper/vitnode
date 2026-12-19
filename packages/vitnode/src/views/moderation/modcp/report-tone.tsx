@@ -36,7 +36,7 @@ export const Chip = ({
   tone,
 }: {
   children: React.ReactNode;
-  icon?: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{ className?: string; weight?: "duotone" }>;
   tone: ToneName;
 }) => (
   <span
@@ -45,7 +45,7 @@ export const Chip = ({
       TONE_SURFACE[tone],
     )}
   >
-    {Icon ? <Icon aria-hidden className="size-3.5" /> : null}
+    {Icon ? <Icon aria-hidden className="size-3.5" weight="duotone" /> : null}
     {children}
   </span>
 );

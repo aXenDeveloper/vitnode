@@ -1,5 +1,5 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { RotateCwIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
@@ -70,7 +70,7 @@ const ContainerFieldProblem = ({
             type="button"
             variant="outline"
           >
-            <RotateCwIcon />
+            <ArrowClockwiseIcon aria-hidden weight="duotone" />
             {t("retry")}
           </Button>
         ) : null}

@@ -1,6 +1,10 @@
+import {
+  ArrowClockwiseIcon,
+  EyeSlashIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { EyeOffIcon, RotateCwIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -96,7 +100,7 @@ const FollowerRow = ({
       {edge.anonymous ? (
         <TooltipWithContent text={t("anonymous_hint")}>
           <Badge tabIndex={0} variant="outline">
-            <EyeOffIcon aria-hidden="true" />
+            <EyeSlashIcon aria-hidden="true" weight="duotone" />
             {t("anonymous")}
           </Badge>
         </TooltipWithContent>
@@ -236,7 +240,7 @@ const FollowersBody = ({
       <Empty className="border-0 p-0" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UsersIcon aria-hidden="true" />
+            <UsersIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -248,7 +252,7 @@ const FollowersBody = ({
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <RotateCwIcon aria-hidden="true" />
+              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
               {tFollow("retry")}
             </Button>
           </EmptyContent>
@@ -265,7 +269,7 @@ const FollowersBody = ({
       <Empty className="border-0 p-0">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UsersIcon aria-hidden="true" />
+            <UsersIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("empty_title")}</EmptyTitle>
           <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -288,7 +292,11 @@ const FollowersBody = ({
       ) : null}
       {anonymousCount > 0 ? (
         <p className="text-muted-foreground flex items-center gap-2 border-t pt-3 text-sm leading-relaxed tabular-nums">
-          <EyeOffIcon aria-hidden="true" className="size-4 shrink-0" />
+          <EyeSlashIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
           {t("anonymous_others", { count: anonymousCount })}
         </p>
       ) : null}

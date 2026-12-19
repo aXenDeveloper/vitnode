@@ -1,6 +1,6 @@
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
+import { PencilIcon, SquaresFourIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { LayoutGridIcon, PencilIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -64,13 +64,13 @@ export const DashboardGrid = ({
         <Empty className="border-2">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <LayoutGridIcon />
+              <SquaresFourIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
           </EmptyHeader>
           <Button onClick={() => setIsEditing(true)} size="sm">
-            <PencilIcon />
+            <PencilIcon aria-hidden weight="duotone" />
             {t("edit")}
           </Button>
         </Empty>

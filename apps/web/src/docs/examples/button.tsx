@@ -1,48 +1,48 @@
-import { Button } from '@vitnode/core/components/ui/button'
 import {
+  ArrowBendUpLeftIcon,
   ArrowRightIcon,
-  CircleCheckIcon,
+  CheckCircleIcon,
   EyeIcon,
+  PaperPlaneTiltIcon,
   PencilIcon,
-  ReplyIcon,
-  SendIcon,
-  Trash2Icon,
-  TriangleAlertIcon,
-} from 'lucide-react'
+  TrashIcon,
+  WarningIcon,
+} from '@phosphor-icons/react/ssr'
+import { Button } from '@vitnode/core/components/ui/button'
 
 export default function ButtonExample() {
   return (
     <div className="not-prose flex flex-wrap items-center justify-center gap-3">
       <Button>
-        <SendIcon />
+        <PaperPlaneTiltIcon aria-hidden weight="duotone" />
         Post reply
       </Button>
       <Button variant="secondary">
-        <PencilIcon />
+        <PencilIcon aria-hidden weight="duotone" />
         Edit
       </Button>
       <Button variant="outline">
-        <EyeIcon />
+        <EyeIcon aria-hidden weight="duotone" />
         Preview
       </Button>
       <Button variant="ghost">
-        <ReplyIcon />
+        <ArrowBendUpLeftIcon aria-hidden weight="duotone" />
         Quote
       </Button>
       <Button variant="link">
         View thread
-        <ArrowRightIcon />
+        <ArrowRightIcon aria-hidden weight="duotone" />
       </Button>
       <Button variant="success">
-        <CircleCheckIcon />
+        <CheckCircleIcon aria-hidden weight="duotone" />
         Approve
       </Button>
       <Button variant="warning">
-        <TriangleAlertIcon />
+        <WarningIcon aria-hidden weight="duotone" />
         Unpublish
       </Button>
       <Button variant="destructive">
-        <Trash2Icon />
+        <TrashIcon aria-hidden weight="duotone" />
         Delete
       </Button>
     </div>

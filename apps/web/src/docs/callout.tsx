@@ -1,5 +1,6 @@
 import type React from 'react'
 
+import { LightbulbIcon } from '@phosphor-icons/react/ssr'
 import {
   Alert,
   AlertDescription,
@@ -7,7 +8,6 @@ import {
   type AlertVariant,
 } from '@vitnode/core/components/ui/alert'
 import { cn } from 'cn'
-import { LightbulbIcon } from 'lucide-react'
 
 const CALLOUT_VARIANTS = {
   error: 'destructive',
@@ -41,7 +41,12 @@ export const Callout = ({
 }) => (
   <Alert
     className={cn('my-4', className)}
-    icon={icon ?? (type === 'idea' ? <LightbulbIcon /> : undefined)}
+    icon={
+      icon ??
+      (type === 'idea' ? (
+        <LightbulbIcon aria-hidden weight="duotone" />
+      ) : undefined)
+    }
     role="note"
     variant={CALLOUT_VARIANTS[type]}
     {...props}

@@ -1,7 +1,7 @@
 import type { WidgetComponentProps, WidgetData } from "@vitnode/core/widgets";
 
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import { defineWidget } from "@vitnode/core/widgets";
-import { SparklesIcon } from "lucide-react";
 
 import { featuresSchema } from "./features.schema";
 
@@ -110,7 +110,7 @@ const Features = ({
 export const featuresWidget = defineWidget({
   ...featuresSchema,
   component: Features,
-  icon: SparklesIcon,
+  icon: SparkleIcon,
 });
 
 export const featuresBlock = featuresWidget;

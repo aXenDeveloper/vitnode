@@ -1,16 +1,16 @@
 import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  FloppyDiskIcon,
+  PlusIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   type AnyFieldApi,
   type AnyFormState,
   useSelector,
 } from "@tanstack/react-form";
 import { cn } from "cn";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckIcon,
-  PlusIcon,
-  SaveIcon,
-} from "lucide-react";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
@@ -212,7 +212,7 @@ const StepBadge = ({
           }
         >
           {showCheck ? (
-            <CheckIcon aria-hidden="true" className="size-3" />
+            <CheckIcon aria-hidden="true" className="size-3" weight="duotone" />
           ) : (
             <span aria-hidden="true">{index + 1}</span>
           )}
@@ -460,7 +460,7 @@ export const ReactionStepFooter = ({
                 type="button"
                 variant="outline"
               >
-                <ArrowLeftIcon aria-hidden="true" />
+                <ArrowLeftIcon aria-hidden="true" weight="duotone" />
                 {t("steps.back")}
               </Button>
             </FooterAction>
@@ -473,7 +473,7 @@ export const ReactionStepFooter = ({
                 }}
                 type="button"
               >
-                <ArrowRightIcon aria-hidden="true" />
+                <ArrowRightIcon aria-hidden="true" weight="duotone" />
                 {tGlobal("next")}
               </Button>
             </FooterAction>
@@ -486,9 +486,9 @@ export const ReactionStepFooter = ({
                 type="submit"
               >
                 {isEdit ? (
-                  <SaveIcon aria-hidden="true" />
+                  <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                 ) : (
-                  <PlusIcon aria-hidden="true" />
+                  <PlusIcon aria-hidden="true" weight="duotone" />
                 )}
                 {isEdit ? t("submit_edit") : t("submit_create")}
               </Button>

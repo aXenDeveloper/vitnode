@@ -1,5 +1,9 @@
+import {
+  ChatIcon,
+  ChatsIcon,
+  MagnifyingGlassIcon,
+} from '@phosphor-icons/react/ssr'
 import { cn } from 'cn'
-import { MessageSquare, MessagesSquare, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -43,9 +47,10 @@ export const SearchDialogScene = () => {
       <span className="bg-background dark:bg-muted flex flex-col rounded-xl border p-1 shadow-lg">
         <span className="bg-card dark:bg-background flex flex-col overflow-hidden rounded-lg border">
           <label className="flex h-13 shrink-0 items-center gap-3 px-4">
-            <Search
+            <MagnifyingGlassIcon
               aria-hidden
               className="text-muted-foreground size-5 shrink-0"
+              weight="duotone"
             />
             <span className="sr-only">{t('placeholder')}</span>
             <input
@@ -74,7 +79,7 @@ export const SearchDialogScene = () => {
             {results.map((key) => {
               const title = t(`results.${key}.title`)
               const active = key === 'recap'
-              const Icon = active ? MessagesSquare : MessageSquare
+              const Icon = active ? ChatsIcon : ChatIcon
 
               return (
                 <span className="vn-in shrink-0" key={key}>
@@ -86,7 +91,7 @@ export const SearchDialogScene = () => {
                       )}
                     >
                       <span className="bg-muted dark:bg-foreground/5 text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md">
-                        <Icon aria-hidden className="size-5" />
+                        <Icon aria-hidden className="size-5" weight="duotone" />
                       </span>
                       <span className="flex min-h-10 min-w-0 flex-1 flex-col justify-center gap-2">
                         <span className="flex min-w-0 items-baseline gap-2">

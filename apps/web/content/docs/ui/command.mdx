@@ -46,9 +46,11 @@ first and are sized for you. `CommandShortcut` is only a label: bind the keys
 yourself.
 
 ```tsx
+import { UserIcon } from '@phosphor-icons/react/ssr'
+
 <CommandGroup heading="Settings">
   <CommandItem>
-    <UserIcon />
+    <UserIcon aria-hidden weight="duotone" />
     <span>Profile</span>
     <CommandShortcut>⌘P</CommandShortcut>
   </CommandItem>

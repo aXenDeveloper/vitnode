@@ -1,4 +1,8 @@
-import { BellIcon, HistoryIcon, LockIcon } from "lucide-react";
+import {
+  BellIcon,
+  ClockCounterClockwiseIcon,
+  LockIcon,
+} from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import type { VerifyAdminUserEmail } from "@/views/admin/views/core/users/list/users-table-content";
@@ -124,15 +128,15 @@ export const UserDetailContent = ({
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
           <TabsList className="w-full min-w-max">
             <TabsTrigger value="activity">
-              <HistoryIcon />
+              <ClockCounterClockwiseIcon aria-hidden weight="duotone" />
               {t("activity")}
             </TabsTrigger>
             <TabsTrigger value="notifications">
-              <BellIcon />
+              <BellIcon aria-hidden weight="duotone" />
               {t("notifications")}
             </TabsTrigger>
             <TabsTrigger value="security">
-              <LockIcon />
+              <LockIcon aria-hidden weight="duotone" />
               <span className="sm:hidden">{t("securityShort")}</span>
               <span className="hidden sm:inline">{t("security")}</span>
             </TabsTrigger>

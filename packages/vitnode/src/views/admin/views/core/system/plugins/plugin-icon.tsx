@@ -1,9 +1,11 @@
-import { PuzzleIcon } from "lucide-react";
+import { PuzzlePieceIcon } from "@phosphor-icons/react/ssr";
 
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 
 export const PluginIcon = ({ icon }: { icon: null | string }) => {
-  const fallback = <PuzzleIcon className="size-5" />;
+  const fallback = (
+    <PuzzlePieceIcon aria-hidden className="size-5" weight="duotone" />
+  );
 
   return (
     <span

@@ -1,4 +1,4 @@
-import { PencilRulerIcon } from "lucide-react";
+import { PencilRulerIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { useStartEditWidgets } from "@/blocks/edit-widgets-context";
@@ -18,7 +18,7 @@ export const EditWidgetsMenuItem = () => {
     <>
       <DropdownMenuGroup>
         <DropdownMenuItem onClick={startEditWidgets}>
-          <PencilRulerIcon />
+          <PencilRulerIcon aria-hidden weight="duotone" />
           <span>{t("edit_widgets")}</span>
         </DropdownMenuItem>
       </DropdownMenuGroup>

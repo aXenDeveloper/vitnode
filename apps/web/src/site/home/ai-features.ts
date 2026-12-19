@@ -1,13 +1,13 @@
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
 import {
-  ClipboardCheck,
-  Infinity as InfinityIcon,
-  Languages,
-  PenLine,
-  ScanEye,
-  SlidersHorizontal,
-} from 'lucide-react'
+  ClipboardTextIcon,
+  InfinityIcon,
+  PencilLineIcon,
+  ScanIcon,
+  SlidersHorizontalIcon,
+  TranslateIcon,
+} from '@phosphor-icons/react/ssr'
 
 import actionsSmall from '@/site/home/assets/ai-window-actions-800.webp'
 import actionsLarge from '@/site/home/assets/ai-window-actions.webp'
@@ -42,14 +42,14 @@ export interface AiSpot {
 }
 
 export interface AiFeature {
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   key: AiFeatureKey
   window: { large: string; small: string; spot: AiSpot; url: string }
 }
 
 export const AI_FEATURES: readonly AiFeature[] = [
   {
-    Icon: PenLine,
+    Icon: PencilLineIcon,
     key: 'write',
     window: {
       large: writeLarge,
@@ -59,7 +59,7 @@ export const AI_FEATURES: readonly AiFeature[] = [
     },
   },
   {
-    Icon: Languages,
+    Icon: TranslateIcon,
     key: 'translate',
     window: {
       large: translateLarge,
@@ -69,7 +69,7 @@ export const AI_FEATURES: readonly AiFeature[] = [
     },
   },
   {
-    Icon: ScanEye,
+    Icon: ScanIcon,
     key: 'alt',
     window: {
       large: altLarge,
@@ -79,7 +79,7 @@ export const AI_FEATURES: readonly AiFeature[] = [
     },
   },
   {
-    Icon: ClipboardCheck,
+    Icon: ClipboardTextIcon,
     key: 'review',
     window: {
       large: reviewLarge,
@@ -89,7 +89,7 @@ export const AI_FEATURES: readonly AiFeature[] = [
     },
   },
   {
-    Icon: SlidersHorizontal,
+    Icon: SlidersHorizontalIcon,
     key: 'actions',
     window: {
       large: actionsLarge,

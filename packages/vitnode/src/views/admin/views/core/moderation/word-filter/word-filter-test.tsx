@@ -1,11 +1,11 @@
 import type { FilterAction } from "@vitnode/api/lib/moderation/spam/const";
 
+import { CheckIcon, FlaskIcon } from "@phosphor-icons/react/ssr";
 import {
   compileWordFilters,
   filterPlainText,
 } from "@vitnode/api/lib/moderation/spam/matcher";
 import { cn } from "cn";
-import { CheckIcon, FlaskConicalIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -90,7 +90,11 @@ const WordFilterTestPanel = ({
                 verdict ? ACTION_TEXT[verdict] : "text-muted-foreground",
               )}
             >
-              <VerdictIcon aria-hidden="true" className="size-4 shrink-0" />
+              <VerdictIcon
+                aria-hidden="true"
+                className="size-4 shrink-0"
+                weight="duotone"
+              />
               {verdict ? t(`verdict.${verdict}`) : t("no_match")}
             </p>
             {verdict ? (
@@ -136,7 +140,7 @@ export const WordFilterTestButton = ({
   return (
     <Popover>
       <PopoverTrigger render={<Button variant="outline" />}>
-        <FlaskConicalIcon aria-hidden="true" />
+        <FlaskIcon aria-hidden="true" weight="duotone" />
         {t("title")}
       </PopoverTrigger>
       <PopoverContent

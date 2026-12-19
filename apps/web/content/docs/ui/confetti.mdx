@@ -1,7 +1,7 @@
 ---
 title: Confetti
 description: Fire a burst of confetti from any button with one function call, like a toast. No provider or component to mount.
-icon: PartyPopper
+icon: Confetti
 ---
 
 ## Preview
@@ -11,12 +11,13 @@ icon: PartyPopper
 ## Usage
 
 ```ts
+import { ConfettiIcon } from '@phosphor-icons/react/ssr'
 import { confetti } from '@vitnode/core/components/ui/confetti'
 ```
 
 ```tsx
 <Button onClick={(event) => void confetti({ origin: event.currentTarget })}>
-  <PartyPopperIcon aria-hidden />
+  <ConfettiIcon aria-hidden weight="duotone" />
   Celebrate
 </Button>
 ```

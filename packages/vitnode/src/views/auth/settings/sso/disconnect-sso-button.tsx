@@ -1,4 +1,4 @@
-import { UnlinkIcon } from "lucide-react";
+import { LinkBreakIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -83,7 +83,7 @@ export const DisconnectSsoButton = ({
       title={t("disconnect.title", { provider: providerName })}
     >
       <Button size="sm" variant="destructive">
-        <UnlinkIcon aria-hidden="true" />
+        <LinkBreakIcon aria-hidden="true" weight="duotone" />
         {t("disconnect.action")}
       </Button>
     </ConfirmActionAlertDialog>

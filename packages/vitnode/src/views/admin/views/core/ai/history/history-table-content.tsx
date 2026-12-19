@@ -1,4 +1,4 @@
-import { HistoryIcon } from "lucide-react";
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -288,7 +288,7 @@ export const AiHistoryTableContent = ({
         ]}
         customNoResults={{
           description: t("empty.desc"),
-          icon: <HistoryIcon />,
+          icon: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
           title: t("empty.title"),
         }}
         edges={data.edges}

@@ -1,5 +1,5 @@
+import { DeviceMobileIcon, MonitorIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { MonitorIcon, SmartphoneIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -116,7 +116,7 @@ const Frame = ({
 }) => (
   <figure className="flex min-w-0 flex-col gap-2">
     <figcaption className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-4" weight="duotone" />
       {title}
     </figcaption>
     {children}
@@ -289,7 +289,7 @@ export const NavigationPreview = ({
           <Frame icon={MonitorIcon} title={t("desktop")}>
             <DesktopPreview header={model.header} />
           </Frame>
-          <Frame icon={SmartphoneIcon} title={t("mobile")}>
+          <Frame icon={DeviceMobileIcon} title={t("mobile")}>
             <MobilePreview
               bottomBar={model.bottomBar}
               header={model.header}

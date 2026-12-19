@@ -1,3 +1,4 @@
+import { ShieldIcon, UserMinusIcon } from '@phosphor-icons/react/ssr'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +22,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@vitnode/core/components/ui/dialog'
-import { ShieldIcon, UserMinusIcon } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -39,7 +39,7 @@ export default function DialogNestedDemo() {
       <DialogTrigger
         render={
           <Button variant="outline">
-            <ShieldIcon />
+            <ShieldIcon aria-hidden weight="duotone" />
             Manage moderators
           </Button>
         }
@@ -69,7 +69,7 @@ export default function DialogNestedDemo() {
                 <AlertDialogTrigger
                   render={
                     <Button size="sm" variant="ghost">
-                      <UserMinusIcon aria-hidden />
+                      <UserMinusIcon aria-hidden weight="duotone" />
                       Remove
                     </Button>
                   }
@@ -89,7 +89,7 @@ export default function DialogNestedDemo() {
                         }}
                         variant="destructive"
                       >
-                        <UserMinusIcon aria-hidden />
+                        <UserMinusIcon aria-hidden weight="duotone" />
                         Remove
                       </AlertDialogAction>
                     </AlertDialogFooter>
@@ -98,7 +98,7 @@ export default function DialogNestedDemo() {
                 >
                   <AlertDialogHeader>
                     <AlertDialogMedia aria-hidden className="text-destructive">
-                      <UserMinusIcon />
+                      <UserMinusIcon aria-hidden weight="duotone" />
                     </AlertDialogMedia>
                     <AlertDialogTitle>
                       Remove {moderator.name}?

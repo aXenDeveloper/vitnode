@@ -1,12 +1,12 @@
-import { cn } from "cn";
 import {
-  CircleCheckIcon,
+  CheckCircleIcon,
   InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
+  SpinnerGapIcon,
+  WarningIcon,
+  XCircleIcon,
   XIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 import { useTheme } from "../theme-provider";
@@ -78,12 +78,18 @@ const Toaster = ({
       className="toaster group"
       closeButton={closeButton}
       icons={{
-        success: <CircleCheckIcon />,
-        info: <InfoIcon />,
-        warning: <TriangleAlertIcon />,
-        error: <OctagonXIcon />,
-        loading: <Loader2Icon className="animate-spin" />,
-        close: <XIcon />,
+        success: <CheckCircleIcon aria-hidden weight="duotone" />,
+        info: <InfoIcon aria-hidden weight="duotone" />,
+        warning: <WarningIcon aria-hidden weight="duotone" />,
+        error: <XCircleIcon aria-hidden weight="duotone" />,
+        loading: (
+          <SpinnerGapIcon
+            aria-hidden
+            className="animate-spin"
+            weight="duotone"
+          />
+        ),
+        close: <XIcon aria-hidden weight="duotone" />,
       }}
       position={position}
       style={
@@ -200,7 +206,7 @@ const ToastCloseButton = ({
     type="button"
     {...props}
   >
-    <XIcon aria-hidden />
+    <XIcon aria-hidden weight="duotone" />
   </button>
 );
 

@@ -6,17 +6,17 @@ import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentReferenceListItem } from "@vitnode/api/content/server/list-references";
 import type { ContentLabels } from "@vitnode/api/content/server/service";
 
-import { isContentPublished } from "@vitnode/api/content/publication";
-import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
-import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import {
+  CheckCircleIcon,
   CheckIcon,
-  CircleCheckIcon,
-  FileClockIcon,
   FileIcon,
   ImageIcon,
   MinusIcon,
-} from "lucide-react";
+  NotePencilIcon,
+} from "@phosphor-icons/react/ssr";
+import { isContentPublished } from "@vitnode/api/content/publication";
+import { isRichTextDocument } from "@vitnode/api/content/rich-text/document";
+import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 
 import type { ContentColumnSpec } from "@/content/admin/spec";
 
@@ -93,9 +93,9 @@ const ContentFileThumbnail = ({
           src={file.url}
         />
       ) : file ? (
-        <FileIcon className="size-4" />
+        <FileIcon aria-hidden className="size-4" weight="duotone" />
       ) : (
-        <ImageIcon className="size-4" />
+        <ImageIcon aria-hidden className="size-4" weight="duotone" />
       )}
     </span>
   );
@@ -235,9 +235,13 @@ const ContentCellValue = ({
   switch (spec.kind) {
     case "boolean":
       return value === true ? (
-        <CheckIcon aria-hidden className="size-4" />
+        <CheckIcon aria-hidden className="size-4" weight="duotone" />
       ) : (
-        <MinusIcon aria-hidden className="text-muted-foreground size-4" />
+        <MinusIcon
+          aria-hidden
+          className="text-muted-foreground size-4"
+          weight="duotone"
+        />
       );
 
     case "container":
@@ -273,9 +277,17 @@ const ContentCellValue = ({
           <ValueSwap swapKey={published ? "published" : "draft"}>
             <span className="flex items-center gap-1">
               {published ? (
-                <CircleCheckIcon aria-hidden className="size-3" />
+                <CheckCircleIcon
+                  aria-hidden
+                  className="size-3"
+                  weight="duotone"
+                />
               ) : (
-                <FileClockIcon aria-hidden className="size-3" />
+                <NotePencilIcon
+                  aria-hidden
+                  className="size-3"
+                  weight="duotone"
+                />
               )}
               {published ? statusLabels.published : statusLabels.draft}
             </span>

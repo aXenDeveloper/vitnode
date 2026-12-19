@@ -35,7 +35,7 @@ A source is a plain object. `search` receives the term, the UI locale and an `Ab
 import type { SearchSource } from "@vitnode/core/tanstack/search";
 import type { SortedResult } from "fumadocs-core/search";
 
-import { BookOpenIcon } from "lucide-react";
+import { BookOpenIcon } from "@phosphor-icons/react/ssr";
 
 export const docsSearchSource: SearchSource = {
   icon: BookOpenIcon,
@@ -69,12 +69,14 @@ export const docsSearchSource: SearchSource = {
 
 The real file also puts pages whose title matches first, links to the first matching section, and adds a plain-text excerpt for the highlighted row. It also gives each row its page's own icon in its category's color, so a UI page and a Development page look different at a glance.
 
-An item's `icon` is a lucide icon name in kebab case (`mouse-pointer-click`), loaded on demand. `color` is any CSS color, such as `var(--ui-color)`; it tints the icon and its tile. Without an `icon`, the row uses the source's `icon` in neutral grey.
+The source takes an icon component. If you need its type, use `import type { Icon as PhosphorIcon } from '@phosphor-icons/react'`.
+
+An item's `icon` is a Phosphor icon name in kebab case (`cursor-click`), loaded on demand. `color` accepts any CSS color, such as `var(--ui-color)`, and tints the icon and its tile. Without an `icon`, the row uses the source's `icon` in neutral grey.
 
 | Field       | Type                                              | Description                                                        |
 | ----------- | ------------------------------------------------- | ------------------------------------------------------------------ |
 | `id`        | `string`                                          | Unique source id, used in cache keys and option ids                |
-| `icon`      | `LucideIcon`                                      | Shown in every row of the group                                    |
+| `icon`      | `PhosphorIcon`                                    | Shown in every row of the group                                    |
 | `labelKey`  | `string`                                          | Full translation key of the group heading                          |
 | `namespace` | `string`                                          | Translation namespace the dialog loads so `labelKey` resolves      |
 | `search`    | `({ term, locale, signal }) => Promise<SearchSourceItem[]>` | Returns `{ id, title, url, context?, excerpt?, icon?, color? }` items  |

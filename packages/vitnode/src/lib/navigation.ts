@@ -27,7 +27,10 @@ export {
   NAVIGATION_HREF_MAX_LENGTH,
 } from "@vitnode/api/lib/navigation-href";
 
-export type NavigationIcon = React.ComponentType<{ className?: string }>;
+export type NavigationIcon = React.ComponentType<{
+  className?: string;
+  weight?: "duotone";
+}>;
 
 /** One link in the site's header or mobile bottom bar. */
 export interface NavigationLinkConfig {

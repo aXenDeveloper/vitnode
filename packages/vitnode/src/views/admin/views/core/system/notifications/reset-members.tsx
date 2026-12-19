@@ -1,4 +1,4 @@
-import { RotateCcwIcon } from "lucide-react";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -25,7 +25,7 @@ export const ResetMembersButton = ({
           <span className="text-foreground font-medium">{t("warning")}</span>
         </span>
       }
-      icon={<RotateCcwIcon aria-hidden />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
       onSubmit={async ({ onClose }) => {
         const mutation = await onReset();
 
@@ -46,7 +46,7 @@ export const ResetMembersButton = ({
       title={t("title")}
     >
       <Button variant="ghost">
-        <RotateCcwIcon aria-hidden />
+        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         {t("button")}
       </Button>
     </ConfirmActionAlertDialog>

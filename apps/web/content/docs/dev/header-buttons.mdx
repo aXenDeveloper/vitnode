@@ -1,7 +1,7 @@
 ---
 title: Header buttons
 description: Add your own icon button to the top right of every public page, next to search and the notifications bell, with a count badge and a panel it opens.
-icon: Sparkles
+icon: Sparkle
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
@@ -200,7 +200,7 @@ the panel with `React.lazy`, so its code downloads only when someone opens it:
 
 ```tsx title="src/navigation.tsx"
 import { defineNavItem } from '@vitnode/core/lib/plugin'
-import { SparklesIcon } from 'lucide-react'
+import { SparkleIcon } from '@phosphor-icons/react/ssr'
 import React from 'react'
 
 import { useUnseenCount } from './whats-new/seen'
@@ -213,7 +213,7 @@ export const whatsNewNavItem = defineNavItem({
     useStatus: useWhatsNewStatus,
   },
   description: '@acme/changelog.nav.whats_new_desc',
-  icon: SparklesIcon,
+  icon: SparkleIcon,
   id: 'whats-new',
   title: '@acme/changelog.nav.whats_new',
 })

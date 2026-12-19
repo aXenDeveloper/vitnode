@@ -1,7 +1,7 @@
 import type { WidgetComponentProps, WidgetData } from "@vitnode/core/widgets";
 
+import { InfoIcon } from "@phosphor-icons/react/ssr";
 import { defineWidget } from "@vitnode/core/widgets";
-import { InfoIcon } from "lucide-react";
 
 import { calloutSchema } from "./callout.schema";
 

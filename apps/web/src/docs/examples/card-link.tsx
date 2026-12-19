@@ -1,3 +1,4 @@
+import { ArrowSquareOutIcon as ExternalLink } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import {
   Card,
@@ -7,7 +8,6 @@ import {
   CardTitle,
 } from '@vitnode/core/components/ui/card'
 import { cn } from 'cn'
-import { ExternalLink } from 'lucide-react'
 
 export default function CardLinkExample() {
   return (
@@ -28,7 +28,7 @@ export default function CardLinkExample() {
           target="_blank"
         >
           Read the guide
-          <ExternalLink aria-hidden="true" />
+          <ExternalLink aria-hidden="true" weight="duotone" />
           <span className="sr-only">(opens in a new tab)</span>
         </a>
       </CardFooter>

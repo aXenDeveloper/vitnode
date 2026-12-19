@@ -1,4 +1,4 @@
-import { TriangleAlertIcon, XIcon } from "lucide-react";
+import { WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ export const BadgeTypeLog = ({
   if (type === "warn") {
     return (
       <Badge className="border-warn/50" variant="warning">
-        <TriangleAlertIcon /> {t(type)}
+        <WarningIcon aria-hidden weight="duotone" /> {t(type)}
       </Badge>
     );
   }
@@ -21,7 +21,7 @@ export const BadgeTypeLog = ({
   if (type === "error") {
     return (
       <Badge className="border-destructive/50" variant="destructive">
-        <XIcon /> {t(type)}
+        <XIcon aria-hidden weight="duotone" /> {t(type)}
       </Badge>
     );
   }

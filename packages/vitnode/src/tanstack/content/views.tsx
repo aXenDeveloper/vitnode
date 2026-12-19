@@ -1,6 +1,6 @@
+import { EyeIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
-import { EyeIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -192,7 +192,7 @@ const ContentViewCountInner = ({
       className={cn("inline-flex shrink-0 items-center gap-1", className)}
       title={t("label", { count: value })}
     >
-      <EyeIcon aria-hidden="true" className="size-4" />
+      <EyeIcon aria-hidden="true" className="size-4" weight="duotone" />
       <ShortNumber tooltip={false} value={value} />
       <span className="sr-only">{t("count", { count: value })}</span>
     </span>

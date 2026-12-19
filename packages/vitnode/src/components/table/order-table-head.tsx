@@ -1,5 +1,5 @@
+import { ArrowUpIcon, CaretUpDownIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ArrowUp, ChevronsUpDown } from "lucide-react";
 import React from "react";
 
 import type {
@@ -37,15 +37,17 @@ export function OrderTableHeadDataTable<T extends DataTableTMin>({
     icon = <Spinner />;
   } else if (isActive) {
     icon = (
-      <ArrowUp
+      <ArrowUpIcon
+        aria-hidden
         className={cn(
           "ease-fluid transition-transform duration-200 motion-reduce:transition-none",
           current.order === "desc" && "rotate-180",
         )}
+        weight="duotone"
       />
     );
   } else {
-    icon = <ChevronsUpDown />;
+    icon = <CaretUpDownIcon aria-hidden weight="duotone" />;
   }
 
   return (

@@ -1,15 +1,15 @@
 ---
 title: Install the Blog Plugin
 description: Install @vitnode/blog, enable its API and TanStack Start integration, publish your first article in AdminCP and read it on the /blog page.
-icon: NotebookPen
+icon: NotePencil
 ---
 
 import {
   CompassIcon,
-  LayoutDashboardIcon,
-  LayoutGridIcon,
-  RouteIcon,
-} from 'lucide-react'
+  GaugeIcon,
+  PathIcon,
+  SquaresFourIcon,
+} from '@phosphor-icons/react/ssr'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import { ImgDocs } from '@/components/fumadocs/img'
 import blogComments from './blog-comments.webp'
@@ -480,25 +480,25 @@ together.
 
 <Cards>
   <Card
-    icon={<RouteIcon />}
+    icon={<PathIcon aria-hidden weight="duotone" />}
     title="Build your first plugin"
     description="Create the plugin that will own your site's public blog route."
     href="/docs/guides/first-plugin"
   />
   <Card
-    icon={<CompassIcon />}
+    icon={<CompassIcon aria-hidden weight="duotone" />}
     title="Content delivery and SEO"
     description="Add plugin routes, redirects, canonical metadata, and sitemaps."
     href="/docs/content-engine/public-pages"
   />
   <Card
-    icon={<LayoutGridIcon />}
+    icon={<SquaresFourIcon aria-hidden weight="duotone" />}
     title="Public lists"
     description="Build a list page like /blog for your own content type."
     href="/docs/content-engine/public-lists"
   />
   <Card
-    icon={<LayoutDashboardIcon />}
+    icon={<GaugeIcon aria-hidden weight="duotone" />}
     title="Admin Control Panel"
     description="Extend the staff experience with pages, navigation, and widgets."
     href="/docs/dev/plugins/admin"

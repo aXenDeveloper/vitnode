@@ -1,5 +1,5 @@
+import { CalendarIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CalendarIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -74,7 +74,11 @@ const DatePicker = ({
           />
         }
       >
-        <CalendarIcon className="text-muted-foreground" />
+        <CalendarIcon
+          aria-hidden
+          className="text-muted-foreground"
+          weight="duotone"
+        />
         <span className={cn("truncate", !value && "text-muted-foreground")}>
           {value
             ? dateFormatter.format(value)

@@ -1,5 +1,5 @@
+import { ArrowClockwiseIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { RotateCwIcon, UsersIcon } from "lucide-react";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
 
@@ -62,7 +62,7 @@ const PromotionMembers = ({
       <Empty role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <UsersIcon aria-hidden="true" />
+            <UsersIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("error")}</EmptyTitle>
         </EmptyHeader>
@@ -74,7 +74,7 @@ const PromotionMembers = ({
             }}
             variant="outline"
           >
-            <RotateCwIcon aria-hidden="true" />
+            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -139,7 +139,7 @@ const PromotionMembers = ({
           ]}
           customNoResults={{
             description: t("empty_desc"),
-            icon: <UsersIcon />,
+            icon: <UsersIcon aria-hidden weight="duotone" />,
             title: t("empty_title"),
           }}
           edges={query.data.edges.map(item => ({ ...item, id: item.user.id }))}

@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
 import { isValidElement } from "react";
 
@@ -15,14 +15,18 @@ export const AuthDialogHeader = ({
   title,
 }: {
   description: React.ReactNode;
-  icon: LucideIcon | React.ReactElement;
+  icon: PhosphorIcon | React.ReactElement;
   title: React.ReactNode;
 }) => (
   <DialogHeader className="items-center gap-3 text-center">
     {isValidElement(Icon) ? (
       Icon
     ) : (
-      <Icon aria-hidden className="text-muted-foreground size-10" />
+      <Icon
+        aria-hidden
+        className="text-muted-foreground size-10"
+        weight="duotone"
+      />
     )}
     <div className="flex w-full flex-col gap-1">
       <DialogTitle className="text-2xl tracking-tight">{title}</DialogTitle>

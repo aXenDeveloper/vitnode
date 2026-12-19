@@ -1,4 +1,4 @@
-import { SparklesIcon } from "lucide-react";
+import { SparkleIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -30,14 +30,14 @@ export const TestAIAction = ({ models }: { models: TestAIModel[] }) => {
   return (
     <Dialog>
       <DialogTrigger render={<Button size="sm" variant="outline" />}>
-        <SparklesIcon />
+        <SparkleIcon aria-hidden weight="duotone" />
         {t("label")}
       </DialogTrigger>
 
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SparklesIcon className="size-5" />
+            <SparkleIcon aria-hidden className="size-5" weight="duotone" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

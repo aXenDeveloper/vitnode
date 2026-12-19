@@ -1,7 +1,7 @@
 ---
 title: Moved API imports
 description: Where the VitNode API files moved when routes got one file each under routes/, and how the former deep import paths keep working until you update them.
-icon: ArrowRightLeft
+icon: ArrowsLeftRight
 ---
 
 VitNode keeps one endpoint per file in each module's `routes/` folder, names modules `<feature>.module.ts`, and puts schemas next to their module. To get there, some API files moved or were split. Their endpoints did not change: the methods, paths, permissions and `fetcher` calls are the same. If your code imports one of the paths below, it keeps working, but the import is deprecated. Switch to the new path before the compatibility entries are removed in a future major release.

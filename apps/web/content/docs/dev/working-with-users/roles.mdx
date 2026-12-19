@@ -1,7 +1,7 @@
 ---
 title: Roles
 description: How VitNode roles group users for name badges, upload and profile allowances and staff permissions, including default, primary and secondary roles.
-icon: UsersRound
+icon: Users
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
@@ -41,7 +41,7 @@ A fresh install gets four protected roles:
 `core_roles` holds:
 
 - `color`: a CSS colour (`#ff0000`, `hsl(210, 100%, 50%)`) applied to members' names across the UI.
-- `prefix`: an emoji or a Lucide icon shown before the role name and every member's name. Stored as `emoji:🚀` or `icon:rocket`; the [Emoji & Icon Picker](/docs/ui/emoji-icon-picker) covers the format and the components that read it.
+- `prefix`: an emoji or a Phosphor icon shown before the role name and every member's name. Stored as `emoji:🚀` or `icon:rocket`; the [Emoji & Icon Picker](/docs/ui/emoji-icon-picker) covers the format and the components that read it.
 - `root`: when `true`, members pass every staff permission check.
 - `default`: the role new members get.
 - `guest`: the role used for visitors who are not signed in.

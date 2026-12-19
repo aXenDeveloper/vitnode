@@ -1,6 +1,6 @@
+import { PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { PageTitle } from '@vitnode/core/components/ui/page-title'
-import { PlusIcon } from 'lucide-react'
 
 export default function PageTitleExample() {
   return (
@@ -10,7 +10,7 @@ export default function PageTitleExample() {
       h2="Roles"
     >
       <Button>
-        <PlusIcon />
+        <PlusIcon aria-hidden weight="duotone" />
         Create role
       </Button>
     </PageTitle>

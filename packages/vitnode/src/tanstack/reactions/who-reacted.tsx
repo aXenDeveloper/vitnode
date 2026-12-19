@@ -1,7 +1,7 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
+import { ArrowClockwiseIcon, SmileyIcon } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { RotateCwIcon, SmileIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -131,7 +131,7 @@ const WhoReactedSheet = ({
             <Empty role="alert">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SmileIcon aria-hidden="true" />
+                  <SmileyIcon aria-hidden="true" weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>{t("who.load_error.title")}</EmptyTitle>
                 <EmptyDescription>{t("who.load_error.desc")}</EmptyDescription>
@@ -142,7 +142,7 @@ const WhoReactedSheet = ({
                   onClick={() => void query.refetch()}
                   variant="outline"
                 >
-                  <RotateCwIcon aria-hidden="true" />
+                  <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
                   {t("retry")}
                 </Button>
               </EmptyContent>
@@ -151,7 +151,7 @@ const WhoReactedSheet = ({
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <SmileIcon aria-hidden="true" />
+                  <SmileyIcon aria-hidden="true" weight="duotone" />
                 </EmptyMedia>
                 <EmptyTitle>{t("who.empty_title")}</EmptyTitle>
                 <EmptyDescription>{t("who.empty_desc")}</EmptyDescription>

@@ -3,7 +3,6 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { NavItemAction, NavItemPanelProps } from "@/lib/nav-items";
-import type { NavigationIcon } from "@/lib/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +13,8 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnreadCountBadge } from "@/views/notifications/unread-count-badge";
+
+import type { HeaderNavIcon } from "./header-nav";
 
 import {
   MobileNavDrawer,
@@ -30,7 +31,7 @@ const BADGE_CLASS_NAME =
 /** An action item as a surface renders it: its behaviour, label and icon. */
 export interface NavActionView {
   action: NavItemAction;
-  icon?: NavigationIcon;
+  icon?: HeaderNavIcon;
   /** Unique on the page; also the badge's test id prefix. */
   id: string;
   label: string;

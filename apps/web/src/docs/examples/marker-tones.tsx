@@ -1,15 +1,15 @@
 import {
+  ChatIcon as MessageSquare,
+  CheckCircleIcon as CircleCheck,
+  InfoIcon as Info,
+  WarningCircleIcon as CircleAlert,
+  XCircleIcon as CircleX,
+} from '@phosphor-icons/react/ssr'
+import {
   Marker,
   MarkerContent,
   MarkerIcon,
 } from '@vitnode/core/components/ui/marker'
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleX,
-  Info,
-  MessageSquare,
-} from 'lucide-react'
 
 const tones = [
   {
@@ -29,7 +29,7 @@ export default function MarkerTonesExample() {
       {tones.map(({ tone, icon: Icon, text }) => (
         <Marker key={tone} tone={tone}>
           <MarkerIcon>
-            <Icon />
+            <Icon aria-hidden weight="duotone" />
           </MarkerIcon>
           <MarkerContent>{text}</MarkerContent>
         </Marker>

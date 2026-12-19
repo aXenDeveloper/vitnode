@@ -1,3 +1,4 @@
+import { ArrowCounterClockwiseIcon, XIcon } from '@phosphor-icons/react/ssr'
 import {
   Alert,
   AlertAction,
@@ -5,7 +6,6 @@ import {
   AlertTitle,
 } from '@vitnode/core/components/ui/alert'
 import { Button } from '@vitnode/core/components/ui/button'
-import { RotateCcwIcon, XIcon } from 'lucide-react'
 import React from 'react'
 
 export default function AlertDismissible() {
@@ -15,7 +15,7 @@ export default function AlertDismissible() {
     return (
       <div className="not-prose flex justify-center">
         <Button onClick={() => setIsOpen(true)} size="sm" variant="outline">
-          <RotateCcwIcon />
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
           Bring it back
         </Button>
       </div>
@@ -35,7 +35,7 @@ export default function AlertDismissible() {
           size="icon-sm"
           variant="ghost"
         >
-          <XIcon />
+          <XIcon aria-hidden weight="duotone" />
         </Button>
       </AlertAction>
     </Alert>

@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { PlayIcon } from '@phosphor-icons/react/ssr'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -98,7 +98,8 @@ export const PluginPoster = ({ slug }: { slug: Featured }) => {
               width={1280}
             />
             <span className="vn-poster-time">
-              <Play aria-hidden className="size-3.5 fill-current" /> 0:09
+              <PlayIcon aria-hidden className="size-3.5" weight="duotone" />{' '}
+              0:09
             </span>
           </button>
         </div>

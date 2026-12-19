@@ -1,7 +1,7 @@
 import type React from "react";
 
+import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { SearchXIcon } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 
 import type {
@@ -171,7 +171,9 @@ export const EmptyBodyDataTable = ({
         >
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              {customNoResults?.icon ?? <SearchXIcon />}
+              {customNoResults?.icon ?? (
+                <MagnifyingGlassMinusIcon aria-hidden weight="duotone" />
+              )}
             </EmptyMedia>
             <NoResultsDataTable
               description={customNoResults?.description}

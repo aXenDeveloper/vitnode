@@ -1,5 +1,10 @@
 import type { LegalDocumentKind } from "@vitnode/api/lib/legal";
 
+import {
+  ArrowsClockwiseIcon,
+  EyeIcon,
+  MegaphoneIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,7 +12,6 @@ import {
   legalDraftIssues,
   pickLegalTranslation,
 } from "@vitnode/api/lib/legal";
-import { EyeIcon, MegaphoneIcon, RefreshCwIcon } from "lucide-react";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -130,7 +134,7 @@ const EmailPreview = ({
           size="sm"
           variant="outline"
         >
-          <RefreshCwIcon aria-hidden="true" />
+          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
           {t("email_retry")}
         </Button>
       </div>
@@ -205,7 +209,7 @@ export const LegalPreviewButton = ({
         }}
         variant="outline"
       >
-        <EyeIcon aria-hidden="true" />
+        <EyeIcon aria-hidden="true" weight="duotone" />
         {t("editor.preview")}
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
@@ -419,7 +423,7 @@ export const LegalAnnounceButton = ({
       isLoading={isSaving}
       onClick={() => void onClick()}
     >
-      <MegaphoneIcon aria-hidden="true" />
+      <MegaphoneIcon aria-hidden="true" weight="duotone" />
       {label}
     </Button>
   );

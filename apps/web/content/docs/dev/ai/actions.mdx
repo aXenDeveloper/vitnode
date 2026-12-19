@@ -1,7 +1,7 @@
 ---
 title: AI actions
 description: Create your first managed AI action in a VitNode plugin with defineAiAction, run it with c.get("ai").run() from an AdminCP route and find it in the AI logs.
-icon: Wand
+icon: MagicWand
 implementation:
   objective: Add an AI feature to a plugin through a registered AI action.
   decisions:
@@ -69,7 +69,7 @@ const summarizeTopicAiAction = defineAiAction({
   id: 'topic.summarize',
   title: 'ai_actions.@vitnode/forum.topic_summarize.title',
   description: 'ai_actions.@vitnode/forum.topic_summarize.description',
-  icon: 'text-quote',
+  icon: 'quotes',
   promptVersion: 1,
   permission: { key: 'summarize', defaultGranted: true },
   requiredCapabilities: ['text'],

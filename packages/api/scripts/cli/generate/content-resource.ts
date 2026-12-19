@@ -217,7 +217,7 @@ const assertContentPermissions = (
 };
 
 const navEntry = (definition: string) =>
-  `{ definition: ${definition}, icon: <FileTextIcon /> }`;
+  `{ definition: ${definition}, icon: <FileTextIcon aria-hidden weight="duotone" /> }`;
 
 const planAdminNav = (
   ctx: GenerateContext,
@@ -226,7 +226,7 @@ const planAdminNav = (
 ): void => {
   const { plan, project } = ctx;
   const manual = [
-    `Import ${definition} and FileTextIcon (lucide-react) in ${NAV}, and add`,
+    `Import ${definition} and FileTextIcon (@phosphor-icons/react/ssr) in ${NAV}, and add`,
     `  ${navEntry(definition)}`,
     'to the contentTypes of its adminNav; src/admin/content.tsx must list it too (export { adminNav as adminContent } from "./nav" does).',
   ];
@@ -254,7 +254,7 @@ const planAdminNav = (
       NAV,
       `import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
-import { FileTextIcon } from "lucide-react";
+import { FileTextIcon } from "@phosphor-icons/react/ssr";
 
 import { ${definition} } from ${JSON.stringify(specifierFor(project, NAV, definitionFile, true))};
 import { manifest } from ${JSON.stringify(specifierFor(project, NAV, "src/manifest.gen.ts", true))};
@@ -284,7 +284,7 @@ export const adminNav = {
 
     let source = navSource;
     for (const [specifier, name] of [
-      ["lucide-react", "FileTextIcon"],
+      ["@phosphor-icons/react/ssr", "FileTextIcon"],
       [specifierFor(project, NAV, definitionFile, true), definition],
     ] as const) {
       if (topLevelNames(parsed.program).has(name)) {

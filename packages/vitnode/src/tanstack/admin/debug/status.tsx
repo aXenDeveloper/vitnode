@@ -1,5 +1,5 @@
+import { WarningIcon, WarningOctagonIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { OctagonAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
@@ -13,7 +13,7 @@ export const DebugStatus = () => {
   if (issues.length === 0) return null;
 
   const critical = issues.some(issue => issue.tone === "critical");
-  const Icon = critical ? OctagonAlertIcon : TriangleAlertIcon;
+  const Icon = critical ? WarningOctagonIcon : WarningIcon;
 
   return (
     <Icon
@@ -23,6 +23,7 @@ export const DebugStatus = () => {
         critical ? FEEDBACK_TONE_TEXT.destructive : FEEDBACK_TONE_TEXT.warning,
       )}
       role="img"
+      weight="duotone"
     />
   );
 };

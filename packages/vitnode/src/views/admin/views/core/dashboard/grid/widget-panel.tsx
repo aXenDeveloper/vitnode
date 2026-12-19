@@ -1,6 +1,10 @@
 import { useDraggable } from "@dnd-kit/core";
+import {
+  DotsSixVerticalIcon,
+  MagnifyingGlassIcon,
+  SquaresFourIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { GripVerticalIcon, LayoutGridIcon, SearchIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -36,7 +40,7 @@ export const WidgetOptionCardBody = ({
       aria-hidden="true"
       className="bg-muted text-muted-foreground group-hover/option:bg-primary/10 group-hover/option:text-primary flex size-9 shrink-0 items-center justify-center rounded-sm transition-colors duration-150 [&_svg]:size-4"
     >
-      {widget.icon ?? <LayoutGridIcon />}
+      {widget.icon ?? <SquaresFourIcon aria-hidden weight="duotone" />}
     </span>
 
     <span className="flex min-w-0 flex-1 flex-col">
@@ -86,9 +90,10 @@ const PanelItem = ({
         type="button"
       >
         <WidgetOptionCardBody widget={widget} />
-        <GripVerticalIcon
+        <DotsSixVerticalIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover/option:opacity-100 group-focus-visible/option:opacity-100"
+          weight="duotone"
         />
       </button>
     </li>
@@ -159,7 +164,11 @@ export const WidgetPanel = ({
 
               {widgets.length > 0 && (
                 <div className="relative">
-                  <SearchIcon className="text-muted-foreground pointer-events-none absolute inset-s-2 top-1/2 size-4 -translate-y-1/2" />
+                  <MagnifyingGlassIcon
+                    aria-hidden
+                    className="text-muted-foreground pointer-events-none absolute inset-s-2 top-1/2 size-4 -translate-y-1/2"
+                    weight="duotone"
+                  />
                   <SidebarInput
                     className="ps-8"
                     onChange={event => setQuery(event.target.value)}

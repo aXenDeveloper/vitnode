@@ -52,6 +52,7 @@ const Card = ({ card }: { card: PairCard }) => {
             <feature.Icon
               aria-hidden
               className="text-muted-foreground size-5 shrink-0"
+              weight="duotone"
             />
             <FeatureText as="h4" feature={feature} />
           </li>

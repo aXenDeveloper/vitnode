@@ -1,7 +1,7 @@
 import type { ContentContainerContentDisposal } from "@vitnode/api/content/containers/types";
 
+import { FolderOpenIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
-import { FolderInputIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
@@ -45,12 +45,12 @@ const DeleteActions = () => {
       <AutoFormSubmitButton variant="destructive">
         {action === "move" ? (
           <>
-            <FolderInputIcon aria-hidden="true" />
+            <FolderOpenIcon aria-hidden="true" weight="duotone" />
             {t("content.submitMove")}
           </>
         ) : (
           <>
-            <Trash2Icon aria-hidden="true" />
+            <TrashIcon aria-hidden="true" weight="duotone" />
             {t("content.submitDelete")}
           </>
         )}

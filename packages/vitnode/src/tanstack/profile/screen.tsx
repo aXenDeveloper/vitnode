@@ -1,6 +1,15 @@
 import type { UserPresence } from "@vitnode/api/lib/user-presence";
 
 import {
+  ArrowClockwiseIcon,
+  BooksIcon,
+  ClockCounterClockwiseIcon,
+  LockIcon,
+  ProhibitIcon,
+  UserCheckIcon,
+  UserGearIcon,
+} from "@phosphor-icons/react/ssr";
+import {
   useQuery,
   useQueryClient,
   useQueryErrorResetBoundary,
@@ -9,15 +18,6 @@ import {
 } from "@tanstack/react-query";
 import { CatchBoundary, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import {
-  BanIcon,
-  HistoryIcon,
-  LibraryIcon,
-  LockIcon,
-  RotateCwIcon,
-  UserCheckIcon,
-  UserRoundPenIcon,
-} from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -106,7 +106,7 @@ const EditProfileAction = ({
       className={cn(buttonVariants({ size, variant: "outline" }))}
       to={USER_HEADER_HREF.settings}
     >
-      <UserRoundPenIcon aria-hidden="true" />
+      <UserGearIcon aria-hidden="true" weight="duotone" />
       {t("editProfile")}
     </Link>
   );
@@ -179,7 +179,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <HistoryIcon aria-hidden="true" />
+          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -192,7 +192,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
           }}
           variant="outline"
         >
-          <RotateCwIcon aria-hidden="true" />
+          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
           {tErrors("try_again")}
         </Button>
       </EmptyContent>
@@ -235,14 +235,14 @@ const ShowAllContentButton = ({ onBrowse }: { onBrowse: () => void }) => {
         size="icon"
         variant="outline"
       >
-        <LibraryIcon aria-hidden="true" />
+        <BooksIcon aria-hidden="true" weight="duotone" />
       </Button>
       <Button
         className="hidden lg:inline-flex"
         onClick={onBrowse}
         variant="ghost"
       >
-        <LibraryIcon aria-hidden="true" />
+        <BooksIcon aria-hidden="true" weight="duotone" />
         {t("show_all_content")}
       </Button>
     </>
@@ -305,7 +305,7 @@ const ProfileTabs = ({
       <div className="-m-1 min-w-0 overflow-x-auto p-1">
         <TabsList aria-label={t("tabs")} className="shrink-0">
           <TabsTrigger value={PROFILE_TIMELINE_TAB}>
-            <HistoryIcon aria-hidden="true" />
+            <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
             {t("timeline")}
           </TabsTrigger>
           {tabs.map(({ definition }) => {
@@ -313,7 +313,7 @@ const ProfileTabs = ({
 
             return (
               <TabsTrigger key={definition.id} value={definition.id}>
-                {Icon ? <Icon aria-hidden /> : null}
+                {Icon ? <Icon aria-hidden weight="duotone" /> : null}
                 <ProfileTabTitle title={definition.title} />
               </TabsTrigger>
             );
@@ -355,7 +355,7 @@ const NoticeRow = ({
 }: {
   children?: React.ReactNode;
   description: string;
-  icon: typeof BanIcon;
+  icon: typeof ProhibitIcon;
   title: string;
   tone: "destructive" | "muted";
 }) => (
@@ -367,6 +367,7 @@ const NoticeRow = ({
           "size-10",
           tone === "destructive" ? "text-destructive" : "text-muted-foreground",
         )}
+        weight="duotone"
       />
       <div className="flex flex-col gap-1">
         <h2 className="text-2xl font-semibold tracking-tight text-balance wrap-anywhere">
@@ -410,7 +411,7 @@ const YouBlockedNotice = ({
   return (
     <NoticeRow
       description={t("you_blocked.desc")}
-      icon={BanIcon}
+      icon={ProhibitIcon}
       title={t("you_blocked.title", { name: user.name })}
       tone="destructive"
     >
@@ -426,7 +427,7 @@ const YouBlockedNotice = ({
           }
         }}
       >
-        <UserCheckIcon aria-hidden="true" />
+        <UserCheckIcon aria-hidden="true" weight="duotone" />
         {t("unblock")}
       </Button>
     </NoticeRow>

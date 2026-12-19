@@ -1,6 +1,6 @@
+import { BellIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
-import { BellIcon } from 'lucide-react'
 import React from 'react'
 
 type Phase = 'closed' | 'idle' | 'open'
@@ -32,7 +32,8 @@ const Panel = ({ className }: { className: string }) => (
       className,
     )}
   >
-    <BellIcon aria-hidden className="text-primary size-4" />3 new replies
+    <BellIcon aria-hidden className="text-primary size-4" weight="duotone" />3
+    new replies
   </div>
 )
 

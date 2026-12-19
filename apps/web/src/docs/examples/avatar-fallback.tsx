@@ -1,10 +1,10 @@
+import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/ssr'
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@vitnode/core/components/ui/avatar'
 import { Button } from '@vitnode/core/components/ui/button'
-import { RotateCcwIcon } from 'lucide-react'
 import React from 'react'
 
 const MEMBERS = [
@@ -38,7 +38,7 @@ export default function AvatarFallbackDemo() {
         size="sm"
         variant="outline"
       >
-        <RotateCcwIcon />
+        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
         Reload
       </Button>
     </div>

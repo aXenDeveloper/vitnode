@@ -1,7 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { SlidersHorizontalIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { Settings2Icon, Trash2Icon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -112,7 +112,7 @@ const WidgetEditTools = ({
           size="icon-sm"
           variant="ghost"
         >
-          <Settings2Icon />
+          <SlidersHorizontalIcon aria-hidden weight="duotone" />
         </Button>
       )}
 
@@ -123,7 +123,7 @@ const WidgetEditTools = ({
         size="icon-sm"
         variant="ghost"
       >
-        <Trash2Icon />
+        <TrashIcon aria-hidden weight="duotone" />
       </Button>
     </FrameAction>
   );

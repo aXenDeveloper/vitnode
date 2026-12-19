@@ -1,5 +1,5 @@
+import { ArchiveIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { ArchiveIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -111,7 +111,7 @@ const NotificationItemControls = ({
           size="icon-sm"
           variant="ghost"
         >
-          <ArchiveIcon />
+          <ArchiveIcon aria-hidden weight="duotone" />
         </Button>
       </TooltipWithContent>
       <TooltipWithContent text={toggleReadLabel}>

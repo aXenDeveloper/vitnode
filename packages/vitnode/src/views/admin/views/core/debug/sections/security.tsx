@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import {
   ArrowRightIcon,
-  ExternalLinkIcon,
-  ShieldAlertIcon,
-} from "lucide-react";
+  ArrowSquareOutIcon,
+  ShieldWarningIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import type { AdminPluginUpdates } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
@@ -46,9 +46,10 @@ export const SecurityUpdateAlert = ({
       role="alert"
     >
       <span className="bg-destructive/10 flex size-9 shrink-0 items-center justify-center rounded-lg">
-        <ShieldAlertIcon
+        <ShieldWarningIcon
           aria-hidden
           className={cn("size-5", FEEDBACK_TONE_TEXT.destructive)}
+          weight="duotone"
         />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -67,7 +68,7 @@ export const SecurityUpdateAlert = ({
         to={debugTabPath("vitnode")}
       >
         {t("alert.review")}
-        <ArrowRightIcon aria-hidden />
+        <ArrowRightIcon aria-hidden weight="duotone" />
       </Link>
     </div>
   );
@@ -110,9 +111,10 @@ export const SecurityUpdatePanel = ({
           className="flex items-center gap-2"
           id="debug-security-update"
         >
-          <ShieldAlertIcon
+          <ShieldWarningIcon
             aria-hidden
             className={cn("size-5", FEEDBACK_TONE_TEXT.destructive)}
+            weight="duotone"
           />
           {t("panel.title")}
         </FrameTitle>
@@ -131,7 +133,11 @@ export const SecurityUpdatePanel = ({
             target="_blank"
           >
             {securityUpdate.id}
-            <ExternalLinkIcon aria-hidden className="size-3.5" />
+            <ArrowSquareOutIcon
+              aria-hidden
+              className="size-3.5"
+              weight="duotone"
+            />
           </a>
         </Row>
         <Row label={t("panel.version")}>
@@ -149,6 +155,7 @@ export const SecurityUpdatePanel = ({
                 <ArrowRightIcon
                   aria-hidden
                   className="text-muted-foreground size-4"
+                  weight="duotone"
                 />
                 <span className="font-medium">{fixed}</span>
               </>
@@ -171,7 +178,7 @@ export const SecurityUpdatePanel = ({
               target="_blank"
             >
               {t("panel.release_notes")}
-              <ExternalLinkIcon aria-hidden />
+              <ArrowSquareOutIcon aria-hidden weight="duotone" />
             </a>
           </div>
         ) : null}

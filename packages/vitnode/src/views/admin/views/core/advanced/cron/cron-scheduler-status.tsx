@@ -1,5 +1,9 @@
+import {
+  CheckCircleIcon,
+  WarningIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
-import { CircleCheckIcon, CircleXIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -10,9 +14,9 @@ import type { CronHealth } from "./cron-query";
 type SchedulerState = "ok" | "overdue" | "stopped";
 
 const STATE_ICON = {
-  ok: CircleCheckIcon,
-  overdue: TriangleAlertIcon,
-  stopped: CircleXIcon,
+  ok: CheckCircleIcon,
+  overdue: WarningIcon,
+  stopped: XCircleIcon,
 } as const;
 
 const STATE_TONE = {
@@ -126,7 +130,7 @@ export const CronSchedulerStatus = ({ health }: { health: CronHealth }) => {
             STATE_TONE[state],
           )}
         >
-          <Icon aria-hidden />
+          <Icon aria-hidden weight="duotone" />
         </span>
 
         <div className="flex min-w-0 flex-col gap-1">

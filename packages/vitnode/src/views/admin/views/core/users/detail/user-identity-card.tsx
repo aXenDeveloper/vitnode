@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import {
-  BadgeCheckIcon,
-  ExternalLinkIcon,
-  MailWarningIcon,
+  ArrowSquareOutIcon,
+  EnvelopeSimpleIcon,
+  SealCheckIcon,
   ShieldIcon,
-} from "lucide-react";
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -156,18 +156,18 @@ export const UserIdentityCard = ({
           <div className="flex flex-wrap justify-center gap-1.5 pt-1">
             {user.isStaff && (
               <Badge variant="secondary">
-                <ShieldIcon />
+                <ShieldIcon aria-hidden weight="duotone" />
                 {t("badges.staff")}
               </Badge>
             )}
             {user.emailVerified ? (
               <Badge variant="success">
-                <BadgeCheckIcon />
+                <SealCheckIcon aria-hidden weight="duotone" />
                 {t("badges.verified")}
               </Badge>
             ) : (
               <Badge variant="warning">
-                <MailWarningIcon />
+                <EnvelopeSimpleIcon aria-hidden weight="duotone" />
                 {t("badges.unverified")}
               </Badge>
             )}
@@ -202,7 +202,8 @@ export const UserIdentityCard = ({
                 render={<Link target="_blank" to={`/users/${user.nameCode}`} />}
                 variant="outline"
               >
-                {t("goToProfile")} <ExternalLinkIcon />
+                {t("goToProfile")}{" "}
+                <ArrowSquareOutIcon aria-hidden weight="duotone" />
               </Button>
             ) : null}
           </div>

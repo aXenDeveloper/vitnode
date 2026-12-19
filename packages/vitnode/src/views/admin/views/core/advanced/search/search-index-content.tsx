@@ -1,11 +1,11 @@
-import { cn } from "cn";
 import {
   ClockIcon,
   DatabaseIcon,
-  LayersIcon,
   ShieldCheckIcon,
-  ShieldXIcon,
-} from "lucide-react";
+  ShieldSlashIcon,
+  StackIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
@@ -82,7 +82,13 @@ export const SearchIndexContent = ({
               ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
               : "bg-destructive/10 text-destructive"
           }
-          icon={data.healthy ? <ShieldCheckIcon /> : <ShieldXIcon />}
+          icon={
+            data.healthy ? (
+              <ShieldCheckIcon aria-hidden weight="duotone" />
+            ) : (
+              <ShieldSlashIcon aria-hidden weight="duotone" />
+            )
+          }
           label={t("admin.stats.status")}
           sublabel={t(
             data.healthy
@@ -94,7 +100,7 @@ export const SearchIndexContent = ({
 
         <StatCard
           accent="bg-primary/10 text-primary"
-          icon={<DatabaseIcon />}
+          icon={<DatabaseIcon aria-hidden weight="duotone" />}
           label={t("admin.stats.engine")}
           sublabel={t("admin.stats.engineDesc")}
           value={<span className="capitalize">{data.engine}</span>}
@@ -102,7 +108,7 @@ export const SearchIndexContent = ({
 
         <StatCard
           accent="bg-muted text-muted-foreground"
-          icon={<LayersIcon />}
+          icon={<StackIcon aria-hidden weight="duotone" />}
           label={t("admin.stats.indexed")}
           sublabel={t("admin.stats.indexedDesc", {
             count: data.collections.length,
@@ -112,7 +118,7 @@ export const SearchIndexContent = ({
 
         <StatCard
           accent="bg-muted text-muted-foreground"
-          icon={<ClockIcon />}
+          icon={<ClockIcon aria-hidden weight="duotone" />}
           label={t("admin.stats.lastIndexed")}
           sublabel={
             data.lastIndexedAt ? (

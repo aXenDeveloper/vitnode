@@ -1,6 +1,12 @@
 import type { ItemAutoFormComponentProps } from "@vitnode/core/components/form/auto-form";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
+import {
+  ArrowLeftIcon,
+  PaperPlaneTiltIcon,
+  PencilLineIcon,
+  TreeStructureIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AutoForm,
@@ -26,12 +32,6 @@ import {
   PageWidgets,
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
-import {
-  ArrowLeftIcon,
-  FolderTreeIcon,
-  PenLineIcon,
-  SendIcon,
-} from "lucide-react";
 import React, { useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -136,7 +136,7 @@ const NoForums = () => {
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <FolderTreeIcon aria-hidden="true" />
+            <TreeStructureIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
           <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -246,7 +246,11 @@ const TopicNewPage = ({
                     className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
                     href={FORUM_HREF}
                   >
-                    <ArrowLeftIcon aria-hidden="true" className="size-4" />
+                    <ArrowLeftIcon
+                      aria-hidden="true"
+                      className="size-4"
+                      weight="duotone"
+                    />
                     {t("new.back")}
                   </HrefLink>
                   <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
@@ -259,7 +263,7 @@ const TopicNewPage = ({
                 <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                   <PreviewDialog forums={forums} />
                   <AutoFormSubmitButton disabled={isLeaving}>
-                    <SendIcon aria-hidden="true" />
+                    <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
                     {t("new.submit")}
                   </AutoFormSubmitButton>
                 </div>
@@ -275,7 +279,7 @@ const TopicNewPage = ({
                   description={
                     user ? t("new.posting_as", { name: user.name }) : undefined
                   }
-                  icon={PenLineIcon}
+                  icon={PencilLineIcon}
                   panelClassName="gap-6 p-4 sm:p-6"
                   title={t("new.frames.topic")}
                 >
@@ -291,7 +295,7 @@ const TopicNewPage = ({
                     id={FORUM_NEW_TOPIC_ZONE_IDS.sidebarTop}
                   />
                   <ComposerFrame
-                    icon={FolderTreeIcon}
+                    icon={TreeStructureIcon}
                     title={t("new.frames.forum")}
                   >
                     {fields.forum}

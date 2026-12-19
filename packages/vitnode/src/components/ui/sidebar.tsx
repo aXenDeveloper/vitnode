@@ -1,8 +1,8 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { SidebarSimpleIcon } from "@phosphor-icons/react/ssr";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { PanelLeftIcon } from "lucide-react";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -280,7 +280,11 @@ function SidebarTrigger({
       variant="ghost"
       {...props}
     >
-      <PanelLeftIcon className="rtl:rotate-180" />
+      <SidebarSimpleIcon
+        aria-hidden
+        className="rtl:rotate-180"
+        weight="duotone"
+      />
     </Button>
   );
 }

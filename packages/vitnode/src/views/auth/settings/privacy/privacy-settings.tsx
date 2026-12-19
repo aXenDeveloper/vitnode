@@ -1,6 +1,6 @@
 import type { BrowseAnonymouslyPolicy } from "@vitnode/api/lib/user-presence";
 
-import { EyeOffIcon } from "lucide-react";
+import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -74,7 +74,7 @@ export const PrivacySettings = ({
       <SettingsRow
         description={t("browseAnonymouslyDesc")}
         descriptionId={descId}
-        icon={EyeOffIcon}
+        icon={EyeSlashIcon}
         label={t("browseAnonymously")}
         labelId={labelId}
       >

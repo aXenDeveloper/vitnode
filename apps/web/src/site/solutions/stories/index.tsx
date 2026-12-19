@@ -1,18 +1,18 @@
-import { Link } from '@tanstack/react-router'
 import {
-  ArrowDown,
-  Bot,
-  ChevronRight,
-  Crown,
-  Flag,
-  Gamepad2,
-  GitBranch,
-  LifeBuoy,
-  Newspaper,
-  Rocket,
-  ShieldCheck,
-  Users,
-} from 'lucide-react'
+  ArrowDownIcon,
+  CaretRightIcon,
+  CrownIcon,
+  FlagIcon,
+  GameControllerIcon,
+  GitBranchIcon,
+  LifebuoyIcon,
+  NewspaperIcon,
+  RobotIcon,
+  RocketIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
+import { Link } from '@tanstack/react-router'
 import { useTranslations } from 'use-intl'
 
 import { StoryHero } from '@/site/marketing/backdrop'
@@ -24,16 +24,16 @@ import { Guide, Player } from './player'
 import { tours } from './tours'
 
 const icons = {
-  ai: Bot,
-  security: ShieldCheck,
-  moderation: Flag,
-  deployment: Rocket,
-  members: Users,
-  'gaming-guild': Gamepad2,
-  'help-center': LifeBuoy,
-  'membership-site': Crown,
-  'multilingual-magazine': Newspaper,
-  'open-source-hub': GitBranch,
+  ai: RobotIcon,
+  security: ShieldCheckIcon,
+  moderation: FlagIcon,
+  deployment: RocketIcon,
+  members: UsersIcon,
+  'gaming-guild': GameControllerIcon,
+  'help-center': LifebuoyIcon,
+  'membership-site': CrownIcon,
+  'multilingual-magazine': NewspaperIcon,
+  'open-source-hub': GitBranchIcon,
 }
 
 const groups = [
@@ -58,7 +58,7 @@ export const Stories = () => {
           title={[t('overview.title1'), t('overview.title2')]}
         >
           <a className="sp-button" href="#solutions">
-            <ArrowDown aria-hidden size={18} />
+            <ArrowDownIcon aria-hidden size={18} weight="duotone" />
             {t('overview.explore')}
           </a>
         </StoryHero>
@@ -76,11 +76,12 @@ export const Stories = () => {
                 const Icon = icons[slug]
                 return (
                   <Link key={slug} params={{ slug }} to="/solutions/$slug">
-                    <Icon aria-hidden className="size-4" />
+                    <Icon aria-hidden className="size-4" weight="duotone" />
                     {t(`names.${slug}`)}
-                    <ChevronRight
+                    <CaretRightIcon
                       aria-hidden
                       className="text-muted-foreground ml-auto size-4"
+                      weight="duotone"
                     />
                   </Link>
                 )

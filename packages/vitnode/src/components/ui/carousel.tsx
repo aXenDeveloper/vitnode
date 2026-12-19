@@ -1,13 +1,13 @@
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CaretUpIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import useEmblaCarousel, {
   type UseEmblaCarouselType,
 } from "embla-carousel-react";
-import {
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronUpIcon,
-} from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -245,9 +245,13 @@ function CarouselPrevious({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <ChevronLeftIcon className="rtl:rotate-180" />
+        <CaretLeftIcon
+          aria-hidden
+          className="rtl:rotate-180"
+          weight="duotone"
+        />
       ) : (
-        <ChevronUpIcon />
+        <CaretUpIcon aria-hidden weight="duotone" />
       )}
     </Button>
   );
@@ -284,9 +288,13 @@ function CarouselNext({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <ChevronRightIcon className="rtl:rotate-180" />
+        <CaretRightIcon
+          aria-hidden
+          className="rtl:rotate-180"
+          weight="duotone"
+        />
       ) : (
-        <ChevronDownIcon />
+        <CaretDownIcon aria-hidden weight="duotone" />
       )}
     </Button>
   );

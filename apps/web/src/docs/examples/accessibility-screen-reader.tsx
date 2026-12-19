@@ -1,7 +1,12 @@
+import {
+  BellIcon,
+  BellSlashIcon,
+  SpeakerHighIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
 import { Toggle } from '@vitnode/core/components/ui/toggle'
-import { BellIcon, BellOffIcon, Trash2Icon, Volume2Icon } from 'lucide-react'
 import React from 'react'
 
 const IMPLICIT_ROLES: Record<string, string> = {
@@ -83,7 +88,11 @@ const Row = ({
         </div>
       </div>
       <p className="text-muted-foreground flex min-w-0 items-start gap-2 text-sm leading-relaxed">
-        <Volume2Icon aria-hidden className="mt-1 size-4 shrink-0" />
+        <SpeakerHighIcon
+          aria-hidden
+          className="mt-1 size-4 shrink-0"
+          weight="duotone"
+        />
         <span className="text-foreground font-mono text-xs leading-relaxed text-pretty">
           “{spoken}”
         </span>
@@ -105,7 +114,7 @@ export default function AccessibilityScreenReader() {
       <ul className="flex flex-col">
         <Row label="Icon only">
           <Button aria-label="Delete post" size="icon" variant="outline">
-            <Trash2Icon />
+            <TrashIcon aria-hidden weight="duotone" />
           </Button>
         </Row>
         <Row label="Count badge">
@@ -113,7 +122,7 @@ export default function AccessibilityScreenReader() {
             onClick={() => setUnread((count) => (count === 0 ? 3 : 0))}
             variant="outline"
           >
-            <BellIcon />
+            <BellIcon aria-hidden weight="duotone" />
             Inbox{' '}
             <Badge variant={unread === 0 ? 'secondary' : 'default'}>
               {unread}
@@ -128,7 +137,11 @@ export default function AccessibilityScreenReader() {
             pressed={isMuted}
             variant="outline"
           >
-            {isMuted ? <BellOffIcon /> : <BellIcon />}
+            {isMuted ? (
+              <BellSlashIcon aria-hidden weight="duotone" />
+            ) : (
+              <BellIcon aria-hidden weight="duotone" />
+            )}
           </Toggle>
         </Row>
         <Row label="Vague link">

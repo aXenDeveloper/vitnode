@@ -1,17 +1,17 @@
 // The data of the /plugins hub; its words are `site.plugins.hub`.
 // Every claim in them was checked against the code: the CLI in packages/api/scripts/cli,
 // create-vitnode-app, plugins/blog/src and apps/web/content/docs.
-import type { LucideIcon } from 'lucide-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react'
 
 import {
-  BriefcaseBusiness,
-  CalendarDays,
-  LayoutDashboard,
-  ListChecks,
-  PanelsTopLeft,
-  UsersRound,
-  Vote,
-} from 'lucide-react'
+  BriefcaseIcon,
+  CalendarDotsIcon,
+  CheckSquareIcon,
+  LayoutIcon,
+  ListChecksIcon,
+  SquaresFourIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
 
 import type { ScreenKey } from '@/site/marketing/screens'
 import type { PackageManager } from '@/site/marketing/use-package-manager'
@@ -41,7 +41,7 @@ const READ_AND_CHECK =
 export type IdeaKey = 'changelog' | 'events' | 'jobs' | 'voting'
 
 export interface Idea {
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   key: IdeaKey
   /** The plugin's package name, for the generator. */
   name: string
@@ -57,28 +57,28 @@ export interface Idea {
  */
 export const IDEAS: readonly Idea[] = [
   {
-    Icon: Vote,
+    Icon: CheckSquareIcon,
     key: 'voting',
     name: 'feature-voting',
     path: '/ideas',
     prompt: `Create a feature-voting plugin in this VitNode app. Signed-in members submit ideas and upvote them, and anyone can filter the list by Planned, In progress or Shipped. Moderators change the status from the admin panel. ${READ_AND_CHECK}`,
   },
   {
-    Icon: CalendarDays,
+    Icon: CalendarDotsIcon,
     key: 'events',
     name: 'events',
     path: '/events',
     prompt: `Create an events plugin in this VitNode app. Staff post meetups with a date, a place and a number of seats, and signed-in members press Going to take one. Each event page shows who is going. ${READ_AND_CHECK}`,
   },
   {
-    Icon: BriefcaseBusiness,
+    Icon: BriefcaseIcon,
     key: 'jobs',
     name: 'job-board',
     path: '/jobs',
     prompt: `Create a job board plugin in this VitNode app. Members post open roles, moderators approve each one in the admin panel before it goes live, and members can save the ones they like. ${READ_AND_CHECK}`,
   },
   {
-    Icon: ListChecks,
+    Icon: ListChecksIcon,
     key: 'changelog',
     name: 'changelog',
     path: '/changelog',
@@ -87,7 +87,7 @@ export const IDEAS: readonly Idea[] = [
 ]
 
 export interface WhatPart {
-  Icon: LucideIcon
+  Icon: PhosphorIcon
   key: 'pages' | 'profiles' | 'publishing'
   screen: ScreenKey
   spot: Spot
@@ -96,19 +96,19 @@ export interface WhatPart {
 /** What a plugin brings; the words are `site.plugins.hub.what.parts.<key>`. */
 export const WHAT_PARTS: readonly WhatPart[] = [
   {
-    Icon: PanelsTopLeft,
+    Icon: LayoutIcon,
     key: 'pages',
     screen: 'blogIndex',
     spot: { b: 91, l: 28.2, r: 64, t: 1.4 },
   },
   {
-    Icon: LayoutDashboard,
+    Icon: SquaresFourIcon,
     key: 'publishing',
     screen: 'adminArticles',
     spot: { b: 21, l: 0.8, r: 80.6, t: 49.5 },
   },
   {
-    Icon: UsersRound,
+    Icon: UsersIcon,
     key: 'profiles',
     screen: 'profile',
     spot: { b: 46, l: 1, r: 1, t: 33.5 },

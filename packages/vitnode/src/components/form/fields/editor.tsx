@@ -1,6 +1,7 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 import type { MultiLangValue } from "@vitnode/api/lib/helpers/multi-lang";
 
+import { ChatCircleIcon } from "@phosphor-icons/react/ssr";
 import {
   isRichTextDocument,
   isRichTextEmpty,
@@ -8,7 +9,6 @@ import {
 import { richTextToPlainText } from "@vitnode/api/content/rich-text/plain-text";
 import { stripHtml } from "@vitnode/api/lib/strip-html";
 import { cn } from "cn";
-import { MessageCircleIcon } from "lucide-react";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -343,9 +343,10 @@ const CollapsedEditor = ({
           }}
           type="button"
         >
-          <MessageCircleIcon
+          <ChatCircleIcon
             aria-hidden="true"
             className="text-muted-foreground mt-0.5 size-4 shrink-0"
+            weight="duotone"
           />
           <span
             className={
