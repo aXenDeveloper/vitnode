@@ -6,8 +6,8 @@ import {
   ANNOUNCEMENT_PLACEMENTS,
   ANNOUNCEMENT_STATUSES,
   ANNOUNCEMENT_TONES,
-  zodAnnouncementInput,
 } from "@/lib/announcements/const";
+import { zodAnnouncementInput } from "@/lib/announcements/schema";
 
 import { json, reportPersonSchema } from "./moderation.schema";
 

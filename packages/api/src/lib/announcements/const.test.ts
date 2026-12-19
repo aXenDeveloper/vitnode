@@ -8,8 +8,8 @@ import {
   isInternalAnnouncementHref,
   isMaterialAnnouncementChange,
   nextAnnouncementTransition,
-  zodAnnouncementInput,
 } from "./const";
+import { zodAnnouncementInput } from "./schema";
 
 const at = (iso: string) => new Date(iso);
 const START = at("2026-12-20T10:00:00.000Z");

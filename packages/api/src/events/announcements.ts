@@ -3,8 +3,8 @@ import { z } from "zod";
 import {
   ANNOUNCEMENT_PLACEMENTS,
   ANNOUNCEMENT_STATUSES,
-  zodAnnouncementTarget,
 } from "@/lib/announcements/const";
+import { zodAnnouncementTarget } from "@/lib/announcements/schema";
 import { manifest } from "@/manifest";
 
 import { defineEvent } from "../lib/event-definition";
