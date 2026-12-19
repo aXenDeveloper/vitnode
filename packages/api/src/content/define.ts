@@ -772,6 +772,18 @@ export const defineContentType = <
     publicationEnabled,
   );
 
+  // A member's schedule is a row of the editorial scheduler, run by the same
+  // worker, so the content type has to opt into that scheduler first.
+  if (
+    resolvedPublicWrite.create.scheduling.enabled &&
+    !resolvedEditorial.scheduling.enabled
+  ) {
+    throw new ContentEngineError(
+      "publicWrite.create.scheduling needs `editorial: { scheduling: true }` (and with it `publication: true`). A member's schedule runs on the editorial scheduler.",
+      { contentTypeId: id },
+    );
+  }
+
   // Last, because it reads the field partition every other resolver has already
   // been checked against. There is no capability it refuses any more: every
   // subsystem reads the language it was asked for.

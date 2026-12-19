@@ -1,3 +1,5 @@
+import { z } from "@hono/zod-openapi";
+
 import { buildRoute } from "@/builders";
 import { decideContentSubmission } from "@/content/approvals/server/decide";
 
@@ -9,8 +11,14 @@ export const approveApprovalRoute = buildRoute({
     method: "post",
     path: "/approvals/{id}/approve",
     description:
-      "Approve a submission: publish the new record, or apply the proposed edit",
-    request: { params: idParams },
+      "Approve a submission: publish the new record, or apply the proposed edit. A new record whose author asked for a later publication time is booked for that time instead (or held, when the time has passed) unless `publishNow` is set",
+    request: {
+      params: idParams,
+      query: z.object({
+        /** Publish a new record now even though its author asked for a later time. */
+        publishNow: z.enum(["true", "false"]).optional(),
+      }),
+    },
     responses: decisionResponses,
   },
   handler: async c => {
@@ -23,6 +31,7 @@ export const approveApprovalRoute = buildRoute({
       const decided = await decideContentSubmission(c, {
         decision: "approve",
         id: row.id,
+        publishNow: c.req.valid("query").publishNow === "true",
         reviewerId: moderator.user.id,
       });
 

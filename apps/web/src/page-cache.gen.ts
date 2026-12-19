@@ -68,6 +68,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/admin/core/users' },
   { path: '/forum/create/topic' },
   { path: '/forum/me/pending' },
+  { path: '/forum/me/scheduled' },
   { path: '/forum/topics/:id/edit' },
   { path: '/privacy/versions/:version/changes' },
   { path: '/terms/versions/:version/changes' },

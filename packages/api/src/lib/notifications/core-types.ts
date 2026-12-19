@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { CONTENT_MEMBER_SCHEDULE_HOLD_REASONS } from "@/content/member-schedules";
 import { core_reactions_entries } from "@/database/reactions";
 import { resolveLangValue } from "@/lib/helpers/multi-lang";
 import { privacyPolicyUpdatedNotification } from "@/lib/legal-notification.server";
@@ -523,6 +524,43 @@ export const roleExpiredNotification = buildNotificationType({
   }),
 });
 
+/**
+ * Sent to an author when their scheduled record did not go live at its time -
+ * approved too late, a role or access lost, or the record changed. Private to
+ * the author; `reason` is an author-safe code from
+ * `CONTENT_MEMBER_SCHEDULE_HOLD_REASONS`.
+ */
+export const contentScheduleHeldNotification = buildNotificationType({
+  id: "core.content_schedule_held",
+  icon: "clock-countdown",
+  version: 1,
+  schema: z.object({
+    contentTypeId: z.string().max(100),
+    itemId: z.string().max(64),
+    /** The author's private list of scheduled records, when the type has one. */
+    path: z.string().max(255).nullable(),
+    reason: z.enum(CONTENT_MEMBER_SCHEDULE_HOLD_REASONS),
+    title: z.string().max(200).nullable(),
+  }),
+  category: "content",
+  label: "core.notifications.types.content_schedule_held.label",
+  description: "core.notifications.types.content_schedule_held.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t(
+      `core.notifications.types.content_schedule_held.reasons.${data.reason}`,
+    ),
+    ...(data.path ? { target: data.path } : {}),
+    title: data.title
+      ? t("core.notifications.types.content_schedule_held.title", {
+          title: data.title,
+        })
+      : t("core.notifications.types.content_schedule_held.title_untitled"),
+  }),
+});
+
 export const coreNotificationTypes = [
   adminMessageNotification,
   warningIssuedNotification,
@@ -547,4 +585,5 @@ export const coreNotificationTypes = [
   roleExpiringNotification,
   roleExpiredNotification,
   privacyPolicyUpdatedNotification,
+  contentScheduleHeldNotification,
 ];

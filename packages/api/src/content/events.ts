@@ -142,9 +142,14 @@ export interface ContentRestoredPayload<TDefinition> {
 /** Payload of `content.{id}.scheduled` (needs `editorial.scheduling`). */
 export interface ContentScheduledPayload<TId = number> {
   action: "publish" | "unpublish";
-  /** The staff member who booked it. */
+  /** Who booked it: a staff member, or the author of a member schedule. */
   actorUserId: null | number;
   contentId: TId;
+  /**
+   * `member` when an author scheduled their own record
+   * (`publicWrite.create.scheduling`); absent or `staff` for the AdminCP.
+   */
+  origin?: "member" | "staff";
   scheduledFor: Date;
   scheduleId: number;
 }
@@ -154,6 +159,8 @@ export interface ContentScheduleCancelledPayload<TId = number> {
   action: "publish" | "unpublish";
   actorUserId: null | number;
   contentId: TId;
+  /** `member` when the author withdrew their own schedule. */
+  origin?: "member" | "staff";
   scheduleId: number;
 }
 

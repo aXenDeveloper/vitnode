@@ -48,6 +48,12 @@ export const core_roles = camelCase.table.withRLS(
     allowDeleteOwnContent: t.boolean().notNull().default(false),
     allowHideOwnContent: t.boolean().notNull().default(false),
     allowCloseOwnContent: t.boolean().notNull().default(false),
+    /**
+     * Members of this role may schedule their own new records on content types
+     * that allow it (`publicWrite.create.scheduling`), such as forum topics.
+     * Never overrides access, approval or a ban.
+     */
+    allowScheduleOwnContent: t.boolean().notNull().default(false),
     allowReact: t.boolean().notNull().default(true),
     allowReactOwnContent: t.boolean().notNull().default(true),
     // Different reactions one member gives one item; null = unlimited.

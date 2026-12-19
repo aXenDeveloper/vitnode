@@ -1,7 +1,10 @@
 import {
   ArrowSquareOutIcon,
+  CalendarCheckIcon,
   CheckIcon,
+  ClockCountdownIcon,
   FolderIcon,
+  PaperPlaneTiltIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import {
@@ -15,7 +18,9 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
+import { ScheduledTime } from "@/components/scheduled-time";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -37,6 +42,7 @@ import { approvalTypeLabelKey, useApprovalLabels } from "./approval-labels";
 import {
   ApprovalFilterReasonChips,
   ApprovalKindChip,
+  ApprovalRequestedChip,
   ApprovalStatusChip,
 } from "./approval-tone";
 
@@ -114,6 +120,56 @@ const DecisionNotice = ({ data }: { data: ModcpApprovalDetail }) => {
             {t("reason", { reason: data.reason })}
           </span>
         ) : null}
+      </AlertDescription>
+    </Alert>
+  );
+};
+
+/** A new record its author asked to publish at a set time, not on approval. */
+const requestedTimeOf = (data: ModcpApprovalDetail) =>
+  data.kind === "create" && data.requestedPublishAt
+    ? {
+        at: new Date(data.requestedPublishAt),
+        timeZone: data.requestedTimeZone,
+      }
+    : null;
+
+// Read once per render; a stale answer only changes which button is offered,
+// and the server decides lateness again when the moderator approves.
+// oxlint-disable-next-line react/purity
+const isPast = (at: Date) => at.getTime() <= Date.now();
+
+/**
+ * The author's requested publication time, exactly as they asked for it, and
+ * what approving will do with it: book it, or - when it has passed - hold it
+ * for the author unless the moderator publishes now.
+ */
+const RequestedPublication = ({ data }: { data: ModcpApprovalDetail }) => {
+  const t = useTranslations("core.moderation.modcp.approvals.detail.requested");
+  const requested = requestedTimeOf(data);
+  if (!requested || data.status !== "pending") return null;
+  const late = isPast(requested.at);
+
+  return (
+    <Alert
+      icon={
+        late ? (
+          <ClockCountdownIcon aria-hidden weight="duotone" />
+        ) : (
+          <CalendarCheckIcon aria-hidden weight="duotone" />
+        )
+      }
+      variant={late ? "warning" : "info"}
+    >
+      <AlertTitle>{t(late ? "late_title" : "title")}</AlertTitle>
+      <AlertDescription className="flex flex-col gap-1">
+        <ScheduledTime
+          className="text-foreground font-medium"
+          date={requested.at}
+          timeZone={requested.timeZone}
+          viewerTime={time => t("your_time", { time })}
+        />
+        <span className="text-pretty">{t(late ? "late_desc" : "desc")}</span>
       </AlertDescription>
     </Alert>
   );
@@ -227,10 +283,12 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
   const navigate = useNavigate();
   const [approving, setApproving] = React.useState(false);
   const [rejecting, setRejecting] = React.useState(false);
+  const requested = requestedTimeOf(data);
+  const late = requested ? isPast(requested.at) : false;
 
   const settle = async (
     result: ApprovalResult,
-    decision: "approve" | "reject",
+    decision: "approve" | "approve_publish_now" | "approve_schedule" | "reject",
   ) => {
     if (fail(result)) {
       if (
@@ -263,15 +321,54 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         onClick={async () => {
           setApproving(true);
           try {
-            await settle(await approveSubmission({ id: data.id }), "approve");
+            await settle(
+              await approveSubmission({ id: data.id }),
+              requested ? "approve_schedule" : "approve",
+            );
           } finally {
             setApproving(false);
           }
         }}
       >
-        <CheckIcon aria-hidden weight="duotone" />
-        {t("approve.button")}
+        {requested && !late ? (
+          <CalendarCheckIcon aria-hidden weight="duotone" />
+        ) : (
+          <CheckIcon aria-hidden weight="duotone" />
+        )}
+        {t(
+          requested
+            ? late
+              ? "approve_schedule.button_late"
+              : "approve_schedule.button"
+            : "approve.button",
+        )}
       </Button>
+      {requested && late ? (
+        <ConfirmActionAlertDialog
+          description={t("approve_publish_now.desc")}
+          icon={<PaperPlaneTiltIcon aria-hidden weight="duotone" />}
+          onSubmit={async ({ onClose }) => {
+            const result = await approveSubmission({
+              id: data.id,
+              publishNow: true,
+            });
+            onClose();
+            await settle(result, "approve_publish_now");
+          }}
+          submitVariant="default"
+          textSubmit={t("approve_publish_now.confirm")}
+          title={t("approve_publish_now.title")}
+        >
+          <Button
+            className="w-full"
+            disabled={approving || !data.record.exists}
+            variant="outline"
+          >
+            <PaperPlaneTiltIcon aria-hidden weight="duotone" />
+            {t("approve_publish_now.button")}
+          </Button>
+        </ConfirmActionAlertDialog>
+      ) : null}
       <Button
         className="w-full"
         disabled={approving}
@@ -394,6 +491,14 @@ const Sidebar = ({
           <FieldRow label={t("details.status")}>
             <ApprovalStatusChip status={data.status} />
           </FieldRow>
+          {requestedTimeOf(data) ? (
+            <FieldRow label={t("details.publish_at")}>
+              <ScheduledTime
+                date={data.requestedPublishAt ?? ""}
+                timeZone={data.requestedTimeZone}
+              />
+            </FieldRow>
+          ) : null}
           {data.reviewer ? (
             <FieldRow label={t("details.reviewer")}>
               <Person link person={data.reviewer} />
@@ -448,6 +553,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
         <div className="flex flex-wrap items-center gap-2">
           <ApprovalKindChip kind={data.kind} />
           <ApprovalStatusChip status={data.status} />
+          <ApprovalRequestedChip item={data} />
           <ApprovalFilterReasonChips reasons={data.filterReasons} />
         </div>
         <h1
@@ -471,6 +577,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="bg-card ring-foreground/5 flex min-w-0 flex-col gap-8 rounded-xl p-4 shadow-xs ring-1 md:p-6 dark:shadow-none">
           <DecisionNotice data={data} />
+          <RequestedPublication data={data} />
           <PendingWarnings data={data} />
 
           {data.kind === "edit" && data.current ? (

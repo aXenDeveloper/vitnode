@@ -83,6 +83,7 @@ A content type with only fields emits three events; one that declares everything
 | `restoredFromRevisionId` | `restored`                                                                                           | `number`                          | The revision the values came from.                                                                                                                                          |
 | `action`                 | `scheduled`, `schedule_cancelled`                                                                    | `"publish" \| "unpublish"`        | Which transition was booked or cancelled.                                                                                                                                   |
 | `scheduledFor`           | `scheduled`                                                                                          | `Date`                            | When the transition will happen.                                                                                                                                            |
+| `origin`                 | `scheduled`, `schedule_cancelled`                                                                    | `"member" \| "staff" \| undefined` | `"member"` when an author booked, moved or withdrew their own [member schedule](/docs/content-engine/member-scheduling); absent for the AdminCP.                            |
 | `actorUserId`            | `scheduled`, `schedule_cancelled`, `duplicated`, `hidden`, `unhidden`, `closed`, `reopened`, `moved` | `null \| number`                  | The staff member, moderator or author who did it, or `null` for the system or an API key.                                                                                   |
 | `contentTypeId`          | `duplicated`                                                                                         | `string`                          | The content type id, such as `blog.post`.                                                                                                                                   |
 | `sourceId`               | `duplicated`                                                                                         | `ContentIdOf<TDefinition>`        | The record that was copied. It is only read, never changed.                                                                                                                 |
@@ -109,6 +110,20 @@ How the actions relate, and what a listener typically does with each:
   src={schedule}
   alt="The Schedule this Story dialog with the action and time fields that book a publish or unpublish"
 />
+
+### Member schedule events
+
+A content type with `publicWrite.create.scheduling` also uses `scheduled` and `schedule_cancelled`, with `origin: "member"` and the author as `actorUserId`. A moderator approving a scheduled create emits `scheduled` with the moderator as `actorUserId`. When the schedule runs, the record emits the ordinary `published` event. Core adds one more event for a schedule that did not run:
+
+```ts
+import { contentMemberScheduleHeldEvent } from '@vitnode/api/events/content-member-schedules'
+```
+
+| Event                          | Payload                                                                         | Fires when                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `content.member_schedule.held` | `{ scheduleId, pluginId, contentTypeId, contentId, ownerId, scheduledFor, reason }` | A member's schedule was approved late, or failed a check at its time, and waits for its author |
+
+`contentId` is always a string, `scheduledFor` an ISO string, and `reason` one of `late_approval`, `grant_revoked`, `account_unavailable`, `access_lost`, `moved`, `not_draft`, `changed` or `review_required`. Nothing was published, indexed or announced. The author also gets the `core.content_schedule_held` notification.
 
 ### Translation events
 

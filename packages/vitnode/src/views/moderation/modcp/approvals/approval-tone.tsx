@@ -1,4 +1,5 @@
 import {
+  CalendarCheckIcon,
   FilePlusIcon,
   FunnelIcon,
   LinkIcon,
@@ -44,6 +45,25 @@ export const ApprovalStatusChip = ({
   const t = useTranslations("core.moderation.modcp.approvals.statuses");
 
   return <Chip tone={APPROVAL_STATUS_TONE[status]}>{t(status)}</Chip>;
+};
+
+/**
+ * A new record whose author asked for a publication time: approving books it
+ * rather than publishing. Nothing for an ordinary submission.
+ */
+export const ApprovalRequestedChip = ({
+  item,
+}: {
+  item: Pick<ModcpApprovalItem, "kind" | "requestedPublishAt">;
+}) => {
+  const t = useTranslations("core.moderation.modcp.approvals");
+  if (item.kind !== "create" || !item.requestedPublishAt) return null;
+
+  return (
+    <Chip icon={CalendarCheckIcon} tone="info">
+      {t("requested_chip")}
+    </Chip>
+  );
 };
 
 /**

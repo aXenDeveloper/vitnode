@@ -12,6 +12,9 @@ import {
 export const FORUM_HREF = "/forum";
 export const FORUM_PENDING_HREF = "/forum/me/pending";
 
+/** The member's own scheduled topics. */
+export const FORUM_SCHEDULED_HREF = "/forum/me/scheduled";
+
 const positiveId = (raw: unknown): number | undefined => {
   const value =
     typeof raw === "number"

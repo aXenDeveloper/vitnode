@@ -44,6 +44,18 @@ export const routes = definePluginRoutes([
     search: pendingSearch,
   }),
 
+  page("/forum/me/scheduled", {
+    component: lazy(() => import("./pages/scheduled-page")),
+    messages: [
+      "@vitnode/forum.forums",
+      "@vitnode/forum.scheduled",
+      "@vitnode/forum.topics.form",
+      "@vitnode/forum.topics.schedule",
+    ],
+    pendingComponent: FeedPendingSkeleton,
+    requires: "authenticated",
+  }),
+
   page("/forum/:slug", {
     cache: PUBLIC_CACHE,
     component: lazy(() => import("./pages/forum-page")),

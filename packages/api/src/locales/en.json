@@ -215,6 +215,22 @@
           "title_first": "We published our Privacy Policy",
           "body_effective": "Version {version} has been in effect since {date} (UTC).",
           "body_upcoming": "Version {version} takes effect on {date} (UTC)."
+        },
+        "content_schedule_held": {
+          "label": "Scheduled posts on hold",
+          "description": "When something you scheduled did not go live at its time and needs you.",
+          "title": "\"{title}\" was not published",
+          "title_untitled": "Your scheduled post was not published",
+          "reasons": {
+            "late_approval": "A moderator approved it after the time you picked. Pick a new time or publish it now.",
+            "grant_revoked": "Your roles no longer allow scheduling. It stays a private draft until you publish it another way.",
+            "account_unavailable": "Your account could not publish at that time.",
+            "access_lost": "You can no longer post where it is filed.",
+            "moved": "It was moved since you scheduled it. Check where it is and pick a new time.",
+            "not_draft": "It was hidden or removed, so it was not published.",
+            "changed": "It changed after it was scheduled or approved. Pick the time again to confirm.",
+            "review_required": "It needs a moderator's approval first. Pick the time again to send it for review."
+          }
         }
       },
       "email": {

@@ -9,6 +9,7 @@ import type { ContentActor } from "@/content/revisions";
 import type { ContentDatabase } from "@/content/server/service";
 
 import { recordContentAudit } from "@/content/server/audit";
+import { createContentModel } from "@/content/server/model";
 import { core_content_schedules } from "@/database/content";
 import { createAuditRecorder } from "@/tests/audit-recorder";
 import { testEditorialPostContentType } from "@/tests/content-fixtures";
@@ -550,3 +551,165 @@ describe("executeContentSchedule", () => {
     expect(compile(claims[0].condition).params).toEqual([55]);
   });
 });
+
+describe("executeContentSchedule for a member's own schedule", () => {
+  const model = createContentModel(testEditorialPostContentType);
+  const memberRow = {
+    ...pending,
+    containerId: null,
+    itemVersion: 2,
+    origin: "member" as const,
+    ownerId: 9,
+    submissionId: null,
+  };
+
+  /**
+   * A transaction that answers every read by table: the claimed schedule, the
+   * author's draft, and whatever `rows` says for the rest.
+   */
+  const memberHarness = (rows: Record<string, unknown[]>) => {
+    const publish = vi.fn().mockResolvedValue(outcome);
+    const notify = vi.fn().mockResolvedValue({ id: 1 });
+    const emit = vi.fn().mockResolvedValue({ failures: [] });
+    const dispatch = vi.fn().mockResolvedValue({ id: 1 });
+    const updates: { patch: Record<string, unknown>; table: string }[] = [];
+    const answer = (table: unknown) => {
+      const name = getTableName(table as never);
+
+      return name === "core_content_schedules"
+        ? [memberRow]
+        : (rows[name] ?? []);
+    };
+    /** Awaitable like a Drizzle query, without being a Promise itself. */
+    const awaitable = <T, E extends object>(value: T, extra: E) => ({
+      ...extra,
+      then: (resolve: (result: T) => unknown) => resolve(value),
+    });
+    const chain = (table: unknown) => {
+      const result = answer(table);
+      const limited = awaitable(result, {
+        for: async () => await Promise.resolve(result),
+      });
+
+      return {
+        where: () => awaitable(result, { limit: () => limited }),
+      };
+    };
+    const tx = {
+      insert: () => ({
+        values: () => ({ returning: async () => await Promise.resolve([]) }),
+      }),
+      select: () => ({ from: chain }),
+      update: (table: unknown) => ({
+        set: (patch: Record<string, unknown>) => {
+          updates.push({ patch, table: getTableName(table as never) });
+
+          return {
+            where: () =>
+              awaitable([{ id: 55 }], {
+                returning: async () => await Promise.resolve([{ id: 55 }]),
+              }),
+          };
+        },
+      }),
+    };
+    const db = {
+      ...tx,
+      transaction: async (fn: (handle: typeof tx) => Promise<unknown>) =>
+        await fn(tx),
+    };
+    const c = {
+      get: (key: string) =>
+        ({
+          core: {
+            contentModels: [
+              {
+                model: {
+                  ...model,
+                  editorialService: () => ({ publish }),
+                },
+                pluginId: PLUGIN_ID,
+              },
+            ],
+          },
+          db,
+          events: { emit },
+          notifications: { publish: notify },
+          queue: { dispatch },
+        })[key],
+    } as unknown as Context;
+
+    return { c, dispatch, emit, notify, publish, updates };
+  };
+
+  it("holds instead of publishing when the author's account is gone, and tells nobody else", async () => {
+    const { c, dispatch, emit, notify, publish, updates } = memberHarness({
+      [getTableName(model.table)]: [
+        {
+          author: 9,
+          createdAt: new Date(),
+          id: 7,
+          status: "draft",
+          version: 2,
+        },
+      ],
+      core_users: [],
+    });
+
+    const result = await executeContentSchedule(c, {
+      generation: 1,
+      scheduleId: 55,
+    });
+
+    expect(result).toEqual({ reason: "account_unavailable", status: "held" });
+    expect(publish).not.toHaveBeenCalled();
+    // No effects task: nothing was announced, indexed or expired.
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(updates).toContainEqual({
+      patch: expect.objectContaining({
+        holdReason: "account_unavailable",
+        status: "held",
+      }),
+      table: "core_content_schedules",
+    });
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ reason: "account_unavailable" }),
+        idempotencyKey: "content-schedule-held:55:1",
+        recipients: [9],
+      }),
+    );
+    expect(emit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "content.member_schedule.held" }),
+      expect.objectContaining({ ownerId: 9, reason: "account_unavailable" }),
+    );
+  });
+
+  it("leaves a staff schedule on its existing path, with no member checks", async () => {
+    const { c, notify, publish } = harnessWithNotify();
+
+    const result = await executeContentSchedule(c, {
+      generation: 1,
+      scheduleId: 55,
+    });
+
+    expect(result).toEqual({ status: "executed" });
+    expect(publish).toHaveBeenCalledOnce();
+    expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+const harnessWithNotify = () => {
+  const notify = vi.fn();
+  const base = harness();
+  const get = base.c.get.bind(base.c) as (key: string) => unknown;
+
+  return {
+    c: {
+      get: (key: string) =>
+        key === "notifications" ? { publish: notify } : get(key),
+    } as unknown as Context,
+    notify,
+    publish: base.publish,
+  };
+};

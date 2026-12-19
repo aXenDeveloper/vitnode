@@ -102,6 +102,10 @@ export interface OpenContentSubmissionInput {
   itemId: ContentId;
   kind: ContentSubmissionKind;
   pluginId: string;
+  /** A new record's requested publication time; approving books it. */
+  requestedPublishAt?: Date | null;
+  /** The zone the author picked `requestedPublishAt` in. */
+  requestedTimeZone?: null | string;
   values: Record<string, unknown>;
 }
 
@@ -146,6 +150,8 @@ export const openContentSubmission = async (
       itemId: contentIdKey(input.itemId),
       kind: input.kind,
       pluginId: input.pluginId,
+      requestedPublishAt: input.requestedPublishAt ?? null,
+      requestedTimeZone: input.requestedTimeZone ?? null,
       values: input.values,
     })
     .returning();

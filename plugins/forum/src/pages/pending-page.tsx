@@ -1,6 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { TrayIcon } from "@phosphor-icons/react/ssr";
+import { CalendarDotsIcon, TrayIcon } from "@phosphor-icons/react/ssr";
 import { queryOptions } from "@tanstack/react-query";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
@@ -29,6 +29,7 @@ import type { PendingSearch } from "./forum-links";
 
 import {
   FORUM_HREF,
+  FORUM_SCHEDULED_HREF,
   forumHref,
   pendingHref,
   topicEditHref,
@@ -190,7 +191,19 @@ const PendingPage = ({
   const t = useTranslations("@vitnode/forum.pending");
 
   return (
-    <ForumShell description={t("desc")} title={t("title")}>
+    <ForumShell
+      actions={
+        <HrefLink
+          className={buttonVariants({ variant: "outline" })}
+          href={FORUM_SCHEDULED_HREF}
+        >
+          <CalendarDotsIcon aria-hidden="true" weight="duotone" />
+          {t("scheduled_link")}
+        </HrefLink>
+      }
+      description={t("desc")}
+      title={t("title")}
+    >
       {items.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>

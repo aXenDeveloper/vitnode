@@ -6,6 +6,7 @@ import type { ContentId } from "../ids";
 import type {
   ContentSchedule,
   ContentScheduleAction,
+  ContentScheduleOrigin,
   ContentScheduleStatus,
 } from "../schedules";
 import type { AnyContentTypeDefinition } from "../types";
@@ -24,11 +25,21 @@ import { recordContentAudit } from "./audit";
 /** A schedule row claimed for execution, with everything the handler needs. */
 export interface ClaimedContentSchedule {
   action: ContentScheduleAction;
+  /** The container a `member` schedule was booked in. */
+  containerId: null | number;
   contentTypeId: string;
   createdBy: null | number;
+  generation: number;
   id: number;
   itemId: string;
+  /** The draft version a `member` schedule may publish. */
+  itemVersion: null | number;
+  /** `member` schedules are re-authorized as `ownerId` before they run. */
+  origin: ContentScheduleOrigin;
+  ownerId: null | number;
   pluginId: string;
+  scheduledFor: Date;
+  submissionId: null | number;
 }
 
 export const claimContentSchedule = async (
@@ -46,14 +57,19 @@ export const claimContentSchedule = async (
   const [row] = await tx
     .select({
       action: core_content_schedules.action,
+      containerId: core_content_schedules.containerId,
       contentTypeId: core_content_schedules.contentTypeId,
       createdBy: core_content_schedules.createdBy,
       generation: core_content_schedules.generation,
       id: core_content_schedules.id,
       itemId: core_content_schedules.itemId,
+      itemVersion: core_content_schedules.itemVersion,
+      origin: core_content_schedules.origin,
+      ownerId: core_content_schedules.ownerId,
       pluginId: core_content_schedules.pluginId,
       scheduledFor: core_content_schedules.scheduledFor,
       status: core_content_schedules.status,
+      submissionId: core_content_schedules.submissionId,
     })
     .from(core_content_schedules)
     .where(eq(core_content_schedules.id, scheduleId))
@@ -67,11 +83,19 @@ export const claimContentSchedule = async (
 
   return {
     action: row.action,
+    containerId: row.containerId ?? null,
     contentTypeId: row.contentTypeId,
     createdBy: row.createdBy,
+    generation: row.generation,
     id: row.id,
     itemId: row.itemId,
+    itemVersion: row.itemVersion ?? null,
+    // A row written before origins existed reads as the staff schedule it is.
+    origin: row.origin ?? "staff",
+    ownerId: row.ownerId ?? null,
     pluginId: row.pluginId,
+    scheduledFor: row.scheduledFor,
+    submissionId: row.submissionId ?? null,
   };
 };
 
@@ -219,8 +243,10 @@ export const createContentSchedulesModel = ({
           createdAt: core_content_schedules.createdAt,
           createdBy: core_content_schedules.createdBy,
           effectsError: core_content_schedules.effectsError,
+          holdReason: core_content_schedules.holdReason,
           id: core_content_schedules.id,
           lastError: core_content_schedules.lastError,
+          origin: core_content_schedules.origin,
           scheduledFor: core_content_schedules.scheduledFor,
           status: core_content_schedules.status,
         })
@@ -281,6 +307,8 @@ export const createContentSchedulesModel = ({
 
         // Cancel-then-insert rather than update: the old row stays in the
         // history as a cancelled plan, so "we moved it twice" is recoverable.
+        // A member's held request for the same action is replaced too: staff
+        // deciding when the record goes live is the newer plan.
         const [previous] = await tx
           .update(core_content_schedules)
           .set({ status: "cancelled" })
@@ -288,7 +316,7 @@ export const createContentSchedulesModel = ({
             and(
               scope(itemId),
               eq(core_content_schedules.action, action),
-              eq(core_content_schedules.status, "pending"),
+              inArray(core_content_schedules.status, ["pending", "held"]),
             ),
           )
           .returning({ generation: core_content_schedules.generation });

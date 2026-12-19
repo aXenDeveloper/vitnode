@@ -9,6 +9,7 @@ import { aiEventDefinitions } from "./events/ai";
 import { contentAccessEventDefinitions } from "./events/content-access";
 import { contentApprovalEventDefinitions } from "./events/content-approvals";
 import { contentContainerEventDefinitions } from "./events/content-containers";
+import { contentMemberScheduleEventDefinitions } from "./events/content-member-schedules";
 import { contentTranslationEventDefinitions } from "./events/content-translations";
 import { fileEventDefinitions } from "./events/files";
 import { legalEventDefinitions } from "./events/legal";
@@ -68,6 +69,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ...aiEventDefinitions,
     ...contentAccessEventDefinitions,
     ...contentApprovalEventDefinitions,
+    ...contentMemberScheduleEventDefinitions,
     ...contentContainerEventDefinitions,
     ...contentTranslationEventDefinitions,
     ...fileEventDefinitions,

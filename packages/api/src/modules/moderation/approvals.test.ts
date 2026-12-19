@@ -1,7 +1,10 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { core_content_revisions } from "@/database/content";
+import {
+  core_content_revisions,
+  core_content_schedules,
+} from "@/database/content";
 import {
   BOARD,
   createPolicyWorld,
@@ -138,6 +141,108 @@ describe("a submission outside the moderator's scope", () => {
       expect(events()).toEqual([]);
     },
   );
+});
+
+describe("approving a create with a requested publication time", () => {
+  const scheduledWorld = async (requestedPublishAt: Date) =>
+    await createPolicyWorld({
+      submissions: [
+        submission(SUBMISSION.CREATE, TOPIC.DRAFT, BOARD.APPROVE, {
+          baseUpdatedAt: null,
+          baseValues: null,
+          baseVersion: null,
+          kind: "create",
+          requestedPublishAt,
+          requestedTimeZone: "Europe/Warsaw",
+          values: { board: BOARD.APPROVE, title: `Topic ${TOPIC.DRAFT}` },
+        }),
+      ],
+      topics: [
+        policyTopicRow(TOPIC.DRAFT, BOARD.APPROVE, {
+          author: USER.MEMBER,
+          publishedAt: null,
+          status: "draft",
+        }),
+      ],
+    });
+
+  it("books the requested time and publishes nothing early", async () => {
+    const future = new Date(Date.now() + 60 * 60_000);
+    const { dispatched, events, memory, rows, send } =
+      await scheduledWorld(future);
+
+    const response = await send(
+      "POST",
+      `/moderation/approvals/${SUBMISSION.CREATE}/approve`,
+      { user: USER.MOD_APPROVE },
+    );
+
+    expect(response.status).toBe(200);
+    expect(topic(memory, TOPIC.DRAFT)).toMatchObject({ status: "draft" });
+    expect(events()).not.toContain("content.test.policy-topic.published");
+    expect(rows(core_content_schedules)).toEqual([
+      expect.objectContaining({
+        itemId: String(TOPIC.DRAFT),
+        origin: "member",
+        ownerId: USER.MEMBER,
+        scheduledFor: future,
+        status: "pending",
+        submissionId: SUBMISSION.CREATE,
+        timeZone: "Europe/Warsaw",
+      }),
+    ]);
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        name: "content-schedule",
+        options: expect.objectContaining({ availableAt: future }),
+      }),
+    );
+    expect((await send("GET", `/topics/topic-${TOPIC.DRAFT}`)).status).toBe(
+      404,
+    );
+  });
+
+  it("holds a late approval for its author instead of publishing", async () => {
+    const past = new Date(Date.now() - 60_000);
+    const { dispatched, events, memory, notified, rows, send } =
+      await scheduledWorld(past);
+
+    await send("POST", `/moderation/approvals/${SUBMISSION.CREATE}/approve`, {
+      user: USER.MOD_APPROVE,
+    });
+
+    expect(topic(memory, TOPIC.DRAFT)).toMatchObject({ status: "draft" });
+    expect(events()).not.toContain("content.test.policy-topic.published");
+    expect(rows(core_content_schedules)).toEqual([
+      expect.objectContaining({ holdReason: "late_approval", status: "held" }),
+    ]);
+    expect(dispatched.map(task => task.name)).not.toContain("content-schedule");
+    expect(notified).toEqual([
+      expect.objectContaining({
+        data: expect.objectContaining({ reason: "late_approval" }),
+        recipients: [USER.MEMBER],
+      }),
+    ]);
+  });
+
+  it("publishes a late one at once when the moderator confirms Publish now", async () => {
+    const { events, memory, rows, send } = await scheduledWorld(
+      new Date(Date.now() - 60_000),
+    );
+
+    const response = await send(
+      "POST",
+      `/moderation/approvals/${SUBMISSION.CREATE}/approve?publishNow=true`,
+      { user: USER.MOD_APPROVE },
+    );
+
+    expect(response.status).toBe(200);
+    expect(topic(memory, TOPIC.DRAFT)).toMatchObject({ status: "published" });
+    expect(
+      events().filter(name => name === "content.test.policy-topic.published"),
+    ).toHaveLength(1);
+    expect(rows(core_content_schedules)).toEqual([]);
+  });
 });
 
 describe("approving and rejecting", () => {

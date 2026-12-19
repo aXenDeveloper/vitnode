@@ -308,6 +308,8 @@ export const CONTENT_PUBLIC_WRITE_CODES = {
   invalidInput: "CONTENT_INVALID_INPUT",
   notFound: "CONTENT_NOT_FOUND",
   unauthenticated: "CONTENT_UNAUTHENTICATED",
+  /** A service the write needs is not running, e.g. the scheduler. */
+  unavailable: "CONTENT_UNAVAILABLE",
 } as const;
 
 export const CONTENT_SEARCH_TITLE_KINDS = ["text"] as const;
@@ -380,11 +382,23 @@ export const CONTENT_PREVIEW_PATH_MAX_LENGTH = 512;
 /** What a schedule does when it fires. */
 export const CONTENT_SCHEDULE_ACTIONS = ["publish", "unpublish"] as const;
 
+/**
+ * `held` is only reached by a member's schedule: it did not run because a
+ * check at its due time failed, and it waits for its author.
+ */
 export const CONTENT_SCHEDULE_STATUSES = [
   "cancelled",
   "completed",
   "pending",
+  "held",
 ] as const;
+
+/**
+ * Who a schedule acts for. `staff` is the AdminCP scheduler; `member` is an
+ * author scheduling their own new record, re-authorized as that author when it
+ * runs. Existing rows are `staff`.
+ */
+export const CONTENT_SCHEDULE_ORIGINS = ["staff", "member"] as const;
 
 export const CONTENT_SCHEDULE_PAST_TOLERANCE_MS = 120_000;
 

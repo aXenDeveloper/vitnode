@@ -7,6 +7,12 @@ import type { AnyContentTypeDefinition } from "@/content/types";
 
 import { contentIdFromKey } from "@/content/ids";
 import { CONTENT_SYSTEM_ACTOR } from "@/content/server/actor";
+import {
+  checkContentMemberSchedulePublish,
+  type ContentMemberScheduleHeld,
+  emitContentMemberScheduleHeld,
+  holdContentMemberSchedule,
+} from "@/content/server/member-schedules";
 import { contentDefinitionOf, findContentModel } from "@/content/server/model";
 import {
   claimContentSchedule,
@@ -19,7 +25,7 @@ import { contentScheduleEffectsQueueTask } from "@/modules/content/tasks/content
 /** What the run decided, so the task logs something worth reading. */
 export interface ContentScheduleOutcome {
   reason?: string;
-  status: "executed" | "skipped" | "unregistered";
+  status: "executed" | "held" | "skipped" | "unregistered";
 }
 
 class ContentScheduleSettlementError extends Error {
@@ -35,6 +41,7 @@ class ContentScheduleSettlementError extends Error {
 type ScheduleTransaction =
   | { contentTypeId: string; kind: "unregistered" }
   | { effects: ContentScheduleEffectsPayload; kind: "executed" }
+  | { held: ContentMemberScheduleHeld | null; kind: "held"; reason: string }
   | { kind: "skipped"; reason: string };
 
 const slugOf = (
@@ -179,6 +186,29 @@ export const executeContentSchedule = async (
         return { kind: "skipped", reason: "not an identifier of this type" };
       }
 
+      // A member's own request runs only if its author could still publish
+      // it now - decided here, under the claim's lock, as that author. A
+      // refusal is a hold for the author to resolve, never a retry: the
+      // answer will not change on its own.
+      if (claimed.origin === "member" && claimed.action === "publish") {
+        const check = await checkContentMemberSchedulePublish(c, tx, {
+          claimed,
+          itemId,
+          model,
+          pluginId,
+        });
+        if (check.reason) {
+          const held = await holdContentMemberSchedule(c, tx, {
+            definition,
+            reason: check.reason,
+            row: { ...claimed, pluginId },
+            title: check.title,
+          });
+
+          return { held, kind: "held", reason: check.reason };
+        }
+      }
+
       // Executed by the system, and audited as such: whoever booked the
       // schedule did not press the button now. Their id, the schedule and the
       // trigger ride along in the entry's metadata. The entry is written in this
@@ -194,6 +224,15 @@ export const executeContentSchedule = async (
             scheduledByUserId: claimed.createdBy,
             scheduleId: claimed.id,
             trigger: "scheduled_task",
+            // The requested time, audited apart from the actual publication
+            // time the record itself carries.
+            ...(claimed.origin === "member"
+              ? {
+                  origin: "member",
+                  ownerId: claimed.ownerId,
+                  requestedFor: claimed.scheduledFor.toISOString(),
+                }
+              : {}),
           },
         },
         async () =>
@@ -259,6 +298,11 @@ export const executeContentSchedule = async (
   }
   if (result.kind === "skipped") {
     return { reason: result.reason, status: "skipped" };
+  }
+  if (result.kind === "held") {
+    await emitContentMemberScheduleHeld(c, result.held);
+
+    return { reason: result.reason, status: "held" };
   }
 
   return { status: "executed" };

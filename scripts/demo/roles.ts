@@ -34,6 +34,7 @@ const PERMISSION_FIELDS = [
   "allowDeleteOwnContent",
   "allowHideOwnContent",
   "allowCloseOwnContent",
+  "allowScheduleOwnContent",
   "allowMentions",
   "maxMentionsPerItem",
   "maxFollowing",

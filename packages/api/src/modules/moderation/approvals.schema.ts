@@ -30,6 +30,9 @@ export const itemSchema = z.object({
   kind: z.enum(CONTENT_SUBMISSION_KINDS),
   pluginId: z.string(),
   reason: z.string().nullable(),
+  /** A new record its author asked to publish at this time; approving books it. */
+  requestedPublishAt: z.date().nullable(),
+  requestedTimeZone: z.string().nullable(),
   reviewer: zodPublicPerson.nullable(),
   status: z.enum(CONTENT_SUBMISSION_STATUSES),
   title: z.string().nullable(),
