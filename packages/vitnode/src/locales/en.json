@@ -2844,7 +2844,8 @@
         "status": {
           "pending": "Pending",
           "completed": "Done",
-          "cancelled": "Cancelled"
+          "cancelled": "Cancelled",
+          "held": "On hold"
         },
         "field": {
           "action": "What should happen",
@@ -3488,7 +3489,8 @@
               "status": "Status",
               "reviewer": "Reviewer",
               "submitted": "Submitted",
-              "decided": "Decided"
+              "decided": "Decided",
+              "publish_at": "Publish at"
             },
             "decided": {
               "approved": {
@@ -3514,11 +3516,33 @@
               "gone_desc": "It was deleted after this was submitted, so it can only be rejected.",
               "stale_title": "The live version changed",
               "stale_desc": "Someone edited the record after this was proposed - reject it and ask the author to resubmit."
+            },
+            "requested": {
+              "title": "The author scheduled this",
+              "desc": "Approving books this time. Nothing is public until then, and the author can still change or withdraw it.",
+              "late_title": "The requested time has passed",
+              "late_desc": "Approving now holds it for the author to pick a new time. To put it live straight away, use Approve and publish now.",
+              "your_time": "{time} your time"
             }
           },
           "filter_reasons": {
             "filtered_word": "Filtered word: {words}",
             "new_member_link": "New member link"
+          },
+          "requested_chip": "Scheduled by author",
+          "approve_schedule": {
+            "button": "Approve and schedule",
+            "button_late": "Approve and hold",
+            "success": "Approved",
+            "success_desc": "“{title}” goes live at the time its author picked."
+          },
+          "approve_publish_now": {
+            "button": "Approve and publish now",
+            "title": "Publish it now?",
+            "desc": "The time its author picked has passed. This publishes it immediately instead of holding it for them.",
+            "confirm": "Publish now",
+            "success": "Approved and published",
+            "success_desc": "“{title}” is live now."
           }
         },
         "reports": {
@@ -6019,6 +6043,10 @@
         "two_factor": {
           "require": "Require two-factor sign-in",
           "require_desc": "They set up an authenticator app before they can go on."
+        },
+        "schedule_own_content": {
+          "allow": "Allow scheduling own content",
+          "allow_desc": "Members can pick a later publication time for their own new forum topics. Forum access, approval and the word filter still apply, and are checked again when the time comes."
         }
       },
       "settings": {
@@ -6044,7 +6072,7 @@
         "sections": {
           "identity": "Identity",
           "own_content": "Their own content",
-          "own_content_desc": "What they can do with posts and topics they already published.",
+          "own_content_desc": "What they can do with the posts and topics they write.",
           "in_editors": "In editors",
           "in_editors_desc": "What they can add to posts and other rich text.",
           "file_storage": "File storage",

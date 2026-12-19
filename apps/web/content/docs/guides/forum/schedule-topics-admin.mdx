@@ -1,0 +1,82 @@
+---
+title: Let members schedule topics
+description: Allow a role to schedule its own forum topics, review scheduled topics in the ModCP, and diagnose a scheduled topic that did not go live.
+icon: CalendarCheck
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import role from './schedule-role.webp'
+
+Members can schedule their own new forum topics when one of their roles allows it. The setting is off on every role. It adds no other power: forum access, approval, the word filter and bans still apply, and they are checked again when the topic goes live.
+
+You need **View roles list** and **Edit roles** in the AdminCP. Moderators need the forum's **can_approve** permission to review scheduled topics.
+
+<Steps>
+<Step>
+
+### Make sure the scheduler runs
+
+Scheduled topics are published by the `process-queue` [cron job](/docs/dev/cron), once a minute. Configure a cron adapter, or call the cron endpoint every minute. While the job has not run for about 15 minutes, members see **Scheduling is paused** and cannot pick a time, rather than having a topic quietly miss it. **Debug Panel → Cron & queue** (`/admin/core/debug/cron`) shows when each job last ran.
+
+</Step>
+<Step>
+
+### Allow a role to schedule
+
+Open **AdminCP → Core → Users → Roles**, choose **Edit role** on a trusted role such as `Founding Member`, and open **Posting**. Under **Their own content**, turn on **Allow scheduling own content** and choose **Save changes**.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={role}
+  alt="Edit role for Founding Member on the Posting tab, with Allow scheduling own content turned on under Their own content"
+/>
+
+Primary and secondary roles count, and so do [temporary roles](/docs/guides/users/temporary-roles) until the moment they expire.
+
+</Step>
+<Step>
+
+### Review scheduled topics
+
+In a forum that [approves new topics](/docs/guides/forum/moderation) (**More actions → Publishing** on the forum row), a scheduled topic waits in **ModCP → Approvals** with a **Scheduled by author** label and the exact time and time zone the author picked.
+
+| The requested time | Button | Result |
+| --- | --- | --- |
+| Still ahead | **Approve and schedule** | The topic is booked and goes live at that time, never earlier. |
+| Already passed | **Approve and hold** | The topic is approved but waits; the author picks a new time or publishes it. |
+| Already passed | **Approve and publish now** | After a confirmation, the topic goes live immediately. |
+
+**Reject** works as for any topic. If the author edits an approved topic before its time, it comes back for review.
+
+</Step>
+</Steps>
+
+## Check the result
+
+Sign in as a member of the role, open **Start a topic** and look for **When it goes live** with **Post now** and **Schedule**. Members see their topics at `/forum/me/scheduled`.
+
+## Why a scheduled topic did not go live
+
+At its time a topic is checked again as its author. A failed check puts it **On hold** with a reason, notifies the author and publishes nothing.
+
+| Reason | Cause |
+| --- | --- |
+| Approved after the requested time | A moderator approved it late. |
+| Roles no longer allow scheduling | The setting was turned off, or a temporary role expired. |
+| Account could not publish | The author is suspended or the account is gone. |
+| Can no longer post there | Forum access or the forum's publishing rules changed. |
+| Moved | Staff moved the topic to another forum. |
+| Hidden or removed | Staff hid or deleted the topic. |
+| Changed since scheduled or approved | The text changed after the time was booked. |
+| Needs approval first | The forum now asks for approval, or the word filter flags the text. |
+
+A topic that is **Scheduled** but overdue usually means the scheduler did not run. Check the cron job, then [the schedule row](/docs/content-engine/member-scheduling#diagnose-an-overdue-topic).
+
+To turn the feature off, turn the setting off on every role. Booked topics are then held with a reason instead of going live; nothing is deleted, and authors keep their drafts.
+
+## Related
+
+- [Schedule a topic](/docs/guides/forum/schedule-topics)
+- [Create or edit a role](/docs/guides/users/create-role)
+- [Member scheduling for developers](/docs/content-engine/member-scheduling)

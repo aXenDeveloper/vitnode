@@ -1,0 +1,80 @@
+---
+title: Schedule a topic
+description: Pick a later date and time for a new forum topic, check what will happen, and change or cancel it before it goes live.
+icon: CalendarDots
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import composer from './schedule-topic.webp'
+
+Scheduling lets you write a forum topic now and have it go live at a time you choose. You see the **Schedule** choice only when one of your roles has **Allow scheduling own content**; ask an administrator if it is missing. Everything else works as for **Post now**: you need permission to post in the forum, and forums that review new topics still review yours.
+
+<Steps>
+<Step>
+
+### Write the topic
+
+Open `/forum`, choose **Start a topic**, pick a forum and write the title and message.
+
+</Step>
+<Step>
+
+### Pick when it goes live
+
+In **When it goes live**, switch from **Post now** to **Schedule**. Pick a **Date**, a **Time** and a **Time zone**. The zone starts at your account's time zone, or your language's when you have not set one. When your device is in another zone, the panel says so.
+
+<ImgDocs
+  src={composer}
+  alt="When it goes live with Schedule selected: date 01/09/2027, time 09:30 AM, time zone Europe/Warsaw, and Goes live Saturday, January 9, 2027 at 9:30 AM GMT+1 with the same moment on a device in GMT"
+/>
+
+**Goes live** shows the exact moment in the chosen zone, and the same moment on your device. The time must be at least 5 minutes and at most 365 days ahead.
+
+Two dates a year need one more choice when the zone changes its clocks:
+
+| You see | What it means | What to do |
+| --- | --- | --- |
+| **02:30 does not exist on that day** | Clocks jump forward over that hour. | Choose the suggested **Use … instead** time, or pick another. |
+| **02:30 happens twice on that day** | Clocks go back an hour. | Choose **The first one** or **The second one**; each shows its UTC offset. |
+
+</Step>
+<Step>
+
+### Schedule it
+
+Press **Schedule topic**. The button follows your choice, and so does <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd>. You land on **My scheduled topics**, at `/forum/me/scheduled`.
+
+</Step>
+</Steps>
+
+## Check the result
+
+**My scheduled topics** lists each topic with its state, time and the next thing you can do. Only you can see a scheduled topic: its address, search, feeds and notifications stay empty until it goes live.
+
+| State | Meaning |
+| --- | --- |
+| **Scheduled** | It goes live by itself at that time. |
+| **Awaiting approval** | The forum reviews new topics. It goes live at your time once a moderator approves it, never earlier. |
+| **On hold** | It did not go live; the row says why. |
+| **Cancelled** | It will not go live and stays a private draft. |
+
+Use **Edit**, **Change time** or **Cancel schedule** on a row. **Publish now** appears on a topic that is on hold. Cancelling always works, even if you lost the role that allowed scheduling.
+
+## Why a topic is on hold
+
+A scheduled topic is checked again, as you, at its time. If something changed it waits for you instead of going live, and you get a notification.
+
+| The row says | Do this |
+| --- | --- |
+| A moderator approved it after the time you picked | **Change time** or **Publish now**. |
+| It changed after it was scheduled or approved | **Change time** to confirm it. A forum that reviews topics reviews it again. |
+| It needs a moderator's approval first | **Change time** to send it for review. |
+| Your roles no longer allow scheduling | Cancel it, or ask an administrator. |
+| You can no longer post in that forum, or it was moved | Check the topic, then pick a new time or cancel. |
+
+Scheduled topics go live on the site's next scheduler tick, so expect up to a minute of delay.
+
+## Related
+
+- [Start and follow topics](/docs/guides/forum/topics)
+- [Let members schedule topics](/docs/guides/forum/schedule-topics-admin)

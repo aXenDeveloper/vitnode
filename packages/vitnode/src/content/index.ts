@@ -501,6 +501,26 @@ export {
 } from "@vitnode/api/content/localization";
 export type { ContentFieldPartition } from "@vitnode/api/content/localization";
 export {
+  CONTENT_MEMBER_SCHEDULE_CODES,
+  CONTENT_MEMBER_SCHEDULE_HOLD_REASONS,
+  CONTENT_MEMBER_SCHEDULE_LIMITS,
+  CONTENT_MEMBER_SCHEDULE_STATES,
+  contentMemberScheduleTimingError,
+  contentScheduleOffsetMinutes,
+  formatContentScheduleInstant,
+  resolveContentScheduleWallTime,
+  zodContentMemberScheduleState,
+} from "@vitnode/api/content/member-schedules";
+export type {
+  ContentMemberScheduleCode,
+  ContentMemberScheduleHoldReason,
+  ContentMemberScheduleRequest,
+  ContentMemberScheduleState,
+  ContentMemberScheduleStatus,
+  ContentScheduleWallTime,
+  ContentScheduleZonedTime,
+} from "@vitnode/api/content/member-schedules";
+export {
   isContentPublicPerson,
   zodContentPublicPerson,
 } from "@vitnode/api/content/public-person";

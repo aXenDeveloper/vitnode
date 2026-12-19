@@ -44,4 +44,8 @@ A schedule publishes the record as it is when the schedule fires, not as it was 
 | A schedule fires. | The usual `published` or `unpublished` event, carrying the `scheduleId` |
 | A scheduled publish hits a [hidden](/docs/content-engine/content-visibility) record. | The record stays hidden until someone unhides it |
 
+## Let members schedule their own records
+
+Staff scheduling stays as described above. A content type can also let authorized members pick a later time for their own new records, on the same scheduler, with `publicWrite.create.scheduling`. Those rows have `origin: "member"`, are checked again as the author when they run, and can end up `held` instead of published. See [Member scheduling](/docs/content-engine/member-scheduling).
+
 If a separate front end caches pages, [notify it](/docs/content-engine/caching#notify-a-separate-front-end) about the change.

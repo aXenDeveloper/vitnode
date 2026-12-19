@@ -35,9 +35,16 @@ export const DISABLED_PUBLIC_WRITE: ResolvedContentPublicWriteConfig<
   string,
   string,
   false,
+  false,
   false
 > = {
-  create: { captcha: false, enabled: false, fields: [], status: "draft" },
+  create: {
+    captcha: false,
+    enabled: false,
+    fields: [],
+    scheduling: { enabled: false, path: null },
+    status: "draft",
+  },
   enabled: false,
   ownerField: null,
   update: { enabled: false, fields: [], own: false },
@@ -194,6 +201,43 @@ const needsValueOnCreate = (fieldValue: ContentFieldDescriptor): boolean => {
   );
 };
 
+/** The longest private list path `publicWrite.create.scheduling.path` takes. */
+const SCHEDULING_PATH_MAX_LENGTH = 255;
+
+const resolveCreateScheduling = (
+  id: string,
+  scheduling: unknown,
+): ResolvedContentPublicWriteConfig["create"]["scheduling"] => {
+  if (scheduling === undefined || scheduling === false) {
+    return { enabled: false, path: null };
+  }
+  if (scheduling === true) return { enabled: true, path: null };
+  if (typeof scheduling !== "object" || scheduling === null) {
+    throw new ContentEngineError(
+      "publicWrite.create.scheduling is `true`, `false` or `{ path }`.",
+      { contentTypeId: id },
+    );
+  }
+  assertKnownKeys(id, "publicWrite.create.scheduling", scheduling, ["path"]);
+
+  const { path } = scheduling as { path?: unknown };
+  if (path === undefined) return { enabled: true, path: null };
+  if (
+    typeof path !== "string" ||
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.length > SCHEDULING_PATH_MAX_LENGTH ||
+    /\s/.test(path)
+  ) {
+    throw new ContentEngineError(
+      `publicWrite.create.scheduling.path ${JSON.stringify(path)} must be a site-relative path such as "/forum/me/scheduled".`,
+      { contentTypeId: id },
+    );
+  }
+
+  return { enabled: true, path };
+};
+
 export const resolvePublicWrite = (
   id: string,
   fields: ContentFieldMap,
@@ -293,7 +337,7 @@ export const resolvePublicWrite = (
       id,
       "publicWrite.create",
       create,
-      ["captcha", "fields", "status"],
+      ["captcha", "fields", "scheduling", "status"],
       {
         permission:
           "publicWrite.create.permission is not an option. A public create always needs a signed-in user, and VitNode has no per-role member permissions to narrow it further yet.",
@@ -303,10 +347,12 @@ export const resolvePublicWrite = (
     const {
       captcha,
       fields: names,
+      scheduling,
       status,
     } = create as {
       captcha?: unknown;
       fields?: unknown;
+      scheduling?: unknown;
       status?: unknown;
     };
     const list = listOf(id, "publicWrite.create.fields", names);
@@ -353,6 +399,7 @@ export const resolvePublicWrite = (
       captcha: captcha === true,
       enabled: true,
       fields: [...list],
+      scheduling: resolveCreateScheduling(id, scheduling),
       status: (status ??
         "draft") as ResolvedContentPublicWriteConfig["create"]["status"],
     };

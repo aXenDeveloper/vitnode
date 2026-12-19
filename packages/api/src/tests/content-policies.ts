@@ -9,7 +9,10 @@ import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 import { CONTENT_PERMISSIONS } from "@/content/const";
 import { createContentModel } from "@/content/server/model";
 import { buildContentPublicRoutes } from "@/content/server/public-routes";
-import { core_content_revisions } from "@/database/content";
+import {
+  core_content_revisions,
+  core_content_schedules,
+} from "@/database/content";
 import { core_content_containers } from "@/database/content-containers";
 import { core_content_submissions } from "@/database/content-submissions";
 import { core_files } from "@/database/files";
@@ -198,6 +201,7 @@ export const createPolicyWorld = async ({
     [policyReplies.table, replies],
     [core_content_submissions, submissions],
     [core_content_revisions, []],
+    [core_content_schedules, []],
     [
       core_users,
       users.map(id => ({
@@ -218,6 +222,7 @@ export const createPolicyWorld = async ({
           allowEditOwnContent: true,
           allowHideOwnContent: false,
           allowCloseOwnContent: false,
+          allowScheduleOwnContent: false,
           color: null,
           editOwnContentMinutes: null,
           id: MEMBER_ROLE,
@@ -238,6 +243,8 @@ export const createPolicyWorld = async ({
   }
 
   const emitted: { name: string; payload: Record<string, unknown> }[] = [];
+  const dispatched: { name: string; options: unknown; payload: unknown }[] = [];
+  const notified: Record<string, unknown>[] = [];
 
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
@@ -250,6 +257,24 @@ export const createPolicyWorld = async ({
     );
     c.set("cache", cache);
     c.set("db", memory.db as unknown as Context["var"]["db"]);
+    c.set("queue", {
+      dispatch: async (
+        task: { name: string },
+        payload: unknown,
+        options: unknown,
+      ) => {
+        dispatched.push({ name: task.name, options, payload });
+
+        return await Promise.resolve({ id: null });
+      },
+    } as unknown as Context["var"]["queue"]);
+    c.set("notifications", {
+      publish: async (args: Record<string, unknown>) => {
+        notified.push(args);
+
+        return await Promise.resolve({ queued: 0 });
+      },
+    } as unknown as Context["var"]["notifications"]);
     c.set("events", {
       emit: async (
         { name }: { name: string },
@@ -310,9 +335,11 @@ export const createPolicyWorld = async ({
     });
 
   return {
+    dispatched,
     emitted,
     events: () => emitted.map(event => event.name),
     memory,
+    notified,
     rows: (table: Table) => memory.rows(table),
     send,
     submissions: () => memory.rows(core_content_submissions),

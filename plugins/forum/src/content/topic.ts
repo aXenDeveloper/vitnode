@@ -31,7 +31,9 @@ export const topicContentType = defineContentType({
   // `can_comment_closed`, and the "Allow closing own content" role setting.
   close: true,
   views: true,
-  editorial: { revisions: { retention: 20 } },
+  // Scheduling runs staff schedules from the AdminCP and members' own
+  // scheduled topics (see `publicWrite.create.scheduling`) on one worker.
+  editorial: { revisions: { retention: 20 }, scheduling: true },
 
   indexes: [{ on: ["forum", "publishedAt"] }],
 
@@ -66,7 +68,14 @@ export const topicContentType = defineContentType({
 
   publicWrite: {
     ownership: { field: "author" },
-    create: { fields: ["title", "body", "forum"], status: "published" },
+    create: {
+      fields: ["title", "body", "forum"],
+      status: "published",
+      // Members whose role has "Allow scheduling own content" may pick a later
+      // time. Every ordinary rule (forum access, approval, word filter) still
+      // applies, and is checked again when the time comes.
+      scheduling: { path: "/forum/me/scheduled" },
+    },
     update: { fields: ["title", "body"] },
   },
 

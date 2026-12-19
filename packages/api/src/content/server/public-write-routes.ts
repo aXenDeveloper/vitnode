@@ -5,6 +5,7 @@ import { ZodError } from "zod";
 
 import type { ContentPublicWriteRejection } from "../conflicts";
 import type { ContentId } from "../ids";
+import type { ContentMemberScheduleRequest } from "../member-schedules";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
@@ -23,8 +24,10 @@ import {
   ContentPublicWriteDenied,
   ContentPublicWriteInputError,
 } from "../errors";
+import { CONTENT_MEMBER_SCHEDULE_CODES } from "../member-schedules";
 import { ContentFilteredError } from "./filters";
 import { rethrowAsHttpError } from "./http-errors";
+import { ContentMemberScheduleError } from "./member-schedules";
 import { resolveContentPublicWriteActor } from "./public-write-authorization";
 import { createContentPublicWriteService } from "./public-write-service";
 import { contentIdentifier, readJson } from "./route-helpers";
@@ -45,7 +48,7 @@ const CODE_OF: Record<
 };
 
 const reject = (
-  status: 400 | 401 | 403 | 404 | 422,
+  status: 400 | 401 | 403 | 404 | 422 | 503,
   body: ContentPublicWriteRejection,
 ): HTTPException =>
   new HTTPException(status, { res: Response.json(body, { status }) });
@@ -97,6 +100,27 @@ const toHttpError = (
       issues: error.issue
         ? [{ code: error.issue, field: null, message: error.message }]
         : [],
+    });
+  }
+
+  // A member's publish request: the code says exactly what to fix, on the
+  // `schedule` field rather than on a value.
+  if (error instanceof ContentMemberScheduleError) {
+    const status =
+      error.code === CONTENT_MEMBER_SCHEDULE_CODES.notAllowed
+        ? 403
+        : error.code === CONTENT_MEMBER_SCHEDULE_CODES.runnerUnavailable
+          ? 503
+          : 400;
+    throw reject(status, {
+      code:
+        status === 403
+          ? CONTENT_PUBLIC_WRITE_CODES.forbidden
+          : status === 503
+            ? CONTENT_PUBLIC_WRITE_CODES.unavailable
+            : CONTENT_PUBLIC_WRITE_CODES.invalidInput,
+      contentTypeId,
+      issues: [{ code: error.code, field: "schedule", message: error.message }],
     });
   }
 
@@ -255,16 +279,28 @@ export const buildContentPublicWriteRoutes = <
           "Invalid input, or a relation target that is not available",
         ),
         401: rejection("Not signed in"),
+        403: rejection(
+          "Not allowed to post here, or to schedule (`issues[].field` is `schedule`)",
+        ),
         409: conflict,
         422: rejection(
           "Refused by the word filter or the new-member link rules",
+        ),
+        503: rejection(
+          "A schedule was asked for, but the scheduler is not running",
         ),
       },
     },
     handler: async c => {
       try {
-        const { values } = await readJson(c, writeSchemas.createBody);
-        const record = await service(c).create(values);
+        const { schedule, values } = (await readJson(
+          c,
+          writeSchemas.createBody,
+        )) as {
+          schedule?: ContentMemberScheduleRequest;
+          values: Parameters<ReturnType<typeof service>["create"]>[0];
+        };
+        const record = await service(c).create(values, { schedule });
 
         return c.json(record, 201);
       } catch (error) {

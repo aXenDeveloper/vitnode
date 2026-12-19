@@ -15,6 +15,7 @@ import type { ContentSubmissionRow } from "../approvals/server/submissions";
 import type { EffectiveContentContainerPolicy } from "../containers/policies";
 import type { ContentRecordContainer } from "../containers/server/policy";
 import type { ContentId, ContentIdOf } from "../ids";
+import type { ContentMemberScheduleRequest } from "../member-schedules";
 import type {
   AnyContentTypeDefinition,
   ContentPublicationStatus,
@@ -26,6 +27,7 @@ import type { AnyContentModel, ContentModel } from "./model";
 import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
+import { core_content_schedules } from "../../database/content";
 import { core_files } from "../../database/files";
 import { decideContentAccessForScopes } from "../access/server/decide";
 import {
@@ -66,14 +68,24 @@ import {
   ContentVersionConflict,
 } from "../errors";
 import { contentIdKey, requireContentId } from "../ids";
+import { CONTENT_MEMBER_SCHEDULE_CODES } from "../member-schedules";
 import { isContentReferenceCollection } from "../paths";
 import {
   autoFollowContentThreadRoot,
   emitContentAutoFollow,
 } from "./auto-follow";
 import { contentThreadRootsClosedTo } from "./content-actions-access";
+import { emitContentEvent } from "./emit";
 import { ContentFilteredError, runContentFilters } from "./filters";
 import { canViewHiddenContentRecord } from "./hidden-access";
+import {
+  bookContentMemberSchedule,
+  cancelContentMemberScheduleRow,
+  ContentMemberScheduleError,
+  findContentMemberScheduleRow,
+  loadContentMemberScheduleStates,
+  prepareContentMemberSchedule,
+} from "./member-schedules";
 import {
   authorizeContentPublicWrite,
   contentPublicWriteRefusal,
@@ -88,8 +100,14 @@ import {
 } from "./write-effects";
 
 export interface ContentPublicWriteService<TDefinition> {
+  /**
+   * With `schedule` (a content type with `publicWrite.create.scheduling`),
+   * the record is saved as a private draft and booked - or sent for review
+   * with the requested time - instead of being published now.
+   */
   create: (
     values: ContentPublicCreateInput<TDefinition>,
+    options?: { schedule?: ContentMemberScheduleRequest },
   ) => Promise<ContentPublicWriteRecord<TDefinition>>;
   findEditable: (
     id: ContentIdOf<TDefinition>,
@@ -201,6 +219,7 @@ export const createContentPublicWriteService = <
   const table: PgTableWithColumns<TableConfig> = model.table;
   const columns = model.columns as Record<string, PgColumn>;
   const containerSource = contentContainerSourceOf(definition);
+  const memberScheduling = editorial && publicWrite.create.scheduling.enabled;
 
   const readable = [
     ...new Set([...publicWrite.create.fields, ...publicWrite.update.fields]),
@@ -531,10 +550,18 @@ export const createContentPublicWriteService = <
     const slugField = definition.publicApi.slugField;
     const slug = slugField ? row[slugField] : null;
 
+    const schedule =
+      memberScheduling && row.status !== "published"
+        ? ((
+            await loadContentMemberScheduleStates(c.get("db"), definition, [id])
+          ).get(contentIdKey(id)) ?? null)
+        : null;
+
     return {
       approval: approval ? toContentApprovalState(approval) : null,
       id,
       publishedAt: (row.publishedAt as Date | null | undefined) ?? null,
+      schedule,
       slug: typeof slug === "string" ? slug : null,
       status: row.status as ContentPublicationStatus,
       values: await valuesOf(row),
@@ -614,6 +641,7 @@ export const createContentPublicWriteService = <
       container,
       policy,
       moderation,
+      requested = null,
       row,
       via,
     }: {
@@ -621,6 +649,8 @@ export const createContentPublicWriteService = <
       container: ContentRecordContainer | null;
       moderation: Awaited<ReturnType<typeof filterWrite>>["moderation"];
       policy: EffectiveContentContainerPolicy | null;
+      /** The draft's booked publish request, carried into a fresh review. */
+      requested?: null | { publishAt: Date; timeZone: null | string };
       row: Record<string, unknown>;
       via: "moderator" | "owner";
     },
@@ -643,9 +673,14 @@ export const createContentPublicWriteService = <
 
       return null;
     }
-    if (!policy) return null;
-    if (via !== "owner" || policy.policy.publish !== "approve") return null;
-    if (await canApprove(container)) return null;
+    if (via !== "owner") return null;
+    // A scheduled draft would otherwise publish flagged text by itself at its
+    // time, so a flagged edit of one goes to review wherever it is filed.
+    const flagged = requested !== null && moderation !== null;
+    if (!flagged) {
+      if (!policy || policy.policy.publish !== "approve") return null;
+      if (await canApprove(container)) return null;
+    }
 
     return await openContentSubmission(c, tx, {
       authorId: actor.userId,
@@ -655,6 +690,13 @@ export const createContentPublicWriteService = <
       kind: "create",
       pluginId,
       values: await valuesOf(row, tx),
+      ...(flagged ? moderation : {}),
+      ...(requested
+        ? {
+            requestedPublishAt: requested.publishAt,
+            requestedTimeZone: requested.timeZone,
+          }
+        : {}),
     });
   };
 
@@ -665,14 +707,29 @@ export const createContentPublicWriteService = <
   };
 
   return {
-    create: async values => {
+    create: async (values, options) => {
       if (!publicWrite.create.enabled || ownerField === null) {
         throw deny("notFound");
       }
       const actor = requireActor();
+      if (options?.schedule && !memberScheduling) {
+        throw new ContentMemberScheduleError(
+          CONTENT_MEMBER_SCHEDULE_CODES.notAllowed,
+          "This content type cannot be scheduled by members.",
+        );
+      }
       const { moderation, values: parsed } = await filterWrite(
         schemas.create.parse(values),
       );
+      // Decided before anything is written: the same membership, field, file
+      // and filter checks as posting now run below, unchanged.
+      const scheduling = options?.schedule
+        ? await prepareContentMemberSchedule(c, {
+            definition,
+            request: options.schedule,
+            userId: actor.userId,
+          })
+        : null;
       const stamped = { ...parsed, [ownerField]: actor.userId };
 
       const prepare = async (tx: ContentDatabase) => {
@@ -718,14 +775,34 @@ export const createContentPublicWriteService = <
           pluginId,
           values: await valuesOf(row, tx),
           ...moderation,
+          // Waiting for review with a requested time: nothing runs until a
+          // moderator approves, and approving books it rather than publishing.
+          ...(scheduling
+            ? {
+                requestedPublishAt: scheduling.publishAt,
+                requestedTimeZone: scheduling.timeZone,
+              }
+            : {}),
         });
 
       if (editorial) {
         const service = editorialService();
-        const { autoFollow, created, opened, published } = await c
+        const { autoFollow, booked, created, opened, published } = await c
           .get("db")
           .transaction(async tx => {
             const { container, decision } = await prepare(tx);
+            // A type whose public creates stay drafts has nothing to publish
+            // later either: scheduling never publishes what posting would not.
+            if (
+              scheduling &&
+              !decision.approval &&
+              decision.status !== "published"
+            ) {
+              throw new ContentMemberScheduleError(
+                CONTENT_MEMBER_SCHEDULE_CODES.notAllowed,
+                "Records you create here stay drafts, so there is nothing to schedule.",
+              );
+            }
             const created = await asInputError(
               async () =>
                 await service.create(stamped as never, {
@@ -734,12 +811,27 @@ export const createContentPublicWriteService = <
                 }),
             );
             const published =
-              decision.status === "published"
+              decision.status === "published" && !scheduling
                 ? await service.publish(created.row.id as never, { actor, tx })
                 : null;
             const opened = decision.approval
               ? await submit(tx, created.row, container)
               : null;
+            // Direct publication rights: the draft is booked against the
+            // existing scheduler, at the version just written.
+            const booked =
+              scheduling && !decision.approval
+                ? await bookContentMemberSchedule(c, tx, {
+                    containerId: container?.container.id ?? null,
+                    definition,
+                    itemId: created.row.id,
+                    itemVersion: created.version,
+                    ownerId: actor.userId,
+                    pluginId,
+                    publishAt: scheduling.publishAt,
+                    timeZone: scheduling.timeZone,
+                  })
+                : null;
             const autoFollow =
               published || opened
                 ? await autoFollowContentThreadRoot(c, tx, {
@@ -749,7 +841,7 @@ export const createContentPublicWriteService = <
                   })
                 : null;
 
-            return { autoFollow, created, opened, published };
+            return { autoFollow, booked, created, opened, published };
           });
 
         await contentEditorialWriteEffects(c, model, {
@@ -758,6 +850,22 @@ export const createContentPublicWriteService = <
         });
         await announce(opened);
         await emitContentAutoFollow(c, autoFollow);
+        if (booked) {
+          await emitContentEvent(
+            c,
+            definition,
+            "scheduled",
+            {
+              action: "publish",
+              actorUserId: actor.userId,
+              contentId: created.row.id,
+              origin: "member",
+              scheduledFor: booked.scheduledFor,
+              scheduleId: booked.id,
+            } as never,
+            { pluginId },
+          );
+        }
 
         return await toRecord(published?.row ?? created.row, opened?.row);
       }
@@ -915,6 +1023,18 @@ export const createContentPublicWriteService = <
       const workflow = editorial ? editorialService() : null;
       const result = await c.get("db").transaction(async tx => {
         const access = await authorize(tx, actor, await lockRow(tx, id));
+        // A draft's booked publish request is locked with it: whatever this
+        // edit decides about review, the old plan must not run alongside it.
+        const intent =
+          memberScheduling && access.row.status !== "published"
+            ? await findContentMemberScheduleRow(tx, definition, id, {
+                lock: true,
+              })
+            : null;
+        const activeIntent =
+          intent?.status === "pending" || intent?.status === "held"
+            ? intent
+            : null;
         await assertPublicRelationTargets(tx, values);
         await assertRichTextFileOrigins(tx, values, {
           itemId: id,
@@ -938,15 +1058,43 @@ export const createContentPublicWriteService = <
           : await model.service(c).update(id, values as never, { tx });
         if (!updated) throw deny("notFound");
 
+        const opened = await syncDraftSubmission(tx, {
+          ...access,
+          actor,
+          moderation,
+          requested: activeIntent
+            ? {
+                publishAt: activeIntent.scheduledFor,
+                timeZone: activeIntent.timeZone,
+              }
+            : null,
+          row: updated.row,
+        });
+        // A fresh review takes the requested time with it and the booked run
+        // becomes inert in this transaction; an edit that needs none moves the
+        // booking to the version just saved.
+        const version = (updated.row as Record<string, unknown>).version;
+        let cancelledIntent: Awaited<
+          ReturnType<typeof cancelContentMemberScheduleRow>
+        > = null;
+        if (activeIntent && opened) {
+          cancelledIntent = await cancelContentMemberScheduleRow(c, tx, {
+            definition,
+            itemId: id,
+            pluginId,
+          });
+        } else if (activeIntent && typeof version === "number") {
+          await tx
+            .update(core_content_schedules)
+            .set({ itemVersion: version })
+            .where(eq(core_content_schedules.id, activeIntent.id));
+        }
+
         return {
+          cancelledIntent,
           kind: "applied" as const,
           outcome,
-          opened: await syncDraftSubmission(tx, {
-            ...access,
-            actor,
-            moderation,
-            row: updated.row,
-          }),
+          opened,
           updated,
         };
       });
@@ -971,6 +1119,21 @@ export const createContentPublicWriteService = <
         });
       }
       await announce(result.opened);
+      if (result.cancelledIntent) {
+        await emitContentEvent(
+          c,
+          definition,
+          "schedule_cancelled",
+          {
+            action: "publish",
+            actorUserId: actor.userId,
+            contentId: id,
+            origin: "member",
+            scheduleId: result.cancelledIntent.id,
+          } as never,
+          { pluginId },
+        );
+      }
 
       return await toRecord(result.updated.row, await visibleSubmission(id));
     },

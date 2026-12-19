@@ -174,6 +174,7 @@ const payloadSchemaOf = (
         action: z.enum(["publish", "unpublish"]),
         actorUserId: int.nullable(),
         contentId: id,
+        origin: z.enum(["member", "staff"]).optional(),
         scheduleId: int,
       });
     case "scheduled":
@@ -181,6 +182,7 @@ const payloadSchemaOf = (
         action: z.enum(["publish", "unpublish"]),
         actorUserId: int.nullable(),
         contentId: id,
+        origin: z.enum(["member", "staff"]).optional(),
         scheduledFor: eventDate(),
         scheduleId: int,
       });

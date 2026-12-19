@@ -98,7 +98,16 @@
           "filtered_word": "Remove: {words}",
           "new_member_link": "New members can't post links yet. Remove the link, or post again once you have been here a little longer."
         },
-        "filtered": "Some of what you wrote is not allowed here."
+        "filtered": "Some of what you wrote is not allowed here.",
+        "unavailable": "This is not available right now. Please try again later.",
+        "schedule": {
+          "invalid": "That date or time is not valid.",
+          "not_allowed": "You cannot schedule topics. Post it now instead.",
+          "quota": "You have too many scheduled topics waiting. Publish or cancel one first.",
+          "runner": "Scheduling is paused on this site. Post now, or try again later.",
+          "too_late": "That is too far ahead. Pick an earlier time.",
+          "too_soon": "That is too soon. Pick a later time."
+        }
       },
       "access_required": "Members only",
       "members_only": "Restricted",
@@ -220,6 +229,13 @@
           "suggested_idle": "Type a title to see them.",
           "suggested_none": "No similar topics yet.",
           "post_in": "Post in {forum}"
+        },
+        "schedule": {
+          "incomplete": "Pick a date, a time and a time zone.",
+          "gap": "That time does not exist in this time zone. Pick another one.",
+          "ambiguous": "That time happens twice. Pick which one you mean.",
+          "too_soon": "That is too soon. Pick a later time.",
+          "too_late": "That is too far ahead. Pick an earlier time."
         }
       },
       "new": {
@@ -382,6 +398,74 @@
         "bulk_submit": "Move selection",
         "bulk_title": "Move {count, plural, one {# topic} other {# topics}}",
         "bulk_desc": "Choose a destination. Its reading permissions will apply to the selected topics."
+      },
+      "schedule": {
+        "title": "When it goes live",
+        "now": "Post now",
+        "later": "Schedule",
+        "now_desc": "Your topic is published as soon as you post it.",
+        "submit": "Schedule topic",
+        "date": "Date",
+        "time": "Time",
+        "zone": "Time zone",
+        "zone_differs": "Your device is set to {zone}.",
+        "runner": {
+          "title": "Scheduling is paused",
+          "desc": "Scheduled posts are not being published on this site right now, so a time you pick could be missed. Post now, or try scheduling later."
+        },
+        "gap": {
+          "title": "{time} does not exist on that day",
+          "desc": "Clocks in {zone} jump forward over that hour, so nobody's clock shows this time.",
+          "use": "Use {time} instead"
+        },
+        "ambiguous": {
+          "title": "{time} happens twice on that day",
+          "desc": "Clocks in {zone} go back an hour, so this time comes round twice. Pick which one.",
+          "earlier": "The first one ({offset})",
+          "later": "The second one ({offset})"
+        },
+        "summary": {
+          "label": "Goes live",
+          "your_time": "{time} on your device",
+          "note": "Only you can see it until then. If the forum reviews new topics, it waits for approval and never goes live early. It can be up to a minute late."
+        },
+        "too_soon": "Pick a time at least {minutes} minutes from now.",
+        "too_late": "Pick a time within the next {days} days.",
+        "created": {
+          "title": "Topic scheduled",
+          "desc": "“{title}” goes live at the time you picked.",
+          "awaiting_title": "Sent for approval",
+          "awaiting_desc": "A moderator approves “{title}” first. It goes live at your time once approved."
+        }
+      },
+      "schedule_notice": {
+        "scheduled": {
+          "title": "Scheduled",
+          "desc": "It goes live by itself at this time. Until then only you can see it."
+        },
+        "awaiting_approval": {
+          "title": "Scheduled, waiting for approval",
+          "desc": "A moderator approves it first. It goes live at this time once approved - never earlier."
+        },
+        "held": {
+          "title": "On hold"
+        },
+        "cancelled": {
+          "title": "Schedule cancelled",
+          "desc": "It will not go live. It stays a private draft you can schedule again."
+        },
+        "hold": {
+          "late_approval": "A moderator approved it after the time you picked, so it did not go live. Pick a new time or publish it now.",
+          "grant_revoked": "Your roles no longer allow scheduling, so it did not go live. It stays a private draft.",
+          "account_unavailable": "Your account could not publish at that time, so it did not go live.",
+          "access_lost": "You can no longer post in that forum, so it did not go live.",
+          "moved": "It was moved to another forum after you scheduled it. Check it and pick a new time.",
+          "not_draft": "It was hidden or removed, so it did not go live.",
+          "changed": "It changed after it was scheduled or approved. Pick the time again to confirm it.",
+          "review_required": "It needs a moderator's approval first. Pick the time again to send it for review."
+        },
+        "manage": "Manage schedule",
+        "your_time": "{time} on your device"
       }
     },
     "comments": {
@@ -415,7 +499,8 @@
       },
       "pagination": "Submission pages",
       "newer": "Newer",
-      "older": "Older"
+      "older": "Older",
+      "scheduled_link": "Scheduled topics"
     },
     "nav": {
       "forums": "Forum",
@@ -425,6 +510,86 @@
       "section": "Forum",
       "topics": "{count, plural, one {# topic} other {# topics}}",
       "posts": "{count, plural, one {# post} other {# posts}}"
+    },
+    "scheduled": {
+      "title": "My scheduled topics",
+      "desc": "Topics you picked a time for. Only you can see them until they go live.",
+      "untitled": "A topic",
+      "pending_link": "Posts awaiting approval",
+      "no_grant": "Your roles no longer allow scheduling. You can still cancel, edit or publish what is here.",
+      "goes_live": "Goes live",
+      "was_planned": "Was planned for",
+      "your_time": "{time} on your device",
+      "status": {
+        "scheduled": "Scheduled",
+        "awaiting_approval": "Awaiting approval",
+        "held": "On hold",
+        "cancelled": "Cancelled"
+      },
+      "explain": {
+        "scheduled": "Goes live by itself at this time. You can still edit it, change the time or cancel.",
+        "awaiting_approval": "A moderator approves it first. It goes live at your time once approved - never earlier.",
+        "cancelled": "It will not go live. It stays a private draft; schedule it again whenever you like."
+      },
+      "hold": {
+        "late_approval": "A moderator approved it after the time you picked, so it did not go live. Pick a new time or publish it now.",
+        "grant_revoked": "Your roles no longer allow scheduling, so it did not go live. It stays a private draft.",
+        "account_unavailable": "Your account could not publish at that time, so it did not go live.",
+        "access_lost": "You can no longer post in that forum, so it did not go live.",
+        "moved": "It was moved to another forum after you scheduled it. Check it and pick a new time.",
+        "not_draft": "It was hidden or removed, so it did not go live.",
+        "changed": "It changed after it was scheduled or approved. Pick the time again to confirm it.",
+        "review_required": "It needs a moderator's approval first. Pick the time again to send it for review."
+      },
+      "actions": {
+        "edit": "Edit",
+        "reschedule": "Change time",
+        "schedule_again": "Schedule again",
+        "publish_now": "Publish now",
+        "cancel": "Cancel schedule"
+      },
+      "reschedule": {
+        "title": "Change when it goes live",
+        "desc": "Pick a new date and time. Until then it stays private.",
+        "desc_awaiting": "Pick a new date and time. A moderator still approves it first.",
+        "submit": "Save time",
+        "cancel": "Cancel"
+      },
+      "publish_now": {
+        "title": "Publish it now?",
+        "desc": "It goes live straight away, after the same checks a scheduled post gets.",
+        "confirm": "Publish now"
+      },
+      "cancel": {
+        "title": "Cancel this schedule?",
+        "desc": "It will not go live. It stays a private draft, and you can schedule it again later.",
+        "confirm": "Cancel schedule"
+      },
+      "toasts": {
+        "rescheduled": "Time changed",
+        "rescheduled_review": "Sent for approval",
+        "rescheduled_desc": "“{title}” has its new time.",
+        "cancelled": "Schedule cancelled",
+        "cancelled_desc": "“{title}” stays a private draft.",
+        "published": "Published",
+        "published_desc": "“{title}” is live now."
+      },
+      "errors": {
+        "title": "That did not go through",
+        "conflict": "It was already published or changed. Refresh to see where it stands.",
+        "not_allowed": "Your roles do not allow scheduling.",
+        "not_found": "This is no longer scheduled.",
+        "quota": "You have too many scheduled topics waiting.",
+        "runner": "Scheduling is paused on this site right now.",
+        "too_late": "That is too far ahead.",
+        "too_soon": "That is too soon.",
+        "unknown": "Something went wrong. Please try again in a moment."
+      },
+      "empty": {
+        "title": "Nothing scheduled",
+        "desc": "When you schedule a topic, it waits here until it goes live.",
+        "action": "Back to the forum"
+      }
     }
   },
   "@vitnode/forum:topic": "Topics",

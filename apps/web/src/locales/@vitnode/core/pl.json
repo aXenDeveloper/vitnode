@@ -1044,6 +1044,10 @@
           "in_unit": "osób",
           "or": "lub",
           "unlimited": "Bez limitu"
+        },
+        "schedule_own_content": {
+          "allow": "Zezwalaj na planowanie własnych treści",
+          "allow_desc": "Członkowie mogą wybrać późniejszy termin publikacji własnych nowych tematów na forum. Dostęp do forum, zatwierdzanie i filtr słów nadal obowiązują i są sprawdzane ponownie w chwili publikacji."
         }
       },
       "list": {
@@ -1081,7 +1085,7 @@
         "sections": {
           "identity": "Wygląd",
           "own_content": "Własne treści",
-          "own_content_desc": "Co mogą zrobić z postami i tematami, które już opublikowali.",
+          "own_content_desc": "Co mogą robić z wpisami i tematami, które piszą.",
           "in_editors": "W edytorach",
           "in_editors_desc": "Co mogą dodawać do postów i innych tekstów.",
           "file_storage": "Miejsce na pliki",
@@ -6538,7 +6542,8 @@
         "status": {
           "pending": "Oczekuje",
           "completed": "Gotowe",
-          "cancelled": "Anulowano"
+          "cancelled": "Anulowano",
+          "held": "Wstrzymano"
         },
         "field": {
           "action": "Co ma się stać",
@@ -7000,7 +7005,8 @@
               "status": "Status",
               "reviewer": "Weryfikujący",
               "submitted": "Przesłano",
-              "decided": "Zdecydowano"
+              "decided": "Zdecydowano",
+              "publish_at": "Publikacja"
             },
             "decided": {
               "approved": {
@@ -7026,11 +7032,33 @@
               "gone_desc": "Usunięto ją po przesłaniu tej propozycji, więc można ją tylko odrzucić.",
               "stale_title": "Obecna wersja się zmieniła",
               "stale_desc": "Ktoś edytował rekord po złożeniu tej propozycji - odrzuć ją i poproś autora o ponowne przesłanie."
+            },
+            "requested": {
+              "title": "Autor zaplanował publikację",
+              "desc": "Zatwierdzenie rezerwuje ten termin. Do tego czasu nic nie jest publiczne, a autor nadal może go zmienić lub wycofać.",
+              "late_title": "Wybrany termin już minął",
+              "late_desc": "Zatwierdzenie wstrzyma publikację, aż autor wybierze nowy termin. Aby opublikować od razu, użyj „Zatwierdź i opublikuj teraz”.",
+              "your_time": "{time} u Ciebie"
             }
           },
           "filter_reasons": {
             "filtered_word": "Filtrowane słowo: {words}",
             "new_member_link": "Link nowego członka"
+          },
+          "requested_chip": "Zaplanowane przez autora",
+          "approve_schedule": {
+            "button": "Zatwierdź i zaplanuj",
+            "button_late": "Zatwierdź i wstrzymaj",
+            "success": "Zatwierdzono",
+            "success_desc": "„{title}” zostanie opublikowane w terminie wybranym przez autora."
+          },
+          "approve_publish_now": {
+            "button": "Zatwierdź i opublikuj teraz",
+            "title": "Opublikować teraz?",
+            "desc": "Termin wybrany przez autora już minął. Wpis zostanie opublikowany natychmiast zamiast czekać na autora.",
+            "confirm": "Opublikuj teraz",
+            "success": "Zatwierdzono i opublikowano",
+            "success_desc": "„{title}” jest już opublikowane."
           }
         },
         "reports": {
@@ -8280,6 +8308,22 @@
           "title_first": "Opublikowaliśmy Politykę prywatności",
           "body_effective": "Wersja {version} obowiązuje od {date} (UTC).",
           "body_upcoming": "Wersja {version} wchodzi w życie {date} (UTC)."
+        },
+        "content_schedule_held": {
+          "label": "Wstrzymane zaplanowane wpisy",
+          "description": "Gdy coś, co zaplanowano, nie zostało opublikowane w wybranym czasie i wymaga Twojej uwagi.",
+          "title": "„{title}” nie zostało opublikowane",
+          "title_untitled": "Zaplanowany wpis nie został opublikowany",
+          "reasons": {
+            "late_approval": "Moderator zatwierdził wpis po wybranym czasie. Wybierz nowy termin lub opublikuj teraz.",
+            "grant_revoked": "Twoje role nie pozwalają już na planowanie. Wpis pozostaje prywatnym szkicem.",
+            "account_unavailable": "Twoje konto nie mogło opublikować wpisu w tym czasie.",
+            "access_lost": "Nie możesz już publikować w miejscu, w którym jest wpis.",
+            "moved": "Wpis został przeniesiony po zaplanowaniu. Sprawdź, gdzie jest, i wybierz nowy termin.",
+            "not_draft": "Wpis został ukryty lub usunięty, więc nie został opublikowany.",
+            "changed": "Wpis zmienił się po zaplanowaniu lub zatwierdzeniu. Wybierz termin ponownie, aby potwierdzić.",
+            "review_required": "Wpis wymaga najpierw zatwierdzenia przez moderatora. Wybierz termin ponownie, aby wysłać go do sprawdzenia."
+          }
         }
       },
       "email": {

@@ -110,6 +110,8 @@ export interface AdminRoleFormValues {
   allowEditPersonalInfo: boolean;
   allowHideOwnContent: boolean;
   allowMentions: boolean;
+  /** Members may schedule their own new records where a content type allows it. */
+  allowScheduleOwnContent?: boolean;
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
@@ -147,6 +149,8 @@ export interface AdminRoleFormData {
   allowEditPersonalInfo: boolean;
   allowHideOwnContent: boolean;
   allowMentions: boolean;
+  /** Members may schedule their own new records where a content type allows it. */
+  allowScheduleOwnContent?: boolean;
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
@@ -389,6 +393,9 @@ export const AdminRoleFormContent = ({
     allowCloseOwnContent: z
       .boolean()
       .default(data?.allowCloseOwnContent ?? false),
+    allowScheduleOwnContent: z
+      .boolean()
+      .default(data?.allowScheduleOwnContent ?? false),
     editOwnContentMinutes: z
       .number()
       .int()
@@ -523,6 +530,10 @@ export const AdminRoleFormContent = ({
     allowDeleteOwnContent: [t("form.delete_own_content.allow")],
     allowHideOwnContent: [t("form.hide_own_content.allow")],
     allowCloseOwnContent: [t("form.close_own_content.allow")],
+    allowScheduleOwnContent: [
+      t("form.schedule_own_content.allow"),
+      t("form.schedule_own_content.allow_desc"),
+    ],
     newMemberLinks: [
       t("form.new_member_links.label"),
       t("form.new_member_links.desc"),
@@ -638,6 +649,7 @@ export const AdminRoleFormContent = ({
             "allowDeleteOwnContent",
             "allowHideOwnContent",
             "allowCloseOwnContent",
+            "allowScheduleOwnContent",
           ],
           nested: ["editOwnContentMinutes"],
           title: t("settings.sections.own_content"),
@@ -865,6 +877,13 @@ export const AdminRoleFormContent = ({
         {
           component: switchField(t("form.close_own_content.allow")),
           id: "allowCloseOwnContent",
+        },
+        {
+          component: switchField(
+            t("form.schedule_own_content.allow"),
+            t("form.schedule_own_content.allow_desc"),
+          ),
+          id: "allowScheduleOwnContent",
         },
         {
           children: [

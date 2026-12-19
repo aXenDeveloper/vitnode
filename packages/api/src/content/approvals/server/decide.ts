@@ -3,6 +3,7 @@ import type { Context } from "hono";
 
 import { eq } from "drizzle-orm";
 
+import type { ContentScheduleRow } from "../../../database/content";
 import type { ContentId } from "../../ids";
 import type { ContentActor } from "../../revisions";
 import type { ContentEditorialOutcome } from "../../server/editorial-service";
@@ -28,6 +29,13 @@ import {
 import { ContentInputError, ContentVersionConflict } from "../../errors";
 import { parseContentId } from "../../ids";
 import { contentAuditLabel } from "../../server/audit";
+import { emitContentEvent } from "../../server/emit";
+import {
+  bookContentMemberSchedule,
+  type ContentMemberScheduleHeld,
+  emitContentMemberScheduleHeld,
+  holdContentMemberSchedule,
+} from "../../server/member-schedules";
 import { contentDefinitionOf } from "../../server/model";
 import {
   recordContentApprovalResolved,
@@ -38,6 +46,7 @@ import {
   contentEditorialWriteEffects,
   contentPlainWriteEffects,
 } from "../../server/write-effects";
+import { contentSubmissionTitleOf } from "./queue";
 import { findSubmissionModel } from "./submissions";
 
 const STATUS: Record<ContentSubmissionDecisionCode, 403 | 404 | 409> = {
@@ -201,6 +210,12 @@ const applyApproval = async (
 export interface ContentSubmissionDecision {
   decision: "approve" | "reject";
   id: number;
+  /**
+   * For a new record with a requested publication time: publish it now on
+   * approval instead of booking the requested time. Only meant for a request
+   * whose time has passed - the reviewer confirms it in the UI.
+   */
+  publishNow?: boolean;
   reason?: null | string;
   reviewerId: number;
 }
@@ -217,7 +232,13 @@ export interface ContentSubmissionDecision {
  */
 export const decideContentSubmission = async (
   c: Context,
-  { decision, id, reason = null, reviewerId }: ContentSubmissionDecision,
+  {
+    decision,
+    id,
+    publishNow = false,
+    reason = null,
+    reviewerId,
+  }: ContentSubmissionDecision,
 ): Promise<ContentSubmissionRow> => {
   const actor: ContentActor = { type: "api", userId: reviewerId };
 
@@ -267,11 +288,55 @@ export const decideContentSubmission = async (
     const scope = container
       ? { family: container.definition.id, id: String(container.container.id) }
       : null;
+    // A new record its author asked to publish later: approving books that
+    // time - or holds it when the time has already passed - and never
+    // publishes early. Publishing a late one now is the reviewer's explicit,
+    // confirmed choice (`publishNow`).
+    const requested =
+      decision === "approve" &&
+      submission.kind === "create" &&
+      submission.requestedPublishAt !== null &&
+      submission.authorId !== null &&
+      row.status !== "published" &&
+      !publishNow
+        ? {
+            authorId: submission.authorId,
+            publishAt: submission.requestedPublishAt,
+          }
+        : null;
+    let held: ContentMemberScheduleHeld | null = null;
+    let booked: ContentScheduleRow | null = null;
     const applied: Applied = await withAuditContext(
       c,
       { area: "moderator", scope },
-      async () =>
-        decision === "approve"
+      async () => {
+        if (requested) {
+          const late = requested.publishAt.getTime() <= Date.now();
+          booked = await bookContentMemberSchedule(c, tx, {
+            containerId: container?.container.id ?? null,
+            definition,
+            hold: late ? "late_approval" : null,
+            itemId,
+            itemVersion: typeof row.version === "number" ? row.version : 1,
+            ownerId: requested.authorId,
+            pluginId: submission.pluginId,
+            publishAt: requested.publishAt,
+            submissionId: submission.id,
+            timeZone: submission.requestedTimeZone,
+          });
+          if (late) {
+            held = await holdContentMemberSchedule(c, tx, {
+              definition,
+              reason: "late_approval",
+              row: booked,
+              title: contentSubmissionTitleOf(definition, submission.values),
+            });
+          }
+
+          return { kind: "none" } as const;
+        }
+
+        return decision === "approve"
           ? await applyApproval(c, tx, {
               actor,
               id: itemId,
@@ -280,7 +345,8 @@ export const decideContentSubmission = async (
               row,
               submission,
             })
-          : { kind: "none" },
+          : { kind: "none" };
+      },
     );
 
     const [decided] = await tx
@@ -316,6 +382,16 @@ export const decideContentSubmission = async (
           contentId: submission.itemId,
           kind: submission.kind,
           ...(decision === "reject" ? { withReason: Boolean(reason) } : {}),
+          ...(submission.requestedPublishAt
+            ? {
+                requestedPublishAt: submission.requestedPublishAt.toISOString(),
+                ...(requested
+                  ? { booked: true }
+                  : decision === "approve"
+                    ? { publishedNow: true }
+                    : {}),
+              }
+            : {}),
         },
         pluginId: submission.pluginId,
         scope,
@@ -328,14 +404,38 @@ export const decideContentSubmission = async (
       tx,
     );
 
-    return { applied, decided, kind: "decided" as const, model };
+    return {
+      applied,
+      booked: booked as ContentScheduleRow | null,
+      decided,
+      held: held as ContentMemberScheduleHeld | null,
+      kind: "decided" as const,
+      model,
+    };
   });
 
   if (result.kind === "gone") {
     throw new ContentSubmissionDecisionError("gone");
   }
 
-  const { applied, decided, model } = result;
+  const { applied, booked, decided, held, model } = result;
+  if (booked) {
+    await emitContentEvent(
+      c,
+      contentDefinitionOf(model),
+      "scheduled",
+      {
+        action: "publish",
+        actorUserId: reviewerId,
+        contentId: booked.itemId,
+        origin: "member",
+        scheduledFor: booked.scheduledFor,
+        scheduleId: booked.id,
+      } as never,
+      { pluginId: decided.pluginId },
+    );
+  }
+  await emitContentMemberScheduleHeld(c, held);
   if (applied.kind === "editorial") {
     await contentEditorialWriteEffects(c, model, {
       outcomes: [applied.outcome],

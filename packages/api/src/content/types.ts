@@ -30,6 +30,10 @@ import type {
   ContentIdOfStrategy,
   ContentIdStrategy,
 } from "./ids";
+import type {
+  ContentMemberScheduleRequest,
+  ContentMemberScheduleState,
+} from "./member-schedules";
 import type { ContentPublicPerson } from "./public-person";
 import type { RichTextDocument } from "./rich-text/document";
 import type { ContentSchemas } from "./schemas";
@@ -1394,8 +1398,26 @@ export interface ContentPublicWriteCreateConfig<
   captcha?: boolean;
   /** The fields a visitor may send. Anything else in the payload is rejected. */
   fields: readonly [TField, ...TField[]];
+  /**
+   * Let authorized members schedule their own new records for later instead
+   * of posting now. Needs `editorial: { scheduling: true }`. A member also
+   * needs a role with "Allow scheduling own content" on, and the record keeps
+   * every ordinary publishing rule (container access, approval, word filter).
+   * Defaults to `false`.
+   */
+  scheduling?: boolean | ContentPublicWriteSchedulingConfig;
   /** Status a publicly created record starts in. Defaults to `"draft"`. */
   status?: ContentPublicationStatus;
+}
+
+/** Options for `publicWrite.create.scheduling`. `true` is the same as `{}`. */
+export interface ContentPublicWriteSchedulingConfig {
+  /**
+   * The member's private list of scheduled records on the frontend, relative
+   * to the site root, e.g. `/forum/me/scheduled`. Notifications about a held
+   * schedule link here. Optional.
+   */
+  path?: string;
 }
 
 /** The generated public update route. */
@@ -1441,11 +1463,14 @@ export interface ResolvedContentPublicWriteConfig<
   TUpdateField extends string = string,
   TCreateEnabled extends boolean = boolean,
   TUpdateEnabled extends boolean = boolean,
+  TSchedulingEnabled extends boolean = boolean,
 > {
   create: {
     captcha: boolean;
     enabled: TCreateEnabled;
     fields: TCreateField[];
+    /** Members may schedule their own new records. */
+    scheduling: { enabled: TSchedulingEnabled; path: null | string };
     status: ContentPublicationStatus;
   };
   enabled: boolean;
@@ -1462,7 +1487,7 @@ type PublicWriteFieldsOf<TBlock> = TBlock extends {
 export type ContentPublicWriteResolved<TWrite> = [TWrite] extends [
   false | undefined,
 ]
-  ? ResolvedContentPublicWriteConfig<string, string, false, false>
+  ? ResolvedContentPublicWriteConfig<string, string, false, false, false>
   : [TWrite] extends [{ ownership: unknown }]
     ? ResolvedContentPublicWriteConfig<
         TWrite extends { create: infer TCreate }
@@ -1472,7 +1497,14 @@ export type ContentPublicWriteResolved<TWrite> = [TWrite] extends [
           ? PublicWriteFieldsOf<TUpdate>
           : never,
         TWrite extends { create: object } ? true : false,
-        TWrite extends { update: object } ? true : false
+        TWrite extends { update: object } ? true : false,
+        TWrite extends {
+          create: { scheduling: infer TScheduling };
+        }
+          ? TScheduling extends false | undefined
+            ? false
+            : true
+          : false
       >
     : ResolvedContentPublicWriteConfig;
 
@@ -2781,9 +2813,19 @@ export type ContentPublicUpdateInput<TDefinition> = Prettify<{
   ]?: ContentFieldPatch<ContentFieldsOf<TDefinition>[K]>;
 }>;
 
-export interface ContentPublicCreateBody<TDefinition> {
-  values: ContentPublicCreateInput<TDefinition>;
-}
+/**
+ * The public create body. With `publicWrite.create.scheduling`, an optional
+ * `schedule` asks for a later publication instead of now.
+ */
+export type ContentPublicCreateBody<TDefinition> = Prettify<
+  (TDefinition extends {
+    publicWrite: { create: { scheduling: { enabled: true } } };
+  }
+    ? { schedule?: ContentMemberScheduleRequest }
+    : Record<never, never>) & {
+    values: ContentPublicCreateInput<TDefinition>;
+  }
+>;
 
 /** Public update body. With `editorial`, `expectedVersion` guards against overwriting a newer edit. */
 export type ContentPublicUpdateBody<TDefinition> = Prettify<
@@ -2804,6 +2846,11 @@ export type ContentPublicWriteRecord<TDefinition> = Prettify<
     approval: ContentApprovalState | null;
     id: ContentIdOf<TDefinition>;
     publishedAt: Date | null;
+    /**
+     * The author's own publish request, when the record waits for a scheduled
+     * time: booked, held, or still with a moderator. `null` otherwise.
+     */
+    schedule: ContentMemberScheduleState | null;
     slug: null | string;
     status: ContentPublicationStatus;
     values: Prettify<{

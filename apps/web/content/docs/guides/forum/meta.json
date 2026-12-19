@@ -4,6 +4,8 @@
   "pages": [
     "index",
     "topics",
+    "schedule-topics",
+    "schedule-topics-admin",
     "moderation"
   ]
 }

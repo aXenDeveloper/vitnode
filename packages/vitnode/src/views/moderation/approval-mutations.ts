@@ -56,12 +56,25 @@ const settle = async (
 
 const options = { credentials: "include" } as const;
 
-export const approveSubmission = async ({ id }: { id: number }) =>
+/**
+ * Approves a submission. `publishNow` publishes a new record whose author
+ * asked for a time that has already passed, instead of holding it for them.
+ */
+export const approveSubmission = async ({
+  id,
+  publishNow,
+}: {
+  id: number;
+  publishNow?: boolean;
+}) =>
   await settle(
     async () =>
       await fetcherClient({
         plugin: manifest.id,
-        args: { params: { id } },
+        args: {
+          params: { id },
+          query: publishNow ? { publishNow: "true" } : {},
+        },
         method: "post",
         module: "moderation",
         options,

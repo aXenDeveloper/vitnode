@@ -3,6 +3,8 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
   ArrowLeftIcon,
+  CalendarDotsIcon,
+  ClockCounterClockwiseIcon,
   ClockIcon,
   FloppyDiskIcon,
   HourglassIcon,
@@ -19,6 +21,7 @@ import {
   type AutoFormOnSubmit,
   AutoFormSubmitButton,
 } from "@vitnode/core/components/form/auto-form";
+import { ScheduledTime } from "@vitnode/core/components/scheduled-time";
 import {
   Alert,
   AlertDescription,
@@ -48,6 +51,7 @@ import { forumColor } from "./forum-cover";
 import {
   FORUM_HREF,
   FORUM_PENDING_HREF,
+  FORUM_SCHEDULED_HREF,
   loginHref,
   topicEditHref,
   topicHref,
@@ -242,6 +246,54 @@ const ApprovalNotice = ({
   return null;
 };
 
+/**
+ * The author's publish request, when there is one: when it goes live, that a
+ * moderator approves it first, or why it is on hold - with a link to change
+ * the time or cancel. Read only from the server's `schedule`.
+ */
+const ScheduleNotice = ({
+  schedule,
+}: {
+  schedule: EditableTopic["schedule"];
+}) => {
+  const t = useTranslations("@vitnode/forum.topics.schedule_notice");
+  if (!schedule) return null;
+  const held = schedule.status === "held";
+  const Icon = held
+    ? ClockCounterClockwiseIcon
+    : schedule.status === "awaiting_approval"
+      ? HourglassIcon
+      : CalendarDotsIcon;
+
+  return (
+    <Alert
+      icon={<Icon aria-hidden weight="duotone" />}
+      variant={held ? "warning" : "info"}
+    >
+      <AlertTitle>{t(`${schedule.status}.title`)}</AlertTitle>
+      <AlertDescription className="flex flex-col gap-1">
+        <ScheduledTime
+          className="text-foreground font-medium"
+          date={schedule.publishAt}
+          timeZone={schedule.timeZone}
+          viewerTime={time => t("your_time", { time })}
+        />
+        <span className="text-pretty">
+          {schedule.status === "held"
+            ? t(`hold.${schedule.holdReason ?? "changed"}`)
+            : t(`${schedule.status}.desc`)}{" "}
+          <HrefLink
+            className="font-medium underline-offset-4 hover:underline"
+            href={FORUM_SCHEDULED_HREF}
+          >
+            {t("manage")}
+          </HrefLink>
+        </span>
+      </AlertDescription>
+    </Alert>
+  );
+};
+
 const EditReadyFrame = () => {
   const t = useTranslations("@vitnode/forum.topics");
   const { body, title } = useDraft();
@@ -273,6 +325,7 @@ const TopicEditForm = ({
   const queryClient = useQueryClient();
   const [current, setCurrent] = useState({
     approval: record.approval,
+    schedule: record.schedule,
     slug: record.slug,
     status: record.status,
   });
@@ -309,6 +362,7 @@ const TopicEditForm = ({
 
     setCurrent({
       approval: updated.approval,
+      schedule: updated.schedule,
       slug: updated.slug,
       status: updated.status,
     });
@@ -375,7 +429,11 @@ const TopicEditForm = ({
               </div>
             </header>
 
-            <ApprovalNotice approval={current.approval} />
+            <ScheduleNotice schedule={current.schedule} />
+            {/* A scheduled request waiting for review says so above. */}
+            {current.schedule?.status === "awaiting_approval" ? null : (
+              <ApprovalNotice approval={current.approval} />
+            )}
 
             {write.conflict}
 

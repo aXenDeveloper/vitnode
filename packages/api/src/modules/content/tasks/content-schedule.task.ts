@@ -23,7 +23,10 @@ export const contentScheduleQueueTask = buildQueueTask({
     // `debug` - but silence would make "the schedule never fired" impossible to
     // tell from "it fired and correctly did nothing". An unregistered content
     // type is a real misconfiguration, so that one is a warning.
-    await (outcome.status === "unregistered"
+    // A held member schedule waits for its author, who has been told why.
+    // A held member schedule waits for its author, who has been told why, so
+    // it is a warning only in the sense of "this did not publish".
+    await (outcome.status === "unregistered" || outcome.status === "held"
       ? c.get("log").warn(message)
       : c.get("log").debug(message));
   },

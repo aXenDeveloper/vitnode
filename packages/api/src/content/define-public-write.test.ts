@@ -106,12 +106,74 @@ describe("publicWrite configuration", () => {
           "startsAt",
           "forum",
         ],
+        scheduling: { enabled: false, path: null },
         status: "draft",
       },
       enabled: true,
       ownerField: "author",
       update: { enabled: true, fields: ["title"], own: true },
     });
+  });
+
+  describe("member scheduling", () => {
+    const scheduled = (
+      scheduling: unknown,
+      editorial: unknown = { scheduling: true },
+    ) =>
+      define({
+        editorial,
+        publicWrite: {
+          ownership,
+          create: {
+            fields: ["title", "handle"],
+            scheduling,
+            status: "published",
+          },
+        },
+      });
+
+    it.each([
+      [true, { enabled: true, path: null }],
+      [{}, { enabled: true, path: null }],
+      [
+        { path: "/forum/me/scheduled" },
+        { enabled: true, path: "/forum/me/scheduled" },
+      ],
+      [false, { enabled: false, path: null }],
+    ])("resolves %j", (scheduling, expected) => {
+      expect(scheduled(scheduling).publicWrite.create.scheduling).toEqual(
+        expected,
+      );
+    });
+
+    it.each([
+      ["without editorial", true],
+      ["with editorial but no scheduler", { revisions: { retention: 5 } }],
+    ])("is refused %s", (_label, editorial) => {
+      expect(() => scheduled(true, editorial)).toThrow(
+        /publicWrite\.create\.scheduling needs `editorial: \{ scheduling: true \}`/,
+      );
+    });
+
+    it("is refused when the content type has no editorial block at all", () => {
+      expect(() =>
+        define({
+          publicWrite: {
+            ownership,
+            create: { fields: ["title", "handle"], scheduling: true },
+          },
+        }),
+      ).toThrow(ContentEngineError);
+    });
+
+    it.each(["forum/me", "//evil.example", "/with space", 7, { other: 1 }])(
+      "refuses the path or option %j",
+      path => {
+        expect(() =>
+          scheduled(typeof path === "object" ? path : { path }),
+        ).toThrow(ContentEngineError);
+      },
+    );
   });
 
   it("keeps an explicit status, captcha and own", () => {
