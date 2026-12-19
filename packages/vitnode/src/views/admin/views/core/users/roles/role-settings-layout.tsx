@@ -63,63 +63,77 @@ const POP_IN =
  * Follows the long scroll: the category whose heading last passed the top of
  * the pane is active. A click scrolls there and holds the highlight on the
  * clicked item until the scroll settles, so it does not flicker past the
- * categories in between. The pane comes from a callback ref, because the
- * dialog mounts its content after this hook's first effect.
+ * categories in between. The pane's scroll is the external store and the
+ * snapshot is the active id, read from the headings' positions. The pane
+ * comes from a callback ref, because the dialog mounts its content after
+ * this hook's first render.
  */
 const useScrollSpy = (
   pane: HTMLDivElement | null,
   order: string[],
   enabled: boolean,
 ) => {
-  const [active, setActive] = React.useState(order[0]);
-  const locked = React.useRef(false);
+  const locked = React.useRef<null | string>(null);
+  const notify = React.useRef<() => void>(undefined);
   const unlockTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  const orderKey = order.join();
 
-  React.useEffect(() => {
-    if (!pane || !enabled) return;
-    const ids = orderKey.split(",");
-    let frame = 0;
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (!pane || !enabled) return () => {};
+      let frame = 0;
+      const onScroll = () => {
+        frame ||= requestAnimationFrame(() => {
+          frame = 0;
+          onChange();
+        });
+      };
+      const onScrollEnd = () => {
+        locked.current = null;
+      };
 
-    const measure = () => {
-      frame = 0;
-      if (locked.current) return;
-      const top = pane.getBoundingClientRect().top;
-      let current = ids[0];
-      for (const id of ids) {
-        const element = document.getElementById(anchorOf(id));
-        if (element && element.getBoundingClientRect().top - top <= 96) {
-          current = id;
-        }
+      notify.current = onChange;
+      pane.addEventListener("scroll", onScroll, { passive: true });
+      pane.addEventListener("scrollend", onScrollEnd);
+
+      return () => {
+        notify.current = undefined;
+        pane.removeEventListener("scroll", onScroll);
+        pane.removeEventListener("scrollend", onScrollEnd);
+        cancelAnimationFrame(frame);
+      };
+    },
+    [enabled, pane],
+  );
+
+  const getSnapshot = () => {
+    if (locked.current) return locked.current;
+    if (!pane || !enabled) return order[0];
+    if (pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2) {
+      return order[order.length - 1];
+    }
+    const top = pane.getBoundingClientRect().top;
+    let current = order[0];
+    for (const id of order) {
+      const element = document.getElementById(anchorOf(id));
+      if (element && element.getBoundingClientRect().top - top <= 96) {
+        current = id;
       }
-      if (pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2) {
-        current = ids[ids.length - 1];
-      }
-      setActive(current);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-    const onScrollEnd = () => {
-      locked.current = false;
-    };
+    }
 
-    pane.addEventListener("scroll", onScroll, { passive: true });
-    pane.addEventListener("scrollend", onScrollEnd);
-    measure();
+    return current;
+  };
 
-    return () => {
-      pane.removeEventListener("scroll", onScroll);
-      pane.removeEventListener("scrollend", onScrollEnd);
-      cancelAnimationFrame(frame);
-    };
-  }, [enabled, orderKey, pane]);
+  const active = React.useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => order[0],
+  );
 
   const scrollTo = (id: string) => {
     const element = document.getElementById(anchorOf(id));
     if (!pane || !element) return;
-    locked.current = true;
-    setActive(id);
+    locked.current = id;
+    notify.current?.();
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -134,7 +148,7 @@ const useScrollSpy = (
     // Browsers without `scrollend`, or a pane already at that spot.
     clearTimeout(unlockTimer.current);
     unlockTimer.current = setTimeout(() => {
-      locked.current = false;
+      locked.current = null;
     }, 900);
   };
 
