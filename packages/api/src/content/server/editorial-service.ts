@@ -73,6 +73,7 @@ import {
   withContentDuplicateAudit,
   writeContentAuditEntries,
 } from "./audit";
+import { deleteContentBookmarks } from "./bookmarks";
 import { buildContentCollections } from "./collection-api";
 import {
   applyContentDeliveryWrite,
@@ -1223,6 +1224,7 @@ export const createContentEditorialService = <
         await cancelContentSubmissions(tx, definition, id);
         await cancelCascadedContentSubmissions(c, tx, cascaded);
         await deleteContentFollows(tx, definition, id);
+        await deleteContentBookmarks(tx, definition, id);
         await deleteContentViews(tx, definition, id);
         await recordContentNotificationCleanup(c, tx, {
           definition,

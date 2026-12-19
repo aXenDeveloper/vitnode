@@ -1,12 +1,16 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
+import { ContentBookmarkButton } from "@vitnode/core/tanstack/bookmarks";
 import { useTranslations } from "use-intl";
+
+import { topicRef } from "@/content/refs";
 
 import type { TopicPageData } from "./topic-data";
 import type { TopicRailProps } from "./topic-rail";
 
 import { PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicActionsMenu } from "./topic-actions-menu";
+import { TopicFollowButton } from "./topic-follow-button";
 import { TopicLabels } from "./topic-labels";
 import { TopicDetails } from "./topic-rail";
 
@@ -19,8 +23,8 @@ const EDITED_AFTER_MS = 60_000;
 /**
  * The topic's header: the title with its pinned and closed icons, the
  * author's row with More actions, and below `lg` the rail's Details block.
- * Share and Follow live in the rail; below `lg` Share sits beside Details and
- * Follow is in its drawer.
+ * Share, Follow and Save live in the rail; below `lg` Share sits beside
+ * Details, and Follow (as a bell) and Save sit beside More actions.
  */
 export const TopicHeader = ({
   permissions,
@@ -73,6 +77,19 @@ export const TopicHeader = ({
           aria-label={t("actions")}
           className="-me-2 flex shrink-0 items-center gap-1"
         >
+          {/* Below `lg` the rail is in a drawer: Follow and Save stay at hand
+            here. The full Follow control with its delivery panel is in the
+            drawer. */}
+          <TopicFollowButton
+            className="lg:hidden"
+            iconOnly
+            topicId={topic.id}
+          />
+          <ContentBookmarkButton
+            className="lg:hidden"
+            contentTypeId={topicRef.id}
+            itemId={topic.id}
+          />
           <TopicActionsMenu
             author={topic.author}
             closed={closed}

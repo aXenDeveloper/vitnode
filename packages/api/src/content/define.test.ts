@@ -1181,6 +1181,123 @@ describe("defineContentType", () => {
     });
   });
 
+  describe("bookmarks", () => {
+    const linked = {
+      fields: {
+        title: field.text({ required: true }),
+        slug: field.slug({ source: "title" }),
+        cover: field.file({ maxBytes: 1024 }),
+        secret: field.text({ nullable: true }),
+      },
+      publication: true,
+      publicApi: { path: "widgets", fields: ["title", "slug", "cover"] },
+      delivery: { path: "/widgets/:slug", seo: { titleField: "title" } },
+    } as const;
+
+    it.each([
+      ["omitted", {}],
+      ["`false`", { bookmarks: false }],
+    ] as const)("is off when %s", (_, overrides) => {
+      expect(define({ ...linked, ...overrides }).bookmarks).toEqual({
+        enabled: false,
+      });
+    });
+
+    it("takes the title from delivery and links through it", () => {
+      expect(define({ ...linked, bookmarks: true }).bookmarks).toEqual({
+        enabled: true,
+        imageField: null,
+        pathTemplate: null,
+        titleField: "title",
+      });
+    });
+
+    it("keeps an explicit projection for a type without delivery", () => {
+      const { delivery: _delivery, ...withoutDelivery } = linked;
+
+      expect(
+        define({
+          ...withoutDelivery,
+          bookmarks: {
+            imageField: "cover",
+            pathTemplate: "/widgets/{slug}",
+            titleField: "title",
+          },
+        }).bookmarks,
+      ).toEqual({
+        enabled: true,
+        imageField: "cover",
+        pathTemplate: "/widgets/{slug}",
+        titleField: "title",
+      });
+    });
+
+    it.each([
+      [
+        "without `publicApi`",
+        { bookmarks: true },
+        /bookmarks needs `publicApi`/,
+      ],
+      [
+        "without a link",
+        {
+          ...linked,
+          delivery: undefined,
+          admin: { titleField: "title" },
+          bookmarks: true,
+        },
+        /bookmarks needs a link/,
+      ],
+      [
+        "with a title readers cannot read",
+        { ...linked, bookmarks: { titleField: "secret" } },
+        /not in publicApi.fields/,
+      ],
+      [
+        "with a title that is not text",
+        { ...linked, bookmarks: { titleField: "cover" } },
+        /not a `field.text\(\)`/,
+      ],
+      [
+        "with a thumbnail that is not a file",
+        { ...linked, bookmarks: { imageField: "title" } },
+        /not a shared single `field.file\(\)`/,
+      ],
+      [
+        "with a path template without one {slug}",
+        { ...linked, bookmarks: { pathTemplate: "/widgets" } },
+        /exactly one \{slug\}/,
+      ],
+      [
+        "with an unknown option",
+        { ...linked, bookmarks: { folder: "x" } },
+        /bookmarks has no option "folder"/,
+      ],
+      [
+        "that is not a boolean or an object",
+        { ...linked, bookmarks: "yes" },
+        /bookmarks is `true`, `false` or/,
+      ],
+    ] as const)("refuses `bookmarks` %s", (_, overrides, message) => {
+      expect(() => define(overrides as never)).toThrow(message);
+    });
+
+    it("refuses a path template on a localized type", () => {
+      expect(() =>
+        define({
+          fields: {
+            title: field.text({ localized: true, required: true }),
+            slug: field.slug({ localized: true, source: "title" }),
+          },
+          localization: { defaultLocale: "en" },
+          publication: true,
+          publicApi: { path: "widgets", fields: ["title", "slug"] },
+          bookmarks: { pathTemplate: "/widgets/{slug}" },
+        } as never),
+      ).toThrow(/cannot link a localized content type/);
+    });
+  });
+
   describe("autoTranslate", () => {
     const LOCALIZED = {
       localization: { defaultLocale: "en", fallback: "default" },

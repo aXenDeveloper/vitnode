@@ -158,6 +158,17 @@ A content type with [`delivery`](/docs/content-engine/public-pages) emits two mo
 
 There is no sitemap event: every change to a sitemap line already emits `published`, `unpublished`, `deleted` or one of these two. Use them to purge a CDN entry, write to an edge redirect table or tell external search the address changed.
 
+### Bookmark events
+
+Core emits these for every content type with [`bookmarks: true`](/docs/content-engine/bookmarks). Import them from `@vitnode/api/events/content-bookmarks`.
+
+| Event                      | Payload                             | Fires when                                                  |
+| -------------------------- | ----------------------------------- | ----------------------------------------------------------- |
+| `content.bookmark.saved`   | `{ contentTypeId, itemId, userId }` | A member bookmarks a record. Saving it again emits nothing |
+| `content.bookmark.removed` | `{ contentTypeId, itemId, userId }` | A member removes a bookmark that existed                    |
+
+`itemId` is the record's canonical id as text. A bookmark is private: the payload carries ids only, never a title or URL. Don't notify the author, award reputation, update a public counter or forward these events to anything other members can see. Rows removed with a deleted record or a deleted account emit nothing.
+
 ### A scheduled event may arrive twice
 
 Announcements for a scheduled transition run in a durable [queue task](/docs/dev/advanced/queue). It retries when the event, the search write or a cache origin failed, and a retry re-emits events some listeners already received. Delivery is **at-least-once**, because the engine has no transactional outbox.

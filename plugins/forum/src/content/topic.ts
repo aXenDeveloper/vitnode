@@ -27,6 +27,8 @@ export const topicContentType = defineContentType({
   reports: true,
   reactions: true,
   follow: true,
+  // Members save topics privately under Bookmarks; independent of Follow.
+  bookmarks: true,
   // Closed topics take no new comments; see `can_close` and
   // `can_comment_closed`, and the "Allow closing own content" role setting.
   close: true,

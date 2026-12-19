@@ -5519,6 +5519,7 @@
         "log_out": "Wyloguj się",
         "mod_cp": "Panel moderatora",
         "my_profile": "Mój profil",
+        "bookmarks": "Zakładki",
         "settings": "Ustawienia"
       },
       "notifications": {
@@ -8057,6 +8058,55 @@
         "title": "Nie udało się zaktualizować obserwowania",
         "gone": "Ta strona nie jest już dla ciebie dostępna.",
         "load": "Nie udało się wczytać obserwowania."
+      }
+    },
+    "bookmarks": {
+      "save": "Zapisz",
+      "saved": "Zapisane",
+      "save_label": "Zapisz w zakładkach",
+      "saved_label": "Zapisane w zakładkach",
+      "tooltip_save": "Zapisz prywatnie w swoich zakładkach",
+      "tooltip_saved": "W Twoich zakładkach. Widzisz je tylko Ty",
+      "sign_in_to_save": "Zaloguj się, aby zapisać",
+      "toast": {
+        "saved_title": "Zapisano w zakładkach",
+        "saved_desc": "Znajdziesz to w każdej chwili w Zakładkach w menu konta. Nikt nie zostanie o tym powiadomiony.",
+        "removed_title": "Usunięto z zakładek",
+        "removed_desc": "Nie ma tego już w Twoich zakładkach. Obserwowanie, jeśli było, pozostaje bez zmian."
+      },
+      "errors": {
+        "title": "Nie udało się zaktualizować zakładek",
+        "save": "Zapisywanie nie powiodło się. Spróbuj ponownie za chwilę.",
+        "remove": "Usuwanie nie powiodło się. Spróbuj ponownie za chwilę.",
+        "unavailable": "Nie można tego teraz zapisać. Mogło zostać usunięte albo nie masz już do tego dostępu.",
+        "restore_unavailable": "Nie można tego ponownie zapisać. Mogło zostać usunięte albo nie masz już do tego dostępu.",
+        "limit_reached": "Twoje zakładki są pełne. Usuń kilka, aby dodać nowe."
+      },
+      "page": {
+        "title": "Zakładki",
+        "desc": "Zapisane tematy i artykuły. Tylko dla Ciebie: zapisanie niczego nie obserwuje, nikogo nie powiadamia i nie pojawia się na Twoim profilu.",
+        "filters": "Filtruj zakładki",
+        "all": "Wszystko",
+        "list": "Zapisane elementy",
+        "saved_on": "Zapisano <date></date>",
+        "remove": "Usuń",
+        "remove_label": "Usuń „{title}” z zakładek",
+        "removed": "Usunięto <title></title> z zakładek.",
+        "undo": "Cofnij",
+        "load_more": "Wczytaj więcej",
+        "skipped": "Na tej stronie nie ma nic, co możesz otworzyć. Wczytaj więcej, aby zobaczyć starsze zapisy.",
+        "retry": "Spróbuj ponownie",
+        "empty_title": "Nic jeszcze nie zapisano",
+        "empty_filtered_title": "Nic tu jeszcze nie zapisano",
+        "empty_desc": "Użyj przycisku Zapisz przy temacie lub artykule, aby zachować go na później.",
+        "load_error": {
+          "title": "Nie udało się wczytać zakładek",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
+        "refresh_error": {
+          "title": "Nie udało się odświeżyć zakładek",
+          "desc": "Widzisz to, co zostało wczytane wcześniej."
+        }
       }
     },
     "reactions": {

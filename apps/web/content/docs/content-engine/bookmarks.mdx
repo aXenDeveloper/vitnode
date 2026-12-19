@@ -1,0 +1,205 @@
+---
+title: Bookmarks
+description: Let members privately save forum topics, blog articles or your own records and find them under Bookmarks, with bookmarks true and ContentBookmarkButton.
+icon: BookmarkSimple
+implementation:
+  objective: Let signed-in members privately save records of an existing content type and list them at /bookmarks.
+  decisions:
+    - Which content type? Offer content types with a public API and a public page for their records.
+    - Where does Save appear? Offer the record page beside Follow, and the cards of lists that show the record.
+  constraints:
+    - 'Set `bookmarks: true` on the content type. It needs `publicApi` and a link: `delivery`, `search.pathTemplate` or `bookmarks.pathTemplate`. Core owns the table, so run `db:migrate` once for the core migration only.'
+    - 'Render `ContentBookmarkButton` from `@vitnode/core/tanstack/bookmarks` with the content type id and the canonical record id, never the slug.'
+    - Keep bookmark state out of shared public loaders. Never notify the author, change a public count or follow the record when someone saves it.
+  related:
+    - title: Follows
+      href: /docs/content-engine/follows
+    - title: Save topics and articles
+      href: /docs/guides/account/bookmarks
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
+
+`bookmarks: true` lets signed-in members save a record privately and find it later on the **Bookmarks** page (`/bookmarks`), whatever language they read it in. Forum topics (`forum.topic`) and Blog articles (`blog.post`) have it on. This page shows how to turn it on for your own content type and what the engine does with a save.
+
+A bookmark is not a [follow](/docs/content-engine/follows). Following subscribes a member to new comments. A bookmark only remembers the record for that member: it sends no notification, adds no follower, changes no count and never appears in public activity.
+
+## Before you begin
+
+- A content type with [`publicApi`](/docs/content-engine/public-api) and [`publication`](/docs/content-engine/publication).
+- A public URL for its records. [`delivery`](/docs/content-engine/public-pages) is the usual choice. A type without delivery can use `search.pathTemplate` or `bookmarks.pathTemplate`.
+
+<Steps>
+
+<Step>
+
+### Turn on bookmarks
+
+Add `bookmarks: true` to the definition. This is the Forum's topic:
+
+```ts title="plugins/forum/src/content/topic.ts"
+export const topicContentType = defineContentType({
+  id: 'forum.topic',
+  // ...
+  follow: true,
+  bookmarks: true, // [!code ++]
+  // ...
+})
+```
+
+`defineContentType` checks the option when the plugin loads and throws a `ContentEngineError` that names the missing piece, for example `bookmarks needs a link to the record`.
+
+</Step>
+
+<Step>
+
+### Add the Save button
+
+Render `ContentBookmarkButton` beside Follow on the record page:
+
+```tsx title="plugins/forum/src/pages/topic-rail.tsx"
+import { ContentBookmarkButton } from '@vitnode/core/tanstack/bookmarks'
+
+import { topicRef } from '@/content/refs'
+
+<ContentBookmarkButton contentTypeId={topicRef.id} itemId={topic.id} />
+```
+
+On a card, pass `display="icon"` for a compact 32px button. The button sits above the card's stretched link, so a press never opens the card:
+
+```tsx title="plugins/blog/src/pages/blog-card.tsx"
+<ContentBookmarkButton
+  contentTypeId={blogPostRef.id}
+  display="icon"
+  itemId={post.id}
+  variant="ghost"
+/>
+```
+
+Guests get a link to sign in that returns to the same page. Every card on a page asks for its state in the same tick, so a page of 20 cards sends one `GET /bookmarks/state` per content type.
+
+</Step>
+
+<Step>
+
+### Build and migrate
+
+The core migration adds `core_content_bookmarks` once. From the workspace root:
+
+<Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Build and migrate">
+
+```bash tab="bun"
+bun run build:plugins
+bun run db:migrate
+```
+
+```bash tab="pnpm"
+pnpm build:plugins
+pnpm db:migrate
+```
+
+```bash tab="npm"
+npm run build:plugins
+npm run db:migrate
+```
+
+</Tabs>
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+1. Sign in as a member and open a published topic. Select **Save**. The button changes to **Saved** and a toast says **Saved to Bookmarks**.
+2. Open the account menu and choose **Bookmarks**. The topic is at the top, with **Saved** and today's date.
+3. Check the **Follow** button on the topic. It still says **Follow**, and the follower count did not change.
+
+## Choose the card's title, thumbnail and link
+
+`bookmarks: true` builds the card from settings the type already has:
+
+| Option         | Type     | Default                                                                   | Description                                                             |
+| -------------- | -------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `titleField`   | `string` | `delivery.seo.titleField`, then `search.titleField`, then `admin.titleField` | A `field.text()` in `publicApi.fields`                                  |
+| `imageField`   | `string` | `search.imageField`, then `delivery.seo.openGraph.imageField`             | A single, shared `field.file()` in `publicApi.fields`                   |
+| `pathTemplate` | `string` | The delivery path, then `search.pathTemplate`                             | `/path/{slug}` for a type without delivery. Not for localized types     |
+
+Pass an object when the defaults do not fit:
+
+```ts title="plugins/recipes/src/content/recipe.ts"
+bookmarks: {
+  titleField: 'name',
+  imageField: 'photo',
+  pathTemplate: '/recipes/{slug}',
+},
+```
+
+The card's excerpt is the start of the record's text in the [search index](/docs/content-engine/search), in the reader's language. A type without `search` shows no excerpt. The card never loads the record's body.
+
+## How a save is stored
+
+`core_content_bookmarks` keeps four columns: the member, the content type id, the record's canonical id key (`contentIdKey`) and the server time of the first save. Serial, bigint and UUID ids are all stored as text, exactly as [`idStrategy`](/docs/content-engine/id-strategy) produces them. A slug change or a new translation does not touch the row, so one save covers every language and every URL the record ever has.
+
+The table stores no title, URL or preview. The list reads them from the live record each time.
+
+- The primary key is `(userId, contentTypeId, itemId)`. Saving again keeps the first time.
+- `(userId, createdAt, contentTypeId, itemId)` serves the list. `(contentTypeId, itemId)` serves cleanup.
+- A member keeps at most 5,000 bookmarks. A save past that answers `409 limit_reached`.
+
+## How the list stays private
+
+`GET /api/@vitnode/core/content/bookmarks` lists the signed-in member's saves, newest first. Each page reads at most three batches of 50 rows. Every batch makes one public read per content type, through the type's public service, in the reader's locale with its fallback. A record appears only when the reader can open it now: published, not hidden, inside every forum or category they may read.
+
+A record the member can no longer read is skipped and never counted. A page can therefore hold fewer cards than asked, even none, while `hasNextPage` is `true`. The cursor is sealed with the server key and bound to the member, so it holds no record id, and another member's cursor answers `400 invalid_cursor`. There is no total.
+
+Cards from a member the reader ignores or blocks are collapsed, like their posts elsewhere.
+
+Fetch the first page with the typed `fetcher`:
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const res = await fetcher({
+  plugin: '@vitnode/core',
+  module: 'content',
+  method: 'get',
+  path: '/bookmarks',
+  args: { query: { locale: 'pl', type: 'blog.post' } },
+})
+```
+
+| Route                   | Answers                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /bookmarks`        | `edges`, `pageInfo` and `types`. `type` keeps one content type; `first` takes 1 to 50 (default 20) |
+| `GET /bookmarks/state`  | The saved ids among up to 100 `ids` of one `contentTypeId`. Reads only the member's own rows |
+| `PUT /bookmarks`        | `{ saved, savedAt }`. A missing, draft, scheduled, hidden or unreadable record is the same `404 unavailable` |
+| `DELETE /bookmarks`     | `204` always. Works after access is lost or the plugin is removed, and reads no record      |
+
+Every route needs a signed-in member and answers `401` otherwise.
+
+## Lifecycle
+
+| What happens                               | Bookmarks                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| A record is hidden, unpublished or moved   | Kept, and invisible while the member cannot read it. They return with access   |
+| A record is deleted, alone or with its forum | Removed in the deleting transaction                                          |
+| A member's account is erased               | Removed with the account                                                       |
+| A plugin is disabled or uninstalled        | Kept, and invisible. The member can still remove them                          |
+
+A member's [data export](/docs/guides/account/privacy) lists every bookmark: type, id and save time, plus the title and link of the ones they can still read.
+
+Saves emit `content.bookmark.saved` and `content.bookmark.removed` with ids only. See [Bookmark events](/docs/dev/events/built-in-events/content-engine#bookmark-events).
+
+## Turn bookmarks off
+
+Remove `bookmarks` from the definition and rebuild. The **Save** buttons and the filter for that type disappear, and existing rows stay in the table, unseen, so turning it back on restores every member's saves. To delete them, run `DELETE FROM core_content_bookmarks WHERE "contentTypeId" = 'forum.topic'` yourself.
+
+## Troubleshooting
+
+| Problem                                        | Cause and fix                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `bookmarks needs a link to the record`          | The type has no `delivery` or `search.pathTemplate`. Add one, or set `bookmarks.pathTemplate`      |
+| A saved record is missing from Bookmarks        | The member cannot read it now, or the record has no slug. Open its URL while signed in to compare |
+| **Save** answers "This can't be saved right now" | The record is a draft, scheduled, hidden or outside the member's access                          |
+| The card shows no excerpt                      | The type has no `search`, or its index has no document in the reader's language yet              |

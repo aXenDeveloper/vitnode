@@ -8,6 +8,7 @@ import { settingsPage } from "@/modules/pages/settings-page";
 import { aiEventDefinitions } from "./events/ai";
 import { contentAccessEventDefinitions } from "./events/content-access";
 import { contentApprovalEventDefinitions } from "./events/content-approvals";
+import { contentBookmarkEventDefinitions } from "./events/content-bookmarks";
 import { contentContainerEventDefinitions } from "./events/content-containers";
 import { contentTranslationEventDefinitions } from "./events/content-translations";
 import { fileEventDefinitions } from "./events/files";
@@ -75,6 +76,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ...mentionEventDefinitions,
     ...moderationEventDefinitions,
     ...notificationEventDefinitions,
+    ...contentBookmarkEventDefinitions,
     ...pageEventDefinitions,
     ...paymentEventDefinitions,
     ...queueEventDefinitions,
