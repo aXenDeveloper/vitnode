@@ -10,6 +10,8 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
 
+import { lineIcon } from "@/lib/line-icon";
+
 import type { AdminComponentUpdate } from "./plugin-updates-query";
 
 export type PluginTone =
@@ -43,7 +45,7 @@ export const PLUGIN_TONE_STYLE: Record<
     className: "bg-muted text-muted-foreground",
   },
   pending: {
-    icon: CircleDashedIcon,
+    icon: lineIcon(CircleDashedIcon),
     className: "bg-muted text-muted-foreground",
   },
   ok: {

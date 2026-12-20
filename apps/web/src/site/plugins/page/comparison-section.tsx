@@ -53,7 +53,6 @@ export const MigrationSection = ({
                 <CheckIcon
                   aria-hidden
                   className="text-success mt-1 size-4 shrink-0"
-                  weight="duotone"
                 />
                 <span>
                   <span className="sr-only">{migration.vitnodeLabel}: </span>
@@ -75,7 +74,7 @@ export const MigrationSection = ({
           )}
           href="#add"
         >
-          <ArrowDownIcon aria-hidden weight="duotone" /> {t('compare.steps')}
+          <ArrowDownIcon aria-hidden /> {t('compare.steps')}
         </a>
       </div>
     </section>

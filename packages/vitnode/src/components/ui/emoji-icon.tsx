@@ -36,6 +36,7 @@ export const EmojiIcon = ({
     <DynamicIcon
       className={cn("inline-block size-4 shrink-0", className)}
       name={value.value}
+      weight={value.weight}
     />
   );
 };

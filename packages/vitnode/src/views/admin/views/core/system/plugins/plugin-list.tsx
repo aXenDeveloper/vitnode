@@ -255,7 +255,6 @@ const PluginListRow = ({
         <CaretDownIcon
           aria-hidden
           className="text-muted-foreground mt-3 hidden size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none sm:block"
-          weight="duotone"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">

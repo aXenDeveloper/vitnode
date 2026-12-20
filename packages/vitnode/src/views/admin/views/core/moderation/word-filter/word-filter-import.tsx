@@ -382,7 +382,7 @@ export const WordFilterImport = ({
             void submit();
           }}
         >
-          <UploadIcon aria-hidden="true" weight="duotone" />
+          <UploadIcon aria-hidden="true" />
           {t("import.submit", { count: total })}
         </Button>
       </DialogFooter>

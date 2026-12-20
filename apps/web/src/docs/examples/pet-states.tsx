@@ -76,7 +76,7 @@ const PetCard = ({ name, state, use }: (typeof STATES)[number]) => {
           size="sm"
           variant="outline"
         >
-          <DownloadIcon aria-hidden data-icon="inline-start" weight="duotone" />
+          <DownloadIcon aria-hidden data-icon="inline-start" />
           SVG
         </Button>
         <Button
@@ -85,7 +85,7 @@ const PetCard = ({ name, state, use }: (typeof STATES)[number]) => {
           size="sm"
           variant="outline"
         >
-          <DownloadIcon aria-hidden data-icon="inline-start" weight="duotone" />
+          <DownloadIcon aria-hidden data-icon="inline-start" />
           PNG
         </Button>
       </ButtonGroup>

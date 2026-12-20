@@ -13,10 +13,14 @@ import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AdminComponentUpdate } from "./plugin-updates-query";
 
 import { PluginVersion } from "./plugin-version";
+
+const CircleDashedLineIcon = lineIcon(CircleDashedIcon);
+const ClockCountdownLineIcon = lineIcon(ClockCountdownIcon);
 
 /**
  * Publisher data is untrusted: a link is only rendered when it is an absolute
@@ -50,7 +54,7 @@ export const ExternalLink = ({
       target="_blank"
     >
       {children}
-      <ArrowSquareOutIcon aria-hidden className="size-3.5" weight="duotone" />
+      <ArrowSquareOutIcon aria-hidden className="size-3.5" />
     </a>
   );
 };
@@ -323,13 +327,15 @@ export const PluginUpdateStatus = ({
   return (
     <div className="flex flex-col gap-1">
       {update.state === "not_checked" && lastError === null ? (
-        <Line icon={CircleDashedIcon}>{t("updates.status.not_checked")}</Line>
+        <Line icon={CircleDashedLineIcon}>
+          {t("updates.status.not_checked")}
+        </Line>
       ) : null}
 
       <ResultLines coreVersion={coreVersion} update={update} />
 
       {update.stale && update.lastSuccessAt !== null ? (
-        <Line icon={ClockCountdownIcon} tone="warn">
+        <Line icon={ClockCountdownLineIcon} tone="warn">
           {t.rich("updates.stale", {
             date: () => (
               <DateFormat date={update.lastSuccessAt ?? ""} showFullDate />

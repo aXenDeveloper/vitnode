@@ -154,6 +154,7 @@
         "pinned": "Pinned",
         "solution": {
           "label": "Filter by answer",
+          "all_topics": "All topics",
           "all": "All",
           "solved": "Solved",
           "unsolved": "Unsolved"
@@ -248,6 +249,9 @@
           "suggested_idle": "Type a title to see them.",
           "suggested_none": "No similar topics yet.",
           "post_in": "Post in {forum}"
+        },
+        "tags": {
+          "max": "A topic can have at most 5 tags."
         }
       },
       "new": {
@@ -444,6 +448,15 @@
         "bulk_title": "Move {count, plural, one {# topic} other {# topics}}",
         "bulk_desc": "Choose a destination. Its reading permissions will apply to the selected topics."
       },
+      "activity": {
+        "pinned": "pinned this",
+        "unpinned": "unpinned this",
+        "answer_marked": "marked a reply as the answer",
+        "answer_unmarked": "unmarked the answer",
+        "answer_marked_reply": "marked <link>{name}'s reply</link> as the answer",
+        "answer_unmarked_reply": "unmarked <link>{name}'s reply</link> as the answer",
+        "deleted_user": "a deleted user"
+      },
       "solution": {
         "badge": "Answer",
         "answered_by": "Answered by <name></name>",
@@ -542,7 +555,7 @@
       "refresh_error": "Poll updates paused. Reload the results to see the latest votes.",
       "rules": {
         "single": "Choose one",
-        "multiple": "{count, plural, one {Choose up to # choice} other {Choose up to # choices}}",
+        "multiple": "Choose up to {count}",
         "results": {
           "always": "Results visible to everyone",
           "after_vote": "Results after you vote",
@@ -558,7 +571,8 @@
       "vote": {
         "legend": "Your answer",
         "hint_single": "Pick one choice.",
-        "hint_multiple": "{left, plural, =0 {That is the limit of {count}. Clear a choice to pick another.} one {You can pick # more, up to {count}.} other {You can pick # more, up to {count}.}}",
+        "selected": "<n></n> of {count} selected",
+        "limit": "Clear a choice to pick another.",
         "submit": "Vote",
         "save": "Save vote",
         "cancel": "Cancel",

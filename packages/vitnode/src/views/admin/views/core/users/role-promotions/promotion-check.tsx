@@ -72,13 +72,11 @@ const CheckResult = ({
                 <CheckIcon
                   aria-label={t("passed")}
                   className="text-success size-4 shrink-0"
-                  weight="duotone"
                 />
               ) : (
                 <XIcon
                   aria-label={t("failed")}
                   className="text-destructive size-4 shrink-0"
-                  weight="duotone"
                 />
               )}
               <span className="first-letter:uppercase">

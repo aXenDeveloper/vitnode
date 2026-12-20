@@ -1098,6 +1098,76 @@ export interface ResolvedContentReactionsConfig {
   reputation: boolean;
 }
 
+/** Options for `tags`. */
+export interface ContentTagsConfig {
+  /**
+   * Whether authors may type a label that is not in the vocabulary yet and
+   * use it at once. Only `false` is supported: tags come from the vocabulary
+   * staff curate in AdminCP -> Content -> Tags. Members whose role has
+   * "Suggest new tags" can still suggest one; it waits for staff approval.
+   * Defaults to `false`.
+   */
+  allowCreate?: false;
+  /**
+   * How many tags one record may carry, 1-20. Defaults to `5`.
+   */
+  max?: number;
+}
+
+/**
+ * `true` for the defaults, an options object, or `false`/omitted to leave the
+ * content type untagged.
+ */
+export type ContentTagsInput = boolean | ContentTagsConfig;
+
+/** Whether a `tags` input turns tagging on, as a type. */
+export type ContentTagsEnabled<TTags> = TTags extends false | undefined
+  ? false
+  : TTags extends ContentTagsConfig | true
+    ? true
+    : boolean;
+
+export interface ResolvedContentTagsConfig<TEnabled extends boolean = boolean> {
+  /** Always `false`: tags come from the curated vocabulary. */
+  allowCreate: false;
+  enabled: TEnabled;
+  /** Most tags one record may carry; `0` when tagging is off. */
+  max: number;
+}
+
+/** One tag as readers see it on a record and in search. */
+export interface ContentTagSummary {
+  id: number;
+  label: string;
+  slug: string;
+}
+
+/**
+ * One tag as an author picks it. `pending` marks a suggestion waiting for
+ * staff: saved with the record, hidden from readers until approved.
+ */
+export interface ContentTagChoice extends ContentTagSummary {
+  pending?: boolean;
+  /** Staff list it first in the picker. */
+  recommended?: boolean;
+  /** Only some roles may add it, and the author is in one of them. */
+  restricted?: boolean;
+}
+
+/** The `tags` value of a write payload: stable tag ids, in display order. */
+export type ContentTagValues<TDefinition> = TDefinition extends {
+  tags: { enabled: true };
+}
+  ? { tags?: number[] }
+  : Record<never, never>;
+
+/** The `tags` a public read returns: the record's active tags. */
+export type ContentTagReadValues<TDefinition> = TDefinition extends {
+  tags: { enabled: true };
+}
+  ? { tags: ContentTagSummary[] }
+  : Record<never, never>;
+
 /**
  * `true` lets signed-in members follow records of this type and hear about
  * new comments and replies in their thread. Needs `publicApi`.
@@ -2353,6 +2423,8 @@ export interface ContentTypeDefinition<
   /** Search synchronization, or the disabled default when `search` is omitted. */
   search: ResolvedContentSearchConfig<TSearchEnabled>;
   tableName: string;
+  /** Topic tags from the shared vocabulary, or the disabled default. */
+  tags: ResolvedContentTagsConfig;
   /** Replies answering replies under one root, or the disabled default. */
   thread: ResolvedContentThreadConfig;
   /** View counting, or the disabled default when `views` is omitted. */
@@ -2629,7 +2701,8 @@ export type ContentPublicSelect<TDefinition> = ContentPublicProjectionOf<
 type ContentPublicProjectionOf<TDefinition, TName extends string> = Prettify<
   ContentPublicLocaleColumn<TDefinition> &
     ContentPublicNested<ContentFieldsOf<TDefinition>, TName> &
-    ContentPublicPeopleColumns<TDefinition> & {
+    ContentPublicPeopleColumns<TDefinition> &
+    ContentTagReadValues<TDefinition> & {
       [K in PublicFlatName<TName>]: ContentPublicValue<
         ContentFieldsOf<TDefinition>,
         K,
@@ -2781,18 +2854,23 @@ export type ContentPublicUpdateFieldName<TDefinition> = TDefinition extends {
   : never;
 
 /** The `values` a visitor may send to the public create route: only `publicWrite.create.fields`. */
-export type ContentPublicCreateInput<TDefinition> = CreateValuesOf<
-  ContentFieldsOf<TDefinition>,
-  ContentPublicCreateFieldName<TDefinition> & keyof ContentFieldsOf<TDefinition>
->;
+export type ContentPublicCreateInput<TDefinition> =
+  ContentTagValues<TDefinition> &
+    CreateValuesOf<
+      ContentFieldsOf<TDefinition>,
+      ContentPublicCreateFieldName<TDefinition> &
+        keyof ContentFieldsOf<TDefinition>
+    >;
 
 /** The `values` a visitor may send to the public update route: only `publicWrite.update.fields`. */
-export type ContentPublicUpdateInput<TDefinition> = Prettify<{
-  [
-    K in ContentPublicUpdateFieldName<TDefinition> &
-      keyof ContentFieldsOf<TDefinition>
-  ]?: ContentFieldPatch<ContentFieldsOf<TDefinition>[K]>;
-}>;
+export type ContentPublicUpdateInput<TDefinition> =
+  ContentTagValues<TDefinition> &
+    Prettify<{
+      [
+        K in ContentPublicUpdateFieldName<TDefinition> &
+          keyof ContentFieldsOf<TDefinition>
+      ]?: ContentFieldPatch<ContentFieldsOf<TDefinition>[K]>;
+    }>;
 
 export interface ContentPublicCreateBody<TDefinition> {
   values: ContentPublicCreateInput<TDefinition>;
@@ -2819,14 +2897,15 @@ export type ContentPublicWriteRecord<TDefinition> = Prettify<
     publishedAt: Date | null;
     slug: null | string;
     status: ContentPublicationStatus;
-    values: Prettify<{
-      [
-        K in (
-          | ContentPublicCreateFieldName<TDefinition>
-          | ContentPublicUpdateFieldName<TDefinition>
-        ) &
-          keyof ContentFieldsOf<TDefinition>
-      ]: ContentFieldValue<ContentFieldsOf<TDefinition>[K]>;
-    }>;
+    values: ContentTagReadValues<TDefinition> &
+      Prettify<{
+        [
+          K in (
+            | ContentPublicCreateFieldName<TDefinition>
+            | ContentPublicUpdateFieldName<TDefinition>
+          ) &
+            keyof ContentFieldsOf<TDefinition>
+        ]: ContentFieldValue<ContentFieldsOf<TDefinition>[K]>;
+      }>;
   }
 >;

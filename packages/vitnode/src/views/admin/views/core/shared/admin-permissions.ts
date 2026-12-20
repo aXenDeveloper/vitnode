@@ -58,6 +58,14 @@ export const ADMIN_REPORT_REASON_PERMISSIONS = {
   view: admin.report_reasons.canView,
 } as const;
 
+export const ADMIN_TAG_PERMISSIONS = {
+  archive: admin.tags.canArchive,
+  create: admin.tags.canCreate,
+  edit: admin.tags.canEdit,
+  merge: admin.tags.canMerge,
+  view: admin.tags.canView,
+} as const;
+
 export const ADMIN_WARNING_PERMISSIONS = {
   manage: admin.warning_settings.canManage,
   view: admin.warning_settings.canView,

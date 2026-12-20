@@ -28,7 +28,7 @@ export default function ItemLinkExample() {
               </ItemDescription>
             </ItemContent>
             <ItemActions>
-              <ChevronRight aria-hidden className="size-4" weight="duotone" />
+              <ChevronRight aria-hidden className="size-4" />
             </ItemActions>
           </a>
         }
@@ -48,7 +48,7 @@ export default function ItemLinkExample() {
               </ItemDescription>
             </ItemContent>
             <ItemActions>
-              <ExternalLink aria-hidden className="size-4" weight="duotone" />
+              <ExternalLink aria-hidden className="size-4" />
               <span className="sr-only">(opens in a new tab)</span>
             </ItemActions>
           </a>

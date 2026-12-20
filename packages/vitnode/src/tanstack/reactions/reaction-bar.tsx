@@ -601,7 +601,7 @@ const ReactionBarInner = ({
           size="xs"
           variant="ghost"
         >
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </div>

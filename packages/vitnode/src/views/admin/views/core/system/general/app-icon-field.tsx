@@ -167,7 +167,7 @@ export const AppIconField = ({
               type="button"
               variant="outline"
             >
-              <UploadIcon aria-hidden="true" weight="duotone" />
+              <UploadIcon aria-hidden="true" />
               {t("upload")}
             </Button>
             {value ? (

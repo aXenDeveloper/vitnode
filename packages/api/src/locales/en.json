@@ -215,6 +215,11 @@
           "title_first": "We published our Privacy Policy",
           "body_effective": "Version {version} has been in effect since {date} (UTC).",
           "body_upcoming": "Version {version} takes effect on {date} (UTC)."
+        },
+        "tag_suggested": {
+          "label": "Tag suggestions",
+          "description": "When a member suggests a tag for you to approve.",
+          "title": "A member suggested the tag “{label}”"
         }
       },
       "email": {

@@ -60,11 +60,7 @@ const OverviewAiPoints = ({ userId }: { userId: number }) => {
           variant="outline"
         >
           {t("details")}
-          <ArrowUpRightIcon
-            aria-hidden
-            className="rtl:-scale-x-100"
-            weight="duotone"
-          />
+          <ArrowUpRightIcon aria-hidden className="rtl:-scale-x-100" />
         </Button>
       }
       title={t("title")}

@@ -19,7 +19,7 @@ export const coreDashboardBrowserWidgets: AdminDashboardWidget[] = [
   {
     id: "system-updates",
     component: SystemUpdatesWidget,
-    icon: <ArrowsClockwiseIcon aria-hidden weight="duotone" />,
+    icon: <ArrowsClockwiseIcon aria-hidden />,
     defaultSpan: 2,
     defaultRows: 1,
     defaultEnabled: true,

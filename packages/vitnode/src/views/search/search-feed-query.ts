@@ -23,6 +23,8 @@ export interface SearchFeedParams {
   from?: string;
   search?: string;
   sort?: "newest" | "oldest" | "relevance";
+  /** Tag slugs, comma separated; every one is required. */
+  tags?: string;
   to?: string;
   types?: string;
 }
@@ -67,6 +69,7 @@ export const searchFeedQuery = ({
   if (!params.authorId) query.previews = "true";
   if (params.search) query.search = params.search;
   if (params.types) query.types = params.types;
+  if (params.tags) query.tags = params.tags;
   if (params.authorId) query.authorId = params.authorId;
   if (params.authorIds) query.authorIds = params.authorIds;
   if (params.sort) query.sort = params.sort;

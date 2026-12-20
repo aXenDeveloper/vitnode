@@ -99,7 +99,7 @@ const RowAction = ({
           size="icon"
           variant="ghost"
         >
-          <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
         </Button>
       </TooltipWithContent>
     );
@@ -393,7 +393,6 @@ const StandingCard = ({
             <CaretRightIcon
               aria-hidden="true"
               className="size-4 rtl:-scale-x-100"
-              weight="duotone"
             />
           </Link>
         </div>
@@ -543,7 +542,7 @@ export const ProfileWarnings = ({
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

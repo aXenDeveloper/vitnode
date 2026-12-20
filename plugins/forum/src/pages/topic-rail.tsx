@@ -208,7 +208,6 @@ const ForumCoverCard = ({
             <ArrowRightIcon
               aria-hidden="true"
               className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5"
-              weight="duotone"
             />
           </HrefLink>
           {forumMetadata.description ? (
@@ -307,7 +306,6 @@ export const ForumCard = ({
           "text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5",
           description && (parent ? "mt-5" : "mt-0.5"),
         )}
-        weight="duotone"
       />
     </div>
   );

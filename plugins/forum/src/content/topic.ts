@@ -3,6 +3,7 @@ import { defineContentType, field } from "@vitnode/api/content";
 import { forumContainers } from "@/content/forums";
 
 import { topicRef } from "./refs";
+import { TOPIC_TAGS_MAX } from "./tags";
 
 export const topicContentType = defineContentType({
   id: topicRef.id,
@@ -31,6 +32,9 @@ export const topicContentType = defineContentType({
   // `can_comment_closed`, and the "Allow closing own content" role setting.
   close: true,
   views: true,
+  // Tags from the vocabulary staff curate in AdminCP -> Content ->
+  // Tags; readers follow a tag chip to a filtered search.
+  tags: { max: TOPIC_TAGS_MAX, allowCreate: false },
   editorial: { revisions: { retention: 20 } },
 
   indexes: [{ on: ["forum", "publishedAt"] }],

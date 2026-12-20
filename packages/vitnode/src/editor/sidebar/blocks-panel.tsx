@@ -54,7 +54,6 @@ const DragHint = (): ReactElement => (
   <DotsSixVerticalIcon
     aria-hidden="true"
     className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-focus-visible/entry:opacity-100 group-enabled/entry:group-hover/entry:opacity-100"
-    weight="duotone"
   />
 );
 
@@ -155,7 +154,7 @@ const InsertTargetChip = (): null | ReactElement => {
         size="icon-xs"
         variant="ghost"
       >
-        <XIcon aria-hidden weight="duotone" />
+        <XIcon aria-hidden />
       </Button>
     </div>
   );
@@ -245,7 +244,7 @@ export const AvailableBlocksPanel = (): ReactElement => {
                   }}
                   size="icon-xs"
                 >
-                  <XIcon aria-hidden weight="duotone" />
+                  <XIcon aria-hidden />
                 </InputGroupButton>
               </InputGroupAddon>
             )}

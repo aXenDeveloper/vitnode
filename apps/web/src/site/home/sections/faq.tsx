@@ -60,14 +60,14 @@ export const FAQ = () => {
             <details className="mk-fold" key={id} open={i === 0}>
               <summary>
                 {t(`items.${id}.question`)}
-                <PlusIcon aria-hidden size={19} weight="duotone" />
+                <PlusIcon aria-hidden size={19} />
               </summary>
               <div>
                 <div className="vn-faq-answer">
                   <p>{t(`items.${id}.answer`)}</p>
                   <a href={siteHref(href)}>
                     {t(`items.${id}.link`)}
-                    <ArrowUpRightIcon aria-hidden size={17} weight="duotone" />
+                    <ArrowUpRightIcon aria-hidden size={17} />
                   </a>
                 </div>
               </div>

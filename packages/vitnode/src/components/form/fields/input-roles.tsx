@@ -185,7 +185,7 @@ export const AutoFormRoles = ({
                   type="button"
                   variant="ghost"
                 >
-                  <XIcon aria-hidden weight="duotone" />
+                  <XIcon aria-hidden />
                 </Button>
               </Badge>
             </li>

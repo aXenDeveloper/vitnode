@@ -420,7 +420,7 @@ export const SearchFeedList = ({
               onClick={() => void refetch()}
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tErrors("try_again")}
             </Button>
           </EmptyContent>
@@ -446,7 +446,7 @@ export const SearchFeedList = ({
           onClick={() => void fetchNextPage()}
           variant="outline"
         >
-          <ArrowDownIcon aria-hidden weight="duotone" />
+          <ArrowDownIcon aria-hidden />
           {t("loadMore")}
         </Button>
       )}
@@ -468,7 +468,7 @@ export const SearchFeedList = ({
                   }
                   variant="outline"
                 >
-                  <ArrowClockwiseIcon aria-hidden weight="duotone" />
+                  <ArrowClockwiseIcon aria-hidden />
                   {tErrors("try_again")}
                 </Button>
               )}

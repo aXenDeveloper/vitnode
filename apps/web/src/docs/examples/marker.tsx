@@ -71,7 +71,7 @@ export default function MarkerExample() {
         }
       >
         <MarkerIcon>
-          <RotateCcw aria-hidden weight="duotone" />
+          <RotateCcw aria-hidden />
         </MarkerIcon>
         <MarkerContent>Revert this change</MarkerContent>
       </Marker>

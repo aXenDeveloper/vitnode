@@ -25,6 +25,8 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
 
+import { lineIcon } from "@/lib/line-icon";
+
 const TYPE_ICONS: Record<string, PhosphorIcon> = {
   "core.account_suspended": ProhibitIcon,
   "core.admin_message": MegaphoneIcon,
@@ -35,19 +37,19 @@ const TYPE_ICONS: Record<string, PhosphorIcon> = {
   "core.mfa_locked": LockIcon,
   "core.mfa_recovery_code_used": KeyIcon,
   "core.new_device_sign_in": DevicesIcon,
-  "core.passkey_added": FingerprintIcon,
-  "core.passkey_removed": FingerprintIcon,
+  "core.passkey_added": lineIcon(FingerprintIcon),
+  "core.passkey_removed": lineIcon(FingerprintIcon),
   "core.password_changed": KeyIcon,
   "core.reaction_received": SmileyStickerIcon,
-  "core.sso_connected": LinkIcon,
-  "core.sso_disconnected": LinkBreakIcon,
+  "core.sso_connected": lineIcon(LinkIcon),
+  "core.sso_disconnected": lineIcon(LinkBreakIcon),
   "core.suspension_revoked": ShieldCheckIcon,
   "core.warning_issued": ShieldWarningIcon,
   "core.warning_revoked": ShieldCheckIcon,
 };
 
 const SUFFIX_ICONS: [suffix: string, icon: PhosphorIcon][] = [
-  ["_reply", ArrowBendUpLeftIcon],
+  ["_reply", lineIcon(ArrowBendUpLeftIcon)],
   ["_pending", ClockIcon],
   ["_decision", ClipboardTextIcon],
 ];

@@ -18,6 +18,7 @@ import {
   CommandSeparator,
 } from '@vitnode/core/components/ui/command'
 import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -43,7 +44,7 @@ const actions = [
     items: [
       { label: 'Invite a teammate', icon: UserPlusIcon },
       { label: 'Toggle dark mode', icon: MoonIcon },
-      { label: 'Sign out', icon: SignOutIcon },
+      { label: 'Sign out', icon: lineIcon(SignOutIcon) },
     ],
   },
 ]

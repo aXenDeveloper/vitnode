@@ -64,7 +64,7 @@ const Prompt = ({ initialText }: { initialText: string }) => {
         >
           <ActionSwapIcon value={result}>
             {result === 'copied' ? (
-              <CheckIcon aria-hidden weight="duotone" />
+              <CheckIcon aria-hidden />
             ) : (
               <CopyIcon aria-hidden weight="duotone" />
             )}
@@ -76,7 +76,7 @@ const Prompt = ({ initialText }: { initialText: string }) => {
           </span>
         </button>
         <a className="ps-link" href="/llms-full.txt">
-          {t('agent_docs')} <ArrowUpRightIcon aria-hidden weight="duotone" />
+          {t('agent_docs')} <ArrowUpRightIcon aria-hidden />
         </a>
       </div>
       {result === 'error' && <p role="alert">{t('copy_manually')}</p>}
@@ -113,7 +113,7 @@ const Generator = ({ initialName }: { initialName: string }) => {
         {t('generator_note')}
       </p>
       <a className="ps-link" href="/docs/dev/plugins/create">
-        {t('first_plugin')} <ArrowUpRightIcon aria-hidden weight="duotone" />
+        {t('first_plugin')} <ArrowUpRightIcon aria-hidden />
       </a>
     </div>
   )

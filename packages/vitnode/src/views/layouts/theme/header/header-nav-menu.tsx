@@ -278,11 +278,7 @@ const MeasuredNavLabel = ({
     {hasDropdown ? (
       <>
         {" "}
-        <CaretDownIcon
-          aria-hidden
-          className="ms-1 size-3 shrink-0"
-          weight="duotone"
-        />
+        <CaretDownIcon aria-hidden className="ms-1 size-3 shrink-0" />
       </>
     ) : null}
   </span>

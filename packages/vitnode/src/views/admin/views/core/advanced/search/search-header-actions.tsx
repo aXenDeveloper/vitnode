@@ -31,7 +31,7 @@ export const SearchHeaderActions = ({
 
   return (
     <Button isLoading={isPending} onClick={rebuild}>
-      <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+      <ArrowsClockwiseIcon aria-hidden />
       {t("admin.rebuild")}
     </Button>
   );

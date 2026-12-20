@@ -24,7 +24,7 @@ export const HubBenefits = () => {
         <h2 id="benefits-title">{t('title')}</h2>
         <p>{t('lead')}</p>
         <a className="ps-link" href="/docs/dev/plugins/create">
-          {t('guide')} <ArrowUpRightIcon aria-hidden weight="duotone" />
+          {t('guide')} <ArrowUpRightIcon aria-hidden />
         </a>
       </div>
       <article className="ps-sheet grid gap-5">
@@ -58,9 +58,7 @@ export const HubBenefits = () => {
               },
               {
                 id: 'translated',
-                icon: (
-                  <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
-                ),
+                icon: <ArrowCounterClockwiseIcon aria-hidden />,
                 label: t('show_original'),
               },
             ]}

@@ -41,7 +41,7 @@ export const EditorPreviewBar = ({
         </Button>
 
         <Button onClick={exit} size="sm">
-          <SignOutIcon aria-hidden weight="duotone" />
+          <SignOutIcon aria-hidden />
           {t("finish")}
         </Button>
       </nav>

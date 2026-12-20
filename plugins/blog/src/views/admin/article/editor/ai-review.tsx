@@ -94,7 +94,6 @@ const SuggestionCard = ({
             "size-4 shrink-0",
             state === "applied" && "text-success",
           )}
-          weight="duotone"
         />
         <span className="min-w-0 flex-1 truncate">
           {t(`fix.${state}`)}: {suggestion.message}
@@ -149,7 +148,7 @@ const SuggestionCard = ({
             size="xs"
             type="button"
           >
-            <CheckIcon aria-hidden weight="duotone" />
+            <CheckIcon aria-hidden />
             {t("fix.apply")}
           </Button>
         ) : null}

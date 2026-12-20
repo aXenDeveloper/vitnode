@@ -48,6 +48,7 @@ export const zodUpdateRoleAdminSchema = z
     allowMentions: z.boolean(),
     maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema,
     maxFollowing: zodRoleMaxFollowingSchema,
+    allowSuggestTags: z.boolean(),
     newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES),
     bypassWordFilter: z.boolean(),
     requireMfa: z.boolean(),
@@ -181,6 +182,9 @@ export const updateRoleAdminRoute = buildRoute({
     }
     if (body.maxFollowing !== undefined) {
       values.maxFollowing = body.maxFollowing;
+    }
+    if (body.allowSuggestTags !== undefined) {
+      values.allowSuggestTags = body.allowSuggestTags;
     }
     if (body.newMemberLinks !== undefined) {
       values.newMemberLinks = body.newMemberLinks;

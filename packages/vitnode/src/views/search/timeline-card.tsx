@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
+import { ContentTagLinks } from "@/components/tags/tag-links";
 import { Badge } from "@/components/ui/badge";
 import { LightboxGroup, LightboxImage } from "@/components/ui/lightbox";
 import { SlidingNumber } from "@/components/ui/sliding-number";
@@ -219,6 +220,8 @@ export const TimelineCard = ({
             <Highlight text={excerpt} />
           </p>
         )}
+        {/* Above the row's link, so a tag opens its search, not the result. */}
+        <ContentTagLinks className="relative z-10" tags={item.tags} />
         <div
           className={cn(
             "flex flex-wrap items-center justify-between gap-2",

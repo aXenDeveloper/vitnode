@@ -116,7 +116,6 @@ const SettingsSearchResults = ({
                     <CaretRightIcon
                       aria-hidden
                       className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
-                      weight="duotone"
                     />
                   </Link>
                 </li>

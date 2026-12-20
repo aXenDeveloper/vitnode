@@ -70,7 +70,7 @@ const ContainerFieldProblem = ({
             type="button"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden />
             {t("retry")}
           </Button>
         ) : null}

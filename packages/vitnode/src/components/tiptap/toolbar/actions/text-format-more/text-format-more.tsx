@@ -34,22 +34,22 @@ import { useToolbarEditor } from "../../use-toolbar-editor";
 const ALIGNMENTS = [
   {
     value: "left",
-    icon: <TextAlignLeftIcon aria-hidden weight="duotone" />,
+    icon: <TextAlignLeftIcon aria-hidden />,
     shortcut: "L",
   },
   {
     value: "center",
-    icon: <TextAlignCenterIcon aria-hidden weight="duotone" />,
+    icon: <TextAlignCenterIcon aria-hidden />,
     shortcut: "E",
   },
   {
     value: "right",
-    icon: <TextAlignRightIcon aria-hidden weight="duotone" />,
+    icon: <TextAlignRightIcon aria-hidden />,
     shortcut: "R",
   },
   {
     value: "justify",
-    icon: <TextAlignJustifyIcon aria-hidden weight="duotone" />,
+    icon: <TextAlignJustifyIcon aria-hidden />,
     shortcut: "J",
   },
 ] as const;
@@ -72,7 +72,7 @@ export const TextFormatMore = () => {
     {
       id: "underline",
       label: t("underline"),
-      icon: <TextUnderlineIcon aria-hidden weight="duotone" />,
+      icon: <TextUnderlineIcon aria-hidden />,
       shortcut: "+U",
       isActive: isUnderline,
       toggle: () => editor.chain().focus().toggleUnderline().run(),
@@ -80,7 +80,7 @@ export const TextFormatMore = () => {
     {
       id: "strike",
       label: t("text_format_more.strike"),
-      icon: <TextStrikethroughIcon aria-hidden weight="duotone" />,
+      icon: <TextStrikethroughIcon aria-hidden />,
       shortcut: "+Shift+S",
       isActive: isStrike,
       toggle: () => editor.chain().focus().toggleStrike().run(),
@@ -88,7 +88,7 @@ export const TextFormatMore = () => {
     {
       id: "code",
       label: t("text_format_more.code"),
-      icon: <CodeIcon aria-hidden weight="duotone" />,
+      icon: <CodeIcon aria-hidden />,
       shortcut: "+E",
       isActive: isCode,
       toggle: () => editor.chain().focus().toggleCode().run(),

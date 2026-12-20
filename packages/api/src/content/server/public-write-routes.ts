@@ -23,6 +23,10 @@ import {
   ContentPublicWriteDenied,
   ContentPublicWriteInputError,
 } from "../errors";
+import {
+  CONTENT_TAG_ASSIGNMENT_CODES,
+  ContentTagAssignmentError,
+} from "../tags/server/associations";
 import { ContentFilteredError } from "./filters";
 import { rethrowAsHttpError } from "./http-errors";
 import { resolveContentPublicWriteActor } from "./public-write-authorization";
@@ -113,6 +117,23 @@ const toHttpError = (
       code: CONTENT_PUBLIC_WRITE_CODES.invalidInput,
       contentTypeId,
       issues: issuesOf(error),
+    });
+  }
+
+  if (error instanceof ContentTagAssignmentError) {
+    throw reject(400, {
+      code: CONTENT_PUBLIC_WRITE_CODES.invalidInput,
+      contentTypeId,
+      issues: [
+        {
+          code:
+            error.code === CONTENT_TAG_ASSIGNMENT_CODES.restricted
+              ? CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied
+              : CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
+          field: error.field,
+          message: error.detail,
+        },
+      ],
     });
   }
 

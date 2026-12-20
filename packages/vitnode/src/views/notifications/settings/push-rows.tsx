@@ -297,7 +297,7 @@ export const PushRows = ({
           size="sm"
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden />
           {tErrors("try_again")}
         </Button>
       </SettingsRow>
@@ -337,7 +337,7 @@ export const PushRows = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowClockwiseIcon aria-hidden weight="duotone" />
+                <ArrowClockwiseIcon aria-hidden />
                 {tErrors("try_again")}
               </Button>
             </div>

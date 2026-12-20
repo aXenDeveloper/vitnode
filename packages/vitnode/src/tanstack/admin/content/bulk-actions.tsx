@@ -244,11 +244,7 @@ export const ContentBulkActions = ({
             <span className="max-sm:sr-only">
               {tContent(`${group.id}.label`)}
             </span>
-            <CaretDownIcon
-              aria-hidden
-              className="text-muted-foreground"
-              weight="duotone"
-            />
+            <CaretDownIcon aria-hidden className="text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" className="w-56" side="top">
             {group.actions.map(action => {

@@ -1,11 +1,13 @@
 import type { WrittenRecord } from "../lib/moderation";
 import type { PostMedia } from "../lib/post-document";
-import type { DemoContext, DemoMember } from "../types";
+import type { DemoContext, DemoMember, DemoSql } from "../types";
 import type { DemoWarning } from "../warnings";
+import type { DemoTagsState } from "./tags";
 import type {
   DemoEdit,
   DemoFiltered,
   DemoForum,
+  DemoModeration,
   DemoReaction,
   DemoReactions,
 } from "./conversations";
@@ -26,6 +28,16 @@ import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
 import { DEMO_FORUMS, DEMO_TOPICS } from "./conversations";
+import {
+  backdateDemoTags,
+  cleanupDemoTagRole,
+  cleanupDemoTags,
+  demoTagIds,
+  demoTopicTags,
+  initialDemoTagsState,
+  reviewDemoSuggestions,
+  seedDemoVocabulary,
+} from "./tags";
 
 const FORUM_PLUGIN = "@vitnode/forum";
 const FORUMS_ADMIN = api(FORUM_PLUGIN, "/admin/content/forum_forums");
@@ -81,8 +93,15 @@ interface ForumState {
    * cleanup can put them back. `null` when the run changed nothing.
    */
   roleUploads?: null | { kinds: string[]; roleId: number };
+  /** The topic tags the run added, and the role it let suggest them. */
+  tags?: DemoTagsState;
   /** When everything should look like it happened; see `backdate`. */
   timeline: {
+    /**
+     * Timeline entries under a topic's replies (closed, pinned, moved, ...),
+     * in the order the run caused them. Missing in runs from before it.
+     */
+    activity?: (TopicStamp & { action: string })[];
     /** Best answers, with the reply so the author's notification is found. */
     answers: (TopicStamp & { commentId: number })[];
     closed: TopicStamp[];
@@ -137,12 +156,14 @@ const newPost = (
 export const forumDemo = defineDemoModule<ForumState>({
   id: "forum",
   description:
-    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, and posts the word filters mask, hold for approval or refuse",
+    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, topic tags with recommended and team-only tags and members' suggestions (approved, merged and waiting), closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, and posts the word filters mask, hold for approval or refuse",
   initialState: () => ({
     forums: [],
     pollGrants: null,
     roleUploads: null,
+    tags: initialDemoTagsState(),
     timeline: {
+      activity: [],
       answers: [],
       closed: [],
       comments: [],
@@ -169,6 +190,11 @@ export const forumDemo = defineDemoModule<ForumState>({
     const within = (from: Date, hours: number) =>
       clamp(new Date(from.getTime() + random() * hours * HOUR));
     const scale = context.days / DATA_DAYS;
+    const activity = (timeline.activity ??= []);
+    /** A timeline entry the API just wrote, dated when it "happened". */
+    const recordActivity = (topicId: number, action: string, at: Date) => {
+      activity.push({ action, at: at.toISOString(), topicId });
+    };
 
     state.roleUploads = await allowMemberVideos(context);
     await context.save();
@@ -215,11 +241,18 @@ export const forumDemo = defineDemoModule<ForumState>({
       now.getTime() - (oldest * scale * 24 + 20) * HOUR,
     ).toISOString();
     log(`forums: ${String(state.forums.length)}`);
+    const tags = (state.tags ??= initialDemoTagsState());
+    const vocabulary = await seedDemoVocabulary(
+      context,
+      tags,
+      new Date(timeline.forumsAt),
+    );
 
     const counts = {
       answers: 0,
       closed: 0,
       edits: 0,
+      moderation: 0,
       hidden: 0,
       polls: 0,
       votes: 0,
@@ -417,10 +450,85 @@ export const forumDemo = defineDemoModule<ForumState>({
             })
           : (result.version ?? post.version + 1);
         post.stamp.edits.push(at.toISOString());
+        if (change.title && post.kind === "topic") {
+          recordActivity(post.id, "renamed", at);
+        }
         context.activity(author.id, at);
       }
 
       return edits.length;
+    };
+
+    /**
+     * What staff do to a topic later (`moderation` in the data): pin, unpin,
+     * move, retag and retitle it through the API, in order. Moves and edits
+     * leave a revision, dated with the topic's edits.
+     */
+    const moderate = async (
+      post: Post,
+      steps: DemoModeration[] | undefined,
+      threadEnd: Date,
+    ) => {
+      if (!steps) return 0;
+      const staff = member("staff");
+      const topicPath = `${TOPICS}/${String(post.id)}`;
+      let previous = post.at;
+      for (const step of steps) {
+        let at =
+          step.after === "end"
+            ? new Date(threadEnd.getTime() + (1 + random() * 2) * HOUR)
+            : new Date(post.at.getTime() + step.after * HOUR);
+        if (at <= previous) at = new Date(previous.getTime() + MINUTE);
+        at = clamp(at);
+        previous = at;
+
+        /** A PATCH of the topic as staff, dated with its edits. */
+        const edit = async (values: Record<string, unknown>) => {
+          const result = await staff.client.send<WrittenRecord>(topicPath, {
+            body: { expectedVersion: post.version, values },
+            method: "PATCH",
+          });
+          post.version = result.version ?? post.version + 1;
+          post.stamp.edits.push(at.toISOString());
+        };
+        switch (step.action) {
+          case "move": {
+            const to = forumIds.get(step.to);
+            if (to === undefined) {
+              throw new Error(`Unknown forum "${step.to}" to move to.`);
+            }
+            await staff.client.send(`${topicPath}/move`, {
+              body: { expectedVersion: post.version, to },
+              method: "POST",
+            });
+            post.version++;
+            post.stamp.edits.push(at.toISOString());
+            recordActivity(post.id, "moved", at);
+            break;
+          }
+          case "pin":
+          case "unpin": {
+            const pinned = step.action === "pin";
+            await staff.client.send(`${FORUM_TOPICS}/${String(post.id)}/pin`, {
+              body: { pinned },
+              method: "PUT",
+            });
+            recordActivity(post.id, pinned ? "pinned" : "unpinned", at);
+            break;
+          }
+          case "retag":
+            await edit({ tags: demoTagIds(vocabulary, step.tags) });
+            recordActivity(post.id, "tags_changed", at);
+            break;
+          case "retitle":
+            await edit({ title: step.title });
+            recordActivity(post.id, "renamed", at);
+            break;
+        }
+        context.activity(staff.id, at);
+      }
+
+      return steps.length;
     };
 
     const reason = await reportReason(context);
@@ -443,6 +551,17 @@ export const forumDemo = defineDemoModule<ForumState>({
         ),
       );
       const topicPost = newPost("topic", topic.by, topic.text, topicAt);
+      // Picked, and suggested, once: a write the word filter refuses is
+      // retried with the same tags.
+      const tagIds = await demoTopicTags({
+        at: topicAt,
+        author,
+        context,
+        keys: topic.tags,
+        state: tags,
+        suggest: topic.suggestTags,
+        vocabulary,
+      });
       const written = await writeFiltered({
         author,
         contentTypeId: TOPIC_TYPE,
@@ -454,6 +573,7 @@ export const forumDemo = defineDemoModule<ForumState>({
           const values = {
             body: await documentOf(topicPost, author, attempt.text),
             forum: forumId,
+            tags: tagIds,
             title: attempt.title,
           };
           if (!topic.poll) {
@@ -680,6 +800,11 @@ export const forumDemo = defineDemoModule<ForumState>({
         if (post && !post.held)
           counts.edits += await applyEdits(post, reply.edits, threadEnd);
       }
+      counts.moderation += await moderate(
+        topicPost,
+        topic.moderation,
+        threadEnd,
+      );
 
       const reportIds: number[] = [];
       let lastReportAt = topicAt;
@@ -774,6 +899,7 @@ export const forumDemo = defineDemoModule<ForumState>({
           commentId: answer.id,
           topicId: created.id,
         });
+        recordActivity(created.id, "solution_selected", at);
         context.activity(chooser.id, at);
         counts.answers++;
       }
@@ -787,8 +913,23 @@ export const forumDemo = defineDemoModule<ForumState>({
           new Date(threadEnd.getTime() + topic.closed.after * HOUR),
         );
         timeline.closed.push({ at: at.toISOString(), topicId: created.id });
+        recordActivity(created.id, "closed", at);
         context.activity(member("staff").id, at);
         counts.closed++;
+
+        if (topic.closed.reopenAfter !== undefined) {
+          await member("staff").client.send(
+            `${TOPICS}/${String(created.id)}/reopen`,
+            { method: "POST" },
+          );
+          const reopenedAt = clamp(
+            new Date(at.getTime() + topic.closed.reopenAfter * HOUR),
+          );
+          // Open again: the topic keeps no close time.
+          timeline.closed.pop();
+          recordActivity(created.id, "reopened", reopenedAt);
+          context.activity(member("staff").id, reopenedAt);
+        }
       }
 
       if (topic.hidden) {
@@ -808,6 +949,11 @@ export const forumDemo = defineDemoModule<ForumState>({
       log(`topic: ${topic.title}`);
     }
 
+    // Staff catch up on the suggestions over the last couple of days.
+    await reviewDemoSuggestions(context, tags, vocabulary, index =>
+      within(new Date(now.getTime() - (40 - index * 12) * HOUR), 6),
+    );
+
     // Drawn after everything else, so the views leave the rest of a seeded
     // run as it was.
     for (const { replies, stamp } of threads) {
@@ -824,11 +970,11 @@ export const forumDemo = defineDemoModule<ForumState>({
     await context.save();
 
     log(
-      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
+      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.moderation)} staff tidy-ups (pins, moves, titles, tags), ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
     );
   },
 
-  backdate: async (sql, { forums, timeline }) => {
+  backdate: async (sql, { forums, tags, timeline }) => {
     if (timeline.forumsAt && forums.length > 0) {
       await sql(
         `update core_content_containers set "createdAt" = $1::timestamp, "updatedAt" = $1::timestamp where id = any($2::int[])`,
@@ -886,6 +1032,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       );
     }
 
+    if (tags) await backdateDemoTags(sql, tags, timeline.topics);
     await setDemoViews(sql, TOPIC_TYPE, timeline.topics);
     await backdateReactions(sql, FORUM_PLUGIN, timeline.reactions);
     await backdateFollows(
@@ -943,6 +1090,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         [at, topicId],
       );
     }
+    await backdateTopicActivity(sql, timeline.activity ?? []);
     // With the revision and moderator log entry the hide wrote.
     for (const { at, topicId } of timeline.hidden) {
       await sql(
@@ -960,7 +1108,9 @@ export const forumDemo = defineDemoModule<ForumState>({
     }
   },
 
-  cleanupDatabase: async (sql, { timeline }) => {
+  cleanupDatabase: async (sql, { tags, timeline }) => {
+    // After the forums: their topics' associations go with the tags.
+    if (tags) await cleanupDemoTags(sql, tags);
     await deleteSlugHistory(
       sql,
       TOPIC_TYPE,
@@ -991,6 +1141,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       }
     }
     log(`forums deleted: ${String(forums.length)}`);
+    if (state.tags) await cleanupDemoTagRole(admin, state.tags, log);
 
     if (state.pollGrants) {
       let restored = 0;
@@ -1030,6 +1181,37 @@ export const forumDemo = defineDemoModule<ForumState>({
     }
   },
 });
+
+/**
+ * Dates the timeline entries under the topics' replies when the run says
+ * they happened. The API wrote them in the order the run recorded them, so
+ * each topic's entries of one action are matched up in that order.
+ */
+const backdateTopicActivity = async (
+  sql: DemoSql,
+  entries: readonly (TopicStamp & { action: string })[],
+): Promise<void> => {
+  if (entries.length === 0) return;
+  const queues = Map.groupBy(
+    entries,
+    entry => `${String(entry.topicId)}:${entry.action}`,
+  );
+  const topicIds = [...new Set(entries.map(entry => entry.topicId))];
+  const rows = await sql(
+    `select id, "itemId", action from core_content_activity where "contentTypeId" = $1 and "itemId" = any($2::text[]) order by id`,
+    [TOPIC_TYPE, `{${topicIds.join(",")}}`],
+  );
+  for (const row of rows) {
+    const next = queues
+      .get(`${String(row.itemId)}:${String(row.action)}`)
+      ?.shift();
+    if (!next) continue;
+    await sql(
+      `update core_content_activity set "createdAt" = $1::timestamp where id = $2`,
+      [next.at, Number(row.id)],
+    );
+  }
+};
 
 /**
  * Adds `video` to the default role's editor uploads (AdminCP → Roles →

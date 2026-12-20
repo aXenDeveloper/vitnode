@@ -58,7 +58,7 @@ export const Jump = ({ id }: { id: SolutionSlug }) => {
   const t = useTranslations(`site.solutions.pages.${id}`)
   return (
     <a className="sp-button" href="#try">
-      <ArrowDownIcon aria-hidden size={18} weight="duotone" />
+      <ArrowDownIcon aria-hidden size={18} />
       {t('action')}
     </a>
   )
@@ -77,7 +77,6 @@ export const Brief = ({ id }: { id: SolutionSlug }) => {
             <CaretDownIcon
               aria-hidden
               className="size-4 shrink-0 in-open:rotate-180 motion-safe:transition-transform"
-              weight="duotone"
             />
             {t('brief_instructions')}
           </summary>
@@ -103,7 +102,7 @@ export const Questions = ({ id }: { id: SolutionSlug }) => {
         <HomePet className="h-20 w-18" state="hello" />
         <Link className="sp-link" params={{ slug: next }} to="/solutions/$slug">
           {tStory('explore', { name: tNames(next) })}
-          <ArrowUpRightIcon aria-hidden size={18} weight="duotone" />
+          <ArrowUpRightIcon aria-hidden size={18} />
         </Link>
       </div>
       <div>
@@ -111,7 +110,7 @@ export const Questions = ({ id }: { id: SolutionSlug }) => {
           <details className="mk-fold sp-fold" key={q}>
             <summary>
               {t(`${q}.question`)}
-              <PlusIcon aria-hidden size={18} weight="duotone" />
+              <PlusIcon aria-hidden size={18} />
             </summary>
             <div>
               <p>{t(`${q}.answer`)}</p>

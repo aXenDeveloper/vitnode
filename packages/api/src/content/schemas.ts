@@ -22,6 +22,7 @@ import type {
   ResolvedContentLocalizationConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentPublicWriteConfig,
+  ResolvedContentTagsConfig,
 } from "./types";
 
 import { zodBlockInstances, zodContentNode } from "../blocks/validate";
@@ -61,6 +62,7 @@ import {
   createRichTextDocumentSchema,
   RICH_TEXT_ABSOLUTE_MAX_BYTES,
 } from "./rich-text/document";
+import { zodContentTagIds, zodContentTagSummary } from "./tags/schema";
 
 /** What a content type without `publicApi` carries: nothing exposed at all. */
 const DISABLED_PUBLIC_API: ResolvedContentPublicApiConfig = {
@@ -769,17 +771,24 @@ const buildPublicWriteSchemas = <TDefinition>({
   fields,
   idStrategy,
   publicWrite,
+  tags,
 }: {
   editorial: boolean;
   fields: ContentFieldMap;
   idStrategy: ContentIdStrategy;
   publicWrite: ResolvedContentPublicWriteConfig;
+  tags: ResolvedContentTagsConfig;
 }): ContentPublicWriteSchemas<TDefinition> => {
-  const create = z.strictObject(
-    inputShape(fields, publicWrite.create.fields, idStrategy),
-  );
+  const tagsShape = contentTagsWriteShape(tags);
+  const create = z.strictObject({
+    ...inputShape(fields, publicWrite.create.fields, idStrategy),
+    ...tagsShape,
+  });
   const update = z
-    .strictObject(updateShape(fields, publicWrite.update.fields, idStrategy))
+    .strictObject({
+      ...updateShape(fields, publicWrite.update.fields, idStrategy),
+      ...tagsShape,
+    })
     .refine(value => Object.keys(value).length > 0, {
       message: "Provide at least one field to update.",
     });
@@ -793,8 +802,8 @@ const buildPublicWriteSchemas = <TDefinition>({
     publishedAt: z.date().nullable(),
     slug: z.string().nullable(),
     status: z.enum(CONTENT_PUBLICATION_STATUSES),
-    values: z.object(
-      Object.fromEntries(
+    values: z.object({
+      ...Object.fromEntries(
         readable.map(name => [
           name,
           applyNullable(
@@ -803,7 +812,8 @@ const buildPublicWriteSchemas = <TDefinition>({
           ),
         ]),
       ),
-    ),
+      ...(tags.enabled ? { tags: z.array(zodContentTagSummary) } : {}),
+    }),
     ...(editorial ? { version: positiveInteger } : {}),
   });
 
@@ -826,6 +836,15 @@ const buildPublicWriteSchemas = <TDefinition>({
     }) as unknown as z.ZodType<ContentPublicUpdateBody<TDefinition>>,
   };
 };
+
+/**
+ * The optional `tags` key of a write payload, for a content type with `tags`.
+ * Omitted from an update it keeps the record's tags; `[]` clears them.
+ */
+const contentTagsWriteShape = (
+  tags: ResolvedContentTagsConfig,
+): z.ZodRawShape =>
+  tags.enabled ? { tags: zodContentTagIds(tags.max).optional() } : {};
 
 const idParamSchema = (strategy: ContentIdStrategy): z.ZodType =>
   strategy === "serial" ? z.coerce.number() : contentIdSchema(strategy);
@@ -937,6 +956,7 @@ export const buildContentSchemas = <TDefinition>({
   publicApi = DISABLED_PUBLIC_API,
   publicWrite = DISABLED_PUBLIC_WRITE,
   publication = false,
+  tags = { allowCreate: false, enabled: false, max: 0 },
   visibility = false,
 }: {
   admin: ResolvedContentAdminConfig;
@@ -949,6 +969,7 @@ export const buildContentSchemas = <TDefinition>({
   publicApi?: ResolvedContentPublicApiConfig;
   publication?: boolean;
   publicWrite?: ResolvedContentPublicWriteConfig;
+  tags?: ResolvedContentTagsConfig;
   visibility?: boolean;
 }): ContentSchemas<TDefinition> => {
   // Everything below this line is about the base table, so it reads the shared
@@ -1008,11 +1029,16 @@ export const buildContentSchemas = <TDefinition>({
   // `strictObject` blocks mass assignment: an unknown key is an error, not
   // something quietly stripped. System columns are absent from the shape, so
   // they can never be set from a request.
-  const create = z.strictObject(
-    inputShape(writableFields, writableNames, idStrategy),
-  );
+  const tagsShape = contentTagsWriteShape(tags);
+  const create = z.strictObject({
+    ...inputShape(writableFields, writableNames, idStrategy),
+    ...tagsShape,
+  });
   const update = z
-    .strictObject(updateShape(writableFields, writableNames, idStrategy))
+    .strictObject({
+      ...updateShape(writableFields, writableNames, idStrategy),
+      ...tagsShape,
+    })
     .refine(value => Object.keys(value).length > 0, {
       message: "Provide at least one field to update.",
     });
@@ -1025,21 +1051,26 @@ export const buildContentSchemas = <TDefinition>({
   ];
   const selectObject = z.object(selectShape);
 
-  const publicSelectObject = z.object(
-    publicSelectShape(fields, publicApi, localization, idStrategy),
-  );
+  const publicTagsShape: z.ZodRawShape = tags.enabled
+    ? { tags: z.array(zodContentTagSummary) }
+    : {};
+  const publicSelectObject = z.object({
+    ...publicSelectShape(fields, publicApi, localization, idStrategy),
+    ...publicTagsShape,
+  });
   // The same projection the list route's service reads, so the documented
   // response and the runtime one cannot disagree about a field the list skips.
   const publicListSelectObject = publicApi.listFields
-    ? z.object(
-        publicSelectShape(
+    ? z.object({
+        ...publicSelectShape(
           fields,
           publicApi,
           localization,
           idStrategy,
           publicApi.listFields,
         ),
-      )
+        ...publicTagsShape,
+      })
     : publicSelectObject;
   const publicFilterable = new Set(publicApi.filterableFields);
   // Derived from the same `filterShape`, then narrowed to the configured
@@ -1134,6 +1165,7 @@ export const buildContentSchemas = <TDefinition>({
       fields: writableFields,
       idStrategy,
       publicWrite,
+      tags,
     }),
     select: selectObject as unknown as z.ZodType<ContentSelect<TDefinition>>,
     selectObject,

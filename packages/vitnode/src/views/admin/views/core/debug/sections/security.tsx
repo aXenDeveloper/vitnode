@@ -68,7 +68,7 @@ export const SecurityUpdateAlert = ({
         to={debugTabPath("vitnode")}
       >
         {t("alert.review")}
-        <ArrowRightIcon aria-hidden weight="duotone" />
+        <ArrowRightIcon aria-hidden />
       </Link>
     </div>
   );
@@ -133,11 +133,7 @@ export const SecurityUpdatePanel = ({
             target="_blank"
           >
             {securityUpdate.id}
-            <ArrowSquareOutIcon
-              aria-hidden
-              className="size-3.5"
-              weight="duotone"
-            />
+            <ArrowSquareOutIcon aria-hidden className="size-3.5" />
           </a>
         </Row>
         <Row label={t("panel.version")}>
@@ -155,7 +151,6 @@ export const SecurityUpdatePanel = ({
                 <ArrowRightIcon
                   aria-hidden
                   className="text-muted-foreground size-4"
-                  weight="duotone"
                 />
                 <span className="font-medium">{fixed}</span>
               </>
@@ -178,7 +173,7 @@ export const SecurityUpdatePanel = ({
               target="_blank"
             >
               {t("panel.release_notes")}
-              <ArrowSquareOutIcon aria-hidden weight="duotone" />
+              <ArrowSquareOutIcon aria-hidden />
             </a>
           </div>
         ) : null}

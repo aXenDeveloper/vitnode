@@ -49,7 +49,7 @@ export default function ItemGroupExample() {
                   size="icon-sm"
                   variant="outline"
                 >
-                  <Plus aria-hidden weight="duotone" />
+                  <Plus aria-hidden />
                 </Button>
               </ItemActions>
             </Item>

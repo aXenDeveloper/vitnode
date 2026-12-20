@@ -210,7 +210,7 @@ const ContainerRowMenuItems = ({
             actions.onAddChild(id);
           }}
         >
-          <PlusIcon aria-hidden weight="duotone" />
+          <PlusIcon aria-hidden />
           {t("addChild")}
         </DropdownMenuItem>
       ) : null}
@@ -228,7 +228,7 @@ const ContainerRowMenuItems = ({
                   actions.onShift(id, -1);
                 }}
               >
-                <ArrowUpIcon aria-hidden weight="duotone" />
+                <ArrowUpIcon aria-hidden />
                 {t("moveUp")}
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -237,7 +237,7 @@ const ContainerRowMenuItems = ({
                   actions.onShift(id, 1);
                 }}
               >
-                <ArrowDownIcon aria-hidden weight="duotone" />
+                <ArrowDownIcon aria-hidden />
                 {t("moveDown")}
               </DropdownMenuItem>
             </>
@@ -248,14 +248,14 @@ const ContainerRowMenuItems = ({
                 actions.onMoveToRoot(id);
               }}
             >
-              <ArrowBendLeftUpIcon aria-hidden weight="duotone" />
+              <ArrowBendLeftUpIcon aria-hidden />
               {t("moveToTop")}
             </DropdownMenuItem>
           ) : null}
           {moves.parents.length > 0 ? (
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <ArrowBendDownRightIcon aria-hidden weight="duotone" />
+                <ArrowBendDownRightIcon aria-hidden />
                 {t("moveInside")}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-h-80 w-64 overflow-y-auto">
@@ -334,7 +334,6 @@ const ContainerRowExpander = ({
           "transition-transform duration-150 motion-reduce:transition-none",
           !isCollapsed && "rotate-90",
         )}
-        weight="duotone"
       />
     </Button>
   );
@@ -452,7 +451,7 @@ export const SortableContainerRow = ({
             {...attributes}
             {...listeners}
           >
-            <DotsSixVerticalIcon aria-hidden weight="duotone" />
+            <DotsSixVerticalIcon aria-hidden />
           </Button>
         ) : null}
 
@@ -535,7 +534,7 @@ export const ContainerDragChip = ({
         aria-hidden
         className="text-muted-foreground flex size-8 shrink-0 items-center justify-center pointer-coarse:size-10"
       >
-        <DotsSixVerticalIcon aria-hidden className="size-4" weight="duotone" />
+        <DotsSixVerticalIcon aria-hidden className="size-4" />
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-2.5 px-1.5">
         <ContainerGlyph

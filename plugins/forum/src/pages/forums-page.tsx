@@ -171,7 +171,10 @@ const ForumsPage = ({
             onValueChange={changeMode}
             value={browse ? "forums" : "topics"}
           >
-            <TabsList aria-label={t("title")} className="min-h-12 w-full">
+            <TabsList
+              aria-label={t("title")}
+              className="w-full *:touch-manipulation *:select-none"
+            >
               <TabsTrigger value="topics">
                 <ChatsIcon aria-hidden="true" weight="duotone" />
                 {t("topics")}
@@ -185,7 +188,7 @@ const ForumsPage = ({
           <section
             aria-labelledby="forum-feed"
             className={cn(
-              "min-w-0 flex-col gap-3 sm:gap-4",
+              "@container/filters min-w-0 flex-col gap-1.5 max-sm:-mt-1.5 sm:gap-4",
               browse ? "hidden lg:flex" : "flex",
             )}
           >

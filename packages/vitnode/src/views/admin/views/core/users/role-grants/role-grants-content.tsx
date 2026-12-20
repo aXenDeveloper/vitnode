@@ -39,6 +39,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { lineIcon } from "@/lib/line-icon";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
 import type { RoleGrantFormProps } from "./role-grant-forms";
@@ -113,7 +114,7 @@ const SOURCE_BADGE: Record<
     icon: ShieldIcon,
     variant: "secondary",
   },
-  promotion: { icon: TrendUpIcon, variant: "warning" },
+  promotion: { icon: lineIcon(TrendUpIcon), variant: "warning" },
 };
 
 /** Where a temporary role came from: staff or a promotion rule. */
@@ -205,7 +206,7 @@ export const useRoleGrantActions = ({
           shownEnding?.keep ? (
             <SealCheckIcon aria-hidden weight="duotone" />
           ) : (
-            <ArrowUUpLeftIcon aria-hidden weight="duotone" />
+            <ArrowUUpLeftIcon aria-hidden />
           )
         }
         onOpenChange={open => {
@@ -236,7 +237,7 @@ export const useRoleGrantActions = ({
             </>
           ) : (
             <>
-              <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
+              <ArrowUUpLeftIcon aria-hidden="true" />
               {t("end.button")}
             </>
           )
@@ -286,7 +287,7 @@ export const useRoleGrantActions = ({
             size="icon"
             variant="destructive"
           >
-            <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
+            <ArrowUUpLeftIcon aria-hidden="true" />
           </Button>
         </TooltipWithContent>
       </div>
@@ -321,7 +322,7 @@ export const GrantRoleAction = ({
             size="icon-sm"
             variant="ghost"
           >
-            <PlusIcon aria-hidden="true" weight="duotone" />
+            <PlusIcon aria-hidden="true" />
           </Button>
         </TooltipWithContent>
       ) : (
@@ -330,7 +331,7 @@ export const GrantRoleAction = ({
             setOpen(true);
           }}
         >
-          <PlusIcon aria-hidden="true" weight="duotone" />
+          <PlusIcon aria-hidden="true" />
           {t("create")}
         </Button>
       )}

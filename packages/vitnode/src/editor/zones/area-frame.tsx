@@ -275,7 +275,7 @@ const AreaOpenSlot = ({
         DROP_TARGET_CLASSES[tone],
       )}
     >
-      <PlusIcon aria-hidden="true" className="size-5" weight="duotone" />
+      <PlusIcon aria-hidden="true" className="size-5" />
       <p className="text-xs leading-relaxed text-pretty">
         {full ? t("zone.full") : t("area.drop_here")}
       </p>
@@ -448,7 +448,7 @@ export const EditableAreaFrame = ({
             size="sm"
             variant="ghost"
           >
-            <PlusIcon aria-hidden weight="duotone" />
+            <PlusIcon aria-hidden />
             {t("area.add_block")}
           </Button>
         )}

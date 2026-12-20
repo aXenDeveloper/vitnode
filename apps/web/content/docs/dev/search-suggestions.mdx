@@ -82,7 +82,7 @@ All three routes are public and live under `/api/@vitnode/core/search`.
 
 | Route              | Query or body                                       | Returns                    |
 | ------------------ | --------------------------------------------------- | -------------------------- |
-| `GET /suggest`     | `search` (1-100 characters), `lang`, `first` (1-10, default 6) | `{ items: Suggestion[] }`  |
+| `GET /suggest`     | `search` (1-100 characters), `lang`, `first` (1-10, default 6) | `{ items: Suggestion[], tags: TagSuggestion[] }` |
 | `GET /popular`     | `lang`, `first` (1-10, default 6)                   | `{ items: Suggestion[] }`  |
 | `POST /popularity` | `{ itemType, itemId, signal: "view" \| "click" }`   | `{ recorded: boolean }`    |
 
@@ -109,5 +109,7 @@ curl "http://localhost:3000/api/@vitnode/core/search/suggest?search=hel&lang=en"
   ]
 }
 ```
+
+`tags` holds up to four [topic tags](/docs/content-engine/tags) whose label contains the search, each `{ id, label, slug, count }`. Only tags on published records the viewer may read are suggested, and `count` is how many of those records carry the tag, so a tag used only in a private forum never appears for a guest. The dialog shows them as a **Tags** group after the content suggestions; choosing one opens `/search?tags=<slug>`.
 
 `POST /popularity` answers `{ "recorded": false }` when the item is not public in the index or the same viewer already counted it in the last 30 minutes. Comments can't be sent this way; only the index adds them.

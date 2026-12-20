@@ -45,7 +45,7 @@ export default function DropdownMenuActionsExample() {
             Pin to top
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => toast.success('Link copied')}>
-            <LinkIcon aria-hidden weight="duotone" />
+            <LinkIcon aria-hidden />
             Copy link
           </DropdownMenuItem>
           <DropdownMenuItem disabled>

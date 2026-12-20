@@ -105,17 +105,9 @@ export const PasswordInput = ({
               {regexArray.map(({ regex, id }) => (
                 <li className="flex items-center gap-1" key={id}>
                   {regex ? (
-                    <CheckIcon
-                      aria-hidden="true"
-                      className="size-4"
-                      weight="duotone"
-                    />
+                    <CheckIcon aria-hidden="true" className="size-4" />
                   ) : (
-                    <XIcon
-                      aria-hidden="true"
-                      className="size-4"
-                      weight="duotone"
-                    />
+                    <XIcon aria-hidden="true" className="size-4" />
                   )}
                   <span className="sr-only">
                     {t(

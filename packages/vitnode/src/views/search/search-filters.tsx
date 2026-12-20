@@ -196,7 +196,6 @@ const CustomRangeField = ({
         <CaretDownIcon
           aria-hidden
           className="text-muted-foreground size-4 shrink-0"
-          weight="duotone"
         />
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-auto flex-col gap-0 p-0">
@@ -363,7 +362,6 @@ const AuthorOptions = ({
             <CheckIcon
               aria-hidden
               className={cn("text-primary size-4", !pressed && "invisible")}
-              weight="duotone"
             />
           </button>
         );
@@ -410,7 +408,7 @@ const AuthorGroup = ({
                 onClick={() => toggle(author)}
                 type="button"
               >
-                <XIcon aria-hidden className="size-3.5" weight="duotone" />
+                <XIcon aria-hidden className="size-3.5" />
               </button>
             </span>
           ))}
@@ -429,7 +427,7 @@ const AuthorGroup = ({
                 />
               }
             >
-              <PlusIcon aria-hidden className="size-4" weight="duotone" />
+              <PlusIcon aria-hidden className="size-4" />
               {authors.length > 0 ? t("addAuthor") : t("anyAuthor")}
             </PopoverTrigger>
             <PopoverContent
@@ -472,17 +470,26 @@ const AuthorGroup = ({
 
 export const SearchFilters = ({
   onChange,
+  onClearAll,
   showTitle = true,
+  tagFilter,
   typeCounts,
   value,
 }: {
   onChange: (value: SearchFilterValue) => void;
+  /** Replaces "clear all" when filters live outside `value` too (tags). */
+  onClearAll?: () => void;
   showTitle?: boolean;
+  /** The tag group, when the screen filters by tags. */
+  tagFilter?: {
+    group: React.ReactNode;
+    selected: number;
+  };
   typeCounts?: null | Record<string, number>;
   value: SearchFilterValue;
 }) => {
   const t = useTranslations("core.search.filters");
-  const active = activeSearchFilterCount(value);
+  const active = activeSearchFilterCount(value) + (tagFilter?.selected ?? 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -503,7 +510,11 @@ export const SearchFilters = ({
                 {active}
               </span>
               <span className="ms-auto">
-                <LinkButton onClick={() => onChange(EMPTY_SEARCH_FILTERS)}>
+                <LinkButton
+                  onClick={() =>
+                    onClearAll ? onClearAll() : onChange(EMPTY_SEARCH_FILTERS)
+                  }
+                >
                   {t("clearAll")}
                 </LinkButton>
               </span>
@@ -511,6 +522,7 @@ export const SearchFilters = ({
           )}
         </div>
       )}
+      {tagFilter?.group}
       <TypeGroup
         counts={typeCounts}
         onChange={types => onChange({ ...value, types })}

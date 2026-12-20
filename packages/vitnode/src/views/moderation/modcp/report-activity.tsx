@@ -47,6 +47,7 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { ModcpReportDetail } from "./modcp-query";
 import type { ReportPerson, ToneName } from "./report-tone";
@@ -79,7 +80,7 @@ const EVENT_STYLE: Record<
   note: { icon: ChatIcon, tone: "info" },
   note_deleted: { icon: TrashIcon, tone: "destructive" },
   note_edited: { icon: PencilIcon, tone: "info" },
-  reopened: { icon: ArrowCounterClockwiseIcon, tone: "warning" },
+  reopened: { icon: lineIcon(ArrowCounterClockwiseIcon), tone: "warning" },
   resolved: { icon: CheckCircleIcon, tone: "success" },
   status_changed: { icon: FlowArrowIcon, tone: "info" },
   unassigned: { icon: UserMinusIcon, tone: "muted" },

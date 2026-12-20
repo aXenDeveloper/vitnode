@@ -94,7 +94,7 @@ const VoteRow = ({
         onClick={onToggle}
         type="button"
       >
-        <CaretUpIcon aria-hidden className="size-4" weight="duotone" />
+        <CaretUpIcon aria-hidden className="size-4" />
         {idea.votes + (hasVoted ? 1 : 0)}
       </button>
       <div className="flex min-w-0 flex-col gap-1">

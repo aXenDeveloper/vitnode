@@ -201,7 +201,7 @@ const ContainerListError = ({
       {forbidden ? null : (
         <EmptyContent>
           <Button onClick={onRetry} variant="outline">
-            <ArrowClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -555,7 +555,7 @@ export const ContentContainerManager = ({
 
   const createButton = canCreate ? (
     <Button onClick={openCreate}>
-      <PlusIcon aria-hidden weight="duotone" />
+      <PlusIcon aria-hidden />
       {t("create.title", { name: labels.singular })}
     </Button>
   ) : null;
@@ -569,7 +569,7 @@ export const ContentContainerManager = ({
       rel="noopener noreferrer"
       target="_blank"
     >
-      <ArrowSquareOutIcon aria-hidden="true" weight="duotone" />
+      <ArrowSquareOutIcon aria-hidden="true" />
       {t("list.viewIndex", { name: labels.plural })}
       <span className="sr-only">{tGlobal("opens_in_new_tab")}</span>
     </a>
@@ -637,9 +637,9 @@ export const ContentContainerManager = ({
                 value={collapsed.size > 0 ? "expand" : "collapse"}
               >
                 {collapsed.size > 0 ? (
-                  <CaretUpDownIcon aria-hidden weight="duotone" />
+                  <CaretUpDownIcon aria-hidden />
                 ) : (
-                  <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />
+                  <ArrowsInLineVerticalIcon aria-hidden />
                 )}
               </ActionSwapIcon>
               <ActionSwapText

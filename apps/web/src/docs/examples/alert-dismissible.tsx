@@ -15,7 +15,7 @@ export default function AlertDismissible() {
     return (
       <div className="not-prose flex justify-center">
         <Button onClick={() => setIsOpen(true)} size="sm" variant="outline">
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
           Bring it back
         </Button>
       </div>
@@ -35,7 +35,7 @@ export default function AlertDismissible() {
           size="icon-sm"
           variant="ghost"
         >
-          <XIcon aria-hidden weight="duotone" />
+          <XIcon aria-hidden />
         </Button>
       </AlertAction>
     </Alert>

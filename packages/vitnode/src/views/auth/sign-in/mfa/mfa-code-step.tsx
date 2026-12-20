@@ -114,11 +114,7 @@ export const MfaCodeStep = ({
 
   const back = (
     <button className={LINK_BUTTON} onClick={onCancel} type="button">
-      <ArrowLeftIcon
-        aria-hidden="true"
-        className="size-4 rtl:rotate-180"
-        weight="duotone"
-      />
+      <ArrowLeftIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
       {t("back")}
     </button>
   );

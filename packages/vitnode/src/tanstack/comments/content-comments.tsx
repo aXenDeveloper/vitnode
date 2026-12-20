@@ -1,3 +1,4 @@
+import type { ContentActivityEntry } from "@vitnode/api/content/activity";
 import type { ContentId } from "@vitnode/api/content/ids";
 
 import {
@@ -34,11 +35,12 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserFormat } from "@/components/user-format";
 import { UserPreview } from "@/components/user-preview";
 import { useRevealHashTarget } from "@/hooks/use-reveal-hash-target";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
+import { lineIcon } from "@/lib/line-icon";
 import {
   reactionsCatalogQueryOptions,
   reactionSummaryQueryOptions,
@@ -56,6 +58,7 @@ import type { ContentCommentNode } from "./thread";
 import type { ContentCommentsController } from "./use-content-comments";
 
 import { ContentAccessRequired } from "../content/access-required";
+import { ContentCommentsActivity, placeContentActivity } from "./activity";
 import { contentCommentAuthor, contentCommentAuthorName } from "./author";
 import {
   CardThreadContext,
@@ -336,7 +339,7 @@ export const ContentCommentItem = <TRecord,>({
                 size="sm"
                 variant="ghost"
               >
-                <ArrowBendUpLeftIcon aria-hidden="true" weight="duotone" />
+                <ArrowBendUpLeftIcon aria-hidden="true" />
                 {t("reply")}
               </Button>
             ) : null}
@@ -422,7 +425,7 @@ export const ContentCommentsLoadMore = ({
       }}
       variant="outline"
     >
-      <CaretDownIcon aria-hidden="true" weight="duotone" />
+      <CaretDownIcon aria-hidden="true" />
       {t("load_more")}
     </Button>
   );
@@ -460,6 +463,48 @@ export const ContentCommentsNewSeparator = ({
         {t("live.new_count", { count })}
       </span>
       <span aria-hidden="true" className="bg-primary/60 h-px min-w-0 flex-1" />
+    </li>
+  );
+};
+
+/**
+ * The **Unread comments** line above the first conversation holding a
+ * comment in `unreadCommentIds`, in the primary color. Renders a list item,
+ * so place it inside the thread's `<ol>` right before that conversation;
+ * renders nothing when nothing is unread. The default section draws it only
+ * while sorted oldest first, where everything new sits below it.
+ *
+ * @example
+ * ```tsx
+ * {comments.tree.map(node => (
+ *   <React.Fragment key={String(node.id)}>
+ *     {node.id === firstUnreadId ? <ContentCommentsUnreadSeparator /> : null}
+ *     <CommentBranch node={node} />
+ *   </React.Fragment>
+ * ))}
+ * ```
+ */
+export const ContentCommentsUnreadSeparator = ({
+  className,
+  ...props
+}: Omit<React.ComponentProps<"li">, "children">) => {
+  const t = useTranslations("core.comments");
+  const { comments } = useContentCommentsContext();
+  if (comments.unreadCommentIds.length === 0) return null;
+
+  return (
+    <li {...props} className={cn("flex items-center gap-4", className)}>
+      <span
+        aria-hidden="true"
+        className="bg-primary h-0.5 min-w-0 flex-1 rounded-full"
+      />
+      <span className="text-primary shrink-0 text-sm leading-relaxed font-semibold">
+        {t("unread")}
+      </span>
+      <span
+        aria-hidden="true"
+        className="bg-primary h-0.5 min-w-0 flex-1 rounded-full"
+      />
     </li>
   );
 };
@@ -514,7 +559,7 @@ export const ContentCommentsLiveStatus = ({
             size="sm"
             variant="ghost"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("live.retry")}
           </Button>
         </div>
@@ -799,8 +844,15 @@ const SEPARATOR_ESTIMATE_PX = 32;
 /** Matches the list's `gap-4`. */
 const ROW_GAP_PX = 16;
 type ConversationRow =
+  | { entries: ContentActivityEntry[]; kind: "activity" }
   | { kind: "conversation"; node: CommentTreeNode }
-  | { kind: "separator" };
+  | { kind: "separator" }
+  | { kind: "unread" };
+
+const ACTIVITY_ENTRY_ESTIMATE_PX = 44;
+
+const containsAny = (node: CommentTreeNode, ids: Set<ContentId>): boolean =>
+  ids.has(node.id) || node.children.some(child => containsAny(child, ids));
 
 const containsAnchor = (
   node: CommentTreeNode,
@@ -1037,9 +1089,9 @@ const useSortAnimation = (
 const NO_POINTS: PointTotals = new Map();
 
 const SORT_ICONS = {
-  newest: SortDescendingIcon,
-  oldest: SortAscendingIcon,
-  top: TrendUpIcon,
+  newest: lineIcon(SortDescendingIcon),
+  oldest: lineIcon(SortAscendingIcon),
+  top: lineIcon(TrendUpIcon),
 } as const;
 
 /**
@@ -1091,11 +1143,39 @@ const CommentList = ({
 
   const newIdSet = new Set<ContentId>(comments.newCommentIds);
   const firstNewId = visible.find(node => newIdSet.has(node.id))?.id;
-  const rows: ConversationRow[] = visible.flatMap(node =>
-    node.id === firstNewId
-      ? [{ kind: "separator" }, { kind: "conversation", node }]
-      : [{ kind: "conversation", node }],
+  // Only oldest first keeps everything new below the line.
+  const unreadIdSet = new Set<ContentId>(
+    sort === "oldest" ? comments.unreadCommentIds : [],
   );
+  const firstUnreadId =
+    unreadIdSet.size === 0
+      ? undefined
+      : visible.find(node => containsAny(node, unreadIdSet))?.id;
+  // The timeline only reads in time order: never under Most points.
+  const timeline =
+    sort === "top"
+      ? null
+      : placeContentActivity(
+          comments.activity,
+          visible.map(node => nodeTime(node)),
+          sort,
+        );
+  const activityRow = (
+    entries: ContentActivityEntry[] | undefined,
+  ): ConversationRow[] =>
+    entries && entries.length > 0 ? [{ entries, kind: "activity" }] : [];
+  const rows: ConversationRow[] = [
+    ...visible.flatMap((node, index) => [
+      ...activityRow(timeline?.before[index]),
+      ...(node.id === firstUnreadId && node.id !== firstNewId
+        ? [{ kind: "unread" } as const]
+        : []),
+      ...(node.id === firstNewId ? [{ kind: "separator" } as const] : []),
+      { kind: "conversation", node } as const,
+    ]),
+    // What happened after the last comment waits until it is loaded.
+    ...(comments.hasMore ? [] : activityRow(timeline?.tail)),
+  ];
   const targetIndex = targetId
     ? rows.findIndex(
         row =>
@@ -1106,15 +1186,29 @@ const CommentList = ({
 
   const list = useWindowVirtualList<HTMLOListElement>({
     count: rows.length,
-    estimateSize: index =>
-      rows.at(index)?.kind === "separator"
-        ? SEPARATOR_ESTIMATE_PX
-        : CONVERSATION_ESTIMATE_PX,
+    estimateSize: index => {
+      const row = rows.at(index);
+      if (row?.kind === "activity") {
+        return row.entries.length * ACTIVITY_ENTRY_ESTIMATE_PX;
+      }
+
+      return row?.kind === "conversation"
+        ? CONVERSATION_ESTIMATE_PX
+        : SEPARATOR_ESTIMATE_PX;
+    },
     gap: ROW_GAP_PX,
     getItemKey: index => {
       const row = rows.at(index);
 
-      return row?.kind === "conversation" ? String(row.node.id) : "new";
+      if (!row) return index;
+
+      if (row.kind === "activity") return `activity-${row.entries[0].id}`;
+
+      return row.kind === "conversation"
+        ? String(row.node.id)
+        : row.kind === "unread"
+          ? "unread"
+          : "new";
     },
     keepMounted: targetIndex,
   });
@@ -1142,38 +1236,33 @@ const CommentList = ({
   return (
     <div className="relative flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 empty:hidden">
-        <ContentCommentsSelectToolbar />
         {tree.length > 1 ? (
-          // On phones the group spans the row: the picked sort keeps its label
-          // and the others are icons, so a long label never pushes one out.
-          <ToggleGroup
-            aria-label={t("sort.label")}
-            className="ms-auto max-sm:w-full"
+          // On phones the picked sort keeps its label and the others are
+          // icons, so a long label never pushes one out of the row.
+          <Tabs
+            className="min-w-0"
             onValueChange={next => {
-              const picked = next[0] as CommentSort | undefined;
-              if (picked) void pick(picked);
+              void pick(next as CommentSort);
             }}
-            value={[sort]}
-            variant="outline"
+            value={sort}
           >
-            {CONTENT_COMMENT_SORTS.map(item => {
-              const Icon = SORT_ICONS[item];
+            <TabsList aria-label={t("sort.label")}>
+              {CONTENT_COMMENT_SORTS.map(item => {
+                const Icon = SORT_ICONS[item];
 
-              return (
-                <ToggleGroupItem
-                  className={cn("gap-1.5", item === sort && "max-sm:flex-1")}
-                  key={item}
-                  value={item}
-                >
-                  <Icon aria-hidden="true" weight="duotone" />
-                  <span className={cn(item !== sort && "max-sm:sr-only")}>
-                    {t(`sort.${item}`)}
-                  </span>
-                </ToggleGroupItem>
-              );
-            })}
-          </ToggleGroup>
+                return (
+                  <TabsTrigger key={item} value={item}>
+                    <Icon aria-hidden="true" />
+                    <span className={cn(item !== sort && "max-sm:sr-only")}>
+                      {t(`sort.${item}`)}
+                    </span>
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </Tabs>
         ) : null}
+        <ContentCommentsSelectToolbar />
       </div>
       {composer}
       {waitingForPoints ? (
@@ -1190,6 +1279,25 @@ const CommentList = ({
           {list.items.map(item => {
             const row = rows.at(item.index);
             if (!row) return null;
+
+            if (row.kind === "activity") {
+              return (
+                <ContentCommentsActivity
+                  entries={row.entries}
+                  key={item.key}
+                  render={display.activity}
+                  {...list.rowProps(item)}
+                />
+              );
+            }
+            if (row.kind === "unread") {
+              return (
+                <ContentCommentsUnreadSeparator
+                  key={item.key}
+                  {...list.rowProps(item)}
+                />
+              );
+            }
 
             return row.kind === "separator" ? (
               <ContentCommentsNewSeparator
@@ -1233,7 +1341,7 @@ const CommentsLoadError = () => {
           }}
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("load_failed.retry")}
         </Button>
       </EmptyContent>
@@ -1265,7 +1373,21 @@ const CommentsBody = (props: React.ComponentProps<typeof CommentList>) => {
     return <CommentsSkeleton label={t("loading")} />;
   }
   if (comments.status === "error") return <CommentsLoadError />;
-  if (comments.tree.length === 0) return <CommentsEmpty />;
+  if (comments.tree.length === 0) {
+    return comments.activity.length > 0 ? (
+      <div className="flex flex-col gap-4">
+        <ol>
+          <ContentCommentsActivity
+            entries={comments.activity}
+            render={props.display.activity}
+          />
+        </ol>
+        <CommentsEmpty />
+      </div>
+    ) : (
+      <CommentsEmpty />
+    );
+  }
 
   return (
     <div aria-busy={comments.isRefreshing}>

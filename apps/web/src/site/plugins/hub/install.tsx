@@ -120,8 +120,7 @@ export const HubInstall = ({
             <li>5. {t('steps.restart')}</li>
           </ol>
           <a className="ps-link" href={guide}>
-            {t('guide', { name })}{' '}
-            <ArrowUpRightIcon aria-hidden weight="duotone" />
+            {t('guide', { name })} <ArrowUpRightIcon aria-hidden />
           </a>
         </article>
       </div>

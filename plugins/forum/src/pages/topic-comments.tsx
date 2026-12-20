@@ -1,20 +1,34 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { ContentCommentsThreadPage } from "@vitnode/core/tanstack/comments";
+import type {
+  ContentCommentsActivityRender,
+  ContentCommentsThreadPage,
+} from "@vitnode/core/tanstack/comments";
 
+import {
+  CheckCircleIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
+import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import {
   autoTranslateItem,
   AutoTranslateNote,
   useAutoTranslation,
 } from "@vitnode/core/tanstack/auto-translate";
 import {
+  CONTENT_COMMENT_ANCHOR_PREFIX,
   ContentComments,
+  contentCommentsActivityQueryOptions,
   contentCommentsQueryOptions,
   queryContentCommentPermissions,
   useContentComments,
 } from "@vitnode/core/tanstack/comments";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { commentRef, FORUM_COMMENT_MAX_DEPTH } from "@/content/refs";
@@ -22,7 +36,11 @@ import { manifest } from "@/manifest.gen";
 
 import { zodPerson, zodRelationId } from "./forum-data";
 import { topicHref } from "./forum-links";
-import { forumQueryKeys, invalidateForumCounts } from "./forum-queries";
+import {
+  forumQueryKeys,
+  invalidateForumCounts,
+  topicLastReadQueryOptions,
+} from "./forum-queries";
 import { useSolutionComments } from "./topic-solution";
 
 export { zodRelationId };
@@ -88,9 +106,34 @@ const topicCommentsThread = (topicId: number, read = fetcher) => ({
     }),
 });
 
+const topicActivity =
+  (topicId: number, locale: string, read = fetcher) =>
+  async () =>
+    await read({
+      plugin: manifest.id,
+      method: "get",
+      module: "content/comments",
+      path: "/thread/activity",
+      args: { query: { root: String(topicId), locale } },
+    });
+
 /** Warms the first page of comments in the topic page's loader. */
 export const topicCommentsQueryOptions = (topicId: number, read = fetcher) =>
   contentCommentsQueryOptions(topicCommentsThread(topicId, read));
+
+/**
+ * Warms the timeline between the replies - closed, moved, pinned, answer
+ * chosen - in the topic page's loader, so it is in the first HTML.
+ */
+export const topicCommentsActivityQueryOptions = (
+  topicId: number,
+  locale: string,
+  read = fetcher,
+) =>
+  contentCommentsActivityQueryOptions({
+    activity: topicActivity(topicId, locale, read),
+    queryKey: forumQueryKeys.thread(topicId),
+  });
 
 /**
  * Warms the reader's permissions for the loaded comments, so a moderator's
@@ -109,10 +152,65 @@ export const queryTopicCommentPermissions = async (
 };
 
 /**
+ * The forum's own entries in the timeline between the replies: pins and the
+ * chosen answer, linked to the reply when it is loaded.
+ */
+const useTopicActivity = (
+  items: readonly { id: number; record: null | TopicComment }[],
+): ContentCommentsActivityRender => {
+  const t = useTranslations("@vitnode/forum.topics.activity");
+
+  return entry => {
+    if (entry.pluginId !== manifest.id) return null;
+    switch (entry.action) {
+      case "pinned":
+        return { icon: PushPinIcon, text: t("pinned") };
+      case "solution_cleared":
+      case "solution_selected": {
+        const selected = entry.action === "solution_selected";
+        const icon = selected ? CheckCircleIcon : XCircleIcon;
+        const answer = items.find(
+          item => item.id === entry.data.commentId,
+        )?.record;
+        if (!answer) {
+          return {
+            icon,
+            text: t(selected ? "answer_marked" : "answer_unmarked"),
+          };
+        }
+
+        return {
+          icon,
+          text: t.rich(
+            selected ? "answer_marked_reply" : "answer_unmarked_reply",
+            {
+              link: chunks => (
+                <a
+                  className="text-foreground font-medium underline-offset-4 hover:underline"
+                  href={`#${CONTENT_COMMENT_ANCHOR_PREFIX}${answer.slug}`}
+                >
+                  {chunks}
+                </a>
+              ),
+              name: answer.author?.name ?? t("deleted_user"),
+            },
+          ),
+        };
+      }
+      case "unpinned":
+        return { icon: PushPinSlashIcon, text: t("unpinned") };
+      default:
+        return null;
+    }
+  };
+};
+
+/**
  * A topic's comments in the shared Content Engine look - the same cards as
  * blog and news comments - with each comment's points from reactions, the
- * topic starter's **Author** badge, the edit history and, in forums that take
- * solutions, the **Solution** badge and its actions. Writes also refresh the
+ * topic starter's **Author** badge, the edit history, the **Unread comments**
+ * line above what is new since the member's last visit and, in forums that
+ * take solutions, the **Solution** badge and its actions. Writes also refresh the
  * forum's counts, topic lists and the topic's solution.
  */
 export const TopicComments = ({
@@ -137,8 +235,18 @@ export const TopicComments = ({
 }) => {
   // Hiding, deleting or restoring a reply can change the topic's answer.
   const solution = useSolutionComments({ topicId });
+  const locale = useLocale();
+  const userId = useSessionQuery().data?.user?.id;
+  // Only what the loader read before the page marked the topic read: asking
+  // now would answer with this visit.
+  const lastRead = useQuery({
+    ...topicLastReadQueryOptions(userId ?? 0, topicId),
+    enabled: false,
+  });
   const comments = useContentComments({
     ...topicCommentsThread(topicId),
+    activity: topicActivity(topicId, locale),
+    lastReadAt: lastRead.data ?? null,
     allowed: canComment,
     canCommentClosed,
     closed,
@@ -239,10 +347,13 @@ export const TopicComments = ({
     reactions: id => contentTarget(manifest.id, commentRef, id),
   });
 
+  const activity = useTopicActivity(comments.items);
+
   return (
     <>
       {solution.dialog}
       <ContentComments
+        activity={activity}
         anchorKey={comment => comment.slug}
         authorIds={starterId === null ? [] : [starterId]}
         comments={comments}

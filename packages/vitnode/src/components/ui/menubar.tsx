@@ -156,7 +156,7 @@ function MenubarCheckboxItem({
         data-slot="menubar-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon aria-hidden weight="duotone" />
+          <CheckIcon aria-hidden />
         </MenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}
@@ -187,7 +187,7 @@ function MenubarRadioItem({
         data-slot="menubar-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon aria-hidden weight="duotone" />
+          <CheckIcon aria-hidden />
         </MenuPrimitive.RadioItemIndicator>
       </span>
       {children}
@@ -271,11 +271,7 @@ function MenubarSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon
-        aria-hidden
-        className="ms-auto rtl:rotate-180"
-        weight="duotone"
-      />
+      <CaretRightIcon aria-hidden className="ms-auto rtl:rotate-180" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

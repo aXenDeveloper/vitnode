@@ -268,7 +268,7 @@ export const AutoFormFile = ({
                 type="button"
                 variant="outline"
               >
-                <XIcon aria-hidden weight="duotone" />
+                <XIcon aria-hidden />
               </AttachmentAction>
             </FileCover>
           ) : resolved && !upload.isPending ? (
@@ -284,7 +284,7 @@ export const AutoFormFile = ({
                 onClick={remove}
                 type="button"
               >
-                <XIcon aria-hidden weight="duotone" />
+                <XIcon aria-hidden />
               </AttachmentAction>
             </FileCard>
           ) : (
@@ -311,7 +311,7 @@ export const AutoFormFile = ({
                     type="button"
                     variant="outline"
                   >
-                    <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+                    <ArrowCounterClockwiseIcon aria-hidden />
                     {t("retry")}
                   </Button>
                 ) : null
@@ -387,7 +387,7 @@ const ReplaceAction = ({
           type="button"
           variant="outline"
         >
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
           {t("replace")}
         </Button>
       ) : (
@@ -396,7 +396,7 @@ const ReplaceAction = ({
           onClick={() => inputRef.current?.click()}
           type="button"
         >
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
         </AttachmentAction>
       )}
     </>

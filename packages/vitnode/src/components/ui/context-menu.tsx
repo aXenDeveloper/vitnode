@@ -142,11 +142,7 @@ function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon
-        aria-hidden
-        className="ms-auto rtl:rotate-180"
-        weight="duotone"
-      />
+      <CaretRightIcon aria-hidden className="ms-auto rtl:rotate-180" />
     </ContextMenuPrimitive.SubmenuTrigger>
   );
 }
@@ -212,7 +208,7 @@ function ContextMenuCheckboxItem({
         data-slot="context-menu-checkbox-item-indicator"
       >
         <ContextMenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon aria-hidden weight="duotone" />
+          <CheckIcon aria-hidden />
         </ContextMenuPrimitive.CheckboxItemIndicator>
       </span>
       {children}
@@ -243,7 +239,7 @@ function ContextMenuRadioItem({
         data-slot="context-menu-radio-item-indicator"
       >
         <ContextMenuPrimitive.RadioItemIndicator>
-          <CheckIcon aria-hidden weight="duotone" />
+          <CheckIcon aria-hidden />
         </ContextMenuPrimitive.RadioItemIndicator>
       </span>
       {children}

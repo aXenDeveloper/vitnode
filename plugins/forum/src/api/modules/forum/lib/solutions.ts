@@ -11,6 +11,7 @@ import {
   contentContainerScopeResources,
   createContentAccess,
   isContentBaseRowPublic,
+  recordContentActivity,
   resolveContentRowContainer,
 } from "@vitnode/api/content/server";
 import { resolveStaffPermissions } from "@vitnode/api/lib/check-staff-permission";
@@ -383,6 +384,17 @@ export const changeTopicSolution = async (
         set: values,
         target: forum_topic_solutions.topicId,
       });
+
+    // Everyone reading the topic sees who chose or removed its answer.
+    await recordContentActivity(c, {
+      action: commentId === null ? "solution_cleared" : "solution_selected",
+      actorId: user.id,
+      contentTypeId: topicContent.definition.id,
+      data: { commentId: commentId ?? current.commentId },
+      itemId: topicId,
+      pluginId: manifest.id,
+      tx,
+    });
 
     const change: Change = {
       actorId: user.id,

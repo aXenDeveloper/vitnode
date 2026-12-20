@@ -99,7 +99,6 @@ export function ExpandToggleDataTable({
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           expanded ? "rotate-90" : "rtl:rotate-180",
         )}
-        weight="duotone"
       />
     </Button>
   );

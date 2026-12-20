@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { lineIcon } from "@/lib/line-icon";
 
 import { AuthCard, AuthFrame } from "../auth-card";
 import { AUTH_HREF } from "../auth-link";
@@ -19,6 +20,8 @@ import {
   SignInFormContent,
   type SignInSubmit,
 } from "./form/sign-in-form-content";
+
+const SignInLineIcon = lineIcon(SignInIcon);
 
 export const SignInContent = ({
   captcha,
@@ -83,7 +86,7 @@ export const SignInContent = ({
                   <SignInFormContent onSignIn={onSignIn} reset={reset} />
                 ) : undefined
               }
-              icon={SignInIcon}
+              icon={SignInLineIcon}
               notice={
                 isUnavailable ? (
                   <Alert>

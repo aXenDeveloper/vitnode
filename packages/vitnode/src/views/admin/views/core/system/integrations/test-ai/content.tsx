@@ -151,7 +151,6 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
             <SpinnerGapIcon
               aria-hidden
               className="ms-1 inline size-4 animate-spin align-text-bottom"
-              weight="duotone"
             />
           ) : null}
         </div>

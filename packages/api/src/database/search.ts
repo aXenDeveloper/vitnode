@@ -94,6 +94,17 @@ export const core_search_index = camelCase.table.withRLS(
       .default(sql`'{}'::integer[]`),
     title: t.text().notNull().default(""),
     content: t.text().notNull().default(""),
+    // Stable ids of the item's active topic tags (`core_tags`). A tag filter
+    // requires every selected id: `tagIds @> ARRAY[...]`, answered by the GIN
+    // index below. Empty for untagged items and content without `tags`.
+    tagIds: t
+      .integer()
+      .array()
+      .notNull()
+      .default(sql`'{}'::integer[]`),
+    // The same tags' labels, space separated, so an ordinary text search
+    // also finds an item by its tags.
+    tagLabels: t.text().notNull().default(""),
     // Generated tsvector for full-text search. The text-search config is chosen
     // per row from `languageCode` (see `SEARCH_CONFIG_CASE`); title is weighted
     // above body. Referenced via raw `sql` in the Postgres search adapter.
@@ -101,7 +112,7 @@ export const core_search_index = camelCase.table.withRLS(
       .notNull()
       .generatedAlwaysAs(
         (): SQL =>
-          sql`setweight(to_tsvector(${SEARCH_CONFIG_CASE}, coalesce(${core_search_index.title}, '')), 'A') || setweight(to_tsvector(${SEARCH_CONFIG_CASE}, coalesce(${core_search_index.content}, '')), 'B')`,
+          sql`setweight(to_tsvector(${SEARCH_CONFIG_CASE}, coalesce(${core_search_index.title}, '')), 'A') || setweight(to_tsvector(${SEARCH_CONFIG_CASE}, coalesce(${core_search_index.tagLabels}, '')), 'B') || setweight(to_tsvector(${SEARCH_CONFIG_CASE}, coalesce(${core_search_index.content}, '')), 'B')`,
       ),
     containerType: t.varchar({ length: 100 }),
     containerId: t.integer(),
@@ -139,6 +150,7 @@ export const core_search_index = camelCase.table.withRLS(
     ),
     index("core_search_index_created_at_idx").on(t.createdAt),
     index("core_search_index_author_ids_idx").using("gin", t.authorIds),
+    index("core_search_index_tag_ids_idx").using("gin", t.tagIds),
     index("core_search_index_item_type_idx").on(t.itemType),
     index("core_search_index_language_code_idx").on(t.languageCode),
     index("core_search_index_is_public_idx").on(t.isPublic),

@@ -97,7 +97,7 @@ const RemoveAction = ({
       onClick={onClick}
       type="button"
     >
-      <XIcon aria-hidden weight="duotone" />
+      <XIcon aria-hidden />
     </AttachmentAction>
   );
 };
@@ -154,11 +154,7 @@ const SortableFileRow = ({
               {...attributes}
               {...listeners}
             >
-              <DotsSixVerticalIcon
-                aria-hidden
-                className="size-4"
-                weight="duotone"
-              />
+              <DotsSixVerticalIcon aria-hidden className="size-4" />
             </button>
           }
         >

@@ -181,7 +181,7 @@ export const EditableZone = ({
       size="sm"
       variant="outline"
     >
-      <PlusIcon aria-hidden weight="duotone" />
+      <PlusIcon aria-hidden />
       {t("zone.add_block")}
     </Button>
   );
@@ -254,11 +254,7 @@ export const EditableZone = ({
                     : "bg-primary/10 text-primary",
                 )}
               >
-                <PlusIcon
-                  aria-hidden="true"
-                  className="size-5"
-                  weight="duotone"
-                />
+                <PlusIcon aria-hidden="true" className="size-5" />
               </span>
               <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
                 {t("zone.drop_here")}

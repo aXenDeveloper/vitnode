@@ -205,7 +205,7 @@ export const DeploymentDemo = () => {
             className="underline-offset-4 hover:underline"
             href={`/docs/dev/deployments/${target.path}`}
           >
-            <ArrowUpRightIcon aria-hidden className="size-4" weight="duotone" />
+            <ArrowUpRightIcon aria-hidden className="size-4" />
             {t('guide', { name: target.name })}
           </a>
         </div>

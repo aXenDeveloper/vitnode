@@ -18,6 +18,7 @@ import { rolesAdminModule } from "./roles/roles.module";
 import { sessionAdminRoute } from "./routes/session.route";
 import { siteAdminModule } from "./site/site.module";
 import { staffAdminModule } from "./staff/staff.module";
+import { tagsAdminModule } from "./tags/tags.module";
 import { usersAdminModule } from "./users/users.module";
 import { warningsAdminModule } from "./warnings/warnings.module";
 import { wordFiltersAdminModule } from "./word-filters/word-filters.module";
@@ -46,6 +47,7 @@ export const adminModule = buildModule({
     siteAdminModule,
     legalAdminModule,
     wordFiltersAdminModule,
+    tagsAdminModule,
   ],
   cronJobs: [],
 });

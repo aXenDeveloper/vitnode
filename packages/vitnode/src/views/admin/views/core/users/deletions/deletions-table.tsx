@@ -84,9 +84,9 @@ const Step = ({
         )}
       >
         {tone === "done" ? (
-          <CheckIcon aria-hidden weight="duotone" />
+          <CheckIcon aria-hidden />
         ) : tone === "bad" ? (
-          <XIcon aria-hidden weight="duotone" />
+          <XIcon aria-hidden />
         ) : null}
       </span>
       <span className="bg-border w-0.5 flex-1 rounded-full group-last:hidden" />

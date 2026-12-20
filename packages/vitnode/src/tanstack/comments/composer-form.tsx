@@ -184,7 +184,7 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
           {unavailable ? null : (
             <AutoFormSubmitButton>
               {props.mode === "edit" ? (
-                <CheckIcon aria-hidden="true" weight="duotone" />
+                <CheckIcon aria-hidden="true" />
               ) : (
                 <PaperPlaneRightIcon aria-hidden="true" weight="duotone" />
               )}

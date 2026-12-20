@@ -198,7 +198,7 @@ export const AutoFormUser = ({
             type="button"
             variant="ghost"
           >
-            <XIcon aria-hidden className="size-4" weight="duotone" />
+            <XIcon aria-hidden className="size-4" />
           </Button>
         )}
       </div>

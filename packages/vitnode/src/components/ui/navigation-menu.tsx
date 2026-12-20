@@ -197,7 +197,6 @@ function NavigationMenuTrigger({
         aria-hidden="true"
         className="ease-fluid relative top-px ms-1 size-3 shrink-0 transition-transform duration-300 group-data-popup-open/navigation-menu-trigger:rotate-180 motion-reduce:transition-none"
         data-slot="navigation-menu-chevron"
-        weight="duotone"
       />
     </NavigationMenuPrimitive.Trigger>
   );

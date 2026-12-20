@@ -37,7 +37,6 @@ export const DocsPageFooter = () => {
           <ArrowRight
             aria-hidden="true"
             className="text-fd-primary size-5 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-            weight="duotone"
           />
         </Link>
       )}
@@ -46,7 +45,7 @@ export const DocsPageFooter = () => {
           className="text-fd-muted-foreground hover:text-fd-foreground inline-flex items-center gap-2 self-start py-2 text-sm transition-colors"
           href={previous.url}
         >
-          <ArrowLeft aria-hidden="true" className="size-4" weight="duotone" />
+          <ArrowLeft aria-hidden="true" className="size-4" />
           {previous.name}
         </Link>
       )}

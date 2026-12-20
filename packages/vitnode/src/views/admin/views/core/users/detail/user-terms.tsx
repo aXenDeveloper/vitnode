@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
 import { DetailFrame } from "./user-profile-cards";
@@ -40,7 +41,10 @@ const isVisible = (row: TermsRow | undefined): row is VisibleRow =>
 
 const STATE_ICON = {
   accepted: { className: FEEDBACK_TONE_TEXT.success, icon: CheckCircleIcon },
-  not_accepted: { className: "text-muted-foreground", icon: CircleDashedIcon },
+  not_accepted: {
+    className: "text-muted-foreground",
+    icon: lineIcon(CircleDashedIcon),
+  },
   required: { className: FEEDBACK_TONE_TEXT.warning, icon: WarningIcon },
 } as const;
 
@@ -174,7 +178,7 @@ export const UserTermsCard = ({
             size="sm"
             variant="outline"
           >
-            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowsClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </div>

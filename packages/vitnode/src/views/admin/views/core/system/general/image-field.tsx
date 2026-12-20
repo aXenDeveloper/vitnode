@@ -159,7 +159,7 @@ const UploadButton = ({
         type="button"
         variant="outline"
       >
-        <UploadIcon aria-hidden="true" weight="duotone" />
+        <UploadIcon aria-hidden="true" />
         {t("upload")}
       </Button>
     </>
@@ -209,7 +209,7 @@ const LibraryGrid = ({
             type="button"
             variant="outline"
           >
-            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowsClockwiseIcon aria-hidden="true" />
             {tError("retry")}
           </Button>
         </EmptyContent>

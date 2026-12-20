@@ -70,7 +70,7 @@ const ShimmerStage = ({ values }: { values: Values }) => {
           size="sm"
           variant="outline"
         >
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
           Replay
         </Button>
       ) : null}

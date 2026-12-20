@@ -230,3 +230,33 @@ A plain `created`, `updated` or `deleted` on a content type without `editorial` 
 - **Editorial payloads carry extra fields.** A content type with `editorial` goes through the shared effects helper, which adds `version` and `revisionId` to **every** payload, `created` and `deleted` included. They are not on the declared type for those actions, so don't rely on them.
 - **The booker changes key.** The person who booked a transition is `actorUserId` on `scheduled` and `schedule_cancelled`, and `scheduledBy` on the `published` or `unpublished` the booking fires.
 - **Live editing emits nothing.** Field locks, shared-draft autosaves and keystrokes in a co-edited rich text field happen many times a minute, so none is an event. Pressing **Save** emits the usual `updated` (and the translations' events), as without live editing.
+
+## Tag events
+
+Core emits these after a change to the [topic tag vocabulary](/docs/content-engine/tags) commits. They describe the vocabulary, not one record: a record's tags changing is its own `updated` event, with `tags` in `changedFields`. Import the definitions from `@vitnode/api/events/content-tags`.
+
+| Event                  | Payload                                                     | Fires when                                                                                      |
+| ---------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `content.tag.created`  | `{ tagId, label, slug }`                                    | A staff member adds a tag. Not emitted when the label matched an existing tag                    |
+| `content.tag.updated`  | `{ tagId, label, slug, previousLabel, previousSlug }`       | A tag is renamed. `previousSlug` stays as an alias                                              |
+| `content.tag.archived` | `{ tagId, label, slug }`                                    | A tag is archived                                                                               |
+| `content.tag.restored` | `{ tagId, label, slug }`                                    | An archived tag is restored                                                                     |
+| `content.tag.merged`   | `{ sourceId, sourceSlug, targetId, targetSlug }`            | A merge starts. The source's records move to the target afterwards, in background batches       |
+| `content.tag.suggested` | `{ tagId, label, slug, userId }`                           | A member suggests a new tag. It waits for staff; readers do not see it yet                      |
+| `content.tag.approved` | `{ tagId, label, slug, suggestedBy }`                       | Staff approve a suggestion. Its records show the tag once they are re-indexed                   |
+| `content.tag.rejected` | `{ tagId, label, slug, suggestedBy }`                       | Staff reject a suggestion. The tag and its associations are deleted                            |
+| `content.tag.options_changed` | `{ tagId, label, slug, recommended, roleIds }`       | Staff change whether a tag is recommended or which roles may add it. `roleIds` is `null` for everyone |
+
+```ts title="plugins/newsroom/src/api/lib/listeners.ts"
+import { contentTagMergedEvent } from '@vitnode/api/events/content-tags'
+import { buildEventListener } from '@vitnode/api/lib/events'
+
+export const tagMergedListener = buildEventListener({
+  event: contentTagMergedEvent,
+  name: 'log-tag-merge',
+  handler: async (c, payload) => {
+    await c.get('log').debug(`#${payload.sourceSlug} now opens #${payload.targetSlug}`)
+  },
+})
+```
+

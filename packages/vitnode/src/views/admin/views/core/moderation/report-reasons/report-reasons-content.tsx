@@ -117,7 +117,7 @@ export const CreateReportReasonButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden weight="duotone" />
+      <PlusIcon aria-hidden />
       {t("create")}
     </Button>
   );

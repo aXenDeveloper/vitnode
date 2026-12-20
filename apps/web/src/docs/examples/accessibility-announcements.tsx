@@ -65,11 +65,7 @@ export default function AccessibilityAnnouncements() {
         >
           {status && (
             <>
-              <CheckIcon
-                aria-hidden
-                className="text-success size-4"
-                weight="duotone"
-              />
+              <CheckIcon aria-hidden className="text-success size-4" />
               {status}
             </>
           )}

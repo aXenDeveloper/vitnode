@@ -102,6 +102,13 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_view_sensitive", dependsOn: ["can_view"] },
       { permission: "can_export", dependsOn: ["can_view"] },
     ],
+    tags: [
+      "can_view",
+      { permission: "can_create", dependsOn: ["can_view"] },
+      { permission: "can_edit", dependsOn: ["can_view"] },
+      { permission: "can_merge", dependsOn: ["can_view"] },
+      { permission: "can_archive", dependsOn: ["can_view"] },
+    ],
     report_reasons: [
       "can_view",
       { permission: "can_create", dependsOn: ["can_view"] },

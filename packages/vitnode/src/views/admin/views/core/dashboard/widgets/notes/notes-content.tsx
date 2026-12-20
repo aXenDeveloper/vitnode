@@ -81,17 +81,13 @@ export const NotesContent = ({
         )}
         {status === "saving" && (
           <>
-            <SpinnerGapIcon
-              aria-hidden
-              className="size-3 animate-spin"
-              weight="duotone"
-            />
+            <SpinnerGapIcon aria-hidden className="size-3 animate-spin" />
             {t("saving")}
           </>
         )}
         {status === "saved" && (
           <>
-            <CheckIcon aria-hidden className="size-3" weight="duotone" />
+            <CheckIcon aria-hidden className="size-3" />
             {t("saved")}
           </>
         )}

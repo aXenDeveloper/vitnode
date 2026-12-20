@@ -62,20 +62,16 @@ export const DeliveryPanel = ({
           </p>
         ) : (
           <p className="flex items-center gap-2 text-sm">
-            <LinkIcon
-              aria-hidden
-              className="text-muted-foreground size-4"
-              weight="duotone"
-            />
+            <LinkIcon aria-hidden className="text-muted-foreground size-4" />
             <code className="break-all">{canonicalPath}</code>
           </p>
         )}
 
         <Badge className="w-fit" variant={isPublic ? "default" : "secondary"}>
           {isPublic ? (
-            <CheckIcon aria-hidden className="size-3" weight="duotone" />
+            <CheckIcon aria-hidden className="size-3" />
           ) : (
-            <XIcon aria-hidden className="size-3" weight="duotone" />
+            <XIcon aria-hidden className="size-3" />
           )}
           {isPublic ? t("states.published") : t("states.not_published")}
         </Badge>

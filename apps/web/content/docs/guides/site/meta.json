@@ -3,6 +3,7 @@
   "icon": "SlidersHorizontal",
   "pages": [
     "identity",
+    "tags",
     "../../dev/navigation-admincp",
     "../../dev/widgets/visual-editor",
     "../../dev/reactions/manage-reactions",

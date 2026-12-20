@@ -17,12 +17,17 @@ import {
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import { SceneAvatar, Variant } from '@/site/home/illustrations/bento/scene'
 
 import './moderation.css'
+
+const ArrowUUpLeftLineIcon = lineIcon(ArrowUUpLeftIcon)
+const ArrowCounterClockwiseLineIcon = lineIcon(ArrowCounterClockwiseIcon)
+const ArrowRightLineIcon = lineIcon(ArrowRightIcon)
 
 const reports = [
   { id: '42', author: 'Kiti' },
@@ -82,11 +87,7 @@ export const ModerationDemo = () => {
             onClick={reset}
             type="button"
           >
-            <ArrowCounterClockwiseIcon
-              aria-hidden
-              className="size-4"
-              weight="duotone"
-            />
+            <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
           </button>
         </div>
         <div className="review-grid">
@@ -184,7 +185,6 @@ export const ModerationDemo = () => {
                   <CheckIcon
                     aria-hidden
                     className="text-success size-5 shrink-0"
-                    weight="duotone"
                   />
                   <span>
                     <strong>
@@ -199,7 +199,7 @@ export const ModerationDemo = () => {
             </div>
             <div className="review-actions">
               <ReviewAction
-                icon={decision ? ArrowUUpLeftIcon : EyeSlashIcon}
+                icon={decision ? ArrowUUpLeftLineIcon : EyeSlashIcon}
                 label={t(decision ? 'undo' : 'hide')}
                 onClick={() => decide(decision ? undefined : 'hide')}
               />
@@ -208,8 +208,8 @@ export const ModerationDemo = () => {
                   !decision
                     ? EyeIcon
                     : next < 0
-                      ? ArrowCounterClockwiseIcon
-                      : ArrowRightIcon
+                      ? ArrowCounterClockwiseLineIcon
+                      : ArrowRightLineIcon
                 }
                 label={t(!decision ? 'keep' : next < 0 ? 'replay' : 'next')}
                 onClick={() => {

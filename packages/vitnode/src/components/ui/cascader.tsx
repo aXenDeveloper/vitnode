@@ -383,17 +383,13 @@ const CascaderOptionEnd = ({
     return (
       <span className="text-muted-foreground flex shrink-0 items-center gap-0.5 text-xs tabular-nums">
         <span aria-hidden>{count}</span>
-        <CaretRightIcon
-          aria-hidden
-          className="size-4 rtl:rotate-180"
-          weight="duotone"
-        />
+        <CaretRightIcon aria-hidden className="size-4 rtl:rotate-180" />
       </span>
     );
   }
 
   return isSelected ? (
-    <CheckIcon aria-hidden className="size-4 shrink-0" weight="duotone" />
+    <CheckIcon aria-hidden className="size-4 shrink-0" />
   ) : null;
 };
 
@@ -672,11 +668,7 @@ const CascaderDrillView = ({ cascader }: { cascader: CascaderController }) => {
                 }}
                 type="button"
               >
-                <CaretLeftIcon
-                  aria-hidden
-                  className="size-4 rtl:rotate-180"
-                  weight="duotone"
-                />
+                <CaretLeftIcon aria-hidden className="size-4 rtl:rotate-180" />
                 <span className="sr-only">{t("go_back")}: </span>
                 <span className="text-foreground min-w-0 flex-1 truncate font-medium">
                   {parent.label}
@@ -892,7 +884,6 @@ const CascaderTrigger = ({
             "text-muted-foreground ease-fluid pointer-events-none size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
             cascader.open && "rotate-180",
           )}
-          weight="duotone"
         />
       </PopoverTrigger>
       {canClear && (
@@ -904,7 +895,7 @@ const CascaderTrigger = ({
           }}
           type="button"
         >
-          <XIcon aria-hidden className="size-3.5" weight="duotone" />
+          <XIcon aria-hidden className="size-3.5" />
         </button>
       )}
     </div>

@@ -43,6 +43,8 @@ import type {
   ContentSearchEnabled,
   ContentSearchTextField,
   ContentSearchTitleField,
+  ContentTagsEnabled,
+  ContentTagsInput,
   ContentThreadInput,
   ContentTypeDefinition,
   ContentViewsInput,
@@ -56,6 +58,7 @@ import type {
   ResolvedContentMoveConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentSearchConfig,
+  ResolvedContentTagsConfig,
   ResolvedContentVisibilityConfig,
 } from "./types";
 
@@ -103,6 +106,7 @@ import {
   systemFields,
   visibilityFields,
 } from "./define-shared";
+import { resolveTags } from "./define-tags";
 import { resolveContentThread } from "./define-thread";
 import { defaultThreadSearch } from "./define-thread-search";
 import { resolveViews } from "./define-views";
@@ -321,6 +325,7 @@ export const defineContentType = <
   TFollow extends boolean = false,
   TClose extends boolean = false,
   TMove extends ContentMoveInput<ContentMoveFieldOf<TFields>> | false = false,
+  TTags extends ContentTagsInput | undefined = undefined,
 >({
   access,
   admin = {},
@@ -345,6 +350,7 @@ export const defineContentType = <
   reports,
   search,
   tableName,
+  tags,
   thread,
   views,
   visibility,
@@ -529,6 +535,14 @@ export const defineContentType = <
    */
   tableName: string;
   /**
+   * Lets authors label records with up to `max` tags (default 5) from the
+   * shared vocabulary staff curate in AdminCP -> Content -> Tags, and readers
+   * follow a tag to a filtered search. Tags are saved in the record's own
+   * transaction, travel through approvals and revisions, and are indexed for
+   * search. Needs `publicApi`. Defaults to `false`.
+   */
+  tags?: TTags;
+  /**
    * Records that answer each other under one root - forum replies under a
    * topic. Adds the public `GET /thread` route and server-side parent checks.
    */
@@ -569,6 +583,7 @@ export const defineContentType = <
   close: ResolvedContentCloseConfig<TClose>;
   follow: ResolvedContentFollowConfig<TFollow>;
   move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
+  tags: ResolvedContentTagsConfig<ContentTagsEnabled<TTags>>;
 } => {
   if (!CONTENT_ID_PATTERN.test(id)) {
     throw new ContentEngineError(
@@ -844,6 +859,11 @@ export const defineContentType = <
     publicApi: resolvedPublicApi,
   });
 
+  const resolvedTags = resolveTags<ContentTagsEnabled<TTags>>(id, tags, {
+    fields: fieldMap,
+    publicApi: resolvedPublicApi,
+  });
+
   const resolvedViews = resolveViews(id, views, {
     publicApi: resolvedPublicApi,
   });
@@ -878,6 +898,7 @@ export const defineContentType = <
     close: ResolvedContentCloseConfig<TClose>;
     follow: ResolvedContentFollowConfig<TFollow>;
     move: ResolvedContentMoveConfig<ContentMoveEnabled<TMove>>;
+    tags: ResolvedContentTagsConfig<ContentTagsEnabled<TTags>>;
   } = {
     access: resolveContentTypeAccess(id, fieldMap, access),
     admin: resolvedAdmin,
@@ -964,12 +985,15 @@ export const defineContentType = <
       publicApi: resolvedPublicApi,
       publicWrite: resolvedPublicWrite,
       publication: publicationEnabled,
+      tags: resolvedTags,
       visibility: visibilityEnabled,
     }),
     search: resolvedSearch as ResolvedContentSearchConfig<
       ContentSearchEnabled<TSearch>
     >,
     tableName,
+    tags: resolvedTags as ResolvedContentTagsConfig &
+      ResolvedContentTagsConfig<ContentTagsEnabled<TTags>>,
     visibility:
       resolvedVisibility as ResolvedContentVisibilityConfig<TVisibility>,
   };

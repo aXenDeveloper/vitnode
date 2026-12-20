@@ -8,6 +8,8 @@ import {
   positiveIntListOrUndefined,
   positiveIntOrUndefined,
 } from "../lib/query-params";
+import { resolveSearchTagFilter } from "../lib/tag-filter";
+import { zodSearchTagsQuery } from "../search.schema";
 
 export const facetsRoute = buildRoute({
   route: {
@@ -23,6 +25,7 @@ export const facetsRoute = buildRoute({
         from: z.string().optional(),
         to: z.string().optional(),
         lang: z.string().max(32).optional(),
+        tags: zodSearchTagsQuery,
       }),
     },
     responses: {
@@ -40,6 +43,8 @@ export const facetsRoute = buildRoute({
   },
   handler: async c => {
     const query = c.req.valid("query");
+    const filter = await resolveSearchTagFilter(c, query.tags);
+    if (filter.missingTags.length > 0) return c.json({ types: {} });
 
     const types = await c.get("search").countByType({
       term: query.search,
@@ -50,6 +55,7 @@ export const facetsRoute = buildRoute({
       languageCode: query.lang,
       hiddenAccess: await contentSearchHiddenAccess(c),
       includePrivate: false,
+      tagIds: filter.tagIds,
     });
 
     return c.json({ types });

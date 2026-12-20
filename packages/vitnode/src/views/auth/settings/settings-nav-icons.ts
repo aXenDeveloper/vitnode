@@ -12,6 +12,8 @@ import {
   UserIcon,
 } from "@phosphor-icons/react/ssr";
 
+import { lineIcon } from "@/lib/line-icon";
+
 import type { SettingsNavKey } from "./settings-nav";
 
 export const SETTINGS_NAV_ICONS: Record<SettingsNavKey, PhosphorIcon> = {
@@ -22,6 +24,6 @@ export const SETTINGS_NAV_ICONS: Record<SettingsNavKey, PhosphorIcon> = {
   overview: UserIcon,
   privacy: DatabaseIcon,
   security: KeyIcon,
-  sso: LinkIcon,
+  sso: lineIcon(LinkIcon),
   standing: ShieldCheckIcon,
 };

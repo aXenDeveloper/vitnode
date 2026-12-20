@@ -185,7 +185,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>
@@ -204,7 +204,7 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
             size="sm"
             variant="outline"
           >
-            <CaretDownIcon aria-hidden="true" weight="duotone" />
+            <CaretDownIcon aria-hidden="true" />
             {t("load_more")}
           </Button>
         ) : undefined

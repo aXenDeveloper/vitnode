@@ -14,6 +14,7 @@ import {
   TranslateIcon,
   TreeStructureIcon,
 } from '@phosphor-icons/react/ssr'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { Translator } from '@/site/marketing/messages'
@@ -26,6 +27,8 @@ import type { Piece, PluginPageContent } from '../types'
 import pollDark from '../assets/poll-dark.webp'
 import pollLight from '../assets/poll-light.webp'
 import { marked } from '../parts'
+
+const ArrowsDownUpLineIcon = lineIcon(ArrowsDownUpIcon)
 
 /** Whole components of the forum, cut out of 1600x866 captures along their own edges. */
 const CUTS = {
@@ -256,7 +259,7 @@ export const forumPage = (t: Translator): PluginPageContent => {
       height: { lg: 47.4, sm: 74.86 },
       highlights: [
         {
-          Icon: ArrowsDownUpIcon,
+          Icon: ArrowsDownUpLineIcon,
           caption: t('stage.highlights.feed.caption'),
           key: 'feed',
           label: t('stage.highlights.feed.label'),

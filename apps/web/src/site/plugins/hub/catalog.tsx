@@ -46,11 +46,7 @@ export const Integrations = () => {
                   {t(`items.${name}`)}
                 </span>
               </span>
-              <ArrowUpRightIcon
-                aria-hidden
-                className="size-5 shrink-0"
-                weight="duotone"
-              />
+              <ArrowUpRightIcon aria-hidden className="size-5 shrink-0" />
             </a>
           </li>
         ))}

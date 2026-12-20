@@ -91,7 +91,7 @@ export const StageHero = ({
         slug={plugin.slug}
       >
         <a className="sp-button" href="#add">
-          <ArrowDownIcon aria-hidden size={18} weight="duotone" />
+          <ArrowDownIcon aria-hidden size={18} />
           {content.hero.installLabel}
         </a>
         <Link<RegisteredRouter, string, string>
@@ -112,11 +112,11 @@ export const StageHero = ({
             className="ps-link text-muted-foreground hover:text-foreground"
             to="/plugins"
           >
-            <ArrowLeftIcon aria-hidden weight="duotone" />
+            <ArrowLeftIcon aria-hidden />
             {t('all_plugins')}
           </Link>
           <a className="ps-link" href="#migrate">
-            <ArrowDownIcon aria-hidden weight="duotone" />
+            <ArrowDownIcon aria-hidden />
             {t('why')}
           </a>
         </div>

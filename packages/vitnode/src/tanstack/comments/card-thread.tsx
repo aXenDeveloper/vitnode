@@ -31,6 +31,7 @@ import { ReactionBar } from "@/tanstack/reactions/reaction-bar";
 import { ReactionPoints } from "@/tanstack/reactions/reaction-points";
 import { useUserBlockLevel } from "@/views/blocks/use-user-block-level";
 
+import type { ContentCommentsActivityRender } from "./activity";
 import type { ContentCommentNode, ContentCommentTreeNode } from "./thread";
 
 import { contentCommentAuthor, contentCommentAuthorName } from "./author";
@@ -52,6 +53,12 @@ import { CONTENT_COMMENT_ANCHOR_PREFIX } from "./thread";
 
 /** How the default comments section links, labels and renders comments. */
 export interface ContentCommentsDisplay<TRecord> {
+  /**
+   * Draws the plugin's own entries of the timeline between the comments,
+   * from the hook's `activity` - such as a forum's "pinned this". Return
+   * `null` to leave an entry to the Content Engine's default look.
+   */
+  activity?: ContentCommentsActivityRender;
   /**
    * What follows `comment-` in a comment's element id, for links such as
    * `#comment-42`. Defaults to the comment's id; return its slug to match
@@ -686,9 +693,9 @@ const Notice = ({
           >
             <ActionSwapIcon value={expanded ? "hide" : "show"}>
               {expanded ? (
-                <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />
+                <ArrowsInLineVerticalIcon aria-hidden />
               ) : (
-                <CaretUpDownIcon aria-hidden weight="duotone" />
+                <CaretUpDownIcon aria-hidden />
               )}
             </ActionSwapIcon>
             <ActionSwapText value={expanded ? "hide" : "show"}>
@@ -864,10 +871,7 @@ const ReplyRow = ({
                                 />
                               }
                             >
-                              <ArrowBendUpLeftIcon
-                                aria-hidden="true"
-                                weight="duotone"
-                              />
+                              <ArrowBendUpLeftIcon aria-hidden="true" />
                             </TooltipGroupTrigger>
                           ) : null}
                           <ShareButton entry={entry} />
@@ -924,7 +928,6 @@ const ThreadReplyField = ({
             <ArrowBendUpLeftIcon
               aria-hidden="true"
               className="size-4 shrink-0"
-              weight="duotone"
             />
             {t("write_reply")}
           </button>

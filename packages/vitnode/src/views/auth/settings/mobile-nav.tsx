@@ -60,7 +60,6 @@ export const SettingsMobileNav = ({
           <CaretDownIcon
             aria-hidden
             className="text-muted-foreground @max-xs:hidden"
-            weight="duotone"
           />
         </Button>
       </DrawerTrigger>
@@ -76,7 +75,7 @@ export const SettingsMobileNav = ({
               size="icon"
               variant="ghost"
             >
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </Button>
           </DrawerClose>
         </div>

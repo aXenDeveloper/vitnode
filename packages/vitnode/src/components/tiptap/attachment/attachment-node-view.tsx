@@ -90,7 +90,7 @@ export const EditorAttachmentNodeView = ({
           size="icon-sm"
           variant="ghost"
         >
-          <ArrowSquareOutIcon aria-hidden weight="duotone" />
+          <ArrowSquareOutIcon aria-hidden />
         </Button>
       )}
     </NodeViewWrapper>

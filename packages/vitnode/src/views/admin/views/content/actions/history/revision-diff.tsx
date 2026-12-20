@@ -239,7 +239,6 @@ export const RevisionDiff = ({
               <ArrowRightIcon
                 aria-hidden
                 className="text-muted-foreground/50 size-3.5 shrink-0"
-                weight="duotone"
               />
               <span className="sr-only">{t("history.changed_to")}</span>
               <Side {...shared} value={entry.after} />

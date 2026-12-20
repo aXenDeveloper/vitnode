@@ -122,6 +122,8 @@ export interface AdminRoleFormValues {
   allowEditPersonalInfo: boolean;
   allowHideOwnContent: boolean;
   allowMentions: boolean;
+  /** Members may suggest tags; staff approve them. */
+  allowSuggestTags: boolean;
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
@@ -161,6 +163,7 @@ export interface AdminRoleFormData {
   allowEditPersonalInfo: boolean;
   allowHideOwnContent: boolean;
   allowMentions: boolean;
+  allowSuggestTags?: boolean;
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;
@@ -442,6 +445,7 @@ export const AdminRoleFormContent = ({
       .enum(NEW_MEMBER_LINK_POLICIES)
       .default(data?.newMemberLinks ?? "moderate"),
     bypassWordFilter: z.boolean().default(data?.bypassWordFilter ?? false),
+    allowSuggestTags: z.boolean().default(data?.allowSuggestTags ?? false),
     allowEditPersonalInfo: z
       .boolean()
       .default(data?.allowEditPersonalInfo ?? true),
@@ -610,6 +614,7 @@ export const AdminRoleFormContent = ({
       t("form.member_follows.max_following"),
       t("form.member_follows.max_following_desc"),
     ],
+    allowSuggestTags: [t("form.tags.suggest"), t("form.tags.suggest_desc")],
     reactAllow: [
       t("form.reactions.allow"),
       t("form.reactions.allow_own"),
@@ -670,6 +675,10 @@ export const AdminRoleFormContent = ({
         {
           fields: ["newMemberLinks"],
           title: t("settings.sections.links"),
+        },
+        {
+          fields: ["allowSuggestTags"],
+          title: t("settings.sections.tags"),
         },
         {
           fields: ["bypassWordFilter"],
@@ -928,6 +937,13 @@ export const AdminRoleFormContent = ({
             />
           ),
           id: "newMemberLinks",
+        },
+        {
+          component: switchField(
+            t("form.tags.suggest"),
+            t("form.tags.suggest_desc"),
+          ),
+          id: "allowSuggestTags",
         },
         {
           component: switchField(

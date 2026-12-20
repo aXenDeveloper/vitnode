@@ -147,7 +147,7 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
                 onClick={() => void query.refetch()}
                 variant="outline"
               >
-                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+                <ArrowClockwiseIcon aria-hidden="true" />
                 {tErrors("try_again")}
               </Button>
             </EmptyContent>

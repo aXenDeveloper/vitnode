@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ApprovalResult } from "../../approval-mutations";
@@ -39,6 +40,8 @@ import {
   ApprovalKindChip,
   ApprovalStatusChip,
 } from "./approval-tone";
+
+const XLineIcon = lineIcon(XIcon);
 
 const ApprovalRejectForm = React.lazy(
   async () => await import("./approval-reject-form"),
@@ -269,7 +272,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
           }
         }}
       >
-        <CheckIcon aria-hidden weight="duotone" />
+        <CheckIcon aria-hidden />
         {t("approve.button")}
       </Button>
       <Button
@@ -280,7 +283,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         }}
         variant="destructive"
       >
-        <XIcon aria-hidden weight="duotone" />
+        <XIcon aria-hidden />
         {t("reject.button")}
       </Button>
 
@@ -288,7 +291,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         <DialogContent framed>
           <ModerationDialogCard
             description={t("reject.desc")}
-            icon={XIcon}
+            icon={XLineIcon}
             title={t("reject.title")}
           >
             <React.Suspense
@@ -424,7 +427,7 @@ const Sidebar = ({
           rel="noopener"
           target="_blank"
         >
-          <ArrowSquareOutIcon aria-hidden weight="duotone" />
+          <ArrowSquareOutIcon aria-hidden />
           {t(data.record.public ? "view_live" : "view_draft")}
           <span className="sr-only">{t("new_tab")}</span>
         </a>

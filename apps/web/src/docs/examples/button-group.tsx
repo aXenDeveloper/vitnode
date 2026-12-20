@@ -45,7 +45,7 @@ const QuantityStepper = () => {
         size="icon"
         variant="outline"
       >
-        <Minus aria-hidden weight="duotone" />
+        <Minus aria-hidden />
       </Button>
       <ButtonGroupText
         aria-live="polite"
@@ -60,7 +60,7 @@ const QuantityStepper = () => {
         size="icon"
         variant="outline"
       >
-        <Plus aria-hidden weight="duotone" />
+        <Plus aria-hidden />
       </Button>
     </ButtonGroup>
   )
@@ -75,7 +75,7 @@ export default function ButtonGroupExample() {
       >
         <ButtonGroup>
           <Button aria-label="Go back" size="icon" variant="outline">
-            <ArrowLeft aria-hidden weight="duotone" />
+            <ArrowLeft aria-hidden />
           </Button>
         </ButtonGroup>
         <ButtonGroup>
@@ -102,7 +102,7 @@ export default function ButtonGroupExample() {
                 />
               }
             >
-              <ChevronDown aria-hidden weight="duotone" />
+              <ChevronDown aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
               <DropdownMenuGroup>
@@ -135,15 +135,15 @@ export default function ButtonGroupExample() {
       <div className="flex flex-wrap items-center justify-center gap-6">
         <ButtonGroup aria-label="Text alignment">
           <Button aria-label="Align left" size="icon" variant="secondary">
-            <AlignLeft aria-hidden weight="duotone" />
+            <AlignLeft aria-hidden />
           </Button>
           <ButtonGroupSeparator />
           <Button aria-label="Align center" size="icon" variant="secondary">
-            <AlignCenter aria-hidden weight="duotone" />
+            <AlignCenter aria-hidden />
           </Button>
           <ButtonGroupSeparator />
           <Button aria-label="Align right" size="icon" variant="secondary">
-            <AlignRight aria-hidden weight="duotone" />
+            <AlignRight aria-hidden />
           </Button>
         </ButtonGroup>
 

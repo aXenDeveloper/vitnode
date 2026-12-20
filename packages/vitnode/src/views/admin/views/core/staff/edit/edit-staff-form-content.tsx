@@ -153,11 +153,7 @@ const ScopeSummary = ({
             {scope.mode === "all" ? (
               <GlobeIcon aria-hidden className="size-3.5" weight="duotone" />
             ) : (
-              <ListChecksIcon
-                aria-hidden
-                className="size-3.5"
-                weight="duotone"
-              />
+              <ListChecksIcon aria-hidden className="size-3.5" />
             )}
             {scope.mode === "all"
               ? t("scope.all")
@@ -314,7 +310,6 @@ const ModuleSection = ({
               "text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none",
               open && "rotate-90",
             )}
-            weight="duotone"
           />
           <span className="truncate text-sm font-semibold sm:text-base">
             {module.label}

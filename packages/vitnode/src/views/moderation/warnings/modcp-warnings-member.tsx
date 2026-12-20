@@ -192,7 +192,7 @@ export const WarnMemberButton = () => {
                 <>
                   {fields.userId}
                   <AutoFormSubmitButton className="w-full">
-                    <ArrowRightIcon aria-hidden="true" weight="duotone" />
+                    <ArrowRightIcon aria-hidden="true" />
                     {t("pick.continue")}
                   </AutoFormSubmitButton>
                 </>
@@ -254,7 +254,7 @@ const ClearMemberButton = () => {
       size="icon-sm"
       variant="ghost"
     >
-      <XIcon aria-hidden="true" weight="duotone" />
+      <XIcon aria-hidden="true" />
     </Button>
   );
 };
@@ -364,7 +364,7 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tGlobal("errors.try_again")}
           </Button>
           <ClearMemberButton />
@@ -431,7 +431,7 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             className={buttonVariants({ size: "sm", variant: "outline" })}
             to={userProfileHref(data.user.nameCode)}
           >
-            <ArrowSquareOutIcon aria-hidden="true" weight="duotone" />
+            <ArrowSquareOutIcon aria-hidden="true" />
             {t("member.profile")}
           </Link>
           <WarnThisMember standing={data} />

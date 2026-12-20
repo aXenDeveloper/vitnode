@@ -58,7 +58,7 @@ export const CreateWarningReasonButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" weight="duotone" />
+      <PlusIcon aria-hidden="true" />
       {t("create")}
     </Button>
   );

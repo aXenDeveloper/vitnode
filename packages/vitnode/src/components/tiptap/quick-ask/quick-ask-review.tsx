@@ -272,15 +272,15 @@ export const QuickAskReviewBar = ({
         type="button"
         variant="ghost"
       >
-        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+        <ArrowsClockwiseIcon aria-hidden="true" />
         {t("retry")}
       </Button>
       <Button onClick={review.undo} size="sm" type="button" variant="ghost">
-        <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
+        <ArrowUUpLeftIcon aria-hidden="true" />
         {t("undo")}
       </Button>
       <Button autoFocus onClick={review.done} size="sm" type="button">
-        <CheckIcon aria-hidden="true" weight="duotone" />
+        <CheckIcon aria-hidden="true" />
         {t("done")}
       </Button>
     </div>

@@ -138,7 +138,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
       size="sm"
       variant="link"
     >
-      <SignOutIcon aria-hidden="true" weight="duotone" />
+      <SignOutIcon aria-hidden="true" />
       {t("sign_out")}
     </Button>
   );
@@ -257,7 +257,6 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
                       <CaretDownIcon
                         aria-hidden="true"
                         className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
-                        weight="duotone"
                       />
                     </CollapsibleTrigger>
                     <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
@@ -295,7 +294,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
             onClick={() => void onAccept()}
             size="lg"
           >
-            <CheckIcon aria-hidden="true" weight="duotone" />
+            <CheckIcon aria-hidden="true" />
             {t("accept")}
           </Button>
         </div>

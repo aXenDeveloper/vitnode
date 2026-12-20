@@ -167,11 +167,7 @@ const MoveRolePicker = ({
         ) : (
           <span className="text-muted-foreground">{tRole("selectRole")}</span>
         )}
-        <CaretUpDownIcon
-          aria-hidden
-          className="ms-auto opacity-50"
-          weight="duotone"
-        />
+        <CaretUpDownIcon aria-hidden className="ms-auto opacity-50" />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
         <Command shouldFilter={false}>
@@ -446,7 +442,7 @@ export const CreateRoleAction = ({
   return (
     <Dialog>
       <DialogTrigger render={<Button />}>
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {t("title")}
       </DialogTrigger>
 
@@ -500,11 +496,7 @@ export const RolesAdminTableContent = ({
                   to={`/admin/core/users?roleId=${row.id}`}
                 >
                   {row.usersCount}{" "}
-                  <ArrowSquareOutIcon
-                    aria-hidden
-                    className="size-4"
-                    weight="duotone"
-                  />
+                  <ArrowSquareOutIcon aria-hidden className="size-4" />
                 </Link>
               </TooltipWithContent>
             );

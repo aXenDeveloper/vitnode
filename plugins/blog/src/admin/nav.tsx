@@ -15,7 +15,7 @@ export const blogPostNav = {
 /** The category content type, likewise. */
 export const blogCategoryNav = {
   definition: blogCategoryContentType,
-  icon: <ListBulletsIcon aria-hidden weight="duotone" />,
+  icon: <ListBulletsIcon aria-hidden />,
 };
 
 /**

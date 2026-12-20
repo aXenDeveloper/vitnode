@@ -118,7 +118,7 @@ export const CreateWordFilterButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" weight="duotone" />
+      <PlusIcon aria-hidden="true" />
       {t("create")}
     </Button>
   );
@@ -156,19 +156,15 @@ export const WordFilterIoMenu = ({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" />}>
-        <ArrowsDownUpIcon aria-hidden="true" weight="duotone" />
+        <ArrowsDownUpIcon aria-hidden="true" />
         {t("menu")}
-        <CaretDownIcon
-          aria-hidden="true"
-          data-icon="inline-end"
-          weight="duotone"
-        />
+        <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         {canManage ? (
           <>
             <DropdownMenuItem onClick={onImport}>
-              <UploadIcon aria-hidden="true" weight="duotone" />
+              <UploadIcon aria-hidden="true" />
               {t("import")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -300,11 +296,7 @@ const BulkBar = ({
           render={<Button size="sm" variant="ghost" />}
         >
           {t("columns.action")}
-          <CaretDownIcon
-            aria-hidden="true"
-            data-icon="inline-end"
-            weight="duotone"
-          />
+          <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="top">
           {FILTER_ACTIONS.map(action => {
@@ -326,13 +318,9 @@ const BulkBar = ({
       </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button size="sm" variant="ghost" />}>
-          <DownloadIcon aria-hidden="true" weight="duotone" />
+          <DownloadIcon aria-hidden="true" />
           {t("io.export")}
-          <CaretDownIcon
-            aria-hidden="true"
-            data-icon="inline-end"
-            weight="duotone"
-          />
+          <CaretDownIcon aria-hidden="true" data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="center" side="top">
           <DropdownMenuItem
@@ -652,7 +640,7 @@ export const WordFilterContent = ({
                       }}
                       variant="outline"
                     >
-                      <UploadIcon aria-hidden="true" weight="duotone" />
+                      <UploadIcon aria-hidden="true" />
                       {t("io.import")}
                     </Button>
                     <Button
@@ -660,7 +648,7 @@ export const WordFilterContent = ({
                         onOpenSheet({ mode: "create" });
                       }}
                     >
-                      <PlusIcon aria-hidden="true" weight="duotone" />
+                      <PlusIcon aria-hidden="true" />
                       {t("create")}
                     </Button>
                   </div>

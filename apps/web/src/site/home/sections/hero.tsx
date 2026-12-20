@@ -41,9 +41,9 @@ const HeroLinks = () => {
           {t('steal_code')}
         </a>
         <a href="#plugins">
-          <CodeIcon aria-hidden weight="duotone" />
+          <CodeIcon aria-hidden />
           {t('fewer_tokens', { percent: tokenEstimate.percent })}
-          <ArrowDownIcon aria-hidden weight="duotone" />
+          <ArrowDownIcon aria-hidden />
         </a>
       </div>
       <a
@@ -94,7 +94,7 @@ export const Hero = () => {
             params={{ _splat: 'dev/setup' }}
             to="/docs/$"
           >
-            <ArrowRightIcon aria-hidden weight="duotone" />
+            <ArrowRightIcon aria-hidden />
             {t('start')}
           </Link>
           <a

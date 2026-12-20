@@ -30,6 +30,7 @@ import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { lineIcon } from "@/lib/line-icon";
 import { navigationIconOf } from "@/lib/navigation-icons";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -77,6 +78,10 @@ import {
 import { SortableRows } from "./navigation-rows";
 import { SortableHeaderTree } from "./navigation-tree";
 import { useSkipFlipFromKeyboard } from "./use-flip-rows";
+
+const LinkLineIcon = lineIcon(LinkIcon);
+const ListLineIcon = lineIcon(ListIcon);
+const ArrowUpLineIcon = lineIcon(ArrowUpIcon);
 
 type Path = readonly (number | string)[];
 
@@ -148,7 +153,7 @@ const ItemSource = ({ item }: { item: SiteNavigationItemRef }) => {
       </Alert>
     );
   }
-  const Icon = option.icon ?? LinkIcon;
+  const Icon = option.icon ?? LinkLineIcon;
 
   return (
     <div className="bg-muted/50 flex items-start gap-3 rounded-lg border p-3">
@@ -355,7 +360,7 @@ const TreeRow = ({
           type="button"
         >
           <RowIcon
-            fallback={isDropdown ? ListIcon : LinkIcon}
+            fallback={isDropdown ? ListLineIcon : LinkLineIcon}
             icon={iconOf(link)}
           />
           <span className="truncate font-medium">{nameOf(link)}</span>
@@ -522,7 +527,7 @@ const HeaderRowMoves = ({
 
   return (
     <>
-      {button("up", t("move_up", { name }), ArrowUpIcon, index <= 0, () => {
+      {button("up", t("move_up", { name }), ArrowUpLineIcon, index <= 0, () => {
         move(index - 1, "up");
       })}
       {button(
@@ -666,7 +671,7 @@ const HeaderSection = ({
                   }
                   usedKeys={usedItemKeys(parent.items)}
                 >
-                  <PlusIcon aria-hidden="true" weight="duotone" />
+                  <PlusIcon aria-hidden="true" />
                   {t("add_child", { name: nameOf(parent) })}
                 </AddDialog>
               </div>
@@ -716,7 +721,7 @@ const HeaderSection = ({
           trigger={<Button size="sm" type="button" variant="ghost" />}
           usedKeys={usedItemKeys(draft.header)}
         >
-          <PlusIcon aria-hidden="true" weight="duotone" />
+          <PlusIcon aria-hidden="true" />
           {t("add_link")}
         </AddDialog>
       </div>
@@ -807,7 +812,7 @@ const MobileSection = ({
           trigger={<Button size="sm" type="button" variant="ghost" />}
           usedKeys={usedItemKeys(draft.mobileBottomBar)}
         >
-          <PlusIcon aria-hidden="true" weight="duotone" />
+          <PlusIcon aria-hidden="true" />
           {t("add_link")}
         </AddDialog>
       </div>
@@ -882,7 +887,7 @@ const InspectorActions = ({
           trigger={<Button size="sm" type="button" variant="outline" />}
           usedKeys={usedItemKeys((link as DraftHeaderItem).items)}
         >
-          <ListPlusIcon aria-hidden="true" weight="duotone" />
+          <ListPlusIcon aria-hidden="true" />
           {t("inspector.add_child")}
         </AddDialog>
       ) : null}

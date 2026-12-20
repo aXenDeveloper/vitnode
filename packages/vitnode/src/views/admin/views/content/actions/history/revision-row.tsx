@@ -140,7 +140,7 @@ const RevisionRestoreAction = ({
         title: () => <span className="text-foreground font-bold">{title}</span>,
         version: revision.version,
       })}
-      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden />}
       onSubmit={async ({ onClose }) => {
         const mutation = await transport.restoreRevision(
           contentTypeId,
@@ -184,7 +184,7 @@ const RevisionRestoreAction = ({
         type="button"
         variant="outline"
       >
-        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+        <ArrowCounterClockwiseIcon aria-hidden />
         {t("restore.action")}
       </Button>
     </ConfirmActionAlertDialog>
@@ -214,7 +214,6 @@ const RevisionChangesToggle = ({
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           open && "rotate-180",
         )}
-        weight="duotone"
       />
       <ActionSwapText value={open ? "hide" : "show"}>
         {open ? t("hide_changes") : t("show_changes")}

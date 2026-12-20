@@ -46,9 +46,9 @@ const Column = ({
         className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
       >
         {good ? (
-          <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
+          <CheckIcon aria-hidden className="size-3.5" />
         ) : (
-          <XIcon aria-hidden className="size-3.5" weight="duotone" />
+          <XIcon aria-hidden className="size-3.5" />
         )}
         {good ? 'Do' : "Don't"}
       </span>
@@ -83,9 +83,9 @@ export default function SpacingGapVsSpace() {
         variant="outline"
       >
         {isFull ? (
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
         ) : (
-          <PlusIcon aria-hidden weight="duotone" />
+          <PlusIcon aria-hidden />
         )}
         {isFull ? 'Reset' : 'Add tags'}
       </Button>

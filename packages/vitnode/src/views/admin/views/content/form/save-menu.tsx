@@ -147,7 +147,7 @@ export const ContentFormSaveMenu = ({
                 />
               }
             >
-              <CaretDownIcon aria-hidden weight="duotone" />
+              <CaretDownIcon aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {menuActions.map(action => (

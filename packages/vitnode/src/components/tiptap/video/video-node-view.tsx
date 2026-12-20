@@ -99,7 +99,6 @@ export const EditorVideoNodeView = ({
           <DotsSixVerticalIcon
             aria-hidden="true"
             className="size-3.5 shrink-0"
-            weight="duotone"
           />
           <span className="min-w-0 flex-1 truncate">
             {isUploading

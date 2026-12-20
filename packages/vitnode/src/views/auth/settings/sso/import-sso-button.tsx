@@ -75,7 +75,7 @@ export const ImportSsoButton = ({
           />
         }
       >
-        <DownloadIcon aria-hidden="true" weight="duotone" />
+        <DownloadIcon aria-hidden="true" />
         {action}
       </DialogTrigger>
 

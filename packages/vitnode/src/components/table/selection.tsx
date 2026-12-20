@@ -263,7 +263,7 @@ export function BulkActionsDataTable({
                   size="icon-sm"
                   variant="ghost"
                 >
-                  <XIcon aria-hidden weight="duotone" />
+                  <XIcon aria-hidden />
                 </Button>
               </TooltipWithContent>
             </div>

@@ -120,7 +120,11 @@ const decide = (
   const access = accessFieldsOf(definition);
 
   return (changedFields ?? []).some(
-    name => indexed.has(name) || access.includes(name),
+    name =>
+      indexed.has(name) ||
+      access.includes(name) ||
+      // A record's tags are projected into its document for the tag filter.
+      (name === "tags" && definition.tags.enabled),
   )
     ? "upsert"
     : "skip";

@@ -173,10 +173,7 @@ const StandingConfirmContent = ({
             <ReasonFormFooter>
               {revoking ? (
                 <>
-                  <ArrowCounterClockwiseIcon
-                    aria-hidden="true"
-                    weight="duotone"
-                  />
+                  <ArrowCounterClockwiseIcon aria-hidden="true" />
                   {tWarn("revoke.button")}
                 </>
               ) : (

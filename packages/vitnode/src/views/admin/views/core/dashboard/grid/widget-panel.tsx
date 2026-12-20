@@ -93,7 +93,6 @@ const PanelItem = ({
         <DotsSixVerticalIcon
           aria-hidden="true"
           className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover/option:opacity-100 group-focus-visible/option:opacity-100"
-          weight="duotone"
         />
       </button>
     </li>

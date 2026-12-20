@@ -1,4 +1,5 @@
 import { ListIcon, NewspaperIcon } from "@phosphor-icons/react/ssr";
+import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { defineNavItem } from "@vitnode/core/lib/plugin";
 
 export const homeNavItem = defineNavItem({
@@ -12,7 +13,7 @@ export const homeNavItem = defineNavItem({
 export const newsNavItem = defineNavItem({
   description: "newsroom.nav.news_desc",
   href: "/news",
-  icon: ListIcon,
+  icon: lineIcon(ListIcon),
   id: "news",
   title: "newsroom.nav.news",
 });

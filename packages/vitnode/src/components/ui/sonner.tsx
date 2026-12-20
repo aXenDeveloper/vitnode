@@ -82,14 +82,8 @@ const Toaster = ({
         info: <InfoIcon aria-hidden weight="duotone" />,
         warning: <WarningIcon aria-hidden weight="duotone" />,
         error: <XCircleIcon aria-hidden weight="duotone" />,
-        loading: (
-          <SpinnerGapIcon
-            aria-hidden
-            className="animate-spin"
-            weight="duotone"
-          />
-        ),
-        close: <XIcon aria-hidden weight="duotone" />,
+        loading: <SpinnerGapIcon aria-hidden className="animate-spin" />,
+        close: <XIcon aria-hidden />,
       }}
       position={position}
       style={
@@ -206,7 +200,7 @@ const ToastCloseButton = ({
     type="button"
     {...props}
   >
-    <XIcon aria-hidden weight="duotone" />
+    <XIcon aria-hidden />
   </button>
 );
 

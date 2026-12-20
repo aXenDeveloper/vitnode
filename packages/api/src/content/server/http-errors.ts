@@ -28,6 +28,7 @@ import {
   ContentScheduleError,
   ContentVersionConflict,
 } from "../errors";
+import { ContentTagAssignmentError } from "../tags/server/associations";
 import { ContentFileReferenceError } from "./files";
 import { contentInputIssues } from "./input-issues";
 
@@ -168,6 +169,14 @@ export const rethrowAsHttpError = (
   // the two parts a form can act on. A `ContentFileReferenceError` is the same
   // 400 either way - it just says which field and which rule.
   if (error instanceof ContentFileReferenceError) {
+    throw contentFileRejected({
+      code: error.code,
+      field: error.field,
+      message: error.detail,
+    });
+  }
+
+  if (error instanceof ContentTagAssignmentError) {
     throw contentFileRejected({
       code: error.code,
       field: error.field,

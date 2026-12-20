@@ -28,11 +28,7 @@ export const PaymentReceivedScene = () => {
       </strong>
       <span className="flex min-h-6 items-center gap-2" role="status">
         {paid ? (
-          <CheckIcon
-            aria-hidden
-            className="vn-in text-success size-4"
-            weight="duotone"
-          />
+          <CheckIcon aria-hidden className="vn-in text-success size-4" />
         ) : (
           <CreditCardIcon aria-hidden className="size-4" weight="duotone" />
         )}
@@ -48,7 +44,7 @@ export const PaymentReceivedScene = () => {
           },
           {
             id: 'reset',
-            icon: <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />,
+            icon: <ArrowCounterClockwiseIcon aria-hidden />,
             label: t('reset'),
           },
         ]}

@@ -28,7 +28,7 @@ export default function CardLinkExample() {
           target="_blank"
         >
           Read the guide
-          <ExternalLink aria-hidden="true" weight="duotone" />
+          <ExternalLink aria-hidden="true" />
           <span className="sr-only">(opens in a new tab)</span>
         </a>
       </CardFooter>

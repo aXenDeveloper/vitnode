@@ -60,7 +60,7 @@ export const RevokeDeviceButton = ({
                 size="icon-sm"
                 variant="destructive"
               >
-                <SignOutIcon aria-hidden weight="duotone" />
+                <SignOutIcon aria-hidden />
               </Button>
             }
           />

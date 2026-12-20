@@ -69,13 +69,9 @@ export const FileActionButtons = ({
             variant="ghost"
           >
             {isDownloading ? (
-              <SpinnerGapIcon
-                aria-hidden
-                className="animate-spin"
-                weight="duotone"
-              />
+              <SpinnerGapIcon aria-hidden className="animate-spin" />
             ) : (
-              <DownloadIcon aria-hidden weight="duotone" />
+              <DownloadIcon aria-hidden />
             )}
           </Button>
         </TooltipWithContent>

@@ -10,9 +10,12 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserPresenceStatus } from "@/components/user-presence-status";
+import { lineIcon } from "@/lib/line-icon";
 
 import { adminUserPresenceQueryOptions } from "./user-presence-query";
 import { DetailFrame, DetailRow } from "./user-profile-cards";
+
+const PulseLineIcon = lineIcon(PulseIcon);
 
 export const UserPresenceCardContent = ({
   presence,
@@ -78,7 +81,7 @@ export const UserPresenceCard = ({
   );
 
   return (
-    <DetailFrame icon={PulseIcon} title={t("title")}>
+    <DetailFrame icon={PulseLineIcon} title={t("title")}>
       {data ? (
         <UserPresenceCardContent presence={data} />
       ) : (

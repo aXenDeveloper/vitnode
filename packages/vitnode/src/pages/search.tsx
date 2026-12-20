@@ -16,7 +16,12 @@ const SearchPage = ({
 export const route = defineRoute<SearchRouteData, SearchRouteSearch>({
   // `head` after `load`, always.
   load: async ({ context, search, t }) =>
-    await loadSearchRoute({ ...context, search: search.search, t }),
+    await loadSearchRoute({
+      ...context,
+      search: search.search,
+      tags: search.tags,
+      t,
+    }),
   // Result pages are endless query variants of other pages: crawlers should
   // follow their links, not index them.
   head: ({ loaderData }) => ({ robots: "noindex, follow", ...loaderData }),

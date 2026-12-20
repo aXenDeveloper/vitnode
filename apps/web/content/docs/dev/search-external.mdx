@@ -120,7 +120,7 @@ Calling it again replaces the list, so pass every source in one array.
 ## How sources behave
 
 - A source runs only while someone types, from 2 characters, with the same debounce as suggestions. The empty dialog still shows recent searches and popular content.
-- Each source gets its own group, in registration order. A source with no matches stays hidden.
+- Each source gets its own group, in registration order, after the content suggestions and the **Tags** group. A source with no matches stays hidden.
 - Results are cached in the browser for 60 seconds and never retried. A failing source hides only its own group.
 - Results are not indexed, ranked against content or counted for [popularity](/docs/dev/search-suggestions#how-popularity-is-counted). The full `/search` page doesn't show them.
 

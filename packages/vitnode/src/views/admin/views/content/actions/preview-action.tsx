@@ -87,11 +87,7 @@ const PreviewLink = ({
           nativeButton={false}
           render={
             <a href={preview.url} rel="noopener noreferrer" target="_blank">
-              <ArrowSquareOutIcon
-                aria-hidden
-                className="size-4"
-                weight="duotone"
-              />
+              <ArrowSquareOutIcon aria-hidden className="size-4" />
               {t("open")}
             </a>
           }

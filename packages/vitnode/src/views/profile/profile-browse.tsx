@@ -138,11 +138,7 @@ export const ProfileBrowse = ({
     <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-24">
         <Button className="self-start" onClick={onExit} variant="ghost">
-          <ArrowLeftIcon
-            aria-hidden="true"
-            className="rtl:-scale-x-100"
-            weight="duotone"
-          />
+          <ArrowLeftIcon aria-hidden="true" className="rtl:-scale-x-100" />
           {tProfile("back_to_profile")}
         </Button>
         {facets.isPending ? (
@@ -159,7 +155,7 @@ export const ProfileBrowse = ({
               size="sm"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("retry")}
             </Button>
           </div>

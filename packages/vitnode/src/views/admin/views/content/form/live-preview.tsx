@@ -417,7 +417,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ArrowClockwiseIcon aria-hidden weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("open")}>
@@ -432,7 +432,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <ArrowSquareOutIcon aria-hidden weight="duotone" />
+              <ArrowSquareOutIcon aria-hidden />
             </Button>
           </TooltipWithContent>
           <TooltipWithContent text={t("close")}>
@@ -443,7 +443,7 @@ export const ContentLivePreview = ({
               type="button"
               variant="ghost"
             >
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </Button>
           </TooltipWithContent>
         </div>
@@ -484,7 +484,7 @@ export const ContentLivePreview = ({
                   type="button"
                   variant="outline"
                 >
-                  <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+                  <ArrowClockwiseIcon aria-hidden="true" />
                   {tErrors("try_again")}
                 </Button>
               </EmptyContent>

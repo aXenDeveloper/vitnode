@@ -362,6 +362,10 @@ export const createContentPublicProjector = <
     }
 
     if (exposesId) projected.id = row.id;
+    // Already the active tags' summaries, from the hydrator.
+    if (definition.tags.enabled) {
+      projected.tags = Array.isArray(row.tags) ? row.tags : [];
+    }
 
     return projected as ContentPublicSelect<TDefinition>;
   };

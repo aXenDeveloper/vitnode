@@ -98,7 +98,6 @@ export const AiDemo = () => {
                   <CheckIcon
                     aria-hidden
                     className="size-4 shrink-0 text-success"
-                    weight="duotone"
                   />
                   <span>{item}</span>
                 </li>
@@ -128,11 +127,7 @@ export const AiDemo = () => {
                 title={t('reset')}
                 type="button"
               >
-                <ArrowCounterClockwiseIcon
-                  aria-hidden
-                  className="size-4"
-                  weight="duotone"
-                />
+                <ArrowCounterClockwiseIcon aria-hidden className="size-4" />
               </button>
             </div>
             <textarea

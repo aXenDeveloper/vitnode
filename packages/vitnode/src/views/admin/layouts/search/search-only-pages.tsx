@@ -103,7 +103,7 @@ export const ADMIN_SEARCH_ONLY_PAGES: AdminSearchOnlyPage[] = [
   },
   {
     href: "/admin/core/debug/queue",
-    icon: <ListChecksIcon aria-hidden weight="duotone" />,
+    icon: <ListChecksIcon aria-hidden />,
     permission: admin.queue.canView,
     slug: "debug_queue",
     titleKey: "admin.global.nav.debug.queue",
@@ -131,14 +131,14 @@ export const ADMIN_SEARCH_ONLY_PAGES: AdminSearchOnlyPage[] = [
   },
   {
     href: "/admin/core/staff/admins/logs",
-    icon: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
+    icon: <ClockCounterClockwiseIcon aria-hidden />,
     permission: admin.activity_logs.canView,
     slug: "admin_logs",
     titleKey: pageTitle("admin_logs"),
   },
   {
     href: "/admin/core/staff/moderators/logs",
-    icon: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
+    icon: <ClockCounterClockwiseIcon aria-hidden />,
     permission: admin.activity_logs.canView,
     slug: "moderator_logs",
     titleKey: pageTitle("moderator_logs"),
@@ -153,6 +153,7 @@ export const ADMIN_SEARCH_PAGE_SLUGS: Record<string, string> = {
   "/admin/core": "dashboard",
   "/admin/core/ai": "ai_overview",
   "/admin/core/ai/actions": "ai_actions",
+  "/admin/core/content/tags": "tags",
   "/admin/core/moderation/report-reasons": "report_reasons",
   "/admin/core/moderation/warnings": "warnings",
   "/admin/core/moderation/word-filter": "word_filter",

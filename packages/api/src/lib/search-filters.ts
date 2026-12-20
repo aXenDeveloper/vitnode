@@ -114,6 +114,13 @@ export const searchIndexFilters = (
       arrayOverlaps(core_search_index.authorIds, [...params.authorIds]),
     );
   }
+  // Every selected tag is required: `tagIds @> ARRAY[...]`, answered by the
+  // GIN index on `tagIds`.
+  if (params.tagIds?.length) {
+    conditions.push(
+      sql`${core_search_index.tagIds} @> ${sql.param([...new Set(params.tagIds)])}::integer[]`,
+    );
+  }
   if (params.containerId !== undefined) {
     conditions.push(eq(core_search_index.containerId, params.containerId));
   }

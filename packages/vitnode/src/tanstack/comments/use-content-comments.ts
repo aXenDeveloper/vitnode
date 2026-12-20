@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { ContentActivityEntry } from "@vitnode/api/content/activity";
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { RichTextDocument } from "@vitnode/api/content/rich-text";
 import type { ContentTarget } from "@vitnode/api/content/target";
@@ -6,9 +7,12 @@ import type { ContentTarget } from "@vitnode/api/content/target";
 import {
   hashKey,
   infiniteQueryOptions,
+  queryOptions,
   useInfiniteQuery,
+  useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { zodContentActivityEntry } from "@vitnode/api/content/activity";
 import { zodRichTextDocument } from "@vitnode/api/content/rich-text";
 import React from "react";
 import { z } from "zod";
@@ -43,6 +47,7 @@ import {
   buildContentCommentTree,
   CONTENT_COMMENT_ANCHOR_PREFIX,
   contentCommentRecords,
+  contentCommentUnreadIds,
   contentCommentWriteOutcome,
   shareContentCommentTree,
 } from "./thread";
@@ -116,6 +121,14 @@ export interface ContentCommentsConfig<
   R extends ContentCommentsApiResponse,
   TRecord = ContentCommentRecordOf<R>,
 > {
+  /**
+   * Reads what happened to the commented record - `GET /thread/activity`
+   * with `root` and the page's `locale`. The default section shows each
+   * entry between the comments at the time it happened, like "Ada closed
+   * this" or "Bob moved this from Help to Ideas", while sorted oldest or
+   * newest first. Leave it out for comments without a timeline.
+   */
+  activity?: () => Promise<ContentCommentsApiResponse>;
   /**
    * Whether the access rules of the commented record let this visitor reply -
    * the `canComment` flag a container, a category or `GET /permissions`
@@ -199,6 +212,15 @@ export interface ContentCommentsConfig<
     ) => Promise<ContentCommentsApiResponse>;
     list: (id: ContentCommentIdOf<R>) => Promise<ContentCommentsApiResponse>;
   };
+  /**
+   * When the signed-in reader last read this thread, as an ISO date, from the
+   * plugin's own read tracking. Read it before the page marks the thread read
+   * again, and keep it for the whole visit. Comments other people published
+   * after it are unread: the default section draws an **Unread comments**
+   * line above the first conversation that holds one, while sorted oldest
+   * first. `null` or left out (a guest, a thread never read) draws no line.
+   */
+  lastReadAt?: null | string;
   /**
    * Keeps the thread current while it is on screen, over the shared
    * WebSocket: changed branches are re-read with `branches` (required) and
@@ -293,6 +315,8 @@ type WriteTarget<TId> = { id: TId } | { parentId: null | TId };
 
 const noopSubscribe = () => () => undefined;
 
+const NO_ACTIVITY: readonly ContentActivityEntry[] = [];
+
 const EMPTY_LIVE_SNAPSHOT: ContentCommentsLiveSnapshot = {
   arrived: [],
   refreshError: false,
@@ -349,6 +373,37 @@ export const contentCommentsQueryOptions = <
       state.data?.pages.length === 1 && state.data.pages[0].revision
         ? 10_000
         : 0,
+  });
+
+const zodActivityPage = z.object({ items: z.array(zodContentActivityEntry) });
+
+/**
+ * The commented record's activity, for warming it in a route's `loader` with
+ * `queryClient.query(...)`, so the timeline between the comments arrives
+ * with the page's HTML. `useContentComments` reads the same cache entry, and
+ * its `refresh()` re-reads it. Universal.
+ *
+ * @throws From `queryFn` when the activity route answers anything but `2xx`.
+ */
+export const contentCommentsActivityQueryOptions = ({
+  activity,
+  queryKey,
+}: {
+  /** Without it the query answers an empty timeline. */
+  activity: ContentCommentsConfig<never>["activity"];
+  queryKey: QueryKey;
+}) =>
+  queryOptions({
+    queryFn: async (): Promise<ContentActivityEntry[]> => {
+      if (!activity) return [];
+      const res = await activity();
+      if (!res.ok)
+        throw new Error(`Loading the activity answered ${res.status}.`);
+
+      return zodActivityPage.parse(await res.json()).items;
+    },
+    queryKey: [...queryKey, "activity"],
+    staleTime: 10_000,
   });
 
 /**
@@ -493,6 +548,11 @@ export interface ContentCommentsController<
   TId extends ContentId = ContentId,
 > {
   /**
+   * What happened to the commented record, oldest first, from `activity`.
+   * Empty without it, while it loads, or when it failed.
+   */
+  activity: readonly ContentActivityEntry[];
+  /**
    * Hides, shows again or deletes several comments: one request per comment,
    * so the server checks each one's permissions, with replies before the
    * comments they answer. The touched branches are refreshed once at the
@@ -621,6 +681,12 @@ export interface ContentCommentsController<
   truncated: boolean;
   /** Shows a hidden comment again. */
   unhide: (id: TId) => Promise<ContentCommentActionResult>;
+  /**
+   * Loaded comments by other people published after `lastReadAt`, at any
+   * depth and depth first. Empty without `lastReadAt`. Comments in
+   * `newCommentIds` are left out: they have their own separator.
+   */
+  unreadCommentIds: readonly TId[];
   /** The signed-in visitor's id, or `null`. */
   userId: null | number;
   /**
@@ -815,6 +881,7 @@ export const useContentComments = <
   const queryClient = useQueryClient();
   const session = useSessionQuery();
   const {
+    activity: requestActivity,
     allowed = true,
     autoTranslate,
     canCommentClosed = false,
@@ -824,6 +891,7 @@ export const useContentComments = <
     delete: remove,
     edit,
     history,
+    lastReadAt = null,
     live: liveConfig,
     maxDepth,
     onChanged,
@@ -856,6 +924,13 @@ export const useContentComments = <
       thread,
     }),
   );
+  const activity = useQuery({
+    ...contentCommentsActivityQueryOptions({
+      activity: requestActivity,
+      queryKey,
+    }),
+    enabled: Boolean(requestActivity),
+  });
   const pages = comments.data?.pages;
   const items = React.useMemo<ContentCommentNode<TRecord, TId>[]>(
     () => pages?.flatMap(page => page.items) ?? [],
@@ -907,6 +982,15 @@ export const useContentComments = <
       return viewerId !== null && author?.id === viewerId ? [] : [node.id];
     });
   }, [items, liveSnapshot.arrived, viewerId]);
+  const unreadCommentIds = React.useMemo(
+    () =>
+      contentCommentUnreadIds(items, {
+        exclude: newCommentIds,
+        lastReadAt,
+        viewerId,
+      }),
+    [items, lastReadAt, newCommentIds, viewerId],
+  );
 
   const liveContentTypeId = liveConfig?.contentTypeId;
   const liveRootId = liveConfig?.rootId;
@@ -1093,6 +1177,7 @@ export const useContentComments = <
   const mayWriteHere = !closed || canCommentClosed === true;
 
   return {
+    activity: activity.data ?? NO_ACTIVITY,
     bulk,
     busy,
     canComment: Boolean(create) && signedIn && allowed && mayWriteHere,
@@ -1123,6 +1208,7 @@ export const useContentComments = <
     field,
     hasMore: comments.hasNextPage,
     newCommentIds,
+    unreadCommentIds,
     hide: async (id, reason) =>
       visibility
         ? await run(

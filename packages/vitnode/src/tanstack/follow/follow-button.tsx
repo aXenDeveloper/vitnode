@@ -247,7 +247,7 @@ const GuestFollowButton = ({
       search={{ returnTo }}
       to={LOGIN_PATH}
     >
-      <PlusIcon aria-hidden="true" weight="duotone" />
+      <PlusIcon aria-hidden="true" />
       {iconOnly ? null : t("follow")}
     </Link>
   );
@@ -431,7 +431,7 @@ const FollowPanel = ({
           type="submit"
         >
           {state.following ? (
-            <CheckIcon aria-hidden="true" weight="duotone" />
+            <CheckIcon aria-hidden="true" />
           ) : (
             <BellSimpleIcon aria-hidden="true" weight="duotone" />
           )}
@@ -486,7 +486,7 @@ const FollowLoadError = ({
       size="icon"
       variant="outline"
     >
-      <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowClockwiseIcon aria-hidden="true" />
       {alert}
     </Button>
   ) : (
@@ -497,7 +497,7 @@ const FollowLoadError = ({
       size={size}
       variant="outline"
     >
-      <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowClockwiseIcon aria-hidden="true" />
       {t("retry")}
       {alert}
     </Button>
@@ -648,7 +648,7 @@ const SignedInFollowButton = ({
               />
             }
           >
-            <CaretDownIcon aria-hidden="true" weight="duotone" />
+            <CaretDownIcon aria-hidden="true" />
           </PopoverTrigger>
           <PopoverContent
             align="end"

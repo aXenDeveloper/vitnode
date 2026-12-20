@@ -125,7 +125,7 @@ const RowSkeleton = () => (
 const EMPTY_ICONS: Record<NotificationsFeedFilter, React.ReactNode> = {
   all: <BellIcon aria-hidden="true" weight="duotone" />,
   mentions: <AtIcon aria-hidden="true" weight="duotone" />,
-  unread: <ChecksIcon aria-hidden="true" weight="duotone" />,
+  unread: <ChecksIcon aria-hidden="true" />,
 };
 
 const DayHeader = ({ date, isFirst }: { date: Date; isFirst: boolean }) => {
@@ -179,7 +179,7 @@ const LoadMoreRow = ({ feed }: { feed: NotificationsFeedState }) => {
         size="sm"
         variant="outline"
       >
-        <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+        <ArrowClockwiseIcon aria-hidden="true" />
         {t("retry")}
       </Button>
     </div>
@@ -286,7 +286,7 @@ export const NotificationsFeed = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

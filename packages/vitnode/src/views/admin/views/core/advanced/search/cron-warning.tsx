@@ -39,7 +39,7 @@ export const CronWarning = () => {
           size="icon"
           variant="ghost"
         >
-          <XIcon aria-hidden weight="duotone" />
+          <XIcon aria-hidden />
         </Button>
       </AlertAction>
     </Alert>

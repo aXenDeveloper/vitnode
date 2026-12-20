@@ -222,7 +222,6 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
                   <CaretDownIcon
                     aria-hidden
                     className="size-5 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
-                    weight="duotone"
                   />
                 </summary>
                 <div>
@@ -241,7 +240,7 @@ export const AddSection = ({ content, plugin }: SetupProps) => {
               to="/plugins/$slug"
             >
               {other.link}
-              <ArrowRightIcon aria-hidden weight="duotone" />
+              <ArrowRightIcon aria-hidden />
             </Link>
           </div>
         </div>

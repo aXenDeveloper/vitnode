@@ -60,7 +60,7 @@ export const LinkAction = () => {
             />
           }
         >
-          <LinkIcon aria-hidden weight="duotone" />
+          <LinkIcon aria-hidden />
         </PopoverTrigger>
       </TooltipWithContent>
 

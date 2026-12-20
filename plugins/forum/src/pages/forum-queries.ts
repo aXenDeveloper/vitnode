@@ -47,6 +47,9 @@ export const forumQueryKeys = {
   reads: () => reads,
   topicReads: (userId: number, ids: readonly number[]) =>
     [...reads, userId, ids] as const,
+  /** Not under `reads`: marking topics read must not move it mid-visit. */
+  topicLastRead: (userId: number, topicId: number) =>
+    [...all, "last-read", userId, topicId] as const,
   pending: (userId: number, page: number) =>
     [...submissions, userId, { page }] as const,
   submissions: () => submissions,
@@ -202,6 +205,34 @@ export const topicReadsQueryOptions = (
     },
     queryKey: forumQueryKeys.topicReads(userId, ids),
     staleTime: OPERATIONAL_STALE_TIME,
+  });
+
+/**
+ * When the signed-in member last read one topic, as it was when they arrived:
+ * the page marks the topic read right after, so the loader reads it fresh on
+ * every visit and the page keeps it until the next one. `null` when never
+ * read. Private: never warmed for a shared render.
+ */
+export const topicLastReadQueryOptions = (
+  userId: number,
+  topicId: number,
+  read = fetcher,
+) =>
+  queryOptions({
+    queryFn: async () => {
+      const res = await read({
+        plugin: manifest.id,
+        method: "get",
+        module: "forum",
+        path: "/topics/{id}/read",
+        args: { params: { id: topicId } },
+      });
+      if (res.status !== 200) throw new Error("Loading the read state failed.");
+
+      return (await res.json()).readAt;
+    },
+    queryKey: forumQueryKeys.topicLastRead(userId, topicId),
+    staleTime: "static",
   });
 
 /**
@@ -399,10 +430,26 @@ export const invalidateForumComments = async (
   ]);
 };
 
+/**
+ * Expires the timeline between every topic's replies, after a close, move,
+ * pin, edit or answer change wrote a new entry.
+ */
+export const invalidateTopicActivity = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  await queryClient.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      queryKey[0] === manifest.id &&
+      queryKey[1] === "thread" &&
+      queryKey.at(-1) === "activity",
+  });
+};
+
 export const invalidateForumTopics = async (
   queryClient: QueryClient,
 ): Promise<void> => {
   await Promise.all([
+    invalidateTopicActivity(queryClient),
     queryClient.invalidateQueries({
       queryKey: forumQueryKeys.topicPinStates(),
     }),

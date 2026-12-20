@@ -46,7 +46,7 @@ export default function MotionEasing() {
           variant="outline"
         >
           {isAtEnd ? (
-            <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowCounterClockwiseIcon aria-hidden />
           ) : (
             <PlayIcon aria-hidden weight="duotone" />
           )}

@@ -202,8 +202,7 @@ export const UserIdentityCard = ({
                 render={<Link target="_blank" to={`/users/${user.nameCode}`} />}
                 variant="outline"
               >
-                {t("goToProfile")}{" "}
-                <ArrowSquareOutIcon aria-hidden weight="duotone" />
+                {t("goToProfile")} <ArrowSquareOutIcon aria-hidden />
               </Button>
             ) : null}
           </div>

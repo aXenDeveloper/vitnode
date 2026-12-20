@@ -93,14 +93,13 @@ const ScheduleRow = ({
           type="button"
           variant="ghost"
         >
-          <XIcon aria-hidden className="size-4" weight="duotone" />
+          <XIcon aria-hidden className="size-4" />
           {t("cancel")}
         </Button>
       ) : (
         <CheckIcon
           aria-hidden
           className="text-muted-foreground ml-auto size-4"
-          weight="duotone"
         />
       )}
     </li>

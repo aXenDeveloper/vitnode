@@ -91,7 +91,7 @@ export const PollPreview = ({ draft }: { draft: PollDraft }) => {
         >
           <ActionSwapIcon value={action}>
             {voted ? (
-              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+              <ArrowCounterClockwiseIcon aria-hidden />
             ) : (
               <CheckCircleIcon aria-hidden weight="duotone" />
             )}

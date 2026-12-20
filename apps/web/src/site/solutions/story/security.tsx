@@ -108,7 +108,7 @@ const Badge = ({
       </svg>
       <span className="relative flex items-center justify-between gap-2 text-sm font-medium">
         <span className="flex items-center gap-2">
-          <FingerprintIcon aria-hidden className="size-5" weight="duotone" />
+          <FingerprintIcon aria-hidden className="size-5" />
           {t('pass')}
         </span>
         <span aria-hidden className="trust-code" />

@@ -165,7 +165,7 @@ function DialogContent({
               />
             }
           >
-            <XIcon aria-hidden weight="duotone" />
+            <XIcon aria-hidden />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

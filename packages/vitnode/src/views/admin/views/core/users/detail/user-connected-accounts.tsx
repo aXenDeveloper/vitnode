@@ -332,7 +332,7 @@ export const UserConnectedAccountsCard = ({
               size="sm"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tError("try_again")}
             </Button>
           </EmptyContent>
@@ -381,7 +381,7 @@ export const UserConnectedAccountsCard = ({
                       )}
                       {connection.syncOnSignIn && (
                         <Badge variant="secondary">
-                          <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+                          <ArrowsClockwiseIcon aria-hidden />
                           {t("syncsBadge")}
                         </Badge>
                       )}

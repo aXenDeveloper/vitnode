@@ -26,7 +26,7 @@ export default function PopoverFormDemo() {
       <PopoverTrigger
         render={
           <Button variant="outline">
-            <LinkIcon aria-hidden weight="duotone" />
+            <LinkIcon aria-hidden />
             Add link
           </Button>
         }

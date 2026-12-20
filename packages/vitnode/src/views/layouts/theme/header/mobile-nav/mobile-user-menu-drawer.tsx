@@ -238,7 +238,7 @@ const SignOutRow = ({ onSignOut }: { onSignOut: () => void }) => {
       onClick={onSignOut}
       type="button"
     >
-      <SignOutIcon aria-hidden className="size-5" weight="duotone" />
+      <SignOutIcon aria-hidden className="size-5" />
       {t("log_out")}
     </button>
   );
@@ -280,7 +280,7 @@ export const MobileUserMenuDrawer = ({
           </DrawerTitle>
           <DrawerClose asChild>
             <Button aria-label={t("close")} size="icon" variant="ghost">
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </Button>
           </DrawerClose>
         </div>

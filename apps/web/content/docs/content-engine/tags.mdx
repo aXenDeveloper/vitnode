@@ -1,0 +1,192 @@
+---
+title: Topic tags
+description: Let authors label records with tags from a curated vocabulary, let members suggest new ones for staff to approve, and let readers filter site search by every selected tag, with tags on a content type and ?tags= on /search.
+icon: Hash
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import tagsSearch from './tags-search.webp'
+
+`tags` lets authors label records of a content type with up to five tags from one shared vocabulary. Staff can recommend tags, keep some for chosen roles, and let roles suggest new ones that wait for approval. Readers follow a tag chip to `/search?tags=…`, add a second tag and a search term, and share the link. Results, suggestions and counts respect the same access rules as ordinary search. This guide turns tags on for Forum topics, which the VitNode repository already does.
+
+## Before you begin
+
+- A content type with [`publicApi`](/docs/content-engine/public-api) and [`search`](/docs/content-engine/search), such as the Forum topic.
+- At least one tag in **AdminCP → Content → Tags**. See [Maintain the tag vocabulary](/docs/guides/site/tags).
+- The core migration that adds the tag tables. Run `bun run db:migrate` after updating.
+
+<Steps>
+
+<Step>
+
+### Turn on tags for the content type
+
+Add `tags` to the definition in `plugins/forum/src/content/topic.ts`:
+
+```ts title="plugins/forum/src/content/topic.ts"
+export const topicContentType = defineContentType({
+  id: 'forum.topic',
+  // ...
+  views: true,
+  tags: { max: 5, allowCreate: false }, // [!code ++]
+  // ...
+})
+```
+
+| Option        | Type      | Default | Description                                                                                     |
+| ------------- | --------- | ------- | ----------------------------------------------------------------------------------------------- |
+| `max`         | `number`  | `5`     | Most tags one record carries, from 1 to 20                                                      |
+| `allowCreate` | `false`   | `false` | Authors cannot create tags directly. Any other value fails at startup; use suggestions instead |
+
+`tags: true` uses both defaults. `tags` needs `publicApi`, and a field named `tags` cannot also be declared. The content type's own table does not change: associations live in core's `core_content_tags`, keyed by content type and the record's id key.
+
+</Step>
+
+<Step>
+
+### Send tag ids from the form
+
+The generated public write routes now accept `tags`, an array of tag ids in display order. Send it from your create and edit forms with `fetcher`:
+
+```tsx title="plugins/forum/src/pages/topic-new-page.tsx"
+const res = await fetcher({
+  plugin: manifest.id,
+  method: 'post',
+  module: 'content/topics',
+  path: '/',
+  args: {
+    body: {
+      values: { ...values, forum: Number(forum), tags: tags.map(tag => tag.id) },
+    },
+  },
+})
+```
+
+Render the picker with `ContentTagInput` from `@vitnode/core/components/tags/tag-input`. It lists the tags the author's roles may add, recommended ones first, searches as the author types, shows removable chips and a `3/5` counter, and accepts a pasted comma-separated list. When a role of the author has **Suggest new tags**, a label with no match offers **Suggest "…"**: the picker calls `POST /tags/suggest` and adds the returned tag at once. The `/edit` route returns `values.tags` as `{ id, label, slug }` objects for the form, including the tags a pending edit proposes; a suggestion still waiting for staff carries `pending: true`.
+
+Keep `pending` when you validate the form: parse the tags with `zodContentTagChoice` from `@vitnode/api/content/tags/schema`, not `zodContentTagSummary`, which drops it.
+
+</Step>
+
+<Step>
+
+### Show the tags on cards and the record page
+
+Public reads of a tagged content type return `tags: { id, label, slug }[]` on every row, loaded in one query per page. Render them with `ContentTagLinks`:
+
+```tsx title="plugins/forum/src/pages/topic-header.tsx"
+import { ContentTagLinks } from '@vitnode/core/components/tags/tag-links'
+
+<ContentTagLinks size="md" tags={topic.tags} />
+```
+
+Each chip is a link to `/search?tags=<slug>`. Inside a clickable feed card it opens the search, not the card. Add `core.tags` to the route's `messages`.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open a topic's edit page, add two tags and save. The topic page shows both chips. Select one: `/search?tags=espresso` lists every topic you can read with that tag. Add **Grinders** from the **Tags** filter and type `grinder`:
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={tagsSearch}
+  alt="The search page with the term grinder and the Espresso and Grinders tag filters active, showing two forum topics that carry both tags"
+/>
+
+## How writes behave
+
+Tags are saved in the record's own transaction, through every write path: the public routes, the AdminCP service, approvals and revision restores.
+
+| Request                                    | Result                                                                                 |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `PATCH` without `tags`                     | The record keeps its tags                                                              |
+| `PATCH` with `"tags": []`                  | The record's tags are cleared                                                          |
+| More than `max` tags, or the same id twice | `400 CONTENT_INVALID_INPUT` with an issue on `tags`                                    |
+| An unknown, archived or merged id          | `400` with the `unavailable` issue on `tags`                                           |
+| A new tag only other roles may add         | `400` with the `access_denied` issue on `tags`. Tags the record already has always stay |
+| Another member's suggestion, without **Suggest new tags** | `400` with the `access_denied` issue on `tags`                          |
+| An edit that needs approval                | The proposed tags wait in the submission; the live tags change only when it is approved |
+| Restoring a revision                       | Restores its tags; a merged tag becomes its target, an archived one stops the restore  |
+
+Deleting a record removes its tag associations in the same transaction. A tags-only change re-indexes the record, and moving or hiding it re-stamps its search document like any other change.
+
+## Suggestions, restricted and recommended tags
+
+Three options from **AdminCP → Content → Tags** change what the picker offers. None of them changes what readers see on a record that already has the tag.
+
+| Option                | Set in                                            | Effect                                                                                                  |
+| --------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Suggest new tags**  | The role editor, **Posting → Tags**               | The role's members can suggest a label the vocabulary lacks                                             |
+| **Who can add it**    | The tag's sheet                                   | Only members of the chosen roles can add the tag. A root admin can add any tag                          |
+| **Recommended**       | The tag's sheet                                   | The tag is listed first in the picker                                                                   |
+
+A suggestion is a tag with the status `pending`, created by `POST /api/@vitnode/core/tags/suggest`:
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const res = await fetcher({
+  plugin: '@vitnode/core',
+  method: 'post',
+  module: 'tags',
+  path: '/suggest',
+  args: { body: { label: 'Rust' } },
+})
+```
+
+| Response | Meaning                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------ |
+| `201`    | A new suggestion: `{ created: true, tag: { id, label, slug, pending: true } }`                               |
+| `200`    | The label already is a tag, or another member's waiting suggestion. Add the returned tag                     |
+| `403`    | `TAG_SUGGEST_FORBIDDEN` without the role option, or `CONTENT_TAG_RESTRICTED` for a tag only other roles may add |
+| `409`    | `TAG_WRONG_STATUS`: staff archived this label                                                                |
+| `422`    | `TAG_FILTERED`: a word filter refused the label; `words` lists the matches                                   |
+| `429`    | `TAG_SUGGESTION_LIMIT`: the member already has 10 suggestions waiting                                        |
+
+The author's records carry a pending tag at once, but public reads, search and the tag filter leave it out until staff approve it. The admins who can create tags get a **Tag suggestions** notification. Approving makes the tag active and re-indexes its records in the background. Rejecting deletes it and its associations. Merging it into an existing tag moves its records there.
+
+## How the tag filter works
+
+`?tags=a,b` takes up to five slugs and requires **every** tag. It combines with `search`, `types`, `authorIds`, `from`, `to` and the viewer's access scopes, and it applies before counts, facets and pagination. Without `tags`, search behaves exactly as before.
+
+| The link names                         | The API answers                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| Current slugs                          | Matching results and `tags` with the resolved tags                       |
+| An old slug from a rename, or a merged tag | The same results; `/search` redirects to the current slug             |
+| An unknown, archived or malformed slug | No results and `missingTags`, never a broader search                    |
+
+Slugs resolve to stable tag ids before the query runs. Results are checked against the tags each record has now, so a hit whose index entry is stale is dropped and re-stamped.
+
+```bash
+curl "http://localhost:3000/api/@vitnode/core/search?tags=espresso,grinders&search=grinder"
+```
+
+## Roll out to an existing install
+
+1. Run `bun run db:migrate`. The migration adds `core_tags`, `core_tag_aliases` and `core_content_tags`, and the `tagIds` and `tagLabels` columns of `core_search_index` with empty defaults. It recomputes `search_vector` so tag labels are searchable, which rewrites every index row once: run it outside peak hours on a large index.
+2. Add tags in the AdminCP and enable `tags` on the content types that need them.
+3. With Elasticsearch, choose **Rebuild index** in **Debug Panel → Search**. The adapter adds the `tagIds` and `tagLabels` mappings on start, but existing documents only get them on rebuild. The drift check compares document counts, so it cannot notice documents that hold stale tags.
+
+To switch tags off again, remove `tags` from the definition. The vocabulary and associations stay in the database, and putting `tags` back restores them.
+
+## Tags compared with a tag content type
+
+The Newsroom example defines its own `newsroom.tag` content type: localized records with UUID ids, publication and revisions, linked through a relation field. Use that pattern when a tag is content in its own right, with pages and translations. Use `tags` when you want one shared, curated vocabulary that authors pick from and readers filter search by. The two are independent and do not share tables.
+
+## Troubleshooting
+
+- **The picker says there are no tags yet.** Nobody has added an active tag. Add one in **AdminCP → Content → Tags**.
+- **`400` with `unavailable` on save.** A selected tag was archived or merged, or a suggestion was rejected, while the form was open. Remove it and pick again.
+- **`400` with `access_denied` on save.** The tag is kept for other roles, or it is someone else's suggestion and your role cannot suggest tags. Remove it.
+- **A member cannot find the Suggest row.** None of their roles has **Suggest new tags**, or the label already matches a tag they may not add.
+- **A tag link shows "This tag link no longer works".** The tag was archived or the slug never existed. Choose **Remove unavailable tags**.
+
+## Related
+
+- [Maintain the tag vocabulary](/docs/guides/site/tags)
+- [Search](/docs/dev/search)
+- [Content Engine events](/docs/dev/events/built-in-events/content-engine#tag-events)

@@ -21,7 +21,7 @@ const exportButton: JsxNode = {
   name: 'Button',
   props: { variant: 'outline' },
   children: [
-    { name: 'DownloadIcon', props: { 'aria-hidden': true, weight: 'duotone' } },
+    { name: 'DownloadIcon', props: { 'aria-hidden': true } },
     'Export',
   ],
 }
@@ -29,7 +29,7 @@ const exportButton: JsxNode = {
 const createButton: JsxNode = {
   name: 'Button',
   children: [
-    { name: 'PlusIcon', props: { 'aria-hidden': true, weight: 'duotone' } },
+    { name: 'PlusIcon', props: { 'aria-hidden': true } },
     'Create role',
   ],
 }
@@ -88,13 +88,13 @@ export default definePlayground<Values>({
       >
         {values.children === 'two actions' ? (
           <Button variant="outline">
-            <DownloadIcon aria-hidden weight="duotone" />
+            <DownloadIcon aria-hidden />
             Export
           </Button>
         ) : null}
         {values.children === 'none' ? null : (
           <Button>
-            <PlusIcon aria-hidden weight="duotone" />
+            <PlusIcon aria-hidden />
             Create role
           </Button>
         )}

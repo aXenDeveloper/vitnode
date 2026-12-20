@@ -398,11 +398,7 @@ const Assumptions = ({ model }: { model: Costs }) => {
           weight="duotone"
         />
         {t('settings.summary')}
-        <CaretDownIcon
-          aria-hidden
-          className="size-4.5 shrink-0 ml-auto"
-          weight="duotone"
-        />
+        <CaretDownIcon aria-hidden className="size-4.5 shrink-0 ml-auto" />
       </summary>
       <div>
         <div className="grid gap-5 pt-4 pb-3">
@@ -429,7 +425,6 @@ const Assumptions = ({ model }: { model: Costs }) => {
               <ArrowCounterClockwiseIcon
                 aria-hidden
                 className="size-4.5 shrink-0"
-                weight="duotone"
               />
               {t('settings.reset')}
             </button>
@@ -457,11 +452,7 @@ const Assumptions = ({ model }: { model: Costs }) => {
                 target="_blank"
               >
                 {label}
-                <ArrowUpRightIcon
-                  aria-hidden
-                  className="size-4.5 shrink-0"
-                  weight="duotone"
-                />
+                <ArrowUpRightIcon aria-hidden className="size-4.5 shrink-0" />
               </a>
             ))}
           </div>

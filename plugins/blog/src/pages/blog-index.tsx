@@ -203,7 +203,7 @@ export const BlogIndex = ({
               }}
               variant="outline"
             >
-              <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowsClockwiseIcon aria-hidden="true" />
               {t("error.retry")}
             </Button>
           }

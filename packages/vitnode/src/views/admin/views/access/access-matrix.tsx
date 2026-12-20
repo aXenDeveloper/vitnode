@@ -330,7 +330,6 @@ export const ContentAccessMatrix = ({
                       "text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 motion-reduce:transition-none",
                       expanded && "rotate-90",
                     )}
-                    weight="duotone"
                   />
                   <span className="flex flex-col">
                     <span className="font-medium">

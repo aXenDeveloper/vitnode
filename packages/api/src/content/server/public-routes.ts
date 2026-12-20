@@ -41,6 +41,7 @@ import {
   zodContentAccessRequired,
 } from "../access/server/http";
 import { contentAccessSourceOf } from "../access/server/source";
+import { zodContentActivityEntry } from "../activity";
 import { contentTypeName } from "../admin/labels";
 import { contentContainerTag } from "../cache";
 import {
@@ -60,6 +61,7 @@ import {
   splitContentFieldPath,
 } from "../paths";
 import { publicOrderableColumns } from "../registry";
+import { readContentActivity } from "./activity";
 import { buildContentDeliveryRoutes } from "./delivery-routes";
 import { resolveContentPublicRowFiles } from "./files";
 import { contentFollowRoutes } from "./follow-routes";
@@ -922,6 +924,67 @@ export const buildContentPublicRoutes = <
     },
   });
 
+  /**
+   * What happened to the thread's root record - closed, reopened, moved,
+   * renamed, tags changed and what plugins record - for the timeline between
+   * the comments. The same root check as `/thread`; cached with the root
+   * record, whose writes expire it.
+   */
+  const threadActivity = buildRoute({
+    pluginId,
+    route: {
+      method: "get",
+      path: "/thread/activity",
+      description: `Read what happened to the record a ${name} thread hangs off, oldest first`,
+      request: {
+        query: z.object({
+          root: z.string().min(1).max(64),
+          /** Names moved-between containers in this language when it has them. */
+          locale: z.string().min(1).max(64).optional(),
+        }),
+      },
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              schema: z.object({ items: z.array(zodContentActivityEntry) }),
+            },
+          },
+          description: "The root record's newest activity, oldest first",
+        },
+        404: { description: "The root record does not exist or is not public" },
+      },
+    },
+    handler: async c => {
+      const { locale, root } = c.req.valid("query");
+      const readable = await resolveContentThreadRoot(c, definition, root);
+      if (!readable) {
+        throw new HTTPException(404, { message: "Thread not found." });
+      }
+
+      const items = await readContentActivity(c, {
+        contentTypeId: readable.target.id,
+        itemId: readable.rootId,
+        locale,
+      });
+
+      if (
+        readable.hidden ||
+        !(await isContentAccessShareable(c, accessModel))
+      ) {
+        return c.json({ items }, 200, CONTENT_ACCESS_PRIVATE_HEADERS);
+      }
+
+      setPageCacheTags(c, [
+        ...contentRecordPageCacheTags(readable.target, readable.rootId),
+        ...contentAccessPageCacheTags(c, accessModel),
+        ...contentListPageCacheTags(readable.target),
+      ]);
+
+      return c.json({ items }, 200);
+    },
+  });
+
   const detail = buildRoute({
     pluginId,
     route: {
@@ -1055,7 +1118,9 @@ export const buildContentPublicRoutes = <
     ...(definition.delivery.enabled
       ? buildContentDeliveryRoutes(model, { pluginId })
       : []),
-    ...(definition.thread.enabled ? [thread, threadBranches] : []),
+    ...(definition.thread.enabled
+      ? [thread, threadBranches, threadActivity]
+      : []),
     ...(definition.thread.enabled && definition.editorial.enabled
       ? contentPublicHistoryRoutes(model, { pluginId })
       : []),

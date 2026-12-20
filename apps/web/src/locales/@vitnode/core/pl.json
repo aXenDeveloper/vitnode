@@ -697,6 +697,10 @@
           "cron": "Zadania cron",
           "queue": "Zadania w kolejce",
           "search": "Indeks wyszukiwania"
+        },
+        "content": {
+          "title": "Treści",
+          "tags": "Tagi"
         }
       },
       "search": {
@@ -851,6 +855,10 @@
           "word_filter": {
             "desc": "Słowa i frazy, które są maskowane, kierowane do zatwierdzenia lub odrzucane, gdy członkowie publikują.",
             "keywords": "cenzura, wulgaryzmy, zakazane słowa, czarna lista"
+          },
+          "tags": {
+            "desc": "Tagi, z których autorzy wybierają przy tematach, oraz ich scalanie i archiwum.",
+            "keywords": "tagi, etykiety, tematy, słownik, scalanie, archiwum, aliasy"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników…",
@@ -1044,6 +1052,10 @@
           "in_unit": "osób",
           "or": "lub",
           "unlimited": "Bez limitu"
+        },
+        "tags": {
+          "suggest": "Proponowanie nowych tagów",
+          "suggest_desc": "Mogą dodać tag, którego nie ma jeszcze na liście. Inni zobaczą go, gdy zespół go zatwierdzi."
         }
       },
       "list": {
@@ -1096,7 +1108,8 @@
           "actions": "Akcje",
           "actions_desc": "Których akcji AI mogą używać. Domyślnie obowiązują <link>ustawienia AI</link>.",
           "word_filter": "Filtr słów",
-          "two_factor": "Logowanie dwuetapowe"
+          "two_factor": "Logowanie dwuetapowe",
+          "tags": "Tagi"
         }
       }
     },
@@ -3624,6 +3637,145 @@
         "code_taken": "Inna reakcja używa już tego kodu.",
         "limit_reached": "Możesz mieć maksymalnie {max} reakcji."
       }
+    },
+    "content": {
+      "tags": {
+        "title": "Tagi",
+        "desc": "Tagi, które autorzy wybierają dla swoich tematów. Czytelnicy otwierają tag, aby zobaczyć każdy dostępny dla nich temat, który go ma. Tutaj sprawdzasz propozycje użytkowników, polecasz tagi i ograniczasz, kto może je dodawać.",
+        "create": "Nowy tag",
+        "search": "Szukaj tagów…",
+        "records": "{count, plural, =0 {Jeszcze nieużywany} one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+        "aliases": "stare linki: {aliases}",
+        "merged_into": "Scalony z {label}",
+        "merge_pending": "{count, plural, one {# powiązanie jest jeszcze przenoszone} few {# powiązania są jeszcze przenoszone} many {# powiązań jest jeszcze przenoszonych} other {# powiązania jest jeszcze przenoszone}}",
+        "merge_done": "Wszystkie powiązania przeniesione",
+        "columns": {
+          "tag": "Tag",
+          "status": "Status",
+          "usage": "Użyty w"
+        },
+        "filters": {
+          "status": "Status"
+        },
+        "status": {
+          "active": "Aktywny",
+          "archived": "Zarchiwizowany",
+          "merged": "Scalony",
+          "all": "Wszystkie statusy",
+          "pending": "Proponowany"
+        },
+        "actions": {
+          "label": "Akcje dla {label}",
+          "merge": "Scal z…",
+          "archive": "Archiwizuj",
+          "restore": "Przywróć",
+          "edit": "Edytuj",
+          "approve": "Zatwierdź",
+          "reject": "Odrzuć"
+        },
+        "empty": {
+          "title": "Nie ma jeszcze tagów",
+          "desc": "Dodaj pierwsze tagi, które autorzy mogą wybrać przy pisaniu tematu.",
+          "filtered": "Żaden tag nie pasuje do tych filtrów.",
+          "pending": "Nie ma czekających propozycji. Mogą je dodawać użytkownicy, których rola ma „Proponowanie nowych tagów”."
+        },
+        "form": {
+          "create_title": "Nowy tag",
+          "sheet_desc": "Autorzy wybierają tagi z tej listy. Użytkownicy, których rola może proponować tagi, dodają nowe do zatwierdzenia.",
+          "label": "Etykieta",
+          "label_tip": "Do {max} znaków. Odstępy i wielkość liter są normalizowane, więc „PostgreSQL” i „ postgresql ” to jeden tag. Interpunkcja ma znaczenie: C, C++ i C# to trzy tagi.",
+          "label_required": "Wpisz etykietę.",
+          "label_max": "Użyj najwyżej {max} znaków.",
+          "duplicate": "Inny tag ma już tę etykietę.",
+          "rename_note": "Linki do #{slug} działają po zmianie nazwy: stary adres staje się aliasem.",
+          "submit_create": "Utwórz tag",
+          "created": "Utworzono tag",
+          "created_desc": "Autorzy mogą teraz wybrać #{label}.",
+          "exists": "Tag już istnieje",
+          "exists_desc": "#{label} jest już w słowniku, więc niczego nie dodano.",
+          "error": "Nie udało się zapisać tagu",
+          "error_desc": "Spróbuj ponownie za chwilę.",
+          "edit_title": "Edytuj tag",
+          "recommended": "Polecany",
+          "recommended_desc": "Pokazuj go na górze listy tagów autorów.",
+          "access": "Kto może go dodać",
+          "access_tip": "Wszyscy nadal widzą tag w tematach i mogą po nim szukać. To ogranicza tylko, kto może dodać go do tematu, np. „Ogłoszenie” dla zespołu.",
+          "access_everyone": "Wszyscy",
+          "access_everyone_desc": "Każdy autor może go wybrać.",
+          "access_roles": "Tylko niektóre role",
+          "access_roles_desc": "Wybrać go mogą tylko użytkownicy z wybranych ról.",
+          "roles": "Role",
+          "roles_placeholder": "Wybierz role…",
+          "roles_required": "Wybierz co najmniej jedną rolę.",
+          "submit_save": "Zapisz tag",
+          "saved": "Zapisano tag",
+          "saved_desc": "Zmiany #{label} zostały zapisane. Nowa etykieta pojawi się w tematach po ponownym zindeksowaniu."
+        },
+        "archive": {
+          "title": "Zarchiwizować #{label}?",
+          "desc": "Zniknie z wyboru tagów, z tematów i z podpowiedzi wyszukiwania. Tematy zachowują powiązanie i historię wersji, więc przywrócenie go odtworzy.",
+          "confirm": "Archiwizuj tag",
+          "success": "Zarchiwizowano tag",
+          "success_desc": "#{label} nie jest już proponowany ani pokazywany.",
+          "error": "Nie udało się zarchiwizować tagu",
+          "error_desc": "Mógł zostać w międzyczasie scalony. Odśwież i spróbuj ponownie."
+        },
+        "restore": {
+          "success": "Przywrócono tag",
+          "success_desc": "#{label} wrócił do swoich tematów.",
+          "error": "Nie udało się przywrócić tagu",
+          "error_desc": "Odśwież i spróbuj ponownie."
+        },
+        "merge": {
+          "title": "Scal #{label} z innym tagiem",
+          "desc": "Każdy temat z tym tagiem przejdzie do tagu docelowego, bez duplikatów. Stare linki nadal działają.",
+          "target_label": "Tag docelowy",
+          "target_search": "Znajdź aktywny tag…",
+          "target_none": "Żaden inny aktywny tag nie pasuje.",
+          "pick_target": "Wybierz tag docelowy, aby zobaczyć zmiany.",
+          "preview_label": "Podgląd scalania",
+          "source": "Scalany",
+          "target": "Do",
+          "records": "{count, plural, =0 {brak wpisów} one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+          "impact_move": "{count, plural, =0 {Żaden temat nie zostanie przeniesiony} one {# temat przejdzie do '#'{target}} few {# tematy przejdą do '#'{target}} many {# tematów przejdzie do '#'{target}} other {# tematu przejdzie do '#'{target}}}",
+          "impact_overlap": "{count, plural, =0 {Żaden temat nie ma obu tagów} one {# temat ma oba tagi i zachowa jeden} few {# tematy mają oba tagi i zachowają jeden} many {# tematów ma oba tagi i zachowa jeden} other {# tematu ma oba tagi i zachowa jeden}}",
+          "impact_result": "#{target} będzie miał {count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+          "impact_links": "Linki do #{source} otworzą #{target}",
+          "cancel": "Anuluj",
+          "confirm": "Scal tagi",
+          "success": "Rozpoczęto scalanie",
+          "success_desc": "#{source} otwiera teraz #{target}; tematy są przenoszone w tle.",
+          "error": "Nie udało się scalić tagów",
+          "error_desc": "Spróbuj ponownie za chwilę.",
+          "conflict": "Jeden z tagów zmienił się w międzyczasie - mógł już zostać scalony. Odśwież i spróbuj ponownie."
+        },
+        "records_waiting": "{count, plural, =0 {Jeszcze nieużywany} one {Czeka na # wpisie} few {Czeka na # wpisach} many {Czeka na # wpisach} other {Czeka na # wpisu}}",
+        "roles_only": "Tylko {roles}",
+        "roles_none": "Żadna rola nie może go dodać",
+        "suggested_by": "Zaproponował(a) {name} {date}",
+        "suggested_by_deleted": "Zaproponowano {date}",
+        "recommended": "Polecany",
+        "pending_alert": {
+          "title": "{count, plural, one {# propozycja tagu czeka} few {# propozycje tagów czekają} many {# propozycji tagów czeka} other {# propozycji tagów czeka}}",
+          "desc": "Użytkownicy zaproponowali tagi, których jeszcze nie masz. Pojawią się w tematach po zatwierdzeniu.",
+          "review": "Sprawdź propozycje"
+        },
+        "approve": {
+          "success": "Zatwierdzono tag",
+          "success_desc": "#{label} jest już na liście i widać go w jego tematach.",
+          "error": "Nie udało się zatwierdzić tagu",
+          "error_desc": "Ktoś mógł go już sprawdzić. Odśwież i spróbuj ponownie."
+        },
+        "reject": {
+          "title": "Odrzucić #{label}?",
+          "desc": "{count, plural, =0 {Propozycja zostanie usunięta.} one {Propozycja zostanie usunięta i zniknie z # tematu.} few {Propozycja zostanie usunięta i zniknie z # tematów.} many {Propozycja zostanie usunięta i zniknie z # tematów.} other {Propozycja zostanie usunięta i zniknie z # tematu.}} Czytelnicy nigdy jej nie widzieli.",
+          "confirm": "Odrzuć propozycję",
+          "success": "Odrzucono propozycję",
+          "success_desc": "#{label} został usunięty.",
+          "error": "Nie udało się odrzucić propozycji",
+          "error_desc": "Ktoś mógł ją już sprawdzić. Odśwież i spróbuj ponownie."
+        }
+      }
     }
   },
   "core": {
@@ -5352,7 +5504,12 @@
         "remove": "Usuń",
         "search_emoji": "Szukaj emoji…",
         "search_icons": "Szukaj ikon…",
-        "skin_tone": "Odcień skóry"
+        "skin_tone": "Odcień skóry",
+        "weight": {
+          "duotone": "Dwukolorowa",
+          "label": "Styl ikony",
+          "regular": "Liniowa"
+        }
       },
       "errors": {
         "400": {
@@ -6168,6 +6325,18 @@
         "retry": "Spróbuj ponownie",
         "edit_removed": "Ten komentarz został usunięty w trakcie edycji. Twój tekst nadal tu jest, ale nie da się go już zapisać.",
         "reply_removed": "Komentarz, na który odpowiadasz, został usunięty. Twój tekst nadal tu jest, ale nie da się go już opublikować."
+      },
+      "unread": "Nieprzeczytane komentarze",
+      "activity": {
+        "closed": "zamknął(-ęła) to",
+        "reopened": "ponownie otworzył(a) to",
+        "moved": "przeniósł(-osła) to",
+        "moved_to": "przeniósł(-osła) to do <strong>{to}</strong>",
+        "moved_from_to": "przeniósł(-osła) to z <strong>{from}</strong> do <strong>{to}</strong>",
+        "renamed": "zmienił(a) tytuł z <old>{from}</old> na <strong>{to}</strong>",
+        "tags_added": "dodał(a) <tags></tags>",
+        "tags_removed": "usunął(-ęła) <tags></tags>",
+        "tags_changed": "dodał(a) <added></added> i usunął(-ęła) <removed></removed>"
       },
       "warn": "Ostrzeż autora",
       "bulk": {
@@ -8280,6 +8449,11 @@
           "title_first": "Opublikowaliśmy Politykę prywatności",
           "body_effective": "Wersja {version} obowiązuje od {date} (UTC).",
           "body_upcoming": "Wersja {version} wchodzi w życie {date} (UTC)."
+        },
+        "tag_suggested": {
+          "label": "Propozycje tagów",
+          "description": "Gdy ktoś zaproponuje tag do zatwierdzenia.",
+          "title": "Ktoś zaproponował tag „{label}”"
         }
       },
       "email": {
@@ -8356,6 +8530,48 @@
     },
     "errors": {
       "content_filtered": "Część tego, co napisano, jest tu niedozwolona."
+    },
+    "tags": {
+      "label": "Tagi",
+      "tip": "Tagi pomagają czytelnikom znaleźć podobne tematy. Wybierz do {max}; czytelnicy mogą otworzyć tag, aby zobaczyć wszystkie tematy, które go mają. Jeśli Twoja rola może proponować tagi, wpisz nowy - pojawi się, gdy zespół go zatwierdzi.",
+      "placeholder": "Szukaj tagów…",
+      "no_match": "Żaden tag nie pasuje. Spróbuj innego słowa.",
+      "empty_vocabulary": "Nie ma jeszcze tagów. Zespół dodaje je w panelu administracyjnym w sekcji Treści → Tagi.",
+      "limit_reached": "Dodano maksymalną liczbę {max} tagów.",
+      "count_label": "Dodano {count} z {max} tagów",
+      "paste_added": "{added, plural, one {Dodano # tag} few {Dodano # tagi} many {Dodano # tagów} other {Dodano # tagu}} z wklejonej listy.",
+      "paste_partial": "Dodano {added} z wklejonej listy; {skipped, plural, one {# etykiety} other {# etykiet}} nie ma w słowniku lub przekroczono limit.",
+      "list_label": "Tagi",
+      "open_tag": "Szukaj tematów z tagiem {label}",
+      "search_group": "Tagi",
+      "search_tag_hint": "Filtruj według tagu",
+      "filter_label": "Tagi",
+      "filter_add": "Dodaj tag",
+      "filter_search": "Znajdź tag…",
+      "filter_none": "W tych wynikach nie ma innych tagów.",
+      "filter_load_error": "Nie udało się wczytać tagów. Zamknij i otwórz listę ponownie.",
+      "filter_remove": "Usuń filtr {label}",
+      "filter_clear": "Wyczyść wszystkie filtry",
+      "missing_title": "Ten link do tagu już nie działa",
+      "missing_desc": "{count, plural, one {Tag {tags} jest niedostępny} other {Tagi {tags} są niedostępne}} - {count, plural, one {mógł zostać zarchiwizowany} other {mogły zostać zarchiwizowane}}. Usuń {count, plural, one {go} other {je}}, aby zobaczyć wyniki.",
+      "missing_remove": "Usuń niedostępne tagi",
+      "results_tagged": "Z tagami {tags}",
+      "placeholder_suggest": "Szukaj lub zaproponuj tagi…",
+      "suggest": "Zaproponuj „{label}”",
+      "suggest_sending": "Proponowanie „{label}”…",
+      "suggest_pending": "Dodano „{label}”. Czytelnicy zobaczą go, gdy zespół go zatwierdzi.",
+      "suggest_existing": "„{label}” jest już tagiem, więc został dodany.",
+      "suggest_error": {
+        "error": "Nie udało się zaproponować tagu. Spróbuj ponownie za chwilę.",
+        "filtered": "Ten tag zawiera słowa, których strona nie dopuszcza: {words}.",
+        "forbidden": "Twoja rola nie może proponować nowych tagów.",
+        "limit": "Masz już 10 propozycji czekających na zespół. Spróbuj ponownie, gdy je sprawdzi.",
+        "restricted": "Tylko niektóre role mogą dodać ten tag.",
+        "retired": "Zespół wycofał ten tag, więc nie można go zaproponować."
+      },
+      "pending_label": "(czeka na zatwierdzenie)",
+      "recommended_label": "Polecany",
+      "restricted_label": "Mogą go dodać tylko niektóre role"
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
@@ -8419,5 +8635,11 @@
   "@vitnode/core:legal:can_retry_deliveries": "Ponawianie nieudanych e-maili z ogłoszeniem",
   "@vitnode/core:word_filters": "Filtr słów",
   "@vitnode/core:word_filters:can_view": "Wyświetlanie filtra słów",
-  "@vitnode/core:word_filters:can_manage": "Dodawanie, edytowanie i usuwanie filtrów słów"
+  "@vitnode/core:word_filters:can_manage": "Dodawanie, edytowanie i usuwanie filtrów słów",
+  "@vitnode/core:tags": "Tagi",
+  "@vitnode/core:tags:can_archive": "Archiwizowanie i przywracanie tagów",
+  "@vitnode/core:tags:can_create": "Tworzenie tagów",
+  "@vitnode/core:tags:can_edit": "Zmiana nazw tagów",
+  "@vitnode/core:tags:can_merge": "Scalanie tagów",
+  "@vitnode/core:tags:can_view": "Podgląd słownika tagów"
 }

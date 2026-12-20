@@ -151,7 +151,7 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
             <ActionSwapText value={restricted ? "restricted" : "public"}>
               {restricted ? t("notice.restricted") : t("notice.public")}
             </ActionSwapText>
-            <CaretDownIcon aria-hidden="true" weight="duotone" />
+            <CaretDownIcon aria-hidden="true" />
           </PopoverTrigger>
           <PopoverContent
             align="start"

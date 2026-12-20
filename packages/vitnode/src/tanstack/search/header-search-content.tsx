@@ -1,8 +1,10 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import type { ContentTagSummary } from "@vitnode/api/content";
 
 import {
   ArrowRightIcon,
   ClockIcon,
+  HashIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
 import {
@@ -17,6 +19,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
+import { contentTagSearchHref } from "@/components/tags/tag-href";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { DynamicIcon } from "@/components/ui/dynamic-icon";
 import { Kbd } from "@/components/ui/kbd";
@@ -48,7 +51,7 @@ import {
   searchSourceQueryOptions,
 } from "./sources";
 
-const HEADER_SEARCH_NAMESPACES = [GLOBAL_NAMESPACE, "core.search"];
+const HEADER_SEARCH_NAMESPACES = [GLOBAL_NAMESPACE, "core.search", "core.tags"];
 
 const headerSearchNamespaces = (): string[] => [
   ...new Set([
@@ -96,7 +99,8 @@ interface HeaderSearchItem {
 type HeaderSearchEntry =
   | { id: string; item: HeaderSearchItem; kind: "item" }
   | { id: string; item: SearchSourceItem; kind: "source"; source: SearchSource }
-  | { id: string; kind: "see-all" };
+  | { id: string; kind: "see-all" }
+  | { id: string; kind: "tag"; tag: ContentTagSummary & { count: number } };
 
 interface SearchSourceGroup {
   entries: Extract<HeaderSearchEntry, { kind: "source" }>[];
@@ -310,6 +314,7 @@ const HeaderSearchMorph = ({
 }) => {
   const t = useTranslations("core.search");
   const tGlobal = useTranslations("core.global");
+  const tTags = useTranslations("core.tags");
   const tSource = useTranslations() as unknown as SearchSourceLabelTranslator;
   const locale = useLocale();
   const listId = React.useId();
@@ -348,8 +353,12 @@ const HeaderSearchMorph = ({
   });
 
   const active = isSuggesting ? suggestions : popular;
-  const items: HeaderSearchItem[] = (active.data ?? []).filter(item =>
-    isInternalPath(item.url),
+  const items: HeaderSearchItem[] = (
+    (isSuggesting ? suggestions.data?.items : popular.data) ?? []
+  ).filter(item => isInternalPath(item.url));
+  // Tags in use on what this viewer may read; each opens the filtered search.
+  const tagEntries = (isSuggesting ? (suggestions.data?.tags ?? []) : []).map(
+    tag => ({ id: `tag-${tag.id}`, kind: "tag" as const, tag }),
   );
   const sourceGroups: SearchSourceGroup[] = isSuggesting
     ? sources
@@ -382,7 +391,7 @@ const HeaderSearchMorph = ({
     ? (!suggestions.data && (suggestions.isFetching || !canSuggest)) ||
       (items.length === 0 && sourceEntries.length === 0 && isSourcePending)
     : popular.isPending;
-  const resultCount = items.length + sourceEntries.length;
+  const resultCount = items.length + sourceEntries.length + tagEntries.length;
   const canSeeAll = trimmedQuery.length >= MIN_SEARCH_TERM_LENGTH;
   const pattern = isSuggesting
     ? searchHighlightPattern(searchHighlightWords(trimmedTerm))
@@ -395,6 +404,7 @@ const HeaderSearchMorph = ({
       item,
       kind: "item" as const,
     })),
+    ...tagEntries,
     ...trailingGroups.flatMap(group => group.entries),
     ...(canSeeAll ? [{ id: "see-all", kind: "see-all" as const }] : []),
   ];
@@ -426,6 +436,11 @@ const HeaderSearchMorph = ({
     }
     if (entry.kind === "source") {
       onNavigate(entry.item.url);
+
+      return;
+    }
+    if (entry.kind === "tag") {
+      onNavigate(contentTagSearchHref([entry.tag.slug]));
 
       return;
     }
@@ -632,6 +647,21 @@ const HeaderSearchMorph = ({
                   )}
                 </ResultGroup>
               )}
+              {!isLoading && tagEntries.length > 0 && (
+                <ResultGroup label={tTags("search_group")}>
+                  {tagEntries.map(entry => (
+                    <ItemRow
+                      active={activeEntry?.id === entry.id}
+                      context={tTags("search_tag_hint")}
+                      key={entry.id}
+                      optionProps={optionProps(entry, positionOf(entry))}
+                      pattern={pattern}
+                      thumbnail={<IconThumbnail icon={HashIcon} />}
+                      title={entry.tag.label}
+                    />
+                  ))}
+                </ResultGroup>
+              )}
               {!isLoading && trailingGroups.map(renderSourceGroup)}
               {!isLoading &&
                 entries.map(
@@ -645,11 +675,7 @@ const HeaderSearchMorph = ({
                         key={entry.id}
                         {...optionProps(entry, positionOf(entry))}
                       >
-                        <ArrowRightIcon
-                          aria-hidden
-                          className="size-4"
-                          weight="duotone"
-                        />
+                        <ArrowRightIcon aria-hidden className="size-4" />
                         {t("dialog.see_all", { term: trimmedQuery })}
                       </div>
                     ),

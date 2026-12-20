@@ -68,7 +68,7 @@ const AiOverviewLoadError = ({
         </EmptyHeader>
         <EmptyContent>
           <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tErrors("try_again")}
           </Button>
         </EmptyContent>

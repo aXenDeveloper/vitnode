@@ -37,11 +37,7 @@ const SectionPath = ({ folders }: { folders: Folder[] }) => (
     {folders.map((folder, index) => (
       <Fragment key={folder.$id ?? folder.index?.url}>
         {index > 0 && (
-          <ChevronRight
-            aria-hidden="true"
-            className="size-3.5 opacity-60"
-            weight="duotone"
-          />
+          <ChevronRight aria-hidden="true" className="size-3.5 opacity-60" />
         )}
         {folder.name}
       </Fragment>

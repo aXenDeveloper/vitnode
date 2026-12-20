@@ -181,7 +181,7 @@ function NextStepCard({ external = false, href, icon: Icon, id }: NextStep) {
           <Icon aria-hidden weight="duotone" className="size-4.5" />
         </span>
 
-        <ArrowUpRight aria-hidden weight="duotone" className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        <ArrowUpRight aria-hidden className="text-muted-foreground size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
 
       <div className="flex flex-col gap-1">

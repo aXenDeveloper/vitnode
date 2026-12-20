@@ -43,7 +43,7 @@ export const DropPlaceholder = ({ isEmpty }: { isEmpty: boolean }) => {
           isOver ? "bg-primary text-primary-foreground" : "bg-primary/10",
         )}
       >
-        <PlusIcon aria-hidden className="size-5" weight="duotone" />
+        <PlusIcon aria-hidden className="size-5" />
       </span>
 
       <p className="text-sm leading-relaxed font-medium text-balance">

@@ -80,6 +80,7 @@ export type {
   ContentContainerService,
   ContentContainerUsageCheck,
 } from "../containers/server/service";
+export { readContentActivity, recordContentActivity } from "./activity";
 export { CONTENT_SYSTEM_ACTOR, resolveContentActor } from "./actor";
 export { bindContentPlugin } from "./bind-content-plugin";
 export {

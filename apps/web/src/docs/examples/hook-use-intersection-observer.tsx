@@ -56,7 +56,7 @@ export default function HookUseIntersectionObserverDemo() {
               weight="duotone"
             />
           ) : (
-            <ArrowDownIcon aria-hidden className="size-4" weight="duotone" />
+            <ArrowDownIcon aria-hidden className="size-4" />
           )}
           You have read everything. Go touch some grass.
         </div>

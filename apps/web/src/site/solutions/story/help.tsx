@@ -45,7 +45,7 @@ export const HelpDemo = () => {
             onClick={() => set(defaults)}
             type="button"
           >
-            <ArrowCounterClockwiseIcon aria-hidden size={16} weight="duotone" />
+            <ArrowCounterClockwiseIcon aria-hidden size={16} />
             {t('reset')}
           </button>
         </div>
@@ -134,7 +134,7 @@ export const FindGuide = () => {
             >
               <summary>
                 {t(`guides.${id}.title`)}
-                <PlusIcon aria-hidden size={18} weight="duotone" />
+                <PlusIcon aria-hidden size={18} />
               </summary>
               <div>
                 <p>{t(`guides.${id}.answer`)}</p>

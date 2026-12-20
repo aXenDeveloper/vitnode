@@ -68,6 +68,12 @@ import {
 import { contentIdKey, requireContentId } from "../ids";
 import { isContentReferenceCollection } from "../paths";
 import {
+  loadAuthorContentTags,
+  readContentTags,
+} from "../tags/server/associations";
+import { assertContentTagChoices } from "../tags/server/author";
+import { CONTENT_TAGS_KEY, contentTagIdsOf } from "../tags/server/store";
+import {
   autoFollowContentThreadRoot,
   emitContentAutoFollow,
 } from "./auto-follow";
@@ -267,6 +273,12 @@ export const createContentPublicWriteService = <
   const collectionFields = readable.filter(name =>
     isContentReferenceCollection(definition.fields[name]),
   );
+  // Tags travel with the record's values like a collection: read back for the
+  // author, proposed with an edit that needs review, applied on approval.
+  const tagged = definition.tags.enabled;
+  const storedCollections = tagged
+    ? [...collectionFields, CONTENT_TAGS_KEY]
+    : collectionFields;
 
   const deny = (
     reason: ContentPublicWriteDenied["reason"],
@@ -417,6 +429,32 @@ export const createContentPublicWriteService = <
     relationTargets.set(field, resolved);
 
     return resolved;
+  };
+
+  /**
+   * The tags a write adds must be ones the author may add: a restricted tag
+   * needs one of its roles, another member's waiting suggestion needs
+   * "Suggest new tags". Tags the record already carries always stay.
+   */
+  const assertTagChoices = async (
+    tx: ContentDatabase,
+    values: Record<string, unknown>,
+    itemId: ContentId | null,
+  ): Promise<void> => {
+    if (!tagged || !Array.isArray(values[CONTENT_TAGS_KEY])) return;
+    const ids = contentTagIdsOf(values[CONTENT_TAGS_KEY]);
+    const key = itemId === null ? null : contentIdKey(itemId);
+    const current =
+      key === null
+        ? []
+        : (
+            (
+              await readContentTags(tx, contentTypeId, [key], {
+                includePending: true,
+              })
+            ).get(key) ?? []
+          ).map(tag => tag.id);
+    await assertContentTagChoices(c, tx, { contentTypeId, current, ids });
   };
 
   const assertPublicRelationTargets = async (
@@ -596,17 +634,22 @@ export const createContentPublicWriteService = <
   ): Promise<Record<string, unknown>> => {
     const id = requireContentId(definition.idStrategy, row.id, contentTypeId);
     const collections =
-      collectionFields.length > 0
+      storedCollections.length > 0
         ? await model
             .service(c)
-            .advancedFields(id as ContentIdOf<TDefinition>, collectionFields, {
+            .advancedFields(id as ContentIdOf<TDefinition>, storedCollections, {
               tx,
             })
         : {};
 
-    return Object.fromEntries(
-      readable.map(name => [name, collections[name] ?? row[name] ?? null]),
-    );
+    return {
+      ...Object.fromEntries(
+        readable.map(name => [name, collections[name] ?? row[name] ?? null]),
+      ),
+      ...(tagged
+        ? { [CONTENT_TAGS_KEY]: collections[CONTENT_TAGS_KEY] ?? [] }
+        : {}),
+    };
   };
 
   const toRecord = async (
@@ -616,14 +659,41 @@ export const createContentPublicWriteService = <
     const id = requireContentId(definition.idStrategy, row.id, contentTypeId);
     const slugField = definition.publicApi.slugField;
     const slug = slugField ? row[slugField] : null;
+    const values = await valuesOf(row);
+    const approvalState = approval ? toContentApprovalState(approval) : null;
+    // The author's form shows labels: the stored ids - and a pending edit's
+    // proposed ones - as summaries in their order, suggestions still waiting
+    // for staff marked `pending`. Submissions keep the bare ids (see
+    // `valuesOf`).
+    if (tagged) {
+      const idsIn = (source: null | Record<string, unknown> | undefined) =>
+        Array.isArray(source?.[CONTENT_TAGS_KEY])
+          ? contentTagIdsOf(source[CONTENT_TAGS_KEY])
+          : null;
+      const current = idsIn(values) ?? [];
+      const proposed = idsIn(approvalState?.values);
+      const known = await loadAuthorContentTags(c.get("db"), [
+        ...current,
+        ...(proposed ?? []),
+      ]);
+      const summaries = (ids: number[]) =>
+        ids.flatMap(tagId => known.get(tagId) ?? []);
+      values[CONTENT_TAGS_KEY] = summaries(current);
+      if (approvalState?.values && proposed) {
+        approvalState.values = {
+          ...approvalState.values,
+          [CONTENT_TAGS_KEY]: summaries(proposed),
+        };
+      }
+    }
 
     return {
-      approval: approval ? toContentApprovalState(approval) : null,
+      approval: approvalState,
       id,
       publishedAt: (row.publishedAt as Date | null | undefined) ?? null,
       slug: typeof slug === "string" ? slug : null,
       status: row.status as ContentPublicationStatus,
-      values: await valuesOf(row),
+      values,
       ...(editorial ? { version: row.version as number } : {}),
     } as unknown as ContentPublicWriteRecord<TDefinition>;
   };
@@ -791,6 +861,7 @@ export const createContentPublicWriteService = <
 
       const prepare = async (tx: ContentDatabase) => {
         await assertPublicRelationTargets(tx, parsed);
+        await assertTagChoices(tx, parsed, null);
         await assertRichTextFileOrigins(tx, parsed, { userId: actor.userId });
         await assertWriteAccess(
           await contentAccessScopesForValues(c, accessModel, parsed),
@@ -993,7 +1064,10 @@ export const createContentPublicWriteService = <
         if (!full) throw deny("notFound");
         const base = await valuesOf(full, tx);
         const proposed = Object.fromEntries(
-          publicWrite.update.fields.map(name => [
+          [
+            ...publicWrite.update.fields,
+            ...(tagged ? [CONTENT_TAGS_KEY] : []),
+          ].map(name => [
             name,
             Object.hasOwn(values, name) ? values[name] : (base[name] ?? null),
           ]),
@@ -1033,6 +1107,7 @@ export const createContentPublicWriteService = <
       const result = await c.get("db").transaction(async tx => {
         const access = await authorize(tx, actor, await lockRow(tx, id));
         await assertPublicRelationTargets(tx, values);
+        await assertTagChoices(tx, values, id);
         await assertRichTextFileOrigins(tx, values, {
           itemId: id,
           userId: actor.userId,

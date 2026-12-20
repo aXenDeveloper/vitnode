@@ -96,7 +96,6 @@ export const ContentAccessMatrixSkeleton = () => {
               <CaretRightIcon
                 aria-hidden
                 className="text-muted-foreground size-4 shrink-0"
-                weight="duotone"
               />
               <span className="flex flex-col gap-1">
                 <span className="font-medium">{tMatrix("roles.label")}</span>

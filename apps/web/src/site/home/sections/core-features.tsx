@@ -30,13 +30,9 @@ const Passkey = () => {
       </span>
       <span className="bg-primary/10 text-primary grid size-16 place-items-center rounded-full">
         {signedIn ? (
-          <CheckIcon aria-hidden className="vn-in size-9" weight="duotone" />
+          <CheckIcon aria-hidden className="vn-in size-9" />
         ) : (
-          <FingerprintIcon
-            aria-hidden
-            className="vn-in size-10"
-            weight="duotone"
-          />
+          <FingerprintIcon aria-hidden className="vn-in size-10" />
         )}
       </span>
       <strong className="flex items-center gap-2" role="status">
@@ -50,12 +46,12 @@ const Passkey = () => {
         items={[
           {
             id: 'login',
-            icon: <FingerprintIcon aria-hidden weight="duotone" />,
+            icon: <FingerprintIcon aria-hidden />,
             label: t('sign_in'),
           },
           {
             id: 'reset',
-            icon: <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />,
+            icon: <ArrowCounterClockwiseIcon aria-hidden />,
             label: t('reset'),
           },
         ]}
@@ -117,7 +113,7 @@ const Moderation = () => {
             onClick={() => decide(null)}
             type="button"
           >
-            <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowCounterClockwiseIcon aria-hidden />
             {t('undo')}
           </button>
         ) : (
@@ -135,7 +131,7 @@ const Moderation = () => {
               onClick={() => decide('kept')}
               type="button"
             >
-              <CheckIcon aria-hidden weight="duotone" />
+              <CheckIcon aria-hidden />
               {t('keep')}
             </button>
           </div>

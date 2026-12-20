@@ -19,7 +19,7 @@ export const MarkAllReadConfirm = ({
   return (
     <ConfirmActionAlertDialog
       description={t("mark_all_read_confirm.desc")}
-      icon={<ChecksIcon aria-hidden="true" weight="duotone" />}
+      icon={<ChecksIcon aria-hidden="true" />}
       onSubmit={async ({ onClose }) => {
         await onConfirm();
         onClose();
@@ -27,7 +27,7 @@ export const MarkAllReadConfirm = ({
       submitVariant="default"
       textSubmit={
         <>
-          <ChecksIcon aria-hidden="true" weight="duotone" />
+          <ChecksIcon aria-hidden="true" />
           {t("mark_all_read")}
         </>
       }

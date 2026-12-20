@@ -41,6 +41,7 @@ import {
   ADMIN_STAFF_EDIT_NAMESPACES,
   ADMIN_STAFF_LOGS_NAMESPACES,
   ADMIN_STAFF_NAMESPACES,
+  ADMIN_TAGS_NAMESPACES,
   ADMIN_USER_NAMESPACES,
   ADMIN_USERS_NAMESPACES,
   ADMIN_WARNINGS_NAMESPACES,
@@ -53,6 +54,7 @@ import { normalizeSearchIndexRouteSearch } from "./tanstack/admin/search-index/r
 import { ADMIN_SIGN_IN_NAMESPACES } from "./tanstack/admin/sign-in-route";
 import { normalizeAdminSignInSearch } from "./tanstack/admin/sign-in-search";
 import { normalizeStaffRouteSearch } from "./tanstack/admin/staff/route-search";
+import { normalizeTagsRouteSearch } from "./tanstack/admin/tags/route-search";
 import { ADMIN_TWO_FACTOR_SETUP_NAMESPACES } from "./tanstack/admin/two-factor/route";
 import { normalizeUsersRouteSearch } from "./tanstack/admin/users/route-search";
 import { normalizeWordFilterRouteSearch } from "./tanstack/admin/word-filter/route-search";
@@ -524,6 +526,14 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/admin/moderation/report-reasons")),
     messages: ADMIN_REPORT_REASONS_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
+  }),
+
+  page("/admin/core/content/tags", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/content/tags")),
+    messages: ADMIN_TAGS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
+    search: normalizeTagsRouteSearch,
   }),
 
   page("/admin/core/moderation/word-filter", {

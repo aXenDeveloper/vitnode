@@ -12,6 +12,7 @@ import {
   SquaresFourIcon,
   UsersIcon,
 } from '@phosphor-icons/react/ssr'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 
 import type { ScreenKey } from '@/site/marketing/screens'
 import type { PackageManager } from '@/site/marketing/use-package-manager'
@@ -78,7 +79,7 @@ export const IDEAS: readonly Idea[] = [
     prompt: `Create a job board plugin in this VitNode app. Members post open roles, moderators approve each one in the admin panel before it goes live, and members can save the ones they like. ${READ_AND_CHECK}`,
   },
   {
-    Icon: ListChecksIcon,
+    Icon: lineIcon(ListChecksIcon),
     key: 'changelog',
     name: 'changelog',
     path: '/changelog',

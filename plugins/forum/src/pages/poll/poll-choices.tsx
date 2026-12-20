@@ -172,7 +172,6 @@ const ChoiceRow = ({
               <DotsSixVerticalIcon
                 aria-hidden
                 className="size-5 [&_path[opacity]]:hidden"
-                weight="duotone"
               />
             </button>
             <input
@@ -202,7 +201,7 @@ const ChoiceRow = ({
               type="button"
               variant="ghost"
             >
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </Button>
           </div>
           <FoldReveal open={expanded}>
@@ -219,7 +218,7 @@ const ChoiceRow = ({
                 type="button"
                 variant="outline"
               >
-                <ArrowUpIcon aria-hidden weight="duotone" />
+                <ArrowUpIcon aria-hidden />
                 {t("up_short")}
               </Button>
               <Button
@@ -230,7 +229,7 @@ const ChoiceRow = ({
                 type="button"
                 variant="outline"
               >
-                <ArrowDownIcon aria-hidden weight="duotone" />
+                <ArrowDownIcon aria-hidden />
                 {t("down_short")}
               </Button>
               <Button onClick={close} size="sm" type="button" variant="ghost">
@@ -384,7 +383,7 @@ export const PollChoices = ({
         type="button"
         variant="ghost"
       >
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {t("add")}
       </Button>
       <span className="sr-only" role="status">

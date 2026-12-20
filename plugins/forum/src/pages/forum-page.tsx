@@ -276,8 +276,8 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
       >
         {({ selectAll, selectTopic }) => (
           <>
-            <div className="bg-background text-foreground sticky top-14 z-10 flex min-h-14 min-w-0 items-center justify-between gap-2 py-1 sm:top-16">
-              <div className="min-w-0 max-sm:w-full max-sm:[&_[role=tab]]:px-1 max-sm:[&_[role=tablist]]:gap-0">
+            <div className="bg-background text-foreground @container/filters sticky top-14 z-10 flex min-h-14 min-w-0 items-center justify-between gap-2 py-1 sm:top-16 sm:items-start sm:py-1.5">
+              <div className="min-w-0 max-sm:w-full sm:pt-1">
                 <FeedSortNav
                   hrefFor={hrefFor}
                   search={search}
@@ -324,7 +324,6 @@ const ForumPage = ({
           <ArrowLeftIcon
             aria-hidden
             className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5 rtl:rotate-180"
-            weight="duotone"
           />
           {t("back", { name: parent?.name ?? t("title") })}
         </HrefLink>

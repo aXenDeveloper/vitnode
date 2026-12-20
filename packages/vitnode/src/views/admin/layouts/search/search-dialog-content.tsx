@@ -131,7 +131,7 @@ const PageRow = ({
       {...optionProps}
     >
       <IconTile active={active}>
-        {item.icon ?? <ListIcon aria-hidden weight="duotone" />}
+        {item.icon ?? <ListIcon aria-hidden />}
       </IconTile>
       <span className="flex min-h-9 min-w-0 flex-1 flex-col justify-center">
         <span className="flex min-w-0 items-baseline gap-2 text-sm">
@@ -154,11 +154,7 @@ const PageRow = ({
           <span className="text-muted-foreground ms-auto flex max-w-2/5 shrink-0 items-center gap-1 text-xs">
             <span className="truncate">{context}</span>
             {external && (
-              <ArrowUpRightIcon
-                aria-hidden
-                className="size-3.5 shrink-0"
-                weight="duotone"
-              />
+              <ArrowUpRightIcon aria-hidden className="size-3.5 shrink-0" />
             )}
           </span>
         </span>

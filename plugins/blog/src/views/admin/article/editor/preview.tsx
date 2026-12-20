@@ -480,7 +480,7 @@ const PreviewPane = ({
               type="button"
               variant="ghost"
             >
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </Button>
           </TooltipWithContent>
         </div>

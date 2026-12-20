@@ -30,10 +30,13 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { SlidingNumber } from "@/components/ui/sliding-number";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AddPick } from "./navigation-model";
 
 import { useNavItemCatalog } from "./navigation-items";
+
+const LinkLineIcon = lineIcon(LinkIcon);
 
 /** A header row the bottom bar's dialog can copy as a shortcut. */
 export interface CopyableHeaderLink {
@@ -133,11 +136,7 @@ const PickCard = ({
         ) : null}
         {card.isUsed ? (
           <span className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
-            <CheckIcon
-              aria-hidden="true"
-              className="size-3.5"
-              weight="duotone"
-            />
+            <CheckIcon aria-hidden="true" className="size-3.5" />
             {t("in_menu")}
           </span>
         ) : null}
@@ -155,7 +154,6 @@ const PickCard = ({
           <CheckIcon
             aria-hidden
             className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-60 ease-fluid size-3 motion-safe:duration-150"
-            weight="duotone"
           />
         ) : null}
       </span>
@@ -224,7 +222,7 @@ export const AddDialog = ({
         .filter(option => includeActions || !option.isAction)
         .map((option): Card => ({
           ...(option.description ? { description: option.description } : {}),
-          icon: option.icon ?? LinkIcon,
+          icon: option.icon ?? LinkLineIcon,
           id: option.key,
           isAction: option.isAction,
           isUsed: usedKeys.has(option.key),
@@ -407,7 +405,7 @@ export const AddDialog = ({
               }}
               type="button"
             >
-              <PlusIcon aria-hidden="true" weight="duotone" />
+              <PlusIcon aria-hidden="true" />
               {t("add")}
               <SlidingNumber value={picked.length} />
             </Button>

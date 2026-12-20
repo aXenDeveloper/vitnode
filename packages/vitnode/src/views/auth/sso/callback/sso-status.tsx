@@ -58,11 +58,7 @@ export const SsoNotice = ({
             replace
             to={signInHref}
           >
-            <ArrowLeftIcon
-              aria-hidden
-              className="rtl:rotate-180"
-              weight="duotone"
-            />
+            <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
             {t("start_again")}
           </Link>
         )

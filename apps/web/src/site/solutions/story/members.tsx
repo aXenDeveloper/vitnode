@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react/ssr'
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
 
@@ -32,13 +33,13 @@ const moments = [
     id: 'inbox',
     Icon: BellIcon,
     pose: 'love',
-    Action: ArrowBendUpLeftIcon,
+    Action: lineIcon(ArrowBendUpLeftIcon),
   },
   {
     id: 'reply',
     Icon: ChatCircleIcon,
     pose: 'celebrate',
-    Action: ArrowCounterClockwiseIcon,
+    Action: lineIcon(ArrowCounterClockwiseIcon),
   },
 ] as const
 
@@ -62,7 +63,7 @@ const Message = ({ id }: { id: (typeof moments)[number]['id'] }) => {
             {t('inbox.loved')}
           </span>
           <span>
-            <ArrowBendUpLeftIcon aria-hidden weight="duotone" />
+            <ArrowBendUpLeftIcon aria-hidden />
             {t('inbox.replied')}
           </span>
         </>

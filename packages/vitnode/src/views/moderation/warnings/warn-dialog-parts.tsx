@@ -376,7 +376,6 @@ export const OutcomeSummary = ({
         <ArrowRightIcon
           aria-hidden="true"
           className="text-muted-foreground size-3.5 rtl:-scale-x-100"
-          weight="duotone"
         />
         <span>
           {t.rich("points_animated", {

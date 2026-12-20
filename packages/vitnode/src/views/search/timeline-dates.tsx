@@ -152,7 +152,6 @@ const DateOptions = ({
         <CheckIcon
           aria-hidden
           className={cn("text-primary size-4", i !== index && "invisible")}
-          weight="duotone"
         />
         <span className="font-medium">{day.weekday}</span>
         <span className="text-muted-foreground ms-auto tabular-nums">
@@ -225,7 +224,6 @@ export const TimelineHeading = ({
               <CaretDownIcon
                 aria-hidden
                 className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 group-aria-expanded:rotate-180 motion-safe:transition-transform motion-safe:duration-150"
-                weight="duotone"
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="max-h-[min(22rem,var(--available-height))] w-72 max-w-[calc(100vw-2rem)] rounded-xl">

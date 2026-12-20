@@ -31,7 +31,7 @@ export const PluginsPage = () => {
             slug="plugins"
           >
             <a className="sp-button" href="#plugins">
-              <ArrowDownIcon aria-hidden size={18} weight="duotone" />
+              <ArrowDownIcon aria-hidden size={18} />
               {t('browse')}
             </a>
             <a className="sp-link" href="#build">
@@ -56,7 +56,7 @@ export const PluginsPage = () => {
                   href="#add"
                   onClick={() => select(item)}
                 >
-                  <DownloadIcon aria-hidden weight="duotone" />
+                  <DownloadIcon aria-hidden />
                   {t('install', { name: item.name })}
                 </a>
               </div>

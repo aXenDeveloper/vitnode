@@ -137,7 +137,7 @@ const VerifyEmailButton = ({
         size="icon"
         type="button"
       >
-        <CheckIcon aria-hidden weight="duotone" />
+        <CheckIcon aria-hidden />
       </Button>
     </TooltipWithContent>
   );

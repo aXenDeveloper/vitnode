@@ -94,7 +94,7 @@ const DeviceList = ({
           <SheetTrigger
             render={<Button className="w-full" size="sm" variant="ghost" />}
           >
-            <ListIcon aria-hidden="true" weight="duotone" />
+            <ListIcon aria-hidden="true" />
             {t("manageAll", { count: devices.length })}
           </SheetTrigger>
           <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
@@ -209,7 +209,7 @@ export const UserDevicesCard = ({
               size="sm"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

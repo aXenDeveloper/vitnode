@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 import { toast } from 'sonner'
 
 const files = [
@@ -30,7 +31,7 @@ const files = [
 
 const actions = [
   { icon: PencilIcon, label: 'Rename' },
-  { icon: DownloadIcon, label: 'Download' },
+  { icon: lineIcon(DownloadIcon), label: 'Download' },
 ]
 
 const runAction = (label: string, name: string) =>

@@ -263,7 +263,6 @@ const WhoStep = ({ draft, update, ...pickerProps }: StepProps) => {
           <CaretRightIcon
             aria-hidden="true"
             className="transition-[rotate] duration-200 group-data-panel-open:rotate-90 motion-reduce:transition-none"
-            weight="duotone"
           />
           {t("exclude")}
         </CollapsibleTrigger>
@@ -565,11 +564,7 @@ const RolePromotionEditor = ({
                 type="button"
                 variant="ghost"
               >
-                <ArrowLeftIcon
-                  aria-hidden="true"
-                  className="rtl:rotate-180"
-                  weight="duotone"
-                />
+                <ArrowLeftIcon aria-hidden="true" className="rtl:rotate-180" />
                 {t("back")}
               </Button>
             ) : null}
@@ -582,11 +577,7 @@ const RolePromotionEditor = ({
                 variant="outline"
               >
                 {t("next")}
-                <ArrowRightIcon
-                  aria-hidden="true"
-                  className="rtl:rotate-180"
-                  weight="duotone"
-                />
+                <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
               </Button>
             ) : null}
             {canSave ? (
@@ -603,11 +594,7 @@ const RolePromotionEditor = ({
             ) : (
               <Button key="submit" type="submit">
                 {t("next")}
-                <ArrowRightIcon
-                  aria-hidden="true"
-                  className="rtl:rotate-180"
-                  weight="duotone"
-                />
+                <ArrowRightIcon aria-hidden="true" className="rtl:rotate-180" />
               </Button>
             )}
           </DialogFooter>

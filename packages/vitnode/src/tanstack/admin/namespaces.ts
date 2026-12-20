@@ -103,6 +103,11 @@ export const ADMIN_WARNINGS_NAMESPACES = [
   "core.moderation",
 ] as const;
 
+export const ADMIN_TAGS_NAMESPACES = [
+  "admin.content.tags",
+  "core.global",
+] as const;
+
 export const ADMIN_WORD_FILTER_NAMESPACES = [
   "admin.moderation.word_filter",
   "core.global",

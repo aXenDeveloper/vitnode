@@ -59,7 +59,14 @@ import {
   ContentRevisionNotRestorable,
   ContentVersionConflict,
 } from "../errors";
-import { requireContentId } from "../ids";
+import { contentIdKey, requireContentId } from "../ids";
+import { deleteContentTags } from "../tags/server/associations";
+import { CONTENT_TAGS_KEY } from "../tags/server/store";
+import {
+  deleteContentActivity,
+  isContentThreadRoot,
+  recordContentUpdateActivity,
+} from "./activity";
 import {
   type ContentAdvancedStore,
   prepareCollectionWrite,
@@ -999,6 +1006,12 @@ export const createContentEditorialService = <
       );
       if (!row) return null;
 
+      // What the timeline under a thread's root shows: read before the write.
+      const tagsBefore =
+        collections.fields.includes(CONTENT_TAGS_KEY) &&
+        isContentThreadRoot(c, definition.id)
+          ? (await store?.load(id, tx, [CONTENT_TAGS_KEY]))?.[CONTENT_TAGS_KEY]
+          : undefined;
       if (collections.fields.length) await collections.apply();
 
       const version = versionOf(row);
@@ -1008,6 +1021,16 @@ export const createContentEditorialService = <
         operation: "update",
         row,
         version,
+      });
+
+      await recordContentUpdateActivity(c, tx, definition, {
+        after: row,
+        before: current,
+        changedFields,
+        itemId: id,
+        ...(tagsBefore === undefined
+          ? {}
+          : { tagsAfter: patch[CONTENT_TAGS_KEY], tagsBefore }),
       });
 
       // After the guarded write, so the reservation is only taken by the writer
@@ -1224,6 +1247,10 @@ export const createContentEditorialService = <
         await cancelCascadedContentSubmissions(c, tx, cascaded);
         await deleteContentFollows(tx, definition, id);
         await deleteContentViews(tx, definition, id);
+        await deleteContentActivity(tx, definition, id);
+        if (definition.tags.enabled) {
+          await deleteContentTags(tx, definition.id, [contentIdKey(id)]);
+        }
         await recordContentNotificationCleanup(c, tx, {
           definition,
           itemId: id,

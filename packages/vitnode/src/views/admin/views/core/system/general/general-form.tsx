@@ -201,7 +201,7 @@ const RestoreDefaultsButton = ({
       type="button"
       variant="outline"
     >
-      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" />
       {t("restore.button")}
     </Button>
   );
@@ -226,7 +226,6 @@ const AdditionalOptions = ({ children }: { children: React.ReactNode }) => {
         <CaretDownIcon
           aria-hidden="true"
           className="transition-transform duration-150 ease-out motion-reduce:transition-none"
-          weight="duotone"
         />
         {t("additional")}
       </CollapsibleTrigger>
@@ -269,7 +268,7 @@ const RevisionAlert = ({
             type="button"
             variant="outline"
           >
-            <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowsClockwiseIcon aria-hidden="true" />
             {t("conflict.reload")}
           </Button>
         </AlertDescription>
@@ -285,7 +284,7 @@ const RevisionAlert = ({
       <AlertDescription className="flex flex-col items-start gap-3">
         <span>{t("newer.desc")}</span>
         <Button onClick={onTakeNewer} size="sm" type="button" variant="outline">
-          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowsClockwiseIcon aria-hidden="true" />
           {t("conflict.reload")}
         </Button>
       </AlertDescription>

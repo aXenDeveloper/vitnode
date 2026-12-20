@@ -1,7 +1,7 @@
 import { TextTIcon } from "@phosphor-icons/react/ssr";
 import { textBlockSchema } from "@vitnode/api/blocks/built-in/text";
 
-import type { BlockComponentProps, BlockData } from "../types";
+import type { BlockComponentProps, BlockData, BlockIcon } from "../types";
 
 import { defineBlock } from "../define";
 
@@ -31,8 +31,12 @@ const Text = ({ data }: BlockComponentProps<TextData>) => (
   </section>
 );
 
+// A line-only icon: its duotone weight paints a box behind the letter. Blocks
+// stay free of `react` imports, so this is a plain component, not `lineIcon`.
+const TextIcon: BlockIcon = props => <TextTIcon {...props} weight="regular" />;
+
 export const textBlock = defineBlock({
   ...textBlockSchema,
   component: Text,
-  icon: TextTIcon,
+  icon: TextIcon,
 });

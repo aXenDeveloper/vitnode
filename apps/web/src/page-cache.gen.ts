@@ -39,6 +39,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/admin/core/users/roles/temporary' },
   { path: '/admin/core/system/legal/:kind/edit' },
   { path: '/admin/core/ai/actions' },
+  { path: '/admin/core/content/tags' },
   { path: '/admin/core/debug/ai' },
   { path: '/admin/core/debug/cache' },
   { path: '/admin/core/debug/cron' },

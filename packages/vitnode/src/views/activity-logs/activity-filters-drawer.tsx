@@ -49,9 +49,7 @@ export const OptionChip = ({
     onClick={onSelect}
     type="button"
   >
-    {isSelected ? (
-      <CheckIcon aria-hidden className="size-4" weight="duotone" />
-    ) : null}
+    {isSelected ? <CheckIcon aria-hidden className="size-4" /> : null}
     {children}
   </button>
 );
@@ -271,7 +269,7 @@ export const ActivityFiltersDrawer = ({
         </div>
         <DrawerFooter className="border-t pb-[max(env(safe-area-inset-bottom),1rem)]">
           <DrawerClose render={<Button className="h-11 w-full" />}>
-            <CheckIcon aria-hidden weight="duotone" />
+            <CheckIcon aria-hidden />
             {resultCount === undefined
               ? t("show_results")
               : t("show_count", { count: resultCount })}

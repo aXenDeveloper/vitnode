@@ -26,6 +26,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
+import { lineIcon } from "@/lib/line-icon";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
 
 import type {
@@ -46,6 +47,8 @@ import {
   PUSH_CHOICES,
   pushPatch,
 } from "./type-policy";
+
+const ListLineIcon = lineIcon(ListIcon);
 
 const SummaryChip = ({
   Icon,
@@ -198,7 +201,7 @@ const TypeSummaryChips = ({
       className="flex flex-wrap gap-1.5"
     >
       <SummaryChip
-        Icon={ListIcon}
+        Icon={ListLineIcon}
         label={t("summary.list")}
         muted={choices.list === "disabled"}
         value={short[choices.list]}
@@ -324,7 +327,6 @@ const TypeItem = ({
               "text-muted-foreground size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
               isOpen && "rotate-180",
             )}
-            weight="duotone"
           />
         </div>
       </div>
@@ -363,7 +365,7 @@ const TypeItem = ({
           <div className="grid gap-6 lg:grid-cols-3">
             <ChoiceGroup
               disabled={locked || type.mandatory}
-              Icon={ListIcon}
+              Icon={ListLineIcon}
               legend={t("list.legend")}
               note={type.mandatory ? t("list.mandatory") : undefined}
               onChange={choice => {

@@ -20,6 +20,7 @@ import adminDashboardLight from '@/site/home/assets/admin-dashboard-light-800.we
 
 import type { JsxNode } from '../jsx-code'
 
+import { iconWeight } from '../icon-weight'
 import { definePlayground, PlaygroundText, unlessDefault } from '../shell'
 
 type State = 'done' | 'error' | 'idle' | 'processing' | 'uploading'
@@ -125,7 +126,7 @@ export default definePlayground<Values>({
               width={800}
             />
           ) : (
-            <Icon aria-hidden weight="duotone" />
+            <Icon aria-hidden {...iconWeight(ICONS[values.state].name)} />
           )}
         </AttachmentMedia>
         <AttachmentContent>
@@ -152,7 +153,10 @@ export default definePlayground<Values>({
         ? { name: 'img', props: { alt: '', src: { expression: 'file.url' } } }
         : {
             name: ICONS[values.state].name,
-            props: { 'aria-hidden': true, weight: 'duotone' },
+            props: {
+              'aria-hidden': true,
+              ...iconWeight(ICONS[values.state].name),
+            },
           }
 
     return {
@@ -190,7 +194,7 @@ export default definePlayground<Values>({
                   children: [
                     {
                       name: action.iconName,
-                      props: { 'aria-hidden': true, weight: 'duotone' },
+                      props: { 'aria-hidden': true },
                     },
                   ],
                 },

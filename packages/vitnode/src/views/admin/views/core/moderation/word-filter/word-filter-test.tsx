@@ -16,10 +16,13 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { AdminWordFilter } from "./word-filter-api";
 
 import { ACTION_ICON, ACTION_TEXT, ACTION_TINT } from "./word-filter-action";
+
+const CheckLineIcon = lineIcon(CheckIcon);
 
 const segmentsOf = (
   text: string,
@@ -64,7 +67,7 @@ const WordFilterTestPanel = ({
     [compiled, text],
   );
   const verdict = verdictOf(result.hits);
-  const VerdictIcon = verdict ? ACTION_ICON[verdict] : CheckIcon;
+  const VerdictIcon = verdict ? ACTION_ICON[verdict] : CheckLineIcon;
 
   return (
     <div className="flex flex-col gap-3">

@@ -6,10 +6,14 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
+import { lineIcon } from "@/lib/line-icon";
+
 import type { ModcpApprovalItem, ModcpApprovalStatus } from "../modcp-query";
 import type { ToneName } from "../report-tone";
 
 import { Chip } from "../report-tone";
+
+const LinkLineIcon = lineIcon(LinkIcon);
 
 export const APPROVAL_STATUS_TONE: Record<ModcpApprovalStatus, ToneName> = {
   approved: "success",
@@ -67,7 +71,7 @@ export const ApprovalFilterReasonChips = ({
     }
 
     return (
-      <Chip icon={LinkIcon} key={reason.code} tone="warning">
+      <Chip icon={LinkLineIcon} key={reason.code} tone="warning">
         {t("new_member_link")}
       </Chip>
     );

@@ -158,14 +158,14 @@ const HistoryLoadError = ({
     <Empty className="p-6" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ClockCounterClockwiseIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t(`${copy}.title`)}</EmptyTitle>
         <EmptyDescription>{t(`${copy}.desc`)}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button isLoading={isRetrying} onClick={onRetry} variant="outline">
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("retry")}
         </Button>
       </EmptyContent>
@@ -394,11 +394,7 @@ export const ContentCommentEditHistory = ({
           }
         >
           {t("trigger")}
-          <CaretDownIcon
-            aria-hidden="true"
-            className="size-3.5"
-            weight="duotone"
-          />
+          <CaretDownIcon aria-hidden="true" className="size-3.5" />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80 gap-0 p-0 sm:w-96">
           <p className="text-muted-foreground border-b px-4 py-2.5 text-sm">

@@ -134,7 +134,7 @@ const EmailPreview = ({
           size="sm"
           variant="outline"
         >
-          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowsClockwiseIcon aria-hidden="true" />
           {t("email_retry")}
         </Button>
       </div>

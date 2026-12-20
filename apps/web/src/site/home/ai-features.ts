@@ -8,6 +8,7 @@ import {
   SlidersHorizontalIcon,
   TranslateIcon,
 } from '@phosphor-icons/react/ssr'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 
 import actionsSmall from '@/site/home/assets/ai-window-actions-800.webp'
 import actionsLarge from '@/site/home/assets/ai-window-actions.webp'
@@ -99,7 +100,7 @@ export const AI_FEATURES: readonly AiFeature[] = [
     },
   },
   {
-    Icon: InfinityIcon,
+    Icon: lineIcon(InfinityIcon),
     key: 'more',
     window: {
       large: moreLarge,

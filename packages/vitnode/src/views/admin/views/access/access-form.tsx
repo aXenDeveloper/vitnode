@@ -335,7 +335,6 @@ const AccessBody = ({
             <PaperclipIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0"
-              weight="duotone"
             />
             <span>
               {t.rich("attachments.unsupported", { docs: privateStorageLink })}
@@ -568,7 +567,7 @@ export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
             }}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

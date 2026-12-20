@@ -227,7 +227,7 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           }
         >
           {t(`statuses.${report.status}`)}
-          <CaretDownIcon aria-hidden weight="duotone" />
+          <CaretDownIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-60">
           <DropdownMenuLabel>
@@ -282,7 +282,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
           render={<Button className="h-9" variant="outline" />}
         >
           {t("actions.menu")}
-          <CaretDownIcon aria-hidden weight="duotone" />
+          <CaretDownIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           {actions.map(action => (
@@ -435,7 +435,6 @@ const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
             <CaretDownIcon
               aria-hidden
               className="text-muted-foreground size-3.5 shrink-0"
-              weight="duotone"
             />
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64">

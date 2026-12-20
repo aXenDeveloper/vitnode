@@ -685,7 +685,6 @@ export const ProfileContent = ({
                         <CaretRightIcon
                           aria-hidden="true"
                           className="text-muted-foreground size-4 shrink-0"
-                          weight="duotone"
                         />
                       </button>
                     </DrawerTrigger>

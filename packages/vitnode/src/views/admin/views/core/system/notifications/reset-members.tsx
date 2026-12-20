@@ -25,7 +25,7 @@ export const ResetMembersButton = ({
           <span className="text-foreground font-medium">{t("warning")}</span>
         </span>
       }
-      icon={<ArrowCounterClockwiseIcon aria-hidden weight="duotone" />}
+      icon={<ArrowCounterClockwiseIcon aria-hidden />}
       onSubmit={async ({ onClose }) => {
         const mutation = await onReset();
 
@@ -46,7 +46,7 @@ export const ResetMembersButton = ({
       title={t("title")}
     >
       <Button variant="ghost">
-        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+        <ArrowCounterClockwiseIcon aria-hidden />
         {t("button")}
       </Button>
     </ConfirmActionAlertDialog>
