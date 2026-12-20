@@ -4,6 +4,7 @@ import {
   forumSolutionEventListeners,
   forumStatsEventListeners,
 } from "@/api/lib/events";
+import { forumPollEventListeners } from "@/api/polls/listeners";
 
 import { feedLiveRoute } from "./routes/feed-live.route";
 import { feedModerationRoute } from "./routes/feed-moderation.route";
@@ -13,6 +14,7 @@ import { topicStatsRoute } from "./routes/list-topic-stats.route";
 import { forumTopicsRoute } from "./routes/list-topics.route";
 import { topicPageRoute, topicViewerRoute } from "./routes/page-data.route";
 import { topicPinRoute, updateTopicPinRoute } from "./routes/pin.route";
+import { pollRoutes } from "./routes/polls.route";
 import {
   markAllReadRoute,
   markTopicsReadRoute,
@@ -49,10 +51,12 @@ export const forumModule = buildModule({
     topicReadsRoute,
     markTopicsReadRoute,
     markAllReadRoute,
+    ...pollRoutes,
   ],
   events: [
     ...forumStatsEventListeners,
     ...forumFeedLiveEventListeners,
     ...forumSolutionEventListeners,
+    ...forumPollEventListeners,
   ],
 });

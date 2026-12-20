@@ -138,6 +138,25 @@ const toHttpError = (
   });
 };
 
+/**
+ * Answers an error thrown by `ContentPublicWriteService` the way the generated
+ * public-write routes do: `401`/`403`/`404` for a refusal, `400` for invalid
+ * input, `409` for a conflict and `422` for the content filters, each with a
+ * `ContentPublicWriteRejection` body. For a plugin's own write route built on
+ * the service. Always throws. Server-only.
+ *
+ * @throws An `HTTPException` carrying the response; anything it does not
+ * recognise is rethrown as it was.
+ */
+export const throwContentPublicWriteError = (
+  error: unknown,
+  context: {
+    action: "create" | "update";
+    contentTypeId: string;
+    itemId?: ContentId;
+  },
+): never => toHttpError(error, context);
+
 const guard =
   (
     definition: AnyContentTypeDefinition,

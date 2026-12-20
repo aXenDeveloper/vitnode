@@ -16,7 +16,11 @@ With **Edit, move and set policies of forums**, open **AdminCP → Forum → For
 2. Under **Topics**, set **New posts** to **Wait for approval**. Leave **Comments** unchanged to keep the current reply policy.
 3. Choose **Save rules**. Moderators can [review submissions](/docs/dev/moderation/review-approvals) in **Moderator CP → Approvals**.
 
-<ImgDocs className="*:max-w-full sm:max-w-sm" src={rules} alt="Publishing rules for Announcements before changing New posts from inherited immediate publishing" />
+<ImgDocs
+  className="*:max-w-full sm:max-w-sm"
+  src={rules}
+  alt="Publishing rules for Announcements before changing New posts from inherited immediate publishing"
+/>
 
 **Inherit** uses the parent forum's rules or the site defaults. **Edits to published posts** controls what happens when authors change an existing topic.
 
@@ -28,7 +32,12 @@ In **AdminCP → Staff → Moderators**, [choose a moderator](/docs/dev/moderati
 
 Open the topic and choose **More topic actions** beside the title.
 
-<ImgDocs withoutBackground className="*:max-w-full" src={actions} alt="More topic actions with Pin, Close, Move, Edit and Report" />
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={actions}
+  alt="More topic actions with Pin, Close, Move, Edit and Report"
+/>
 
 - **Pin** keeps the topic first in its own forum. It requires **Edit** and leaves the combined feed unchanged. Choose **Unpin** to restore normal sorting.
 - **Close** stops replies. Moderators need **Close and reopen topics**. Those with **Comment in closed topics** can still reply.
@@ -38,7 +47,11 @@ Open the topic and choose **More topic actions** beside the title.
 
 Moderators correct an answer the starter chose by mistake, or choose one for an abandoned question. [Turn on best answers](/docs/guides/forum/solutions#turn-on-best-answers-for-a-forum) for the forum first.
 
-1. In **AdminCP → Staff → Moderators**, give the moderator **Solutions → Choose, replace and remove the best answer of topics**. Limit it to one forum or include its subforums.
-2. On the topic, choose **Mark as answer**, **Replace answer** or **Remove answer** on a reply, then confirm.
+1. In **AdminCP → Staff → Moderators**, give the moderator **Answers → Mark and unmark the answer of topics**. Limit it to one forum or include its subforums.
+2. On the topic, choose **Mark as answer** or **Unmark as answer** on a reply, then confirm. To move the answer to another reply, unmark it first.
 
 Moderators can do this in closed topics too, where the starter no longer can. Each change goes to the moderator log in **AdminCP → Staff → Moderators → Logs**, scoped to the forum, and the new answer's author is notified. A moderator out of the grant's forums sees no buttons and gets `403` from the API.
+
+## Close or hide a poll
+
+Moderators with **Polls** for a forum can **Close poll** or **Hide poll** on any poll there, from the poll itself. See [Moderate polls](/docs/guides/forum/polls#moderate-polls).

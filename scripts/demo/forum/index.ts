@@ -12,6 +12,7 @@ import type {
 
 import {
   backdateFollows,
+  backdateNotification,
   backdateReactions,
   backdateReports,
   backdateSubmissions,
@@ -30,6 +31,12 @@ const FORUM_PLUGIN = "@vitnode/forum";
 const FORUMS_ADMIN = api(FORUM_PLUGIN, "/admin/content/forum_forums");
 const TOPICS = api(FORUM_PLUGIN, "/content/topics");
 const COMMENTS = api(FORUM_PLUGIN, "/content/comments");
+/** The forum module's own topic routes: solutions. */
+const FORUM_TOPICS = api(FORUM_PLUGIN, "/forum/topics");
+/** A role's plugin settings (AdminCP → Users → Roles → edit role). */
+const roleSettingsPath = (roleId: number) =>
+  api(CORE_PLUGIN, `/admin/roles/${String(roleId)}/settings`);
+const POLL_SETTING_KEYS = ["polls.start", "polls.vote"] as const;
 const TOPIC_TYPE = "forum.topic";
 const COMMENT_TYPE = "forum.comment";
 
@@ -50,8 +57,25 @@ interface PostStamp {
   views?: number;
 }
 
+/** A topic changed at `at`: closed, hidden, or given an answer. */
+interface TopicStamp {
+  at: string;
+  topicId: number;
+}
+
+/** A role's Forum poll settings, as the run found them. */
+interface PollGrant {
+  roleId: number;
+  values: { key: string; value: boolean }[];
+}
+
 interface ForumState {
   forums: { depth: number; id: number }[];
+  /**
+   * The poll grants of the roles the run changed, as they were before, so
+   * cleanup can put them back. `null` when the run changed nothing.
+   */
+  pollGrants?: null | PollGrant[];
   /**
    * The default role's editor upload kinds before the run added `video`, so
    * cleanup can put them back. `null` when the run changed nothing.
@@ -59,9 +83,15 @@ interface ForumState {
   roleUploads?: null | { kinds: string[]; roleId: number };
   /** When everything should look like it happened; see `backdate`. */
   timeline: {
+    /** Best answers, with the reply so the author's notification is found. */
+    answers: (TopicStamp & { commentId: number })[];
+    closed: TopicStamp[];
     comments: PostStamp[];
     follows: { at: string; topicId: number; userId: number }[];
     forumsAt: null | string;
+    hidden: TopicStamp[];
+    /** A topic's poll, dated with it, and when each member voted. */
+    polls: (TopicStamp & { ballots: { at: string; userId: number }[] })[];
     reactions: {
       at: string;
       id: number;
@@ -107,14 +137,19 @@ const newPost = (
 export const forumDemo = defineDemoModule<ForumState>({
   id: "forum",
   description:
-    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, a reported spam topic and warnings for it and a heated reply, and posts the word filters mask, hold for approval or refuse",
+    "Forum tree with subforums, conversations over weeks with nested replies, photos, an uploaded video, reactions, follows, edited posts, best answers marked by starters and a moderator, a poll members vote in, closed topics, a reported spam topic that staff warn about and hide, a warning for a heated reply, and posts the word filters mask, hold for approval or refuse",
   initialState: () => ({
     forums: [],
+    pollGrants: null,
     roleUploads: null,
     timeline: {
+      answers: [],
+      closed: [],
       comments: [],
       follows: [],
       forumsAt: null,
+      hidden: [],
+      polls: [],
       reactions: [],
       reports: [],
       topics: [],
@@ -136,6 +171,8 @@ export const forumDemo = defineDemoModule<ForumState>({
     const scale = context.days / DATA_DAYS;
 
     state.roleUploads = await allowMemberVideos(context);
+    await context.save();
+    state.pollGrants = await allowMemberPolls(context);
     await context.save();
 
     const forumIds = new Map<string, number>();
@@ -180,7 +217,12 @@ export const forumDemo = defineDemoModule<ForumState>({
     log(`forums: ${String(state.forums.length)}`);
 
     const counts = {
+      answers: 0,
+      closed: 0,
       edits: 0,
+      hidden: 0,
+      polls: 0,
+      votes: 0,
       follows: 0,
       images: 0,
       reactions: 0,
@@ -408,17 +450,46 @@ export const forumDemo = defineDemoModule<ForumState>({
         label: `topic "${topic.title}"`,
         text: topic.text,
         title: topic.title,
-        write: async attempt =>
-          await author.client.request<WrittenRecord>(TOPICS, {
-            body: {
-              values: {
-                body: await documentOf(topicPost, author, attempt.text),
-                forum: forumId,
-                title: attempt.title,
+        write: async attempt => {
+          const values = {
+            body: await documentOf(topicPost, author, attempt.text),
+            forum: forumId,
+            title: attempt.title,
+          };
+          if (!topic.poll) {
+            return await author.client.request<WrittenRecord>(TOPICS, {
+              body: { values },
+              method: "POST",
+            });
+          }
+          const { poll } = topic;
+          const maxChoices = poll.maxChoices ?? 1;
+
+          // A topic with a poll is started through the forum, in one write.
+          return await author.client.request<WrittenRecord>(
+            `${FORUM_TOPICS}/poll`,
+            {
+              body: {
+                topic: { values },
+                poll: {
+                  allowVoteChange: poll.allowVoteChange ?? false,
+                  closesAt:
+                    poll.closesInDays === undefined
+                      ? null
+                      : new Date(
+                          now.getTime() + poll.closesInDays * 24 * HOUR,
+                        ).toISOString(),
+                  maxChoices,
+                  mode: maxChoices > 1 ? "multiple" : "single",
+                  options: poll.options.map(label => ({ label })),
+                  question: poll.question,
+                  results: poll.results ?? "after_vote",
+                },
               },
+              method: "POST",
             },
-            method: "POST",
-          }),
+          );
+        },
       });
       if (!written) {
         if (topic.replies.length > 0) {
@@ -543,6 +614,49 @@ export const forumDemo = defineDemoModule<ForumState>({
         }
       }
 
+      if (topic.poll) {
+        const ballots: { at: string; userId: number }[] = [];
+        const pollPath = `${FORUM_TOPICS}/${String(created.id)}/poll`;
+        for (const [handle, picks] of Object.entries(topic.poll.votes)) {
+          const voter = member(handle);
+          const state = await voter.client.send<{
+            poll: null | { options: { id: number }[]; version: number };
+            viewer: null | { ballot: null | { revision: number } };
+          }>(`${pollPath}/viewer`);
+          if (!state.poll) {
+            throw new Error(`"${topic.title}" has no poll to vote in.`);
+          }
+          const { options, version } = state.poll;
+          await voter.client.send(`${pollPath}/vote`, {
+            body: {
+              expectedRevision: state.viewer?.ballot?.revision ?? 0,
+              optionIds: picks.map(index => {
+                const option = options[index];
+                if (!option) {
+                  throw new Error(
+                    `@${handle} votes for choice ${String(index)} of "${topic.title}", which has ${String(options.length)}.`,
+                  );
+                }
+                return option.id;
+              }),
+              pollVersion: version,
+            },
+            method: "PUT",
+          });
+          // Most vote in the first day, the rest over the next two.
+          const at = within(topicAt, random() < 0.7 ? 24 : 72);
+          ballots.push({ at: at.toISOString(), userId: voter.id });
+          context.activity(voter.id, at);
+          counts.votes++;
+        }
+        timeline.polls.push({
+          at: topicAt.toISOString(),
+          ballots,
+          topicId: created.id,
+        });
+        counts.polls++;
+      }
+
       for (const handle of topic.followers ?? []) {
         const follower = member(handle);
         await follower.client.send(`${TOPICS}/${String(created.id)}/follow`, {
@@ -602,8 +716,8 @@ export const forumDemo = defineDemoModule<ForumState>({
         warning: DemoWarning | undefined,
         from: Date,
         reportId?: number,
-      ) => {
-        if (!warning) return;
+      ): Promise<Date | null> => {
+        if (!warning) return null;
         const id = await issueDemoWarning(context, {
           content: {
             pluginId: FORUM_PLUGIN,
@@ -614,16 +728,80 @@ export const forumDemo = defineDemoModule<ForumState>({
           userId: member(post.authorHandle).id,
           warning,
         });
-        if (id === null) return;
+        if (id === null) return null;
         const at = within(new Date(from.getTime() + HOUR), 3);
         timeline.warnings.push({ at: at.toISOString(), id });
         context.activity(member("staff").id, at);
         counts.warnings++;
+
+        return at;
       };
-      await warn(topicPost, topic.warning, lastReportAt, reportIds[0]);
+      const topicWarnedAt = await warn(
+        topicPost,
+        topic.warning,
+        lastReportAt,
+        reportIds[0],
+      );
       for (const [index, reply] of topic.replies.entries()) {
         const post = replies[index];
         if (post && !post.held) await warn(post, reply.warning, post.at);
+      }
+
+      // The answer first: once a topic is closed its starter can no longer
+      // choose one.
+      if (topic.answer) {
+        const answer = replies[topic.answer.reply];
+        if (!answer || answer.held) {
+          throw new Error(
+            `The answer of "${topic.title}" is reply ${String(topic.answer.reply)}, which was refused or waits for approval.`,
+          );
+        }
+        const chooser = topic.answer.byStaff ? member("staff") : author;
+        const solution = `${FORUM_TOPICS}/${String(created.id)}/solution`;
+        const { version } = await chooser.client.send<{ version: number }>(
+          `${solution}/controls`,
+        );
+        await chooser.client.send(solution, {
+          body: { commentId: answer.id, expectedVersion: version },
+          method: "PUT",
+        });
+        const at =
+          topic.answer.after === undefined
+            ? within(threadEnd, 4)
+            : clamp(new Date(threadEnd.getTime() + topic.answer.after * HOUR));
+        timeline.answers.push({
+          at: at.toISOString(),
+          commentId: answer.id,
+          topicId: created.id,
+        });
+        context.activity(chooser.id, at);
+        counts.answers++;
+      }
+
+      if (topic.closed) {
+        await member("staff").client.send(
+          `${TOPICS}/${String(created.id)}/close`,
+          { method: "POST" },
+        );
+        const at = clamp(
+          new Date(threadEnd.getTime() + topic.closed.after * HOUR),
+        );
+        timeline.closed.push({ at: at.toISOString(), topicId: created.id });
+        context.activity(member("staff").id, at);
+        counts.closed++;
+      }
+
+      if (topic.hidden) {
+        await member("staff").client.send(
+          `${TOPICS}/${String(created.id)}/hide`,
+          { body: { reason: topic.hidden.reason }, method: "POST" },
+        );
+        // After the reports, and the warning that came of them.
+        const from = topicWarnedAt ?? lastReportAt;
+        const at = clamp(new Date(from.getTime() + topic.hidden.after * HOUR));
+        timeline.hidden.push({ at: at.toISOString(), topicId: created.id });
+        context.activity(member("staff").id, at);
+        counts.hidden++;
       }
 
       await context.save();
@@ -646,7 +824,7 @@ export const forumDemo = defineDemoModule<ForumState>({
     await context.save();
 
     log(
-      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
+      `${String(topics.length)} topics, ${String(counts.replies)} replies, ${String(counts.images)} photos${context.images.linked ? " (linked by URL)" : ""}, ${String(counts.videos)} videos${context.videos.linked ? " (linked by URL)" : ""}, ${String(counts.edits)} edits, ${String(counts.answers)} answers, ${String(counts.closed)} closed, ${String(counts.hidden)} hidden, ${String(counts.polls)} polls with ${String(counts.votes)} votes, ${String(counts.reactions)} reactions, ${String(counts.follows)} extra follows, ${String(counts.reports)} reports, ${String(counts.warnings)} warnings; word filter: ${String(counts.filterRefused)} refused, ${String(counts.filterHeld)} left in the queue, ${String(counts.filterApproved)} held and approved`,
     );
   },
 
@@ -729,6 +907,57 @@ export const forumDemo = defineDemoModule<ForumState>({
       })),
     );
     await backdateWarnings(sql, timeline.warnings);
+
+    // A moderator's choice also left a moderator log entry.
+    for (const { at, commentId, topicId } of timeline.answers) {
+      await sql(
+        `update forum_topic_solutions set "selectedAt" = $1::timestamp where "topicId" = $2`,
+        [at, topicId],
+      );
+      await sql(
+        `update core_audit_logs set "createdAt" = $1::timestamp where "pluginId" = $2 and action like 'solution.%' and "targetId" = $3`,
+        [at, FORUM_PLUGIN, String(topicId)],
+      );
+      await backdateNotification(
+        sql,
+        "forum.comment_solution",
+        `forum.solution:${String(topicId)}:${String(commentId)}`,
+        at,
+      );
+    }
+    for (const { at, ballots, topicId } of timeline.polls) {
+      await sql(
+        `update forum_polls set "createdAt" = $1::timestamp, "updatedAt" = $1::timestamp where "topicId" = $2`,
+        [at, topicId],
+      );
+      for (const ballot of ballots) {
+        await sql(
+          `update forum_poll_ballots b set "createdAt" = $1::timestamp, "updatedAt" = $1::timestamp from forum_polls p where p.id = b."pollId" and p."topicId" = $2 and b."userId" = $3`,
+          [ballot.at, topicId, ballot.userId],
+        );
+      }
+    }
+    for (const { at, topicId } of timeline.closed) {
+      await sql(
+        `update forum_topics set "closedAt" = $1::timestamp where id = $2`,
+        [at, topicId],
+      );
+    }
+    // With the revision and moderator log entry the hide wrote.
+    for (const { at, topicId } of timeline.hidden) {
+      await sql(
+        `update forum_topics set "hiddenAt" = $1::timestamp where id = $2`,
+        [at, topicId],
+      );
+      await sql(
+        `update core_content_revisions set "createdAt" = $1::timestamp where "contentTypeId" = $2 and "itemId" = $3 and operation = 'hide'`,
+        [at, TOPIC_TYPE, String(topicId)],
+      );
+      await sql(
+        `update core_audit_logs set "createdAt" = $1::timestamp where "contentTypeId" = $2 and "targetId" = $3 and action = 'content.hidden'`,
+        [at, TOPIC_TYPE, String(topicId)],
+      );
+    }
   },
 
   cleanupDatabase: async (sql, { timeline }) => {
@@ -762,6 +991,30 @@ export const forumDemo = defineDemoModule<ForumState>({
       }
     }
     log(`forums deleted: ${String(forums.length)}`);
+
+    if (state.pollGrants) {
+      let restored = 0;
+      for (const { roleId, values } of state.pollGrants) {
+        const result = await admin.request(roleSettingsPath(roleId), {
+          body: {
+            values: values.map(({ key, value }) => ({
+              key,
+              pluginId: FORUM_PLUGIN,
+              value,
+            })),
+          },
+          method: "PUT",
+        });
+        if (result.ok || result.status === 404) {
+          restored++;
+        } else {
+          log(
+            `poll settings of role ${String(roleId)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
+          );
+        }
+      }
+      log(`poll settings: ${String(restored)} roles back as they were`);
+    }
 
     if (state.roleUploads) {
       const { kinds, roleId } = state.roleUploads;
@@ -815,4 +1068,75 @@ const allowMemberVideos = async ({
   log(`roles: members may upload videos in editors (role ${String(role.id)})`);
 
   return { kinds: role.editorUploadKinds, roleId: role.id };
+};
+
+/**
+ * Turns on Start polls and Vote in polls for every member role (AdminCP →
+ * Users → Roles → edit role → Forum), in case an admin turned them off; they
+ * are on by default. Returns the changed
+ * roles' values as they were, for cleanup; `null` when nothing changed or the
+ * roles could not be read.
+ */
+const allowMemberPolls = async ({
+  admin,
+  log,
+}: DemoContext): Promise<ForumState["pollGrants"]> => {
+  const roles = await admin.request<{ edges?: { id: number }[] }>(
+    api(CORE_PLUGIN, "/admin/roles/list"),
+  );
+  if (!roles.ok || !roles.data.edges) {
+    log(
+      `poll settings: could not read the roles (${String(roles.status)}); polls may be refused`,
+    );
+
+    return null;
+  }
+
+  const before: PollGrant[] = [];
+  for (const { id } of roles.data.edges) {
+    const current = await admin.request<{
+      plugins: {
+        groups: { settings: { key: string; value: unknown }[] }[];
+        pluginId: string;
+      }[];
+    }>(roleSettingsPath(id));
+    // The Guest role has no poll settings: guests never start or vote.
+    const settings =
+      current.data.plugins
+        ?.find(plugin => plugin.pluginId === FORUM_PLUGIN)
+        ?.groups.flatMap(group => group.settings)
+        .filter(setting =>
+          (POLL_SETTING_KEYS as readonly string[]).includes(setting.key),
+        ) ?? [];
+    if (!current.ok || settings.length === 0) continue;
+    if (settings.every(setting => setting.value === true)) continue;
+
+    const updated = await admin.request(roleSettingsPath(id), {
+      body: {
+        values: POLL_SETTING_KEYS.map(key => ({
+          key,
+          pluginId: FORUM_PLUGIN,
+          value: true,
+        })),
+      },
+      method: "PUT",
+    });
+    if (!updated.ok) {
+      log(
+        `poll settings of role ${String(id)}: could not turn them on (${String(updated.status)})`,
+      );
+      continue;
+    }
+    before.push({
+      roleId: id,
+      values: settings.map(({ key, value }) => ({
+        key,
+        value: value === true,
+      })),
+    });
+  }
+  if (before.length === 0) return null;
+  log(`poll settings: ${String(before.length)} roles may start and vote`);
+
+  return before;
 };

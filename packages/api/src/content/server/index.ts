@@ -53,6 +53,7 @@ export {
   cancelContentSubmissions,
   findLatestContentSubmission,
   findPendingContentSubmission,
+  setContentSubmissionReview,
 } from "../approvals/server/submissions";
 export type { ContentSubmissionRow } from "../approvals/server/submissions";
 export {
@@ -184,6 +185,8 @@ export {
   resolveContentPublicRowFiles,
   withContentRowFiles,
 } from "./files";
+export { ContentFilteredError, runContentFilters } from "./filters";
+export type { ContentFilterIssue, ContentFilterOutcome } from "./filters";
 export { contentListHiddenAccess } from "./hidden-access";
 export { contentPublicListCondition } from "./hidden-list";
 export type {
@@ -331,6 +334,7 @@ export type {
 export {
   buildContentPublicWriteRoutes,
   contentPublicWriteRoutes,
+  throwContentPublicWriteError,
 } from "./public-write-routes";
 export type { ContentPublicWriteRoutesOf } from "./public-write-routes";
 export {
@@ -338,7 +342,10 @@ export {
   resolveContentPublicationPolicy,
 } from "./public-write-service";
 export type {
+  ContentPublicationDecision,
   ContentPublicationPolicyInput,
+  ContentPublicCreateContribution,
+  ContentPublicCreateOptions,
   ContentPublicWriteService,
 } from "./public-write-service";
 export {
@@ -361,6 +368,7 @@ export type { ReferenceTarget } from "./references";
 export {
   onContentRefreshRootChanged,
   publishContentRefresh,
+  signalContentThreadExtension,
 } from "./refresh/publish";
 export type { ContentRefreshChange } from "./refresh/publish";
 export {

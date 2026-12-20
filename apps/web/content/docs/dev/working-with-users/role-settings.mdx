@@ -1,0 +1,172 @@
+---
+title: Role settings
+description: Add your plugin's own per-role settings to the AdminCP role editor with defineRoleSettings, and read a member's value in an API route with getRoleSetting.
+icon: SlidersHorizontal
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import roleSettingsForum from './role-settings-forum.webp'
+
+A role setting is an option your plugin adds to **AdminCP → Core → Users → Roles → Edit role**. You declare it once. Core then stores each role's value, shows the control under your plugin's name and saves it with the role.
+
+In this lesson, the Site Notes list route only answers roles with **View notes**, and returns at most **Notes per request**.
+
+## Before you begin
+
+- The `site-notes` plugin with the list route from [Database](/docs/dev/database), and `pnpm dev` running.
+
+<Steps>
+
+<Step>
+
+### Declare the settings
+
+Create `src/role-settings.ts`. Settings are grouped into sections, and each group becomes one section of the role editor:
+
+```ts title="plugins/site-notes/src/role-settings.ts"
+import { defineRoleSettings } from '@vitnode/api/lib/role-settings'
+
+import { manifest } from '@/manifest.gen'
+
+export const roleSettings = defineRoleSettings(manifest, {
+  notes: {
+    view: { type: 'boolean', default: true },
+    max_notes: { type: 'number', default: 20, min: 1, max: 100 },
+  },
+})
+```
+
+`roleSettings.notes.view` and `roleSettings.notes.max_notes` are now typed references. The file imports no server code, so both halves of the plugin can use it.
+
+</Step>
+
+<Step>
+
+### Register them
+
+Pass the declarations to `buildApiPlugin` in `src/config.api.ts` (excerpt):
+
+```ts title="plugins/site-notes/src/config.api.ts"
+import { roleSettings } from '@/role-settings' // [!code ++]
+
+export const siteNotesApiPlugin = () =>
+  buildApiPlugin({
+    manifest,
+    modules: [helloModule, notesModule],
+    roleSettings, // [!code ++]
+  })
+```
+
+</Step>
+
+<Step>
+
+### Label them
+
+Add a `role_settings` object inside the `site-notes` object of `src/locales/en.json`. The editor's category uses the plugin's `title`:
+
+```json title="plugins/site-notes/src/locales/en.json"
+{
+  "site-notes": {
+    "title": "Site Notes",
+    "role_settings": {
+      "notes": {
+        "title": "Notes",
+        "view": {
+          "label": "View notes",
+          "desc": "Read the notes list."
+        },
+        "max_notes": {
+          "label": "Notes per request",
+          "unit": "notes"
+        }
+      }
+    }
+  }
+}
+```
+
+</Step>
+
+<Step>
+
+### Read the member's value
+
+In `src/api/modules/notes/routes/list.route.ts`, read both settings with `getRoleSetting`. It combines the member's primary and secondary roles. Visitors who are not signed in get the Guest role's value:
+
+```ts title="plugins/site-notes/src/api/modules/notes/routes/list.route.ts"
+import { getRoleSetting } from "@vitnode/api/lib/get-role-setting"; // [!code ++]
+import { HTTPException } from "hono/http-exception"; // [!code ++]
+
+import { roleSettings } from "@/role-settings"; // [!code ++]
+
+// Inside the route, next to 200:
+//   403: { description: "The role cannot view notes." },
+
+handler: async c => {
+  // [!code ++:4]
+  if (!(await getRoleSetting(c, roleSettings.notes.view))) {
+    throw new HTTPException(403, { message: "You cannot view notes." });
+  }
+  const maxNotes = await getRoleSetting(c, roleSettings.notes.max_notes); // [!code ++]
+  const notes = await c
+    .get("db")
+    .select({ id: site_notes.id, title: site_notes.title, body: site_notes.body })
+    .from(site_notes)
+    .orderBy(desc(site_notes.createdAt), desc(site_notes.id))
+    .limit(maxNotes ?? 100); // [!code ++]
+
+  return c.json(notes, 200);
+},
+```
+
+`getRoleSetting` reads the stored values once per request and plugin, so calling it twice costs one query.
+
+</Step>
+
+</Steps>
+
+## Check the result
+
+Open **AdminCP → Core → Users → Roles**, choose **Edit role** on **Guest** and select **Site Notes** in the sidebar. Turn off **View notes** and choose **Save changes**. The Forum plugin adds its poll settings the same way:
+
+<ImgDocs withoutBackground className="*:max-w-full" src={roleSettingsForum} alt="Edit role for Member with the Forum category selected: a Polls section with Start polls and Vote in polls switched on" />
+
+Signed out, the list is refused:
+
+```bash
+curl -i http://localhost:3000/api/site-notes/notes
+```
+
+The response is `403`. Turn **View notes** back on for Guest, set **Notes per request** to `2`, and the same request returns two notes. Saving a role emits [`role.updated`](/docs/dev/events/built-in-events/users-and-roles#role-events).
+
+## Setting types
+
+| `type`    | Options                                            | A member gets                                                                                                                                        |
+| --------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boolean` | `default`                                          | `true` when any of their roles has it on                                                                                                             |
+| `number`  | `default`, `min` (default `0`), `max`, `unlimited` | The highest value of their roles. `null` means unlimited and wins. The editor offers **Unlimited** when `default` is `null` or `unlimited` is `true` |
+| `select`  | `default`, `options`                               | The most permissive option of their roles. List `options` from least to most permissive                                                              |
+
+Every type also takes `guests`. With `guests: false` the setting is hidden on the Guest role, and visitors who are not signed in get `false`, `0` or the first option.
+
+A role keeps no value for a setting at its default. Changing `default` in a plugin update reaches every role nobody changed. A stored value that no longer fits a narrowed range or option list falls back to the default.
+
+## Labels
+
+Labels live in the plugin's frontend messages, under `{pluginId}.role_settings`:
+
+| Key                               | Shows as                                    |
+| --------------------------------- | ------------------------------------------- |
+| `{group}.title`                   | Section heading. Required                   |
+| `{group}.desc`                    | Line under the heading                      |
+| `{group}.{name}.label`            | Setting name. Required                      |
+| `{group}.{name}.desc`             | Line under the name                         |
+| `{group}.{name}.unit`             | Text after a number field                   |
+| `{group}.{name}.options.{option}` | A `select` option. Required for each option |
+
+The role editor's search finds settings by label and description.
+
+## Read another member's value
+
+`getRoleSetting(c, ref, user)` takes a third argument: `{ id, roleId }` for a member, or `null` for a guest. To show one value per role, for example in an admin table, use `getRoleSettingByRole(c, ref, roleIds)`, which returns a `Map` of role id to value.

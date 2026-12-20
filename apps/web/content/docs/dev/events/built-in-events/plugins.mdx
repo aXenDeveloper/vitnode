@@ -95,6 +95,32 @@ Both carry `{ topicId, forumId, commentId, previousCommentId, actorId, byModerat
   alt="A forum topic with its moderator menu open, showing Pin, Close, Move, Edit and Report"
 />
 
+### Forum poll events
+
+[Topic polls](/docs/guides/forum/polls) emit their own events after the write commits. None carries a voter or a choice.
+
+```ts
+import {
+  forumPollClosedEvent,
+  forumPollCreatedEvent,
+  forumPollRemovedEvent,
+  forumPollSuppressedEvent,
+  forumPollUpdatedEvent,
+  forumPollVotedEvent,
+} from '@vitnode/forum/api/event-definitions'
+```
+
+| Event                   | Payload                                               | Fires when                                                                         |
+| ----------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `forum.poll.created`    | `{ pollId, topicId, forumId, actorId }`               | A topic was created with a poll, live or waiting for review                        |
+| `forum.poll.updated`    | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator changed the poll, or a moderator applied a waiting change |
+| `forum.poll.removed`    | `{ pollId, topicId, forumId, actorId }`               | The poll was removed before its first ballot                                       |
+| `forum.poll.voted`      | `{ pollId, topicId, forumId }`                        | A ballot was cast or replaced. An identical retry emits nothing                    |
+| `forum.poll.closed`     | `{ pollId, topicId, forumId, actorId }`               | The author or a moderator closed the poll. A deadline passing emits nothing        |
+| `forum.poll.suppressed` | `{ pollId, topicId, forumId, actorId, suppressed }`   | A moderator hid the poll (`suppressed: true`) or showed it again                   |
+
+Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
+
 ## Newsroom events
 
 The newsroom demo plugin defines one event in `plugins/newsroom/src/api/events.ts` and registers it with `buildApiPlugin({ eventDefinitions })`.

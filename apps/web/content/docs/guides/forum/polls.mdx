@@ -1,0 +1,120 @@
+---
+title: Add a poll to a topic
+description: Let members attach a single-choice or multiple-choice poll to a new forum topic, vote in it and read the results.
+icon: ChartBarHorizontal
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import roleSettings from '../../dev/working-with-users/role-settings-forum.webp'
+import composer from './poll-composer.webp'
+import results from './poll-results.webp'
+
+A forum poll asks readers one question inside a topic. A member adds it while starting the topic, and readers vote without leaving the page. Each topic has at most one poll, and it follows the topic: it is published, held for approval, hidden and deleted together with it.
+
+## Allow roles to use polls
+
+Every role except Guest can start and vote in polls by default. A member keeps each one while any of their roles has it, so to take polls away, turn them off on each of the member's roles.
+
+1. With **Edit roles**, open **AdminCP → Core → Users → Roles** and choose **Edit role** on a role, such as **Member**.
+2. Select **Forum** in the sidebar. Under **Polls**, switch **Start polls** or **Vote in polls** off or on.
+3. Choose **Save changes**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={roleSettings} alt="Edit role for Member with the Forum category selected: Start polls and Vote in polls switched on" />
+
+A member also needs access to the forum: they can only add a poll where they may post a topic, and only vote in topics they may read. Guests never vote.
+
+## Set polls per forum
+
+Every forum takes polls, and shows results only to readers who voted, until you change it.
+
+1. Open **AdminCP → Forum → Forums**, open a forum's menu and choose **Edit**.
+2. Turn off **Polls** to stop new polls in that forum. **Add poll** disappears from its composer, and existing polls stay.
+3. With **Polls** on, turn on **Show results before voting** to offer **Always** under **Show results**.
+4. Choose **Save changes**.
+
+While **Show results before voting** is off, polls already set to **Always** show their results only after a member votes, or once the poll closes.
+
+## Add a poll to a new topic
+
+1. Open `/forum`, choose **New topic** and write the title and message as usual.
+2. Choose **Add poll**. Enter a **Question** of up to 200 characters.
+3. Enter two to ten **Choices** of up to 100 characters each. Select **Add choice** or press Enter in the last choice to add another. Choices must differ by more than case or spacing.
+4. Drag a choice by its handle, or tap the handle and choose **Up** or **Down**. With the handle focused, press Space, move with the arrow keys and press Space again to drop. Escape cancels the move.
+5. Open **Voting settings** to change the defaults. **Single** allows one answer. For **Multiple**, set the **Choice limit**.
+6. Under **Show results**, choose **After voting** or **After closing**. **Always** appears only where the forum allows results before voting.
+7. Optionally turn on **Allow vote changes** or **Set a deadline**. Enter **Closes at** in your time zone.
+8. Choose **Preview**, pick your answers and select **Test vote**. This only tests the draft. Close the preview and choose **Post topic** to publish.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={composer} alt="Poll with three draggable choices and Voting settings open. Each voter can pick up to two activities for a meetup." />
+
+In the preview, you’re the only voter. If you pick two activities, each shows 100%. Choose **Try again** to test a different ballot.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={results} alt="Test vote in the poll preview. Board games and City walk each have one vote, and Cooking class has none." />
+
+The topic and its poll are saved together. If the poll cannot be saved, the topic is not posted either, and everything you typed stays in the form so you can fix it.
+
+## Vote and read the results
+
+The poll shows how many choices you can pick, whether you can change your vote and when voting closes. Pick your choices and choose **Vote**. Where changes are allowed, **Change vote** replaces your whole ballot at once.
+
+Each percentage is the share of voters who picked that choice. In a multiple-choice poll a voter counts once for every choice they picked, so the percentages can add up to more than 100%:
+
+| Voter | Picked |
+| --- | --- |
+| 1 | A and B |
+| 2 | A |
+| 3 | B |
+| 4 | A and C |
+
+| Choice | Votes | Share of 4 voters |
+| --- | --- | --- |
+| A | 3 | 75% |
+| B | 2 | 50% |
+| C | 1 | 25% |
+
+The poll shows **4 voters** and **6 choices selected**. A check marks each of your choices. The bars and counts update as members vote. If the connection drops, the poll checks for missed votes when it reconnects.
+
+While results are hidden, nobody sees a count, not even moderators. A closed poll shows its results to everyone who can read the topic.
+
+## Deadlines and closing
+
+A poll with a deadline stops taking votes at that moment, checked by the server's clock. An open page switches to the results when it passes. The author can choose **Manage poll → Close poll** when their roles allow closing their own content; a closed poll stays closed for good. Closing the topic pauses voting, and reopening it does not reopen a closed poll.
+
+## Approval and editing
+
+In a forum that [requires approval](/docs/guides/forum/moderation#require-approval-for-new-topics), the poll waits with its topic. Moderators see its question, choices and rules in **Moderator CP → Approvals** beside the topic. Voting starts only once the topic is published.
+
+If the deadline passes while the topic waits, the topic is still published but its poll is hidden. The author sees **The poll is hidden** and can set a new deadline with **Edit poll**, or choose **Remove poll**.
+
+Until the first vote, the author or a moderator who may edit the topic can change everything, or remove the poll: with **Manage poll → Edit poll** on the topic, or in the **Poll** panel of the topic's edit page, where **Save changes** saves the poll with the topic. In a forum that reviews edits, the author's change waits for a moderator, who chooses **Apply change** or **Discard**; readers keep seeing the current poll meanwhile. After the first vote, the question, choices, limit, deadline and result rules are frozen. The topic itself can still be edited.
+
+## Moderate polls
+
+In **AdminCP → Staff → Moderators**, give **Polls** to a moderator and limit it to the forums they look after. It lets them:
+
+- **Close poll** for any poll in those forums.
+- **Hide poll** to take a poll away from readers, and **Show poll** to bring it back. Votes are kept.
+
+The permission does not let a moderator vote for anyone or see who voted. Hiding or deleting the topic hides or deletes its poll; showing the topic again brings the poll back.
+
+## Privacy and data
+
+Results are totals only. The site stores who voted, privately, so each member votes once, but no page, API answer or live update shows another member's choices. Polls are not anonymous: administrators with database access can see the ballots.
+
+A member's ballots are part of their [data download](/docs/guides/account/privacy#download-your-data). When an account is erased, its ballots are deleted and the totals drop that vote.
+
+## Troubleshooting
+
+| You see | Do this |
+| --- | --- |
+| No **Add poll** button | Switch on **Start polls** under **Forum** when you edit one of the member's roles, and check the forum has **Polls** on |
+| **Your role cannot vote in polls.** | Switch on **Vote in polls** under **Forum** when you edit one of the member's roles |
+| **Pick a deadline in the future.** | The deadline is in the past by the server's clock. Pick a later time |
+| **Someone already voted, so the poll can no longer be changed.** | Close the poll and start a new topic for a different question |
+| **The poll changed while you had it open.** | The author edited or closed it. Read the poll again and vote |
+
+## Related
+
+- [Start and follow topics](/docs/guides/forum/topics)
+- [Moderate a forum](/docs/guides/forum/moderation)
+- [Forum polls API](/docs/dev/plugins/forum/api#run-a-poll)

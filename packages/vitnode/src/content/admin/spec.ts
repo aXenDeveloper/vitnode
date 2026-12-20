@@ -45,13 +45,13 @@ export interface ContentFormFieldSpec {
   defaultValue?: boolean | null | number | string;
   description?: string;
   display?: "radio" | "select";
-
   fields?: ContentFormFieldSpec[];
+
   integer?: boolean;
   kind: ContentFieldKind;
   label: string;
-
   localized?: boolean;
+
   max?: number;
   /** `file` fields only: the largest upload the field accepts, in bytes. */
   maxBytes?: number;
@@ -62,8 +62,8 @@ export interface ContentFormFieldSpec {
   /** Lower bound on a repeatable's rows. */
   minItems?: number;
   minLength?: number;
-
   multiple?: boolean;
+
   name: string;
   nullable: boolean;
   /** Enum choices, already translated. */
@@ -79,8 +79,8 @@ export interface ContentFormFieldSpec {
    * can fill it in while the author types.
    */
   slugSource?: string;
-
   targetContentTypeId?: string;
+
   targetIdStrategy?: ContentIdStrategy;
   /**
    * `richText` fields only: the editor accepts image uploads, plus videos and
@@ -92,6 +92,8 @@ export interface ContentFormFieldSpec {
    * so one with access rules stores them privately.
    */
   uploadsFor?: string;
+  /** Shown only while this sibling field has this value. */
+  visibleWhen?: { equals: boolean | null | number | string; field: string };
 }
 
 export interface ContentFormSectionSpec {
@@ -170,6 +172,7 @@ export const projectFormField = (
     ...(fieldValue.description === undefined
       ? {}
       : { description: fieldValue.description }),
+    ...(fieldValue.visibleWhen ? { visibleWhen: fieldValue.visibleWhen } : {}),
   };
 
   switch (fieldValue.kind) {
@@ -910,8 +913,12 @@ export const buildFormSchemaFromSpec = (
           values?.[fieldSpec.name],
           labels,
         );
+        // A value saved before a field existed reads as `null`; a field that
+        // cannot be `null` opens on its default instead, as the API reads it.
+        const stored =
+          current === null && !fieldSpec.nullable ? undefined : current;
         const initial =
-          current === undefined
+          stored === undefined
             ? // Any to-many field opens on the empty set rather than on nothing -
               // a reference picker, a gallery, all of them. Two reasons, and the
               // second is the load-bearing one: the control renders a list, so
@@ -922,7 +929,7 @@ export const buildFormSchemaFromSpec = (
               fieldSpec.multiple === true
               ? []
               : fieldSpec.defaultValue
-            : current;
+            : stored;
 
         let schema: z.ZodType;
         if (initial !== undefined) {

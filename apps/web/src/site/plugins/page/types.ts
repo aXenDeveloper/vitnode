@@ -154,6 +154,13 @@ export interface PluginPageContent {
   }
   included: {
     items: readonly Omit<Feature, 'Icon'>[]
+    screenshot?: {
+      alt: string
+      dark: string
+      height: number
+      light: string
+      width: number
+    }
     text: string
     title: string
   }

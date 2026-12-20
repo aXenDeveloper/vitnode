@@ -3,18 +3,22 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
   ArrowLeftIcon,
+  ChartBarHorizontalIcon,
   PaperPlaneTiltIcon,
   PencilLineIcon,
+  TrashIcon,
   TreeStructureIcon,
 } from "@phosphor-icons/react/ssr";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AutoForm,
   type AutoFormOnSubmit,
   AutoFormSubmitButton,
   setFormFieldError,
 } from "@vitnode/core/components/form/auto-form";
-import { buttonVariants } from "@vitnode/core/components/ui/button";
+import { MotionFeatures } from "@vitnode/core/components/motion-features";
+import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
+import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -23,6 +27,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@vitnode/core/components/ui/empty";
+import { parseContentPublicWriteRejection } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
@@ -32,6 +37,8 @@ import {
   PageWidgets,
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import React, { useState } from "react";
 import { useTranslations } from "use-intl";
 
@@ -40,14 +47,28 @@ import {
   forumNewTopicPage,
 } from "@/editable-pages/forum-new-topic";
 import { manifest } from "@/manifest.gen";
+import {
+  effectivePollResults,
+  type ForumPollSettings,
+  forumPollSettingsOf,
+} from "@/polls/forum-settings";
 
 import type { Forum } from "./forum-data";
 import type { TopicNewSearch } from "./forum-links";
+import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
 
 import { useForumRejection } from "./forum-errors";
 import { FORUM_HREF, topicEditHref, topicHref } from "./forum-links";
 import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
 import { forumPageCrumbs } from "./forum-ui";
+import {
+  emptyPollDraft,
+  pollErrorKeyOf,
+  pollInputOf,
+  validatePollDraft,
+} from "./poll/poll-draft";
+import { PollEditorPending } from "./poll/poll-editor-pending";
+import { pollGrantsQueryOptions } from "./poll/poll-queries";
 import {
   BodyField,
   isBodyReady,
@@ -68,6 +89,14 @@ import { TopicForumField } from "./topic-forum-picker";
 import { TopicSimilarDropdown } from "./topic-similar";
 
 type TopicNewData = Forum[];
+
+// The poll editor loads only once a member adds a poll.
+const PollEditor = React.lazy(async () => ({
+  default: (await import("./poll/poll-editor")).PollEditor,
+}));
+const PollPreview = React.lazy(async () => ({
+  default: (await import("./poll/poll-preview")).PollPreview,
+}));
 
 const TopicNewBreadcrumb = () => {
   const t = useTranslations("@vitnode/forum.topics.new");
@@ -108,7 +137,138 @@ const TitleWithSimilar = ({
   </TopicSimilarDropdown>
 );
 
-const NewTopicReadyFrame = () => {
+/** The picked forum's poll settings; a forum not in the list gets the defaults. */
+const pollSettingsOfForum = (
+  forums: readonly Forum[],
+  forumId: string | undefined,
+): ForumPollSettings =>
+  forumPollSettingsOf(
+    forums.find(forum => String(forum.id) === forumId)?.metadata,
+  );
+
+/**
+ * The poll part of the composer, following the forum picked above: **Add
+ * poll** only where the forum takes polls, **Always** only where it shows
+ * results before voting. A poll drafted before switching to a forum without
+ * polls stays, with a note, until it is removed or the forum changes back.
+ */
+const NewTopicPollSection = ({
+  canCreate,
+  errors,
+  forums,
+  frameRef,
+  onChange,
+  onRemove,
+  poll,
+}: {
+  canCreate: boolean;
+  errors: PollDraftErrors;
+  forums: readonly Forum[];
+  frameRef: React.RefObject<HTMLDivElement | null>;
+  onChange: (next: PollDraft) => void;
+  onRemove: () => void;
+  poll: null | PollDraft;
+}) => {
+  const tPoll = useTranslations("@vitnode/forum.polls");
+  const settings = pollSettingsOfForum(forums, useDraft().forum);
+
+  const reduced = useReducedMotion();
+  if (!poll && (!canCreate || !settings.polls)) return null;
+
+  return (
+    <MotionFeatures>
+      <AnimatePresence initial={false} mode="wait">
+        {!poll ? (
+          <Button
+            className="self-start"
+            key="add"
+            onClick={() => {
+              onChange(emptyPollDraft());
+            }}
+            type="button"
+            variant="outline"
+          >
+            <ChartBarHorizontalIcon aria-hidden weight="duotone" />
+            {tPoll("composer.add")}
+          </Button>
+        ) : (
+          <m.div
+            animate={{ height: "auto", opacity: 1 }}
+            className="scroll-mt-24 overflow-clip p-px"
+            exit={
+              reduced
+                ? { opacity: 0 }
+                : {
+                    height: 36,
+                    opacity: 0,
+                    transition: { duration: 0.16, ease: "easeInOut" },
+                  }
+            }
+            initial={reduced ? { opacity: 0 } : { height: 36, opacity: 0 }}
+            key="poll"
+            ref={frameRef}
+            transition={{ duration: 0.23, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <ComposerFrame
+              action={
+                <Button
+                  onClick={onRemove}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <TrashIcon aria-hidden weight="duotone" />
+                  {tPoll("composer.remove")}
+                </Button>
+              }
+              icon={ChartBarHorizontalIcon}
+              panelClassName="gap-6 p-4 sm:p-6"
+              title={tPoll("composer.title")}
+            >
+              {settings.polls ? null : (
+                <Alert role="alert" variant="warning">
+                  <AlertDescription>
+                    {tPoll("composer.forum_off")}
+                  </AlertDescription>
+                </Alert>
+              )}
+              <React.Suspense
+                fallback={<PollEditorPending count={poll.options.length} />}
+              >
+                <PollEditor
+                  allowResultsBeforeVote={settings.resultsBeforeVote}
+                  errors={errors}
+                  onChange={onChange}
+                  value={{
+                    ...poll,
+                    results: effectivePollResults(poll.results, settings),
+                  }}
+                />
+              </React.Suspense>
+            </ComposerFrame>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </MotionFeatures>
+  );
+};
+
+const NewTopicPollPreview = ({
+  poll,
+  forums,
+}: {
+  forums: readonly Forum[];
+  poll: PollDraft;
+}) => {
+  const settings = pollSettingsOfForum(forums, useDraft().forum);
+  return (
+    <PollPreview
+      draft={{ ...poll, results: effectivePollResults(poll.results, settings) }}
+    />
+  );
+};
+
+const NewTopicReadyFrame = ({ poll }: { poll: null | PollDraft }) => {
   const t = useTranslations("@vitnode/forum.topics.new");
   const { body, forum, title } = useDraft();
 
@@ -118,6 +278,15 @@ const NewTopicReadyFrame = () => {
         { id: "forum", label: t("checks.forum"), ok: !!forum },
         { id: "title", label: t("checks.title"), ok: isTitleReady(title) },
         { id: "body", label: t("checks.body"), ok: isBodyReady(body) },
+        ...(poll
+          ? [
+              {
+                id: "poll",
+                label: t("checks.poll"),
+                ok: Object.keys(validatePollDraft(poll)).length === 0,
+              },
+            ]
+          : []),
       ]}
       title={t("frames.ready")}
     />
@@ -171,6 +340,11 @@ const TopicNewPage = ({
   const queryClient = useQueryClient();
   const navigate = useHrefNavigate();
   const user = useSessionQuery().data?.user;
+  // Kept here, outside the form, so a failed submit keeps everything typed.
+  const [poll, setPoll] = useState<null | PollDraft>(null);
+  const [pollErrors, setPollErrors] = useState<PollDraftErrors>({});
+  const grants = useQuery(pollGrantsQueryOptions(user?.id ?? null));
+  const pollFrameRef = React.useRef<HTMLDivElement>(null);
   const [first, ...rest] = forums.map(forum => String(forum.id));
   const formSchema = React.useMemo(
     () =>
@@ -192,13 +366,48 @@ const TopicNewPage = ({
     { forum, ...values },
     form,
   ) => {
-    const res = await fetcher({
-      plugin: manifest.id,
-      method: "post",
-      module: "content/topics",
-      path: "/",
-      args: { body: { values: { ...values, forum: Number(forum) } } },
-    });
+    const topicValues = { ...values, forum: Number(forum) };
+    const forumSettings = pollSettingsOfForum(forums, forum);
+    if (poll && !forumSettings.polls) {
+      setPollErrors({ poll: "polls_disabled" });
+      pollFrameRef.current?.scrollIntoView({ block: "start" });
+
+      return;
+    }
+    if (poll) {
+      const problems = validatePollDraft(poll);
+      setPollErrors(problems);
+      if (Object.keys(problems).length > 0) {
+        pollFrameRef.current?.scrollIntoView({ block: "start" });
+
+        return;
+      }
+    }
+    // Without a poll a topic takes the Content Engine's own route; with one,
+    // the forum's, which writes both in one transaction.
+    const res = poll
+      ? await fetcher({
+          plugin: manifest.id,
+          method: "post",
+          module: "forum",
+          path: "/topics/poll",
+          args: {
+            body: {
+              poll: pollInputOf({
+                ...poll,
+                results: effectivePollResults(poll.results, forumSettings),
+              }),
+              topic: { values: topicValues },
+            },
+          },
+        })
+      : await fetcher({
+          plugin: manifest.id,
+          method: "post",
+          module: "content/topics",
+          path: "/",
+          args: { body: { values: topicValues } },
+        });
 
     if (res.status === 201) {
       const record = await res.json();
@@ -221,8 +430,54 @@ const TopicNewPage = ({
       return;
     }
 
+    if (
+      poll &&
+      (res.status === 400 || res.status === 403 || res.status === 422)
+    ) {
+      const rejection = parseContentPublicWriteRejection(
+        await res
+          .clone()
+          .json()
+          .catch(() => null),
+      );
+      const issues = (rejection?.issues ?? []).filter(
+        issue => issue.field?.startsWith("poll") ?? false,
+      );
+      if (issues.length > 0) {
+        setPollErrors(
+          Object.fromEntries(
+            issues.map(issue => [
+              pollErrorKeyOf(issue.field),
+              issue.code === "filtered_word" ? "filtered_word" : issue.code,
+            ]),
+          ),
+        );
+        pollFrameRef.current?.scrollIntoView({ block: "start" });
+
+        return;
+      }
+    }
+
     await rejectTopic(res, form);
   };
+
+  const pollFrame = (
+    <NewTopicPollSection
+      canCreate={grants.data?.canCreate === true}
+      errors={pollErrors}
+      forums={forums}
+      frameRef={pollFrameRef}
+      onChange={next => {
+        setPoll(next);
+        if (Object.keys(pollErrors).length) setPollErrors({});
+      }}
+      onRemove={() => {
+        setPoll(null);
+        setPollErrors({});
+      }}
+      poll={poll}
+    />
+  );
 
   return (
     <PageWidgets page={forumNewTopicPage}>
@@ -266,19 +521,24 @@ const TopicNewPage = ({
               />
 
               <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
-                <ComposerFrame
-                  description={
-                    user ? t("new.posting_as", { name: user.name }) : undefined
-                  }
-                  icon={PencilLineIcon}
-                  panelClassName="gap-6 p-4 sm:p-6"
-                  title={t("new.frames.topic")}
-                >
-                  <TitleWithSimilar forums={forums}>
-                    {fields.title}
-                  </TitleWithSimilar>
-                  {fields.body}
-                </ComposerFrame>
+                <div className="flex min-w-0 flex-col gap-6">
+                  <ComposerFrame
+                    description={
+                      user
+                        ? t("new.posting_as", { name: user.name })
+                        : undefined
+                    }
+                    icon={PencilLineIcon}
+                    panelClassName="gap-6 p-4 sm:p-6"
+                    title={t("new.frames.topic")}
+                  >
+                    <TitleWithSimilar forums={forums}>
+                      {fields.title}
+                    </TitleWithSimilar>
+                    {fields.body}
+                  </ComposerFrame>
+                  {pollFrame}
+                </div>
 
                 <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1">
                   <PageWidgetsZone
@@ -291,7 +551,7 @@ const TopicNewPage = ({
                   >
                     {fields.forum}
                   </ComposerFrame>
-                  <NewTopicReadyFrame />
+                  <NewTopicReadyFrame poll={poll} />
                   <PageWidgetsZone
                     className="flex flex-col gap-4"
                     id={FORUM_NEW_TOPIC_ZONE_IDS.sidebarBottom}
@@ -301,7 +561,16 @@ const TopicNewPage = ({
                 {/* Under the editor on wide screens; last on phones, after the
                     forum picker the post needs. */}
                 <div className="flex items-center justify-end gap-2 max-sm:*:flex-1 lg:col-start-1">
-                  <PreviewDialog forums={forums} />
+                  <PreviewDialog
+                    extra={
+                      poll ? (
+                        <React.Suspense fallback={null}>
+                          <NewTopicPollPreview forums={forums} poll={poll} />
+                        </React.Suspense>
+                      ) : undefined
+                    }
+                    forums={forums}
+                  />
                   <AutoFormSubmitButton disabled={isLeaving}>
                     <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
                     {t("new.submit")}

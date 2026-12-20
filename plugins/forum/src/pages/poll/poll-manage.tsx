@@ -1,0 +1,499 @@
+import {
+  CaretDownIcon,
+  CheckIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  GearIcon,
+  LockSimpleIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
+import {
+  ActionSwapIcon,
+  ActionSwapText,
+} from "@vitnode/core/components/ui/action-swap";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@vitnode/core/components/ui/alert";
+import { Button } from "@vitnode/core/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@vitnode/core/components/ui/dialog";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import React from "react";
+import { toast } from "sonner";
+import { useTranslations } from "use-intl";
+
+import type { ForumPollState } from "@/polls/contract";
+
+import { manifest } from "@/manifest.gen";
+import {
+  readForumPollError,
+  zodForumPollEditResult,
+  zodForumPollState,
+} from "@/polls/contract";
+
+import type { PollDraft, PollDraftErrors } from "./poll-draft";
+
+import { FoldReveal } from "../fold-reveal";
+import {
+  draftFromPoll,
+  pollErrorKeyOf,
+  pollInputOf,
+  validatePollDraft,
+} from "./poll-draft";
+import { PollEditorPending } from "./poll-editor-pending";
+
+// Closing and hiding a poll do not need the editor.
+const PollEditor = React.lazy(async () => ({
+  default: (await import("./poll-editor")).PollEditor,
+}));
+
+type OnChange = (next: ForumPollState | null) => void;
+
+/** Edits the poll's settings in a dialog, before anyone voted. */
+const EditPollDialog = ({
+  allowResultsBeforeVote,
+  onChange,
+  onOpenChange,
+  open,
+  state,
+  topicId,
+}: {
+  allowResultsBeforeVote: boolean;
+  onChange: OnChange;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+  state: ForumPollState;
+  topicId: number;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls.manage");
+  const tErrors = useTranslations("@vitnode/forum.polls.errors");
+  const poll = state.poll;
+  const [draft, setDraft] = React.useState<null | PollDraft>(() =>
+    poll ? draftFromPoll(poll) : null,
+  );
+  const [errors, setErrors] = React.useState<PollDraftErrors>({});
+  const [saving, setSaving] = React.useState(false);
+  if (!poll || !draft) return null;
+
+  const save = async () => {
+    const problems = validatePollDraft(draft);
+    setErrors(problems);
+    if (Object.keys(problems).length > 0) return;
+    setSaving(true);
+    try {
+      const res = await fetcher({
+        plugin: manifest.id,
+        module: "forum",
+        method: "patch",
+        path: "/topics/{id}/poll",
+        args: {
+          params: { id: topicId },
+          body: { expectedVersion: poll.version, poll: pollInputOf(draft) },
+        },
+      });
+      if (res.status === 200) {
+        const next = zodForumPollEditResult.parse(await res.json());
+        onChange({ poll: next.poll, viewer: next.viewer });
+        onOpenChange(false);
+        toast.success(next.proposed ? t("edit.proposed") : t("edit.saved"), {
+          description: next.proposed
+            ? t("edit.proposed_desc")
+            : t("edit.saved_desc"),
+        });
+
+        return;
+      }
+      const error = await readForumPollError(res);
+      if (res.status === 400 && error) {
+        setErrors({ [pollErrorKeyOf(error.field)]: error.code });
+
+        return;
+      }
+      toast.error(t("edit.failed"), {
+        description: error ? tErrors(error.code) : tErrors("unknown"),
+      });
+    } catch {
+      toast.error(t("edit.failed"), { description: tErrors("unknown") });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t("edit.title")}</DialogTitle>
+          <DialogDescription>{t("edit.desc")}</DialogDescription>
+        </DialogHeader>
+        <React.Suspense
+          fallback={<PollEditorPending count={draft.options.length} />}
+        >
+          <PollEditor
+            allowResultsBeforeVote={allowResultsBeforeVote}
+            errors={errors}
+            onChange={next => {
+              setDraft(next);
+              if (Object.keys(errors).length) setErrors({});
+            }}
+            value={draft}
+          />
+        </React.Suspense>
+        <DialogFooter>
+          <Button
+            disabled={saving}
+            onClick={() => {
+              onOpenChange(false);
+            }}
+            variant="ghost"
+          >
+            {t("cancel")}
+          </Button>
+          <Button
+            isLoading={saving}
+            onClick={() => {
+              void save();
+            }}
+          >
+            <CheckIcon aria-hidden weight="duotone" />
+            {t("edit.submit")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+/** Keep the moderator controls out of the ballot's tab order until requested. */
+const ManageDisclosure = ({
+  action,
+  children,
+  suppressed,
+}: {
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  suppressed: boolean;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls.manage");
+  const controlsId = React.useId();
+  const [expanded, setExpanded] = React.useState(false);
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button
+          aria-controls={controlsId}
+          aria-expanded={expanded}
+          className="group/manage text-muted-foreground -ms-2 gap-2 px-2 pointer-coarse:min-h-11"
+          onClick={() => setExpanded(open => !open)}
+          size="sm"
+          variant="ghost"
+        >
+          <GearIcon aria-hidden weight="duotone" />
+          {t("title")}
+          <CaretDownIcon
+            aria-hidden
+            className="ease-fluid transition-transform duration-200 group-aria-expanded/manage:rotate-180 motion-reduce:transition-none"
+            weight="duotone"
+          />
+        </Button>
+        {suppressed ? (
+          <span
+            className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm"
+            role="status"
+          >
+            <EyeSlashIcon
+              aria-hidden
+              className="size-4 shrink-0"
+              weight="duotone"
+            />
+            <span className="truncate">{t("suppress.hidden")}</span>
+          </span>
+        ) : null}
+        {action}
+      </div>
+      <div id={controlsId}>
+        <FoldReveal className="flex flex-col gap-2 p-1 pt-2" open={expanded}>
+          {children}
+        </FoldReveal>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * What the author and moderators may do with a poll: edit or remove it before
+ * anyone voted, close it for good, hide it from readers, and decide a change
+ * waiting for review. Loaded only for viewers who may do any of it.
+ */
+const PollManage = ({
+  action,
+  allowResultsBeforeVote,
+  onChange,
+  state,
+  topicId,
+}: {
+  action?: React.ReactNode;
+  allowResultsBeforeVote: boolean;
+  onChange: OnChange;
+  state: ForumPollState;
+  topicId: number;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls.manage");
+  const tErrors = useTranslations("@vitnode/forum.polls.errors");
+  const [editing, setEditing] = React.useState(false);
+  const [busy, setBusy] = React.useState<null | string>(null);
+  const { poll, viewer } = state;
+  if (!poll || !viewer) return null;
+
+  const run = async (
+    key: string,
+    request: () => Promise<Response>,
+    success: { desc: string; title: string },
+  ) => {
+    setBusy(key);
+    try {
+      const res = await request();
+      if (res.status === 204) {
+        onChange(null);
+      } else if (res.status === 200) {
+        onChange(zodForumPollState.parse(await res.json()));
+      } else {
+        const error = await readForumPollError(res);
+        toast.error(t("failed"), {
+          description: error ? tErrors(error.code) : tErrors("unknown"),
+        });
+
+        return;
+      }
+      toast.success(success.title, { description: success.desc });
+    } catch {
+      toast.error(t("failed"), { description: tErrors("unknown") });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const review = async (apply: boolean) =>
+    run(
+      apply ? "apply" : "discard",
+      async () =>
+        await fetcher({
+          plugin: manifest.id,
+          module: "forum",
+          method: "post",
+          path: "/topics/{id}/poll/proposal",
+          args: { params: { id: topicId }, body: { apply } },
+        }),
+      apply
+        ? { desc: t("proposal.applied_desc"), title: t("proposal.applied") }
+        : {
+            desc: t("proposal.discarded_desc"),
+            title: t("proposal.discarded"),
+          },
+    );
+
+  const { suppressed } = viewer;
+  const hasActions = viewer.canEdit || viewer.canClose || viewer.canModerate;
+
+  return (
+    <div className="border-border flex flex-col gap-3 border-t pt-2">
+      {viewer.held ? (
+        <Alert variant="warning">
+          <AlertTitle>{t("held.title")}</AlertTitle>
+          <AlertDescription>{t("held.desc")}</AlertDescription>
+        </Alert>
+      ) : null}
+      {viewer.proposal ? (
+        <Alert>
+          <AlertTitle>{t("proposal.title")}</AlertTitle>
+          <AlertDescription className="wrap-anywhere">
+            {t("proposal.desc", { question: viewer.proposal.question })}
+          </AlertDescription>
+          {viewer.canReviewProposal ? (
+            <div className="flex flex-wrap gap-2 pt-2 max-sm:*:min-h-11">
+              <Button
+                disabled={busy !== null && busy !== "apply"}
+                isLoading={busy === "apply"}
+                onClick={() => void review(true)}
+                size="sm"
+              >
+                <CheckIcon aria-hidden weight="duotone" />
+                {t("proposal.apply")}
+              </Button>
+              <Button
+                disabled={busy !== null && busy !== "discard"}
+                isLoading={busy === "discard"}
+                onClick={() => void review(false)}
+                size="sm"
+                variant="outline"
+              >
+                <XIcon aria-hidden weight="duotone" />
+                {t("proposal.discard")}
+              </Button>
+            </div>
+          ) : null}
+        </Alert>
+      ) : null}
+
+      {hasActions ? (
+        <ManageDisclosure action={action} suppressed={suppressed}>
+          <div className="flex flex-wrap items-center gap-2 max-sm:*:min-h-11">
+            {viewer.canEdit ? (
+              <Button
+                disabled={busy !== null}
+                onClick={() => {
+                  setEditing(true);
+                }}
+                size="sm"
+                variant="outline"
+              >
+                <PencilSimpleIcon aria-hidden weight="duotone" />
+                {t("edit.action")}
+              </Button>
+            ) : null}
+            {viewer.canClose ? (
+              <ConfirmActionAlertDialog
+                description={t("close.desc")}
+                icon={<LockSimpleIcon aria-hidden weight="duotone" />}
+                onSubmit={async ({ onClose }) => {
+                  await run(
+                    "close",
+                    async () =>
+                      await fetcher({
+                        plugin: manifest.id,
+                        module: "forum",
+                        method: "post",
+                        path: "/topics/{id}/poll/close",
+                        args: { params: { id: topicId } },
+                      }),
+                    { desc: t("close.done_desc"), title: t("close.done") },
+                  );
+                  onClose();
+                }}
+                submitVariant="default"
+                textSubmit={t("close.confirm")}
+                title={t("close.title")}
+              >
+                <Button disabled={busy !== null} size="sm" variant="outline">
+                  <LockSimpleIcon aria-hidden weight="duotone" />
+                  {t("close.action")}
+                </Button>
+              </ConfirmActionAlertDialog>
+            ) : null}
+            {viewer.canModerate ? (
+              <Button
+                disabled={busy !== null && busy !== "suppress"}
+                isLoading={busy === "suppress"}
+                onClick={() => {
+                  void run(
+                    "suppress",
+                    async () =>
+                      await fetcher({
+                        plugin: manifest.id,
+                        module: "forum",
+                        method: "put",
+                        path: "/topics/{id}/poll/suppress",
+                        args: {
+                          params: { id: topicId },
+                          body: { suppressed: !suppressed },
+                        },
+                      }),
+                    suppressed
+                      ? {
+                          desc: t("suppress.shown_desc"),
+                          title: t("suppress.shown"),
+                        }
+                      : {
+                          desc: t("suppress.hidden_desc"),
+                          title: t("suppress.hidden"),
+                        },
+                  );
+                }}
+                size="sm"
+                variant="ghost"
+              >
+                <ActionSwapIcon value={suppressed ? "show" : "hide"}>
+                  {suppressed ? (
+                    <EyeIcon aria-hidden weight="duotone" />
+                  ) : (
+                    <EyeSlashIcon aria-hidden weight="duotone" />
+                  )}
+                </ActionSwapIcon>
+                <ActionSwapText value={suppressed ? "show" : "hide"}>
+                  {suppressed ? t("suppress.show") : t("suppress.hide")}
+                </ActionSwapText>
+              </Button>
+            ) : null}
+            {viewer.canEdit && !poll.locked ? (
+              <ConfirmActionAlertDialog
+                description={t("remove.desc")}
+                icon={<TrashIcon aria-hidden weight="duotone" />}
+                onSubmit={async ({ onClose }) => {
+                  await run(
+                    "remove",
+                    async () =>
+                      await fetcher({
+                        plugin: manifest.id,
+                        module: "forum",
+                        method: "delete",
+                        path: "/topics/{id}/poll",
+                        args: { params: { id: topicId } },
+                      }),
+                    {
+                      desc: t("remove.done_desc"),
+                      title: t("remove.done"),
+                    },
+                  );
+                  onClose();
+                }}
+                textSubmit={t("remove.confirm")}
+                title={t("remove.title")}
+              >
+                <Button
+                  disabled={busy !== null}
+                  size="sm"
+                  variant="destructive"
+                >
+                  <TrashIcon aria-hidden weight="duotone" />
+                  {t("remove.action")}
+                </Button>
+              </ConfirmActionAlertDialog>
+            ) : null}
+          </div>
+          {poll.locked && poll.closedAt === null ? (
+            <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
+              {t("locked")}
+            </p>
+          ) : null}
+        </ManageDisclosure>
+      ) : (
+        action
+      )}
+
+      {editing ? (
+        <EditPollDialog
+          allowResultsBeforeVote={allowResultsBeforeVote}
+          onChange={onChange}
+          onOpenChange={setEditing}
+          open={editing}
+          state={state}
+          topicId={topicId}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+export default PollManage;

@@ -73,13 +73,14 @@ The second half holds the references: a user picker, two file dropzones and a re
 
 ## Shared options
 
-| Name           | Type                   | Default                                           | Accepted by                                               | Description                                                                                          |
-| -------------- | ---------------------- | ------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `required`     | `boolean`              | `false`                                           | All except `slug`, `repeatable` and `blocks`              | A create request must include the field. On update every field is optional                           |
-| `nullable`     | `boolean`              | `false`, but `true` for a single `user` or `file` | All except `slug`, `container`, `repeatable` and `blocks` | The column accepts `NULL`, and so does validation                                                    |
-| `defaultValue` | the field's value type |                                                   | `text`, `textarea`, `number`, `boolean`, `enum`           | Written when a create leaves the field out. Becomes the column `DEFAULT`                             |
-| `localized`    | `boolean`              | `false`                                           | `text`, `textarea`, `richText`, `slug`, `group`, `blocks` | One value per language. Needs the content type's `localization: { defaultLocale }`                   |
-| `description`  | `string`               |                                                   | All                                                       | Plain text shown as-is under a group or repeatable field in the AdminCP form. Other controls skip it |
+| Name           | Type                   | Default                                           | Accepted by                                               | Description                                                                                                                |
+| -------------- | ---------------------- | ------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `required`     | `boolean`              | `false`                                           | All except `slug`, `repeatable` and `blocks`              | A create request must include the field. On update every field is optional                                                 |
+| `nullable`     | `boolean`              | `false`, but `true` for a single `user` or `file` | All except `slug`, `container`, `repeatable` and `blocks` | The column accepts `NULL`, and so does validation                                                                          |
+| `defaultValue` | the field's value type |                                                   | `text`, `textarea`, `number`, `boolean`, `enum`           | Written when a create leaves the field out. Becomes the column `DEFAULT`                                                   |
+| `localized`    | `boolean`              | `false`                                           | `text`, `textarea`, `richText`, `slug`, `group`, `blocks` | One value per language. Needs the content type's `localization: { defaultLocale }`                                         |
+| `description`  | `string`               |                                                   | All                                                       | Plain text shown as-is under a group, a repeatable field or a `boolean` switch in the AdminCP form. Other controls skip it |
+| `visibleWhen`  | `{ field, equals }`    |                                                   | All                                                       | Shows the field in the AdminCP form only while the sibling `field` equals `equals`. The value is kept while hidden         |
 
 Rules that apply to every helper:
 
@@ -148,6 +149,15 @@ body: field.richText({ localized: true, required: true, uploads: { videos: true 
 `field.boolean()` holds `true` or `false`. It has no options beyond the [shared ones](#shared-options).
 
 - A nullable boolean, such as `noIndex: field.boolean({ nullable: true })`, can also hold `null`.
+- To show a second switch only while the first is on, give it `visibleWhen`:
+
+```ts
+polls: field.boolean({ defaultValue: true }),
+pollResultsBeforeVote: field.boolean({
+  defaultValue: false,
+  visibleWhen: { field: "polls", equals: true },
+}),
+```
 
 ## Enum
 

@@ -69,6 +69,21 @@ if (row) {
 
 For a change that has no content event, `publishContentRefresh(c, { action, contentId, definition, publicState, row })` from the same import sends only the signals. Call it after the caches are expired.
 
+### Signal a change beside a thread
+
+Something your plugin shows beside a thread, such as a forum poll's totals, can use the thread's room too. After the commit, call `signalContentThreadExtension` from `@vitnode/api/content/server`. Readers in the room receive `{ kind: "extension", key }` and nothing else, so they read your data again with their own access:
+
+```ts
+import { signalContentThreadExtension } from "@vitnode/api/content/server";
+
+signalContentThreadExtension(
+  { contentTypeId: "forum.comment", rootId: topicId },
+  "forum.poll",
+);
+```
+
+On the page, follow the same scope with [`useContentLiveRefresh`](#follow-a-scope-from-your-own-screen) and refetch when `signal.kind === "extension"` and `signal.key` is yours. Comment sections ignore extension signals.
+
 ## Who stays subscribed
 
 A room name is only an address. The server checks every join with the rules above and answers `FORBIDDEN` or `NOT_FOUND` without adding the connection. After that:

@@ -115,6 +115,8 @@ export const zodFeedTopic = z.object({
   media: z.array(zodRichTextMedia),
   /** Pinned to the top of its forum; only ever set in one forum's feed. */
   pinned: z.boolean(),
+  /** Has a poll its readers see. */
+  poll: z.boolean().catch(false),
   points: z.number(),
   publishedAt: z.string().nullable(),
   // The first reply and the newest ones (newest last).

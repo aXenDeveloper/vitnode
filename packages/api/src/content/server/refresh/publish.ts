@@ -103,6 +103,33 @@ const hasListeners = (scope: ContentRefreshScope): boolean => {
   );
 };
 
+/**
+ * Tells the readers of one public thread that something a plugin shows beside
+ * it changed - a `{ kind: "extension", key }` signal in the thread's live
+ * refresh room, which only members allowed to read the thread can join. Call
+ * it after the commit. It carries no data: receivers read it again over HTTP
+ * with their own access. Best effort; does nothing without listeners or
+ * without a WebSocket. Server-only.
+ *
+ * @example
+ * ```ts
+ * signalContentThreadExtension(
+ *   { contentTypeId: "forum.comment", rootId: topicId },
+ *   "forum.poll",
+ * );
+ * ```
+ */
+export const signalContentThreadExtension = (
+  { contentTypeId, rootId }: { contentTypeId: string; rootId: ContentId },
+  key: string,
+): void => {
+  if (!isWebSocketEnabled()) return;
+  const scope = { contentTypeId, kind: "thread" as const, rootId };
+  if (!hasListeners(scope)) return;
+
+  send(scope, { key, kind: "extension" });
+};
+
 const publicStateOf = ({
   action,
   publicState,

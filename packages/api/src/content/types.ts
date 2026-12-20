@@ -91,6 +91,19 @@ export interface ContentFieldShared<
   nullable: TNullable;
   /** Must be present in the create payload. */
   required: TRequired;
+  /** Shows the field in the AdminCP form only while another field has a value. */
+  visibleWhen?: ContentFieldVisibleWhen;
+}
+
+/**
+ * When an AdminCP form shows a field: while the sibling field `field` equals
+ * `equals`. A hidden field keeps its stored value; the API still accepts and
+ * saves it, so read it together with the field it depends on.
+ */
+export interface ContentFieldVisibleWhen {
+  equals: boolean | null | number | string;
+  /** A field of the same record (or container), by name. */
+  field: string;
 }
 
 export interface ContentTextField<

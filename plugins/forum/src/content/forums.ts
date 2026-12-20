@@ -26,6 +26,15 @@ export const forumContainers = defineContentContainer({
       length: 16,
       values: FORUM_SOLUTION_SETTING_VALUES,
     }),
+    // Whether members may add a poll to a new topic here. On for every forum,
+    // those saved before the setting too; see `forumPollSettingsOf`.
+    polls: field.boolean({ defaultValue: true }),
+    // Lets a poll here show results to readers who have not voted. Off: an
+    // "always" poll shows them after voting.
+    pollResultsBeforeVote: field.boolean({
+      defaultValue: false,
+      visibleWhen: { equals: true, field: "polls" },
+    }),
   },
 
   hierarchy: { maxDepth: 4 },
@@ -49,7 +58,7 @@ export const forumContainers = defineContentContainer({
 
   publicApi: {
     path: "forums",
-    fields: ["description", "icon", "color"],
+    fields: ["description", "icon", "color", "polls", "pollResultsBeforeVote"],
   },
 
   // The page `routes.ts` serves; the AdminCP previews it beside the slug.

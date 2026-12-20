@@ -200,9 +200,12 @@ export const ReadyFrame = ({
  * in the form, or `forumId` when the form has no forum field.
  */
 export const PreviewDialog = ({
+  extra,
   forumId,
   forums,
 }: {
+  /** Shown under the message, such as the poll being added. */
+  extra?: React.ReactNode;
   forumId?: number;
   forums: Forum[];
 }) => {
@@ -240,6 +243,7 @@ export const PreviewDialog = ({
             {t("no_message")}
           </p>
         )}
+        {extra}
       </DialogContent>
     </Dialog>
   );

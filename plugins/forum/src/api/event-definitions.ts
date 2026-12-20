@@ -59,3 +59,66 @@ export const forumTopicSolutionClearedEvent = defineEvent({
   name: "forum.topic.solution_cleared",
   payload: zodSolutionPayload,
 });
+
+const zodPollPayload = z.object({
+  pollId: z.number().int().positive(),
+  topicId: z.number().int().positive(),
+  /** The forum the topic is in. */
+  forumId: z.number().int().positive(),
+});
+
+const zodPollActorPayload = zodPollPayload.extend({
+  /** The member or moderator who acted. */
+  actorId: z.number().int().positive(),
+});
+
+/**
+ * A poll was attached to a new topic, in the topic's own transaction. Emitted
+ * after the commit, whether the topic went live or waits for review.
+ */
+export const forumPollCreatedEvent = defineEvent({
+  name: "forum.poll.created",
+  payload: zodPollActorPayload,
+});
+
+/** The author or a moderator changed a poll before its first ballot. */
+export const forumPollUpdatedEvent = defineEvent({
+  name: "forum.poll.updated",
+  payload: zodPollActorPayload,
+});
+
+/** A poll was removed from its topic, before its first ballot. */
+export const forumPollRemovedEvent = defineEvent({
+  name: "forum.poll.removed",
+  payload: zodPollActorPayload,
+});
+
+/**
+ * Someone cast or replaced a ballot. Carries no member and no choice: totals
+ * are read from the API with the reader's own access.
+ */
+export const forumPollVotedEvent = defineEvent({
+  name: "forum.poll.voted",
+  payload: zodPollPayload,
+});
+
+/** The author or a moderator closed a poll by hand. Final. */
+export const forumPollClosedEvent = defineEvent({
+  name: "forum.poll.closed",
+  payload: zodPollActorPayload,
+});
+
+/** A moderator hid a poll from readers, or showed it again. */
+export const forumPollSuppressedEvent = defineEvent({
+  name: "forum.poll.suppressed",
+  payload: zodPollActorPayload.extend({ suppressed: z.boolean() }),
+});
+
+export const forumPollEventDefinitions = [
+  forumPollCreatedEvent,
+  forumPollUpdatedEvent,
+  forumPollRemovedEvent,
+  forumPollVotedEvent,
+  forumPollClosedEvent,
+  forumPollSuppressedEvent,
+] as const;

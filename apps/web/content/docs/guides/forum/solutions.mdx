@@ -7,7 +7,7 @@ icon: CheckCircle
 import { ImgDocs } from '@/components/fumadocs/img'
 import answer from './forum-solution.webp'
 
-A topic's starter can mark one reply as the answer to their question. That reply gets a green outline and a **Solution** badge where it is, the topic shows who answered under its title and at the end of the post, and a **Solved** badge in the feed. Use it for help and support forums.
+A topic's starter can mark one reply as the answer to their question. That reply gets a green outline and an **Answer** badge where it is, the topic shows who answered under its title and at the end of the post, and a **Solved** badge in the feed. Use it for help and support forums.
 
 ## Turn on best answers for a forum
 
@@ -15,11 +15,11 @@ With **Edit, move and set policies of forums**, open **AdminCP → Forum → For
 
 Under **Best answers**, choose one option and select **Save changes**:
 
-| Option                                                       | Effect                                                    |
-| ------------------------------------------------------------ | --------------------------------------------------------- |
-| **Same as the parent forum (off for a top-level forum)**     | The default. Subforums follow their parent's choice       |
-| **On: topic starters mark the reply that solved their question** | This forum and every subforum that follows it take answers |
-| **Off**                                                      | No answers here, even if the parent forum has them on     |
+| Option                                                             | Effect                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- |
+| **Same as the parent forum (off for a top-level forum)**           | The default. Subforums follow their parent's choice        |
+| **On: topic starters mark the reply that answered their question** | This forum and every subforum that follows it take answers |
+| **Off**                                                            | No answers here, even if the parent forum has them on      |
 
 Turning a forum on in **Brewing** also turns it on in **Espresso**, **Pour-over & filter** and **Cold brew** unless they choose **Off**. The change applies on the next page load.
 
@@ -28,11 +28,16 @@ Turning a forum on in **Brewing** also turns it on in **Espresso**, **Pour-over 
 Open your topic and find the reply that solved it. It can be any public reply, at any depth, including your own.
 
 1. Choose **Mark as answer**, the first button under the reply, before its reactions.
-2. The reply gets a **Solution** badge and a green outline. Under the title, **Answered by** names who answered, and the end of your post shows the answer in short with **View full answer**.
+2. The reply gets an **Answer** badge and a green outline. Under the title, **Answered by** names who answered, and the end of your post shows the answer in short with **View full answer**.
 
-To change your mind, choose **Replace answer** on another reply and confirm, or **Remove answer** on the current answer. The reply itself always stays in the thread, in its place.
+To change your mind, choose **Unmark as answer** on the current answer, then **Mark as answer** on another reply. The reply itself always stays in the thread, in its place.
 
-<ImgDocs withoutBackground className="*:max-w-full" src={answer} alt="The answer in the thread: Maya Chen's reply with a Solution badge and a green outline, followed by a reply to it" />
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={answer}
+  alt="The answer in the thread: Oliver Grant's reply with an Answer badge and a green outline"
+/>
 
 Select **Answered by** or **View full answer** to scroll to the answer and move keyboard focus to it, even when it is nested or further down the thread.
 
@@ -46,23 +51,23 @@ On `/forum` or a forum page, choose **All**, **Solved** or **Unsolved** beside t
 
 ## What hides or removes an answer
 
-| Change                                              | What readers see                 | Afterwards                              |
-| --------------------------------------------------- | -------------------------------- | --------------------------------------- |
-| A moderator hides or unpublishes the answer         | No summary, no **Solved** badge  | The topic is unsolved. Unhiding the reply does not restore it; mark it again |
-| The answer is deleted                               | No summary, no **Solved** badge  | The topic is unsolved                   |
-| The reply above the answer is hidden, or the topic is hidden | No summary, no **Solved** badge | The answer returns when they are visible again |
-| The topic moves to a forum with best answers off    | No summary, no **Solved** badge  | The answer returns if it moves back     |
-| The topic is closed                                 | Nothing changes                  | Only a moderator can change the answer  |
+| Change                                                       | What readers see                | Afterwards                                                                   |
+| ------------------------------------------------------------ | ------------------------------- | ---------------------------------------------------------------------------- |
+| A moderator hides or unpublishes the answer                  | No summary, no **Solved** badge | The topic is unsolved. Unhiding the reply does not restore it; mark it again |
+| The answer is deleted                                        | No summary, no **Solved** badge | The topic is unsolved                                                        |
+| The reply above the answer is hidden, or the topic is hidden | No summary, no **Solved** badge | The answer returns when they are visible again                               |
+| The topic moves to a forum with best answers off             | No summary, no **Solved** badge | The answer returns if it moves back                                          |
+| The topic is closed                                          | Nothing changes                 | Only a moderator can change the answer                                       |
 
 Closing a topic stops replies but does not mark it solved.
 
 ## Troubleshooting
 
 - **No Mark as answer button.** You must be the topic's starter, signed in, in a forum with best answers on, and the topic must be open. A hidden reply cannot become the answer.
-- **"The solution changed meanwhile".** Someone else changed it a moment ago. The page shows their choice; try again if you still want yours.
+- **"The answer changed meanwhile".** Someone else changed it a moment ago. The page shows their choice; try again if you still want yours.
 - **"This reply cannot be the answer".** The reply, or one above it, was hidden or is waiting for approval.
 
 ## Related
 
 - [Correct an answer as a moderator](/docs/guides/forum/moderation#correct-a-topics-answer)
-- [Read and change solutions from code](/docs/dev/plugins/forum/api#solutions)
+- [Read and change answers from code](/docs/dev/plugins/forum/api#solutions)

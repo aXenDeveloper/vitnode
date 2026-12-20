@@ -1,0 +1,164 @@
+import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
+import { Checkbox } from "@vitnode/core/components/ui/checkbox";
+import { Label } from "@vitnode/core/components/ui/label";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@vitnode/core/components/ui/radio-group";
+import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
+import { cn } from "cn";
+import React from "react";
+import { useLocale, useTranslations } from "use-intl";
+
+import {
+  type ForumPollDescriptor,
+  type ForumPollViewer,
+  pollOptionShare,
+} from "@/polls/contract";
+
+/** Render the same choice order for a ballot, its results and a local preview. */
+export const BallotChoices = ({
+  poll,
+  ballotIds,
+  results,
+  selected,
+  onSelect,
+  pending,
+  reveal,
+}: {
+  ballotIds?: number[];
+  onSelect?: (next: number[]) => void;
+  pending: boolean;
+  poll: Pick<ForumPollDescriptor, "maxChoices" | "mode" | "options">;
+  results: ForumPollViewer["results"];
+  reveal: boolean;
+  selected: number[];
+}) => {
+  const t = useTranslations("@vitnode/forum.polls");
+  const locale = useLocale();
+  const percent = React.useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: "percent",
+        maximumFractionDigits: 0,
+      }),
+    [locale],
+  );
+  const counts = React.useMemo(
+    () => new Map(results?.options.map(row => [row.id, row.votes])),
+    [results],
+  );
+  const multiple = poll.mode === "multiple";
+  const full = multiple && selected.length >= poll.maxChoices;
+  const label = t(onSelect ? "vote.legend" : "results.label");
+  const Wrapper = onSelect ? Label : "div";
+  const rows = poll.options.map(option => {
+    const checked = selected.includes(option.id);
+    const mine = ballotIds?.includes(option.id);
+    const votes = counts.get(option.id) ?? 0;
+    const share = results ? pollOptionShare(votes, results.voters) : 0;
+    const picked = onSelect ? checked : mine;
+    return (
+      <Wrapper
+        className={cn(
+          "text-foreground flex min-h-10 min-w-0 flex-col items-stretch gap-2 text-sm leading-6 font-medium",
+          onSelect &&
+            "hover:bg-muted/40 has-focus-visible:ring-ring/50 min-h-14 cursor-pointer justify-center border-b py-2 transition-colors duration-150 has-focus-visible:ring-2 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60",
+          onSelect && results && "border-0",
+        )}
+        key={option.id}
+      >
+        <span className="flex items-center gap-2 @sm:gap-3">
+          {onSelect ? (
+            multiple ? (
+              <Checkbox
+                checked={checked}
+                disabled={pending || (!checked && full)}
+                onCheckedChange={next =>
+                  onSelect(
+                    next
+                      ? [...selected, option.id]
+                      : selected.filter(id => id !== option.id),
+                  )
+                }
+              />
+            ) : (
+              <RadioGroupItem disabled={pending} value={String(option.id)} />
+            )
+          ) : null}
+          <span
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-1.5",
+              picked && "font-semibold",
+            )}
+          >
+            <span className="min-w-0 wrap-anywhere">{option.label}</span>
+            {!onSelect && mine ? (
+              <span
+                className={cn(
+                  "text-primary shrink-0",
+                  reveal &&
+                    "ease-fluid transition-[opacity,scale] duration-200 motion-reduce:transition-opacity starting:opacity-0 motion-safe:starting:scale-75",
+                )}
+                title={t("results.yours")}
+              >
+                <CheckCircleIcon
+                  aria-hidden
+                  className="size-4.5"
+                  weight="duotone"
+                />
+                <span className="sr-only">{t("results.yours")}</span>
+              </span>
+            ) : null}
+          </span>
+          {results ? (
+            <span className="flex shrink-0 items-center gap-2 leading-5 tabular-nums @sm:gap-4">
+              <span className="text-muted-foreground inline-flex items-center gap-1 font-normal">
+                <SlidingNumber value={votes} />
+                {t("results.votes", { count: votes })}
+              </span>
+              <SlidingNumber
+                className="min-w-12 justify-end font-semibold"
+                formatter={percent}
+                value={share}
+              />
+            </span>
+          ) : null}
+        </span>
+        {results ? (
+          <span
+            aria-hidden
+            className="bg-muted h-1.75 overflow-hidden rounded-full"
+          >
+            <span
+              className={cn(
+                "ease-fluid block h-full origin-left rounded-full transition-[transform,background-color] duration-250 motion-reduce:transition-none rtl:origin-right",
+                picked ? "bg-primary" : "bg-muted-foreground/65",
+                reveal && "motion-safe:starting:transform-[scaleX(0)]!",
+              )}
+              style={{ transform: `scaleX(${share})` }}
+            />
+          </span>
+        ) : null}
+      </Wrapper>
+    );
+  });
+  return onSelect && !multiple ? (
+    <RadioGroup
+      aria-label={label}
+      className="gap-0"
+      onValueChange={value => onSelect([Number(value)])}
+      value={selected[0] === undefined ? null : String(selected[0])}
+    >
+      {rows}
+    </RadioGroup>
+  ) : (
+    <div
+      aria-label={label}
+      className={cn("flex flex-col", !onSelect && results && "gap-4")}
+      role="group"
+    >
+      {rows}
+    </div>
+  );
+};

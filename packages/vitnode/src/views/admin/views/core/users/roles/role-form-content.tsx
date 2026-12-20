@@ -1,3 +1,5 @@
+import type React from "react";
+
 import {
   IdentificationCardIcon,
   ImageIcon,
@@ -6,7 +8,7 @@ import {
   SparkleIcon,
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AI_ACTION_LIMITS } from "@vitnode/api/lib/ai/action";
 import { EMOJI_ICON_MAX_LENGTH } from "@vitnode/api/lib/emoji-icon";
@@ -57,6 +59,7 @@ import {
   withTranslatedAiActionText,
 } from "@/lib/ai/action-text";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
+import { RouteMessages } from "@/tanstack/i18n/route-messages";
 import {
   fromAiDecimal,
   toAiDecimal,
@@ -64,6 +67,15 @@ import {
 import { adminRoleReactionsQueryOptions } from "@/views/admin/views/core/reactions/reactions-query";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
+import {
+  rolePluginSettingsForm,
+  rolePluginSettingsNamespaces,
+} from "./role-plugin-settings-fields";
+import {
+  type AdminRolePluginSettingInput,
+  type AdminRolePluginSettings,
+  adminRolePluginSettingsQueryOptions,
+} from "./role-plugin-settings-query";
 import {
   roleReactionsFields,
   roleReactionsShape,
@@ -129,6 +141,8 @@ export interface AdminRoleFormValues {
   name: { languageCode: string; value: string }[];
   /** Links from members below the trust threshold: allow, moderate or reject. */
   newMemberLinks: NewMemberLinkPolicy;
+  /** The settings plugins add, saved with `PUT /admin/roles/{id}/settings`. */
+  pluginSettings?: AdminRolePluginSettingInput[];
   prefix: string;
   /** The Reactions tab, saved with `PUT /admin/reactions/roles/{roleId}`. */
   reactions?: AdminRoleReactionsInput;
@@ -179,6 +193,8 @@ export interface AdminRoleFormProps {
   }) => Promise<AdminMutationResult<unknown>>;
   /** Called once, after a save the API accepted. */
   onSaved?: () => void;
+  /** The settings plugins add, one sidebar category per plugin. */
+  pluginSettings?: AdminRolePluginSettings;
   /** The role's reaction settings; adds the Reactions tab. */
   reactions?: AdminRoleReactions;
 }
@@ -354,10 +370,16 @@ export const AdminRoleFormContent = ({
   data,
   onSave,
   onSaved,
+  pluginSettings,
   reactions,
 }: AdminRoleFormProps) => {
   const t = useTranslations("admin.role");
   const tAll = useTranslations() as unknown as AiActionTranslate;
+  const plugins = rolePluginSettingsForm({
+    plugins: pluginSettings ?? [],
+    t: tAll,
+    unlimitedLabel: t("form.plugin_settings.unlimited"),
+  });
   const tCore = useTranslations("core.global.errors");
   const { setIsDirty, setOpen } = useDialog();
   // Guests never sign in.
@@ -475,6 +497,7 @@ export const AdminRoleFormContent = ({
       .default(data?.totalMaxStorage ?? null),
     ...aiShape(ai),
     ...roleReactionsShape(reactions),
+    ...plugins.shape,
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
@@ -490,6 +513,7 @@ export const AdminRoleFormContent = ({
         ...rest,
         editorUploadKinds: editorUploadKindsOf(values),
         ai: ai ? aiValuesOf(ai, values) : undefined,
+        pluginSettings: pluginSettings ? plugins.valuesOf(values) : undefined,
         reactions: reactions ? roleReactionsValuesOf(values) : undefined,
       },
     });
@@ -612,6 +636,7 @@ export const AdminRoleFormContent = ({
         ],
       ]),
     ),
+    ...plugins.searchText,
   };
 
   const categories: RoleSettingsCategory[] = [
@@ -759,6 +784,7 @@ export const AdminRoleFormContent = ({
           },
         ]
       : []),
+    ...plugins.categories,
   ];
 
   return (
@@ -1001,6 +1027,7 @@ export const AdminRoleFormContent = ({
         },
         ...(ai ? aiFields(ai, t, tAll) : []),
         ...(reactions ? roleReactionsFields(t) : []),
+        ...plugins.fields,
       ]}
       formSchema={formSchema}
       layout={rendered => (
@@ -1020,21 +1047,59 @@ export type AdminRoleAiAccessQuery = (
   roleId: null | number,
 ) => ReturnType<typeof adminAiRoleAccessQueryOptions>;
 
+/** Loads at most `MAX` namespaces per request; more plugins nest another batch. */
+const PluginMessages = ({
+  children,
+  namespaces,
+}: {
+  children: React.ReactNode;
+  namespaces: readonly string[];
+}) => {
+  const MAX = 16;
+  if (namespaces.length <= MAX) {
+    return (
+      <RouteMessages inherit namespaces={namespaces}>
+        {children}
+      </RouteMessages>
+    );
+  }
+
+  return (
+    <RouteMessages inherit namespaces={namespaces.slice(0, MAX)}>
+      <PluginMessages namespaces={namespaces.slice(MAX)}>
+        {children}
+      </PluginMessages>
+    </RouteMessages>
+  );
+};
+
 const AdminRoleFormWithReactions = (
-  props: Omit<AdminRoleFormProps, "reactions">,
+  props: Omit<AdminRoleFormProps, "pluginSettings" | "reactions">,
 ) => {
   const adminUserId = useAdminIdentity();
-  const { data } = useSuspenseQuery(
-    adminRoleReactionsQueryOptions(adminUserId, props.data?.id ?? null),
-  );
+  const roleId = props.data?.id ?? null;
+  const [{ data: reactions }, { data: pluginSettings }] = useSuspenseQueries({
+    queries: [
+      adminRoleReactionsQueryOptions(adminUserId, roleId),
+      adminRolePluginSettingsQueryOptions(adminUserId, roleId),
+    ],
+  });
 
-  return <AdminRoleFormContent reactions={data} {...props} />;
+  return (
+    <PluginMessages namespaces={rolePluginSettingsNamespaces(pluginSettings)}>
+      <AdminRoleFormContent
+        pluginSettings={pluginSettings}
+        reactions={reactions}
+        {...props}
+      />
+    </PluginMessages>
+  );
 };
 
 const AdminRoleFormWithAi = ({
   aiAccessQuery,
   ...props
-}: Omit<AdminRoleFormProps, "ai" | "reactions"> & {
+}: Omit<AdminRoleFormProps, "ai" | "pluginSettings" | "reactions"> & {
   aiAccessQuery: AdminRoleAiAccessQuery;
 }) => {
   const { data } = useSuspenseQuery(aiAccessQuery(props.data?.id ?? null));
@@ -1045,7 +1110,7 @@ const AdminRoleFormWithAi = ({
 export const AdminRoleFormDialogContent = ({
   aiAccessQuery,
   ...props
-}: Omit<AdminRoleFormProps, "ai" | "reactions"> & {
+}: Omit<AdminRoleFormProps, "ai" | "pluginSettings" | "reactions"> & {
   aiAccessQuery?: AdminRoleAiAccessQuery;
 }) =>
   aiAccessQuery ? (

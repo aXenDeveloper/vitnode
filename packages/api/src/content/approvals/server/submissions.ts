@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 
 import type { FilterReason } from "../../../lib/moderation/spam/const";
 import type { ContentRecordContainer } from "../../containers/server/policy";
@@ -164,12 +164,56 @@ export const refreshContentSubmissionValues = async (
   values: Record<string, unknown>,
   filter?: { filterReasons: FilterReason[] | null },
 ): Promise<void> => {
+  // Merged, not replaced: review values a create contribution added (a
+  // forum poll beside its topic) are not fields, and an edit to the record's
+  // fields leaves them as they are.
   await tx
     .update(core_content_submissions)
-    .set({ values, ...filter })
+    .set({
+      values: sql`${core_content_submissions.values} || ${JSON.stringify(values)}::jsonb`,
+      ...filter,
+    })
     .where(
       and(
         eq(core_content_submissions.id, id),
+        eq(core_content_submissions.status, "pending"),
+      ),
+    );
+};
+
+/**
+ * Sets plain-text review values on a record's pending submission, beside its
+ * fields - what a plugin's create contribution showed the moderator, after
+ * the author changed it. `null` removes a key. Does nothing without a pending
+ * submission. Keys must not name fields of the content type. Server-only.
+ */
+export const setContentSubmissionReview = async (
+  tx: ContentDatabase,
+  definition: AnyContentTypeDefinition,
+  itemId: ContentId,
+  review: Readonly<Record<string, null | string>>,
+): Promise<void> => {
+  const keys = Object.keys(review);
+  if (keys.length === 0) return;
+  if (keys.some(key => key in definition.fields)) {
+    throw new Error(
+      `A submission review key names a field of "${definition.id}".`,
+    );
+  }
+
+  const set = Object.fromEntries(
+    Object.entries(review).filter(([, value]) => value !== null),
+  );
+  let next = sql`${core_content_submissions.values}`;
+  for (const key of keys.filter(name => review[name] === null)) {
+    next = sql`(${next} - ${key}::text)`;
+  }
+  await tx
+    .update(core_content_submissions)
+    .set({ values: sql`${next} || ${JSON.stringify(set)}::jsonb` })
+    .where(
+      and(
+        itemCondition(definition, itemId),
         eq(core_content_submissions.status, "pending"),
       ),
     );

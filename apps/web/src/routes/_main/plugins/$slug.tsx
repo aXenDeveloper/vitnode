@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 import { RouteMessages } from '@vitnode/core/tanstack/i18n'
 
 import { loadMessages } from '@/site/marketing/messages'
@@ -28,6 +28,14 @@ const PluginRoute = () => {
 
 export const Route = createFileRoute('/_main/plugins/$slug')({
   loader: async ({ context, params }) => {
+    if (params.slug === 'forums') {
+      // oxlint-disable-next-line typescript/only-throw-error
+      throw redirect({
+        params: { slug: 'forum' },
+        statusCode: 301,
+        to: '/plugins/$slug',
+      })
+    }
     const plugin = findPluginPage(params.slug)
 
     // oxlint-disable-next-line typescript/only-throw-error

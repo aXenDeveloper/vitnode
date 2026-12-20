@@ -2,7 +2,6 @@ import type { ContentCommentRenderState } from "@vitnode/core/tanstack/comments"
 
 import {
   ArrowDownIcon,
-  ArrowsClockwiseIcon,
   CheckCircleIcon,
   XCircleIcon,
 } from "@phosphor-icons/react/ssr";
@@ -230,7 +229,7 @@ export const TopicSolutionClosedNote = ({
   );
 };
 
-type SolutionAction = "mark" | "remove" | "replace";
+type SolutionAction = "mark" | "remove";
 
 interface PendingChange {
   action: SolutionAction;
@@ -240,15 +239,55 @@ interface PendingChange {
 const ACTION_ICONS = {
   mark: CheckCircleIcon,
   remove: XCircleIcon,
-  replace: ArrowsClockwiseIcon,
 } as const;
 
 /**
+ * Opens the room of a reply's answer button when it turns on and closes it
+ * when it turns off, so the reactions beside it glide instead of jumping. The
+ * button stays clipped while it moves and can show its focus ring once open.
+ * No motion on page load. Inert while closed.
+ */
+const ActionFold = ({
+  children,
+  open,
+}: {
+  children: React.ReactNode;
+  open: boolean;
+}) => {
+  // Clipping hides the focus ring, so it stops once the fold has opened.
+  const [settled, setSettled] = React.useState(open);
+
+  return (
+    <div
+      className="group/action -me-2 grid grid-cols-[0fr] transition-[grid-template-columns,margin] duration-200 ease-in-out data-open:me-0 data-open:grid-cols-[1fr] data-open:duration-250 motion-reduce:transition-none"
+      data-open={open ? "" : undefined}
+      inert={!open}
+      onTransitionEnd={event => {
+        if (event.target === event.currentTarget) setSettled(open);
+      }}
+      onTransitionStart={event => {
+        if (event.target === event.currentTarget) setSettled(false);
+      }}
+    >
+      <div
+        className={cn(
+          "ease-fluid min-w-0 scale-95 opacity-0 transition-[opacity,scale] duration-150 group-data-open/action:scale-100 group-data-open/action:opacity-100 group-data-open/action:duration-250 motion-reduce:scale-100 motion-reduce:transition-opacity motion-reduce:duration-150 motion-reduce:group-data-open/action:duration-150",
+          !(open && settled) && "overflow-hidden",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+};
+
+/**
  * The Forum's additions to the shared comment cards of one topic: the
- * **Solution** badge on the answer, its id for its outline, and **Mark as
- * answer**, **Replace answer** and **Remove answer** - the comment's leading
- * button - for whoever may change it. Replacing an answer, and any change by
- * a moderator, asks first. Render `dialog` once beside the comments.
+ * **Answer** badge on the answer, its id for its outline, and the comment's
+ * leading button for whoever may change it: **Mark as answer** on every reply
+ * while the topic has no answer, then only **Unmark as answer** on the answer.
+ * A change by a moderator asks first. Render `dialog` once beside the
+ * comments.
  */
 export const useSolutionComments = ({
   topicId,
@@ -337,9 +376,9 @@ export const useSolutionComments = ({
   const request = (change: PendingChange) => {
     const current = controls.data;
     if (!current) return;
-    // A replacement drops someone's answer, and a moderator overrides the
-    // starter: both ask first. A starter's first choice or removal does not.
-    if (change.action === "replace" || current.moderator) {
+    // A moderator overrides the starter, so they confirm first; a starter's
+    // own choice or unmarking does not ask.
+    if (current.moderator) {
       setPending(change);
 
       return;
@@ -367,33 +406,34 @@ export const useSolutionComments = ({
     const isAnswer = record.id === answerId;
     // A hidden reply cannot become the answer; it can still stop being one.
     if (hidden && !isAnswer) return null;
-    const action: SolutionAction = isAnswer
-      ? "remove"
-      : answerId === null
-        ? "mark"
-        : "replace";
+    const action: SolutionAction = isAnswer ? "remove" : "mark";
     const Icon = ACTION_ICONS[action];
     const busy = busyId !== null;
 
     // A labelled button at the start of the row, so the starter finds it
-    // without hovering icons: a green **Mark as answer** while the topic has
-    // no answer, quieter **Replace** and **Remove** once it has one.
+    // without hovering icons: a green **Mark as answer** on every reply while
+    // the topic has no answer, then a quieter **Unmark as answer** on the
+    // answer alone. To pick another reply, the starter unmarks first.
     return (
-      <Button
-        className={cn(action !== "mark" && "text-muted-foreground")}
-        disabled={busy}
-        isLoading={busyId === record.id}
-        onClick={() => {
-          request({ action, commentId: record.id });
-        }}
-        size="sm"
-        variant={action === "mark" ? "success" : "ghost"}
-      >
-        <ActionSwapIcon value={action}>
-          <Icon aria-hidden="true" weight="duotone" />
-        </ActionSwapIcon>
-        <ActionSwapText value={action}>{t(`action.${action}`)}</ActionSwapText>
-      </Button>
+      <ActionFold open={isAnswer || answerId === null}>
+        <Button
+          className={cn(action !== "mark" && "text-muted-foreground")}
+          disabled={busy}
+          isLoading={busyId === record.id}
+          onClick={() => {
+            request({ action, commentId: record.id });
+          }}
+          size="sm"
+          variant={action === "mark" ? "success" : "ghost"}
+        >
+          <ActionSwapIcon value={action}>
+            <Icon aria-hidden="true" weight="duotone" />
+          </ActionSwapIcon>
+          <ActionSwapText value={action}>
+            {t(`action.${action}`)}
+          </ActionSwapText>
+        </Button>
+      </ActionFold>
     );
   };
 
@@ -401,11 +441,7 @@ export const useSolutionComments = ({
   const ConfirmIcon = ACTION_ICONS[confirming];
   const dialog = (
     <ConfirmActionAlertDialog
-      description={
-        controls.data?.moderator
-          ? t(`confirm.moderator_desc.${confirming}`)
-          : t("confirm.replace_desc")
-      }
+      description={t(`confirm.moderator_desc.${confirming}`)}
       icon={<ConfirmIcon aria-hidden="true" weight="duotone" />}
       onOpenChange={open => {
         if (!open) setPending(null);

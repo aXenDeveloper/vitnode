@@ -11,6 +11,10 @@ import type { AuditActionDefinition } from "@/lib/audit/actions";
 import type { ApiPluginContract } from "@/lib/fetcher/contract";
 import type { LocaleMessagesMap } from "@/lib/i18n/types";
 import type { PluginManifest } from "@/lib/plugin-manifest";
+import type {
+  DefinedRoleSettings,
+  RoleSettingsConfig,
+} from "@/lib/role-settings";
 import type { DefinedStaffPermissions } from "@/lib/staff-permissions";
 
 import { BlockError } from "@/blocks/errors";
@@ -138,6 +142,8 @@ export interface BuildPluginApiReturn<
   queueTasks?: QueueTaskConfig[];
   /** Declared reaction targets plus one per content model with reactions enabled. */
   reactions?: Required<ReactionsPluginConfig>;
+  /** The per-role settings the plugin adds to the role editor. */
+  roleSettings?: RoleSettingsConfig;
   searchIndexers?: SearchIndexer[];
   webSockets?: Omit<WebSocketConfig, "pluginId">[];
 }
@@ -208,6 +214,7 @@ export function buildApiPlugin<
   permissionStaff,
   personalData,
   reactions,
+  roleSettings,
   searchIndexers,
 }: {
   /**
@@ -281,6 +288,13 @@ export function buildApiPlugin<
   personalData?: PersonalDataHandlers;
   /** Reaction targets beyond those content models add (`reactions: true`). */
   reactions?: ReactionsPluginConfig;
+  /**
+   * The plugin's per-role settings, from `defineRoleSettings(manifest, ...)`.
+   * They appear in AdminCP → Users → Roles → edit role under the plugin's
+   * name, and `getRoleSetting` reads them. Must be declared for this
+   * plugin's manifest.
+   */
+  roleSettings?: Pick<DefinedRoleSettings<P>, "config" | "pluginId">;
   /** Search indexers in addition to those modules declare. */
   searchIndexers?: SearchIndexer[];
 }): BuildPluginApiReturn<P, Modules> {
@@ -292,6 +306,12 @@ export function buildApiPlugin<
   if (permissionStaff && permissionStaff.pluginId !== pluginId) {
     throw new Error(
       `Plugin "${pluginId}" registers the staff permissions of "${permissionStaff.pluginId}". Pass the object its own defineStaffPermissions(manifest, ...) returns.`,
+    );
+  }
+
+  if (roleSettings && roleSettings.pluginId !== pluginId) {
+    throw new Error(
+      `Plugin "${pluginId}" registers the role settings of "${roleSettings.pluginId}". Pass the object its own defineRoleSettings(manifest, ...) returns.`,
     );
   }
 
@@ -472,6 +492,7 @@ export function buildApiPlugin<
     queueTasks: collectPluginQueueTasks(pluginId, queueTasks),
     notificationTypes: pluginNotificationTypes,
     personalData,
+    roleSettings: roleSettings?.config,
     ogImageTemplates,
     searchIndexers: indexers,
     webSockets,

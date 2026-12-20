@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createElement } from "react";
+import React, { createElement } from "react";
 import { IntlProvider, useMessages } from "use-intl";
 
 import { IntlProvider as CoreIntlProvider } from "@/lib/i18n/provider";
@@ -32,9 +32,16 @@ import { getIntlRuntime } from "./runtime";
  */
 export const RouteMessages = ({
   children,
+  inherit = false,
   namespaces = [GLOBAL_NAMESPACE],
 }: {
   children: React.ReactNode;
+  /**
+   * Keeps the messages of the provider above and adds these namespaces to
+   * them, for a subtree that also renders strings its route already loaded.
+   * Off: the subtree sees only `namespaces`.
+   */
+  inherit?: boolean;
   /** Message namespaces to load, e.g. `@vitnode/blog.post`. Defaults to `core.global`. */
   namespaces?: readonly string[];
 }) => {
@@ -44,10 +51,31 @@ export const RouteMessages = ({
   }
 
   return (
-    <LoadedRouteMessages namespaces={namespaces}>
+    <LoadedRouteMessages
+      inherited={inherit ? parent : null}
+      namespaces={namespaces}
+    >
       {children}
     </LoadedRouteMessages>
   );
+};
+
+/** `extra` laid over `base`, objects merged key by key. Pure. */
+const mergeMessages = (base: unknown, extra: unknown): unknown => {
+  if (
+    !base ||
+    typeof base !== "object" ||
+    !extra ||
+    typeof extra !== "object"
+  ) {
+    return extra ?? base;
+  }
+  const merged: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(extra)) {
+    merged[key] = mergeMessages(merged[key], value);
+  }
+
+  return merged;
 };
 
 /** Whether `messages` holds `namespace`: `core.reactions` is `messages.core.reactions`. */
@@ -73,9 +101,12 @@ const useParentMessages = (): unknown => {
 
 const LoadedRouteMessages = ({
   children,
+  inherited,
   namespaces,
 }: {
   children: React.ReactNode;
+  /** The parent's messages to keep, or `null` to provide only `namespaces`. */
+  inherited: unknown;
   namespaces: readonly string[];
 }) => {
   const locale = useLocale();
@@ -83,7 +114,14 @@ const LoadedRouteMessages = ({
 
   const { hostIntlProvider, timeZone } = getIntlRuntime();
 
-  const intlProps = { locale, messages: data.messages, timeZone };
+  const messages = React.useMemo(
+    () =>
+      inherited
+        ? (mergeMessages(inherited, data.messages) as typeof data.messages)
+        : data.messages,
+    [data.messages, inherited],
+  );
+  const intlProps = { locale, messages, timeZone };
 
   const provided = (
     <IntlProvider {...intlProps}>

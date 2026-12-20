@@ -1,6 +1,7 @@
 import {
   ArrowUpIcon,
   CaretRightIcon,
+  ChartBarHorizontalIcon,
   ChatIcon,
   ChatsIcon,
   CheckCircleIcon,
@@ -719,7 +720,7 @@ const UnreadDot = ({ onPress }: { onPress: () => void }) => {
   return (
     <button
       aria-label={t("mark_read")}
-      className="group/dot focus-visible:outline-ring relative -ms-3 me-1 mt-2.5 flex size-2 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+      className="group/dot focus-visible:outline-ring relative me-2 inline-flex size-2 items-center justify-center rounded-full align-middle before:absolute before:-inset-2 focus-visible:outline-2 focus-visible:outline-offset-4"
       onClick={onPress}
       title={t("mark_read")}
       type="button"
@@ -772,7 +773,7 @@ const FeedCard = ({
         <CardHeader forum={forum} selectTopic={selectTopic} topic={topic} />
 
         <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
-          {topic.pinned || topic.solved ? (
+          {topic.pinned || topic.solved || topic.poll ? (
             <div className="flex flex-wrap items-center gap-1.5">
               {topic.pinned ? (
                 <Badge variant="secondary">
@@ -794,10 +795,19 @@ const FeedCard = ({
                   {t("solved")}
                 </Badge>
               ) : null}
+              {topic.poll ? (
+                <Badge variant="outline">
+                  <ChartBarHorizontalIcon
+                    aria-hidden="true"
+                    data-icon="inline-start"
+                    weight="duotone"
+                  />
+                  {t("poll")}
+                </Badge>
+              ) : null}
             </div>
           ) : null}
           <div className="flex items-start">
-            {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
             {topic.closed ? <ClosedMark /> : null}
             <h3
               className={cn(
@@ -806,6 +816,8 @@ const FeedCard = ({
               )}
               id={titleId}
             >
+              {/* Part of the title's first line, so a long title wraps under it. */}
+              {isUnread ? <UnreadDot onPress={onMarkRead} /> : null}
               <HrefLink
                 className="underline-offset-4 group-hover:underline focus-visible:outline-none"
                 data-card-link=""
