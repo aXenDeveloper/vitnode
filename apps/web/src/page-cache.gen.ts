@@ -61,6 +61,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/admin/core/system/navigation' },
   { path: '/admin/core/system/plugins' },
   { path: '/admin/core/users/notifications' },
+  { path: '/admin/core/users/profile-fields' },
   { path: '/admin/core/users/reactions' },
   { path: '/admin/core/users/roles' },
   { path: '/admin/core/users/:id' },

@@ -124,6 +124,10 @@ export const chapters: Record<SolutionSlug, StoryChapters> = {
       screen: 'profile',
     },
     {
+      guide: '/docs/guides/users/profile-fields',
+      screen: 'profileFields',
+    },
+    {
       guide: '/docs/content-engine/follows',
       screen: 'forumTopic',
       inset: 'bell',

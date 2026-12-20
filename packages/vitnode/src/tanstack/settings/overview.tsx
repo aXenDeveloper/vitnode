@@ -27,6 +27,10 @@ import { updateTimeZoneInBrowser } from "@/views/auth/settings/overview/time-zon
 import { TranslationSettings } from "@/views/auth/settings/overview/translation-settings";
 import { SettingsGroup } from "@/views/auth/settings/settings-group";
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
+import {
+  myProfileFieldsQueryKey,
+  PROFILE_FIELDS_QUERY_ROOT,
+} from "@/views/profile-fields/profile-fields-query";
 import { userProfileQueryKey } from "@/views/profile/profile-query";
 
 import { useMiddlewareConfigQuery } from "../auth/middleware-config";
@@ -134,6 +138,16 @@ export const OverviewSettings = ({ nameCode }: { nameCode: string }) => {
           queryClient.invalidateQueries({
             queryKey: SSO_CONNECTIONS_IDENTITY_ROOT,
           }),
+          ...(input.profileFields
+            ? [
+                queryClient.invalidateQueries({
+                  queryKey: myProfileFieldsQueryKey(),
+                }),
+                queryClient.invalidateQueries({
+                  queryKey: PROFILE_FIELDS_QUERY_ROOT,
+                }),
+              ]
+            : []),
           refresh(),
         ]);
       }

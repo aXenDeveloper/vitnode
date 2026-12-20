@@ -12,6 +12,10 @@ import {
   memberStandingQueryOptions,
 } from "@/views/moderation/warnings/warnings-api";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
+import {
+  publicProfileFieldsQueryOptions,
+  viewerProfileFieldsQueryOptions,
+} from "@/views/profile-fields/profile-fields-query";
 import { userImagePolicyQueryOptions } from "@/views/profile/images/self-images-query";
 import {
   isProfileNotFound,
@@ -137,6 +141,14 @@ const warmProfileFields = async ({
       })
       .catch(() => undefined),
     warmProfileExtensions({ extension, locale, queryClient }),
+    // Public custom answers only: identical for every viewer, so shared
+    // renders may hold them.
+    queryClient
+      .query({
+        ...publicProfileFieldsQueryOptions(user.id),
+        staleTime: "static",
+      })
+      .catch(() => undefined),
   ];
 
   if (!shared) {
@@ -148,6 +160,19 @@ const warmProfileFields = async ({
         })
         .catch(() => undefined),
     );
+
+    if (viewerId !== null) {
+      // Members-only and owner-only answers: private renders only, keyed by
+      // viewer, so they never reach a shared page or another account's cache.
+      tasks.push(
+        queryClient
+          .query({
+            ...viewerProfileFieldsQueryOptions({ userId: user.id, viewerId }),
+            staleTime: "static",
+          })
+          .catch(() => undefined),
+      );
+    }
 
     if (viewerId !== null && !isOwner && user.allowFollowers !== false) {
       tasks.push(

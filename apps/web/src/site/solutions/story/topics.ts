@@ -18,6 +18,7 @@ import bell from '../../../../content/docs/dev/notifications/notifications-bell.
 import search from '../../../../content/docs/dev/search-suggestions-dialog.webp'
 import staff from '../../../../content/docs/dev/working-with-users/staff-permissions-editor.webp'
 import twoFactor from '../../../../content/docs/dev/working-with-users/two-factor-setup.webp'
+import profileFields from '../../../../content/docs/guides/users/profile-fields-editor.webp'
 export const photos = {
   attachment,
   history,
@@ -27,6 +28,7 @@ export const photos = {
   queue,
   warning,
   preferences,
+  profileFields,
   approval,
   report,
   scope,

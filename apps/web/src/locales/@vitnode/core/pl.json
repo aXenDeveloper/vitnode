@@ -686,7 +686,8 @@
           "roles": "Role",
           "title": "Użytkownicy",
           "notifications": "Powiadomienia",
-          "reactions": "Reakcje"
+          "reactions": "Reakcje",
+          "profile_fields": "Pola profilu"
         },
         "ai": {
           "title": "Sztuczna Inteligencja (AI)",
@@ -859,6 +860,10 @@
           "tags": {
             "desc": "Tagi, z których autorzy wybierają przy tematach, oraz ich scalanie i archiwum.",
             "keywords": "tagi, etykiety, tematy, słownik, scalanie, archiwum, aliasy"
+          },
+          "profile_fields": {
+            "desc": "Własne pola, które członkowie uzupełniają w profilach.",
+            "keywords": "własne pola, o mnie, strona, profil, pytania"
           }
         },
         "placeholder": "Szukaj ustawień, stron i użytkowników…",
@@ -3062,6 +3067,19 @@
           "empty": "Żadna wersja regulaminu jeszcze nie obowiązuje.",
           "load_error": "Nie udało się wczytać regulaminu.",
           "retry": "Spróbuj ponownie"
+        },
+        "profile_fields": {
+          "title": "Pola profilu",
+          "edit": "Edytuj pola profilu",
+          "edit_desc": "Odpowiedzi członka, także w polach tylko dla zespołu. Członek zobaczy zmianę w swoim profilu.",
+          "save": "Zapisz odpowiedzi",
+          "saved": "Odpowiedzi zapisane",
+          "saved_desc": "Profil członka pokazuje zmianę.",
+          "error": "Nie udało się zapisać odpowiedzi",
+          "error_desc": "Odśwież stronę i spróbuj ponownie.",
+          "ineligible": "Role członka nie obejmują tego pola, więc nie jest ono widoczne w jego profilu.",
+          "load_error": "Nie udało się wczytać pól profilu.",
+          "pending_audience": "Nadal prywatne, dopóki członek nie potwierdzi szerszej widoczności pola."
         }
       },
       "verify_email": {
@@ -3772,6 +3790,212 @@
           "error_desc": "Ktoś mógł ją już sprawdzić. Odśwież i spróbuj ponownie."
         }
       }
+    },
+    "profile_fields": {
+      "title": "Pola profilu",
+      "desc": "Dodaj kategorię, a następnie pola. Przeciągaj kategorie i pola, aby zmienić ich kolejność.",
+      "categories": {
+        "create": "Dodaj kategorię",
+        "edit": "Edytuj kategorię",
+        "edit_named": "Edytuj kategorię {name}",
+        "add_field": "Dodaj pole do kategorii {name}",
+        "name": "Nazwa kategorii",
+        "desc": "Ten nagłówek grupuje pola w edycji profilu i na profilach członków.",
+        "save": "Zapisz zmiany",
+        "created": "Dodano kategorię",
+        "created_desc": "Możesz teraz dodać pola do tej kategorii.",
+        "updated": "Zaktualizowano kategorię",
+        "updated_desc": "Nowa nazwa dotyczy wszystkich pól w tej kategorii.",
+        "delete": "Usuń kategorię",
+        "delete_title": "Usunąć kategorię „{name}”?",
+        "delete_desc": "Ta operacja trwale usunie pustą kategorię.",
+        "deleted": "Usunięto kategorię",
+        "deleted_desc": "Usunięto kategorię {name} z pól profilu.",
+        "in_use": "Najpierw przenieś wszystkie pola z tej kategorii. Sprawdź też pola zarchiwizowane.",
+        "error": "Nie udało się zapisać zmian kategorii",
+        "error_desc": "Odśwież listę i spróbuj ponownie.",
+        "empty": "Brak kategorii",
+        "empty_desc": "Utwórz kategorię, aby zacząć dodawać pola profilu.",
+        "no_fields": "Ta kategoria nie ma jeszcze pól.",
+        "limit": "Możesz mieć do {max} kategorii."
+      },
+      "built_in": {
+        "badge": "Wbudowane",
+        "visibility": "Decyduje użytkownik",
+        "desc": "Członkowie uzupełniają te pola w ustawieniach konta i decydują, czy pokazać imię i nazwisko na profilu.",
+        "firstName": "Imię",
+        "lastName": "Nazwisko"
+      },
+      "create": "Dodaj pole",
+      "limit": "Możesz mieć do {max} pól, wliczając zarchiwizowane. Usuń zarchiwizowane pole, aby dodać kolejne.",
+      "required": "Wymagane",
+      "columns": {
+        "field": "Pole",
+        "type": "Typ",
+        "audience": "Kto widzi",
+        "status": "Status",
+        "answers": "Odpowiedzi"
+      },
+      "status": {
+        "active": "Aktywne",
+        "disabled": "Wyłączone",
+        "archived": "Zarchiwizowane"
+      },
+      "types": {
+        "text": "Krótki tekst",
+        "textarea": "Tekst wielowierszowy",
+        "url": "Adres strony",
+        "integer": "Liczba całkowita",
+        "date": "Data",
+        "checkbox": "Tak / Nie",
+        "select": "Jeden wybór",
+        "multiselect": "Wiele wyborów"
+      },
+      "actions": {
+        "label": "Akcje dla {field}",
+        "edit": "Edytuj",
+        "archive": "Archiwizuj",
+        "restore": "Przywróć",
+        "delete": "Usuń na stałe"
+      },
+      "archived": "Pole zarchiwizowane",
+      "archived_desc": "{field} jest wszędzie ukryte. Odpowiedzi zostają, dopóki go nie usuniesz.",
+      "restored": "Pole przywrócone",
+      "restored_desc": "{field} wróciło jako wyłączone. Włącz je, aby znów je pokazać.",
+      "status_error": "Nie udało się zmienić pola",
+      "status_error_desc": "Odśwież stronę i spróbuj ponownie.",
+      "empty": "Brak pól profilu",
+      "empty_desc": "Dodaj pole, np. stronę internetową lub ulubiony język, które członkowie uzupełnią.",
+      "empty_archived": "Brak zarchiwizowanych pól",
+      "empty_archived_desc": "Zarchiwizowane pola przechowują tu odpowiedzi, dopóki ich nie przywrócisz lub nie usuniesz.",
+      "reorder": {
+        "success": "Kolejność zapisana",
+        "success_desc": "Profile i formularze pokazują pola w nowej kolejności."
+      },
+      "views": {
+        "label": "Pokaż pola",
+        "current": "Bieżące",
+        "archived": "Zarchiwizowane"
+      },
+      "refresh_error": "Nie udało się odświeżyć listy. Może być nieaktualna.",
+      "load_error": {
+        "title": "Nie udało się wczytać pól profilu",
+        "desc": "Sprawdź połączenie i spróbuj ponownie.",
+        "retry": "Spróbuj ponownie"
+      },
+      "form": {
+        "category": "Kategoria",
+        "create_title": "Dodaj pole profilu",
+        "edit_title": "Edytuj pole profilu",
+        "dialog_desc": "Zmiany działają od razu, bez restartu. Odpowiedzi zostają przy zmianie nazwy, tłumaczenia i kolejności.",
+        "label": "Etykieta",
+        "key": "Klucz",
+        "key_tip": "Stały identyfikator używany w eksportach i API, np. website lub favorite_language. Nie można go później zmienić.",
+        "key_invalid": "Użyj 2–40 małych liter, cyfr lub podkreśleń, zaczynając od litery. Wbudowane nazwy, jak email czy phone, są zarezerwowane.",
+        "type": "Typ",
+        "type_locked_tip": "Członkowie już odpowiedzieli, więc tylko krótki tekst może jeszcze stać się tekstem wielowierszowym. Dla innego typu dodaj nowe pole.",
+        "description": "Tekst pomocy",
+        "description_tip": "Wyświetlany pod polem w formularzu członka.",
+        "max_selections": "Najwięcej wyborów w odpowiedzi",
+        "max_length": "Maksymalna długość",
+        "max_length_tip": "W znakach. Do {text} dla krótkiego tekstu i {textarea} dla tekstu wielowierszowego.",
+        "min_value": "Najmniejsza liczba",
+        "max_value": "Największa liczba",
+        "min_date": "Najwcześniejsza data",
+        "max_date": "Najpóźniejsza data",
+        "audience": "Kto widzi odpowiedzi",
+        "audience_desc": {
+          "public": "Widoczne w profilu dla wszystkich, także gości.",
+          "members": "Widoczne w profilu dla zalogowanych członków.",
+          "owner": "Tylko członek i zespół z dostępem do odpowiedzi w profilach.",
+          "staff": "Tylko zespół z dostępem do odpowiedzi w profilach. Członkowie go nie widzą ani nie uzupełniają."
+        },
+        "confirm_widen": "Pokaż to pole większej liczbie osób",
+        "confirm_widen_desc": "Wcześniej zapisane odpowiedzi pozostają tak prywatne jak były, dopóki każdy członek ich nie potwierdzi lub nie zmieni.",
+        "confirm_widen_required": "Potwierdź, aby pokazać to pole większej liczbie osób.",
+        "editable_by": "Kto uzupełnia",
+        "editors": {
+          "member": "Członek (zespół także)",
+          "staff": "Tylko zespół"
+        },
+        "required": "Wymagane",
+        "required_tip": "Członkowie muszą odpowiedzieć przy zapisie profilu. Logowanie, rejestracja i inne zmiany konta nigdy o to nie pytają, a zablokowani lub nieuprawnieni członkowie nie muszą odpowiadać.",
+        "roles": "Role",
+        "roles_all": "Wszystkie role",
+        "roles_tip": "Zostaw puste dla wszystkich. W przeciwnym razie pole mają członkowie z dowolną z tych ról, główną lub dodatkową.",
+        "enabled": "Włączone",
+        "enabled_tip": "Wyłączone pola są ukryte przed członkami i w profilach; odpowiedzi zostają zachowane.",
+        "sections": {
+          "basics": "Podstawy",
+          "answers": "Odpowiedzi",
+          "visibility": "Widoczność i dostęp"
+        },
+        "submit_create": "Dodaj pole",
+        "submit_edit": "Zapisz zmiany",
+        "created": "Pole dodane",
+        "created_desc": "Członkowie mogą je już uzupełnić w Edycji profilu.",
+        "updated": "Pole zapisane",
+        "updated_desc": "Profile i formularze od razu pokazują zmianę.",
+        "error": "Nie udało się zapisać pola",
+        "error_desc": "Sprawdź formularz i spróbuj ponownie.",
+        "options_required": "Dodaj co najmniej jedną niezarchiwizowaną opcję.",
+        "option_label_required": "Nadaj etykietę każdej opcji.",
+        "date_invalid": "Podaj prawidłową datę.",
+        "errors": {
+          "category_missing": "Ta kategoria już nie istnieje. Odśwież listę i wybierz inną.",
+          "invalid_key": "Użyj 2–40 małych liter, cyfr lub podkreśleń, zaczynając od litery.",
+          "reserved_key": "Ten klucz jest zarezerwowany dla wbudowanego pola. Wybierz inny.",
+          "key_taken": "Inne pole używa już tego klucza.",
+          "options_required": "Dodaj co najmniej jedną niezarchiwizowaną opcję.",
+          "duplicate_option": "Dwie opcje mają ten sam identyfikator.",
+          "option_in_use": "Członkowie wybrali usuniętą opcję. Zamiast tego ją zarchiwizuj.",
+          "type_in_use": "Członkowie już odpowiedzieli, więc typu nie można zmienić.",
+          "limit_reached": "Osiągnięto limit pól.",
+          "confirm_widen": "Potwierdź pokazanie pola większej liczbie osób.",
+          "archived": "Przywróć pole przed edycją.",
+          "invalid_range": "Najmniejsza wartość nie może być większa od największej.",
+          "max_length_too_large": "Ta maksymalna długość jest za duża dla tego typu.",
+          "not_found": "To pole już nie istnieje."
+        },
+        "options": {
+          "title": "Opcje",
+          "new": "Nowa",
+          "archived": "Zarchiwizowana",
+          "move_up": "Przesuń opcję {index} w górę",
+          "move_down": "Przesuń opcję {index} w dół",
+          "restore": "Przywróć",
+          "archive": "Archiwizuj",
+          "remove": "Usuń opcję {index}",
+          "add": "Dodaj opcję",
+          "hint": "Do {max} opcji. Zapisane opcje mają stały identyfikator; zarchiwizuj opcję, aby nie można jej było wybrać, a istniejące odpowiedzi nadal ją pokazywały."
+        }
+      },
+      "preview": {
+        "title": "Podgląd",
+        "desc": "Przykładowa odpowiedź, tak jak zobaczy ją każdy odwiedzający.",
+        "sample_textarea": "Co tydzień próbuję innej kawy.",
+        "untitled": "Pole bez nazwy",
+        "viewers": {
+          "guest": "Gość",
+          "member": "Inny członek",
+          "owner": "Ten członek"
+        },
+        "sees": "Widzi",
+        "hidden": "Ukryte",
+        "member_edits": "Członkowie uzupełniają je w Edycji profilu.",
+        "member_required": "Członkowie muszą je uzupełnić przy zapisie profilu.",
+        "staff_edits": "Uzupełnia je tylko zespół, na stronie członka w panelu administracyjnym."
+      },
+      "delete": {
+        "title": "Usunąć to pole na stałe?",
+        "desc": "{count, plural, =0 {Nikt na nie nie odpowiedział.} one {Zostanie usunięta # odpowiedź.} few {Zostaną usunięte # odpowiedzi.} many {Zostanie usuniętych # odpowiedzi.} other {Zostanie usuniętych # odpowiedzi.}} Tego nie można cofnąć.",
+        "type_key": "Wpisz {key}, aby potwierdzić",
+        "confirm": "Usuń na stałe",
+        "success": "Pole usunięte",
+        "success_desc": "Usunięto {key} i {count, plural, =0 {brak odpowiedzi} one {# odpowiedź} few {# odpowiedzi} many {# odpowiedzi} other {# odpowiedzi}}.",
+        "error": "Nie udało się usunąć pola",
+        "error_desc": "Najpierw je zarchiwizuj i wpisz dokładnie jego klucz."
+      }
     }
   },
   "core": {
@@ -3914,7 +4138,7 @@
         "overview": {
           "accountTitle": "Konto",
           "editProfile": "Edytuj profil",
-          "editProfileDesc": "Zmień dane osobowe lub strefę czasową.",
+          "editProfileDesc": "Zmień dane osobowe, szczegóły profilu lub strefę czasową.",
           "email": "Adres e-mail",
           "firstName": "Imię",
           "headline": "Nagłówek",
@@ -7880,7 +8104,8 @@
           "devices_revoked": "Wylogowano wszystkie urządzenia",
           "deleted": "Usunięto konto",
           "deletion_scheduled": "Zaplanowano usunięcie konta",
-          "deletion_cancelled": "Anulowano usunięcie konta"
+          "deletion_cancelled": "Anulowano usunięcie konta",
+          "profile_fields_updated": "Zmieniono odpowiedzi w polach profilu"
         },
         "settings": {
           "updated": "Zaktualizowano ustawienia"
@@ -7962,6 +8187,20 @@
           "created": "Dodano filtr słów",
           "updated": "Zmieniono filtr słów",
           "deleted": "Usunięto filtr słów"
+        },
+        "profile_field_category": {
+          "created": "Utworzono kategorię pól profilu",
+          "updated": "Zmieniono kategorię pól profilu",
+          "deleted": "Usunięto kategorię pól profilu",
+          "reordered": "Zmieniono kolejność kategorii pól profilu"
+        },
+        "profile_field": {
+          "created": "Utworzono pole profilu",
+          "updated": "Zaktualizowano pole profilu",
+          "reordered": "Zmieniono kolejność pól profilu",
+          "archived": "Zarchiwizowano pole profilu",
+          "restored": "Przywrócono pole profilu",
+          "deleted": "Usunięto pole profilu"
         }
       },
       "fields": {
@@ -8568,6 +8807,57 @@
       "pending_label": "(czeka na zatwierdzenie)",
       "recommended_label": "Polecany",
       "restricted_label": "Mogą go dodać tylko niektóre role"
+    },
+    "profile_fields": {
+      "yes": "Tak",
+      "no": "Nie",
+      "not_set": "Nie ustawiono",
+      "missing": "Brak",
+      "archived_option": "wycofana",
+      "other_details": "Pozostałe informacje",
+      "section_title": "Szczegóły profilu",
+      "section_desc": "Dodatkowe informacje o Tobie. Etykieta obok każdej z nich mówi, kto ją widzi.",
+      "missing_title": "{count, plural, one {Brakuje # odpowiedzi} few {Brakuje # odpowiedzi} many {Brakuje # odpowiedzi} other {Brakuje # odpowiedzi}}",
+      "missing_desc": "Pola oznaczone jako Brak są wymagane. Uzupełnij je, aby zapisać profil.",
+      "confirm_audience": "Pokaż moją zapisaną odpowiedź: {audience}",
+      "confirm_audience_desc": "Pole {field} widzi teraz więcej osób. Twoja zapisana odpowiedź pozostaje tak prywatna jak wcześniej, dopóki tego nie zaznaczysz lub jej nie zmienisz.",
+      "stale": {
+        "title": "Pola profilu się zmieniły",
+        "desc": "Administrator zmienił te pola podczas Twojej edycji. Nic nie zostało zapisane.",
+        "kept": "Formularz pokazuje teraz zaktualizowane pola i zachowuje niezapisane dane. Sprawdź je i zapisz ponownie."
+      },
+      "readonly": {
+        "locked": "Twoja rola nie pozwala na edycję danych osobowych.",
+        "staff_edits": "Tylko zespół może to zmienić."
+      },
+      "audience": {
+        "public": "Wszyscy",
+        "members": "Członkowie",
+        "owner": "Ty i zespół",
+        "staff": "Tylko zespół"
+      },
+      "audience_hint": {
+        "members": "Widoczne dla zalogowanych członków",
+        "owner": "Widzisz to tylko Ty i zespół",
+        "staff": "Widzi to tylko zespół"
+      },
+      "errors": {
+        "invalid_type": "Ta odpowiedź ma nieprawidłowy format.",
+        "too_long": "Użyj najwyżej {max} znaków.",
+        "invalid_text": "Usuń podziały wierszy i znaki sterujące.",
+        "invalid_url": "Podaj pełny adres strony zaczynający się od https:// lub http://.",
+        "out_of_range": "Ta wartość jest poza dozwolonym zakresem.",
+        "invalid_date": "Podaj prawidłową datę.",
+        "unknown_option": "Ta opcja nie jest już dostępna.",
+        "archived_option": "Ta opcja została wycofana. Wybierz inną.",
+        "duplicate_option": "Każdą opcję wybierz tylko raz.",
+        "too_many_selections": "Wybrano więcej opcji, niż to dozwolone.",
+        "required": "To pole jest wymagane.",
+        "not_editable": "Nie możesz zmienić tego pola.",
+        "unknown_field": "To pole już nie istnieje.",
+        "duplicate_field": "To pole zostało wysłane dwa razy.",
+        "filtered": "Filtr słów odrzucił część tej odpowiedzi."
+      }
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edycja tekstu alternatywnego obrazów",
@@ -8637,5 +8927,11 @@
   "@vitnode/core:tags:can_create": "Tworzenie tagów",
   "@vitnode/core:tags:can_edit": "Zmiana nazw tagów",
   "@vitnode/core:tags:can_merge": "Scalanie tagów",
-  "@vitnode/core:tags:can_view": "Podgląd słownika tagów"
+  "@vitnode/core:tags:can_view": "Podgląd słownika tagów",
+  "@vitnode/core:users:can_view_profile_fields": "Odczyt odpowiedzi członków w polach profilu, także prywatnych i tylko dla zespołu",
+  "@vitnode/core:users:can_edit_profile_fields": "Zmiana odpowiedzi członków w polach profilu",
+  "@vitnode/core:profile_fields": "Pola profilu",
+  "@vitnode/core:profile_fields:can_view": "Podgląd definicji pól profilu",
+  "@vitnode/core:profile_fields:can_manage": "Zarządzanie polami profilu i ich kategoriami",
+  "@vitnode/core:profile_fields:can_delete": "Usuwanie pustych kategorii, zarchiwizowanych pól profilu i ich odpowiedzi"
 }

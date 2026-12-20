@@ -1606,7 +1606,7 @@
           "profileTitle": "Profile",
           "accountTitle": "Account",
           "editProfile": "Edit profile",
-          "editProfileDesc": "Update your personal details or time zone.",
+          "editProfileDesc": "Update your personal details, profile details or time zone.",
           "name": "Name",
           "realName": "Real name on profile",
           "realNameShown": "Shown on your profile",
@@ -4225,7 +4225,8 @@
           "mfa_reset": "Reset two-factor sign-in",
           "role_granted": "Gave a temporary role",
           "role_grant_extended": "Extended a temporary role",
-          "role_grant_ended": "Ended a temporary role"
+          "role_grant_ended": "Ended a temporary role",
+          "profile_fields_updated": "Changed profile field answers"
         },
         "settings": {
           "updated": "Updated settings"
@@ -4313,6 +4314,20 @@
           "updated": "Updated a promotion rule",
           "deleted": "Deleted a promotion rule",
           "reordered": "Reordered promotion rules"
+        },
+        "profile_field_category": {
+          "created": "Created profile field category",
+          "updated": "Edited profile field category",
+          "deleted": "Deleted profile field category",
+          "reordered": "Reordered profile field categories"
+        },
+        "profile_field": {
+          "created": "Created profile field",
+          "updated": "Updated profile field",
+          "reordered": "Reordered profile fields",
+          "archived": "Archived profile field",
+          "restored": "Restored profile field",
+          "deleted": "Deleted profile field"
         }
       },
       "fields": {
@@ -4863,6 +4878,57 @@
       "pending_label": "(waiting for staff approval)",
       "recommended_label": "Recommended",
       "restricted_label": "Only some roles can add it"
+    },
+    "profile_fields": {
+      "yes": "Yes",
+      "no": "No",
+      "not_set": "Not set",
+      "missing": "Missing",
+      "archived_option": "retired",
+      "other_details": "Other details",
+      "section_title": "Profile details",
+      "section_desc": "Extra details about you. The label beside each one says who can see it.",
+      "missing_title": "{count, plural, one {# answer needed} other {# answers needed}}",
+      "missing_desc": "Fields marked Missing are required. Fill them in to save your profile.",
+      "confirm_audience": "Show my saved answer to: {audience}",
+      "confirm_audience_desc": "{field} is now shown to more people. Your saved answer stays as private as before until you tick this or change it.",
+      "stale": {
+        "title": "Profile fields changed",
+        "desc": "An administrator changed these fields while you were editing. Nothing was saved.",
+        "kept": "The form now shows the updated fields and keeps your unsaved input. Check it and save again."
+      },
+      "readonly": {
+        "locked": "Your role doesn't allow editing personal information.",
+        "staff_edits": "Only staff can change this."
+      },
+      "audience": {
+        "public": "Everyone",
+        "members": "Members",
+        "owner": "You & staff",
+        "staff": "Staff only"
+      },
+      "audience_hint": {
+        "members": "Visible to signed-in members",
+        "owner": "Only you and staff can see this",
+        "staff": "Only staff can see this"
+      },
+      "errors": {
+        "invalid_type": "This answer has the wrong format.",
+        "too_long": "Use at most {max} characters.",
+        "invalid_text": "Remove line breaks and control characters.",
+        "invalid_url": "Enter a full web address that starts with https:// or http://.",
+        "out_of_range": "This value is outside the allowed range.",
+        "invalid_date": "Enter a valid date.",
+        "unknown_option": "This choice is no longer available.",
+        "archived_option": "This choice was retired. Pick another one.",
+        "duplicate_option": "Pick each choice only once.",
+        "too_many_selections": "You picked more choices than allowed.",
+        "required": "This field is required.",
+        "not_editable": "You can't change this field.",
+        "unknown_field": "This field no longer exists.",
+        "duplicate_field": "This field was sent twice.",
+        "filtered": "A word filter refused part of this answer."
+      }
     }
   },
   "admin": {
@@ -5134,7 +5200,8 @@
           "list": "User List",
           "roles": "Roles",
           "reactions": "Reactions",
-          "notifications": "Notifications"
+          "notifications": "Notifications",
+          "profile_fields": "Profile fields"
         },
         "staff": {
           "title": "Staff",
@@ -5339,6 +5406,10 @@
           "tags": {
             "desc": "The topic tags authors pick from, and their merges and archive.",
             "keywords": "tags, labels, topics, vocabulary, merge, archive, aliases"
+          },
+          "profile_fields": {
+            "desc": "Custom fields members fill in on their profiles.",
+            "keywords": "custom fields, about, website, profile, questions"
           }
         }
       },
@@ -5786,6 +5857,19 @@
           "empty": "No Terms of Service version is in effect yet.",
           "load_error": "The Terms of Service could not be loaded.",
           "retry": "Try again"
+        },
+        "profile_fields": {
+          "title": "Profile fields",
+          "edit": "Edit profile fields",
+          "edit_desc": "The member's custom answers, staff-only fields included. The member sees the change on their profile.",
+          "save": "Save answers",
+          "saved": "Answers saved",
+          "saved_desc": "The member's profile shows the change.",
+          "error": "Could not save the answers",
+          "error_desc": "Reload the page and try again.",
+          "ineligible": "The member's roles don't include this field, so it isn't shown on their profile.",
+          "load_error": "Profile fields didn't load.",
+          "pending_audience": "Still private until the member confirms the field's wider audience."
         }
       },
       "verify_email": {
@@ -8942,6 +9026,212 @@
           "error_desc": "It may have been reviewed meanwhile. Refresh and try again."
         }
       }
+    },
+    "profile_fields": {
+      "title": "Profile fields",
+      "desc": "Create a category, then add fields inside it. Drag categories and fields to change their order.",
+      "categories": {
+        "create": "Add category",
+        "edit": "Edit category",
+        "edit_named": "Edit category {name}",
+        "add_field": "Add field to {name}",
+        "name": "Category name",
+        "desc": "This heading groups fields in Edit profile and on member profiles.",
+        "save": "Save changes",
+        "created": "Category added",
+        "created_desc": "You can now add fields to this category.",
+        "updated": "Category updated",
+        "updated_desc": "The new name applies to every field in this category.",
+        "delete": "Delete category",
+        "delete_title": "Delete category “{name}”?",
+        "delete_desc": "This permanently removes the empty category.",
+        "deleted": "Category deleted",
+        "deleted_desc": "Removed {name} from profile fields.",
+        "in_use": "Move all fields out of this category first. Check archived fields too.",
+        "error": "Couldn’t save category changes",
+        "error_desc": "Reload the list and try again.",
+        "empty": "No categories yet",
+        "empty_desc": "Create a category to start adding profile fields.",
+        "no_fields": "No fields in this category yet.",
+        "limit": "You can have up to {max} categories."
+      },
+      "built_in": {
+        "badge": "Built-in",
+        "visibility": "Member decides",
+        "desc": "Members edit these names in Settings and choose whether to show their real name on their profile.",
+        "firstName": "First name",
+        "lastName": "Last name"
+      },
+      "create": "Add field",
+      "limit": "You can have up to {max} fields, archived ones included. Delete an archived field to add another.",
+      "required": "Required",
+      "columns": {
+        "field": "Field",
+        "type": "Type",
+        "audience": "Who sees it",
+        "status": "Status",
+        "answers": "Answers"
+      },
+      "status": {
+        "active": "Active",
+        "disabled": "Disabled",
+        "archived": "Archived"
+      },
+      "types": {
+        "text": "Short text",
+        "textarea": "Multiline text",
+        "url": "Web address",
+        "integer": "Whole number",
+        "date": "Date",
+        "checkbox": "Yes / No",
+        "select": "Single choice",
+        "multiselect": "Multiple choice"
+      },
+      "actions": {
+        "label": "Actions for {field}",
+        "edit": "Edit",
+        "archive": "Archive",
+        "restore": "Restore",
+        "delete": "Delete permanently"
+      },
+      "archived": "Field archived",
+      "archived_desc": "{field} is hidden everywhere. Its answers are kept until you delete it.",
+      "restored": "Field restored",
+      "restored_desc": "{field} is back as disabled. Enable it to show it again.",
+      "status_error": "Could not change the field",
+      "status_error_desc": "Reload the page and try again.",
+      "empty": "No profile fields yet",
+      "empty_desc": "Add a field such as a website or favorite language for members to fill in.",
+      "empty_archived": "No archived fields",
+      "empty_archived_desc": "Archived fields keep their answers here until you restore or delete them.",
+      "reorder": {
+        "success": "Order saved",
+        "success_desc": "Profiles and forms show the fields in the new order."
+      },
+      "views": {
+        "label": "Show fields",
+        "current": "Current",
+        "archived": "Archived"
+      },
+      "refresh_error": "Couldn't refresh the list. It may be out of date.",
+      "load_error": {
+        "title": "Profile fields didn't load",
+        "desc": "Check your connection and try again.",
+        "retry": "Try again"
+      },
+      "form": {
+        "category": "Category",
+        "create_title": "Add profile field",
+        "edit_title": "Edit profile field",
+        "dialog_desc": "Changes apply right away, without a restart. Answers are kept when you rename, translate or reorder.",
+        "label": "Label",
+        "key": "Key",
+        "key_tip": "A permanent identifier used in exports and the API, like website or favorite_language. It can't be changed later.",
+        "key_invalid": "Use 2–40 lowercase letters, digits or underscores, starting with a letter. Built-in names like email or phone are reserved.",
+        "type": "Type",
+        "type_locked_tip": "Members already answered, so only short text can still become multiline text. Add a new field for another type.",
+        "description": "Help text",
+        "description_tip": "Shown under the field in the member's form.",
+        "max_selections": "Most choices per answer",
+        "max_length": "Maximum length",
+        "max_length_tip": "In characters. Up to {text} for short text and {textarea} for multiline text.",
+        "min_value": "Smallest number",
+        "max_value": "Largest number",
+        "min_date": "Earliest date",
+        "max_date": "Latest date",
+        "audience": "Who sees answers",
+        "audience_desc": {
+          "public": "Shown on the profile to everyone, guests included.",
+          "members": "Shown on the profile to signed-in members.",
+          "owner": "Only the member and staff allowed to read profile answers.",
+          "staff": "Only staff allowed to read profile answers. Members can't see or fill it in."
+        },
+        "confirm_widen": "Show this field to more people",
+        "confirm_widen_desc": "Answers saved before stay as private as they were until each member confirms or changes them.",
+        "confirm_widen_required": "Confirm to show this field to more people.",
+        "editable_by": "Who fills it in",
+        "editors": {
+          "member": "The member (staff can too)",
+          "staff": "Staff only"
+        },
+        "required": "Required",
+        "required_tip": "Members must answer when they save their profile. Sign-in, sign-up and other account changes never ask for it, and locked or ineligible members are never required to.",
+        "roles": "Roles",
+        "roles_all": "All roles",
+        "roles_tip": "Leave empty for everyone. Otherwise members with any of these roles, primary or secondary, have the field.",
+        "enabled": "Enabled",
+        "enabled_tip": "Disabled fields are hidden from members and profiles; their answers are kept.",
+        "sections": {
+          "basics": "Basics",
+          "answers": "Answers",
+          "visibility": "Visibility and access"
+        },
+        "submit_create": "Add field",
+        "submit_edit": "Save changes",
+        "created": "Field added",
+        "created_desc": "Members can fill it in from Edit profile now.",
+        "updated": "Field saved",
+        "updated_desc": "Profiles and forms show the change right away.",
+        "error": "Could not save the field",
+        "error_desc": "Check the form and try again.",
+        "options_required": "Add at least one choice that isn't archived.",
+        "option_label_required": "Give every choice a label.",
+        "date_invalid": "Enter a valid date.",
+        "errors": {
+          "category_missing": "This category no longer exists. Reload the list and choose another.",
+          "invalid_key": "Use 2–40 lowercase letters, digits or underscores, starting with a letter.",
+          "reserved_key": "This key is reserved for a built-in field. Pick another.",
+          "key_taken": "Another field already uses this key.",
+          "options_required": "Add at least one choice that isn't archived.",
+          "duplicate_option": "Two choices share an id.",
+          "option_in_use": "Members picked a choice you removed. Archive it instead.",
+          "type_in_use": "Members already answered, so the type can't change.",
+          "limit_reached": "You've reached the field limit.",
+          "confirm_widen": "Confirm showing the field to more people.",
+          "archived": "Restore the field before editing it.",
+          "invalid_range": "The smallest value must not be larger than the largest.",
+          "max_length_too_large": "That maximum length is too large for this type.",
+          "not_found": "This field no longer exists."
+        },
+        "options": {
+          "title": "Choices",
+          "new": "New",
+          "archived": "Archived",
+          "move_up": "Move choice {index} up",
+          "move_down": "Move choice {index} down",
+          "restore": "Restore",
+          "archive": "Archive",
+          "remove": "Remove choice {index}",
+          "add": "Add choice",
+          "hint": "Up to {max} choices. Saved choices keep a permanent id; archive one to stop new picks while existing answers still show it."
+        }
+      },
+      "preview": {
+        "title": "Preview",
+        "desc": "An example answer, as each visitor would see it.",
+        "sample_textarea": "I try a different roast every week.",
+        "untitled": "Untitled field",
+        "viewers": {
+          "guest": "Guest",
+          "member": "Other member",
+          "owner": "The member"
+        },
+        "sees": "Sees it",
+        "hidden": "Hidden",
+        "member_edits": "Members fill it in from Edit profile.",
+        "member_required": "Members must fill it in when they save their profile.",
+        "staff_edits": "Only staff fill it in, from the member's AdminCP page."
+      },
+      "delete": {
+        "title": "Delete this field permanently?",
+        "desc": "{count, plural, =0 {No member answered it.} one {# member's answer will be deleted with it.} other {# members' answers will be deleted with it.}} This can't be undone.",
+        "type_key": "Type {key} to confirm",
+        "confirm": "Delete permanently",
+        "success": "Field deleted",
+        "success_desc": "{key} and {count, plural, =0 {no answers} one {# answer} other {# answers}} were deleted.",
+        "error": "Could not delete the field",
+        "error_desc": "Archive it first and type its key exactly."
+      }
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edit image ALT text",
@@ -8990,5 +9280,11 @@
   "@vitnode/core:tags:can_create": "Create tags",
   "@vitnode/core:tags:can_edit": "Rename tags",
   "@vitnode/core:tags:can_merge": "Merge tags",
-  "@vitnode/core:tags:can_archive": "Archive and restore tags"
+  "@vitnode/core:tags:can_archive": "Archive and restore tags",
+  "@vitnode/core:users:can_view_profile_fields": "Read members' custom profile answers, private and staff-only ones included",
+  "@vitnode/core:users:can_edit_profile_fields": "Change members' custom profile answers",
+  "@vitnode/core:profile_fields": "Profile fields",
+  "@vitnode/core:profile_fields:can_view": "View profile field definitions",
+  "@vitnode/core:profile_fields:can_manage": "Manage profile fields and their categories",
+  "@vitnode/core:profile_fields:can_delete": "Delete empty categories, archived profile fields and their answers"
 }

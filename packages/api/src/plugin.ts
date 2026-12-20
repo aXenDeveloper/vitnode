@@ -18,6 +18,7 @@ import { moderationEventDefinitions } from "./events/moderation";
 import { notificationEventDefinitions } from "./events/notifications";
 import { pageEventDefinitions } from "./events/pages";
 import { paymentEventDefinitions } from "./events/payments";
+import { profileFieldEventDefinitions } from "./events/profile-fields";
 import { queueEventDefinitions } from "./events/queue";
 import { reactionEventDefinitions } from "./events/reactions";
 import { roleEventDefinitions } from "./events/roles";
@@ -80,6 +81,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ...notificationEventDefinitions,
     ...pageEventDefinitions,
     ...paymentEventDefinitions,
+    ...profileFieldEventDefinitions,
     ...queueEventDefinitions,
     ...reactionEventDefinitions,
     ...roleEventDefinitions,

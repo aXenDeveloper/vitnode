@@ -34,6 +34,7 @@ import {
   ADMIN_NAVIGATION_NAMESPACES,
   ADMIN_NOTIFICATIONS_NAMESPACES,
   ADMIN_PLUGINS_NAMESPACES,
+  ADMIN_PROFILE_FIELDS_NAMESPACES,
   ADMIN_REACTIONS_NAMESPACES,
   ADMIN_REPORT_REASONS_NAMESPACES,
   ADMIN_ROLES_NAMESPACES,
@@ -570,6 +571,13 @@ export const routes = defineRoutes([
     messages: ADMIN_USERS_NAMESPACES,
     pendingComponent: TablePendingSkeleton,
     search: normalizeUsersRouteSearch,
+  }),
+
+  page("/admin/core/users/profile-fields", {
+    area: "admin",
+    component: lazy(() => import("./pages/admin/users/profile-fields")),
+    messages: ADMIN_PROFILE_FIELDS_NAMESPACES,
+    pendingComponent: TablePendingSkeleton,
   }),
 
   page("/admin/core/users/reactions", {

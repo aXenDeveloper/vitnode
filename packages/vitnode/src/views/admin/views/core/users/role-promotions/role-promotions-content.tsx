@@ -78,9 +78,10 @@ const PromotionMembers = React.lazy(
 const PromotionCheck = React.lazy(
   async () => await import("./promotion-check"),
 );
-const PromotionSortable = React.lazy(
-  async () => await import("./promotion-sortable"),
-);
+const PromotionSortable = React.lazy(async () => ({
+  default: (await import("@/components/table/sortable-list"))
+    .default<AdminPromotionRule>,
+}));
 
 const CARD_CLASS = "bg-card ring-foreground/10 rounded-xl ring-1";
 const SHOWN_CONDITIONS = 3;
@@ -422,10 +423,10 @@ export const RolePromotionsContent = ({
           >
             <PromotionSortable
               itemClassName={CARD_CLASS}
+              items={rules}
               labelOf={textOf}
               onMove={reorder}
-              renderRule={renderRule}
-              rules={rules}
+              renderItem={renderRule}
             />
           </React.Suspense>
         </ul>

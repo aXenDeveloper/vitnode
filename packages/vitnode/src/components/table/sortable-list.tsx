@@ -1,3 +1,5 @@
+import type { CollisionDetection } from "@dnd-kit/core";
+
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { DotsSixVerticalIcon } from "@phosphor-icons/react/ssr";
@@ -11,29 +13,28 @@ import type { DataTableRowId } from "@/components/table/data-table-content";
 import { ReorderProviderDataTable } from "@/components/table/reorder";
 import { Button } from "@/components/ui/button";
 
-import type { AdminPromotionRule } from "./role-promotions-api";
-
-export interface PromotionSortableProps {
-  itemClassName: string;
-  labelOf: (rule: AdminPromotionRule) => string;
-  onMove: (activeId: DataTableRowId, overId: DataTableRowId) => void;
-  renderRule: (
-    rule: AdminPromotionRule,
-    handle: React.ReactNode,
-  ) => React.ReactNode;
-  rules: AdminPromotionRule[];
+interface SortableRecord {
+  id: DataTableRowId;
 }
 
-const SortableRule = ({
+interface SortableListProps<T extends SortableRecord> {
+  itemClassName: string;
+  items: T[];
+  labelOf: (item: T) => string;
+  onMove: (activeId: DataTableRowId, overId: DataTableRowId) => void;
+  renderItem: (item: T, handle: React.ReactNode) => React.ReactNode;
+}
+
+const SortableItem = <T extends SortableRecord>({
   className,
   label,
   render,
-  rule,
+  item,
 }: {
   className: string;
+  item: T;
   label: string;
-  render: PromotionSortableProps["renderRule"];
-  rule: AdminPromotionRule;
+  render: SortableListProps<T>["renderItem"];
 }) => {
   const t = useTranslations("core.global.data_table");
   const shouldReduceMotion = useReducedMotion();
@@ -46,7 +47,7 @@ const SortableRule = ({
     transform,
     transition,
   } = useSortable({
-    id: rule.id,
+    id: item.id,
     transition: shouldReduceMotion
       ? null
       : { duration: 200, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
@@ -59,7 +60,7 @@ const SortableRule = ({
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       {render(
-        rule,
+        item,
         <Button
           aria-label={t("reorder_row", { name: label })}
           className="text-muted-foreground cursor-grab touch-none active:cursor-grabbing"
@@ -76,33 +77,60 @@ const SortableRule = ({
   );
 };
 
-/** The rules with drag handles. Loaded on its own, since it brings dnd-kit. */
-const PromotionSortable = ({
+// A tall panel's center can never reach a collapsed sibling at the list edge.
+// Move past a sibling once the leading edge crosses its midpoint.
+const panelCollision: CollisionDetection = ({
+  active,
+  collisionRect,
+  droppableRects,
+}) => {
+  const start = droppableRects.get(active.id);
+  if (!start) return [];
+  const down = collisionRect.top > start.top;
+  let target = active.id;
+  let boundary = down ? start.bottom : start.top;
+  for (const [id, rect] of droppableRects) {
+    const middle = rect.top + rect.height / 2;
+    if (
+      down
+        ? middle > boundary && middle <= collisionRect.bottom
+        : middle < boundary && middle >= collisionRect.top
+    ) {
+      target = id;
+      boundary = middle;
+    }
+  }
+  return [{ id: target }];
+};
+
+/** A sortable list of records with keyboard and touch drag handles. Loaded on its own, since it brings dnd-kit. */
+const SortableList = <T extends SortableRecord>({
   itemClassName,
   labelOf,
   onMove,
-  renderRule,
-  rules,
-}: PromotionSortableProps) => (
+  renderItem,
+  items,
+}: SortableListProps<T>) => (
   <ReorderProviderDataTable
-    ids={rules.map(({ id }) => id)}
+    collisionDetection={panelCollision}
+    ids={items.map(({ id }) => id)}
     labelOf={id => {
-      const rule = rules.find(item => item.id === id);
+      const item = items.find(item => item.id === id);
 
-      return rule ? labelOf(rule) : undefined;
+      return item ? labelOf(item) : undefined;
     }}
     onMove={onMove}
   >
-    {rules.map(rule => (
-      <SortableRule
+    {items.map(item => (
+      <SortableItem
         className={itemClassName}
-        key={rule.id}
-        label={labelOf(rule)}
-        render={renderRule}
-        rule={rule}
+        item={item}
+        key={item.id}
+        label={labelOf(item)}
+        render={renderItem}
       />
     ))}
   </ReorderProviderDataTable>
 );
 
-export default PromotionSortable;
+export default SortableList;
