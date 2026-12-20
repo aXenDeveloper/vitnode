@@ -28,7 +28,7 @@ export const mergePreviewTagAdminRoute = buildRoute({
     method: "get",
     path: "/{id}/merge-preview",
     description:
-      "What merging this tag into `targetId` would do: how many records carry each, how many carry both and how many the target ends up with (Admin only).",
+      "What merging this tag into `targetId` would do: both tags and how many records carry each (Admin only).",
     request: {
       params: tagIdParams,
       query: z.object({ targetId: z.coerce.number().int().positive() }),
@@ -60,16 +60,12 @@ export const mergePreviewTagAdminRoute = buildRoute({
       );
     }
 
-    const { overlap, usage } = await contentTagUsage(db, [id, targetId]);
-    const sourceUsage = usage.get(id) ?? 0;
-    const targetUsage = usage.get(targetId) ?? 0;
+    const usage = await contentTagUsage(db, [id, targetId]);
 
     return c.json(
       {
-        overlap,
-        result: sourceUsage + targetUsage - overlap,
-        source: { ...source, usage: sourceUsage },
-        target: { ...target, usage: targetUsage },
+        source: { ...source, usage: usage.get(id) ?? 0 },
+        target: { ...target, usage: usage.get(targetId) ?? 0 },
       },
       200,
     );

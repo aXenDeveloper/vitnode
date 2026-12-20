@@ -1,4 +1,6 @@
+import { useSelector } from "@tanstack/react-form";
 import { CONTENT_TAG_LIMITS } from "@vitnode/api/content/tags/normalize";
+import { cn } from "cn";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -11,11 +13,42 @@ import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormRoles } from "@/components/form/fields/input-roles";
 import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
+import { useFormApi } from "@/components/ui/form";
 import { searchAdminRolesInBrowser } from "@/views/admin/views/core/users/roles/roles-query";
 
 import type { AdminTag } from "./tags-api";
 
 import { createAdminTag, updateAdminTag } from "./tags-api";
+
+/**
+ * Opens the role list under "Who can add it" when "Only some roles" is
+ * picked, and folds it away again. The field stays mounted, so its roles keep
+ * showing while it closes. Carries the column's gap inside, so nothing below
+ * jumps when it finishes closing.
+ */
+const RolesReveal = ({ children }: { children: React.ReactNode }) => {
+  const { form } = useFormApi();
+  const open = useSelector(
+    form.store,
+    state => state.values.access === "roles",
+  );
+
+  return (
+    <div
+      className={cn(
+        "grid transition-[grid-template-rows,opacity,translate] motion-reduce:translate-y-0 motion-reduce:transition-opacity",
+        open
+          ? "translate-y-0 grid-rows-[1fr] opacity-100 duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          : "-translate-y-1 grid-rows-[0fr] opacity-0 duration-180 ease-[cubic-bezier(0.4,0,1,1)]",
+      )}
+      inert={!open}
+    >
+      <div className="-mx-1 min-h-0 overflow-hidden px-1">
+        <div className="pt-6">{children}</div>
+      </div>
+    </div>
+  );
+};
 
 export interface TagFormProps {
   onSaved: () => Promise<void> | void;
@@ -145,7 +178,6 @@ export const TagForm = ({ onSaved, tag }: TagFormProps) => {
         },
         {
           id: "roleIds",
-          hidden: values => values.access !== "roles",
           component: props => (
             <AutoFormRoles
               {...props}
@@ -172,8 +204,10 @@ export const TagForm = ({ onSaved, tag }: TagFormProps) => {
               ) : null}
             </div>
             {rendered.recommended}
-            {rendered.access}
-            {rendered.roleIds}
+            <div className="flex flex-col">
+              {rendered.access}
+              <RolesReveal>{rendered.roleIds}</RolesReveal>
+            </div>
           </div>
           <AutoFormSheetFooter
             submitLabel={tag ? t("submit_save") : t("submit_create")}

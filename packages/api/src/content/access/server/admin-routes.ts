@@ -86,7 +86,11 @@ const rolesOf = async (
   const [rows, names] = await Promise.all([
     c
       .get("db")
-      .select({ color: core_roles.color, id: core_roles.id })
+      .select({
+        color: core_roles.color,
+        id: core_roles.id,
+        prefix: core_roles.prefix,
+      })
       .from(core_roles)
       .where(inArray(core_roles.id, ids)),
     resolveRoleNames(c, ids),
@@ -101,7 +105,11 @@ const assignableRolesOf = async (
 ): Promise<ContentAccessAdminRole[]> => {
   const rows = await c
     .get("db")
-    .select({ color: core_roles.color, id: core_roles.id })
+    .select({
+      color: core_roles.color,
+      id: core_roles.id,
+      prefix: core_roles.prefix,
+    })
     .from(core_roles)
     .where(eq(core_roles.guest, false))
     .orderBy(asc(core_roles.id));

@@ -1,9 +1,10 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
 import { ShieldIcon, UserIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
-import { useLocale, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type {
@@ -17,7 +18,7 @@ import type {
 
 import { Avatar } from "@/components/avatar";
 import { AsyncPicker } from "@/components/form/common/async-picker";
-import { resolveRoleName } from "@/components/role-name";
+import { RoleFormat } from "@/components/role-format";
 import { Button } from "@/components/ui/button";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 
@@ -45,7 +46,6 @@ export const CreateStaffFormContent = ({
   type,
 }: CreateStaffFormProps) => {
   const t = useTranslations("admin.staff.create");
-  const locale = useLocale();
   const [target, setTarget] = React.useState<"role" | "user">("role");
   const [role, setRole] = React.useState<AdminRoleOption | null>(null);
   const [user, setUser] = React.useState<AdminUserOption | null>(null);
@@ -126,24 +126,20 @@ export const CreateStaffFormContent = ({
             key="role"
             onSelect={setRole}
             renderOption={item => (
-              <span
-                className="truncate font-medium"
-                style={item.color ? { color: item.color } : undefined}
-              >
-                {resolveRoleName(item, locale)}
-              </span>
+              <RoleFormat
+                className={cn("max-w-full", !item.color && "text-foreground")}
+                role={item}
+              />
             )}
             search={searchRoles}
             searchPlaceholder={t("select_role")}
             selectedIds={role ? [role.id] : []}
             trigger={
               role ? (
-                <span
-                  className="truncate font-medium"
-                  style={role.color ? { color: role.color } : undefined}
-                >
-                  {resolveRoleName(role, locale)}
-                </span>
+                <RoleFormat
+                  className={cn("max-w-full", !role.color && "text-foreground")}
+                  role={role}
+                />
               ) : (
                 <span className="text-muted-foreground">
                   {t("select_role")}

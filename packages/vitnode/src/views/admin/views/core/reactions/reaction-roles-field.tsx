@@ -6,6 +6,7 @@ import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
 import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
+import { RoleFormat } from "@/components/role-format";
 import { resolveRoleName } from "@/components/role-name";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormMessage, useFormApi } from "@/components/ui/form";
@@ -85,9 +86,7 @@ export const ReactionRolesField = ({
                       );
                     }}
                   />
-                  <span style={role.color ? { color: role.color } : undefined}>
-                    {name}
-                  </span>
+                  <RoleFormat className="min-w-0" role={role} />
                 </label>
                 <LimitInput
                   disabled={!canUse}

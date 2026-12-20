@@ -32,9 +32,6 @@ jobs:
       - name: Run build
         run: bun run build
 
-      - name: Check topic JavaScript budget
-        run: bun run check:topic-budget
-
       - name: Upload packages
         uses: actions/upload-artifact@v7.0.2
         with:

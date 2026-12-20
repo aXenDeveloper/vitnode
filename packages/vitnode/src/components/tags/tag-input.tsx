@@ -191,6 +191,8 @@ export const ContentTagInput = ({
     );
   };
 
+  const showsRecommended = items.some(tag => tag.recommended);
+  const showsRestricted = items.some(tag => tag.restricted);
   const empty = data?.empty === true;
   const placeholder = full
     ? t("limit_reached", { max })
@@ -350,6 +352,27 @@ export const ContentTagInput = ({
                   )
                 }
               </ComboboxList>
+              {/* Explains the row icons; each icon already carries its own
+                  label for screen readers. */}
+              {showsRecommended || showsRestricted ? (
+                <div
+                  aria-hidden="true"
+                  className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-2 text-xs leading-relaxed"
+                >
+                  {showsRecommended ? (
+                    <span className="flex items-center gap-1.5">
+                      <StarIcon className="shrink-0" weight="duotone" />
+                      {t("recommended_label")}
+                    </span>
+                  ) : null}
+                  {showsRestricted ? (
+                    <span className="flex items-center gap-1.5">
+                      <LockSimpleIcon className="shrink-0" weight="duotone" />
+                      {t("restricted_label")}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </>
           )}
         </ComboboxContent>

@@ -396,7 +396,6 @@ export const TagsContent = ({
                       isLoading={approving === row.id}
                       onClick={() => void approve(row)}
                       size="icon"
-                      variant="ghost"
                     >
                       <CheckIcon aria-hidden />
                     </Button>
@@ -444,7 +443,7 @@ export const TagsContent = ({
                       aria-label={`${t("actions.reject")}: ${row.label}`}
                       onClick={() => setRejecting(row)}
                       size="icon"
-                      variant="ghost"
+                      variant="destructive"
                     >
                       <XCircleIcon aria-hidden weight="duotone" />
                     </Button>

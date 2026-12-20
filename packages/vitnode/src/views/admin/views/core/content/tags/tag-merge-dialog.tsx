@@ -2,9 +2,7 @@ import {
   ArrowRightIcon,
   GitMergeIcon,
   HashIcon,
-  LinkIcon,
   MagnifyingGlassIcon,
-  StackIcon,
   TagIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
@@ -132,7 +130,6 @@ export const TagMergeDialogBody = ({
   };
 
   const data = preview.data;
-  const moving = data ? data.source.usage - data.overlap : 0;
 
   return (
     <>
@@ -209,7 +206,7 @@ export const TagMergeDialogBody = ({
         <section
           aria-busy={preview.isFetching}
           aria-label={t("preview_label")}
-          className="flex min-h-56 flex-col gap-3"
+          className="flex min-h-28.5 flex-col"
         >
           {targetId === null ? (
             <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-center text-sm leading-relaxed">
@@ -217,74 +214,30 @@ export const TagMergeDialogBody = ({
               {t("pick_target")}
             </div>
           ) : !data ? (
-            <Skeleton className="h-56 rounded-lg" />
+            <Skeleton className="flex-1 rounded-lg" />
           ) : (
-            <>
-              <div className="flex items-stretch gap-2">
-                <TagTile
-                  caption={t("source")}
-                  label={data.source.label}
-                  slug={data.source.slug}
-                  tone="source"
-                  usage={data.source.usage}
+            <div className="flex items-stretch gap-2">
+              <TagTile
+                caption={t("source")}
+                label={data.source.label}
+                slug={data.source.slug}
+                tone="source"
+                usage={data.source.usage}
+              />
+              <span className="text-muted-foreground flex shrink-0 items-center">
+                <ArrowRightIcon
+                  aria-hidden="true"
+                  className="size-5 rtl:rotate-180"
                 />
-                <span className="text-muted-foreground flex shrink-0 items-center">
-                  <ArrowRightIcon
-                    aria-hidden="true"
-                    className="size-5 rtl:rotate-180"
-                  />
-                </span>
-                <TagTile
-                  caption={t("target")}
-                  label={data.target.label}
-                  slug={data.target.slug}
-                  tone="target"
-                  usage={data.target.usage}
-                />
-              </div>
-              <ul className="flex flex-col gap-2 text-sm leading-relaxed">
-                <li className="flex items-start gap-2">
-                  <GitMergeIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                    weight="duotone"
-                  />
-                  {t("impact_move", {
-                    count: moving,
-                    target: data.target.label,
-                  })}
-                </li>
-                <li className="flex items-start gap-2">
-                  <StackIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                    weight="duotone"
-                  />
-                  {t("impact_overlap", { count: data.overlap })}
-                </li>
-                <li className="flex items-start gap-2">
-                  <TagIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                    weight="duotone"
-                  />
-                  {t("impact_result", {
-                    count: data.result,
-                    target: data.target.label,
-                  })}
-                </li>
-                <li className="flex items-start gap-2">
-                  <LinkIcon
-                    aria-hidden="true"
-                    className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                  />
-                  {t("impact_links", {
-                    source: data.source.slug,
-                    target: data.target.slug,
-                  })}
-                </li>
-              </ul>
-            </>
+              </span>
+              <TagTile
+                caption={t("target")}
+                label={data.target.label}
+                slug={data.target.slug}
+                tone="target"
+                usage={data.target.usage}
+              />
+            </div>
           )}
         </section>
       </div>

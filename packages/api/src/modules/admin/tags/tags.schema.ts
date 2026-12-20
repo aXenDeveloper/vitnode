@@ -64,8 +64,4 @@ export const adminTagWriteSchema = z.object({
 export const adminTagMergePreviewSchema = z.object({
   source: zodContentTagSummary.extend({ usage: z.number().int() }),
   target: zodContentTagSummary.extend({ usage: z.number().int() }),
-  /** Records carrying both: they keep one association. */
-  overlap: z.number().int(),
-  /** Records the target carries once the merge finishes. */
-  result: z.number().int(),
 });

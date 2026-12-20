@@ -1043,28 +1043,12 @@ export const listContentTagsAdmin = async (
 export const contentTagUsage = async (
   db: ContentDatabase,
   ids: readonly number[],
-): Promise<{ overlap: number; usage: Map<number, number> }> => {
+): Promise<Map<number, number>> => {
   const rows = await db
     .select({ tagId: core_content_tags.tagId, total: count() })
     .from(core_content_tags)
     .where(inArray(core_content_tags.tagId, [...ids]))
     .groupBy(core_content_tags.tagId);
-  const [first, second] = ids;
-  const [{ overlap }] =
-    ids.length === 2
-      ? await db
-          .select({ overlap: count() })
-          .from(core_content_tags)
-          .where(
-            and(
-              eq(core_content_tags.tagId, first),
-              sql`exists (select 1 from ${core_content_tags} other where other."tagId" = ${second} and other."contentTypeId" = ${core_content_tags.contentTypeId} and other."itemId" = ${core_content_tags.itemId})`,
-            ),
-          )
-      : [{ overlap: 0 }];
 
-  return {
-    overlap,
-    usage: new Map(rows.map(row => [row.tagId, row.total])),
-  };
+  return new Map(rows.map(row => [row.tagId, row.total]));
 };
