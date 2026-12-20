@@ -15,6 +15,10 @@ import { ContentTrashedError } from "../../errors";
 import { field } from "../../fields";
 import { createContentModel } from "../model";
 import {
+  CONTENT_TRASH_PURGE_BATCH,
+  purgeExpiredContentTrash,
+} from "./retention";
+import {
   ContentTrashRefusal,
   purgeTrashedContentRecord,
   restoreTrashedContentRecord,
@@ -364,6 +368,67 @@ describe("purging from the Recycle Bin", () => {
       code: "CONTENT_TRASH_NOT_EXPIRED",
       details: { waitsFor: "test.trash-reply" },
     });
+  });
+});
+
+describe("a purge under way", () => {
+  it("keeps a reply out of the bin while its topic's purge is deleting it", async () => {
+    const { c, memory, rows } = setup({ replies: [replyRow(10, 1)] });
+    await trashContentRecord(c, target, 1, { actor: ADMIN });
+    await memory.db
+      .update(core_content_trash)
+      .set({ purgeStartedAt: new Date() })
+      .where(eq(core_content_trash.itemId, "1"));
+
+    expect(
+      await trashContentRecord(c, replyTarget, 10, { actor: ADMIN }),
+    ).toBeNull();
+    expect(rows(replyModel.table)[0]?.trashedAt).toBeNull();
+    expect(rows(core_content_trash)).toHaveLength(1);
+  });
+
+  it("drops the entry of a record that is already gone", async () => {
+    const { c, memory, rows } = setup();
+    const outcome = await trashContentRecord(c, target, 1, { actor: ADMIN });
+    await memory.db.delete(topicModel.table);
+
+    await expect(
+      purgeTrashedContentRecord(c, target, 1, {
+        operationId: outcome?.entry.operationId ?? "",
+      }),
+    ).rejects.toMatchObject({ code: "CONTENT_TRASH_NOT_FOUND" });
+    expect(rows(core_content_trash)).toHaveLength(0);
+  });
+});
+
+describe("the retention worker", () => {
+  it("reaches due entries behind a full batch of uninstalled ones", async () => {
+    const { c, memory, rows } = setup();
+    await trashContentRecord(c, target, 1, { actor: ADMIN });
+    await memory.db
+      .update(core_content_trash)
+      .set({ expiresAt: new Date(Date.now() - DAY) })
+      .where(eq(core_content_trash.itemId, "1"));
+    const [installed] = rows(core_content_trash);
+    await memory.db.insert(core_content_trash).values(
+      Array.from({ length: CONTENT_TRASH_PURGE_BATCH }, (_, index) => ({
+        ...installed,
+        contentTypeId: "gallery.photo",
+        expiresAt: new Date(Date.now() - 2 * DAY),
+        id: 1000 + index,
+        itemId: String(1000 + index),
+        operationId: crypto.randomUUID(),
+        pluginId: "@vitnode/gallery",
+      })) as never,
+    );
+
+    const result = await purgeExpiredContentTrash(c);
+
+    expect(result).toMatchObject({
+      purged: 1,
+      uninstalled: CONTENT_TRASH_PURGE_BATCH,
+    });
+    expect(rows(topicModel.table)).toHaveLength(0);
   });
 });
 

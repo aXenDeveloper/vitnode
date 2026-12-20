@@ -15,6 +15,7 @@ import { core_content_schedules } from "../../../database/content";
 import { core_content_trash } from "../../../database/content-trash";
 import { cascadingRelationsTo } from "../../approvals/server/cascade";
 import { cancelContentSubmissions } from "../../approvals/server/submissions";
+import { contentRelationTargetOf } from "../../containers/association";
 import { resolveContentRowContainer } from "../../containers/server/policy";
 import { ContentVersionConflict } from "../../errors";
 import { contentIdKey, parseContentId } from "../../ids";
@@ -181,6 +182,44 @@ const readEntry = async (
   return entry ?? null;
 };
 
+const isPurgeLeaseHeld = (entry: ContentTrashEntryRow | null): boolean =>
+  entry?.purgeStartedAt instanceof Date &&
+  Date.now() - entry.purgeStartedAt.getTime() < CONTENT_TRASH_PURGE_LEASE_MS;
+
+/**
+ * Whether a record `row` is deleted with (an `onDelete: "cascade"` relation)
+ * is being purged right now. That purge counted its dependents when it was
+ * claimed; trashing `row` before the delete runs would give it a deadline the
+ * cascade then ignores. Locks each such entry, so a claim still in progress
+ * commits first and a claim that comes later counts `row` as trashed.
+ */
+const isCascadeParentPurging = async (
+  tx: ContentDatabase,
+  model: AnyContentModel,
+  row: Record<string, unknown>,
+): Promise<boolean> => {
+  for (const [name, field] of Object.entries(
+    contentDefinitionOf(model).fields,
+  )) {
+    if (
+      field.kind !== "relation" ||
+      field.multiple ||
+      field.onDelete !== "cascade"
+    ) {
+      continue;
+    }
+    const target = contentRelationTargetOf(field);
+    const value = row[name];
+    if (!target || (typeof value !== "number" && typeof value !== "string")) {
+      continue;
+    }
+    const entry = await readEntry(tx, target.id, value, { forUpdate: true });
+    if (isPurgeLeaseHeld(entry)) return true;
+  }
+
+  return false;
+};
+
 /**
  * Moves one record to the Recycle Bin, atomically: the record's tombstone
  * and its bin entry are written in one transaction, under the record's row
@@ -196,7 +235,8 @@ const readEntry = async (
  * {@link contentTrashEffects}, run after the commit. Server-only.
  *
  * @throws {ContentVersionConflict} When `expectedVersion` no longer matches.
- * @returns `null` when no such record exists.
+ * @returns `null` when no such record exists, or when a record it is deleted
+ * with is being purged: it goes with that purge.
  */
 export const trashContentRecord = async (
   c: Context,
@@ -229,6 +269,8 @@ export const trashContentRecord = async (
       // A tombstone without its entry - written before the bin existed, or by
       // hand. Re-create the entry from the tombstone rather than move the clock.
     }
+
+    if (await isCascadeParentPurging(tx, model, current)) return null;
 
     if (
       expectedVersion !== undefined &&
@@ -629,7 +671,7 @@ export const purgeTrashedContentRecord = async (
   assertTrashEnabled(model);
   const definition = contentDefinitionOf(model);
 
-  const { entry, impact } = await c.get("db").transaction(async tx => {
+  const claim = await c.get("db").transaction(async tx => {
     const current = await lockRow(tx, model, id);
     const claimed = await readEntry(tx, definition.id, id, { forUpdate: true });
     if (!claimed || claimed.operationId !== operationId) {
@@ -640,10 +682,12 @@ export const purgeTrashedContentRecord = async (
     if (!current) {
       // The record went some other way - a container delete, say. The entry
       // has nothing left to point at.
+      // Returned, not thrown, so the cleanup commits.
       await tx
         .delete(core_content_trash)
         .where(eq(core_content_trash.id, claimed.id));
-      throw new ContentTrashRefusal(CONTENT_TRASH_CODES.notFound);
+
+      return null;
     }
     if (
       !isContentTrashed(current) ||
@@ -651,11 +695,7 @@ export const purgeTrashedContentRecord = async (
     ) {
       throw new ContentTrashRefusal(CONTENT_TRASH_CODES.stale);
     }
-    if (
-      claimed.purgeStartedAt &&
-      Date.now() - claimed.purgeStartedAt.getTime() <
-        CONTENT_TRASH_PURGE_LEASE_MS
-    ) {
+    if (isPurgeLeaseHeld(claimed)) {
       throw new ContentTrashRefusal(CONTENT_TRASH_CODES.purging);
     }
     const now = Date.now();
@@ -698,6 +738,8 @@ export const purgeTrashedContentRecord = async (
 
     return { entry: held, impact };
   });
+  if (!claim) throw new ContentTrashRefusal(CONTENT_TRASH_CODES.notFound);
+  const { entry, impact } = claim;
 
   try {
     await deleteContentRecord(c, { model, pluginId }, id);

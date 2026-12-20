@@ -1,6 +1,19 @@
 import type { Context } from "hono";
 
-import { and, asc, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import type { AnyContentModel } from "../model";
 
@@ -51,49 +64,73 @@ export const purgeExpiredContentTrash = async (
     skipped: 0,
     uninstalled: 0,
   };
-  const models = (
-    (c.get("core")?.contentModels ?? []) as {
-      model: AnyContentModel;
-      pluginId: string;
-    }[]
-  ).filter(entry => entry.model.definition.trash.enabled);
+  const registered = new Map(
+    (
+      (c.get("core")?.contentModels ?? []) as {
+        model: AnyContentModel;
+        pluginId: string;
+      }[]
+    )
+      .filter(entry => entry.model.definition.trash.enabled)
+      .map(entry => [entry.model.definition.id, entry]),
+  );
+  const installed = [...registered.keys()];
+  const isDue = and(
+    lte(core_content_trash.expiresAt, now),
+    lt(core_content_trash.purgeAttempts, CONTENT_TRASH_PURGE_MAX_ATTEMPTS),
+    or(
+      isNull(core_content_trash.purgeFailedAt),
+      lte(
+        core_content_trash.purgeFailedAt,
+        new Date(now.getTime() - CONTENT_TRASH_PURGE_RETRY_MS),
+      ),
+    ),
+  );
+
+  // Entries of a type no installed plugin registers are never purged - their
+  // tables may be gone - and stay out of the batch, so however many there are
+  // they never hold back the entries that can be. They are marked for the bin.
+  const isUninstalled =
+    installed.length > 0
+      ? notInArray(core_content_trash.contentTypeId, installed)
+      : undefined;
+  await c
+    .get("db")
+    .update(core_content_trash)
+    .set({ purgeError: CONTENT_TRASH_CODES.typeNotInstalled })
+    .where(
+      and(
+        isDue,
+        isUninstalled,
+        or(
+          isNull(core_content_trash.purgeError),
+          ne(
+            core_content_trash.purgeError,
+            CONTENT_TRASH_CODES.typeNotInstalled,
+          ),
+        ),
+      ),
+    );
+  const [uninstalled] = await c
+    .get("db")
+    .select({ count: count() })
+    .from(core_content_trash)
+    .where(and(isDue, isUninstalled));
+  result.uninstalled = uninstalled?.count ?? 0;
+  if (installed.length === 0) return result;
 
   const due = await c
     .get("db")
     .select()
     .from(core_content_trash)
-    .where(
-      and(
-        lte(core_content_trash.expiresAt, now),
-        lt(core_content_trash.purgeAttempts, CONTENT_TRASH_PURGE_MAX_ATTEMPTS),
-        or(
-          isNull(core_content_trash.purgeFailedAt),
-          lte(
-            core_content_trash.purgeFailedAt,
-            new Date(now.getTime() - CONTENT_TRASH_PURGE_RETRY_MS),
-          ),
-        ),
-      ),
-    )
+    .where(and(isDue, inArray(core_content_trash.contentTypeId, installed)))
     .orderBy(asc(core_content_trash.expiresAt), asc(core_content_trash.id))
     .limit(CONTENT_TRASH_PURGE_BATCH);
 
   for (const entry of due) {
-    const registered = models.find(
-      candidate => candidate.model.definition.id === entry.contentTypeId,
-    );
-    if (!registered) {
-      result.uninstalled++;
-      if (entry.purgeError !== CONTENT_TRASH_CODES.typeNotInstalled) {
-        await c
-          .get("db")
-          .update(core_content_trash)
-          .set({ purgeError: CONTENT_TRASH_CODES.typeNotInstalled })
-          .where(eq(core_content_trash.id, entry.id));
-      }
-      continue;
-    }
-    const itemId = trashEntryContentId(registered.model, entry.itemId);
+    const target = registered.get(entry.contentTypeId);
+    if (!target) continue;
+    const itemId = trashEntryContentId(target.model, entry.itemId);
     if (itemId === null) {
       result.skipped++;
       continue;
@@ -102,7 +139,7 @@ export const purgeExpiredContentTrash = async (
     try {
       await purgeTrashedContentRecord(
         c,
-        { model: registered.model, pluginId: registered.pluginId },
+        { model: target.model, pluginId: target.pluginId },
         itemId,
         { operationId: entry.operationId, requireExpired: true },
       );
