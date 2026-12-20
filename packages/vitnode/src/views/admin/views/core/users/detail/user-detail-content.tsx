@@ -46,6 +46,8 @@ export interface UserDetailProps {
   onUploadImage: UploadAdminUserImage;
   onVerifyEmail: VerifyAdminUserEmail;
   presence?: React.ReactNode;
+  /** The custom profile answers card; omitted without `users:can_view_profile_fields`. */
+  profileFields?: React.ReactNode;
   /** The member's running temporary roles, for the roles editor. */
   runningTemporaryRoles?: UserTemporaryRole[];
   searchRoles: AdminRoleSearch;
@@ -72,6 +74,7 @@ export const UserDetailContent = ({
   onUploadImage,
   onVerifyEmail,
   presence,
+  profileFields,
   runningTemporaryRoles,
   searchRoles,
   security,
@@ -101,6 +104,7 @@ export const UserDetailContent = ({
         />
         {presence}
         <UserPersonalCard canEdit={canEdit} onUpdate={onUpdate} user={user} />
+        {profileFields}
         <UserPreferencesCard
           canEdit={canEdit}
           onUpdate={onUpdate}

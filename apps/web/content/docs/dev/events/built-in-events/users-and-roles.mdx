@@ -1,6 +1,6 @@
 ---
 title: Users and roles
-description: Events core emits for accounts, sign-in methods, profiles, editor uploads, roles and temporary roles.
+description: Events core emits for accounts, sign-in methods, profiles, custom profile fields, editor uploads, roles and temporary roles.
 icon: Users
 ---
 
@@ -194,6 +194,38 @@ Use it to clean systems outside the database, such as a newsletter provider or a
 `user.followed` fires on a first follow or a refollow after an unfollow. `user.unfollowed` fires when the follow stops. Changing the delivery or visibility of an active follow emits nothing. An anonymous follow emits both events too, so never show the payload publicly.
 
 Use them to award a "first follower" badge, or sync the follow graph to a recommendation service.
+
+## Profile field events
+
+```ts
+import {
+  profileFieldArchivedEvent,
+  profileFieldCreatedEvent,
+  profileFieldDeletedEvent,
+  profileFieldReorderedEvent,
+  profileFieldRestoredEvent,
+  profileFieldUpdatedEvent,
+  userProfileFieldsUpdatedEvent,
+} from '@vitnode/api/events/profile-fields'
+```
+
+| Event                         | Payload                          | Fires when                                                                                                           |
+| ----------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `profile_field_category.created` | `{ categoryId }` | An admin adds an empty profile field category |
+| `profile_field_category.updated` | `{ categoryId }` | An admin renames or translates a category |
+| `profile_field_category.reordered` | `{ categoryIds }` | An admin reorders the categories |
+| `profile_field_category.deleted` | `{ categoryId }` | An admin deletes an empty category |
+| `profile_field.created`       | `{ fieldId, key, type }`         | An admin adds a [custom profile field](/docs/dev/working-with-users/profile-fields#custom-profile-fields)             |
+| `profile_field.updated`       | `{ fieldId, key, widened }`      | A field changes category (including built-in names), labels, type, limits, choices, audience, editors, roles or status. `widened` is `true` for a wider audience |
+| `profile_field.reordered`     | `{ fieldIds }`                   | An admin reorders current fields within a category or across the full list                                                                     |
+| `profile_field.archived`      | `{ fieldId, key }`               | A field is archived; its answers are kept                                                                            |
+| `profile_field.restored`      | `{ fieldId, key }`               | An archived field comes back as disabled                                                                             |
+| `profile_field.deleted`       | `{ fieldId, key, answers }`      | An archived field is permanently deleted with `answers` stored answers                                               |
+| `user.profile_fields.updated` | `{ userId, fieldIds, source }`   | A member (`member`) or staff (`staff`) changed a member's answers                                                    |
+
+Payloads name fields and members, never answers: read the answers you need through the [API](/docs/dev/working-with-users/profile-fields#read-and-write-answers), with a viewer allowed to see them. `user.profile_fields.updated` lists only the fields whose answer or audience changed, and does not fire for a save that changed nothing. A built-in field saved in the same request also emits `user.updated`.
+
+Use them to refresh a plugin cache keyed by profile answers, or to notify a CRM that a member's fields changed so it can fetch what it is allowed to read.
 
 ## Role events
 

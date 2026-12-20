@@ -1,13 +1,13 @@
 ---
 title: Profile fields
-description: The optional profile fields VitNode members edit, their routes, which name the public sees, and how roles and config limit editing.
+description: The built-in and AdminCP-defined profile fields VitNode members edit, who sees each answer, their routes, and how roles and config limit editing.
 icon: IdentificationCard
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import headerImg from './profile-header.webp'
 
-Members fill in optional profile fields themselves: first name, last name, phone, headline, **Show my real name** and a time zone. Role settings decide who may edit them, and the API config decides which fields exist.
+Members fill in optional profile fields themselves: first name, last name, phone, headline, **Show my real name** and a time zone. Role settings decide who may edit them, and the API config decides which fields exist. Administrators can add [custom profile fields](#custom-profile-fields) on top, such as a website or a favorite language, without a rebuild.
 
 ## Personal information
 
@@ -104,3 +104,118 @@ export const vitNodeApiConfig = buildApiConfig({
 A field switched off disappears from the settings card and form, and `PATCH /users/me` refuses to write it, even from a stale tab. The column keeps its data, so turning it back on restores it.
 
 With `showRealName` off, every profile shows the nickname. With every field off, the **Edit profile** button disappears.
+
+## Custom profile fields
+
+Administrators add custom fields at **AdminCP → Core → Users → Profile fields** ([guide](/docs/guides/users/profile-fields)). Each field is a row in `core_profile_fields` and each answer a JSONB row in `core_profile_field_values`, so adding a field needs no migration or restart. Custom answers never enter the session, user summaries, the search index, mentions, structured data or event payloads.
+
+A field has an immutable key in the `custom.` namespace (`custom.website`), a label and help text per language, a type, a status, an audience, who edits it, role eligibility and per-type limits. Every change except reordering bumps its `version`.
+
+| Type          | Stored as                    | Limits                                                 |
+| :------------ | :--------------------------- | :----------------------------------------------------- |
+| `text`        | `string`                     | `maxLength`, up to 255; no line breaks                 |
+| `textarea`    | `string`                     | `maxLength`, up to 2,000                               |
+| `url`         | `string`                     | `http:` or `https:` only, no credentials, 2,048 chars  |
+| `integer`     | `number`                     | `minValue` / `maxValue`, 32-bit                        |
+| `date`        | `"YYYY-MM-DD"`               | `minDate` / `maxDate`; a calendar day, no time zone    |
+| `checkbox`    | `boolean`                    | `false` is an answer                                   |
+| `select`      | option id                    | Up to 50 choices                                       |
+| `multiselect` | option ids, in choice order  | Up to 50 choices; `maxSelections`                      |
+
+Regular expressions, HTML, code and file uploads are not field types. Keys that shadow built-in fields (`email`, `phone`, `first_name`...) or are unsafe object keys (`constructor`, `__proto__`) are refused.
+
+### Categories and order
+
+Each field belongs to a row in `core_profile_field_categories`. The `admin/profile-fields` module returns ordered `categories` alongside the field list, including empty categories. Pass a `categoryId` when creating or moving a field. Omitting it on creation uses the first category. Omitting it on edit keeps the field in its current category.
+
+| Method | Path in the module | Body |
+| :----- | :----------------- | :--- |
+| `POST` | `/categories` | `{ label }` with a translated name |
+| `PATCH` | `/categories/{id}` | `{ label }` to rename or translate the category |
+| `PUT` | `/categories/reorder` | `{ ids }` with all category IDs in display order |
+| `PATCH` | `/built-in/{key}` | `{ categoryId }` for `firstName` or `lastName` |
+| `PUT` | `/reorder` | `{ categoryId, ids }` with every non-archived field in that category |
+| `DELETE` | `/categories/{id}` | No body. Even archived fields prevent deletion. |
+
+Include the built-in name rows in the category order. They store placement only and do not count against the custom field limit. `GET /users/me/profile-fields` returns the enabled, editable name placements in `builtIn`. Sort them alongside `fields` by category position and field position. Send name changes as top-level `firstName` and `lastName` in `PATCH /users/me`. Only custom answers belong in `profileFields.values`.
+
+Managing categories requires `profile_fields:can_manage`. Deleting an empty category requires `profile_fields:can_delete`. Member forms and profiles include the category with each visible field.
+
+### Who sees and edits an answer
+
+| Audience  | Guest | Other member | The member | Staff in the AdminCP |
+| :-------- | :---: | :----------: | :--------: | :------------------: |
+| `public`  |  Yes  |     Yes      |    Yes     |         Yes          |
+| `members` |  No   |     Yes      |    Yes     |         Yes          |
+| `owner`   |  No   |      No      |    Yes     |         Yes          |
+| `staff`   |  No   |      No      |     No     |         Yes          |
+
+New fields default to `owner`. "Staff in the AdminCP" means admins with **Read members' custom profile answers** (`users:can_view_profile_fields`). Managing definitions (`profile_fields:can_view`, `can_manage`, `can_delete`) does not let anyone read answers, and moderators see the public profile like any member.
+
+The member may edit a field only when all of these hold, checked on the server in this order:
+
+1. The field is `active` and its audience is not `staff`.
+2. **Allow editing personal information** is on for every role the member holds ([who may edit](#who-may-edit)). A locked member sees custom fields read-only.
+3. The field lists no roles, or the member holds one of them as primary or secondary role.
+4. **Who fills it in** is the member, not staff only.
+
+Staff with **Change members' custom profile answers** (`users:can_edit_profile_fields`, plus `users:can_edit_admin` for staff accounts) edit any field that is not archived, staff-only ones included. Members who lose an eligible role keep their answers, hidden from their profile until they regain it.
+
+### Required fields
+
+`required` applies only when a member saves the custom section of **Edit profile**: the save is refused until every required field they may edit holds an answer, and a required answer cannot be cleared. Sign-in, SSO, sign-up and other account changes never ask for it, and a hidden, disabled, locked or ineligible field is never required. Members who joined before a field became required see a **Missing** badge on it the next time they open the form.
+
+### Widening an audience
+
+Each answer remembers the audience it was saved under, and the profile uses the narrower of that and the field's current audience. Moving a field from `owner` to `public` asks the admin to confirm, and existing answers stay private until each member ticks **Show my saved answer** or changes the answer. Narrowing applies at once.
+
+### Read and write answers
+
+| Method   | Path                                                       | Who                                                              |
+| :------- | :--------------------------------------------------------- | :--------------------------------------------------------------- |
+| `GET`    | `/api/@vitnode/core/users/me/profile-fields`               | The signed-in member: their form, answers and `revision`         |
+| `PATCH`  | `/api/@vitnode/core/users/me`                              | The member, with `profileFields` beside the built-in fields      |
+| `GET`    | `/api/@vitnode/core/users/profile-fields/{userId}`         | Anyone: public answers only, cacheable                           |
+| `GET`    | `/api/@vitnode/core/users/profile-fields/{userId}/viewer`  | A signed-in viewer: members-only and own answers, `private`      |
+| `GET`    | `/api/@vitnode/core/admin/users/{id}/profile-fields`       | `users:can_view_profile_fields`                                  |
+| `PATCH`  | `/api/@vitnode/core/admin/users/{id}/profile-fields`       | `users:can_edit_profile_fields`                                  |
+
+A write sends answers by field id plus the `revision` it read. A missing id keeps its answer, `null` clears it, and the whole write is refused when any answer fails:
+
+```ts
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
+
+const res = await fetcher({
+  plugin: '@vitnode/core',
+  method: 'patch',
+  module: 'users',
+  path: '/me',
+  args: {
+    body: {
+      firstName: 'Mira',
+      profileFields: {
+        revision: form.revision, // from GET /users/me/profile-fields
+        values: { '1': 'https://mira-okafor.example.com', '2': null },
+      },
+    },
+  },
+})
+// 200 the built-in fields as saved; built-in and custom answers commit together
+// 409 { error: "stale_profile_fields", revision } - reload the form
+// 422 { error: "invalid_profile_fields", fields: [{ fieldId: 1, code: "invalid_url" }] }
+```
+
+Codes include `required`, `not_editable` (staff-only, locked or read-only field), `unknown_field`, `unknown_option`, `archived_option`, `too_long`, `out_of_range`, `invalid_date` and `filtered` (a profile [word filter](/docs/dev/moderation/word-filter) refused the text, with `words`). The public route sets the page cache tags `core:profile-fields` and `core:profile-fields:user:{id}`; definition changes and saved answers invalidate them.
+
+### Change a field safely
+
+- Rename, translate, reorder, change limits or audience at any time; answers are kept.
+- A field with answers can only change type from `text` to `textarea`. Add a new field for anything else.
+- Archive a choice instead of removing it: answers keep showing it, nobody can pick it anew. Removing a choice an answer holds answers `409 option_in_use`.
+- Archive a field before deleting it. Deleting needs `profile_fields:can_delete`, the field's key typed out, and removes every answer to it.
+
+### Export and erasure
+
+The [personal data export](/docs/dev/working-with-users/personal-data) lists custom answers under `profileFields`, keyed by field key, with the label and chosen options in the member's language and who could see each one. Staff-only fields are staff records and are left out, like moderator notes. Answers to archived and disabled fields are still exported. Answers are removed with the account (`on delete cascade`) when it is erased, and with a field when it is permanently deleted.
+
+To switch the feature off without losing data, disable or archive the fields: nothing shows on profiles or forms, and answers stay in `core_profile_field_values` until you delete them. Definition changes emit [profile field events](/docs/dev/events/built-in-events/users-and-roles#profile-field-events).

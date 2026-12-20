@@ -1729,7 +1729,7 @@
             },
             "1": {
               "question": "Czy mogę dodać do profilu portfolio?",
-              "answer": "Tak. Własna wtyczka może dodać kartę profilu i wczytać projekty, ogłoszenia lub kursy danej osoby."
+              "answer": "Tak. Dodaj w AdminCP pole typu „Adres strony”, aby użytkownicy mogli podać link do portfolio. Jeśli chcesz pokazać projekty bezpośrednio na profilu, dodaj kartę we własnej wtyczce."
             },
             "2": {
               "question": "Czy użytkownicy dostaną każdy e-mail?",
@@ -1757,22 +1757,28 @@
             "1": {
               "label": "Profile",
               "headline": "Dobra robota zasługuje na swoje miejsce.",
-              "body": "Reputacja zaczyna się od pomocnej odpowiedzi. Pokaż na profilu aktywność autora i dodaj z własnej wtyczki kartę z kursami, artykułami lub portfolio.",
+              "body": "Reputacja zaczyna się od pomocnej odpowiedzi. Pokaż na profilu aktywność autora i dodaj z własnej wtyczki kartę z artykułami lub kursami.",
               "link": "Dodaj kartę do profilu"
             },
             "2": {
+              "label": "Własne pola",
+              "headline": "Portfolio dla wszystkich. Notatki tylko dla zespołu.",
+              "body": "Dodaj pole na link do portfolio i osobne pole na notatki dostępne tylko dla zespołu wsparcia. Pogrupuj własne pola profilu w kategorie i sprawdź w podglądzie, kto zobaczy każdą odpowiedź.",
+              "link": "Skonfiguruj własne pola profilu"
+            },
+            "3": {
               "label": "Rozmowy",
               "headline": "Daj dobremu pytaniu drugie życie.",
               "body": "Pozwól czytelnikom obserwować dyskusję, gdy czekają na odpowiedź. Kiedy ktoś odpisze, powiadomienie zaprowadzi ich z powrotem. Następna osoba znajdzie całą wymianę zdań.",
               "link": "Włącz obserwowanie"
             },
-            "3": {
+            "4": {
               "label": "Preferencje",
               "headline": "Jedna skrzynka na wszystkie wtyczki.",
               "body": "Komentarz pod lekcją i odpowiedź w wątku pomocy mogą trafić pod ten sam dzwonek. Zarejestruj każdy typ powiadomienia, a użytkownicy sami wybiorą, co chcą dostawać.",
               "link": "Poznaj ustawienia powiadomień"
             },
-            "4": {
+            "5": {
               "label": "E-mail",
               "headline": "Powód, żeby wrócić. We własnym tempie.",
               "body": "Otwórz Wzmianki i zobacz, dokąd trafia powiadomienie. Przy włączonej poczcie każdy może ustawić inny rytm wysyłki dla wzmianek, odpowiedzi i nowych obserwujących.",

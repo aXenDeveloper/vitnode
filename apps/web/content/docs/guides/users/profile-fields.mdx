@@ -1,0 +1,114 @@
+---
+title: Add custom profile fields
+description: Add, translate, reorder and archive profile fields such as a website or favorite language in AdminCP, and choose who sees each answer.
+icon: IdentificationCard
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import listImg from './profile-fields-list.webp'
+import editorImg from './profile-fields-editor.webp'
+
+Custom profile fields let members share extra details, such as a website, a favorite language or a support reference. You add them at **AdminCP → Core → Users → Profile fields**, members fill them in from **Edit profile**, and each answer shows only to the audience you pick. Changes apply right away, without a restart.
+
+You need **View profile field definitions** and **Manage profile fields and their categories**. Reading or changing a member's answers needs the separate **Read members' custom profile answers** and **Change members' custom profile answers** permissions.
+
+<Steps>
+<Step>
+
+### Create a category
+
+Open **AdminCP → Core → Users → Profile fields** and select **Add category**. Enter `Links` in **Category name**. Use the language menu beside the name to add translations, then select **Add category** to save.
+
+Existing fields start in **General**. To group the built-in **First name** and **Last name** separately, create a **Name** category. Select the pencil beside each name, choose **Name** in **Category** and save. You can drag either name between custom fields in the same category.
+
+Members enter their names in **Settings → Overview → Edit profile**. **Show my real name** still controls whether the name appears on their profile.
+
+</Step>
+<Step>
+
+### Add a field to the category
+
+Select **Add field** beside **Links**. Choose **Web address** under **Type**, then enter `Portfolio` in **Label** and `portfolio` in **Key**. The key becomes `custom.portfolio` and can't change later.
+
+To translate the label, pick **Polski** in the language menu beside **Label** and enter `Portfolio`. **Help text** works the same way.
+
+</Step>
+<Step>
+
+### Choose who sees answers
+
+Under **Visibility and access**, pick an option in **Who sees answers**:
+
+| Option          | Who sees the answer                                                  |
+| :-------------- | :------------------------------------------------------------------- |
+| **Everyone**    | Anyone viewing the profile, guests included                          |
+| **Members**     | Signed-in members                                                    |
+| **You & staff** | Only the member and admins allowed to read answers (the default)     |
+| **Staff only**  | Only admins allowed to read answers; members never see or fill it in |
+
+Choose **Everyone**. Scroll down to **Preview** and check that **Guest**, **Other member** and **The member** can all see the example answer.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={editorImg} alt="Web address selected in the type list and the Portfolio preview visible to all three audiences" />
+
+</Step>
+<Step>
+
+### Limit who fills it in
+
+**Who fills it in** is the member by default; pick **Staff only** for fields like an account note. Leave **Roles** empty to give the field to everyone, or pick roles: members with any of them, as primary or secondary role, have the field. Members whose roles turn off **Allow editing personal information** see the field read-only.
+
+Turn on **Required** to make members answer before they can save their profile. Sign-in, registration and other account changes never ask for it.
+
+</Step>
+<Step>
+
+### Order categories and fields
+
+Select **Add field** to save. Drag a category by its handle to move it with all its fields. Drag a field by its own handle to reorder it within the category. With a keyboard, focus either handle, press Space, use the up or down arrow and press Space again.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={listImg} alt="First name and Last name with drag handles inside Name, above Website in General" />
+
+</Step>
+</Steps>
+
+## Add choices
+
+For **Single choice** and **Multiple choice**, add choices under **Choices**, one label per language. Saved choices keep a permanent id, so renaming or translating one updates every answer. To retire a choice, select **Archive**: members who picked it still see it, nobody can pick it anew. A choice that members picked can't be removed.
+
+## Check the result
+
+Open **Settings → Overview** as a member and choose **Edit profile**. Under **Profile details**, check that **Portfolio** appears under **Links** with its audience beside the label. After saving, open the member's profile in a private window: the **About** section lists only the answers for **Everyone**.
+
+Admins with **Read members' custom profile answers** see every answer on the member's AdminCP page, in the **Profile fields** card.
+
+## Manage categories
+
+- Select the pencil beside a category to rename or translate its heading everywhere.
+- To move a field, edit the field, pick a different **Category** and save. It appears at the end of that category with its answers intact.
+- Empty categories appear only in AdminCP. You can delete one once you have moved or removed all its fields. Check **Archived** too. To keep an archived field and its answers, restore the field, move it and archive it again.
+
+## Change or remove a field
+
+- **Rename, translate or reorder** at any time. Answers stay.
+- **Show a field to more people**: tick **Show this field to more people**. Answers saved before stay as private as they were until each member confirms or changes them.
+- **Hide a field**: turn off **Enabled**. It disappears from forms and profiles; answers stay.
+- **Archive** (box icon): the field moves to the **Archived** tab with its answers. **Restore** brings it back as disabled.
+- **Delete permanently**: only for archived fields, with **Delete empty categories, archived profile fields and their answers**. The dialog shows how many answers go with it; type the field's key to confirm.
+
+A field with answers can only change type from **Short text** to **Multiline text**. For anything else, add a new field and archive the old one.
+
+## Troubleshooting
+
+| Problem                                              | Fix                                                                                                    |
+| :--------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| "This key is reserved for a built-in field"           | Keys like `email`, `phone` or `first_name` belong to built-in fields. Pick another key.                |
+| A member doesn't see the field                        | Check **Enabled**, **Roles** and that **Who sees answers** isn't **Staff only**.                       |
+| A member sees the field but can't change it           | Their roles turn off **Allow editing personal information**, or **Who fills it in** is **Staff only**. |
+| "Profile fields changed" when a member saves          | An admin edited a field meanwhile. The form reloads it and keeps their input; they save again.         |
+| An answer stays hidden after showing it to everyone   | The member hasn't confirmed the wider audience yet.                                                    |
+
+## Related
+
+- [Profile fields for developers](/docs/dev/working-with-users/profile-fields#custom-profile-fields): API, validation and export
+- [Create or edit a role](/docs/guides/users/create-role): **Allow editing personal information**
+- [Profile field events](/docs/dev/events/built-in-events/users-and-roles#profile-field-events)

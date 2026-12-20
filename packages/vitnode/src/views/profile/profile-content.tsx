@@ -319,11 +319,13 @@ export const ProfileSidebarSection = ({
 };
 
 const AboutSections = ({
+  about,
   includeAbout = true,
   presence,
   sidebar,
   user,
 }: {
+  about?: React.ReactNode;
   includeAbout?: boolean;
   presence?: React.ReactNode;
   sidebar?: React.ReactNode;
@@ -356,6 +358,11 @@ const AboutSections = ({
               </time>
             </li>
           </ul>
+          {about}
+        </ProfileSidebarSection>
+      ) : about ? (
+        <ProfileSidebarSection icon={InfoIcon} title={t("about")}>
+          {about}
         </ProfileSidebarSection>
       ) : null}
 
@@ -380,6 +387,12 @@ const AboutSections = ({
 };
 
 export interface ProfileContentProps {
+  /**
+   * Extra content of the **About** section, such as custom profile fields.
+   * Pass nothing when there is nothing to show: on desktop the section only
+   * renders for it.
+   */
+  about?: React.ReactNode;
   /** The card's first row on desktop and the avatar-opposite action cluster on mobile: follow, edit profile, the ⋯ menu. */
   action?: React.ReactNode;
   /** Under the stats in the card - the staff / own warnings standing, for example. */
@@ -435,6 +448,7 @@ export interface ProfileContentProps {
  * ```
  */
 export const ProfileContent = ({
+  about,
   action,
   aside,
   badge,
@@ -647,6 +661,7 @@ export const ProfileContent = ({
                 {compact ? null : (
                   <div className="has-[>div>*]:border-t">
                     <AboutSections
+                      about={about}
                       includeAbout={false}
                       presence={presence}
                       sidebar={sidebar}
@@ -719,6 +734,7 @@ export const ProfileContent = ({
                       </DrawerHeader>
                       <div className="max-h-[65dvh] overflow-y-auto">
                         <AboutSections
+                          about={about}
                           presence={presence}
                           sidebar={sidebar}
                           user={user}

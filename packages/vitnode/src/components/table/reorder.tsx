@@ -1,4 +1,4 @@
-import type { Announcements } from "@dnd-kit/core";
+import type { Announcements, CollisionDetection } from "@dnd-kit/core";
 
 import {
   closestCenter,
@@ -45,11 +45,14 @@ const getNoAnnouncementContainer = () => null;
 /** The drag-and-drop context for one page of sortable rows. */
 export function ReorderProviderDataTable({
   children,
+  collisionDetection = closestCenter,
   ids,
   labelOf,
   onMove,
 }: {
   children: React.ReactNode;
+  /** Override for lists whose items have substantially different heights. */
+  collisionDetection?: CollisionDetection;
   ids: DataTableRowId[];
   labelOf: (id: DataTableRowId) => string | undefined;
   onMove: (activeId: DataTableRowId, overId: DataTableRowId) => void;
@@ -97,7 +100,7 @@ export function ReorderProviderDataTable({
         container: announcementContainer ?? undefined,
         screenReaderInstructions: { draggable: t("reorder_instructions") },
       }}
-      collisionDetection={closestCenter}
+      collisionDetection={collisionDetection}
       id={contextId}
       modifiers={[restrictToVerticalAxis, restrictToParentElement]}
       onDragEnd={({ active, over }) => {

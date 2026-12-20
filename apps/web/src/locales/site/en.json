@@ -1729,7 +1729,7 @@
             },
             "1": {
               "question": "Can I add a portfolio to a profile?",
-              "answer": "Yes. A custom plugin can add a profile tab and load that member’s projects, listings or courses."
+              "answer": "Yes. Add a Web address field in AdminCP so members can link to their portfolios. To show projects directly on a profile, your plugin can add a tab."
             },
             "2": {
               "question": "Will members get every email?",
@@ -1757,22 +1757,28 @@
             "1": {
               "label": "Profiles",
               "headline": "Give good work a home.",
-              "body": "A helpful answer is the start of a reputation. Show the author’s activity on their profile and add a tab from your own plugin for courses, articles or a portfolio.",
+              "body": "A helpful answer is the start of a reputation. Show the author’s activity on their profile and add a tab from your own plugin for articles or courses.",
               "link": "Add a profile tab"
             },
             "2": {
+              "label": "Custom fields",
+              "headline": "Share a portfolio. Keep notes private.",
+              "body": "Add a web address field for members’ portfolios and a staff-only field for support notes. Group custom profile fields into categories and preview who can see each answer.",
+              "link": "Set up custom profile fields"
+            },
+            "3": {
               "label": "Conversations",
               "headline": "Give a good question a second life.",
               "body": "Let a reader follow a discussion while they wait for the answer. When someone replies, the notification takes them back to the conversation. The next reader can find the whole exchange.",
               "link": "Enable follows"
             },
-            "3": {
+            "4": {
               "label": "Preferences",
               "headline": "One inbox across your plugins.",
               "body": "A comment on a lesson and a reply to a support thread can land under the same bell. Register each notification type so members can choose which updates they want.",
               "link": "Explore notification settings"
             },
-            "4": {
+            "5": {
               "label": "Email",
               "headline": "A reason to return. At their pace.",
               "body": "Open Mentions to see where a notification goes. A member can choose a different delivery schedule for mentions, replies and new followers when email is enabled.",

@@ -143,6 +143,7 @@ describe("a profile that exists", () => {
       ["search", "timeline", "public", null, 1, "en"],
       ["vitnode", "user-blocks", "status", null, 1],
       ["search", "facets", { authorIds: "1", lang: "en" }],
+      ["vitnode", "profile-fields", 1, "public"],
       ["vitnode", "presence", "guest", "user", 1],
     ]);
   });
@@ -161,6 +162,14 @@ describe("a profile that exists", () => {
       "1",
     ]);
     expect(requested).toContainEqual(["vitnode", "presence", 42, "user", 1]);
+    // Private custom answers are warmed per viewer, never for a guest.
+    expect(requested).toContainEqual([
+      "vitnode",
+      "profile-fields",
+      1,
+      "viewer",
+      42,
+    ]);
   });
 
   it("titles the page after the member, as the API spells them", async () => {

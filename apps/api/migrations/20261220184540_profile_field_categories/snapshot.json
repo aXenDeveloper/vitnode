@@ -1,0 +1,180 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d291c8f8-f759-4eb9-8dbd-bf13effcb7c8",
+  "prevIds": [
+    "2ca3210f-676b-4368-a8a8-8a65e19ea9d5",
+    "03235481-f22f-49d4-961c-6c93b8832774"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_profile_field_categories"
+      ],
+      "writes": [
+        "s|tbl|public.core_profile_field_categories",
+        "n|tbl|public.core_profile_field_categories",
+        "e|tbl|public.core_profile_field_categories",
+        "n|rel|public.core_profile_field_categories",
+        "n|type|public.core_profile_field_categories",
+        "n|rel|public.core_profile_field_categories_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_profile_fields",
+        "categoryId"
+      ],
+      "writes": [
+        "s|col|public.core_profile_fields.categoryId",
+        "n|col|public.core_profile_fields.categoryId",
+        "e|col|public.core_profile_fields.categoryId"
+      ],
+      "reads": [
+        "n|tbl|public.core_profile_fields",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_profile_fields"
+      ],
+      "writes": [
+        "s|fk|public.core_profile_fields.core_profile_fields_SbBQ3ukYMUu3_fkey",
+        "n|fk|public.core_profile_fields.core_profile_fields_SbBQ3ukYMUu3_fkey",
+        "e|fk|public.core_profile_fields.core_profile_fields_SbBQ3ukYMUu3_fkey",
+        "n|con|public.core_profile_fields.core_profile_fields_SbBQ3ukYMUu3_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_profile_fields",
+        "n|sch|public",
+        "n|tbl|public.core_profile_field_categories",
+        "n|sch|public",
+        "n|col|public.core_profile_fields.categoryId",
+        "n|col|public.core_profile_field_categories.id",
+        "e|uniqueness|public.core_profile_field_categories.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_profile_field_categories",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_profile_field_categories",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_profile_field_categories",
+        "name": "label",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_profile_field_categories",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_profile_fields",
+        "name": "categoryId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_profile_fields",
+        "name": "core_profile_fields_SbBQ3ukYMUu3_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "categoryId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_profile_field_categories",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_profile_field_categories",
+        "name": "core_profile_field_categories_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

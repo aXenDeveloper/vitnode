@@ -1,4 +1,8 @@
 import type {
+  ProfileFieldError,
+  ProfileFieldsWrite,
+} from "@vitnode/api/lib/profile-fields/contract";
+import type {
   PersonalInformationFields,
   UserPersonalInformation,
 } from "@vitnode/api/lib/user-personal-information";
@@ -48,15 +52,25 @@ export const personalInfoPolicyQueryOptions = ({
     staleTime: OPERATIONAL_STALE_TIME,
   });
 
-export type UpdatePersonalInformationInput = Partial<UserPersonalInformation>;
+export type UpdatePersonalInformationInput =
+  Partial<UserPersonalInformation> & {
+    /** Custom profile answers, saved in the same transaction. */
+    profileFields?: ProfileFieldsWrite;
+  };
 
 export interface UpdatePersonalInformationResult {
   data?: true;
   /**
-   * With `422`, a word filter refused `field`; `words` are the parts to
-   * remove.
+   * With `422`, a word filter refused `field` (`words` are the parts to
+   * remove), or custom answers were refused (`profileFields`). With `409`,
+   * the custom field definitions changed since the form loaded.
    */
-  error?: { field?: string; status: number; words?: string[] };
+  error?: {
+    field?: string;
+    profileFields?: ProfileFieldError[];
+    status: number;
+    words?: string[];
+  };
 }
 
 export type UpdatePersonalInformation = (
@@ -77,9 +91,12 @@ export const updatePersonalInformationInBrowser: UpdatePersonalInformation =
 
       if (response.ok) return { data: true };
       if (response.status === 422) {
-        const { field, words } = await response.json();
+        const body = await response.json();
+        if ("fields" in body) {
+          return { error: { profileFields: body.fields, status: 422 } };
+        }
 
-        return { error: { field, status: 422, words } };
+        return { error: { field: body.field, status: 422, words: body.words } };
       }
 
       return { error: { status: response.status } };

@@ -52,6 +52,10 @@ import {
 import { useUserBlockActions } from "@/views/blocks/user-block-menu";
 import { USER_HEADER_HREF } from "@/views/layouts/theme/header/user/user-header-model";
 import { userPresenceQueryOptions } from "@/views/presence/presence-query";
+import {
+  ProfileFieldsList,
+  useProfileFieldAnswers,
+} from "@/views/profile-fields/profile-fields-about";
 import { ProfileBrowse } from "@/views/profile/profile-browse";
 import { ProfileBadge, ProfileContent } from "@/views/profile/profile-content";
 import { ProfileContentStat } from "@/views/profile/profile-content-stat";
@@ -476,6 +480,11 @@ const ProfileScreen = ({
     ...userPresenceQueryOptions({ userId: user.id, viewerId }),
     enabled: !isSessionPending,
   });
+  const profileFields = useProfileFieldAnswers({
+    sessionPending: isSessionPending,
+    userId: user.id,
+    viewerId,
+  });
   const menuUser = { id: user.id, name: user.name, nameCode: user.nameCode };
   const extension: ProfileExtensionProps = {
     isOwner,
@@ -532,6 +541,11 @@ const ProfileScreen = ({
 
   return (
     <ProfileContent
+      about={
+        profileFields.length > 0 ? (
+          <ProfileFieldsList fields={profileFields} />
+        ) : null
+      }
       action={action}
       aside={
         (isOwner || isModerator) && !restricted ? (

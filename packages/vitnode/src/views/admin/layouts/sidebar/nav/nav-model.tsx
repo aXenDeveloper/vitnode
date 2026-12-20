@@ -13,6 +13,7 @@ import {
   FunnelIcon,
   GearSixIcon,
   HardDrivesIcon,
+  IdentificationCardIcon,
   KeyIcon,
   LayoutIcon,
   LightningIcon,
@@ -239,6 +240,12 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
           icon: <KeyIcon aria-hidden weight="duotone" />,
           href: "/admin/core/users/roles",
           permission: staffPermissionArgs(admin.roles.canView),
+        },
+        {
+          title: key("admin.global.nav.users.profile_fields"),
+          icon: <IdentificationCardIcon aria-hidden weight="duotone" />,
+          href: "/admin/core/users/profile-fields",
+          permission: staffPermissionArgs(admin.profile_fields.canView),
         },
         {
           title: key("admin.global.nav.users.reactions"),

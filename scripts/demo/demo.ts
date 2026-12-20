@@ -1,10 +1,10 @@
 /**
  * Fills a running VitNode install with demo content that reads like a real
- * community: people with profiles, avatars and covers (`profiles.ts`) and
- * roles (`roles.ts`), temporary roles and promotion rules
- * (`role-automation.ts`), and per area (forum, blog) the conversations they
- * have, with the reports and warnings (`warnings.ts`) moderators deal with
- * and the word filters (`filters.ts`) some posts run into.
+ * community: people with profiles, avatars and covers (`profiles.ts`),
+ * roles (`roles.ts`), custom profile fields (`profile-fields.ts`), temporary
+ * roles and promotion rules (`role-automation.ts`), and per area (forum, blog)
+ * the conversations they have, with the reports and warnings (`warnings.ts`)
+ * moderators deal with and the word filters (`filters.ts`) some posts run into.
  * Everything goes through the same HTTP APIs the site uses, so events,
  * notifications, search and caches behave as they would for real members.
  *
@@ -36,6 +36,11 @@ import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
 import { DemoVideoStore } from "./lib/videos";
 import { DEMO_PASSWORD, DEMO_PEOPLE, demoEmail } from "./people";
+import {
+  cleanupDemoProfileFields,
+  type CreatedProfileField,
+  seedDemoProfileFields,
+} from "./profile-fields";
 import { seedDemoProfileImages } from "./profiles";
 import { roleAutomationDemo } from "./role-automation";
 import { cleanupDemoRoles, seedDemoRoles } from "./roles";
@@ -144,6 +149,8 @@ const random = (): number => {
 interface Manifest {
   base: string;
   modules: Record<string, object>;
+  /** Custom profile fields this run created; reused ones are left alone on cleanup. */
+  profileFields?: CreatedProfileField[];
   /** Roles this run created; reused ones are left alone on cleanup. */
   roles?: number[];
   runId: string;
@@ -288,6 +295,7 @@ const seed = async () => {
   const manifest: Manifest = {
     base: base.origin,
     modules: {},
+    profileFields: [],
     roles: [],
     runId,
     startedAt: new Date().toISOString(),
@@ -381,6 +389,17 @@ const seed = async () => {
       manifest.roles?.push(id);
       await saveManifest(manifest);
     },
+  });
+
+  await seedDemoProfileFields({
+    admin,
+    log,
+    members,
+    onCreated: async field => {
+      manifest.profileFields?.push(field);
+      await saveManifest(manifest);
+    },
+    roleIds,
   });
 
   const warningReasons = await seedDemoWarningReasons({
@@ -620,6 +639,7 @@ const cleanup = async (which: string) => {
   log(`accounts deleted: ${String(manifest.users.length)}`);
 
   // After the accounts, so few members still hold a demo role.
+  await cleanupDemoProfileFields(admin, manifest.profileFields ?? [], log);
   await cleanupDemoRoles(admin, manifest.roles ?? [], log);
   await cleanupDemoWarningReasons(admin, manifest.warningReasons ?? [], log);
   await cleanupDemoWordFilters(admin, manifest.wordFilters ?? [], log);

@@ -155,6 +155,7 @@ export const ADMIN_SEARCH_PAGE_SLUGS: Record<string, string> = {
   "/admin/core/ai/actions": "ai_actions",
   "/admin/core/content/tags": "tags",
   "/admin/core/moderation/report-reasons": "report_reasons",
+  "/admin/core/users/profile-fields": "profile_fields",
   "/admin/core/moderation/warnings": "warnings",
   "/admin/core/moderation/word-filter": "word_filter",
   "/admin/core/staff/admins": "admins",
