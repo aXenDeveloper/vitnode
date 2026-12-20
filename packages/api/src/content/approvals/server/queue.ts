@@ -444,10 +444,23 @@ export const showContentSubmission = async (
     ...self,
     baseValues: row.baseValues,
     current,
-    fields: readable.map(name => ({
-      kind: definition?.fields[name]?.kind ?? "text",
-      name,
-    })),
+    fields: [
+      ...readable.map(name => ({
+        kind: definition?.fields[name]?.kind ?? "text",
+        name,
+      })),
+      // Plain-text review values a create contribution stored beside the
+      // fields (see `ContentPublicCreateContribution`), after them.
+      ...(definition
+        ? Object.keys(row.values)
+            .filter(
+              name =>
+                !(name in definition.fields) &&
+                typeof row.values[name] === "string",
+            )
+            .map(name => ({ kind: "textarea", name }))
+        : []),
+    ],
     history,
     record: { exists: live !== null, public: isPublic, slug, url },
     values: row.values,

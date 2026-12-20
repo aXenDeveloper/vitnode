@@ -787,6 +787,7 @@
         "included": {
           "title": "What Forum gets from VitNode",
           "text": "Forum uses the accounts, permissions and search already in your VitNode app.",
+          "poll_alt": "Example forum poll asking which feature to build next. Offline mode leads with 21 of 48 votes and a check marks the member’s choice.",
           "items": {
             "seo": {
               "title": "Sitemap",
@@ -801,8 +802,8 @@
               "text": "Give customers or paid members access by role. Connect Stripe for checkout."
             },
             "live": {
-              "title": "Live replies",
-              "text": "Members can follow topics and get updates without wearing out the refresh key."
+              "title": "Live replies and polls",
+              "text": "Ask members which feature to build next. Watch the votes come in and read their reasons in the same topic."
             },
             "compliance": {
               "title": "Activity history",

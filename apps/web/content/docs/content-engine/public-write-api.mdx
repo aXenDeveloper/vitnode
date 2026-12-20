@@ -337,7 +337,7 @@ createContentPublicWriteService({ c, model, pluginId });
 
 | Method             | Returns                             | Behavior                                                                                                                                                                                                  |
 | ------------------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create(values)`   | `Promise<ContentPublicWriteRecord>` | Validates `values` against `create.fields`, stamps the owner, checks relation targets, creates and, when the policy says so, publishes or opens an approval submission in one transaction. Emits events and syncs search after the commit |
+| `create(values, options?)` | `Promise<ContentPublicWriteRecord>` | Validates `values` against `create.fields`, stamps the owner, checks relation targets, creates and, when the policy says so, publishes or opens an approval submission in one transaction. Emits events and syncs search after the commit. `options.contribution` writes a plugin's own rows in the same transaction, see [Write your own rows with a create](#write-your-own-rows-with-a-create) |
 | `findEditable(id)` | `Promise<ContentPublicWriteRecord>` | Reads one record for its owner or a moderator, drafts included                                                                                                                                            |
 | `update(id, body)` | `Promise<ContentPublicWriteRecord>` | Validates `{ values, expectedVersion }`, locks the row, authorizes, checks relation targets and writes, or stores a proposal when the container reviews edits, in one transaction. Emits events and syncs search after the commit                                 |
 
@@ -439,6 +439,51 @@ export const askRoute = buildRoute({
 
 A route outside `/content/` only gets the general write budget, so this one asks for a captcha.
 
+### Write your own rows with a create
+
+Pass `contribution` to `create` when a record needs rows of your plugin's own tables written with it, such as the poll a [forum topic](/docs/guides/forum/polls) starts with. The rows are written in the record's transaction, so the record and your rows are both saved or neither is.
+
+```ts title="Excerpt: a topic with a poll"
+import {
+  createContentPublicWriteService,
+  throwContentPublicWriteError,
+} from "@vitnode/api/content/server";
+
+// Inside your route handler:
+try {
+  const record = await createContentPublicWriteService({
+    c,
+    model: topicContent,
+    pluginId: manifest.id,
+  }).create(values, {
+    contribution: {
+      texts: { "poll.question": poll.question },
+      write: async (tx, { itemId, texts }) => {
+        await tx
+          .insert(forum_polls)
+          .values({ question: texts["poll.question"], topicId: itemId });
+
+        return { review: { poll: texts["poll.question"] } };
+      },
+    },
+  });
+
+  return c.json(record, 201);
+} catch (error) {
+  return throwContentPublicWriteError(error, {
+    action: "create",
+    contentTypeId: topicContent.definition.id,
+  });
+}
+```
+
+| Option  | Type                                                                                   | Required | Description |
+| ------- | -------------------------------------------------------------------------------------- | -------- | ----------- |
+| `texts` | `Record<string, string>`                                                               | No       | Plain text your rows store, keyed by the name a filter issue reports. It goes through the [word filter](/docs/dev/moderation/word-filter) and new-member link rules with the record's fields: a rejected word refuses the whole create with `422`, a word or link that needs review holds the whole create for a moderator. A key must not name a field of the content type |
+| `write` | `(tx, { decision, itemId, row, texts }) => Promise<undefined \| { review? }>`           | Yes      | Runs in the transaction after every authorization, access and container check, once the row exists and before it is published or submitted. `texts` holds the filtered text. Throwing rolls the record back. `review` adds plain-text values to the moderator's view of the [approval](/docs/content-engine/approvals), labelled from your plugin's `content.<type>.fields.<key>` message |
+
+The generated `POST /` route never takes a contribution, so content types without one keep their schemas. Keep your rows' own validation in `write` or before the call, and keep the record's `publicWrite.create.fields` unchanged: nested shapes stay out of the public writer.
+
 ### Helpers
 
 | Function                                                                       | Returns                                            | Behavior                                                                                                                               |
@@ -446,6 +491,8 @@ A route outside `/content/` only gets the general write budget, so this one asks
 | `resolveContentPublicWriteActor(c)`                                            | `{ type: "api", userId }` \| `null`                | The signed-in user of the public session. Never an AdminCP session, never the body                                                     |
 | `authorizeContentPublicWrite(c, { action, actor, container?, definition, pluginId, policy?, row })` | `{ allowed, via, reason? }` | The owner and moderator rules above, for a stored `row`. `action` is `"update"`. With a `policy`, a closed edit window gives `reason: "editWindowClosed"` |
 | `contentPublicWriteRefusal(row)`                                               | `"forbidden"` \| `"notFound"`                      | `"forbidden"` only when the public can already read `row`                                                                              |
+| `throwContentPublicWriteError(error, { action, contentTypeId, itemId? })` | `never` | Answers an error the service threw as the generated routes do: `401`, `403`, `404`, `400`, `409` or `422` with the rejection body. Rethrows anything else |
+| `setContentSubmissionReview(tx, definition, itemId, review)` | `Promise<void>` | Sets or, with `null`, removes plain-text review values on a record's pending submission, after a contribution's rows changed. Keys must not name fields |
 | `resolveContentPublicationPolicy({ actor, c, container, definition, operation, pluginId })` | `{ approval, policy, status }` | How a public create starts. Without container policies, `status` is `publicWrite.create.status`. With them, see [Publishing policies reference](/docs/content-engine/container-policies-api#server-helpers) |
 
 ## Definition errors

@@ -15,7 +15,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
-import { Button } from "@vitnode/core/components/ui/button";
+import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,9 +78,9 @@ const StandaloneMenu = (props: MenuProps) => {
 };
 
 /**
- * The topic's **More actions** menu beside Follow: Pin or Unpin, Close or
- * Reopen, Move, Edit, Report, Hide or Unhide and Delete, each shown only when
- * the server allows it. Hiding asks for an optional reason in a popover,
+ * The topic's **Edit** button and its **More actions** menu: Pin or Unpin,
+ * Close or Reopen, Move, Report, Hide or Unhide and Delete, each shown only
+ * when the server allows it. Hiding asks for an optional reason in a popover,
  * deleting asks for confirmation and then leaves for the topic's forum. Asked
  * in the browser, so a cached page stays shared. Renders nothing when no
  * action is available.
@@ -126,140 +126,144 @@ const Menu = ({
   const [moveOpen, setMoveOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const canManage = canPin || canClose || canMove || canEdit;
-  if (!canManage && !canReport && !canHide && !canDelete) return null;
+  const canManage = canPin || canClose || canMove;
+  const hasMenu = canManage || canReport || canHide || canDelete;
+  if (!canEdit && !hasMenu) return null;
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          onFocus={
-            canHide && !hidden ? preloadContentCommentHideForm : undefined
-          }
-          onPointerEnter={
-            canHide && !hidden ? preloadContentCommentHideForm : undefined
-          }
-          ref={triggerRef}
-          render={
-            <Button
-              aria-label={t("more_actions")}
-              isLoading={
-                pinMutation.isPending ||
-                closeMutation.isPending ||
-                hideMutation.isPending
-              }
-              size="icon"
-              variant="ghost"
-            />
-          }
+      {canEdit ? (
+        <HrefLink
+          className={buttonVariants({ size: "sm", variant: "ghost" })}
+          href={topicEditHref(topicId)}
         >
-          <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-44" ref={menuRef}>
-          {canPin ? (
-            <DropdownMenuItem
-              onClick={() => {
-                pinMutation.mutate(!pinned);
-              }}
-            >
-              {pinned ? (
-                <PushPinSlashIcon aria-hidden="true" weight="duotone" />
-              ) : (
-                <PushPinIcon aria-hidden="true" weight="duotone" />
-              )}
-              {pinned ? t("pin.unpin") : t("pin.pin")}
-            </DropdownMenuItem>
-          ) : null}
-          {canClose ? (
-            <DropdownMenuItem
-              onClick={() => {
-                closeMutation.mutate(!closed);
-              }}
-            >
-              {closed ? (
-                <LockOpenIcon aria-hidden="true" weight="duotone" />
-              ) : (
-                <LockIcon aria-hidden="true" weight="duotone" />
-              )}
-              {closed ? t("reopen") : t("close")}
-            </DropdownMenuItem>
-          ) : null}
-          {canMove ? (
-            <DropdownMenuItem
-              onClick={() => {
-                setMoveOpen(true);
-              }}
-            >
-              <FolderOpenIcon aria-hidden="true" weight="duotone" />
-              {t("move")}
-            </DropdownMenuItem>
-          ) : null}
-          {canEdit ? (
-            <DropdownMenuItem
-              render={<HrefLink href={topicEditHref(topicId)} />}
-            >
-              <PencilIcon aria-hidden="true" weight="duotone" />
-              {t("edit")}
-            </DropdownMenuItem>
-          ) : null}
-          {canReport ? (
-            <>
-              {canManage ? <DropdownMenuSeparator /> : null}
+          <PencilIcon aria-hidden="true" weight="duotone" />
+          {t("edit")}
+        </HrefLink>
+      ) : null}
+      {hasMenu ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            onFocus={
+              canHide && !hidden ? preloadContentCommentHideForm : undefined
+            }
+            onPointerEnter={
+              canHide && !hidden ? preloadContentCommentHideForm : undefined
+            }
+            ref={triggerRef}
+            render={
+              <Button
+                aria-label={t("more_actions")}
+                isLoading={
+                  pinMutation.isPending ||
+                  closeMutation.isPending ||
+                  hideMutation.isPending
+                }
+                size="icon"
+                variant="ghost"
+              />
+            }
+          >
+            <DotsThreeOutlineIcon aria-hidden="true" weight="duotone" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-44" ref={menuRef}>
+            {canPin ? (
               <DropdownMenuItem
                 onClick={() => {
-                  setReportOpen(true);
+                  pinMutation.mutate(!pinned);
                 }}
               >
-                <FlagIcon aria-hidden="true" weight="duotone" />
-                {t("report")}
+                {pinned ? (
+                  <PushPinSlashIcon aria-hidden="true" weight="duotone" />
+                ) : (
+                  <PushPinIcon aria-hidden="true" weight="duotone" />
+                )}
+                {pinned ? t("pin.unpin") : t("pin.pin")}
               </DropdownMenuItem>
-            </>
-          ) : null}
-          {(canHide || canDelete) && (canManage || canReport) ? (
-            <DropdownMenuSeparator />
-          ) : null}
-          {canHide ? (
-            <DropdownMenuItem
-              onClick={() => {
-                if (hidden) {
-                  hideMutation.mutate(false);
+            ) : null}
+            {canClose ? (
+              <DropdownMenuItem
+                onClick={() => {
+                  closeMutation.mutate(!closed);
+                }}
+              >
+                {closed ? (
+                  <LockOpenIcon aria-hidden="true" weight="duotone" />
+                ) : (
+                  <LockIcon aria-hidden="true" weight="duotone" />
+                )}
+                {closed ? t("reopen") : t("close")}
+              </DropdownMenuItem>
+            ) : null}
+            {canMove ? (
+              <DropdownMenuItem
+                onClick={() => {
+                  setMoveOpen(true);
+                }}
+              >
+                <FolderOpenIcon aria-hidden="true" weight="duotone" />
+                {t("move")}
+              </DropdownMenuItem>
+            ) : null}
+            {canReport ? (
+              <>
+                {canManage ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem
+                  onClick={() => {
+                    setReportOpen(true);
+                  }}
+                >
+                  <FlagIcon aria-hidden="true" weight="duotone" />
+                  {t("report")}
+                </DropdownMenuItem>
+              </>
+            ) : null}
+            {(canHide || canDelete) && (canManage || canReport) ? (
+              <DropdownMenuSeparator />
+            ) : null}
+            {canHide ? (
+              <DropdownMenuItem
+                onClick={() => {
+                  if (hidden) {
+                    hideMutation.mutate(false);
 
-                  return;
-                }
-                const rect = menuRef.current?.getBoundingClientRect();
-                setMenuSize(
-                  rect ? { height: rect.height, width: rect.width } : null,
-                );
-                // Opens once the form is there (preloaded on hover or focus),
-                // so it grows from the menu at its real size, not from a
-                // skeleton. A failed load opens it too, to show the error.
-                const open = () => {
-                  setHideOpen(true);
-                };
-                void preloadContentCommentHideForm().then(open, open);
-              }}
-            >
-              {hidden ? (
-                <EyeIcon aria-hidden="true" weight="duotone" />
-              ) : (
-                <EyeSlashIcon aria-hidden="true" weight="duotone" />
-              )}
-              {hidden ? t("unhide") : t("hide")}
-            </DropdownMenuItem>
-          ) : null}
-          {canDelete ? (
-            <DropdownMenuItem
-              onClick={() => {
-                setDeleteOpen(true);
-              }}
-              variant="destructive"
-            >
-              <TrashIcon aria-hidden="true" weight="duotone" />
-              {t("delete.action")}
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+                    return;
+                  }
+                  const rect = menuRef.current?.getBoundingClientRect();
+                  setMenuSize(
+                    rect ? { height: rect.height, width: rect.width } : null,
+                  );
+                  // Opens once the form is there (preloaded on hover or focus),
+                  // so it grows from the menu at its real size, not from a
+                  // skeleton. A failed load opens it too, to show the error.
+                  const open = () => {
+                    setHideOpen(true);
+                  };
+                  void preloadContentCommentHideForm().then(open, open);
+                }}
+              >
+                {hidden ? (
+                  <EyeIcon aria-hidden="true" weight="duotone" />
+                ) : (
+                  <EyeSlashIcon aria-hidden="true" weight="duotone" />
+                )}
+                {hidden ? t("unhide") : t("hide")}
+              </DropdownMenuItem>
+            ) : null}
+            {canDelete ? (
+              <DropdownMenuItem
+                onClick={() => {
+                  setDeleteOpen(true);
+                }}
+                variant="destructive"
+              >
+                <TrashIcon aria-hidden="true" weight="duotone" />
+                {t("delete.action")}
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
       {canMove ? (
         <Suspense fallback={null}>
           <TopicMoveDialog

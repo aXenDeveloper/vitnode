@@ -87,9 +87,68 @@ import {
   contentPlainWriteEffects,
 } from "./write-effects";
 
+/**
+ * A plugin's own rows written together with a public create, in the record's
+ * transaction - a forum poll attached to a new topic. Pass it to
+ * `ContentPublicWriteService.create` from a plugin route; the generated
+ * create route never takes one, so content types without it keep their
+ * schemas and fast path. Server-only.
+ *
+ * @example
+ * ```ts
+ * await createContentPublicWriteService({ c, model, pluginId }).create(values, {
+ *   contribution: {
+ *     texts: { "poll.question": poll.question },
+ *     write: async (tx, { itemId, texts }) => {
+ *       await tx.insert(my_polls).values({ itemId, question: texts["poll.question"] });
+ *
+ *       return { review: { poll: texts["poll.question"] } };
+ *     },
+ *   },
+ * });
+ * ```
+ */
+export interface ContentPublicCreateContribution {
+  /**
+   * Plain text the contribution stores, keyed by the name a filter issue
+   * reports for it (for example `poll.question`). It goes through the word
+   * filter and the new-member link rules with the record's own fields: a
+   * rejected word refuses the whole create with `422`, and a word or link
+   * that needs review holds the whole create for a moderator. `write` gets
+   * the filtered text. A key must not name a field of the content type.
+   */
+  texts?: Readonly<Record<string, string>>;
+  /**
+   * Runs inside the create's transaction once the record row exists, after
+   * every authorization, access and container check and before the record
+   * is published or submitted for review. Throwing rolls the record back
+   * too. Return `review` to show the moderator who reviews the create
+   * plain-text values beside the record's fields, keyed like a field (the
+   * key must not name one); they are labelled from the plugin's
+   * `content.<type>.fields.<key>` message.
+   */
+  write: (
+    tx: ContentDatabase,
+    input: {
+      /** How the record is published: live now, or a draft waiting for review. */
+      decision: ContentPublicationDecision;
+      itemId: ContentId;
+      row: Record<string, unknown>;
+      /** `texts` after the word filter's replacements. */
+      texts: Record<string, string>;
+    },
+  ) => Promise<undefined | { review?: Record<string, string> }>;
+}
+
+export interface ContentPublicCreateOptions {
+  /** Rows a plugin writes in the same transaction. See {@link ContentPublicCreateContribution}. */
+  contribution?: ContentPublicCreateContribution;
+}
+
 export interface ContentPublicWriteService<TDefinition> {
   create: (
     values: ContentPublicCreateInput<TDefinition>,
+    options?: ContentPublicCreateOptions,
   ) => Promise<ContentPublicWriteRecord<TDefinition>>;
   findEditable: (
     id: ContentIdOf<TDefinition>,
@@ -221,13 +280,28 @@ export const createContentPublicWriteService = <
    */
   const filterWrite = async (
     values: Record<string, unknown>,
+    texts: Readonly<Record<string, string>> = {},
   ): Promise<{
     moderation: null | { filterReasons: FilterReason[] };
+    texts: Record<string, string>;
     values: Record<string, unknown>;
   }> => {
-    const outcome = await runContentFilters(c, { definition, values });
+    const extraTextFields = Object.keys(texts);
+    const outcome = await runContentFilters(c, {
+      definition,
+      extraTextFields,
+      values: { ...values, ...texts },
+    });
     if (outcome.action === "reject") {
       throw new ContentFilteredError({ contentTypeId, issues: outcome.issues });
+    }
+
+    const filtered: Record<string, unknown> = { ...outcome.values };
+    const filteredTexts: Record<string, string> = {};
+    for (const key of extraTextFields) {
+      const text = filtered[key];
+      filteredTexts[key] = typeof text === "string" ? text : "";
+      delete filtered[key];
     }
 
     return {
@@ -235,8 +309,20 @@ export const createContentPublicWriteService = <
         outcome.action === "moderate"
           ? { filterReasons: outcome.reasons }
           : null,
-      values: outcome.values,
+      texts: filteredTexts,
+      values: filtered,
     };
+  };
+
+  /** A contribution's keys must stay out of the record's own fields. */
+  const assertContributionKeys = (keys: readonly string[], label: string) => {
+    const taken = keys.find(key => key in definition.fields);
+    if (taken === undefined) return;
+
+    throw new ContentEngineError(
+      `A public create contribution's ${label} "${taken}" names a field of the content type. Use a key of its own, such as "poll.${taken}".`,
+      { contentTypeId },
+    );
   };
 
   const accessModel = model as unknown as AnyContentModel;
@@ -665,15 +751,43 @@ export const createContentPublicWriteService = <
   };
 
   return {
-    create: async values => {
+    create: async (values, { contribution } = {}) => {
       if (!publicWrite.create.enabled || ownerField === null) {
         throw deny("notFound");
       }
       const actor = requireActor();
-      const { moderation, values: parsed } = await filterWrite(
-        schemas.create.parse(values),
-      );
+      if (contribution?.texts) {
+        assertContributionKeys(Object.keys(contribution.texts), "text");
+      }
+      const {
+        moderation,
+        texts,
+        values: parsed,
+      } = await filterWrite(schemas.create.parse(values), contribution?.texts);
       const stamped = { ...parsed, [ownerField]: actor.userId };
+
+      /** The contribution's rows, beside the new record in the same transaction. */
+      const contribute = async (
+        tx: ContentDatabase,
+        row: Record<string, unknown>,
+        decision: ContentPublicationDecision,
+      ): Promise<Record<string, string>> => {
+        if (!contribution) return {};
+        const result = await contribution.write(tx, {
+          decision,
+          itemId: requireContentId(
+            definition.idStrategy,
+            row.id,
+            contentTypeId,
+          ),
+          row,
+          texts,
+        });
+        const review = result?.review ?? {};
+        assertContributionKeys(Object.keys(review), "review key");
+
+        return review;
+      };
 
       const prepare = async (tx: ContentDatabase) => {
         await assertPublicRelationTargets(tx, parsed);
@@ -708,6 +822,7 @@ export const createContentPublicWriteService = <
         tx: ContentDatabase,
         row: Record<string, unknown>,
         container: ContentRecordContainer | null,
+        review: Record<string, string>,
       ) =>
         await openContentSubmission(c, tx, {
           authorId: actor.userId,
@@ -716,7 +831,7 @@ export const createContentPublicWriteService = <
           itemId: row.id as ContentId,
           kind: "create",
           pluginId,
-          values: await valuesOf(row, tx),
+          values: { ...(await valuesOf(row, tx)), ...review },
           ...moderation,
         });
 
@@ -733,12 +848,13 @@ export const createContentPublicWriteService = <
                   tx,
                 }),
             );
+            const review = await contribute(tx, created.row, decision);
             const published =
               decision.status === "published"
                 ? await service.publish(created.row.id as never, { actor, tx })
                 : null;
             const opened = decision.approval
-              ? await submit(tx, created.row, container)
+              ? await submit(tx, created.row, container, review)
               : null;
             const autoFollow =
               published || opened
@@ -770,6 +886,7 @@ export const createContentPublicWriteService = <
           const created = await asInputError(
             async () => await service.create(stamped as never, { tx }),
           );
+          const review = await contribute(tx, created, decision);
           // A published reply, or one now waiting for a moderator, counts as
           // replying; a plain draft does not.
           const follow = async () =>
@@ -780,7 +897,7 @@ export const createContentPublicWriteService = <
             });
           if (decision.status !== "published") {
             const opened = decision.approval
-              ? await submit(tx, created, container)
+              ? await submit(tx, created, container, review)
               : null;
 
             return {

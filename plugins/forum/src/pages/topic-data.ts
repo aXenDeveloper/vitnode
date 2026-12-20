@@ -45,6 +45,10 @@ import {
   topicPinnedQueryOptions,
 } from "./forum-queries";
 import {
+  pollDescriptorQueryOptions,
+  pollViewerQueryOptions,
+} from "./poll/poll-queries";
+import {
   queryTopicCommentPermissions,
   topicCommentAutoTranslateItem,
   topicCommentsQueryOptions,
@@ -215,74 +219,90 @@ export const loadTopic = async (
       ? null
       : ((await queryClient.query(sessionQueryOptions()).catch(() => null))
           ?.user?.id ?? null);
-    const [forum, , comments, ogImage, forumStats] = await Promise.all([
-      queryForum(queryClient, String(topic.forum), locale, read).catch(
-        () => null,
-      ),
-      // The pin endpoint also returns canPin. TopicLabels reads it after
-      // hydration when the HTML must be safe for everyone.
-      shared
-        ? undefined
-        : queryClient
-            .query(topicPinnedQueryOptions(topic.id, controls))
-            .catch(() => false),
-      // A failure leaves the section to show its own error instead of breaking
-      // the page.
-      queryClient
-        .infiniteQuery(topicCommentsQueryOptions(topic.id, read))
-        // The answer renders in its place, never behind Load more comments.
-        .then(async first => {
-          const answer = await queryClient
-            .query(topicSolutionQueryOptions(topic.id, read))
-            .catch(() => null);
-          return (
-            (await queryCommentsThroughAnswer(
-              queryClient,
-              topicCommentsQueryOptions(topic.id, read),
-              answer?.solution?.commentId ?? null,
-            )) ?? first
-          );
-        })
-        .then(async loaded => {
-          // A moderator's checkboxes and Select all, in the server HTML.
-          await queryTopicCommentPermissions(
-            queryClient,
-            topic.id,
-            loaded.pages,
-            controls,
-          );
+    const loadPoll = async () => {
+      // The descriptor is the same for every reader and safe in shared HTML;
+      // the viewer's own ballot and totals are never warmed for one.
+      const poll = await queryClient
+        .query(pollDescriptorQueryOptions(topic.id))
+        .catch(() => null);
+      if (poll && !shared) {
+        await queryClient
+          .query(pollViewerQueryOptions(topic.id, userId))
+          .catch(() => null);
+      }
 
-          return loaded;
-        })
-        .catch(() => null),
-      queryClient
-        .query(topicOgImageQueryOptions(topic.id, read))
-        .catch(() => null),
-      // Shared with /forum and cached: the rail's forum counts and cover. A
-      // failure leaves the card without them.
-      queryClient.query(forumStatsQueryOptions(read)).catch(() => null),
-      // The visitor's own actions and composer (a closed topic stays open to
-      // moderators), so they render on the server instead of swapping in.
-      queryTopicPermissions(queryClient, [topic.id], controls),
-      // The viewer's Follow, so a member sees it on the server instead of a
-      // skeleton; skipped for guests and shared renders.
-      queryContentFollow(queryClient, topicFollowConfig(topic.id, controls)),
-      // Never throws: without a layout the page renders without its zones.
-      loadPageWidgets(queryClient, forumTopicPage, read),
-      // The answer's summary is the same for every reader, so it renders on
-      // the server; a failure leaves the page without it.
-      queryClient
-        .query(topicSolutionQueryOptions(topic.id, read))
-        .catch(() => null),
-      // The member's own solution buttons, only outside shared renders.
-      userId === null
-        ? null
-        : queryClient
-            .query(
-              topicSolutionControlsQueryOptions(userId, topic.id, controls),
-            )
-            .catch(() => null),
-    ]);
+      return poll;
+    };
+    const [forum, , comments, ogImage, forumStats, , , poll] =
+      await Promise.all([
+        queryForum(queryClient, String(topic.forum), locale, read).catch(
+          () => null,
+        ),
+        // The pin endpoint also returns canPin. TopicLabels reads it after
+        // hydration when the HTML must be safe for everyone.
+        shared
+          ? undefined
+          : queryClient
+              .query(topicPinnedQueryOptions(topic.id, controls))
+              .catch(() => false),
+        // A failure leaves the section to show its own error instead of breaking
+        // the page.
+        queryClient
+          .infiniteQuery(topicCommentsQueryOptions(topic.id, read))
+          // The answer renders in its place, never behind Load more comments.
+          .then(async first => {
+            const answer = await queryClient
+              .query(topicSolutionQueryOptions(topic.id, read))
+              .catch(() => null);
+            return (
+              (await queryCommentsThroughAnswer(
+                queryClient,
+                topicCommentsQueryOptions(topic.id, read),
+                answer?.solution?.commentId ?? null,
+              )) ?? first
+            );
+          })
+          .then(async loaded => {
+            // A moderator's checkboxes and Select all, in the server HTML.
+            await queryTopicCommentPermissions(
+              queryClient,
+              topic.id,
+              loaded.pages,
+              controls,
+            );
+
+            return loaded;
+          })
+          .catch(() => null),
+        queryClient
+          .query(topicOgImageQueryOptions(topic.id, read))
+          .catch(() => null),
+        // Shared with /forum and cached: the rail's forum counts and cover. A
+        // failure leaves the card without them.
+        queryClient.query(forumStatsQueryOptions(read)).catch(() => null),
+        // The visitor's own actions and composer (a closed topic stays open to
+        // moderators), so they render on the server instead of swapping in.
+        queryTopicPermissions(queryClient, [topic.id], controls),
+        // The viewer's Follow, so a member sees it on the server instead of a
+        // skeleton; skipped for guests and shared renders.
+        queryContentFollow(queryClient, topicFollowConfig(topic.id, controls)),
+        loadPoll(),
+        // Never throws: without a layout the page renders without its zones.
+        loadPageWidgets(queryClient, forumTopicPage, read),
+        // The answer's summary is the same for every reader, so it renders on
+        // the server; a failure leaves the page without it.
+        queryClient
+          .query(topicSolutionQueryOptions(topic.id, read))
+          .catch(() => null),
+        // The member's own solution buttons, only outside shared renders.
+        userId === null
+          ? null
+          : queryClient
+              .query(
+                topicSolutionControlsQueryOptions(userId, topic.id, controls),
+              )
+              .catch(() => null),
+      ]);
 
     const trail = forum ? [...forum.ancestors, forum.container] : [];
     const forumSummary =
@@ -341,6 +361,8 @@ export const loadTopic = async (
       hidden: "hidden" in loaded && loaded.hidden === true,
       locale,
       ogImage,
+      /** The topic's poll as every reader sees it, or `null`. */
+      poll,
       topic,
       trail: trail.map(({ id, name, slug: forumSlug }) => ({
         id,

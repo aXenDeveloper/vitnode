@@ -12,6 +12,7 @@ import { updateAdminAiRoleAccess } from "@/views/admin/views/core/ai/ai-mutation
 import { updateAdminRoleReactions } from "@/views/admin/views/core/reactions/reactions-mutations";
 import { adminReactionsQueryRoot } from "@/views/admin/views/core/reactions/reactions-query";
 import { isAdminMutationError } from "@/views/admin/views/core/shared/admin-mutation";
+import { updateAdminRolePluginSettings } from "@/views/admin/views/core/users/roles/role-plugin-settings-query";
 import {
   createAdminRole,
   deleteAdminRole,
@@ -124,6 +125,14 @@ export const useAdminRoleMutations = (): {
             queryKey: adminReactionsQueryRoot(adminUserId),
           });
           if (isAdminMutationError(reactionsResult)) return reactionsResult;
+        }
+
+        if (values.pluginSettings?.length) {
+          const settingsResult = await updateAdminRolePluginSettings(
+            result.data.id,
+            values.pluginSettings,
+          );
+          if (isAdminMutationError(settingsResult)) return settingsResult;
         }
 
         if (values.ai) {

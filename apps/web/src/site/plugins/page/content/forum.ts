@@ -23,6 +23,8 @@ import { REPOSITORY_URL } from '@/site/marketing/links'
 
 import type { Piece, PluginPageContent } from '../types'
 
+import pollDark from '../assets/poll-dark.webp'
+import pollLight from '../assets/poll-light.webp'
 import { marked } from '../parts'
 
 /** Whole components of the forum, cut out of 1600x866 captures along their own edges. */
@@ -116,6 +118,13 @@ export const forumPage = (t: Translator): PluginPageContent => {
         title: t(`included.items.${key}.title`),
         text: t(`included.items.${key}.text`),
       })),
+      screenshot: {
+        alt: t('included.poll_alt'),
+        dark: pollDark,
+        height: 670,
+        light: pollLight,
+        width: 936,
+      },
       title: t('included.title'),
       text: t('included.text'),
     },

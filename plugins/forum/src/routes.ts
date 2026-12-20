@@ -60,7 +60,11 @@ export const routes = definePluginRoutes([
 
   page("/forum/create/topic", {
     component: lazy(() => import("./pages/topic-new-page")),
-    messages: ["@vitnode/forum.forums", "@vitnode/forum.topics"],
+    messages: [
+      "@vitnode/forum.forums",
+      "@vitnode/forum.topics",
+      "@vitnode/forum.polls",
+    ],
     pendingComponent: FormPendingSkeleton,
     requires: "authenticated",
     search: topicNewSearch,
@@ -68,7 +72,11 @@ export const routes = definePluginRoutes([
 
   page("/forum/topics/:id/edit", {
     component: lazy(() => import("./pages/topic-edit-page")),
-    messages: ["@vitnode/forum.forums", "@vitnode/forum.topics"],
+    messages: [
+      "@vitnode/forum.forums",
+      "@vitnode/forum.topics",
+      "@vitnode/forum.polls",
+    ],
     pendingComponent: FormPendingSkeleton,
   }),
 
@@ -79,6 +87,7 @@ export const routes = definePluginRoutes([
     messages: [
       "@vitnode/forum.forums",
       "@vitnode/forum.topics",
+      "@vitnode/forum.polls",
       "core.comments",
       "core.follow",
       "core.reactions",

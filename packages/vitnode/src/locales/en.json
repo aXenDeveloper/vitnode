@@ -6019,6 +6019,9 @@
         "two_factor": {
           "require": "Require two-factor sign-in",
           "require_desc": "They set up an authenticator app before they can go on."
+        },
+        "plugin_settings": {
+          "unlimited": "Unlimited"
         }
       },
       "settings": {

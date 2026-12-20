@@ -10,6 +10,7 @@ import type { CacheClient, DomainCache } from "@/lib/cache";
 import type { LocaleRouting } from "@/lib/i18n/locale-routing";
 import type { LocaleConfig, MessagesSource } from "@/lib/i18n/types";
 import type { RegisteredPersonalData } from "@/lib/personal-data";
+import type { RoleSettingsConfig } from "@/lib/role-settings";
 import type { UpdateChannel } from "@/lib/updates/manifest";
 import type { PersonalInformationFields } from "@/lib/user-personal-information";
 import type { VitNodeApiConfig } from "@/vitnode.config";
@@ -236,13 +237,13 @@ export interface EnvVariablesVitNode {
       twoFactor: ResolvedTwoFactorConfig;
     };
     captcha?: Pick<VitNodeApiConfig, "captcha">["captcha"];
-
     contentContainers: RegisteredContentContainer[];
+
     contentModels: RegisteredContentModel[];
     /** Content notification rules of every plugin. */
     contentNotifications?: ContentNotificationRegistry;
-
     contentPreviewSecret?: string;
+
     /** Web origins the background cache bridge posts to. */
     contentRevalidateOrigins?: string[];
     contentTypes: RegisteredContentType[];
@@ -296,6 +297,8 @@ export interface EnvVariablesVitNode {
     queueRetentionDays: number;
     /** Every reaction target: custom ones and one per content type with `reactions`. */
     reactions: ReactionsRegistry;
+    /** Each plugin's per-role settings, for the role editor. */
+    roleSettings: RoleSettingsConfig[];
     search: { adapter: SearchProviderApiPlugin };
     searchIndexers: SearchIndexerConfig[];
     storage?: VitNodeApiConfig["storage"];
@@ -700,6 +703,9 @@ export const globalMiddleware = ({
       aiActions: aiActionsMetadata,
       auditActions: auditActionsMetadata,
       auditRetentionDays,
+      roleSettings: plugins.flatMap(plugin =>
+        plugin.roleSettings ? [plugin.roleSettings] : [],
+      ),
       queueRetentionDays,
       i18n: i18nMetadata,
       metadata,

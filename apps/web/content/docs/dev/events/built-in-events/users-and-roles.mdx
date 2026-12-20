@@ -208,7 +208,7 @@ import {
 | Event          | Payload      | Fires when                       |
 | -------------- | ------------ | -------------------------------- |
 | `role.created` | `{ roleId }` | A role is created in the AdminCP |
-| `role.updated` | `{ roleId }` | A role is edited in the AdminCP  |
+| `role.updated` | `{ roleId }` | A role is edited in the AdminCP, including the [settings plugins add](/docs/dev/working-with-users/role-settings) |
 | `role.deleted` | `{ roleId }` | A role is deleted in the AdminCP |
 
 `role.created` and `role.updated` cover the role's translated names too. Those live in `core_languages_words`, so the payload has no name field. Use them to create plugin permission defaults for a new role, or refresh a cached permission matrix.

@@ -63,7 +63,7 @@ export const pollsPersonalData = definePersonalData({
 
 `export` returns plain JSON for the download. `Date` values become ISO strings. Never export password hashes, tokens or keys.
 
-`erase` keeps the votes, so poll results stay correct, but removes who cast them and from where. It runs inside the erasure transaction, before core deletes the account. Write through `tx`, never `c.get("db")`, so a failure rolls the whole erasure back.
+`erase` keeps the votes, so poll results stay correct, but removes who cast them and from where. The Forum's own [topic polls](/docs/guides/forum/polls#privacy-and-data) choose the other option: their totals are counted live from the ballots, so erasing deletes the member's ballot and the totals drop that vote. It runs inside the erasure transaction, before core deletes the account. Write through `tx`, never `c.get("db")`, so a failure rolls the whole erasure back.
 
 </Step>
 <Step>

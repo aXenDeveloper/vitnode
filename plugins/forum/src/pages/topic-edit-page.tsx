@@ -34,12 +34,13 @@ import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
-import { useState } from "react";
+import React, { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { manifest } from "@/manifest.gen";
+import { forumPollSettingsOf } from "@/polls/forum-settings";
 
 import type { Forum } from "./forum-data";
 import type { TopicFormValues } from "./topic-form";
@@ -65,6 +66,7 @@ import {
   useDraft,
 } from "./topic-composer";
 import { ComposerFrame } from "./topic-composer-ui";
+import { useTopicEditPoll } from "./topic-edit-poll";
 import {
   createTopicFormSchema,
   TOPIC_FORM_FIELDS,
@@ -172,6 +174,16 @@ export const route = defineRoute<TopicEditPageData>({
   breadcrumb: forumPageCrumbs(TopicEditBreadcrumb),
 });
 
+/** JSON with object keys sorted, so two equal values compare equal whatever their key order. */
+const stableJson = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        )
+      : item,
+  );
+
 const formValuesOf = (record: EditableTopic): TopicFormValues => {
   const { approval } = record;
   const proposed =
@@ -270,7 +282,14 @@ const TopicEditForm = ({
 }) => {
   const t = useTranslations("@vitnode/forum.topics");
   const tForm = useTranslations("@vitnode/forum.topics.form");
+  const tPoll = useTranslations("@vitnode/forum.polls.manage");
   const queryClient = useQueryClient();
+  const pollEdit = useTopicEditPoll({
+    settings: forumPollSettingsOf(
+      forums.find(item => item.id === record.values.forum)?.metadata,
+    ),
+    topicId: record.id,
+  });
   const [current, setCurrent] = useState({
     approval: record.approval,
     slug: record.slug,
@@ -291,6 +310,15 @@ const TopicEditForm = ({
   });
 
   const onSubmit: AutoFormOnSubmit<TopicFormSchema> = async (values, form) => {
+    if (!pollEdit.validate()) return;
+    // Only the poll changed: the topic keeps its version and "edited" mark.
+    const topicChanged = stableJson(values) !== stableJson(defaults);
+    if (!topicChanged && pollEdit.changed) {
+      await savePoll();
+
+      return;
+    }
+
     const updated = await write.submit(
       form,
       async expectedVersion =>
@@ -323,6 +351,27 @@ const TopicEditForm = ({
     } else {
       toast.success(t("edit.success.title"), {
         description: t("edit.success.desc", { title: values.title }),
+      });
+    }
+    await savePoll({ quiet: true });
+  };
+
+  /** Saves the poll's change; `quiet` when the topic's own toast already reported the save. */
+  const savePoll = async ({ quiet = false }: { quiet?: boolean } = {}) => {
+    const outcome = await pollEdit.save();
+    if (outcome === "failed") {
+      toast.error(tPoll("edit.failed"));
+    } else if (outcome === "proposed") {
+      toast.info(tPoll("edit.proposed"), {
+        description: tPoll("edit.proposed_desc"),
+      });
+    } else if (!quiet && outcome === "saved") {
+      toast.success(tPoll("edit.saved"), {
+        description: tPoll("edit.saved_desc"),
+      });
+    } else if (!quiet && outcome === "removed") {
+      toast.success(tPoll("remove.done"), {
+        description: tPoll("remove.done_desc"),
       });
     }
   };
@@ -380,14 +429,19 @@ const TopicEditForm = ({
             {write.conflict}
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-              <ComposerFrame
-                icon={PencilLineIcon}
-                panelClassName="gap-6 p-4 sm:p-6"
-                title={t("new.frames.topic")}
-              >
-                {fields.title}
-                {fields.body}
-              </ComposerFrame>
+              <div className="flex min-w-0 flex-col gap-6">
+                <ComposerFrame
+                  icon={PencilLineIcon}
+                  panelClassName="gap-6 p-4 sm:p-6"
+                  title={t("new.frames.topic")}
+                >
+                  {fields.title}
+                  {fields.body}
+                </ComposerFrame>
+                {/* Edited with the topic until the first vote; then the live
+                  poll, which a topic waiting for review needs here too. */}
+                {pollEdit.section}
+              </div>
 
               <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
                 {forum ? (

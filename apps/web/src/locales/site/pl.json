@@ -787,6 +787,7 @@
         "included": {
           "title": "Co Forum dostaje od VitNode",
           "text": "Forum korzysta z kont, uprawnień i wyszukiwarki, które już masz w aplikacji VitNode.",
+          "poll_alt": "Przykładowa ankieta na forum o tym, którą funkcję dodać najpierw. Prowadzi tryb offline z 21 głosami na 48. Znacznik wskazuje wybór użytkownika.",
           "items": {
             "seo": {
               "title": "Mapa strony",
@@ -801,8 +802,8 @@
               "text": "Otwieraj fora klientom lub subskrybentom według roli. Do płatności podłącz Stripe."
             },
             "live": {
-              "title": "Odpowiedzi na żywo",
-              "text": "Można obserwować tematy i dostawać nowości bez męczenia klawisza F5."
+              "title": "Odpowiedzi i ankiety na żywo",
+              "text": "Zapytaj, którą funkcję dodać najpierw. Śledź wyniki głosowania i czytaj uzasadnienia w tym samym temacie."
             },
             "compliance": {
               "title": "Historia aktywności",

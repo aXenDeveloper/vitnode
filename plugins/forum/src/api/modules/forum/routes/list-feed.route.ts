@@ -8,6 +8,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/api/builders";
+import { loadPollTopicIds } from "@/api/polls/service";
 import { forum_topic_pins } from "@/database/pins";
 import { topicContent } from "@/database/topics";
 import {
@@ -106,6 +107,8 @@ export const forumFeedRoute = buildRoute({
               media: z.array(zodRichTextMedia),
               /** Pinned to the top of the forum; only in one forum's feed. */
               pinned: z.boolean(),
+              /** Has a poll its readers see. */
+              poll: z.boolean(),
               points: z.number(),
               publishedAt: z.string().nullable(),
               /** The first reply, and the newest ones (newest last). */
@@ -223,11 +226,12 @@ export const forumFeedRoute = buildRoute({
     // The ranking is a minute old at most; the rows are read now, with the
     // viewer's access, so a topic hidden since then simply drops out.
     // One read for the whole page's Solved badges, by the same rule as the
-    // filter above.
-    const [found, replies, solved] = await Promise.all([
+    // filter above, and one for its Poll badges.
+    const [found, replies, solved, polls] = await Promise.all([
       service.findManyByIds(ids),
       loadReplies(c, ids),
       loadEffectiveSolutions(c, ids),
+      loadPollTopicIds(c.get("db"), ids),
     ]);
     const rows = new Map(found.map(row => [row.id, row]));
 
@@ -254,6 +258,7 @@ export const forumFeedRoute = buildRoute({
               lastActivityAt: item.lastActivityAt,
               media: richTextMediaOf(row.body, { limit: MEDIA_LIMIT }),
               pinned: item.pinned,
+              poll: polls.has(row.id),
               points: item.points,
               publishedAt: iso(row.publishedAt),
               replies: replies.get(row.id) ?? { first: null, latest: [] },

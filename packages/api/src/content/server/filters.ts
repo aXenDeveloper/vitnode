@@ -156,9 +156,12 @@ const uniq = <T>(values: readonly T[]): T[] => [...new Set(values)];
 const textFieldsOf = (
   definition: AnyContentTypeDefinition,
   values: Record<string, unknown>,
+  extra: readonly string[],
 ): string[] =>
-  Object.keys(values).filter(name =>
-    TEXT_KINDS.has(definition.fields[name]?.kind ?? ""),
+  Object.keys(values).filter(
+    name =>
+      TEXT_KINDS.has(definition.fields[name]?.kind ?? "") ||
+      (extra.includes(name) && !(name in definition.fields)),
   );
 
 /**
@@ -171,16 +174,23 @@ export const runContentFilters = async (
   c: Context,
   {
     definition,
+    extraTextFields = [],
     values,
   }: {
     definition: AnyContentTypeDefinition;
+    /**
+     * Keys of `values` that are plain text written beside the record rather
+     * than fields of it, such as a plugin's create contribution. Checked like
+     * a text field; a key that names a field of the definition is ignored.
+     */
+    extraTextFields?: readonly string[];
     values: Record<string, unknown>;
   },
 ): Promise<ContentFilterOutcome> => {
   const user = c.get("user");
   if (!user) return { action: "allow", values };
 
-  const textFields = textFieldsOf(definition, values);
+  const textFields = textFieldsOf(definition, values, extraTextFields);
   if (textFields.length === 0) return { action: "allow", values };
 
   const filters = (await skipsWordFilter(c, user))

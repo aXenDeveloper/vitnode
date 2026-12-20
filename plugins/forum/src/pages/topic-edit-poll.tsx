@@ -1,0 +1,248 @@
+import {
+  ArrowCounterClockwiseIcon,
+  ChartBarHorizontalIcon,
+  TrashIcon,
+} from "@phosphor-icons/react/ssr";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+} from "@vitnode/core/components/ui/alert";
+import { Button } from "@vitnode/core/components/ui/button";
+import { useSessionQuery } from "@vitnode/core/tanstack/auth";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import React, { useState } from "react";
+import { useTranslations } from "use-intl";
+
+import type {
+  ForumPollDescriptor,
+  ForumPollState,
+} from "@/polls/read-contract";
+
+import { manifest } from "@/manifest.gen";
+import { readForumPollError, zodForumPollEditResult } from "@/polls/contract";
+import {
+  effectivePollResults,
+  type ForumPollSettings,
+} from "@/polls/forum-settings";
+
+import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
+
+import {
+  draftFromPoll,
+  pollErrorKeyOf,
+  pollInputOf,
+  validatePollDraft,
+} from "./poll/poll-draft";
+import { PollEditorPending } from "./poll/poll-editor-pending";
+import { forumPollKeys, pollViewerQueryOptions } from "./poll/poll-queries";
+import { ComposerFrame } from "./topic-composer-ui";
+
+// The editor loads only for a poll that can still be edited.
+const PollEditor = React.lazy(async () => ({
+  default: (await import("./poll/poll-editor")).PollEditor,
+}));
+const TopicPoll = React.lazy(async () => await import("./poll/topic-poll"));
+
+/** What saving the poll with the topic did. */
+export type TopicEditPollOutcome =
+  | "failed"
+  | "none"
+  | "proposed"
+  | "removed"
+  | "saved";
+
+const sameInput = (a: PollDraft, b: PollDraft) =>
+  JSON.stringify(pollInputOf(a)) === JSON.stringify(pollInputOf(b));
+
+/**
+ * The topic's poll in its edit form. Before the first vote the author or a
+ * moderator edits or removes it with the rest of the topic, and **Save
+ * changes** saves both; once someone voted it is the live poll, which can
+ * still be closed. A topic without a poll shows nothing: polls are added
+ * when a topic is started.
+ */
+export const useTopicEditPoll = ({
+  settings,
+  topicId,
+}: {
+  /** The topic's forum's poll settings. */
+  settings: ForumPollSettings;
+  topicId: number;
+}) => {
+  const t = useTranslations("@vitnode/forum.polls");
+  const queryClient = useQueryClient();
+  const userId = useSessionQuery().data?.user?.id ?? null;
+  const viewerOptions = pollViewerQueryOptions(topicId, userId);
+  const { data: state } = useQuery(viewerOptions);
+  const frameRef = React.useRef<HTMLDivElement>(null);
+  const poll: ForumPollDescriptor | null =
+    state?.poll && state.viewer?.canEdit && !state.poll.locked
+      ? state.poll
+      : null;
+  // Edits are kept per poll version, so a newer poll replaces a stale draft.
+  const [edited, setEdited] = useState<null | {
+    draft: PollDraft;
+    version: number;
+  }>(null);
+  const [removed, setRemoved] = useState(false);
+  const [errors, setErrors] = useState<PollDraftErrors>({});
+
+  const base = poll ? draftFromPoll(poll) : null;
+  const draft = poll && edited?.version === poll.version ? edited.draft : base;
+  const changed =
+    !!poll && (removed || (!!draft && !!base && !sameInput(draft, base)));
+
+  /** Checks the draft before anything is saved; marks the fields and scrolls to them. */
+  const validate = (): boolean => {
+    if (!poll || removed || !draft || !changed) return true;
+    const problems = validatePollDraft(draft);
+    setErrors(problems);
+    if (Object.keys(problems).length === 0) return true;
+    frameRef.current?.scrollIntoView({ block: "start" });
+
+    return false;
+  };
+
+  const refresh = async (next: ForumPollState | null) => {
+    queryClient.setQueryData(viewerOptions.queryKey, next);
+    await queryClient.invalidateQueries({
+      queryKey: forumPollKeys.descriptor(topicId),
+    });
+  };
+
+  /** Saves the poll's change, after the topic itself saved. */
+  const save = async (): Promise<TopicEditPollOutcome> => {
+    if (!poll || !changed) return "none";
+
+    if (removed) {
+      const res = await fetcher({
+        plugin: manifest.id,
+        module: "forum",
+        method: "delete",
+        path: "/topics/{id}/poll",
+        args: { params: { id: topicId } },
+      });
+      if (res.status === 204) {
+        setRemoved(false);
+        await refresh(null);
+
+        return "removed";
+      }
+      const error = await readForumPollError(res);
+      setErrors({ poll: error?.code ?? "unknown" });
+
+      return "failed";
+    }
+
+    if (!draft) return "none";
+    const res = await fetcher({
+      plugin: manifest.id,
+      module: "forum",
+      method: "patch",
+      path: "/topics/{id}/poll",
+      args: {
+        params: { id: topicId },
+        body: {
+          expectedVersion: poll.version,
+          poll: pollInputOf({
+            ...draft,
+            results: effectivePollResults(draft.results, settings),
+          }),
+        },
+      },
+    });
+    if (res.status === 200) {
+      const next = zodForumPollEditResult.parse(await res.json());
+      setEdited(null);
+      setErrors({});
+      await refresh({ poll: next.poll, viewer: next.viewer });
+
+      return next.proposed ? "proposed" : "saved";
+    }
+    const error = await readForumPollError(res);
+    if (error?.code === "version_conflict") {
+      // Someone changed it meanwhile: show theirs, keep nothing stale.
+      setEdited(null);
+      await queryClient.invalidateQueries({ queryKey: viewerOptions.queryKey });
+    }
+    setErrors(
+      error
+        ? { [pollErrorKeyOf(error.field)]: error.code }
+        : { poll: "unknown" },
+    );
+    frameRef.current?.scrollIntoView({ block: "start" });
+
+    return "failed";
+  };
+
+  const section = !poll ? (
+    <React.Suspense fallback={null}>
+      <TopicPoll
+        allowResultsBeforeVote={settings.resultsBeforeVote}
+        initial={null}
+        topicId={topicId}
+      />
+    </React.Suspense>
+  ) : removed ? (
+    <Alert variant="warning">
+      <AlertDescription>{t("edit_form.removed")}</AlertDescription>
+      <AlertAction>
+        <Button
+          onClick={() => {
+            setRemoved(false);
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          {t("edit_form.undo")}
+        </Button>
+      </AlertAction>
+    </Alert>
+  ) : draft ? (
+    <div className="scroll-mt-24" ref={frameRef}>
+      <ComposerFrame
+        action={
+          <Button
+            onClick={() => {
+              setRemoved(true);
+              setErrors({});
+            }}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <TrashIcon aria-hidden weight="duotone" />
+            {t("composer.remove")}
+          </Button>
+        }
+        description={t("edit_form.desc")}
+        icon={ChartBarHorizontalIcon}
+        panelClassName="gap-6 p-4 sm:p-6"
+        title={t("composer.title")}
+      >
+        <React.Suspense
+          fallback={<PollEditorPending count={draft.options.length} />}
+        >
+          <PollEditor
+            allowResultsBeforeVote={settings.resultsBeforeVote}
+            errors={errors}
+            onChange={next => {
+              setEdited({ draft: next, version: poll.version });
+              if (Object.keys(errors).length) setErrors({});
+            }}
+            value={{
+              ...draft,
+              results: effectivePollResults(draft.results, settings),
+            }}
+          />
+        </React.Suspense>
+      </ComposerFrame>
+    </div>
+  ) : null;
+
+  return { changed, save, section, validate };
+};

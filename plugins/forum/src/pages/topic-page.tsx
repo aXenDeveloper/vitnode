@@ -27,7 +27,7 @@ import {
   usePageWidgetsZoneActive,
 } from "@vitnode/core/tanstack/widgets";
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -36,6 +36,7 @@ import {
   FORUM_TOPIC_ZONE_IDS,
   forumTopicPage,
 } from "@/editable-pages/forum-topic";
+import { forumPollSettingsOf } from "@/polls/forum-settings";
 
 import type { TopicSearch } from "./forum-links";
 import type { TopicPageData } from "./topic-data";
@@ -45,6 +46,7 @@ import { FoldReveal } from "./fold-reveal";
 import { forumColor } from "./forum-cover";
 import { FORUM_HREF, topicHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
+import { TopicPollPending } from "./poll/topic-poll-pending";
 import { TopicComments } from "./topic-comments";
 import { loadTopic, topicTarget } from "./topic-data";
 import { TopicFollowButton } from "./topic-follow-button";
@@ -55,6 +57,9 @@ import {
   TopicSolutionClosedNote,
   TopicSolutionSummary,
 } from "./topic-solution";
+
+// Only topics with a poll load its code.
+const TopicPoll = React.lazy(async () => await import("./poll/topic-poll"));
 
 export const route = defineRoute<TopicPageData, TopicSearch>({
   load: async ({ context, params }) =>
@@ -249,6 +254,20 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                   content={translation.values.body}
                 />
                 <AutoTranslateNote translation={translation} />
+
+                {loaderData.poll ? (
+                  <React.Suspense
+                    fallback={<TopicPollPending poll={loaderData.poll} />}
+                  >
+                    <TopicPoll
+                      allowResultsBeforeVote={
+                        forumPollSettingsOf(forumMetadata).resultsBeforeVote
+                      }
+                      initial={loaderData.poll}
+                      topicId={topic.id}
+                    />
+                  </React.Suspense>
+                ) : null}
 
                 {/* The `#reactions` target of the points; clears the sticky site
                 header and takes focus after the jump, like `#comments`. */}

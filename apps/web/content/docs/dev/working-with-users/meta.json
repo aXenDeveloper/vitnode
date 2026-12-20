@@ -12,6 +12,7 @@
     "two-factor-policy",
     "confirm-identity",
     "roles",
+    "role-settings",
     "temporary-roles",
     "staff-permissions",
     "staff-permission-refs",

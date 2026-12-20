@@ -10,12 +10,14 @@
           "description": "Description",
           "icon": "Icon",
           "color": "Color",
-          "solutions": "Best answers"
+          "solutions": "Best answers",
+          "polls": "Polls",
+          "pollResultsBeforeVote": "Show results before voting"
         },
         "enums": {
           "solutions": {
             "inherit": "Same as the parent forum (off for a top-level forum)",
-            "enabled": "On: topic starters mark the reply that solved their question",
+            "enabled": "On: topic starters mark the reply that answered their question",
             "disabled": "Off"
           }
         }
@@ -34,7 +36,8 @@
           "forum": "Forum",
           "publishedAt": "Published",
           "updatedAt": "Updated",
-          "createdAt": "Created"
+          "createdAt": "Created",
+          "poll": "Poll"
         }
       },
       "comment": {
@@ -150,19 +153,20 @@
         "earlier": "Earlier topics",
         "pinned": "Pinned",
         "solution": {
-          "label": "Filter by solution",
+          "label": "Filter by answer",
           "all": "All",
           "solved": "Solved",
           "unsolved": "Unsolved"
         },
         "solved": "Solved",
+        "poll": "Poll",
         "empty_solved": {
           "title": "No solved topics here yet",
           "desc": "When a topic starter marks the reply that answered their question, the topic shows up here."
         },
         "empty_unsolved": {
           "title": "Every question has an answer",
-          "desc": "No open questions in forums that take solutions. Show all topics, or ask something new."
+          "desc": "No open questions in forums that take answers. Show all topics, or ask something new."
         },
         "show_all": "Show all topics"
       },
@@ -267,7 +271,8 @@
           "title": "Title of 3 or more characters",
           "body": "Message written",
           "done": "done",
-          "todo": "to do"
+          "todo": "to do",
+          "poll": "Poll with a question and two or more choices"
         },
         "similar": {
           "label": "Similar topics",
@@ -440,27 +445,23 @@
         "bulk_desc": "Choose a destination. Its reading permissions will apply to the selected topics."
       },
       "solution": {
-        "badge": "Solution",
+        "badge": "Answer",
         "answered_by": "Answered by <name></name>",
         "view": "View full answer",
         "deleted_author": "a deleted user",
-        "closed_note": "This topic is closed, so only a moderator can change its solution.",
+        "closed_note": "This topic is closed, so only a moderator can change its answer.",
         "action": {
           "mark": "Mark as answer",
-          "replace": "Replace answer",
-          "remove": "Remove answer"
+          "remove": "Unmark as answer"
         },
         "confirm": {
           "title": {
             "mark": "Mark this reply as the answer?",
-            "replace": "Replace the answer?",
-            "remove": "Remove the answer?"
+            "remove": "Unmark this reply as the answer?"
           },
-          "replace_desc": "This reply becomes the answer shown under the question. The current answer stays in the thread as an ordinary reply.",
           "moderator_desc": {
             "mark": "You are choosing the answer as a moderator. The change goes to the moderator log, and the reply's author is notified.",
-            "replace": "You are replacing the starter's choice as a moderator. The change goes to the moderator log, and the new answer's author is notified.",
-            "remove": "You are removing the answer as a moderator. The reply stays in the thread, and the change goes to the moderator log."
+            "remove": "You are unmarking the answer as a moderator. The reply stays in the thread, and the change goes to the moderator log."
           }
         },
         "done": {
@@ -468,23 +469,19 @@
             "title": "Marked as the answer",
             "desc": "Readers see it under the question, and the topic shows as solved."
           },
-          "replace": {
-            "title": "Answer replaced",
-            "desc": "The new answer shows under the question. The previous one is an ordinary reply again."
-          },
           "remove": {
-            "title": "Answer removed",
+            "title": "Unmarked as the answer",
             "desc": "The topic shows as unsolved. The reply stays in the thread."
           }
         },
         "conflict": {
-          "title": "The solution changed meanwhile",
+          "title": "The answer changed meanwhile",
           "desc": "Someone else changed it a moment ago. The page shows their choice now - check it, then try again if needed."
         },
         "errors": {
-          "title": "The solution was not changed",
+          "title": "The answer was not changed",
           "ineligible": "This reply cannot be the answer: it, or a reply above it, is hidden, pending or no longer in this topic.",
-          "forbidden": "You can no longer change this topic's solution. It may have been closed, or solutions were turned off in this forum.",
+          "forbidden": "You can no longer change this topic's answer. It may have been closed, or answers were turned off in this forum.",
           "unknown": "Something went wrong. Try again in a moment."
         }
       }
@@ -534,9 +531,247 @@
     "audit": {
       "actions": {
         "solution": {
-          "selected": "Marked a topic's solution",
-          "replaced": "Replaced a topic's solution",
-          "cleared": "Removed a topic's solution"
+          "selected": "Marked a topic's answer",
+          "replaced": "Replaced a topic's answer",
+          "cleared": "Unmarked a topic's answer"
+        }
+      }
+    },
+    "polls": {
+      "title": "Poll",
+      "refresh_error": "Poll updates paused. Reload the results to see the latest votes.",
+      "rules": {
+        "single": "Choose one",
+        "multiple": "{count, plural, one {Choose up to # choice} other {Choose up to # choices}}",
+        "results": {
+          "always": "Results visible to everyone",
+          "after_vote": "Results after you vote",
+          "after_close": "Results after the poll closes"
+        },
+        "results_final": "Final results, visible to every reader",
+        "change_allowed": "You can change your vote",
+        "change_final": "Votes are final",
+        "closes": "Closes {date}",
+        "closed": "Closed {date}",
+        "open": "No deadline"
+      },
+      "vote": {
+        "legend": "Your answer",
+        "hint_single": "Pick one choice.",
+        "hint_multiple": "{left, plural, =0 {That is the limit of {count}. Clear a choice to pick another.} one {You can pick # more, up to {count}.} other {You can pick # more, up to {count}.}}",
+        "submit": "Vote",
+        "save": "Save vote",
+        "cancel": "Cancel",
+        "change": "Change vote",
+        "saved": "Vote saved",
+        "saved_desc": "The results below include your vote.",
+        "saved_hidden": "The results stay hidden until the poll allows them.",
+        "failed": "Your vote was not saved"
+      },
+      "results": {
+        "label": "Results",
+        "votes": "{count, plural, one {vote} other {votes}}",
+        "voters": "{count, plural, one {voter} other {voters}}",
+        "selections": "{count, plural, one {choice selected} other {choices selected}}",
+        "yours": "Your choice",
+        "your_vote": "Your vote",
+        "tie": "Tied for first place",
+        "empty": "No votes yet.",
+        "multiple_note": "Each percentage is the share of voters who picked that choice. Voters can pick more than one, so the percentages can add up to more than 100%.",
+        "hidden_until_vote": "Results appear after you vote.",
+        "hidden_until_close": "Results appear when the poll closes."
+      },
+      "state": {
+        "sign_in": "Sign in to vote.",
+        "sign_in_action": "Sign in",
+        "no_permission": "Your role cannot vote in polls.",
+        "closed": "This poll is closed.",
+        "topic_closed": "Voting is paused while the topic is closed.",
+        "not_published": "Voting opens when the topic is published.",
+        "already_voted": "You voted. Votes in this poll are final."
+      },
+      "load_error": {
+        "title": "The poll did not load",
+        "desc": "Your vote and the results could not be read. Try again.",
+        "retry": "Try again"
+      },
+      "errors": {
+        "unknown": "Something went wrong. Try again.",
+        "invalid": "Check this value.",
+        "not_found": "This poll is no longer available.",
+        "not_allowed": "You are not allowed to do this.",
+        "locked": "Someone already voted, so the poll can no longer be changed.",
+        "version_conflict": "The poll changed while you had it open. It was reloaded.",
+        "ballot_stale": "Your vote changed in another tab. It was reloaded.",
+        "ballot_duplicate": "A choice was picked twice.",
+        "ballot_size": "Pick the number of choices the poll allows.",
+        "ballot_unknown_option": "A choice is no longer part of the poll.",
+        "unknown_option": "A choice is no longer part of the poll.",
+        "closes_at_past": "Pick a deadline in the future.",
+        "proposal_pending": "A change is already waiting for review.",
+        "no_proposal": "No change is waiting for review.",
+        "sign_in": "Sign in to vote.",
+        "no_permission": "Your role cannot vote in polls.",
+        "closed": "This poll is closed.",
+        "topic_closed": "Voting is paused while the topic is closed.",
+        "not_published": "Voting opens when the topic is published.",
+        "already_voted": "Votes in this poll are final.",
+        "question_empty": "Write a question.",
+        "question_too_long": "Keep the question to 200 characters.",
+        "option_empty": "Write this choice, or remove it.",
+        "option_too_long": "Keep each choice to 100 characters.",
+        "options_min": "Add at least two choices.",
+        "options_max": "A poll has at most ten choices.",
+        "duplicate_option": "This choice is the same as another one.",
+        "max_choices": "Pick a limit from 2 to the number of choices.",
+        "filtered_word": "Remove the words the site does not allow.",
+        "polls_disabled": "This forum does not take polls.",
+        "results_not_allowed": "This forum shows results only after voting."
+      },
+      "composer": {
+        "add": "Add poll",
+        "remove": "Remove poll",
+        "title": "Poll",
+        "desc": "Readers vote right in the topic.",
+        "forum_off": "This forum does not take polls. Pick another forum, or remove the poll."
+      },
+      "editor": {
+        "question": {
+          "label": "Question",
+          "placeholder": "What would you like to ask?"
+        },
+        "options": {
+          "label": "Choices",
+          "item": "Choice {index}",
+          "placeholder": "Choice {index}",
+          "add": "Add choice",
+          "count": "of {max}",
+          "up": "Move “{label}” up",
+          "down": "Move “{label}” down",
+          "remove": "Remove “{label}”",
+          "move": "Move “{label}”",
+          "hint": "Drag to reorder or tap to move",
+          "up_short": "Up",
+          "down_short": "Down",
+          "done": "Done",
+          "instructions": "Press Space to pick up a choice, use the arrow keys to move it, then press Space to drop or Escape to cancel.",
+          "picked": "Picked up choice {index}.",
+          "position": "Position {position} of {count}.",
+          "moved": "Moved “{label}” to position {position} of {count}.",
+          "cancelled": "Move cancelled.",
+          "unchanged": "Choice left in place."
+        },
+        "mode": {
+          "label": "Answers",
+          "single": "Single",
+          "multiple": "Multiple",
+          "summary": "Single choice"
+        },
+        "max": {
+          "label": "Choice limit",
+          "option": "Up to {count}",
+          "prefix": "Up to"
+        },
+        "results": {
+          "label": "Show results",
+          "always": "Always",
+          "after_vote": "After voting",
+          "after_close": "After closing"
+        },
+        "change": {
+          "label": "Allow vote changes"
+        },
+        "deadline": {
+          "label": "Set a deadline",
+          "input": "Closes at",
+          "zone": "Your time zone is {zone}."
+        },
+        "preview": {
+          "test": "Test vote",
+          "retry": "Try again",
+          "note": "Preview only. No vote will be sent.",
+          "voted": "Showing your test vote.",
+          "hidden": "Test vote complete. Results stay hidden until closing."
+        },
+        "settings": "Voting settings",
+        "summary": {
+          "always": "Results always visible",
+          "after_vote": "Results after voting",
+          "after_close": "Results after closing"
+        }
+      },
+      "manage": {
+        "cancel": "Cancel",
+        "failed": "The poll was not changed",
+        "title": "Manage poll",
+        "locked": "Voting has started. The question, choices and rules can no longer be edited.",
+        "edit": {
+          "action": "Edit poll",
+          "title": "Edit poll",
+          "desc": "Change the poll until the first vote. After that it is frozen.",
+          "submit": "Save poll",
+          "saved": "Poll saved",
+          "saved_desc": "Readers see the new version.",
+          "proposed": "Change sent for review",
+          "proposed_desc": "Readers see the current poll until a moderator applies your change.",
+          "failed": "The poll was not saved"
+        },
+        "close": {
+          "action": "Close poll",
+          "title": "Close this poll?",
+          "desc": "Nobody can vote after this, and everyone who can read the topic sees the results. This cannot be undone.",
+          "confirm": "Close poll",
+          "done": "Poll closed",
+          "done_desc": "The final results are visible to readers."
+        },
+        "remove": {
+          "action": "Remove poll",
+          "title": "Remove this poll?",
+          "desc": "The topic stays; only the poll is removed. Nobody has voted yet.",
+          "confirm": "Remove poll",
+          "done": "Poll removed",
+          "done_desc": "The topic no longer has a poll."
+        },
+        "suppress": {
+          "hide": "Hide poll",
+          "show": "Show poll",
+          "hidden": "Poll hidden",
+          "hidden_desc": "Readers no longer see the poll. Its votes are kept.",
+          "shown": "Poll shown",
+          "shown_desc": "Readers see the poll again."
+        },
+        "held": {
+          "title": "The poll is hidden",
+          "desc": "Its deadline passed before the topic was published. Set a new deadline or remove the poll."
+        },
+        "proposal": {
+          "title": "A poll change is waiting for review",
+          "desc": "Proposed question: “{question}”. Readers see the current poll until it is applied.",
+          "apply": "Apply change",
+          "discard": "Discard",
+          "applied": "Change applied",
+          "applied_desc": "Readers see the new poll.",
+          "discarded": "Change discarded",
+          "discarded_desc": "The poll stays as it was."
+        }
+      },
+      "edit_form": {
+        "desc": "Change it until the first vote. It saves with the topic.",
+        "removed": "The poll will be removed when you save the topic.",
+        "undo": "Keep poll"
+      }
+    },
+    "role_settings": {
+      "polls": {
+        "title": "Polls",
+        "desc": "Members also need access to the topic's forum.",
+        "start": {
+          "label": "Start polls",
+          "desc": "Add a poll to a new topic, and change or remove it until the first vote."
+        },
+        "vote": {
+          "label": "Vote in polls",
+          "desc": "Vote in polls of topics they can read."
         }
       }
     }
@@ -575,6 +810,8 @@
   "@vitnode/forum:forum_forums:can_delete": "Delete forums",
   "@vitnode/forum:widgets": "Widgets",
   "@vitnode/forum:widgets:can_edit": "Edit forum page widgets",
-  "@vitnode/forum:solutions": "Solutions",
-  "@vitnode/forum:solutions:can_manage_solutions": "Choose, replace and remove the best answer of topics"
+  "@vitnode/forum:solutions": "Answers",
+  "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark the answer of topics",
+  "@vitnode/forum:polls": "Polls",
+  "@vitnode/forum:polls:can_manage": "Close and hide polls"
 }

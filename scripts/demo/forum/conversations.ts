@@ -1,8 +1,9 @@
 /**
  * What the demo forum holds: a coffee community with announcements, welcomes,
- * help threads that get solved, a debate that gets heated, recipes, a weekly
- * thread and one spam post the members report. Staff warn the spammer and the
- * member who crossed the line in the debate. Some posts run into the word
+ * help threads whose best answers get marked, a debate that gets heated and
+ * then closed, recipes, a weekly thread and one spam post the members report.
+ * Staff warn the spammer and the member who crossed the line in the debate,
+ * and hide the spam. Some posts run into the word
  * filters (`filters.ts`): words masked, posts held for approval, spam refused. Posts use the Markdown-like
  * syntax of `lib/rich-text.ts`; `@handle` mentions a member from `people.ts`.
  */
@@ -86,8 +87,46 @@ export interface DemoReply {
   warning?: DemoWarning;
 }
 
+/**
+ * A reply marked as the topic's best answer. Only in forums with
+ * `solutions: "enabled"`; the reply and every reply above it must be public.
+ */
+export interface DemoAnswer {
+  /** Hours after the thread goes quiet. Unset: within a few hours. */
+  after?: number;
+  /**
+   * A moderator chooses it, for a starter who never came back; it lands in
+   * the moderator log. Unset: the topic's starter.
+   */
+  byStaff?: boolean;
+  /** Index of the reply. */
+  reply: number;
+}
+
+/** A poll started with the topic, and the members who vote in it. */
+export interface DemoPoll {
+  allowVoteChange?: boolean;
+  /** Days from now it closes; a real deadline, never backdated. Unset: none. */
+  closesInDays?: number;
+  /** Most choices per vote. Unset: a single-choice poll. */
+  maxChoices?: number;
+  options: string[];
+  question: string;
+  /** Unset: after the member votes. */
+  results?: "after_close" | "after_vote" | "always";
+  /** Each voter's chosen options, by index, in the order they vote. */
+  votes: Record<string, number[]>;
+}
+
 export interface DemoTopic {
+  /** Marked as the best answer, before any close or hide. */
+  answer?: DemoAnswer;
   by: string;
+  /**
+   * Staff close it to new replies once the thread goes quiet, this many
+   * hours later.
+   */
+  closed?: { after: number };
   /** When it was posted, in days before now on a 42-day timeline (`--days` scales it). */
   daysAgo: number;
   edits?: DemoEdit[];
@@ -95,6 +134,12 @@ export interface DemoTopic {
   /** Members who follow without replying. */
   followers?: string[];
   forum: string;
+  /**
+   * Staff hide it from the site with this reason, this many hours after the
+   * reports and warning are dealt with. Its author and moderators still see it.
+   */
+  hidden?: { after: number; reason: string };
+  poll?: DemoPoll;
   react?: DemoReactions;
   replies: DemoReply[];
   /** Members who report the topic to the moderators. */
@@ -309,7 +354,7 @@ Questions about the rules? Reply here.`,
       {
         after: 340,
         append:
-          "**Update:** once your question is answered, edit your topic title to start with **[Solved]**, so the next person with the same problem finds the answer.",
+          "**Update:** once your question is answered, use **Mark as answer** on the reply that solved it, so the next person with the same problem finds it right away.",
       },
     ],
     replies: [
@@ -397,7 +442,63 @@ We will do this again next month. Reply with a Saturday that works for you, and 
   {
     forum: "announcements",
     by: "staff",
+    title: "Next meetup: what should we taste?",
+    daysAgo: 4,
+    text: `Same place, first Saturday of next month, from 10:00. This time you pick the tasting.
+
+Vote for up to **two**. You can change your vote until the poll closes, and we will plan around the winners.`,
+    poll: {
+      question: "What should we taste at the next meetup?",
+      options: [
+        "Blind espresso round two",
+        "Light roast pour-over flight",
+        "Cold brew and iced filter side by side",
+        "Grinder showdown, same beans",
+      ],
+      maxChoices: 2,
+      allowVoteChange: true,
+      closesInDays: 6,
+      votes: {
+        maya: [0, 3],
+        tomasz: [1, 3],
+        ines: [0],
+        dev: [3],
+        sofia: [0, 1],
+        jonas: [2, 3],
+        priya: [0, 3],
+        leo: [3],
+        hana: [1, 2],
+        oliver: [0, 1],
+        nadia: [3],
+      },
+    },
+    react: { like: 4, love: 2 },
+    followers: ["hana", "priya"],
+    replies: [
+      {
+        by: "leo",
+        text: "Grinder showdown please. I am bringing my second-hand hand grinder to defend its honour.",
+        react: { haha: 3, like: 2 },
+      },
+      {
+        by: "oliver",
+        re: 0,
+        text: "@leo voted light roast flight. Yes, me. Don't make it weird.",
+        react: { haha: 6 },
+      },
+      {
+        by: "maya",
+        text: "Round two of the blind espresso, because I need my revenge on the supermarket blend.",
+        react: { haha: 2 },
+      },
+    ],
+  },
+  {
+    forum: "announcements",
+    by: "staff",
     title: "How to format your posts - a quick cheat sheet",
+    // A reference page: questions go in their own topics.
+    closed: { after: 2 },
     daysAgo: 40,
     text: `The editor can do a lot more than plain text. Here is everything in one place, so your recipes and gear reviews are easy to read.
 
@@ -571,6 +672,7 @@ I just bought my first espresso machine (a small single boiler), so expect a lot
     forum: "espresso",
     by: "priya",
     title: "Shots running way too fast, even at the finest setting",
+    answer: { reply: 0 },
     daysAgo: 30,
     text: `I need help. My shots run in about **12 seconds** no matter what I do.
 
@@ -585,8 +687,6 @@ They taste thin and sour. Is my grinder just not good enough for espresso?`,
     edits: [
       {
         after: "end",
-        title:
-          "[Solved] Shots running way too fast, even at the finest setting",
         append:
           "**Edit:** solved! It was a pressurised basket. Swapped to a standard one and now I'm at 27 seconds. Thanks @maya and @dev!",
       },
@@ -928,11 +1028,11 @@ My starting point was this video. I changed the ratio and the pours over time, b
     forum: "filter",
     by: "leo",
     title: "Why does my pour-over taste sour and empty?",
+    answer: { reply: 0 },
     daysAgo: 21,
     edits: [
       {
         after: "end",
-        title: "[Solved] Why does my pour-over taste sour and empty?",
         append:
           "**Edit:** solved by brewing slower: finer grind and pouring in pulses. Thanks everyone!",
       },
@@ -1123,6 +1223,7 @@ I see what you did there.`,
     forum: "coldbrew",
     by: "jonas",
     title: "Cold brew concentrate ratio for summer?",
+    answer: { reply: 0 },
     daysAgo: 9,
     text: `Summer is coming and I want a big jar of concentrate in the fridge.
 
@@ -1241,6 +1342,7 @@ Verdict: iced filter for black coffee, cold brew for milk. Both stay in the rota
     forum: "grinders",
     by: "leo",
     title: "Upgrading from a blade grinder on a student budget",
+    answer: { reply: 0 },
     daysAgo: 16,
     text: `I have a blade grinder and my coffee is inconsistent no matter what. What is the cheapest real improvement?
 
@@ -1326,6 +1428,8 @@ Is a quieter grinder worth paying for, or is that marketing? Hand grinders are a
     forum: "machines",
     by: "ines",
     title: "How often should I descale, and with what?",
+    // @ines never came back to mark it, so a moderator did.
+    answer: { reply: 0, byStaff: true, after: 30 },
     daysAgo: 14,
     text: `The manual says "descale regularly", which is not very helpful. How often, and what should I use? Vinegar?`,
     replies: [
@@ -1650,6 +1754,8 @@ My favourite was a Kenyan that honestly tasted like tangerines. I bought a bag o
     forum: "beans",
     by: "oliver",
     title: "Unpopular opinion: light roasts are overrated",
+    // Ended on a good note; staff close it before round two.
+    closed: { after: 6 },
     daysAgo: 13,
     text: `I'll say it. Half the light roasts I've bought taste like hot lemon water with a ++very++ expensive label.
 
@@ -1806,6 +1912,7 @@ Where is yours?`,
     forum: "offtopic",
     by: "deals",
     title: "ESPRESSO MACHINES 80% OFF!!! LIMITED STOCK",
+    hidden: { after: 0.5, reason: "Spam: advertising a shop." },
     daysAgo: 1.2,
     text: `Best prices on all espresso machines and grinders, **80% OFF** today only!!!
 
@@ -1924,6 +2031,7 @@ DM me on Telegram for details.`,
     forum: "coldbrew",
     by: "hana",
     title: "Cold brew ratio for a 1 litre jar?",
+    answer: { reply: 0 },
     daysAgo: 3.5,
     text: "Making my first batch this weekend. What ratio do you use for a 1 litre jar, and how long do you steep it?",
     replies: [

@@ -12,6 +12,7 @@ import type {
   ContentDateTimeField,
   ContentEnumField,
   ContentFieldAiAssist,
+  ContentFieldVisibleWhen,
   ContentFileField,
   ContentGroupField,
   ContentNumberField,
@@ -52,6 +53,14 @@ interface SharedArgs<
    * inferred create input type makes the property optional accordingly.
    */
   required?: TRequired;
+  /**
+   * Shows the field in the AdminCP form only while another field has a value,
+   * like a setting that only matters when a switch above it is on. The value
+   * is kept while hidden.
+   *
+   * @example `visibleWhen: { field: "polls", equals: true }`
+   */
+  visibleWhen?: ContentFieldVisibleWhen;
 }
 
 const shared = <TRequired extends boolean, TNullable extends boolean>(

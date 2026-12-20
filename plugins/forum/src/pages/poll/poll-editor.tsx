@@ -1,0 +1,283 @@
+import {
+  CaretDownIcon,
+  CheckSquareIcon,
+  RadioButtonIcon,
+  SlidersHorizontalIcon,
+} from "@phosphor-icons/react/ssr";
+import { Input } from "@vitnode/core/components/ui/input";
+import { Label } from "@vitnode/core/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@vitnode/core/components/ui/native-select";
+import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
+import { Switch } from "@vitnode/core/components/ui/switch";
+import { Textarea } from "@vitnode/core/components/ui/textarea";
+import { cn } from "cn";
+import React from "react";
+import { useTranslations } from "use-intl";
+
+import {
+  FORUM_POLL_LIMITS,
+  FORUM_POLL_RESULTS,
+  type ForumPollResults,
+} from "@/polls/contract";
+
+import type { PollDraft, PollDraftErrors } from "./poll-draft";
+
+import { FoldReveal } from "../fold-reveal";
+import { PollChoices } from "./poll-choices";
+import { FieldProblem } from "./poll-field-problem";
+
+interface PollEditorProps {
+  /** Offer Always only where this forum allows results before a vote. */
+  allowResultsBeforeVote?: boolean;
+  errors?: PollDraftErrors;
+  onChange: (next: PollDraft) => void;
+  value: PollDraft;
+}
+
+/** A controlled poll draft shared by the composer and both editing surfaces. */
+export const PollEditor = ({
+  allowResultsBeforeVote = true,
+  errors = {},
+  value,
+  onChange,
+}: PollEditorProps) => {
+  const t = useTranslations("@vitnode/forum.polls.editor");
+  const id = React.useId();
+
+  const [expanded, setOpen] = React.useState(false);
+  const multi = value.mode === "multiple";
+  const set = (patch: Partial<PollDraft>) => onChange({ ...value, ...patch });
+  // On submission an invalid setting may be inside the folded panel.
+  const revealErrors = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      if (!node || !Object.keys(errors).length) return;
+      if (errors.closesAt || errors.maxChoices || errors.results) setOpen(true);
+      const frame = requestAnimationFrame(() =>
+        node.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return () => cancelAnimationFrame(frame);
+    },
+    [errors],
+  );
+  return (
+    <div className="@container flex min-w-0 flex-col gap-5" ref={revealErrors}>
+      <div className="flex flex-col gap-2">
+        <Label className="leading-5" htmlFor={`${id}-question`}>
+          {t("question.label")}
+        </Label>
+        <Textarea
+          aria-describedby={
+            errors.question ? `${id}-question-error` : undefined
+          }
+          aria-invalid={!!errors.question}
+          autoComplete="off"
+          className="min-h-11 resize-none scroll-mt-24 rounded-lg px-3 py-2.5 leading-relaxed"
+          id={`${id}-question`}
+          maxLength={FORUM_POLL_LIMITS.questionMax}
+          onChange={event => set({ question: event.target.value })}
+          placeholder={t("question.placeholder")}
+          rows={1}
+          value={value.question}
+        />
+        <FieldProblem id={`${id}-question-error`} message={errors.question} />
+      </div>
+      <PollChoices
+        errors={errors}
+        onChange={options =>
+          set({
+            options,
+            maxChoices: Math.min(value.maxChoices, options.length),
+          })
+        }
+        options={value.options}
+      />
+      <div className="border-border border-t pt-2">
+        <button
+          aria-controls={`${id}-settings`}
+          aria-expanded={expanded}
+          className="focus-visible:ring-ring hover:text-primary flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md text-start text-sm font-medium transition-colors outline-none focus-visible:ring-2"
+          onClick={() => setOpen(!expanded)}
+          type="button"
+        >
+          <SlidersHorizontalIcon
+            aria-hidden
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
+          <span className="flex-1">{t("settings")}</span>
+          <span className="text-muted-foreground hidden items-center gap-1 font-normal @lg:inline-flex">
+            {multi ? (
+              <>
+                {t("max.prefix")} <SlidingNumber value={value.maxChoices} />
+              </>
+            ) : (
+              t("mode.summary")
+            )}
+            <span aria-hidden>·</span>
+            {t(`summary.${value.results}`)}
+          </span>
+          <CaretDownIcon
+            aria-hidden
+            className={cn(
+              "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200",
+              expanded && "rotate-180",
+            )}
+            weight="duotone"
+          />
+        </button>
+        <div
+          aria-hidden={!expanded}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] ease-in-out motion-reduce:transition-opacity",
+            expanded
+              ? "grid-rows-[1fr] opacity-100 duration-200"
+              : "grid-rows-[0fr] opacity-0 duration-150",
+          )}
+          id={`${id}-settings`}
+          inert={!expanded}
+        >
+          <div className="min-h-0 overflow-clip">
+            <div className="flex flex-col gap-4 px-1 pt-3 pb-1">
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium" id={`${id}-mode`}>
+                  {t("mode.label")}
+                </span>
+                <div
+                  aria-labelledby={`${id}-mode`}
+                  className="bg-muted text-muted-foreground grid grid-cols-2 gap-1 rounded-lg p-1"
+                  role="group"
+                >
+                  {(["single", "multiple"] as const).map(mode => {
+                    const Icon =
+                      mode === "single" ? RadioButtonIcon : CheckSquareIcon;
+                    return (
+                      <button
+                        aria-pressed={value.mode === mode}
+                        className="aria-pressed:bg-card aria-pressed:text-card-foreground focus-visible:ring-ring hover:text-foreground flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1 text-sm font-medium transition-[color,background-color,box-shadow] duration-150 outline-none focus-visible:ring-2 aria-pressed:shadow-xs pointer-coarse:min-h-11"
+                        key={mode}
+                        onClick={() => set({ mode })}
+                        type="button"
+                      >
+                        <Icon
+                          aria-hidden
+                          className="size-4 shrink-0"
+                          weight="duotone"
+                        />
+                        {t(`mode.${mode}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+                <FoldReveal open={multi}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <Label htmlFor={`${id}-max`}>{t("max.label")}</Label>
+                    <NativeSelect
+                      aria-describedby={
+                        errors.maxChoices ? `${id}-max-error` : undefined
+                      }
+                      aria-invalid={!!errors.maxChoices}
+                      id={`${id}-max`}
+                      onChange={event =>
+                        set({ maxChoices: Number(event.target.value) })
+                      }
+                      value={value.maxChoices}
+                    >
+                      {value.options.slice(1).map((_, i) => (
+                        <NativeSelectOption key={String(i + 2)} value={i + 2}>
+                          {t("max.option", { count: i + 2 })}
+                        </NativeSelectOption>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  <FieldProblem
+                    id={`${id}-max-error`}
+                    message={errors.maxChoices}
+                  />
+                </FoldReveal>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor={`${id}-results`}>{t("results.label")}</Label>
+                <NativeSelect
+                  aria-describedby={
+                    errors.results ? `${id}-results-error` : undefined
+                  }
+                  aria-invalid={!!errors.results}
+                  className="w-full"
+                  id={`${id}-results`}
+                  onChange={event =>
+                    set({ results: event.target.value as ForumPollResults })
+                  }
+                  value={value.results}
+                >
+                  {FORUM_POLL_RESULTS.filter(
+                    result => allowResultsBeforeVote || result !== "always",
+                  ).map(result => (
+                    <NativeSelectOption key={result} value={result}>
+                      {t(`results.${result}`)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <FieldProblem
+                  id={`${id}-results-error`}
+                  message={errors.results}
+                />
+              </div>
+              <div>
+                <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
+                  {t("change.label")}
+                  <Switch
+                    checked={value.allowVoteChange}
+                    onCheckedChange={allowVoteChange =>
+                      set({ allowVoteChange })
+                    }
+                  />
+                </Label>
+                <Label className="flex min-h-11 cursor-pointer justify-between gap-4 font-normal">
+                  {t("deadline.label")}
+                  <Switch
+                    checked={value.hasDeadline}
+                    onCheckedChange={hasDeadline => {
+                      set({ hasDeadline });
+                    }}
+                  />
+                </Label>
+                <FoldReveal
+                  className="flex min-w-0 flex-col gap-2 p-1"
+                  open={value.hasDeadline}
+                >
+                  <Label htmlFor={`${id}-deadline`}>
+                    {t("deadline.input")}
+                  </Label>
+                  <Input
+                    aria-describedby={`${id}-zone ${id}-deadline-error`}
+                    aria-invalid={!!errors.closesAt}
+                    className="h-11 max-w-full scroll-mb-28"
+                    id={`${id}-deadline`}
+                    onChange={event => set({ closesAt: event.target.value })}
+                    type="datetime-local"
+                    value={value.closesAt}
+                  />
+                  <p
+                    className="text-muted-foreground text-sm leading-relaxed"
+                    id={`${id}-zone`}
+                  >
+                    {t("deadline.zone", {
+                      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    })}
+                  </p>
+                  <FieldProblem
+                    id={`${id}-deadline-error`}
+                    message={errors.closesAt}
+                  />
+                </FoldReveal>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

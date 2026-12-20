@@ -1,0 +1,69 @@
+import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import React from "react";
+import { useTranslations } from "use-intl";
+
+import type { ForumPollDescriptor } from "@/polls/read-contract";
+
+/** Shared from the first render, before the viewer's private ballot loads. */
+export const TopicPollFrame = ({
+  children,
+  heading,
+  question,
+  summary,
+}: {
+  children: React.ReactNode;
+  heading?: React.ReactNode;
+  question: string;
+  summary: React.ReactNode;
+}) => {
+  const titleId = React.useId();
+  const t = useTranslations("@vitnode/forum.polls");
+
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="@container mt-4 flex min-w-0 flex-col gap-5 border-t pt-5 pb-2"
+    >
+      <header className="flex flex-col gap-1.5">
+        <div className="text-muted-foreground flex h-5 items-center gap-2 text-sm font-medium">
+          {heading ?? <Skeleton className="h-4 w-14" />}
+        </div>
+        <h2
+          className="text-foreground text-xl leading-tight font-semibold tracking-tight text-pretty wrap-anywhere"
+          id={titleId}
+        >
+          <span className="sr-only">{t("title")} </span>
+          {question}
+        </h2>
+        {summary}
+      </header>
+      {children}
+    </section>
+  );
+};
+
+/** Keep the public labels and the space for each private result in the initial HTML. */
+export const PollPendingRows = ({ poll }: { poll: ForumPollDescriptor }) => (
+  <div aria-busy className="flex flex-col gap-4">
+    {poll.options.map(option => (
+      <div
+        className="flex flex-col gap-2 text-sm leading-6 font-medium wrap-anywhere"
+        key={option.id}
+      >
+        {option.label}
+        <Skeleton className="h-1.75 rounded-full" />
+      </div>
+    ))}
+    <Skeleton className="h-9 w-32" />
+  </div>
+);
+
+/** The poll's place while its code loads, with one row per public choice. */
+export const TopicPollPending = ({ poll }: { poll: ForumPollDescriptor }) => (
+  <TopicPollFrame
+    question={poll.question}
+    summary={<Skeleton className="h-5 w-48 max-w-full" />}
+  >
+    <PollPendingRows poll={poll} />
+  </TopicPollFrame>
+);
