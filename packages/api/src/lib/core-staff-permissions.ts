@@ -86,6 +86,10 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
     ],
     site_settings: ["can_manage"],
     site_navigation: ["can_manage"],
+    cookie_consent: [
+      "can_view",
+      { permission: "can_manage", dependsOn: ["can_view"] },
+    ],
     legal: [
       "can_view",
       { permission: "can_edit", dependsOn: ["can_view"] },

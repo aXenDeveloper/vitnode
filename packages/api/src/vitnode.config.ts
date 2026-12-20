@@ -2,6 +2,7 @@ import type { drizzle } from "drizzle-orm/postgres-js";
 
 import type { DefaultTemplateEmailProps } from "./emails/default-template";
 import type { CacheConfig } from "./lib/cache";
+import type { CookieConsentServerIntegration } from "./lib/cookie-consent.server";
 import type { CronAdapter } from "./lib/cron";
 import type { VitNodeApiI18nConfig } from "./lib/i18n/types";
 import type { VitNodeMetadata } from "./lib/metadata";
@@ -224,6 +225,32 @@ export interface VitNodeApiConfig {
   };
   /** The installed plugins' API halves, each a plugin's `buildApiPlugin()` result. Core is added automatically. */
   plugins: BuildPluginApiReturn[];
+  /**
+   * Cookie preferences (AdminCP → System → Cookies & privacy). Integrations
+   * are registered here in code - the AdminCP can only enable them and edit
+   * their wording. With none enabled, visitors see no banner.
+   *
+   * @example
+   * ```ts
+   * privacy: {
+   *   integrations: [statsServerIntegration],
+   *   recordRetentionDays: 365,
+   * },
+   * ```
+   */
+  privacy?: {
+    /**
+     * Code-registered integrations, each from
+     * `defineCookieConsentServerIntegration`. Plugins add theirs with
+     * `buildApiPlugin({ privacyIntegrations })`. Ids must be unique.
+     */
+    integrations?: CookieConsentServerIntegration[];
+    /**
+     * Days a pseudonymous consent record is kept after the choice it proves
+     * expired. A daily job deletes older ones. Defaults to `365`.
+     */
+    recordRetentionDays?: number;
+  };
   /** Background tasks stored in the `core_queue` table. */
   queue?: {
     /**
@@ -234,6 +261,7 @@ export interface VitNodeApiConfig {
      */
     retentionDays?: number;
   };
+
   /**
    * Request limits per category. `safety` and `auth` are always counted per
    * IP; `read`, `write` and `contentWrite` are counted per signed-in user when
@@ -254,7 +282,6 @@ export interface VitNodeApiConfig {
     /** The search provider. Defaults to PostgreSQL full-text search. */
     adapter?: SearchProviderApiPlugin;
   };
-
   /** File uploads, served through `c.get("storage")`. */
   storage?: {
     /**

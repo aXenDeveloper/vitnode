@@ -1,0 +1,73 @@
+---
+title: Set up cookie preferences
+description: Choose which optional integrations may run after visitors agree, and how the cookie banner reads, in AdminCP.
+icon: Cookie
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import admin from './cookies-admin.webp'
+import banner from './cookies-banner.webp'
+
+Open **AdminCP → Core → System → Cookies & privacy** to decide which optional integrations may run once a visitor allows them. Until you enable one, visitors see no banner and no optional code runs.
+
+You need the **Cookies & privacy** staff permission: **View** to read the screen, **Manage** to save it.
+
+<Callout type="warn">
+  This is an engineering mechanism, not legal advice. Review the purposes,
+  vendors, wording and retention with whoever is responsible for privacy on
+  your site before you enable anything, for example against the [EDPB
+  consent guidelines](https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-052020-consent-under-regulation-2016679_en).
+</Callout>
+
+## Enable an integration
+
+Integrations are registered in code by the app and its plugins. The screen lists every one with its provider, purposes and status.
+
+1. Under **Integrations**, check the status badge. **Needs configuration** means the integration is missing its keys, so it never runs even when enabled.
+2. Open the storage details to see what it stores and for how long, and whether withdrawal removes it.
+3. Turn on **Enable …** for each integration you reviewed.
+4. Choose **Save settings**.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={admin} alt="Cookies & privacy in the AdminCP: active purposes, the Necessary, Preferences and Analytics purposes, and the integrations with their status" />
+
+**Purposes** shows which purposes are active. A purpose appears in the banner only while an enabled integration uses it. **Necessary** is always on and covers sign-in, security, language and theme choices, and the cookie choice itself.
+
+## Change the wording
+
+- Under **Banner wording**, set **Banner title** and **Banner text**. Use the language picker to translate each field. Empty fields use the default text.
+- Under **Purposes**, override the description of a purpose per language.
+- Open an integration's details to replace its **Disclosure shown to visitors**.
+
+Wording changes keep every visitor's existing choice.
+
+## Set the policy link and lifetime
+
+- **Privacy policy link** takes a site path such as `/privacy` or an `https://` address. Leave it empty to link the Privacy Policy published in [Legal documents](/docs/guides/legal-documents).
+- **Choice lifetime** is how many days a choice lasts before visitors are asked again, at most 395.
+
+## What visitors see
+
+A first-time visitor sees a compact banner with **Reject optional** and **Accept all** side by side, and **Customize** for a choice per purpose. The banner does not cover sign-in, registration, two-factor setup or Terms acceptance.
+
+<ImgDocs src={banner} alt="The cookie banner on a forum page with Reject optional, Accept all and Customize" />
+
+Visitors reopen their choice from **Cookie settings** in the footer, and members also from **Settings → Privacy**. The choice belongs to the browser, not the account: it stays when a member signs out and is not copied to their other devices.
+
+## When visitors are asked again
+
+| Change in the AdminCP or code                                 | Effect on existing choices                    |
+| ------------------------------------------------------------- | --------------------------------------------- |
+| Wording, policy link or lifetime                              | Kept                                          |
+| Enabling an integration for a purpose, or a new provider      | Visitors are asked again about that purpose   |
+| A developer bumps an integration's `revision`                 | Visitors are asked again about its purposes   |
+| Disabling an integration                                      | It stops for everyone; other purposes are kept |
+
+## Check the result
+
+Open the site in a private window. The banner should appear once an integration is enabled. Choose **Reject optional**, then reload: the banner stays closed, and the browser's storage holds only `vitnode_consent` besides sign-in cookies. To check every request, follow [Audit cookies and verify requests](/docs/dev/legal/cookie-audit).
+
+## Related
+
+- [Cookie preferences for developers](/docs/dev/legal/cookie-consent)
+- [Audit cookies and verify requests](/docs/dev/legal/cookie-audit)
+- [Publish legal documents](/docs/guides/legal-documents)

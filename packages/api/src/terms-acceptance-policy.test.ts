@@ -40,6 +40,9 @@ const EXEMPT = [
   // Data rights stay available while acceptance is pending.
   "POST /users/me/account-deletion",
   "DELETE /users/me/account-deletion",
+  // Refusing or withdrawing cookie consent never waits for the Terms.
+  "PUT /privacy/consent",
+  "DELETE /privacy/consent",
   // Machine endpoints (cron secret, provider signatures).
   "POST /cron",
   "POST /payments/webhooks/:providerId",

@@ -16,12 +16,14 @@ import {
   RadioGroupItem,
 } from "@vitnode/core/components/ui/radio-group";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
+import { trackCookieConsentEvent } from "@vitnode/core/lib/cookie-consent/holder";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { checkoutStartedEvent } from "../privacy/events";
 import { CheckoutErrorAlert } from "./checkout-error";
 import {
   catalogQueryOptions,
@@ -76,6 +78,8 @@ const ShopPage = () => {
     if (!item || !selectedProvider) return;
     setIsPending(true);
     setError(null);
+    // Dropped unless this browser allows analytics; never blocks the purchase.
+    trackCookieConsentEvent(checkoutStartedEvent, { itemId: "sticker-pack" });
     try {
       const result = await startCheckout({
         itemId: "sticker-pack",

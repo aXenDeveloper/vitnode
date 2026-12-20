@@ -1,0 +1,229 @@
+---
+title: Cookie preferences for developers
+description: Register a consent-aware integration, send page, button and server events, and check a visitor's decision on the server.
+icon: Cookie
+---
+
+Core asks visitors for consent to optional storage and integrations, and runs your integration only while its purposes are allowed. You register the integration in code; an administrator enables it in [AdminCP → System → Cookies & privacy](/docs/guides/site/cookies).
+
+An integration has three parts, each in its own module:
+
+| Part        | Where it runs        | Built with                                                                 |
+| ----------- | -------------------- | -------------------------------------------------------------------------- |
+| Descriptor  | Browser and server   | `defineCookieConsentIntegration` from `@vitnode/api/lib/cookie-consent-state` |
+| Browser half | Browser, after consent | `defineCookieConsentBrowserIntegration` from `@vitnode/core/lib/cookie-consent/types` |
+| Server half | API                  | `defineCookieConsentServerIntegration` from `@vitnode/api/lib/cookie-consent.server` |
+
+The example below follows the `payments-demo` plugin, whose **Demo analytics** integration records events into an in-memory sink.
+
+<Steps>
+<Step>
+
+### Describe the integration
+
+Create a descriptor with the provider, purposes, storage and the events it accepts. It is plain data, validated when the module loads, so the shared bundle carries no schema library.
+
+```ts title="src/privacy/integration.ts"
+import { defineCookieConsentIntegration } from '@vitnode/api/lib/cookie-consent-state'
+
+export const statsIntegration = defineCookieConsentIntegration({
+  id: 'acme-stats',
+  service: 'Acme Stats',
+  provider: {
+    name: 'Acme Inc.',
+    location: 'European Union',
+    privacyPolicyUrl: 'https://acme.example/privacy',
+  },
+  purposes: ['analytics'],
+  revision: 1,
+  description: 'Counts page views and checkout steps to improve the shop.',
+  storage: [
+    {
+      name: 'acme_id',
+      kind: 'cookie',
+      party: 'first',
+      duration: { days: 180 },
+      purpose: 'A random id for this browser.',
+    },
+  ],
+  events: ['page.viewed', 'checkout.started', 'checkout.created'],
+  cleanup: {
+    storage: 'complete',
+    vendorData: 'Ask Acme to delete events already collected.',
+  },
+})
+```
+
+Bump `revision` when the integration starts collecting different data, serves another purpose or sends data to another vendor. Visitors are then asked again about its purposes. A wording fix needs no bump.
+
+</Step>
+<Step>
+
+### Write the browser adapter
+
+The adapter owns its SDK. Inject scripts, open connections and write storage in `start`, never at import time, and honour `signal`: it aborts when the visitor withdraws while the SDK is still loading.
+
+```ts title="src/privacy/browser.ts"
+import type { CookieConsentBrowserAdapter } from '@vitnode/core/lib/cookie-consent/types'
+
+let script: HTMLScriptElement | null = null
+
+const adapter: CookieConsentBrowserAdapter = {
+  start: async ({ signal }) => {
+    script = document.createElement('script')
+    script.src = 'https://cdn.acme.example/stats.js'
+    const loaded = new Promise(resolve => script?.addEventListener('load', resolve))
+    document.head.append(script)
+    await loaded
+    if (signal.aborted) return
+    window.acmeStats?.init()
+  },
+  handle: ({ name, payload }) => {
+    window.acmeStats?.track(name, payload)
+  },
+  stop: () => {
+    window.acmeStats?.shutdown()
+    script?.remove()
+    script = null
+  },
+}
+
+export default adapter
+```
+
+On withdrawal the runtime calls `stop`, then removes the first-party cookies and local and session storage keys the descriptor lists, on every domain and path it can reach. Remove anything else, such as IndexedDB, in `stop`.
+
+</Step>
+<Step>
+
+### Register both halves
+
+Load the adapter with `import()`, so not a byte of it ships before consent, and add the halves to the plugin configs. An app registers its own with `privacy.integrations` in `buildConfig` and `buildApiConfig`.
+
+```ts title="src/privacy/browser-integration.ts"
+import { defineCookieConsentBrowserIntegration } from '@vitnode/core/lib/cookie-consent/types'
+
+import { statsIntegration } from './integration'
+
+export const statsBrowserIntegration = defineCookieConsentBrowserIntegration({
+  descriptor: statsIntegration,
+  load: async () => await import('./browser'),
+})
+```
+
+```ts title="src/privacy/server.ts"
+import { defineCookieConsentServerIntegration } from '@vitnode/api/lib/cookie-consent.server'
+
+import { statsIntegration } from './integration'
+
+export const statsServerIntegration = defineCookieConsentServerIntegration({
+  descriptor: statsIntegration,
+  // Without the key it never runs, and the AdminCP shows "Needs configuration".
+  isConfigured: () => !!process.env.ACME_STATS_KEY,
+  handle: async (_c, event) => {
+    await sendToAcme(event.name, event.payload)
+  },
+})
+```
+
+```tsx title="src/config.tsx"
+buildPlugin({ manifest, privacyIntegrations: [statsBrowserIntegration] })
+```
+
+```ts title="src/config.api.ts"
+buildApiPlugin({ manifest, privacyIntegrations: [statsServerIntegration] })
+```
+
+</Step>
+<Step>
+
+### Send events
+
+Page views need no code: after each committed router navigation the runtime sends `page.viewed` with the pathname only. It skips preloads, repeated paths, query strings and fragments, masks token-like segments, and never reports the AdminCP or sign-in flows.
+
+For a button, declare the event with an exact payload schema and call `trackCookieConsentEvent`. It returns how many integrations received the event, and drops it, without queueing, when the purpose is not allowed.
+
+```ts title="src/privacy/events.ts"
+import { defineCookieConsentEvent } from '@vitnode/api/lib/cookie-consent'
+import { z } from 'zod'
+
+export const checkoutStarted = defineCookieConsentEvent('checkout.started', {
+  purpose: 'analytics',
+  payload: z.object({ productId: z.string().max(64) }),
+})
+```
+
+```tsx title="src/pages/shop-page.tsx"
+import { trackCookieConsentEvent } from '@vitnode/core/lib/cookie-consent/holder'
+
+<Button onClick={() => trackCookieConsentEvent(checkoutStarted, { productId })}>
+  <CreditCardIcon aria-hidden weight="duotone" />
+  Buy now
+</Button>
+```
+
+Keep payloads to identifiers and coarse values. Keys outside the schema are dropped before an adapter sees them.
+
+</Step>
+<Step>
+
+### Send server events
+
+`trackServerCookieConsentEvent` reads the request's decision cookie and delivers only when its signature holds, it has not expired, it matches the current policy and it is still the newest stored revision of its receipt. A header or body flag from the client is never proof.
+
+```ts title="src/api/modules/purchases/routes/checkout.route.ts"
+import { trackServerCookieConsentEvent } from '@vitnode/api/lib/cookie-consent.server'
+
+// After the purchase is stored. Analytics never decide the purchase.
+await trackServerCookieConsentEvent(c, checkoutCreated, { productId }).catch(
+  () => undefined,
+)
+```
+
+For work that runs later, such as a queue task, store the receipt and check it again when the work runs. A withdrawal, a forgotten choice or a material policy change in between answers `false`.
+
+```ts
+const receipt = await captureCookieConsentReceipt(c) // null without consent
+// ...later, in the task:
+if (await recheckCookieConsentReceipt(c, receipt, 'analytics')) {
+  await sendToAcme('checkout.created', payload)
+}
+```
+
+</Step>
+</Steps>
+
+## Gate your own optional storage
+
+For storage a feature writes itself, check the browser's decision synchronously before writing. Both helpers return `false` on the server and before the config loads.
+
+```ts
+import {
+  canUseCookieConsentIntegration,
+  hasCookieConsent,
+} from '@vitnode/core/lib/cookie-consent/store'
+
+if (hasCookieConsent('preferences')) localStorage.setItem('recent', value)
+if (canUseCookieConsentIntegration('acme-stats')) showStatsBadge()
+```
+
+In React, `useCookieConsent()` from `@vitnode/core/tanstack/cookie-consent` returns the state, the allowed purposes and whether to ask. `openCookieSettings()` opens the dialog from anywhere; `LegalLinks` and `CookieSettingsButton` render the footer entry.
+
+## How decisions are stored
+
+| Piece            | Where                                    | Notes                                                                                     |
+| ---------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Decision         | `vitnode_consent` cookie                 | Signed by the server, readable by the page, `SameSite=Lax`, the auth cookie's domain and `Secure` setting |
+| Proof            | `core_cookie_consent_records`            | Receipt id, revision, action, source, answer per purpose, policy version, times. No member, IP, URL or body |
+| Retention        | Daily `cookie-consent-retention` job     | Deletes records `privacy.recordRetentionDays` (default 365) after their choice expired     |
+| Settings         | `core_cookie_consent_settings`           | Enabled ids, wording, policy link, lifetime. No script, no secrets                         |
+
+The API routes are `GET /privacy/config` (public, cacheable, the same for everyone), `GET`, `PUT` and `DELETE /privacy/consent` (private, `no-store`, same-origin), and `GET`/`PUT /admin/site/cookies` (staff permission `cookie_consent`).
+
+Server-rendered HTML never contains a decision: the page reads its own cookie after hydration, so shared page caches stay neutral. A failed config read, a blocked cookie or a stale policy version turns nothing optional on.
+
+## Related
+
+- [Audit cookies and verify requests](/docs/dev/legal/cookie-audit)
+- [Set up cookie preferences](/docs/guides/site/cookies)
+- [Cookie preference events](/docs/dev/events/built-in-events/site#cookie-preference-events)

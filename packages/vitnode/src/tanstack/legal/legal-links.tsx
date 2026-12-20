@@ -8,6 +8,7 @@ import { useTranslations } from "use-intl";
 
 import { legalLinksQueryOptions } from "@/views/legal/legal-query";
 
+import { CookieSettingsButton } from "../cookie-consent/settings-button";
 import { RouteMessages } from "../i18n/route-messages";
 
 const LEGAL_LINK_NAMESPACES = ["core.legal"] as const;
@@ -38,6 +39,11 @@ export interface LegalLinksProps {
   /** Class name of each link. */
   className?: string;
   /**
+   * Adds the "Cookie settings" button after the documents, which opens the
+   * cookie preferences dialog for guests and members. Defaults to `true`.
+   */
+  cookieSettings?: boolean;
+  /**
    * The host's own pages, used while nothing has been published in the
    * AdminCP (or the read failed). A document with neither renders no link.
    */
@@ -47,7 +53,7 @@ export interface LegalLinksProps {
 /**
  * Footer links to the Terms of Service and the Privacy Policy published in
  * AdminCP → System → Legal documents, falling back to the host's own pages
- * until a version has been announced. Renders a fragment, so the parent
+ * until a version has been announced, then the "Cookie settings" button. Renders a fragment, so the parent
  * decides the layout. Never suspends: links appear once the read resolves.
  *
  * @example
@@ -59,7 +65,11 @@ export interface LegalLinksProps {
  * </nav>
  * ```
  */
-export const LegalLinks = ({ className, fallback }: LegalLinksProps) => (
+export const LegalLinks = ({
+  className,
+  cookieSettings = true,
+  fallback,
+}: LegalLinksProps) => (
   <React.Suspense fallback={null}>
     <RouteMessages namespaces={LEGAL_LINK_NAMESPACES}>
       <LegalLink
@@ -72,6 +82,7 @@ export const LegalLinks = ({ className, fallback }: LegalLinksProps) => (
         fallbackHref={fallback?.privacy}
         kind="privacy"
       />
+      {cookieSettings ? <CookieSettingsButton className={className} /> : null}
     </RouteMessages>
   </React.Suspense>
 );

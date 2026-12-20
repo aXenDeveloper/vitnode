@@ -10,6 +10,7 @@ import type { PageCacheConfig } from "@vitnode/api/page-cache/config";
 import type { VitNodeEditorConfig } from "./components/editor-provider";
 import type { VitNodeLogo } from "./components/logo-context";
 import type { ThemeProviderProps } from "./components/theme-provider";
+import type { CookieConsentBrowserIntegration } from "./lib/cookie-consent/types";
 import type { NavigationConfig } from "./lib/navigation";
 import type { BuildPluginReturn } from "./lib/plugin";
 import type { VitNodeSeoConfig } from "./tanstack/seo/types";
@@ -52,6 +53,17 @@ export interface VitNodeConfig<
    * routes, API registry, AdminCP registries and message loaders.
    */
   plugins: BuildPluginReturn[];
+  /**
+   * Cookie preferences: the browser halves of the integrations registered in
+   * the API config's `privacy.integrations`, each from
+   * `defineCookieConsentBrowserIntegration`. Their code is loaded with
+   * `import()` only after a visitor allows their purposes and an
+   * administrator enabled them in AdminCP → System → Cookies & privacy.
+   * Plugins add theirs with `buildPlugin({ privacyIntegrations })`.
+   */
+  privacy?: {
+    integrations?: CookieConsentBrowserIntegration[];
+  };
   /** Theme provider options, e.g. `defaultTheme: "system"`. */
   theme?: Omit<
     ThemeProviderProps,

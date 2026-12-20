@@ -23,6 +23,7 @@ import type { ItemAutoFormComponentProps } from "../components/form/auto-form";
 import type { PluginRoutes } from "../routing/tree";
 import type { AdminNavItem as ResolvedAdminNavItem } from "../views/admin/layouts/sidebar/nav/nav-model";
 import type { ContentFormSkeletonControl } from "../views/admin/views/content/form/skeleton";
+import type { CookieConsentBrowserIntegration } from "./cookie-consent/types";
 import type { PluginNavigation } from "./nav-items";
 import type { PluginProfile } from "./profile-menu";
 
@@ -424,6 +425,11 @@ export interface BuildPluginReturn<P extends string = string> {
   navigation?: PluginNavigation;
   /** The plugin's npm package name, taken from `manifest.id`. */
   pluginId: P;
+  /**
+   * Browser halves of the plugin's cookie-consent integrations, each from
+   * `defineCookieConsentBrowserIntegration`. Loaded only after consent.
+   */
+  privacyIntegrations?: CookieConsentBrowserIntegration[];
   /**
    * What the plugin adds to member profiles: items in the "…" menu
    * (`defineProfileMenuItem`), tabs after **Timeline** (`defineProfileTab`),

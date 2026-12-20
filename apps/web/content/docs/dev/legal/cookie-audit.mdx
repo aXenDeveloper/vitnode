@@ -1,0 +1,61 @@
+---
+title: Audit cookies and verify requests
+description: Inventory what a VitNode site stores on visitors' devices and verify in a browser that nothing optional runs before consent.
+icon: ListChecks
+---
+
+Before you enable optional integrations, list everything the site stores on a visitor's device and check it in a real browser. This page gives core's own inventory, a template for your additions and a checklist for the network check.
+
+## Core's storage
+
+Core classifies its storage as follows. The names follow the API config defaults.
+
+| Name                                  | Kind           | Lifetime     | Purpose                                                    | Class                         |
+| ------------------------------------- | -------------- | ------------ | ---------------------------------------------------------- | ----------------------------- |
+| `vitnode_auth`                        | Cookie, HttpOnly | 90 days    | Member session                                             | Necessary                     |
+| `vitnode_auth_admin`                  | Cookie, HttpOnly | Browser session | AdminCP session                                      | Necessary                     |
+| `vitnode_device`                      | Cookie, HttpOnly | 1 year     | Known device for security alerts and session revocation    | Necessary                     |
+| `vitnode_auth--*`, `vitnode_auth_passkey_*` | Cookie, HttpOnly | 2-30 minutes | Single sign-on and passkey challenges              | Necessary                     |
+| `vitnode_consent`                     | Cookie         | Choice lifetime | The cookie choice itself                                | Necessary                     |
+| `vitnode_locale`, `theme`, `sidebar_state`, `vitnode_comments_sort`, `vitnode-auto-translate`, `vitnode.notifications.sound` | Cookie or local storage | Up to 1 year | Settings the visitor chose | Necessary (requested by the visitor) |
+| `vitnode:presence-heartbeat:*`, `vitnode:admin-tab-heartbeat` | Local storage | Persistent | Lets open tabs share one heartbeat | Necessary |
+| `vitnode-search-recent`, `vitnode-admin-search-recent`, `vitnode_last_sign_in_method` | Local storage | Persistent | Remembered as a side effect of searching or signing in | Preferences: written only after consent to **Remembered searches and sign-in method** |
+
+Captcha scripts (Cloudflare Turnstile or reCAPTCHA) load only on the forms that need them and count as security. The content view counter and search popularity are first-party server counters and store nothing on the device.
+
+## Inventory template
+
+Copy this table into your own records and add one row per cookie, key or vendor request your app and plugins add. Review it whenever you add a plugin or an integration changes its `revision`.
+
+| Name or host | Kind | Set by (file or vendor) | First or third party | Purpose | Lifetime | Class | Integration id | Removed on withdrawal? |
+| ------------ | ---- | ----------------------- | -------------------- | ------- | -------- | ----- | -------------- | ---------------------- |
+|              |      |                         |                      |         |          |       |                |                        |
+
+## Verify in a browser
+
+Use a fresh private window with the developer tools open on **Network** and **Application**.
+
+1. **Before any choice.** Load a public page. Expect the banner, `GET /api/@vitnode/core/privacy/config`, no `vitnode_consent` cookie, no optional local storage, and no request to an integration's script, pixel, iframe or preconnect.
+2. **Reject optional.** Expect one `PUT /privacy/consent` and a `vitnode_consent` cookie whose purposes are all `0`. Nothing else changes.
+3. **Reload.** The banner stays closed and no optional request appears.
+4. **Analytics only.** In **Customize**, turn on Analytics and save. The integration's code loads once. The page you were on is not reported; the next navigation is reported once.
+5. **Withdraw.** Open **Cookie settings** and choose **Withdraw consent**. The integration stops, its declared first-party storage disappears, and other open tabs stop too.
+6. **Policy change.** Enable another integration for the same purpose in the AdminCP. Reload: the banner asks again, and nothing for that purpose runs until the visitor answers.
+
+`GET /api/@vitnode/core/privacy/consent` shows what the server trusts for the current browser at any step.
+
+## Limitations
+
+- Withdrawal cannot reach HttpOnly or third-party cookies, or data a vendor already received. Integrations state how to delete vendor data in their `cleanup.vendorData`, which visitors see in **Cookie settings**.
+- Media that members post by URL, such as linked images and YouTube thumbnails, load from other hosts as part of the content. Treat them as embeds and review them separately.
+- The choice belongs to the browser. On a shared device, everyone using the browser shares it until someone changes it; signing out does not reset it.
+- If saving a refusal fails, the browser turns optional code off and drops its decision cookie, so the server cannot rely on the old grant. The visitor is offered a retry.
+
+## Review with your privacy lead
+
+Check the classification, wording and equal prominence of the choices against the [EDPB Guidelines 05/2020 on consent](https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-052020-consent-under-regulation-2016679_en) and the [Cookie Banner Taskforce report](https://www.edpb.europa.eu/our-work-tools/our-documents/other/report-work-undertaken-cookie-banner-taskforce_en). VitNode provides the mechanism; whether a given setup meets your obligations is for you to decide.
+
+## Related
+
+- [Cookie preferences for developers](/docs/dev/legal/cookie-consent)
+- [Set up cookie preferences](/docs/guides/site/cookies)

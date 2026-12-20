@@ -1,6 +1,6 @@
 ---
 title: Site
-description: Events core emits for site status, settings, navigation, legal documents, the queue, page layouts, AI, content translation and payments.
+description: Events core emits for site status, settings, navigation, cookie preferences, legal documents, the queue, page layouts, AI, content translation and payments.
 icon: Gear
 ---
 
@@ -70,6 +70,28 @@ import { siteNavigationUpdatedEvent } from '@vitnode/api/events/site'
 | `updatedById` | `number \| null`          | The admin who saved it.                                                                                                   |
 
 The payload carries no menus: read them from `GET /api/@vitnode/core/site/navigation`. Use it to purge a CDN, so prerendered pages ship the new menu without waiting for hydration.
+
+## Cookie preference events
+
+These fire after their write commits. See [Cookie preferences for developers](/docs/dev/legal/cookie-consent).
+
+```ts
+import {
+  siteCookieConsentForgottenEvent,
+  siteCookieConsentRecordedEvent,
+  siteCookiesUpdatedEvent,
+} from '@vitnode/api/events/site'
+```
+
+| Event                            | Payload                                                                    | Fires when                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `site.cookies.updated`           | `{ revision, policyVersion, policyChanged, enabledIntegrations, updatedById }` | An admin saves a change in **AdminCP → System → Cookies & privacy**        |
+| `site.cookies.consent_recorded`  | `{ action, source, granted, policyVersion }`                               | A visitor accepts, rejects, changes or withdraws their cookie choice       |
+| `site.cookies.consent_forgotten` | `{ records }`                                                              | A visitor asks to forget their choice; `records` is how many were deleted  |
+
+`PUT /admin/site/cookies` emits `site.cookies.updated`. `policyChanged` is `true` when an enabled integration, provider or purpose changed, so visitors are asked again about the affected purposes. Wording changes keep `policyChanged: false`.
+
+`PUT /privacy/consent` and `DELETE /privacy/consent` emit the visitor events. They are pseudonymous on purpose: no member, receipt, IP address or URL. Use them for aggregate counts, never to identify a visitor.
 
 ## Legal document events
 
