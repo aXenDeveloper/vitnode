@@ -169,7 +169,7 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
           size="xs"
           variant="ghost"
         >
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {tPreview("retry")}
         </Button>
       </div>
@@ -216,11 +216,7 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
             to={`/modcp/warnings?user=${userId}`}
           >
             {t("review")}
-            <CaretRightIcon
-              aria-hidden="true"
-              className="size-4"
-              weight="duotone"
-            />
+            <CaretRightIcon aria-hidden="true" className="size-4" />
           </Link>
         ) : null}
       </div>
@@ -397,7 +393,7 @@ const PreviewBody = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+                <ArrowClockwiseIcon aria-hidden="true" />
                 {t("preview.retry")}
               </Button>
             </EmptyContent>

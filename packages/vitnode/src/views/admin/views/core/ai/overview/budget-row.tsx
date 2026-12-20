@@ -166,7 +166,7 @@ export const AiBudgetRow = ({
             size="icon-sm"
             variant="ghost"
           >
-            <CaretLeftIcon aria-hidden weight="duotone" />
+            <CaretLeftIcon aria-hidden />
           </Button>
           <p aria-live="polite" className="text-muted-foreground text-xs">
             <span className="text-foreground font-medium">
@@ -182,7 +182,7 @@ export const AiBudgetRow = ({
             size="icon-sm"
             variant="ghost"
           >
-            <CaretRightIcon aria-hidden weight="duotone" />
+            <CaretRightIcon aria-hidden />
           </Button>
         </div>
         <p className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3 text-sm tabular-nums">

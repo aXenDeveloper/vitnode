@@ -245,13 +245,9 @@ function CarouselPrevious({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <CaretLeftIcon
-          aria-hidden
-          className="rtl:rotate-180"
-          weight="duotone"
-        />
+        <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
       ) : (
-        <CaretUpIcon aria-hidden weight="duotone" />
+        <CaretUpIcon aria-hidden />
       )}
     </Button>
   );
@@ -288,13 +284,9 @@ function CarouselNext({
       {...props}
     >
       {orientation === "horizontal" ? (
-        <CaretRightIcon
-          aria-hidden
-          className="rtl:rotate-180"
-          weight="duotone"
-        />
+        <CaretRightIcon aria-hidden className="rtl:rotate-180" />
       ) : (
-        <CaretDownIcon aria-hidden weight="duotone" />
+        <CaretDownIcon aria-hidden />
       )}
     </Button>
   );

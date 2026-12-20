@@ -159,7 +159,7 @@ const ResetToDefault = ({ configDraft }: { configDraft: NavigationDraft }) => {
       type="button"
       variant="ghost"
     >
-      <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowCounterClockwiseIcon aria-hidden="true" />
       {t("reset")}
     </Button>
   );
@@ -290,7 +290,7 @@ const RevisionAlert = ({
           type="button"
           variant="outline"
         >
-          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowsClockwiseIcon aria-hidden="true" />
           {t("conflict.reload")}
         </Button>
       </AlertDescription>

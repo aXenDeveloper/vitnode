@@ -126,7 +126,7 @@ export const EditUserFieldContent = ({
             size="icon-sm"
             type="submit"
           >
-            <CheckIcon aria-hidden weight="duotone" />
+            <CheckIcon aria-hidden />
           </Button>
         </TooltipWithContent>
         <TooltipWithContent text={tGlobal("cancel")}>
@@ -140,7 +140,7 @@ export const EditUserFieldContent = ({
             type="button"
             variant="ghost"
           >
-            <XIcon aria-hidden weight="duotone" />
+            <XIcon aria-hidden />
           </Button>
         </TooltipWithContent>
       </form>
@@ -229,7 +229,7 @@ export const EditNameCodeContent = ({
         description={t("editNameCodeDesc")}
         title={
           <>
-            <LinkIcon aria-hidden className="size-5" weight="duotone" />
+            <LinkIcon aria-hidden className="size-5" />
             {t("editNameCode")}
           </>
         }

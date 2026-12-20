@@ -140,7 +140,7 @@ const SettingsPageError = ({
             }}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden />
             {errors("try_again")}
           </Button>
         </EmptyContent>

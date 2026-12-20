@@ -60,8 +60,15 @@ import { cancelContentSubmissions } from "../approvals/server/submissions";
 import { CONTENT_DEFAULT_PAGE_SIZE, CONTENT_OPTIONS_LIMIT } from "../const";
 import { resolveContentContainerAssignment } from "../containers/server/assignment";
 import { ContentEngineError } from "../errors";
-import { requireContentId } from "../ids";
+import { contentIdKey, requireContentId } from "../ids";
 import { orderableColumns } from "../registry";
+import { deleteContentTags } from "../tags/server/associations";
+import { CONTENT_TAGS_KEY } from "../tags/server/store";
+import {
+  deleteContentActivity,
+  isContentThreadRoot,
+  recordContentUpdateActivity,
+} from "./activity";
 import { resolveContentActor } from "./actor";
 import {
   type ContentAdvancedStore,
@@ -1068,6 +1075,10 @@ export const createContentService = <
         await cancelCascadedContentSubmissions(c, database, cascaded);
         await deleteContentFollows(database, definition, id);
         await deleteContentViews(database, definition, id);
+        await deleteContentActivity(database, definition, id);
+        if (definition.tags.enabled) {
+          await deleteContentTags(database, definition.id, [contentIdKey(id)]);
+        }
         await recordContentNotificationCleanup(c, database, {
           definition,
           itemId: id,
@@ -1087,7 +1098,8 @@ export const createContentService = <
       // So must the follow cleanup, and the submissions of cascaded content.
       return hasContentNotificationDependents(c, definition) ||
         hasCascadingContent(c, definition) ||
-        definition.follow.enabled
+        definition.follow.enabled ||
+        definition.tags.enabled
         ? await inTransaction(options, remove)
         : await auditedTransaction(options, remove);
     },
@@ -1395,6 +1407,12 @@ export const createContentService = <
       await resolveContentContainerAssignment(tx, definition, patch);
     }
 
+    // What the timeline under a thread's root shows: read before the write.
+    const tagsBefore =
+      collections.fields.includes(CONTENT_TAGS_KEY) &&
+      isContentThreadRoot(c, definition.id)
+        ? (await store?.load(id, tx, [CONTENT_TAGS_KEY]))?.[CONTENT_TAGS_KEY]
+        : undefined;
     if (collections.fields.length) await collections.apply();
 
     // `updatedAt` has to move even when only a collection changed: it is
@@ -1408,6 +1426,16 @@ export const createContentService = <
       )
       .where(eq(primaryCursor, id))
       .returning(ownSelection());
+
+    await recordContentUpdateActivity(c, tx, definition, {
+      after: row,
+      before: current,
+      changedFields,
+      itemId: id,
+      ...(tagsBefore === undefined
+        ? {}
+        : { tagsAfter: patch[CONTENT_TAGS_KEY], tagsBefore }),
+    });
 
     await audit(tx, {
       action: "updated",

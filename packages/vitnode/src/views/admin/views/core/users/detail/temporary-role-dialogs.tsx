@@ -73,7 +73,6 @@ const AnswerForm = ({
           <ArrowRightIcon
             aria-hidden
             className="text-muted-foreground size-4 shrink-0 rtl:rotate-180"
-            weight="duotone"
           />
           <RoleFormat className="max-w-full" role={next} />
         </div>

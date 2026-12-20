@@ -326,7 +326,7 @@ const ConditionRow = ({
           type="button"
           variant="ghost"
         >
-          <XIcon aria-hidden="true" weight="duotone" />
+          <XIcon aria-hidden="true" />
         </Button>
       </span>
       {Array.isArray(value) ? (
@@ -470,7 +470,7 @@ export const ConditionEditor = ({
               type="button"
               variant={isEmpty ? "outline" : "ghost"}
             >
-              <PlusIcon aria-hidden="true" weight="duotone" />
+              <PlusIcon aria-hidden="true" />
               {t("editor.add_condition")}
             </Button>
           </ConditionMenu>
@@ -489,7 +489,7 @@ export const ConditionEditor = ({
                 type="button"
                 variant="ghost"
               >
-                <ListPlusIcon aria-hidden="true" weight="duotone" />
+                <ListPlusIcon aria-hidden="true" />
                 {t("editor.add_group")}
               </Button>
             </ConditionMenu>

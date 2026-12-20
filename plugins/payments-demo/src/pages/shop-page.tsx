@@ -167,7 +167,7 @@ const ShopPage = () => {
           <CardFooter className="flex flex-wrap items-center gap-3">
             {purchase?.paid ? (
               <Badge variant="success">
-                <CheckIcon aria-hidden="true" weight="duotone" />
+                <CheckIcon aria-hidden="true" />
                 {t("shop.owned")}
               </Badge>
             ) : (

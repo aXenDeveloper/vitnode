@@ -23,6 +23,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
 
@@ -52,7 +53,7 @@ const VERDICT_ICON: Record<BackgroundJobsVerdict, React.ElementType> = {
   failed: XCircleIcon,
   first_run: ClockIcon,
   idle: CheckCircleIcon,
-  running: SpinnerGapIcon,
+  running: lineIcon(SpinnerGapIcon),
 };
 
 const VERDICT_TONE: Record<BackgroundJobsVerdict, string> = {
@@ -216,7 +217,6 @@ const RunningJobs = ({
             <SpinnerGapIcon
               aria-hidden="true"
               className="text-primary size-4 shrink-0 motion-safe:animate-spin"
-              weight="duotone"
             />
             <span
               className="min-w-0 flex-1 truncate font-mono text-xs"
@@ -381,7 +381,7 @@ export const BackgroundJobsWidget = () => {
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -406,20 +406,12 @@ export const BackgroundJobsWidget = () => {
         {summary.queue === null ? null : (
           <AdminLink className={LINK_CLASS} href={ADMIN_UNFINISHED_JOBS_HREF}>
             {t("unfinished_jobs")}
-            <ArrowRightIcon
-              aria-hidden="true"
-              className="size-4"
-              weight="duotone"
-            />
+            <ArrowRightIcon aria-hidden="true" className="size-4" />
           </AdminLink>
         )}
         <AdminLink className={LINK_CLASS} href={ADMIN_CRON_HREF}>
           {t("cron")}
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="size-4"
-            weight="duotone"
-          />
+          <ArrowRightIcon aria-hidden="true" className="size-4" />
         </AdminLink>
       </div>
     </div>

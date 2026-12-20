@@ -66,6 +66,11 @@ export const core_roles = camelCase.table.withRLS(
       .$type<NewMemberLinkPolicy>()
       .notNull()
       .default("moderate"),
+    /**
+     * Members of this role may suggest a tag the vocabulary lacks; it waits
+     * for staff approval before anyone else sees it.
+     */
+    allowSuggestTags: t.boolean().notNull().default(false),
     /** The word filter leaves this role's posts, names and headlines alone. */
     bypassWordFilter: t.boolean().notNull().default(false),
     /** Members of this role must set up two-factor sign-in before they can go on. */

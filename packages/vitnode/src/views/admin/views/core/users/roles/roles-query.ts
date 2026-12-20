@@ -59,6 +59,7 @@ export interface AdminRoleRow {
   allowEditPersonalInfo: boolean;
   allowHideOwnContent: boolean;
   allowMentions: boolean;
+  allowSuggestTags: boolean;
   allowUploadAvatar: boolean;
   allowUploadCover: boolean;
   allowUploadFiles: boolean;

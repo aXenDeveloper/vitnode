@@ -54,7 +54,6 @@ const CalendarChevron = ({
       <CaretLeftIcon
         aria-hidden
         className={cn("size-4 rtl:rotate-180", className)}
-        weight="duotone"
         {...props}
       />
     );
@@ -65,19 +64,13 @@ const CalendarChevron = ({
       <CaretRightIcon
         aria-hidden
         className={cn("size-4 rtl:rotate-180", className)}
-        weight="duotone"
         {...props}
       />
     );
   }
 
   return (
-    <CaretDownIcon
-      aria-hidden
-      className={cn("size-4", className)}
-      weight="duotone"
-      {...props}
-    />
+    <CaretDownIcon aria-hidden className={cn("size-4", className)} {...props} />
   );
 };
 

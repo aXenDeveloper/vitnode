@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { SSOLinkOffer } from "./schema";
 
@@ -28,6 +29,8 @@ import {
 import { AuthEmailAddress } from "../../verify-email/verify-email-content";
 import { SsoNotice } from "../callback/sso-status";
 import { type SSOLinkSubmit, useSSOLinkForm } from "./use-sso-link-form";
+
+const LinkLineIcon = lineIcon(LinkIcon);
 
 export type { SSOLinkSubmit };
 
@@ -191,7 +194,7 @@ export const SSOLinkFormContent = ({
               />
             </AuthStep>
           }
-          icon={LinkIcon}
+          icon={LinkLineIcon}
           title={t.rich("title", { provider: providerName })}
         />
       )}

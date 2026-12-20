@@ -22,14 +22,14 @@ export const TopicPollFrame = ({
   return (
     <section
       aria-labelledby={titleId}
-      className="@container mt-4 flex min-w-0 flex-col gap-5 border-t pt-5 pb-2"
+      className="bg-card text-card-foreground border-primary/30 @container my-4 flex min-w-0 flex-col gap-4 rounded-xl border p-4 shadow-sm sm:gap-5 sm:p-5"
     >
-      <header className="flex flex-col gap-1.5">
-        <div className="text-muted-foreground flex h-5 items-center gap-2 text-sm font-medium">
-          {heading ?? <Skeleton className="h-4 w-14" />}
+      <header className="flex flex-col gap-2">
+        <div className="flex min-h-7 flex-wrap items-center justify-between gap-2 text-sm font-medium">
+          {heading ?? <Skeleton className="h-7 w-16" />}
         </div>
         <h2
-          className="text-foreground text-xl leading-tight font-semibold tracking-tight text-pretty wrap-anywhere"
+          className="text-xl leading-tight font-semibold tracking-tight text-pretty wrap-anywhere @lg:text-2xl"
           id={titleId}
         >
           <span className="sr-only">{t("title")} </span>

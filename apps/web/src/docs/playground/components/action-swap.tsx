@@ -15,6 +15,7 @@ import {
   type ActionSwapItem,
 } from '@vitnode/core/components/ui/action-swap'
 
+import { iconWeight, isLineIcon } from '../icon-weight'
 import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
 
 interface ItemSpec {
@@ -129,7 +130,7 @@ const itemsExpression = (values: Values) => {
   const iconOnly = isIconSize(values.size)
   const lines = ITEM_SETS[values.items].map(
     ({ ariaLabel, iconName, id, label }) =>
-      `    { ${iconOnly ? `ariaLabel: '${ariaLabel}', ` : ''}id: '${id}', icon: <${iconName} aria-hidden weight="duotone" />, label: '${label}' },`,
+      `    { ${iconOnly ? `ariaLabel: '${ariaLabel}', ` : ''}id: '${id}', icon: <${iconName} aria-hidden${isLineIcon(iconName) ? '' : ' weight="duotone"'} />, label: '${label}' },`,
   )
 
   return `[\n${lines.join('\n')}\n  ]`
@@ -164,9 +165,9 @@ export default definePlayground<Values>({
     const { size } = values
     const iconOnly = isIconSize(size)
     const items: ActionSwapItem[] = ITEM_SETS[values.items].map(
-      ({ ariaLabel, icon: Icon, id, label }) => ({
+      ({ ariaLabel, icon: Icon, iconName, id, label }) => ({
         ariaLabel: iconOnly ? ariaLabel : undefined,
-        icon: <Icon aria-hidden weight="duotone" />,
+        icon: <Icon aria-hidden {...iconWeight(iconName)} />,
         id,
         label,
       }),

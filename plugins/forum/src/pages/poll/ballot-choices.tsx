@@ -62,9 +62,12 @@ export const BallotChoices = ({
       <Wrapper
         className={cn(
           "text-foreground flex min-h-10 min-w-0 flex-col items-stretch gap-2 text-sm leading-6 font-medium",
-          onSelect &&
-            "hover:bg-muted/40 has-focus-visible:ring-ring/50 min-h-14 cursor-pointer justify-center border-b py-2 transition-colors duration-150 has-focus-visible:ring-2 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60",
-          onSelect && results && "border-0",
+          onSelect && [
+            "has-focus-visible:ring-ring/50 min-h-12 cursor-pointer touch-manipulation justify-center rounded-lg border px-3 py-2.5 transition-colors duration-150 select-none has-focus-visible:ring-2 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60 motion-reduce:transition-none",
+            checked
+              ? "border-primary bg-primary/10 text-foreground dark:bg-primary/20"
+              : "border-input bg-background/60 text-foreground not-has-data-disabled:hover:border-primary/60 not-has-data-disabled:active:bg-primary/10",
+          ],
         )}
         key={option.id}
       >
@@ -73,6 +76,7 @@ export const BallotChoices = ({
             multiple ? (
               <Checkbox
                 checked={checked}
+                className="border-muted-foreground/65 size-5 after:-inset-3"
                 disabled={pending || (!checked && full)}
                 onCheckedChange={next =>
                   onSelect(
@@ -83,13 +87,17 @@ export const BallotChoices = ({
                 }
               />
             ) : (
-              <RadioGroupItem disabled={pending} value={String(option.id)} />
+              <RadioGroupItem
+                className="border-muted-foreground/65 size-5 after:-inset-3"
+                disabled={pending}
+                value={String(option.id)}
+              />
             )
           ) : null}
           <span
             className={cn(
               "flex min-w-0 flex-1 items-center gap-1.5",
-              picked && "font-semibold",
+              !onSelect && mine && "font-semibold",
             )}
           >
             <span className="min-w-0 wrap-anywhere">{option.label}</span>
@@ -146,7 +154,7 @@ export const BallotChoices = ({
   return onSelect && !multiple ? (
     <RadioGroup
       aria-label={label}
-      className="gap-0"
+      className="gap-2"
       onValueChange={value => onSelect([Number(value)])}
       value={selected[0] === undefined ? null : String(selected[0])}
     >
@@ -155,7 +163,7 @@ export const BallotChoices = ({
   ) : (
     <div
       aria-label={label}
-      className={cn("flex flex-col", !onSelect && results && "gap-4")}
+      className={cn("flex flex-col gap-2", !onSelect && results && "gap-4")}
       role="group"
     >
       {rows}

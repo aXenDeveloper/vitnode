@@ -737,7 +737,7 @@ export const ColorPickerPanel = ({
         type="button"
         variant="ghost"
       >
-        <XIcon aria-hidden weight="duotone" />
+        <XIcon aria-hidden />
         {t("remove")}
       </Button>
     ) : null,

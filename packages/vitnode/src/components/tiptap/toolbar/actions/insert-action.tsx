@@ -66,12 +66,8 @@ export const InsertAction = () => {
               />
             }
           >
-            <PlusIcon aria-hidden weight="duotone" />
-            <CaretDownIcon
-              aria-hidden
-              className="text-muted-foreground"
-              weight="duotone"
-            />
+            <PlusIcon aria-hidden />
+            <CaretDownIcon aria-hidden className="text-muted-foreground" />
           </DropdownMenuTrigger>
         </TooltipWithContent>
 
@@ -118,7 +114,7 @@ export const InsertAction = () => {
               <DropdownMenuItem
                 onClick={() => attachmentInputRef.current?.click()}
               >
-                <PaperclipIcon aria-hidden weight="duotone" />
+                <PaperclipIcon aria-hidden />
                 <span className="flex min-w-0 flex-col">
                   <span>{t("attachment.label")}</span>
                   <span className="text-muted-foreground text-xs">
@@ -128,7 +124,7 @@ export const InsertAction = () => {
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onClick={() => setIsAudioOpen(true)}>
-              <WaveformIcon aria-hidden weight="duotone" />
+              <WaveformIcon aria-hidden />
               <span className="flex min-w-0 flex-col">
                 <span>{t("audio.label")}</span>
                 <span className="text-muted-foreground text-xs">

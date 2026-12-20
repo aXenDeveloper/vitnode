@@ -37,7 +37,7 @@ export const ContentConfirmAction = ({
         </AlertDialogCancel>
         <Button isLoading={isLoading} type="submit" variant={submitVariant}>
           {textSubmit == null || typeof textSubmit === "string" ? (
-            <CheckIcon aria-hidden weight="duotone" />
+            <CheckIcon aria-hidden />
           ) : null}
           {textSubmit ?? t("confirm")}
         </Button>

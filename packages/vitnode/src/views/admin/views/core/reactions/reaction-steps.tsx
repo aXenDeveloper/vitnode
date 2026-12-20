@@ -212,7 +212,7 @@ const StepBadge = ({
           }
         >
           {showCheck ? (
-            <CheckIcon aria-hidden="true" className="size-3" weight="duotone" />
+            <CheckIcon aria-hidden="true" className="size-3" />
           ) : (
             <span aria-hidden="true">{index + 1}</span>
           )}
@@ -460,7 +460,7 @@ export const ReactionStepFooter = ({
                 type="button"
                 variant="outline"
               >
-                <ArrowLeftIcon aria-hidden="true" weight="duotone" />
+                <ArrowLeftIcon aria-hidden="true" />
                 {t("steps.back")}
               </Button>
             </FooterAction>
@@ -473,7 +473,7 @@ export const ReactionStepFooter = ({
                 }}
                 type="button"
               >
-                <ArrowRightIcon aria-hidden="true" weight="duotone" />
+                <ArrowRightIcon aria-hidden="true" />
                 {tGlobal("next")}
               </Button>
             </FooterAction>
@@ -488,7 +488,7 @@ export const ReactionStepFooter = ({
                 {isEdit ? (
                   <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                 ) : (
-                  <PlusIcon aria-hidden="true" weight="duotone" />
+                  <PlusIcon aria-hidden="true" />
                 )}
                 {isEdit ? t("submit_edit") : t("submit_create")}
               </Button>

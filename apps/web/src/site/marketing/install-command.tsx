@@ -88,11 +88,7 @@ export const InstallCommand = ({
         type="button"
       >
         {isCopied ? (
-          <CheckIcon
-            aria-hidden
-            className="text-primary size-4"
-            weight="duotone"
-          />
+          <CheckIcon aria-hidden className="text-primary size-4" />
         ) : (
           <CopyIcon aria-hidden className="size-4" weight="duotone" />
         )}

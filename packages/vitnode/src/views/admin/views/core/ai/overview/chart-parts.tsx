@@ -158,7 +158,7 @@ export const AiDelta = ({
         good === false && "text-destructive",
       )}
     >
-      <Icon aria-hidden className="size-3.5" weight="duotone" />
+      <Icon aria-hidden className="size-3.5" />
       <span className="sr-only">{up ? t("up") : t("down")}</span>
       {formatter.percent(Math.abs(change))}
     </span>

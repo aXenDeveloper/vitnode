@@ -25,6 +25,7 @@ import type {
 } from "./types";
 
 import { ContentEngineError } from "../errors";
+import { withContentTagsStore } from "../tags/server/store";
 import { createContentAdvancedStore } from "./advanced-store";
 import { createContentAdvancedTables } from "./advanced-tables";
 import { createContentDeliveryService } from "./delivery-service";
@@ -215,11 +216,14 @@ export const createContentModel = <
   // One store per model rather than one per request: it holds only the resolved
   // tables and the memoised foreign-key targets, and every method takes the
   // database handle it should run on.
-  const advanced: ContentAdvancedStore = createContentAdvancedStore({
+  const advanced: ContentAdvancedStore = withContentTagsStore(
+    createContentAdvancedStore({
+      definition,
+      table,
+      tables: advancedTables,
+    }),
     definition,
-    table,
-    tables: advancedTables,
-  });
+  );
   // `ContentTypeDefinition` declares `schemas` against its own type parameters,
   // and reading it through the `AnyContentTypeDefinition` constraint widens the
   // row types back to the base field map. The object was built from this very

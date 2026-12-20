@@ -58,7 +58,7 @@ export const Stories = () => {
           title={[t('overview.title1'), t('overview.title2')]}
         >
           <a className="sp-button" href="#solutions">
-            <ArrowDownIcon aria-hidden size={18} weight="duotone" />
+            <ArrowDownIcon aria-hidden size={18} />
             {t('overview.explore')}
           </a>
         </StoryHero>
@@ -81,7 +81,6 @@ export const Stories = () => {
                     <CaretRightIcon
                       aria-hidden
                       className="text-muted-foreground ml-auto size-4"
-                      weight="duotone"
                     />
                   </Link>
                 )

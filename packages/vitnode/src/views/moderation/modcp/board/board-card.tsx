@@ -207,11 +207,7 @@ export const BoardCard = ({
             ref={setActivatorNodeRef}
             type="button"
           >
-            <DotsSixVerticalIcon
-              aria-hidden="true"
-              className="size-4"
-              weight="duotone"
-            />
+            <DotsSixVerticalIcon aria-hidden="true" className="size-4" />
           </button>
         }
         onMove={onMove}

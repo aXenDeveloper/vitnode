@@ -93,7 +93,7 @@ function SheetContent({
               />
             }
           >
-            <XIcon aria-hidden weight="duotone" />
+            <XIcon aria-hidden />
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

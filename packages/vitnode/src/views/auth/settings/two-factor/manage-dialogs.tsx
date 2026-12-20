@@ -18,6 +18,7 @@ import { DialogSteps, StepText } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DialogCancel, DialogContent } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { MfaCodeKind } from "../../mfa-code/mfa-code";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -31,6 +32,8 @@ import {
   MfaCodeKindToggle,
 } from "../../mfa-code/mfa-code-fields";
 import { RecoveryCodeActions, RecoveryCodes } from "./recovery-codes";
+
+const ArrowsClockwiseLineIcon = lineIcon(ArrowsClockwiseIcon);
 
 /** Waits out a submit: the code being checked must not be emptied. */
 const CodeKindToggle = ({
@@ -244,7 +247,7 @@ export const RecoveryCodesDialogContent = ({
             description={
               <StepText>{codes ? t("done_desc") : t("desc")}</StepText>
             }
-            icon={ArrowsClockwiseIcon}
+            icon={ArrowsClockwiseLineIcon}
             title={t("title")}
           />
         }
@@ -270,7 +273,7 @@ export const RecoveryCodesDialogContent = ({
               <>
                 {code}
                 <AutoFormSubmitButton className="w-full">
-                  <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+                  <ArrowsClockwiseIcon aria-hidden />
                   {t("submit")}
                 </AutoFormSubmitButton>
               </>

@@ -17,7 +17,6 @@ export const Brief = ({ request, task }: { request: string; task: string }) => {
           <CaretDownIcon
             aria-hidden
             className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
-            weight="duotone"
           />
           {request}
         </summary>

@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
 import { newsroomPlugin } from 'newsroom/config'
@@ -76,7 +77,7 @@ export const vitNodeConfig = buildConfig({
           {
             description: 'site.menu.browse_description',
             href: '/newsroom/browse',
-            icon: ListIcon,
+            icon: lineIcon(ListIcon),
             title: 'site.menu.browse',
           },
         ],

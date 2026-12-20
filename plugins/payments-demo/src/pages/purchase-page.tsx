@@ -142,7 +142,7 @@ const PurchasePage = ({ params }: PluginRoutePageProps) => {
         )}
         {canRetry && (
           <Button isLoading={isStarting} onClick={onContinue}>
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("purchase.try_again")}
           </Button>
         )}

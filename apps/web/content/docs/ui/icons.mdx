@@ -5,8 +5,9 @@ icon: Shapes
 ---
 
 VitNode uses [Phosphor Duotone](https://phosphoricons.com/) icons. Import a
-static icon from `@phosphor-icons/react/ssr` and set `weight="duotone"`; render
-an icon name saved by a user with [DynamicIcon](#icons-by-name).
+static icon from `@phosphor-icons/react/ssr` and set `weight="duotone"`, unless
+it is a [line-only icon](#line-only-icons); render an icon name saved by a user
+with [DynamicIcon](#icons-by-name).
 
 ## Size scale
 
@@ -17,6 +18,32 @@ navigation and empty states, and smaller ones for badges. Outside a component
 that sizes its icons, a Phosphor icon defaults to `1em`, the current font size.
 The `/ssr` components work on the server and in the browser without an icon
 provider.
+
+## Line-only icons
+
+Some icons are only open lines with no closed shape: `FunnelSimple`, `List`,
+`Plus`, `X`, `Check`, carets, arrows and text formatting. Their duotone weight
+paints a filled box or circle behind the lines, so leave `weight` off and they
+render in the regular weight.
+
+```tsx
+<PlusIcon aria-hidden />
+<TrashIcon aria-hidden weight="duotone" />
+```
+
+A component that renders every icon you pass it as duotone, like an icon map or
+an `icon` prop, overrides that. Wrap a line-only icon with `lineIcon` once, at
+module level, to keep it regular.
+
+```tsx
+import { CheckCircleIcon, FunnelSimpleIcon } from '@phosphor-icons/react/ssr'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
+
+const FILTER_ICONS = {
+  all: lineIcon(FunnelSimpleIcon),
+  solved: CheckCircleIcon,
+}
+```
 
 ## Icons in components
 
@@ -32,7 +59,7 @@ import { Button } from '@vitnode/core/components/ui/button'
 
 export const NewPostButton = () => (
   <Button>
-    <PlusIcon aria-hidden data-icon="inline-start" weight="duotone" />
+    <PlusIcon aria-hidden data-icon="inline-start" />
     New post
   </Button>
 )
@@ -55,7 +82,8 @@ together. Both layers use filled paths, so leave `strokeWidth` unset.
 <Preview name="icons-dynamic" />
 
 Pass a kebab-case name such as `shield-check` to `DynamicIcon` and it loads the
-Duotone paths. An unknown name renders nothing unless you pass `missing`.
+Duotone paths. Pass `weight="regular"` for the outline without the fill. An
+unknown name renders nothing unless you pass `missing`.
 
 ```tsx
 import { QuestionIcon } from '@phosphor-icons/react/ssr'
@@ -71,7 +99,7 @@ export const MenuItemIcon = ({ name }: { name: string }) => (
 ```
 
 The [Emoji & Icon Picker](/docs/ui/emoji-icon-picker) returns the icon name
-in the selection's `value` field.
+in the selection's `value` field and the picked style in `weight`.
 
 The generated app calls `setupPhosphorIconSsr({ router })` in `getRouter()` so
 a saved icon appears in the initial HTML. To check, look for the icon's SVG in

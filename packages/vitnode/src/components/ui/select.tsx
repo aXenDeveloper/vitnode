@@ -81,7 +81,6 @@ function SelectTrigger({
           <CaretDownIcon
             aria-hidden
             className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/select-trigger:rotate-180 motion-reduce:transition-none"
-            weight="duotone"
           />
         }
       />
@@ -171,11 +170,7 @@ function SelectItem({
     >
       <span className="pointer-events-none absolute end-2 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon
-            aria-hidden
-            className="pointer-events-none"
-            weight="duotone"
-          />
+          <CheckIcon aria-hidden className="pointer-events-none" />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
@@ -212,7 +207,7 @@ function SelectScrollUpButton({
       data-slot="select-scroll-up-button"
       {...props}
     >
-      <CaretUpIcon aria-hidden weight="duotone" />
+      <CaretUpIcon aria-hidden />
     </SelectPrimitive.ScrollUpArrow>
   );
 }
@@ -230,7 +225,7 @@ function SelectScrollDownButton({
       data-slot="select-scroll-down-button"
       {...props}
     >
-      <CaretDownIcon aria-hidden weight="duotone" />
+      <CaretDownIcon aria-hidden />
     </SelectPrimitive.ScrollDownArrow>
   );
 }

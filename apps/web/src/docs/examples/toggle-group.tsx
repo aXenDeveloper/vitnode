@@ -20,10 +20,10 @@ export default function ToggleGroupDemo() {
         <TextBIcon aria-hidden weight="duotone" />
       </ToggleGroupItem>
       <ToggleGroupItem aria-label="Italic" value="italic">
-        <TextItalicIcon aria-hidden weight="duotone" />
+        <TextItalicIcon aria-hidden />
       </ToggleGroupItem>
       <ToggleGroupItem aria-label="Underline" value="underline">
-        <TextUnderlineIcon aria-hidden weight="duotone" />
+        <TextUnderlineIcon aria-hidden />
       </ToggleGroupItem>
     </ToggleGroup>
   )

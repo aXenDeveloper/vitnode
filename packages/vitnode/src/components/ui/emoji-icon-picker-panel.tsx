@@ -1,6 +1,10 @@
-import type { EmojiIconValue } from "@vitnode/api/lib/emoji-icon";
+import type {
+  EmojiIconValue,
+  PhosphorIconWeight,
+} from "@vitnode/api/lib/emoji-icon";
 
 import { ShapesIcon, SmileyIcon } from "@phosphor-icons/react/ssr";
+import { phosphorIconValue } from "@vitnode/api/lib/emoji-icon";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -28,11 +32,13 @@ const EmojiPanel = ({
 );
 
 const IconPanel = ({
+  iconWeights,
   icons,
   onChange,
   value,
 }: {
   icons?: readonly string[];
+  iconWeights?: readonly PhosphorIconWeight[];
   onChange: (value: EmojiIconValue) => void;
   value?: EmojiIconValue;
 }) => (
@@ -40,19 +46,24 @@ const IconPanel = ({
     autoFocus={!isCoarsePointer()}
     height={PANEL_HEIGHT}
     icons={icons}
-    onSelect={name => onChange({ type: "icon", value: name })}
+    onSelect={(name, weight) => onChange(phosphorIconValue(name, weight))}
     value={value?.type === "icon" ? value.value : undefined}
+    weight={value?.type === "icon" ? (value.weight ?? "duotone") : undefined}
+    weights={iconWeights}
   />
 );
 
 export const EmojiIconPickerPanel = ({
   allow = EMOJI_ICON_PICKER_KINDS,
+  iconWeights,
   icons,
   onChange,
   value,
 }: {
   allow?: readonly EmojiIconPickerKind[];
   icons?: readonly string[];
+  /** The icon weights to choose from; both by default. */
+  iconWeights?: readonly PhosphorIconWeight[];
   onChange: (value: EmojiIconValue | undefined) => void;
   value?: EmojiIconValue;
 }) => {
@@ -68,7 +79,12 @@ export const EmojiIconPickerPanel = ({
     return allow[0] === "emoji" ? (
       <EmojiPanel onChange={onChange} />
     ) : (
-      <IconPanel icons={icons} onChange={onChange} value={value} />
+      <IconPanel
+        icons={icons}
+        iconWeights={iconWeights}
+        onChange={onChange}
+        value={value}
+      />
     );
   }
 
@@ -97,7 +113,12 @@ export const EmojiIconPickerPanel = ({
         </TabsContent>
 
         <TabsContent value="icon">
-          <IconPanel icons={icons} onChange={onChange} value={value} />
+          <IconPanel
+            icons={icons}
+            iconWeights={iconWeights}
+            onChange={onChange}
+            value={value}
+          />
         </TabsContent>
       </TabsPanels>
     </Tabs>

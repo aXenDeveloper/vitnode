@@ -97,7 +97,6 @@ function PaginationPrevious({
         aria-hidden
         className="rtl:rotate-180"
         data-icon="inline-start"
-        weight="duotone"
       />
       <span className="hidden sm:block">{text ?? t("previous")}</span>
     </PaginationLink>
@@ -127,7 +126,6 @@ function PaginationNext({
         aria-hidden
         className="rtl:rotate-180"
         data-icon="inline-end"
-        weight="duotone"
       />
     </PaginationLink>
   );
@@ -149,7 +147,7 @@ function PaginationEllipsis({
       data-slot="pagination-ellipsis"
       {...props}
     >
-      <DotsThreeIcon aria-hidden="true" weight="duotone" />
+      <DotsThreeIcon aria-hidden="true" />
       <span className="sr-only">{t("more_pages")}</span>
     </span>
   );

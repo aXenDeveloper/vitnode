@@ -97,7 +97,7 @@ const PasskeyRow = ({
   return (
     <li className="flex items-center gap-3">
       <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-lg">
-        <FingerprintIcon aria-hidden className="size-4" weight="duotone" />
+        <FingerprintIcon aria-hidden className="size-4" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col text-sm">
         <span className="text-foreground truncate font-medium">
@@ -310,7 +310,7 @@ const PasskeysSection = ({
         <Empty className="md:p-6" role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <FingerprintIcon aria-hidden="true" weight="duotone" />
+              <FingerprintIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("passkeysLoadError.title")}</EmptyTitle>
             <EmptyDescription>{t("passkeysLoadError.desc")}</EmptyDescription>
@@ -322,7 +322,7 @@ const PasskeysSection = ({
               size="sm"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

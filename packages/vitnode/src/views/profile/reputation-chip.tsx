@@ -7,19 +7,20 @@ import { cn } from "cn";
 
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { ShortNumber } from "@/components/ui/short-number";
+import { lineIcon } from "@/lib/line-icon";
 
 const REPUTATION_TONE = {
   negative: {
     className: ["bg-destructive/12", FEEDBACK_TONE_TEXT.destructive],
-    Icon: TrendDownIcon,
+    Icon: lineIcon(TrendDownIcon),
   },
   neutral: {
     className: ["bg-muted", "text-muted-foreground"],
-    Icon: MinusIcon,
+    Icon: lineIcon(MinusIcon),
   },
   positive: {
     className: ["bg-success/12", FEEDBACK_TONE_TEXT.success],
-    Icon: TrendUpIcon,
+    Icon: lineIcon(TrendUpIcon),
   },
 } as const;
 

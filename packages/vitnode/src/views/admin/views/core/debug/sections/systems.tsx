@@ -299,7 +299,7 @@ export const ServicesSection = ({
                   target="_blank"
                 >
                   {t("set_up")}
-                  <ArrowSquareOutIcon aria-hidden weight="duotone" />
+                  <ArrowSquareOutIcon aria-hidden />
                 </a>
               )}
             </FrameRow>

@@ -197,7 +197,7 @@ export const useTopicEditPoll = ({
           type="button"
           variant="outline"
         >
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
           {t("edit_form.undo")}
         </Button>
       </AlertAction>

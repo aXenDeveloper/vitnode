@@ -38,7 +38,7 @@ export default function AvatarFallbackDemo() {
         size="sm"
         variant="outline"
       >
-        <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+        <ArrowCounterClockwiseIcon aria-hidden />
         Reload
       </Button>
     </div>

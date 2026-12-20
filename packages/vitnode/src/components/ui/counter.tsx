@@ -68,7 +68,7 @@ function Counter({
         size="icon-sm"
         variant="ghost"
       >
-        <MinusIcon aria-hidden weight="duotone" />
+        <MinusIcon aria-hidden />
       </Button>
       <output
         aria-live="polite"
@@ -87,7 +87,7 @@ function Counter({
         size="icon-sm"
         variant="ghost"
       >
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
       </Button>
     </div>
   );

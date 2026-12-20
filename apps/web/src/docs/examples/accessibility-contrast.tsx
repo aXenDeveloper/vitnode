@@ -175,9 +175,9 @@ export default function AccessibilityContrast() {
               <li key={level.label}>
                 <Badge variant={isPassing ? 'success' : 'destructive'}>
                   {isPassing ? (
-                    <CheckIcon aria-hidden weight="duotone" />
+                    <CheckIcon aria-hidden />
                   ) : (
-                    <XIcon aria-hidden weight="duotone" />
+                    <XIcon aria-hidden />
                   )}
                   {level.label}
                   <span className="sr-only">

@@ -7,6 +7,7 @@ icon: Chat
 import { ImgDocs } from '@/components/fumadocs/img'
 import editor from './new-topic.webp'
 import feed from './forum-feed.webp'
+import tagsComposer from './tags-composer.webp'
 
 Sign in and open `/forum`. You need permission to post in the forum you select.
 
@@ -22,6 +23,18 @@ To ask readers a question, choose **Add poll** before posting. See [Add a poll t
 
 If you see **Sent for approval**, check `/forum/me/pending`. To edit a published topic, open **More topic actions → Edit** while your editing window is open.
 
+## Tag a topic
+
+Under **Tags**, type part of a tag's name and pick it from the list with the mouse, or with the arrow keys and <kbd>Enter</kbd>. You can add up to 5 tags; the counter above the field shows how many you have. Remove a tag with its **×** button. Pasting a comma-separated list adds every name that is in the list.
+
+<ImgDocs withoutBackground className="*:max-w-xs" src={tagsComposer} alt="The Tags field on a phone in dark mode with Espresso, Grinders and Home setup added, the counter at 3 of 5, and Roast logs, Beans & roasting, Dark roast and Light roast suggested for roast" />
+
+Tags come from a list the site's staff maintain, and recommended tags are listed first. If your role can suggest tags, type a name that isn't in the list and choose **Suggest "…"**. The tag goes on your topic with a clock icon, and others see it once staff approve it. Tags are optional.
+
+## Find topics by tag
+
+Select a tag on a topic or in the feed to see every topic you can read with that tag. On the search page, add more tags under **Tags**: results must carry all of them, and you can type a search term too. Copy the address to share the filtered search. A link to a tag that was archived says so and offers **Remove unavailable tags**.
+
 ## Sort the feed
 
 | Choose | Shows first |
@@ -36,7 +49,9 @@ If you see **Sent for approval**, check `/forum/me/pending`. To edit a published
 
 In forums with [best answers](/docs/guides/forum/solutions) on, choose **Solved** or **Unsolved** beside the sorts to filter the list.
 
-Select **Show new topics** to load recent posts. Open a topic or select its dot to mark it read. New replies bring the dot back. **Mark all read** applies to all forums.
+Select **Show new topics** to load recent posts. Open a topic or select its dot to mark it read. New replies bring the dot back. When you come back to a topic, an **Unread comments** line marks where the new replies start (with replies sorted **Oldest**). **Mark all read** applies to all forums.
+
+Between the replies, a topic shows what happened to it and who did it: closed or reopened, moved to another forum, pinned, renamed, tags changed, and an answer marked or unmarked. Sort replies by **Oldest** or **Newest** to see it.
 
 ## Comments
 

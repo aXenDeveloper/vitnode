@@ -197,11 +197,7 @@ export const StaffScopeDialogContent = ({
                         }}
                         type="button"
                       >
-                        <XIcon
-                          aria-hidden
-                          className="size-3"
-                          weight="duotone"
-                        />
+                        <XIcon aria-hidden className="size-3" />
                       </button>
                     </li>
                   );
@@ -260,7 +256,7 @@ export const StaffScopeDialogContent = ({
                   size="sm"
                   variant="outline"
                 >
-                  <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+                  <ArrowClockwiseIcon aria-hidden="true" />
                   {t("retry")}
                 </Button>
               </div>

@@ -206,7 +206,6 @@ const NotificationTypeSummary = ({
           "text-muted-foreground col-start-3 row-start-1 size-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
-        weight="duotone"
       />
     </div>
   );

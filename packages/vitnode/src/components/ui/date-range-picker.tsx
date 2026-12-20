@@ -133,11 +133,7 @@ const DateRangePicker = <TKey extends string>({
           weight="duotone"
         />
         <span className="truncate">{presetLabel ?? describe(value)}</span>
-        <CaretDownIcon
-          aria-hidden
-          className="text-muted-foreground ms-auto"
-          weight="duotone"
-        />
+        <CaretDownIcon aria-hidden className="text-muted-foreground ms-auto" />
       </PopoverTrigger>
 
       <PopoverContent align={align} className="w-min gap-0 p-0">

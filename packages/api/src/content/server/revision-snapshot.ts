@@ -126,6 +126,16 @@ export const contentRevisionSnapshot = (
   for (const [name, fieldValue] of Object.entries(snapshotFields)) {
     fields[name] = toFieldSnapshot(definition, name, fieldValue, values);
   }
+  // A record's tags are part of its editable state too: restoring a revision
+  // restores the tags it had (see `withContentTagsStore`).
+  if (definition.tags.enabled) {
+    fields.tags = Array.isArray(values.tags)
+      ? values.tags.filter(
+          (id): id is number =>
+            typeof id === "number" && Number.isSafeInteger(id),
+        )
+      : [];
+  }
 
   const snapshot: ContentRevisionSnapshot = {
     contentTypeId: definition.id,
@@ -172,10 +182,17 @@ export const projectRevisionSnapshot = (
     definition.fields,
   );
 
-  return projectSnapshotFields(
+  const projected = projectSnapshotFields(
     { ...sharedFields, ...collectionFields },
     snapshot.fields,
   );
+  // A revision taken before the content type had tags has none to restore,
+  // so the record keeps the ones it has.
+  if (definition.tags.enabled && Array.isArray(snapshot.fields.tags)) {
+    projected.tags = snapshot.fields.tags;
+  }
+
+  return projected;
 };
 
 const projectSnapshotFields = (

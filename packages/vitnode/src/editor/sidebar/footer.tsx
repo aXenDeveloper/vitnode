@@ -105,7 +105,7 @@ export const EditorSidebarFooter = (): ReactElement => {
 
         <ConfirmActionAlertDialog
           description={t("discard_confirm")}
-          icon={<ArrowUUpLeftIcon aria-hidden weight="duotone" />}
+          icon={<ArrowUUpLeftIcon aria-hidden />}
           onSubmit={({ onClose }) => {
             discard();
             onClose();
@@ -141,7 +141,7 @@ export const EditorSidebarFooter = (): ReactElement => {
         </TooltipWithContent>
 
         <Button onClick={exit} variant="outline">
-          <SignOutIcon aria-hidden weight="duotone" />
+          <SignOutIcon aria-hidden />
           {t("finish")}
         </Button>
 

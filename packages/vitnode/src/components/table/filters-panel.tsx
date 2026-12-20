@@ -79,7 +79,6 @@ export const FiltersPanelToggle = ({
           "transition-transform duration-200 ease-out motion-reduce:transition-none",
           isOpen && "rotate-180",
         )}
-        weight="duotone"
       />
     </Button>
   );
@@ -264,11 +263,11 @@ export const FiltersPanelDataTable = ({
               type="button"
               variant="ghost"
             >
-              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+              <ArrowCounterClockwiseIcon aria-hidden />
               {t("clear_all")}
             </Button>
             <Button isLoading={isPending} type="submit">
-              <CheckIcon aria-hidden weight="duotone" />
+              <CheckIcon aria-hidden />
               {t("apply")}
             </Button>
           </div>

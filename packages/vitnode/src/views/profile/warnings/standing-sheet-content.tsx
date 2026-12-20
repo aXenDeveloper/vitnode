@@ -107,7 +107,6 @@ const LinkedCard = ({
     <CaretRightIcon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0 rtl:-scale-x-100"
-      weight="duotone"
     />
   </button>
 );
@@ -204,7 +203,6 @@ const WarningBody = ({
               <ArrowSquareOutIcon
                 aria-hidden="true"
                 className="mt-1 size-3.5 shrink-0"
-                weight="duotone"
               />
             </a>
           ) : (
@@ -282,7 +280,6 @@ const WarningBody = ({
             <ArrowUUpLeftIcon
               aria-hidden="true"
               className="text-muted-foreground mt-0.5 size-4 shrink-0"
-              weight="duotone"
             />
             <p>
               {tList.rich("revoked", {
@@ -544,7 +541,7 @@ const StandingSheetContent = ({
             }}
             variant="outline"
           >
-            <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowCounterClockwiseIcon aria-hidden="true" />
             {t("revoke")}
           </Button>
         </SheetFooter>

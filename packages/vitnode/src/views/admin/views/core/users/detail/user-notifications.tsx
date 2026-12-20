@@ -130,7 +130,7 @@ export const UserNotificationsPanel = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tError("try_again")}
           </Button>
         </EmptyContent>

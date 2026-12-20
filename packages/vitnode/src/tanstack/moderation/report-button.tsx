@@ -117,7 +117,7 @@ const ReportDialogInner = ({
               search={{ returnTo }}
               to={LOGIN_PATH}
             >
-              <SignInIcon aria-hidden weight="duotone" />
+              <SignInIcon aria-hidden />
               {t("sign_in")}
             </Link>
           </ModerationDialogCard>

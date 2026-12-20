@@ -85,7 +85,7 @@ export const CheckUpdatesButton = ({
   return (
     <form action={formAction}>
       <Button isLoading={isPending} type="submit" variant="outline">
-        <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+        <ArrowsClockwiseIcon aria-hidden />
         <ActionSwapText value={retry ? "retry" : "check"}>
           {retry ? t("retry") : t("button")}
         </ActionSwapText>

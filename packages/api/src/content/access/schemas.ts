@@ -69,6 +69,8 @@ export const zodContentAccessAdminRole = z.object({
   color: z.string().nullable(),
   id: z.number(),
   name: z.array(z.object({ languageCode: z.string(), name: z.string() })),
+  /** The emoji or icon shown before the role's name. */
+  prefix: z.string().nullable(),
 });
 
 export const zodContentAccessAdminResponse = z.object({

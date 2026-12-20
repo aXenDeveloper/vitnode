@@ -144,7 +144,7 @@ const AiUsageContent = () => {
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -343,13 +343,11 @@ const AiUsageContent = () => {
                           <TrendUpIcon
                             aria-hidden="true"
                             className="size-3.5"
-                            weight="duotone"
                           />
                         ) : (
                           <TrendDownIcon
                             aria-hidden="true"
                             className="size-3.5"
-                            weight="duotone"
                           />
                         )}
                         {percent.format(change)}
@@ -370,11 +368,7 @@ const AiUsageContent = () => {
           href={AI_OVERVIEW_HREF}
         >
           {t("overview")}
-          <ArrowRightIcon
-            aria-hidden="true"
-            className="size-4"
-            weight="duotone"
-          />
+          <ArrowRightIcon aria-hidden="true" className="size-4" />
         </AdminLink>
         <span className="text-muted-foreground text-xs">{t("footer")}</span>
       </div>

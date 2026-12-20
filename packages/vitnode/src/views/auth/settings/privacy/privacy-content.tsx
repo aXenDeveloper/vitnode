@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { staggeredEnter } from "@/lib/motion";
 
 import type {
@@ -31,6 +32,8 @@ import { SettingsGroup, SettingsRow } from "../settings-group";
 import { SettingsPageHeading } from "../settings-page-heading";
 import { DeletionDialogContent } from "./deletion-dialog-content";
 import { DeletionScheduledDialog } from "./deletion-scheduled-dialog";
+
+const DownloadLineIcon = lineIcon(DownloadIcon);
 
 const DeleteAccountForm = React.lazy(async () =>
   import("./delete-account-form").then(module => ({
@@ -70,7 +73,7 @@ const DownloadDataGroup = ({
     <SettingsGroup section="export" title={t("title")}>
       <SettingsRow
         description={t("desc")}
-        icon={DownloadIcon}
+        icon={DownloadLineIcon}
         label={t("file")}
         stacked
       >
@@ -95,7 +98,7 @@ const DownloadDataGroup = ({
           }}
           variant="outline"
         >
-          <DownloadIcon aria-hidden="true" weight="duotone" />
+          <DownloadIcon aria-hidden="true" />
           {t("action")}
         </Button>
       </SettingsRow>

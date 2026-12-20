@@ -179,7 +179,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
     <Empty className="border" role="alert">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ClockCounterClockwiseIcon aria-hidden="true" />
         </EmptyMedia>
         <EmptyTitle>{t("title")}</EmptyTitle>
         <EmptyDescription>{t("desc")}</EmptyDescription>
@@ -192,7 +192,7 @@ const ProfileTimelineError = ({ reset }: { reset: () => void }) => {
           }}
           variant="outline"
         >
-          <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowClockwiseIcon aria-hidden="true" />
           {tErrors("try_again")}
         </Button>
       </EmptyContent>
@@ -305,7 +305,7 @@ const ProfileTabs = ({
       <div className="-m-1 min-w-0 overflow-x-auto p-1">
         <TabsList aria-label={t("tabs")} className="shrink-0">
           <TabsTrigger value={PROFILE_TIMELINE_TAB}>
-            <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ClockCounterClockwiseIcon aria-hidden="true" />
             {t("timeline")}
           </TabsTrigger>
           {tabs.map(({ definition }) => {

@@ -232,7 +232,7 @@ const AiFeatureRunsContent = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ClockCounterClockwiseIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("runs_error.title")}</EmptyTitle>
           <EmptyDescription>{t("runs_error.desc")}</EmptyDescription>
@@ -246,7 +246,7 @@ const AiFeatureRunsContent = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

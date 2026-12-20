@@ -46,9 +46,7 @@ export const SelectableCard = ({
             : "border-input",
         )}
       >
-        {selected ? (
-          <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
-        ) : null}
+        {selected ? <CheckIcon aria-hidden className="size-3.5" /> : null}
       </span>
     </button>
   );

@@ -14,6 +14,7 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
+import { zodContentTagChoice } from "@vitnode/api/content/tags/schema";
 import {
   AutoForm,
   type AutoFormOnSubmit,
@@ -62,6 +63,7 @@ import {
   PreviewDialog,
   ReadyFrame,
   submitTopicShortcut,
+  TagsField,
   TitleField,
   useDraft,
 } from "./topic-composer";
@@ -77,6 +79,7 @@ import { ForumCard } from "./topic-rail";
 const zodProposedValues = z
   .object({
     body: zodRichTextDocument.optional(),
+    tags: z.array(zodContentTagChoice).optional(),
     title: z.string().optional(),
   })
   .catch({});
@@ -193,6 +196,8 @@ const formValuesOf = (record: EditableTopic): TopicFormValues => {
 
   return {
     body: proposed.body ?? record.values.body,
+    // A pending edit shows the tags it proposes, like its title and body.
+    tags: proposed.tags ?? record.values.tags,
     title: proposed.title ?? record.values.title,
   };
 };
@@ -329,7 +334,10 @@ const TopicEditForm = ({
           path: "/{id}",
           args: {
             params: { id: record.id },
-            body: { values, expectedVersion },
+            body: {
+              values: { ...values, tags: values.tags.map(tag => tag.id) },
+              expectedVersion,
+            },
           },
         }),
     );
@@ -387,6 +395,7 @@ const TopicEditForm = ({
         fields={[
           { id: "title", component: props => <TitleField {...props} /> },
           { id: "body", component: props => <BodyField {...props} /> },
+          { id: "tags", component: props => <TagsField {...props} /> },
         ]}
         formSchema={createTopicFormSchema(tForm, defaults)}
         layout={fields => (
@@ -401,11 +410,7 @@ const TopicEditForm = ({
                       : FORUM_HREF
                   }
                 >
-                  <ArrowLeftIcon
-                    aria-hidden="true"
-                    className="size-4"
-                    weight="duotone"
-                  />
+                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
                   {published ? t("edit.back") : t("new.back")}
                 </HrefLink>
                 <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
@@ -437,6 +442,7 @@ const TopicEditForm = ({
                 >
                   {fields.title}
                   {fields.body}
+                  {fields.tags}
                 </ComposerFrame>
                 {/* Edited with the topic until the first vote; then the live
                   poll, which a topic waiting for review needs here too. */}
@@ -486,7 +492,7 @@ const TopicEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<SignInIcon aria-hidden="true" weight="duotone" />}
+        icon={<SignInIcon aria-hidden="true" />}
         title={t("state.unauthenticated.title")}
       />
     );

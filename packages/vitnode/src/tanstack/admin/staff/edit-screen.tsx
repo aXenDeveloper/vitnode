@@ -95,7 +95,7 @@ const StaffEditHeader = ({
       h1={title}
     >
       <Link className={buttonVariants({ variant: "outline" })} to={backHref}>
-        <ArrowLeftIcon aria-hidden weight="duotone" />
+        <ArrowLeftIcon aria-hidden />
         {backLabel}
       </Link>
     </PageTitle>

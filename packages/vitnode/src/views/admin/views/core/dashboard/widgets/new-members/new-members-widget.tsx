@@ -108,7 +108,7 @@ export const NewMembersWidget = () => {
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>
@@ -172,11 +172,7 @@ export const NewMembersWidget = () => {
       {/* Always one line, so switching ranges never moves the chart. */}
       {change === null ? (
         <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-          <MinusIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
+          <MinusIcon aria-hidden="true" className="size-4 shrink-0" />
           {t("no_previous", { days: range })}
         </p>
       ) : (
@@ -191,17 +187,9 @@ export const NewMembersWidget = () => {
           )}
         >
           {change >= 0 ? (
-            <TrendUpIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
+            <TrendUpIcon aria-hidden="true" className="size-4 shrink-0" />
           ) : (
-            <TrendDownIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
+            <TrendDownIcon aria-hidden="true" className="size-4 shrink-0" />
           )}
           <SlidingNumber formatter={percent} value={change} />
           <span className="text-muted-foreground font-normal">

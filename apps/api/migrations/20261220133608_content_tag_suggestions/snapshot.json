@@ -1,0 +1,159 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "debc8f2e-5241-4ee7-88ef-16af2a63c715",
+  "prevIds": [
+    "1665032a-293d-40f6-8881-7eb9952aa5b4",
+    "33446677-6c03-4f56-943f-175e5851ed0f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_roles",
+        "allowSuggestTags"
+      ],
+      "writes": [
+        "s|col|public.core_roles.allowSuggestTags",
+        "n|col|public.core_roles.allowSuggestTags",
+        "e|col|public.core_roles.allowSuggestTags"
+      ],
+      "reads": [
+        "n|tbl|public.core_roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_tags",
+        "recommended"
+      ],
+      "writes": [
+        "s|col|public.core_tags.recommended",
+        "n|col|public.core_tags.recommended",
+        "e|col|public.core_tags.recommended"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "core_tags",
+        "roleIds"
+      ],
+      "writes": [
+        "s|col|public.core_tags.roleIds",
+        "n|col|public.core_tags.roleIds",
+        "e|col|public.core_tags.roleIds"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_tags",
+        "core_tags_created_by_pending_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_tags_created_by_pending_idx",
+        "n|idx|public.core_tags_created_by_pending_idx",
+        "e|idx|public.core_tags_created_by_pending_idx",
+        "n|rel|public.core_tags_created_by_pending_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_tags",
+        "n|sch|public",
+        "n|col|public.core_tags.createdBy"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_roles",
+        "name": "allowSuggestTags",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "recommended",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "roleIds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_tags",
+        "name": "core_tags_created_by_pending_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "createdBy",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"status\" = 'pending'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

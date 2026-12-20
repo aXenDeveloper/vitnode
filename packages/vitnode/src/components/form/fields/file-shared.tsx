@@ -344,7 +344,6 @@ export const FileDropzone = ({
             <SpinnerGapIcon
               aria-hidden
               className="text-muted-foreground animate-spin motion-reduce:animate-none"
-              weight="duotone"
             />
           </span>
           <div className={cn(textClassName, "w-full max-w-xs")}>
@@ -399,7 +398,7 @@ export const FileDropzone = ({
       >
         <span className={frameClassName}>
           <span aria-hidden className={iconClassName}>
-            <UploadIcon aria-hidden weight="duotone" />
+            <UploadIcon aria-hidden />
           </span>
           <span className={textClassName}>
             <span className="text-sm font-medium text-balance">
@@ -525,7 +524,7 @@ export const FileCardSkeleton = ({
             onClick={onCancel}
             type="button"
           >
-            <XIcon aria-hidden weight="duotone" />
+            <XIcon aria-hidden />
           </AttachmentAction>
         )}
       </AttachmentActions>
@@ -569,14 +568,14 @@ export const FileCardFailed = ({
           onClick={onRetry}
           type="button"
         >
-          <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden />
         </AttachmentAction>
         <AttachmentAction
           aria-label={t("dismiss_named", { name })}
           onClick={onDismiss}
           type="button"
         >
-          <XIcon aria-hidden weight="duotone" />
+          <XIcon aria-hidden />
         </AttachmentAction>
       </AttachmentActions>
     </Attachment>

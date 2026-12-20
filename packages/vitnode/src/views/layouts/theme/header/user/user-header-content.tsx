@@ -157,7 +157,7 @@ const AuthenticatedUserHeader = ({
 
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={onSignOut} variant="destructive">
-            <SignOutIcon aria-hidden weight="duotone" />
+            <SignOutIcon aria-hidden />
             <span>{t("log_out")}</span>
           </DropdownMenuItem>
         </DropdownMenuGroup>

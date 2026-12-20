@@ -624,7 +624,6 @@ const QuickAskPanel = ({
                             <ArrowBendDownLeftIcon
                               aria-hidden="true"
                               className="text-muted-foreground size-3.5"
-                              weight="duotone"
                             />
                           ) : null}
                         </div>

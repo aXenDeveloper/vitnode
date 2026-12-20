@@ -40,6 +40,8 @@ const comments = useContentComments({ queryKey, thread, ...actions })
 | `allowed`     | `boolean`                                           | No       | The root record's `canComment` from its container, category or `GET /permissions`. `false` swaps the composer for a "no access" note and hides **Reply**. Defaults to `true` |
 | `closed`      | `boolean`                                           | No       | The root record is [closed](/docs/content-engine/close) (it has `closedAt`). The composer becomes a **Comments are closed** note, for guests too, and **Reply** hides, unless `canCommentClosed`. Defaults to `false` |
 | `canCommentClosed` | `boolean \| null`                             | No       | The root's `GET /permissions` answer has `canComment` while closed, as for a moderator with `can_comment_closed`. `null` while loading shows a skeleton. Defaults to `false` |
+| `activity`    | `() => Promise<Response>`                           | No       | [`GET /thread/activity`](#timeline) with `root` and the page's `locale`. Shows what happened to the root record between the comments. Warm it with `contentCommentsActivityQueryOptions` |
+| `lastReadAt`  | `string \| null`                                    | No       | When the signed-in reader last read the thread (ISO date), from your own read tracking. Read it before the page marks the thread read and keep it for the visit. Comments by others published after it are unread, and the section draws an **Unread comments** line above the first conversation with one, while sorted **Oldest**. `null` draws no line |
 | `autoTranslate` | `(record) => AutoTranslateItemRequest \| null`   | No       | Inside an `AutoTranslateScope`, each page arrives with its saved translations. See [Automatic translation](/docs/content-engine/auto-translate#comment-threads) |
 
 ### Callback contract
@@ -61,6 +63,8 @@ const comments = useContentComments({ queryKey, thread, ...actions })
 | `isRefreshing`, `retry()`                      | A refetch over data on screen (not **Load more**), and retrying a failed first load                                                                                                                                                                                                       |
 | `refreshError`, `retryRefresh()`               | A background read failed and the comments on screen stayed as they were. `retryRefresh()` asks again and resolves when done |
 | `newCommentIds`                                | With `live`: top-level comments by others added at the end while the thread was open, oldest first |
+| `activity`                                     | With `activity`: the root record's timeline entries, oldest first. Empty while loading or after a failure |
+| `unreadCommentIds`                             | With `lastReadAt`: loaded comments by others published after it, at any depth, depth first. Ids in `newCommentIds` are left out |
 | `liveStatus`                                   | `"off"` (no `live`, or no open WebSocket), `"joining"`, `"live"`, or `"denied"` when the server refused or revoked the subscription                                                                                                                                                       |
 | `trackDraft(id, open)`                         | Marks an edit or reply form open on `id`. A live update that removes that comment keeps it on screen with `removed: true` until the form closes. `useContentCommentItem` calls it for you |
 | `replyCount`, `truncated`                      | Every public comment at any depth, and whether a page held more replies than one answer carries |
@@ -112,6 +116,8 @@ The complete section, used as is by Blog, Newsroom and Forum:
 | Replies | Inside the card in written order, joined by a thin line. A reply to a reply says whom it answers ("In reply to Ada") instead of indenting. A **Write a reply** field closes the card for members who can answer |
 | Sorting | **Oldest**, **Newest** or **Most points**, saved in the `vitnode_comments_sort` cookie for every section. **Newest** moves the composer above the list. A shared-cache page renders **Oldest**, then switches |
 | Rendering | A virtual list in the page's scroll. A `#comment-…` link keeps its conversation mounted, loads pages until it appears, scrolls to it and rings it |
+| Timeline | With `activity` and **Oldest** or **Newest**, entries such as "Ada closed this" between the conversations, at the time they happened. Entries after the last loaded comment wait for **Load more**. A custom layout renders `ContentCommentsActivity` with `placeContentActivity` |
+| Unread line | With `lastReadAt` and **Oldest**, an **Unread comments** line above the first conversation holding an unread comment. A custom layout renders `ContentCommentsUnreadSeparator` there |
 | Hidden comments | Folded behind a notice their author and moderators can open |
 | Bulk actions | Checkboxes and **Select all** on comments the visitor may hide or delete. A bottom bar offers **Hide** (optional reason), **Unhide** and **Delete**. Runs on `controller.bulk`, so it needs `visibility` or `delete` |
 | Footer | **Load more comments**, the live status and the composer (hidden from guests) |
@@ -236,3 +242,46 @@ GET /api/newsroom/content/article-comments/thread/branches?root=1&ids=4,9
 `gone` means this reader no longer sees the branch: deleted, hidden or unpublished with no visible reply, not top-level, or under another root. An unreadable root answers `404`; more than 10 or malformed ids answer `400`.
 
 Guests and readers who can't see hidden comments share one answer from the [public read cache](/docs/content-engine/caching), with `Cache-Control: no-cache`. Readers who may see hidden comments, or of a hidden root, get `private, no-store`.
+
+## Timeline
+
+A record that has a comment thread under it, such as a forum topic, records what happens to it, and every reader of the record sees it between the comments, with who did it:
+
+| Action | Recorded when | Shows |
+| --- | --- | --- |
+| `closed`, `reopened` | The record is [closed](/docs/content-engine/close) or reopened | "closed this" |
+| `moved` | The record is [moved](/docs/content-engine/move-content) | "moved this from Help to Ideas", in the reader's language |
+| `renamed` | An update changes `admin.titleField` | The old title struck through and the new one |
+| `tags_changed` | An update changes its [tags](/docs/content-engine/tags) | The active tags added and removed, never suggestions |
+
+Nothing is recorded for records without a thread under them. A record's entries go when it is deleted, and a deleted account's entries stay without a name.
+
+`GET /thread/activity?root=…&locale=…` on the comment type answers the newest 200 entries, oldest first, with the same root check as `/thread`. It is cached with the root record, whose writes expire it.
+
+### Your own actions
+
+Record a plugin action with `recordContentActivity` from `@vitnode/api/content/server`, inside the change's transaction. Anything in `data` is shown to every reader, so keep it to names and ids:
+
+```ts
+await recordContentActivity(c, {
+  action: "pinned",
+  actorId: user.id,
+  contentTypeId: topicContent.definition.id,
+  itemId: topicId,
+  pluginId: manifest.id,
+  tx,
+});
+```
+
+Then expire the root record's cached pages and draw the entry with the `activity` prop of `ContentComments`. An entry nobody draws is left out:
+
+```tsx
+<ContentComments
+  activity={entry =>
+    entry.pluginId === manifest.id && entry.action === "pinned"
+      ? { icon: PushPinIcon, text: t("pinned") }
+      : null
+  }
+  comments={comments}
+/>
+```

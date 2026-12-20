@@ -15,6 +15,7 @@ import {
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
 
+import { iconWeight } from '../icon-weight'
 import {
   definePlayground,
   PlaygroundSelect,
@@ -145,6 +146,7 @@ export default definePlayground<Values>({
   },
   render: (values) => {
     const Icon = values.icon === 'none' ? PlusIcon : ICONS[values.icon]
+    const weight = iconWeight(values.icon === 'none' ? 'PlusIcon' : values.icon)
     const label = values.children || 'Button'
     const shared = {
       disabled: values.disabled,
@@ -159,12 +161,12 @@ export default definePlayground<Values>({
     if (isIconSize(values.size))
       return (
         <Button {...shared} aria-label={label} size={values.size}>
-          <Icon aria-hidden weight="duotone" />
+          <Icon aria-hidden {...weight} />
         </Button>
       )
 
     const icon =
-      values.icon === 'none' ? null : <Icon aria-hidden weight="duotone" />
+      values.icon === 'none' ? null : <Icon aria-hidden {...weight} />
 
     return (
       <Button {...shared} size={values.size}>
@@ -182,12 +184,12 @@ export default definePlayground<Values>({
         ? iconOnly
           ? {
               name: 'PlusIcon',
-              props: { 'aria-hidden': true, weight: 'duotone' },
+              props: { 'aria-hidden': true },
             }
           : null
         : {
             name: values.icon,
-            props: { 'aria-hidden': true, weight: 'duotone' },
+            props: { 'aria-hidden': true, ...iconWeight(values.icon) },
           }
 
     return {

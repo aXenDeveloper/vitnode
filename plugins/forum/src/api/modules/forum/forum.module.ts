@@ -18,6 +18,7 @@ import { pollRoutes } from "./routes/polls.route";
 import {
   markAllReadRoute,
   markTopicsReadRoute,
+  topicLastReadRoute,
   topicReadsRoute,
 } from "./routes/reads.route";
 import { topicSlugRoute } from "./routes/show-topic-slug.route";
@@ -49,6 +50,7 @@ export const forumModule = buildModule({
     updateTopicSolutionRoute,
     deleteTopicSolutionRoute,
     topicReadsRoute,
+    topicLastReadRoute,
     markTopicsReadRoute,
     markAllReadRoute,
     ...pollRoutes,

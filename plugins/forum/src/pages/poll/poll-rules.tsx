@@ -6,9 +6,12 @@ import {
   LockSimpleIcon,
   RadioButtonIcon,
 } from "@phosphor-icons/react/ssr";
+import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { ForumPollMode, ForumPollResults } from "@/polls/contract";
+
+const ArrowsClockwiseLineIcon = lineIcon(ArrowsClockwiseIcon);
 
 /**
  * The poll's rules in words, so a reader knows before voting how many choices
@@ -51,7 +54,7 @@ export const PollRules = ({
       text: closedAt ? t("results_final") : t(`results.${results}`),
     },
     {
-      icon: ArrowsClockwiseIcon,
+      icon: ArrowsClockwiseLineIcon,
       id: "change",
       text: allowVoteChange ? t("change_allowed") : t("change_final"),
     },

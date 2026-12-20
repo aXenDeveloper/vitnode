@@ -34,7 +34,7 @@ export const AgentCopy = ({ prompt }: { prompt: string }) => {
       >
         <ActionSwapIcon value={result ?? 'copy'}>
           {result === 'copied' ? (
-            <CheckIcon aria-hidden weight="duotone" />
+            <CheckIcon aria-hidden />
           ) : (
             <CopyIcon aria-hidden weight="duotone" />
           )}
@@ -85,7 +85,7 @@ export const More = ({
       href={siteHref(href)}
     >
       {children}
-      <ArrowUpRightIcon aria-hidden className="size-4" weight="duotone" />
+      <ArrowUpRightIcon aria-hidden className="size-4" />
     </a>
   )
 }

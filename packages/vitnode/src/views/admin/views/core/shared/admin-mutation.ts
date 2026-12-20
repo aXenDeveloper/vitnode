@@ -81,14 +81,19 @@ export const runAdminApiMutation = async <TData>({
   parse,
   request,
 }: {
-  expected: number;
+  /** The success status, or every status that counts as one. */
+  expected: number | readonly number[];
 
   parse: (response: Response) => Promise<TData> | TData;
   request: () => Promise<Response>;
 }): Promise<AdminMutationResult<TData>> => {
   try {
     const response = await request();
-    if (response.status !== expected) {
+    const ok =
+      typeof expected === "number"
+        ? response.status === expected
+        : expected.includes(response.status);
+    if (!ok) {
       return {
         error: {
           ...(isIdentityConfirmationCancelled(response)

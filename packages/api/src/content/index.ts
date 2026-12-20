@@ -552,6 +552,25 @@ export type {
   ContentSitemapXmlEntry,
 } from "./sitemap";
 export { slugify } from "./slug";
+export {
+  CONTENT_TAG_LIMITS,
+  CONTENT_TAG_SLUG_PATTERN,
+  CONTENT_TAG_STATUSES,
+  contentTagKey,
+  contentTagLabelIssue,
+  contentTagSlug,
+  normalizeContentTagLabel,
+  parseContentTagSlugs,
+} from "./tags/normalize";
+export type { ContentTagStatus } from "./tags/normalize";
+export {
+  CONTENT_TAG_DUPLICATE_MESSAGE,
+  zodContentTagAdmin,
+  zodContentTagChoice,
+  zodContentTagIds,
+  zodContentTagLabel,
+  zodContentTagSummary,
+} from "./tags/schema";
 export { contentTarget } from "./target";
 export type { ContentTarget } from "./target";
 export type {
@@ -707,6 +726,15 @@ export type {
   SearchableContentTypeDefinition,
 } from "./types";
 export type { ContentContainerField } from "./types";
+export type {
+  ContentTagChoice,
+  ContentTagReadValues,
+  ContentTagsConfig,
+  ContentTagsInput,
+  ContentTagSummary,
+  ContentTagValues,
+  ResolvedContentTagsConfig,
+} from "./types";
 export { contentVisibilityTransition, isContentHidden } from "./visibility";
 export type {
   ContentVisibilityAction,

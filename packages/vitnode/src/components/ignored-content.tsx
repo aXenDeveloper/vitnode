@@ -67,9 +67,9 @@ const IgnoredNotice = ({
       >
         <ActionSwapIcon value={expanded ? "hide" : "show"}>
           {expanded ? (
-            <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />
+            <ArrowsInLineVerticalIcon aria-hidden />
           ) : (
-            <CaretUpDownIcon aria-hidden weight="duotone" />
+            <CaretUpDownIcon aria-hidden />
           )}
         </ActionSwapIcon>
         <ActionSwapText value={expanded ? "hide" : "show"}>

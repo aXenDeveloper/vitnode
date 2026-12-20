@@ -53,7 +53,7 @@ const ApprovalRejectForm = ({
         <>
           {reason}
           <AutoFormSubmitButton className="w-full" variant="destructive">
-            <XIcon aria-hidden weight="duotone" />
+            <XIcon aria-hidden />
             {t("submit")}
           </AutoFormSubmitButton>
         </>

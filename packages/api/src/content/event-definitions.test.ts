@@ -37,6 +37,18 @@ const uuidType = defineContentType({
   fields: { title: field.text({ required: true, maxLength: 100 }) },
 });
 
+const taggedType = defineContentType({
+  id: "eventstest.tagged",
+  tableName: "events_test_tagged",
+  fields: {
+    title: field.text({ required: true, maxLength: 100 }),
+    slug: field.slug({ source: "title" }),
+  },
+  publication: true,
+  publicApi: { path: "tagged", fields: ["id", "title", "slug"] },
+  tags: true,
+});
+
 const ownedType = defineContentType({
   id: "eventstest.owned",
   tableName: "events_test_owned",
@@ -121,6 +133,18 @@ describe("contentEvent", () => {
       expect(parsed.success).toBe(ok);
     },
   );
+
+  it.each([
+    [serialType, false],
+    [taggedType, true],
+  ])("accepts a tags change only on a type with tags", async (type, ok) => {
+    const parsed = await parse(contentEvent(type, "updated"), {
+      changedFields: ["tags"],
+      contentId: 1,
+    });
+
+    expect(parsed.success).toBe(ok);
+  });
 
   it("passes undeclared extras through", async () => {
     const parsed = await parse(contentEvent(serialType, "deleted"), {

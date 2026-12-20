@@ -8,6 +8,7 @@ import {
 import {
   canModerateContent,
   isContentBaseRowPublic,
+  recordContentActivity,
   resolveContentRowContainer,
 } from "@vitnode/api/content/server";
 import { invalidatePageCacheTags } from "@vitnode/api/lib/page-cache";
@@ -146,17 +147,28 @@ export const updateTopicPinRoute = buildRoute({
     if (!access.canPin) throw new HTTPException(403);
 
     if (access.pinned !== pinned) {
-      const db = c.get("db");
-      if (pinned) {
-        await db
-          .insert(forum_topic_pins)
-          .values({ pinnedById: user.id, topicId: id })
-          .onConflictDoNothing();
-      } else {
-        await db
-          .delete(forum_topic_pins)
-          .where(eq(forum_topic_pins.topicId, id));
-      }
+      await c.get("db").transaction(async tx => {
+        if (pinned) {
+          await tx
+            .insert(forum_topic_pins)
+            .values({ pinnedById: user.id, topicId: id })
+            .onConflictDoNothing();
+        } else {
+          await tx
+            .delete(forum_topic_pins)
+            .where(eq(forum_topic_pins.topicId, id));
+        }
+        // The timeline under the topic's replies; its cache goes with the
+        // topics' public list below.
+        await recordContentActivity(c, {
+          action: pinned ? "pinned" : "unpinned",
+          actorId: user.id,
+          contentTypeId: topicContent.definition.id,
+          itemId: id,
+          pluginId: manifest.id,
+          tx,
+        });
+      });
 
       // Only feeds that include this forum rank its pins. Shared feed
       // pages are tagged with the topics' public list.

@@ -154,7 +154,6 @@ export const Studio = () => {
               <CaretDownIcon
                 aria-hidden
                 className="size-4 shrink-0 motion-safe:transition-transform in-open:rotate-180"
-                weight="duotone"
               />
             </summary>
             <div>

@@ -235,13 +235,9 @@ const ContentCellValue = ({
   switch (spec.kind) {
     case "boolean":
       return value === true ? (
-        <CheckIcon aria-hidden className="size-4" weight="duotone" />
+        <CheckIcon aria-hidden className="size-4" />
       ) : (
-        <MinusIcon
-          aria-hidden
-          className="text-muted-foreground size-4"
-          weight="duotone"
-        />
+        <MinusIcon aria-hidden className="text-muted-foreground size-4" />
       );
 
     case "container":

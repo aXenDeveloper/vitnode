@@ -1,4 +1,7 @@
-import type { EmojiIconValue } from "@vitnode/api/lib/emoji-icon";
+import type {
+  EmojiIconValue,
+  PhosphorIconWeight,
+} from "@vitnode/api/lib/emoji-icon";
 
 import { XIcon } from "@phosphor-icons/react/ssr";
 import { humanizeIconName } from "@vitnode/api/lib/emoji-icon";
@@ -32,6 +35,7 @@ export const EmojiIconPicker = ({
   allow = EMOJI_ICON_PICKER_KINDS,
   allowRemove,
   className,
+  iconWeights,
   icons,
   onChange,
   placeholder,
@@ -43,6 +47,11 @@ export const EmojiIconPicker = ({
   allowRemove?: boolean;
   /** Only offer these Phosphor icons (kebab-case names) in the icon tab. */
   icons?: readonly string[];
+  /**
+   * The icon weights to choose from, default `duotone` and `regular`. Pass
+   * `["duotone"]` when the saved value keeps only the icon name.
+   */
+  iconWeights?: readonly PhosphorIconWeight[];
   onChange: (value: EmojiIconValue | undefined) => void;
   placeholder?: string;
   value?: EmojiIconValue;
@@ -100,6 +109,7 @@ export const EmojiIconPicker = ({
             <EmojiIconPickerPanel
               allow={allow}
               icons={icons}
+              iconWeights={iconWeights}
               onChange={next => {
                 onChange(next);
 
@@ -120,7 +130,7 @@ export const EmojiIconPicker = ({
           type="button"
           variant="ghost"
         >
-          <XIcon aria-hidden weight="duotone" />
+          <XIcon aria-hidden />
         </Button>
       ) : null}
     </div>

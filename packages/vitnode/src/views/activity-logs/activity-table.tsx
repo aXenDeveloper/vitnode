@@ -43,7 +43,7 @@ export const ActivityEmpty = () => {
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ClockCounterClockwiseIcon aria-hidden weight="duotone" />
+          <ClockCounterClockwiseIcon aria-hidden />
         </EmptyMedia>
         <EmptyTitle>{t("empty_title")}</EmptyTitle>
         <EmptyDescription>{t("empty_desc")}</EmptyDescription>
@@ -117,7 +117,6 @@ const ActivityRow = ({
               "size-4 transition-transform duration-200 ease-out motion-reduce:transition-none",
               isOpen && "rotate-90",
             )}
-            weight="duotone"
           />
         </button>
       </div>

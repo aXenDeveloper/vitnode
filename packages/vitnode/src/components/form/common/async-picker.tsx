@@ -100,11 +100,7 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
         }
       >
         {trigger}
-        <CaretUpDownIcon
-          aria-hidden
-          className="ms-auto opacity-50"
-          weight="duotone"
-        />
+        <CaretUpDownIcon aria-hidden className="ms-auto opacity-50" />
       </PopoverTrigger>
 
       <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">

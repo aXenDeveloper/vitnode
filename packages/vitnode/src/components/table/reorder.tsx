@@ -185,7 +185,7 @@ export function SortableRowGroupDataTable({
       size="icon-sm"
       variant="ghost"
     >
-      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   ) : (
     <Button
@@ -198,7 +198,7 @@ export function SortableRowGroupDataTable({
       {...attributes}
       {...listeners}
     >
-      <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
+      <DotsSixVerticalIcon aria-hidden="true" />
     </Button>
   );
 

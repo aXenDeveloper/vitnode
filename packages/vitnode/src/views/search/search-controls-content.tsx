@@ -57,6 +57,11 @@ import {
   searchFeedParamsFor,
   sortForAppliedTerm,
 } from "./search-params";
+import {
+  SearchActiveTags,
+  SearchMissingTags,
+  SearchTagGroup,
+} from "./search-tag-filter";
 
 export type SearchFeedQueryFactory = (
   params: SearchFeedParams,
@@ -128,7 +133,7 @@ const SearchField = ({
             }}
             type="button"
           >
-            <XIcon aria-hidden className="size-4" weight="duotone" />
+            <XIcon aria-hidden className="size-4" />
           </button>
         ) : (
           <Kbd className="max-sm:hidden">/</Kbd>
@@ -138,15 +143,27 @@ const SearchField = ({
   );
 };
 
+const NO_TAGS: readonly string[] = [];
+
 export const SearchControlsContent = ({
   defaultParams,
   feedQuery,
   onSearchChange,
+  onTagsChange,
+  tags = NO_TAGS,
   variant = "timeline",
 }: {
   defaultParams: SearchFeedParams;
   feedQuery: SearchFeedQueryFactory;
   onSearchChange?: (term: string) => void;
+  /**
+   * Turns tag filtering on: the selected tag slugs live with the caller (the
+   * URL), and every change - add, remove, clear all - comes back through
+   * here. `replace` asks for no new history entry.
+   */
+  onTagsChange?: (slugs: string[], options: { replace: boolean }) => void;
+  /** The selected tag slugs; every one is required. */
+  tags?: readonly string[];
   variant?: SearchFeedVariant;
 }) => {
   const t = useTranslations("core.search");
@@ -183,6 +200,7 @@ export const SearchControlsContent = ({
     authorIds: filters.authors.map(author => author.id),
     search: appliedTerm,
     sort,
+    tags,
     types: filters.types,
     ...dateBoundsOf(filters, rangeAnchor),
   });
@@ -193,13 +211,40 @@ export const SearchControlsContent = ({
     placeholderData: keepPreviousData,
   });
   const facets = useQuery(searchFacetsQueryOptions({ locale, params }));
-  const total = query.data?.pages[0]?.pageInfo.totalCount;
-  const active = activeSearchFilterCount(filters);
+  const firstPage = query.data?.pages[0];
+  const total = firstPage?.pageInfo.totalCount;
+  const resolvedTags = firstPage?.tags;
+  const missingTags = firstPage?.missingTags ?? [];
+  const tagsEnabled = onTagsChange !== undefined;
+  const active =
+    activeSearchFilterCount(filters) + (tagsEnabled ? tags.length : 0);
+
+  const setTags = (slugs: string[]) =>
+    onTagsChange?.(slugs, { replace: false });
+  const clearAll = () => {
+    setFilters(EMPTY_SEARCH_FILTERS);
+    if (tags.length > 0) setTags([]);
+  };
 
   const sidebar = (showTitle: boolean) => (
     <SearchFilters
       onChange={changeFilters}
+      onClearAll={tagsEnabled ? clearAll : undefined}
       showTitle={showTitle}
+      tagFilter={
+        tagsEnabled
+          ? {
+              group: (
+                <SearchTagGroup
+                  onChange={setTags}
+                  resolved={resolvedTags}
+                  value={tags}
+                />
+              ),
+              selected: tags.length,
+            }
+          : undefined
+      }
       typeCounts={facets.data?.types}
       value={filters}
     />
@@ -271,6 +316,23 @@ export const SearchControlsContent = ({
               ))}
             </NativeSelect>
           </div>
+
+          {tagsEnabled && (
+            <>
+              <SearchActiveTags
+                onClearAll={clearAll}
+                onRemove={slug => setTags(tags.filter(entry => entry !== slug))}
+                resolved={resolvedTags}
+                value={tags}
+              />
+              <SearchMissingTags
+                missing={missingTags}
+                onRemove={() =>
+                  setTags(tags.filter(slug => !missingTags.includes(slug)))
+                }
+              />
+            </>
+          )}
 
           <SearchFeedList
             chronological={sort !== "relevance"}

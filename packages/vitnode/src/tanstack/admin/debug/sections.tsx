@@ -73,7 +73,7 @@ const DebugSiteStatus = () => {
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <PowerIcon aria-hidden="true" weight="duotone" />
+            <PowerIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("load_error.title")}</EmptyTitle>
           <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
@@ -84,7 +84,7 @@ const DebugSiteStatus = () => {
             onClick={() => void query.refetch()}
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {t("retry")}
           </Button>
         </EmptyContent>

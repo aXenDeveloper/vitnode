@@ -207,7 +207,6 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
       <CaretRightIcon
         aria-hidden
         className="text-muted-foreground mt-1 size-4 shrink-0"
-        weight="duotone"
       />
     </Link>
   );

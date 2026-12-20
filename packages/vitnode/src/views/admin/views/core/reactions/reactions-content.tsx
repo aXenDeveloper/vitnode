@@ -146,7 +146,7 @@ export const CreateReactionButton = ({
       }
       onClick={onCreate}
     >
-      <PlusIcon aria-hidden="true" weight="duotone" />
+      <PlusIcon aria-hidden="true" />
       {t("create")}
     </Button>
   );
@@ -177,14 +177,14 @@ export const RecountReputationButton = ({
       }}
       textSubmit={
         <>
-          <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowsClockwiseIcon aria-hidden="true" />
           {t("recount_confirm.submit")}
         </>
       }
       title={t("recount_confirm.title")}
     >
       <Button variant="outline">
-        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+        <ArrowsClockwiseIcon aria-hidden="true" />
         {t("recount")}
       </Button>
     </ConfirmActionAlertDialog>

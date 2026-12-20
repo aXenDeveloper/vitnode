@@ -125,7 +125,7 @@ export const TwoFactorSetupScreen = ({
       size="sm"
       variant="link"
     >
-      <SignOutIcon aria-hidden weight="duotone" />
+      <SignOutIcon aria-hidden />
       {t("sign_out")}
     </Button>
   );
@@ -175,11 +175,7 @@ export const TwoFactorSetupScreen = ({
                     size="sm"
                     variant="link"
                   >
-                    <ArrowLeftIcon
-                      aria-hidden
-                      className="rtl:rotate-180"
-                      weight="duotone"
-                    />
+                    <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
                     {tGlobal("go_back")}
                   </Button>
                   {signOutButton}

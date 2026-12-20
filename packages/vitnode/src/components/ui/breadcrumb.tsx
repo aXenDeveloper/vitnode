@@ -89,13 +89,7 @@ function BreadcrumbSeparator({
       role="presentation"
       {...props}
     >
-      {children ?? (
-        <CaretRightIcon
-          aria-hidden
-          className="rtl:rotate-180"
-          weight="duotone"
-        />
-      )}
+      {children ?? <CaretRightIcon aria-hidden className="rtl:rotate-180" />}
     </li>
   );
 }
@@ -115,7 +109,7 @@ function BreadcrumbEllipsis({
       data-slot="breadcrumb-ellipsis"
       {...props}
     >
-      <DotsThreeIcon aria-hidden="true" weight="duotone" />
+      <DotsThreeIcon aria-hidden="true" />
       <span className="sr-only">{t("more_navigation")}</span>
     </span>
   );

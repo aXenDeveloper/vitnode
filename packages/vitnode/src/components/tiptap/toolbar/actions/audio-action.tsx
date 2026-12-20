@@ -31,7 +31,7 @@ export const AudioDialog = ({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <WaveformIcon aria-hidden className="size-5" weight="duotone" />
+            <WaveformIcon aria-hidden className="size-5" />
             {t("title")}
           </DialogTitle>
           <DialogDescription>{t("desc")}</DialogDescription>

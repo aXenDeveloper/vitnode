@@ -1,5 +1,6 @@
 import {
   ArrowUpIcon,
+  CaretDownIcon,
   CaretRightIcon,
   ChartBarHorizontalIcon,
   ChatIcon,
@@ -8,6 +9,7 @@ import {
   ChecksIcon,
   EyeIcon,
   FlameIcon,
+  FunnelSimpleIcon,
   LockIcon,
   NotePencilIcon,
   PulseIcon,
@@ -21,6 +23,11 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
+import { ContentTagLinks } from "@vitnode/core/components/tags/tag-links";
+import {
+  ActionSwapIcon,
+  ActionSwapText,
+} from "@vitnode/core/components/ui/action-swap";
 import { Badge } from "@vitnode/core/components/ui/badge";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -33,16 +40,13 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { Tabs, TabsList, TabsTrigger } from "@vitnode/core/components/ui/tabs";
 import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@vitnode/core/components/ui/toggle-group";
-import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@vitnode/core/components/ui/tooltip";
 import { contentTarget } from "@vitnode/core/content";
 import { useWindowVirtualList } from "@vitnode/core/hooks/use-window-virtual-list";
+import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
@@ -90,8 +94,10 @@ import { FeedCardSkeleton } from "./forum-skeletons";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicPoints } from "./topic-points";
 
+const FunnelSimpleLineIcon = lineIcon(FunnelSimpleIcon);
+
 const SORT_ICONS: Record<ForumFeedSort, typeof FlameIcon> = {
-  active: PulseIcon,
+  active: lineIcon(PulseIcon),
   hot: FlameIcon,
   new: SparkleIcon,
   top: TrophyIcon,
@@ -200,8 +206,11 @@ const useChosenTab = <T extends string>(current: T) => {
     null,
   );
 
+  // Once navigation lands, Back must not revive the optimistic choice.
+  if (chosen && chosen.from !== current) setChosen(null);
+
   return [
-    chosen?.from === current ? chosen.value : current,
+    chosen?.value ?? current,
     (value: T) => {
       flushSync(() => {
         setChosen({ from: current, value });
@@ -210,10 +219,58 @@ const useChosenTab = <T extends string>(current: T) => {
   ] as const;
 };
 
-/**
- * The feed's sort as tabs (`hot`, `new`, `active`, `top`), and for `top` its
- * time range as a second row. Switching navigates, so every sort has a URL.
- */
+/** The whole label opens the system picker. Keep its select at 16px to avoid iOS focus zoom. */
+const FeedPicker = <T extends string>({
+  icon: Icon,
+  label,
+  value,
+  options,
+  name,
+  caption,
+  onChange,
+  compact = false,
+}: {
+  caption?: string;
+  compact?: boolean;
+  icon?: typeof FlameIcon;
+  label: string;
+  name: (option: T) => string;
+  onChange: (option: T) => void;
+  options: readonly T[];
+  value: T;
+}) => (
+  <label className="has-focus-visible:ring-ring/50 hover:bg-foreground/5 active:bg-foreground/10 relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-sm font-medium whitespace-nowrap transition-[background-color,scale] duration-150 ease-out select-none active:scale-97 has-focus-visible:ring-3 motion-reduce:transition-none motion-reduce:active:scale-100 @max-2xs:px-0.5">
+    <select
+      aria-label={label}
+      className="absolute inset-0 z-10 size-full cursor-pointer touch-manipulation appearance-none text-base opacity-0"
+      onChange={event => onChange(event.currentTarget.value as T)}
+      value={value}
+    >
+      {options.map(option => (
+        <option key={option} value={option}>
+          {name(option)}
+        </option>
+      ))}
+    </select>
+    <span aria-hidden className="flex items-center gap-1.5">
+      {Icon ? (
+        <ActionSwapIcon
+          className={cn(compact && "@max-xs:hidden")}
+          value={value}
+        >
+          <Icon aria-hidden className="size-4.5" weight="duotone" />
+        </ActionSwapIcon>
+      ) : null}
+      <ActionSwapText value={value}>{caption ?? name(value)}</ActionSwapText>
+    </span>
+    <CaretDownIcon
+      aria-hidden
+      className="text-muted-foreground size-3.5 shrink-0"
+    />
+  </label>
+);
+
+/** A single row of native pickers on phones and tab groups on larger screens. */
 export const FeedSortNav = ({
   hrefFor,
   search,
@@ -239,58 +296,153 @@ export const FeedSortNav = ({
   const kept = solution === "all" ? {} : { solution };
 
   const isTop = isWindowedForumFeedSort(sort);
+  const showSolution = solutions || solution !== "all";
+  const changeSort = (next: ForumFeedSort, animateRange = false) => {
+    const opens = isWindowedForumFeedSort(next);
+    const togglesRange =
+      animateRange && opens !== isTop && !prefersReducedMotion();
+    chooseSort(next);
+    switchFeed(
+      hrefFor({ ...kept, sort: next }),
+      Math.sign(
+        FORUM_FEED_SORTS.indexOf(next) - FORUM_FEED_SORTS.indexOf(sort),
+      ),
+      togglesRange ? (opens ? RANGE_OPEN_MS : RANGE_CLOSE_MS) : 0,
+    );
+  };
+  const changeRange = (next: ForumFeedTopWindow) => {
+    chooseRange(next);
+    switchFeed(
+      hrefFor({ ...kept, sort, t: next }),
+      Math.sign(
+        FORUM_FEED_TOP_WINDOWS.indexOf(next) -
+          FORUM_FEED_TOP_WINDOWS.indexOf(range),
+      ),
+    );
+  };
+  const changeSolution = (next: ForumFeedSolutionFilter) => {
+    if (next === solution) return;
+    chooseSolution(next);
+    switchFeed(
+      hrefFor({
+        sort,
+        ...(isTop ? { t: range } : {}),
+        ...(next === "all" ? {} : { solution: next }),
+      }),
+      Math.sign(
+        FORUM_FEED_SOLUTION_FILTERS.indexOf(next) -
+          FORUM_FEED_SOLUTION_FILTERS.indexOf(solution),
+      ),
+    );
+  };
 
   return (
-    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-      <div className="flex min-w-0 flex-col max-sm:w-full">
-        <Tabs
-          onValueChange={value => {
-            const next = value as ForumFeedSort;
-            const opens = isWindowedForumFeedSort(next);
-            const togglesRange = opens !== isTop && !prefersReducedMotion();
-            chooseSort(next);
-            switchFeed(
-              hrefFor({ ...kept, sort: next }),
-              Math.sign(
-                FORUM_FEED_SORTS.indexOf(next) - FORUM_FEED_SORTS.indexOf(sort),
-              ),
-              togglesRange ? (opens ? RANGE_OPEN_MS : RANGE_CLOSE_MS) : 0,
-            );
-          }}
+    <>
+      <div className="@container -mx-1.5 flex flex-wrap items-center gap-1 sm:hidden">
+        <FeedPicker
+          caption={sort === "views" ? t("sort.views_short") : undefined}
+          compact={isTop && showSolution}
+          icon={SORT_ICONS[sort]}
+          label={t("sort.label")}
+          name={item => t(`sort.${item}`)}
+          onChange={changeSort}
+          options={FORUM_FEED_SORTS}
           value={sort}
+        />
+        <div
+          aria-hidden={!isTop}
+          className="transition-opacity duration-150 ease-out inert:w-0 inert:opacity-0"
+          inert={!isTop}
         >
-          <TabsList
-            aria-label={t("sort.label")}
-            className="max-w-full justify-start overflow-x-auto max-sm:min-h-11 max-sm:w-full"
+          <FeedPicker
+            label={t("window.label")}
+            name={item => t(`window.${item}`)}
+            onChange={changeRange}
+            options={FORUM_FEED_TOP_WINDOWS}
+            value={range}
+          />
+        </div>
+        {showSolution ? (
+          <div className="ms-auto">
+            <FeedPicker
+              compact={isTop}
+              icon={
+                solution === "all"
+                  ? FunnelSimpleLineIcon
+                  : SOLUTION_ICONS[solution]
+              }
+              label={t("solution.label")}
+              name={item =>
+                item === "all"
+                  ? t("solution.all_topics")
+                  : t(`solution.${item}`)
+              }
+              onChange={changeSolution}
+              options={FORUM_FEED_SOLUTION_FILTERS}
+              value={solution}
+            />
+          </div>
+        ) : null}
+      </div>
+      <div className="hidden min-w-0 flex-col sm:flex">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <Tabs
+            className="min-w-0"
+            onValueChange={value => changeSort(value as ForumFeedSort, true)}
+            value={sort}
           >
-            {FORUM_FEED_SORTS.map(item => {
-              const Icon = SORT_ICONS[item];
+            <TabsList
+              aria-label={t("sort.label")}
+              className="max-w-full justify-start overflow-x-auto"
+            >
+              {FORUM_FEED_SORTS.map(item => {
+                const Icon = SORT_ICONS[item];
 
-              return (
-                <TabsTrigger className="px-1.5 sm:px-3" key={item} value={item}>
-                  <Icon
-                    aria-hidden="true"
-                    className="hidden sm:block"
-                    weight="duotone"
-                  />
-                  {item === "views" ? (
-                    <>
-                      <span className="sm:hidden">{t("sort.views_short")}</span>
-                      <span className="max-sm:hidden">{t("sort.views")}</span>
-                    </>
-                  ) : (
-                    t(`sort.${item}`)
-                  )}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-        </Tabs>
+                return (
+                  <TabsTrigger className="gap-1" key={item} value={item}>
+                    <Icon
+                      aria-hidden
+                      className={cn(showSolution && "@max-3xl/filters:hidden")}
+                      weight="duotone"
+                    />
+                    {t(`sort.${item}`)}
+                  </TabsTrigger>
+                );
+              })}
+            </TabsList>
+          </Tabs>
+          {showSolution ? (
+            <Tabs
+              className="min-w-0"
+              onValueChange={value =>
+                changeSolution(value as ForumFeedSolutionFilter)
+              }
+              value={solution}
+            >
+              <TabsList
+                aria-label={t("solution.label")}
+                className="max-w-full justify-start overflow-x-auto"
+              >
+                {FORUM_FEED_SOLUTION_FILTERS.map(item => {
+                  const Icon = SOLUTION_ICONS[item];
 
-        {/* The time range opens under the sorts with Top and closes with any
-          other: its rows grow from 0fr, so the feed below slides instead of
-          jumping, while the tabs fade down into place. Closing is quicker.
-          Closed, it is inert. */}
+                  return (
+                    <TabsTrigger className="gap-1" key={item} value={item}>
+                      <Icon
+                        aria-hidden
+                        className="@max-3xl/filters:hidden"
+                        weight="duotone"
+                      />
+                      {t(`solution.${item}`)}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </Tabs>
+          ) : null}
+        </div>
+
+        {/* Expand the desktop time range without pushing the feed down in one frame. */}
         <div
           className="grid -translate-y-1 grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,translate] duration-150 ease-in data-open:translate-y-0 data-open:grid-rows-[1fr] data-open:opacity-100 data-open:duration-200 data-open:ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:translate-y-0 motion-reduce:transition-opacity"
           data-open={isTop ? "" : undefined}
@@ -299,27 +451,19 @@ export const FeedSortNav = ({
           <div className="min-h-0 min-w-0 overflow-clip">
             <div className="pt-2">
               <Tabs
-                onValueChange={value => {
-                  const next = value as ForumFeedTopWindow;
-                  chooseRange(next);
-                  switchFeed(
-                    hrefFor({ ...kept, sort, t: next }),
-                    Math.sign(
-                      FORUM_FEED_TOP_WINDOWS.indexOf(next) -
-                        FORUM_FEED_TOP_WINDOWS.indexOf(range),
-                    ),
-                  );
-                }}
+                onValueChange={value =>
+                  changeRange(value as ForumFeedTopWindow)
+                }
                 value={range}
               >
                 <TabsList
                   aria-label={t("window.label")}
-                  className="max-w-full justify-start overflow-x-auto max-sm:min-h-11 max-sm:w-full"
+                  className="max-w-full justify-start overflow-x-auto pb-1.5"
                   variant="line"
                 >
                   {FORUM_FEED_TOP_WINDOWS.map(item => (
                     <TabsTrigger
-                      className="flex-1 px-1 sm:flex-none sm:px-2.5"
+                      className="flex-none px-2.5"
                       key={item}
                       value={item}
                     >
@@ -332,51 +476,7 @@ export const FeedSortNav = ({
           </div>
         </div>
       </div>
-      {solutions || solution !== "all" ? (
-        <ToggleGroup
-          aria-label={t("solution.label")}
-          className="max-sm:w-full"
-          onValueChange={value => {
-            const next = value[0] as ForumFeedSolutionFilter | undefined;
-            if (!next || next === solution) return;
-            chooseSolution(next);
-            switchFeed(
-              hrefFor({
-                sort,
-                ...(isTop ? { t: range } : {}),
-                ...(next === "all" ? {} : { solution: next }),
-              }),
-              Math.sign(
-                FORUM_FEED_SOLUTION_FILTERS.indexOf(next) -
-                  FORUM_FEED_SOLUTION_FILTERS.indexOf(solution),
-              ),
-            );
-          }}
-          size="sm"
-          value={[solution]}
-          variant="outline"
-        >
-          {FORUM_FEED_SOLUTION_FILTERS.map(item => {
-            const Icon = SOLUTION_ICONS[item];
-
-            return (
-              <ToggleGroupItem
-                className="max-sm:min-h-11 max-sm:flex-1"
-                key={item}
-                value={item}
-              >
-                <Icon
-                  aria-hidden="true"
-                  data-icon="inline-start"
-                  weight="duotone"
-                />
-                {t(`solution.${item}`)}
-              </ToggleGroupItem>
-            );
-          })}
-        </ToggleGroup>
-      ) : null}
-    </div>
+    </>
   );
 };
 
@@ -473,7 +573,7 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
     <Tooltip>
       <ConfirmActionAlertDialog
         description={t("mark_all_read.desc")}
-        icon={<ChecksIcon aria-hidden weight="duotone" />}
+        icon={<ChecksIcon aria-hidden />}
         onSubmit={async ({ onClose }) => {
           await reads.markAllRead();
           onClose();
@@ -490,7 +590,7 @@ export const MarkAllReadButton = ({ reads }: { reads: FeedReads }) => {
               size="sm"
               variant="ghost"
             >
-              <ChecksIcon aria-hidden="true" weight="duotone" />
+              <ChecksIcon aria-hidden="true" />
               <span className="hidden sm:inline">
                 {t("mark_all_read.button")}
               </span>
@@ -651,11 +751,7 @@ const MoreLink = ({
     href={href}
   >
     {children}
-    <CaretRightIcon
-      aria-hidden="true"
-      className="size-4 rtl:rotate-180"
-      weight="duotone"
-    />
+    <CaretRightIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
   </HrefLink>
 );
 
@@ -837,6 +933,9 @@ const FeedCard = ({
           {topic.media.length > 0 ? (
             <FeedMedia media={topic.media} title={topic.title} />
           ) : null}
+
+          {/* Links: a click opens the tag's search, not the card. */}
+          <ContentTagLinks tags={topic.tags} />
         </div>
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
@@ -954,7 +1053,7 @@ const FeedEnd = ({
             size="sm"
             variant="outline"
           >
-            <ArrowUpIcon aria-hidden="true" weight="duotone" />
+            <ArrowUpIcon aria-hidden="true" />
             {t("back_to_top")}
           </Button>
         </div>
@@ -1080,7 +1179,7 @@ export const TopicFeed = ({
             });
           }}
         >
-          <ArrowUpIcon aria-hidden="true" weight="duotone" />
+          <ArrowUpIcon aria-hidden="true" />
           {t("feed.show_new", { count: pending.length })}
         </Button>
       </div>

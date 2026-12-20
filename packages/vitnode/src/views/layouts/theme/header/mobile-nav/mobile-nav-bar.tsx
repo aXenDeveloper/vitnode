@@ -59,7 +59,6 @@ export const MobileNavMenuButton = ({
       <ListIcon
         aria-hidden
         className={isCurrent ? "text-primary size-6" : "size-6"}
-        weight="duotone"
       />
       <span className={tabLabelClassName}>{t("menu")}</span>
     </button>

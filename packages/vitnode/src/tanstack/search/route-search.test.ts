@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DISCOVER_FEED_PARAMS, discoverFeedQueryKey } from "./discover";
 import { feedQueryKey, feedQueryOptions } from "./feed";
 import {
+  canonicalSearchTags,
   normalizeSearchRouteSearch,
   searchRouteFeedParams,
 } from "./route-search";
@@ -92,5 +93,58 @@ describe("the loader and the component read one query definition", () => {
       feedQueryOptions({ locale: "en", params: paramsFor({ search: "hono" }) })
         .initialData,
     ).toBeUndefined();
+  });
+});
+
+describe("tags in a shared search link", () => {
+  it("keeps them, lowercased and without repeats, in the order given", () => {
+    expect(
+      normalizeSearchRouteSearch({ tags: "PostgreSQL,performance,postgresql" }),
+    ).toEqual({ tags: "postgresql,performance" });
+  });
+
+  it("keeps a malformed slug so the API can refuse it instead of broadening", () => {
+    expect(normalizeSearchRouteSearch({ tags: "espresso,bad slug!" })).toEqual({
+      tags: "espresso,bad slug!",
+    });
+  });
+
+  it("puts them in the feed parameters and the cache key", () => {
+    expect(paramsFor({ search: "grind", tags: "espresso,grinders" })).toEqual(
+      expect.objectContaining({ search: "grind", tags: "espresso,grinders" }),
+    );
+    expect(hashOf({ tags: "espresso" })).not.toBe(
+      hashOf({ tags: "espresso,grinders" }),
+    );
+    expect(hashOf({ search: "grind" })).toBe(
+      hashOf({ search: "grind", tags: "" }),
+    );
+  });
+});
+
+describe("canonicalSearchTags", () => {
+  const page = (slugs: string[], missingTags: string[] = []) => ({
+    missingTags,
+    tags: slugs.map(slug => ({ slug })),
+  });
+
+  it.each([
+    ["an alias", page(["pour-over"]), "pourover", "pour-over"],
+    [
+      "a merged tag named twice",
+      page(["pour-over"]),
+      "pourover,pour-over",
+      "pour-over",
+    ],
+    [
+      "current slugs",
+      page(["espresso", "grinders"]),
+      "espresso,grinders",
+      undefined,
+    ],
+    ["a missing tag", page(["espresso"], ["nope"]), "espresso,nope", undefined],
+    ["no tag filter", page([]), undefined, undefined],
+  ])("%s redirects to %j", (_name, answered, requested, expected) => {
+    expect(canonicalSearchTags(answered, requested)).toBe(expected);
   });
 });

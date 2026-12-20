@@ -9,6 +9,7 @@ import { aiEventDefinitions } from "./events/ai";
 import { contentAccessEventDefinitions } from "./events/content-access";
 import { contentApprovalEventDefinitions } from "./events/content-approvals";
 import { contentContainerEventDefinitions } from "./events/content-containers";
+import { contentTagEventDefinitions } from "./events/content-tags";
 import { contentTranslationEventDefinitions } from "./events/content-translations";
 import { fileEventDefinitions } from "./events/files";
 import { legalEventDefinitions } from "./events/legal";
@@ -51,6 +52,7 @@ import { reactionsModule } from "./modules/reactions/reactions.module";
 import { rolesModule } from "./modules/roles/roles.module";
 import { searchModule } from "./modules/search/search.module";
 import { siteModule } from "./modules/site/site.module";
+import { tagsModule } from "./modules/tags/tags.module";
 import { usersModule } from "./modules/users/users.module";
 
 export const newBuildPluginApiCore = buildApiPlugin({
@@ -68,6 +70,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     ...aiEventDefinitions,
     ...contentAccessEventDefinitions,
     ...contentApprovalEventDefinitions,
+    ...contentTagEventDefinitions,
     ...contentContainerEventDefinitions,
     ...contentTranslationEventDefinitions,
     ...fileEventDefinitions,
@@ -103,6 +106,7 @@ export const newBuildPluginApiCore = buildApiPlugin({
     rolesModule,
     searchModule,
     siteModule,
+    tagsModule,
   ],
   permissionStaff: coreStaffPermissions,
   personalData: corePersonalData,

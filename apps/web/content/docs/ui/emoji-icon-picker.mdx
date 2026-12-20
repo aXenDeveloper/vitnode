@@ -98,15 +98,17 @@ import type { EmojiIconValue } from '@vitnode/core/lib/emoji-icon'
 
 ```ts
 type EmojiIconValue =
-  { type: 'emoji'; value: string } | { type: 'icon'; value: string }
+  | { type: 'emoji'; value: string }
+  | { type: 'icon'; value: string; weight?: 'regular' }
 ```
 
 An emoji value is the character (`🚀`). An icon value is a kebab-case
 [Phosphor](https://phosphoricons.com/) name (`shield-check`) that any Phosphor
-renderer can use.
+renderer can use. Its `weight` is the style picked in the **Icon** tab: missing
+for Duotone, `'regular'` for the outline without the fill.
 
-For storage, serialize it to `emoji:🚀` or `icon:rocket`. It fits a
-`varchar(64)` column.
+For storage, serialize it to `emoji:🚀`, `icon:rocket` or
+`icon:rocket:regular`. It fits a `varchar(64)` column.
 
 ```ts
 import {
@@ -114,12 +116,13 @@ import {
   serializeEmojiIcon,
 } from '@vitnode/core/lib/emoji-icon'
 
-serializeEmojiIcon({ type: 'icon', value: 'rocket' })
+serializeEmojiIcon({ type: 'icon', value: 'rocket', weight: 'regular' })
 parseEmojiIcon('emoji:🚀')
 parseEmojiIcon('icon:../../etc/passwd')
 ```
 
-These return `"icon:rocket"`, `{ type: 'emoji', value: '🚀' }` and `undefined`.
+These return `"icon:rocket:regular"`, `{ type: 'emoji', value: '🚀' }` and
+`undefined`.
 `parseEmojiIcon` is also the validator: anything that isn't exactly one emoji or
 one icon name comes back `undefined`.
 
@@ -176,12 +179,31 @@ prefix shows before the role name and before every member's name wherever
 <UserFormat format user={user} />
 ```
 
+## Icon style
+
+The **Icon** tab has a **Duotone** / **Regular** switch under the search. The
+grid redraws in that style and the pick keeps it. Line-only icons, such as
+`funnel-simple` or `list`, usually look better in Regular.
+
+When your column stores only the icon name, offer Duotone alone so the switch
+is hidden and no weight is lost:
+
+```tsx
+<EmojiIconPicker
+  allow={['icon']}
+  iconWeights={['duotone']}
+  onChange={next => setIcon(next?.type === 'icon' ? next.value : null)}
+  value={icon ? { type: 'icon', value: icon } : undefined}
+/>
+```
+
 ## Performance and keyboard
 
 - Only the trigger ships with your page. Emoji data loads when the popover
   opens. The **Icon** tab loads a searchable index of over 1,500 Phosphor icons.
 - The grid renders only the visible rows and a few nearby rows. It loads the
-  Duotone SVG paths for those icons in small groups.
+  SVG paths for those icons in small groups. Both styles share one set of
+  paths, plus a Regular path for the icons whose outline differs.
 - The grid is one tab stop. Arrows move (up and down jump a row),
   <kbd>Home</kbd> / <kbd>End</kbd> go to the row's ends, <kbd>Enter</kbd> or
   <kbd>Space</kbd> picks.
@@ -204,19 +226,35 @@ import { IconPicker } from '@vitnode/core/components/ui/icon-picker'
 ```
 
 ```tsx
-<IconPicker onSelect={setIcon} value={icon} />
+<IconPicker
+  onSelect={(name, weight) => setIcon({ name, weight })}
+  value={icon?.name}
+  weight={icon?.weight}
+/>
 ```
 
 <TypeTable
   type={{
     onSelect: {
-      description: 'Called with the emoji character or the Phosphor icon name.',
-      type: '(value: string) => void',
+      description:
+        'Called with the emoji character, or with the Phosphor icon name and the picked style.',
+      type: "(value: string, weight: 'duotone' | 'regular') => void",
       required: true,
     },
     value: {
       description: 'IconPicker only. Highlights the current icon.',
       type: 'string',
+    },
+    weight: {
+      description: 'IconPicker only. The style the grid opens with.',
+      type: "'duotone' | 'regular'",
+      default: "'duotone'",
+    },
+    weights: {
+      description:
+        'IconPicker only. The styles to switch between; one hides the switch.',
+      type: "readonly ('duotone' | 'regular')[]",
+      default: "['duotone', 'regular']",
     },
     height: {
       description: 'Height of the scrollable list, in pixels.',

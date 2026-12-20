@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { tagSuggestedNotification } from "@/content/tags/server/notification";
 import { core_reactions_entries } from "@/database/reactions";
 import { resolveLangValue } from "@/lib/helpers/multi-lang";
 import { privacyPolicyUpdatedNotification } from "@/lib/legal-notification.server";
@@ -547,4 +548,5 @@ export const coreNotificationTypes = [
   roleExpiringNotification,
   roleExpiredNotification,
   privacyPolicyUpdatedNotification,
+  tagSuggestedNotification,
 ];

@@ -10,6 +10,7 @@ import {
 
 import type { JsxNode } from '../jsx-code'
 
+import { iconWeight } from '../icon-weight'
 import { definePlayground, unlessDefault } from '../shell'
 
 /** Several at once suit formatting; one at a time suits a date range. */
@@ -116,9 +117,9 @@ export default definePlayground<Values>({
           key="multiple"
           multiple
         >
-          {FORMATTING.items.map(({ Icon, label, value }) => (
+          {FORMATTING.items.map(({ Icon, icon, label, value }) => (
             <ToggleGroupItem aria-label={label} key={value} value={value}>
-              <Icon aria-hidden weight="duotone" />
+              <Icon aria-hidden {...iconWeight(icon)} />
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
@@ -161,7 +162,7 @@ export default definePlayground<Values>({
             children: [
               {
                 name: item.icon,
-                props: { 'aria-hidden': true, weight: 'duotone' },
+                props: { 'aria-hidden': true, ...iconWeight(item.icon) },
               },
             ],
           }))

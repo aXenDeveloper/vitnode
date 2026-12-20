@@ -166,7 +166,7 @@ const EditPollDialog = ({
               void save();
             }}
           >
-            <CheckIcon aria-hidden weight="duotone" />
+            <CheckIcon aria-hidden />
             {t("edit.submit")}
           </Button>
         </DialogFooter>
@@ -205,7 +205,6 @@ const ManageDisclosure = ({
           <CaretDownIcon
             aria-hidden
             className="ease-fluid transition-transform duration-200 group-aria-expanded/manage:rotate-180 motion-reduce:transition-none"
-            weight="duotone"
           />
         </Button>
         {suppressed ? (
@@ -329,7 +328,7 @@ const PollManage = ({
                 onClick={() => void review(true)}
                 size="sm"
               >
-                <CheckIcon aria-hidden weight="duotone" />
+                <CheckIcon aria-hidden />
                 {t("proposal.apply")}
               </Button>
               <Button
@@ -339,7 +338,7 @@ const PollManage = ({
                 size="sm"
                 variant="outline"
               >
-                <XIcon aria-hidden weight="duotone" />
+                <XIcon aria-hidden />
                 {t("proposal.discard")}
               </Button>
             </div>

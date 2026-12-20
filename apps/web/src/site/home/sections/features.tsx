@@ -27,11 +27,7 @@ export const Features = () => {
               <a className="vn-ink-copy" href={siteHref(href)}>
                 <span>
                   {t(`cards.${id}.label`)}
-                  <ArrowUpRightIcon
-                    aria-hidden
-                    className="size-5"
-                    weight="duotone"
-                  />
+                  <ArrowUpRightIcon aria-hidden className="size-5" />
                 </span>
                 <h3>{t(`cards.${id}.title`)}</h3>
                 <p>{t(`cards.${id}.body`)}</p>

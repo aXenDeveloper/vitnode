@@ -110,11 +110,7 @@ export const AccountDeletionHoldStep = ({
                 type="button"
                 variant="link"
               >
-                <ArrowLeftIcon
-                  aria-hidden
-                  className="rtl:rotate-180"
-                  weight="duotone"
-                />
+                <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
                 {isExpired ? t("back") : t("keep")}
               </Button>
             }
@@ -128,7 +124,6 @@ export const AccountDeletionHoldStep = ({
                     <ClockCountdownIcon
                       aria-hidden
                       className="text-muted-foreground size-10"
-                      weight="duotone"
                     />
                   ) : (
                     <CalendarDotsIcon
@@ -152,7 +147,7 @@ export const AccountDeletionHoldStep = ({
                       onClick={onClick}
                       type="button"
                     >
-                      <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+                      <ArrowCounterClockwiseIcon aria-hidden />
                       {t("confirm")}
                     </Button>
                   </>

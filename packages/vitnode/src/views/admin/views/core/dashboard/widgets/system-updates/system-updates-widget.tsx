@@ -14,6 +14,7 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
 import { ADMIN_PLUGINS_HREF } from "@/views/admin/layouts/sidebar/nav/nav-model";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -34,7 +35,7 @@ const STATUS_ICON: Record<UpdateStatus, React.ElementType> = {
   disabled: ProhibitIcon,
   no_info: QuestionIcon,
   not_checked: ClockIcon,
-  running: SpinnerGapIcon,
+  running: lineIcon(SpinnerGapIcon),
   security: ShieldWarningIcon,
   unavailable: QuestionIcon,
   unconfirmed: CheckCircleIcon,
@@ -321,7 +322,7 @@ const ViewPlugins = () => {
       href={ADMIN_PLUGINS_HREF}
     >
       {t("view_plugins")}
-      <ArrowRightIcon aria-hidden className="size-4" weight="duotone" />
+      <ArrowRightIcon aria-hidden className="size-4" />
     </AdminLink>
   );
 };

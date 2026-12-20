@@ -10,6 +10,7 @@ import type { topicCommentsQueryOptions } from "./topic-comments";
 
 import {
   forumQueryKeys,
+  invalidateTopicActivity,
   isSharedResponse,
   TOPIC_STALE_TIME,
 } from "./forum-queries";
@@ -142,6 +143,7 @@ export const invalidateTopicSolution = async (
       queryKey: forumQueryKeys.topicSolutionControlStates(),
     }),
     queryClient.invalidateQueries({ queryKey: forumQueryKeys.topicFeeds() }),
+    invalidateTopicActivity(queryClient),
   ]);
 };
 

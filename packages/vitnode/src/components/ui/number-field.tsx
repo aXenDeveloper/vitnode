@@ -86,7 +86,7 @@ function NumberFieldDecrement({
       data-slot="number-field-decrement"
       {...props}
     >
-      {children ?? <MinusIcon aria-hidden weight="duotone" />}
+      {children ?? <MinusIcon aria-hidden />}
     </NumberFieldPrimitive.Decrement>
   );
 }
@@ -106,7 +106,7 @@ function NumberFieldIncrement({
       data-slot="number-field-increment"
       {...props}
     >
-      {children ?? <PlusIcon aria-hidden weight="duotone" />}
+      {children ?? <PlusIcon aria-hidden />}
     </NumberFieldPrimitive.Increment>
   );
 }

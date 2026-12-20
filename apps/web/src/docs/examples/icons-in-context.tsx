@@ -42,18 +42,14 @@ export default function IconsInContext() {
       <div className="not-prose flex w-full flex-col">
         <Row label="leading">
           <Button>
-            <PlusIcon aria-hidden data-icon="inline-start" weight="duotone" />
+            <PlusIcon aria-hidden data-icon="inline-start" />
             New post
           </Button>
         </Row>
         <Row label="trailing">
           <Button variant="outline">
             Continue
-            <ArrowRightIcon
-              aria-hidden
-              data-icon="inline-end"
-              weight="duotone"
-            />
+            <ArrowRightIcon aria-hidden data-icon="inline-end" />
           </Button>
         </Row>
         <Row label="icon only">

@@ -160,7 +160,7 @@ export const ActivityScreen = ({
         <Empty role="alert">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ClockCounterClockwiseIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("error_title")}</EmptyTitle>
             <EmptyDescription>{t("error_desc")}</EmptyDescription>
@@ -173,7 +173,7 @@ export const ActivityScreen = ({
               }}
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tError("try_again")}
             </Button>
           </EmptyContent>

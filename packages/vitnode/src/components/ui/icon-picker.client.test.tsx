@@ -25,5 +25,5 @@ test("searches and renders Duotone icons while emitting the saved menu ID", asyn
   });
   expect(screen.queryByRole("button", { name: "Bell" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Home" }));
-  expect(onSelect).toHaveBeenCalledWith("home");
+  expect(onSelect).toHaveBeenCalledWith("home", "duotone");
 });

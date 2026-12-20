@@ -677,7 +677,12 @@
         "hint_icon": "Pick an icon",
         "no_icons": "No icons found.",
         "loading_icons": "Loading icons…",
-        "skin_tone": "Skin tone"
+        "skin_tone": "Skin tone",
+        "weight": {
+          "label": "Icon style",
+          "duotone": "Duotone",
+          "regular": "Regular"
+        }
       },
       "icon_picker": {
         "placeholder": "Pick an icon",
@@ -2456,6 +2461,18 @@
         "retry": "Try again",
         "edit_removed": "This comment was removed while you were editing it. Your text is still here, but it can no longer be saved.",
         "reply_removed": "The comment you are replying to was removed. Your text is still here, but it can no longer be posted."
+      },
+      "unread": "Unread comments",
+      "activity": {
+        "closed": "closed this",
+        "reopened": "reopened this",
+        "moved": "moved this",
+        "moved_to": "moved this to <strong>{to}</strong>",
+        "moved_from_to": "moved this from <strong>{from}</strong> to <strong>{to}</strong>",
+        "renamed": "changed the title from <old>{from}</old> to <strong>{to}</strong>",
+        "tags_added": "added <tags></tags>",
+        "tags_removed": "removed <tags></tags>",
+        "tags_changed": "added <added></added> and removed <removed></removed>"
       },
       "share": {
         "label": "Share",
@@ -4804,6 +4821,48 @@
         "desc": "Check your connection and try again.",
         "retry": "Try again"
       }
+    },
+    "tags": {
+      "label": "Tags",
+      "tip": "Tags help readers find related topics. Pick up to {max}; readers can follow a tag to every topic that carries it. If your role can suggest tags, type a new one - it shows once staff approve it.",
+      "placeholder": "Search tags…",
+      "no_match": "No tag matches. Try another word.",
+      "empty_vocabulary": "No tags yet. Staff add them in the AdminCP under Content → Tags.",
+      "limit_reached": "You've added the maximum of {max} tags.",
+      "count_label": "{count} of {max} tags added",
+      "paste_added": "{added, plural, one {Added # tag} other {Added # tags}} from the pasted list.",
+      "paste_partial": "Added {added} from the pasted list; {skipped, plural, one {# label is} other {# labels are}} not in the vocabulary or over the limit.",
+      "list_label": "Tags",
+      "open_tag": "Search topics tagged {label}",
+      "search_group": "Tags",
+      "search_tag_hint": "Filter by tag",
+      "filter_label": "Tags",
+      "filter_add": "Add tag",
+      "filter_search": "Find a tag…",
+      "filter_none": "No other tags appear in these results.",
+      "filter_load_error": "Tags didn't load. Close and reopen the list to try again.",
+      "filter_remove": "Remove the {label} filter",
+      "filter_clear": "Clear all filters",
+      "missing_title": "This tag link no longer works",
+      "missing_desc": "{count, plural, one {The tag {tags} is} other {The tags {tags} are}} not available - it may have been archived. Remove it to see results.",
+      "missing_remove": "Remove unavailable tags",
+      "results_tagged": "Tagged {tags}",
+      "placeholder_suggest": "Search or suggest tags…",
+      "suggest": "Suggest “{label}”",
+      "suggest_sending": "Suggesting “{label}”…",
+      "suggest_pending": "Added “{label}”. Readers see it once staff approve it.",
+      "suggest_existing": "“{label}” is already a tag, so it was added.",
+      "suggest_error": {
+        "error": "Couldn't suggest the tag. Try again in a moment.",
+        "filtered": "This tag contains words the site doesn't allow: {words}.",
+        "forbidden": "Your role can't suggest new tags.",
+        "limit": "You already have 10 suggestions waiting. Try again once staff review them.",
+        "restricted": "Only some roles can add this tag.",
+        "retired": "Staff retired this tag, so it can't be suggested."
+      },
+      "pending_label": "(waiting for staff approval)",
+      "recommended_label": "Recommended",
+      "restricted_label": "Only some roles can add it"
     }
   },
   "admin": {
@@ -5113,6 +5172,10 @@
           "cron": "Cron jobs",
           "queue": "Queue tasks",
           "search": "Search index"
+        },
+        "content": {
+          "title": "Content",
+          "tags": "Tags"
         }
       },
       "search": {
@@ -5272,6 +5335,10 @@
           "word_filter": {
             "desc": "Words and phrases that are masked, held for approval or refused when members post.",
             "keywords": "censor, profanity, bad words, blocklist"
+          },
+          "tags": {
+            "desc": "The topic tags authors pick from, and their merges and archive.",
+            "keywords": "tags, labels, topics, vocabulary, merge, archive, aliases"
           }
         }
       },
@@ -6022,6 +6089,10 @@
         },
         "plugin_settings": {
           "unlimited": "Unlimited"
+        },
+        "tags": {
+          "suggest": "Suggest new tags",
+          "suggest_desc": "They can add a tag that isn't in the list yet. Others see it once staff approve it."
         }
       },
       "settings": {
@@ -6062,7 +6133,8 @@
           "actions": "Actions",
           "actions_desc": "Which AI actions they can use. Default follows <link>AI settings</link>.",
           "word_filter": "Word filter",
-          "two_factor": "Two-factor sign-in"
+          "two_factor": "Two-factor sign-in",
+          "tags": "Tags"
         }
       }
     },
@@ -8735,6 +8807,141 @@
           "title": "Check a member"
         }
       }
+    },
+    "content": {
+      "tags": {
+        "title": "Tags",
+        "desc": "Tags authors add to their topics. Review suggestions, recommend tags and choose who can add them.",
+        "create": "New tag",
+        "search": "Search tags…",
+        "records": "{count, plural, =0 {Not used yet} one {# record} other {# records}}",
+        "aliases": "old links: {aliases}",
+        "merged_into": "Merged into {label}",
+        "merge_pending": "{count, plural, one {# association still moving} other {# associations still moving}}",
+        "merge_done": "All associations moved",
+        "columns": {
+          "tag": "Tag",
+          "status": "Status",
+          "usage": "Used on"
+        },
+        "filters": {
+          "status": "Status"
+        },
+        "status": {
+          "active": "Active",
+          "archived": "Archived",
+          "merged": "Merged",
+          "all": "All statuses",
+          "pending": "Suggested"
+        },
+        "actions": {
+          "label": "Actions for {label}",
+          "merge": "Merge into…",
+          "archive": "Archive",
+          "restore": "Restore",
+          "edit": "Edit",
+          "approve": "Approve",
+          "reject": "Reject"
+        },
+        "empty": {
+          "title": "No tags yet",
+          "desc": "Add the first tags authors can pick when they write a topic.",
+          "filtered": "No tag matches these filters.",
+          "pending": "No suggestions are waiting. Members whose role has “Suggest new tags” can add some."
+        },
+        "form": {
+          "create_title": "New tag",
+          "sheet_desc": "Authors pick tags from this list. Members whose role can suggest tags add new ones for you to approve.",
+          "label": "Label",
+          "label_tip": "Up to {max} characters. Spacing and letter case are normalized, so “PostgreSQL” and “ postgresql ” are one tag. Punctuation counts: C, C++ and C# are three tags.",
+          "label_required": "Enter a label.",
+          "label_max": "Use at most {max} characters.",
+          "duplicate": "Another tag already has this label.",
+          "rename_note": "Links to #{slug} keep working after a rename: the old address becomes an alias.",
+          "submit_create": "Create tag",
+          "created": "Tag created",
+          "created_desc": "Authors can now pick #{label}.",
+          "exists": "Tag already exists",
+          "exists_desc": "#{label} is already in the vocabulary, so nothing was added.",
+          "error": "Couldn't save the tag",
+          "error_desc": "Try again in a moment.",
+          "edit_title": "Edit tag",
+          "recommended": "Recommended",
+          "recommended_desc": "Show it at the top of the authors' tag list.",
+          "access": "Who can add it",
+          "access_tip": "Everyone still sees the tag on topics and can search by it. This only limits who can put it on a topic, like “Announcement” for your team.",
+          "access_everyone": "Everyone",
+          "access_everyone_desc": "Any author can pick it.",
+          "access_roles": "Only some roles",
+          "access_roles_desc": "Only members of the roles you choose can pick it.",
+          "roles": "Roles",
+          "roles_placeholder": "Choose roles…",
+          "roles_required": "Choose at least one role.",
+          "submit_save": "Save tag",
+          "saved": "Tag saved",
+          "saved_desc": "Changes to #{label} are saved. A new label shows on topics once they are re-indexed."
+        },
+        "archive": {
+          "title": "Archive #{label}?",
+          "desc": "It leaves the picker, topic chips and search suggestions. Topics keep the association and revision history, so restoring brings it back.",
+          "confirm": "Archive tag",
+          "success": "Tag archived",
+          "success_desc": "#{label} is no longer offered or shown.",
+          "error": "Couldn't archive the tag",
+          "error_desc": "It may have been merged meanwhile. Refresh and try again."
+        },
+        "restore": {
+          "success": "Tag restored",
+          "success_desc": "#{label} is back on its topics.",
+          "error": "Couldn't restore the tag",
+          "error_desc": "Refresh and try again."
+        },
+        "merge": {
+          "title": "Merge #{label} into another tag",
+          "desc": "Every topic tagged with it moves to the destination, without duplicates. Old links keep working.",
+          "target_label": "Destination",
+          "target_search": "Find an active tag…",
+          "target_none": "No other active tag matches.",
+          "pick_target": "Pick a destination to see what changes.",
+          "preview_label": "Merge preview",
+          "source": "Merging",
+          "target": "Into",
+          "records": "{count, plural, =0 {no records} one {# record} other {# records}}",
+          "cancel": "Cancel",
+          "confirm": "Merge tags",
+          "success": "Merge started",
+          "success_desc": "#{source} now opens #{target}; its topics move in the background.",
+          "error": "Couldn't merge the tags",
+          "error_desc": "Try again in a moment.",
+          "conflict": "One of the tags changed meanwhile - it may already be merged. Refresh and try again."
+        },
+        "records_waiting": "{count, plural, =0 {Not used yet} one {Waiting on # record} other {Waiting on # records}}",
+        "roles_only": "Only {roles}",
+        "roles_none": "No role can add it",
+        "suggested_by": "Suggested by {name} {date}",
+        "suggested_by_deleted": "Suggested {date}",
+        "recommended": "Recommended",
+        "pending_alert": {
+          "title": "{count, plural, one {# tag suggestion is waiting} other {# tag suggestions are waiting}}",
+          "desc": "Members suggested tags you don't have yet. They show on topics once you approve them.",
+          "review": "Review suggestions"
+        },
+        "approve": {
+          "success": "Tag approved",
+          "success_desc": "#{label} is now in the list and shows on its topics.",
+          "error": "Couldn't approve the tag",
+          "error_desc": "It may have been reviewed meanwhile. Refresh and try again."
+        },
+        "reject": {
+          "title": "Reject #{label}?",
+          "desc": "{count, plural, =0 {The suggestion is deleted.} one {The suggestion is deleted and removed from # topic.} other {The suggestion is deleted and removed from # topics.}} Readers never saw it.",
+          "confirm": "Reject suggestion",
+          "success": "Suggestion rejected",
+          "success_desc": "#{label} was deleted.",
+          "error": "Couldn't reject the suggestion",
+          "error_desc": "It may have been reviewed meanwhile. Refresh and try again."
+        }
+      }
     }
   },
   "@vitnode/core:files:can_edit_alt": "Edit image ALT text",
@@ -8777,5 +8984,11 @@
   "@vitnode/core:moderation:can_warn": "Warn authors of this content",
   "@vitnode/core:word_filters": "Word filter",
   "@vitnode/core:word_filters:can_view": "View the word filter",
-  "@vitnode/core:word_filters:can_manage": "Add, edit and delete word filters"
+  "@vitnode/core:word_filters:can_manage": "Add, edit and delete word filters",
+  "@vitnode/core:tags": "Tags",
+  "@vitnode/core:tags:can_view": "View the tag vocabulary",
+  "@vitnode/core:tags:can_create": "Create tags",
+  "@vitnode/core:tags:can_edit": "Rename tags",
+  "@vitnode/core:tags:can_merge": "Merge tags",
+  "@vitnode/core:tags:can_archive": "Archive and restore tags"
 }

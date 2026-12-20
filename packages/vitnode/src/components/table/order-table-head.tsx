@@ -43,11 +43,10 @@ export function OrderTableHeadDataTable<T extends DataTableTMin>({
           "ease-fluid transition-transform duration-200 motion-reduce:transition-none",
           current.order === "desc" && "rotate-180",
         )}
-        weight="duotone"
       />
     );
   } else {
-    icon = <CaretUpDownIcon aria-hidden weight="duotone" />;
+    icon = <CaretUpDownIcon aria-hidden />;
   }
 
   return (

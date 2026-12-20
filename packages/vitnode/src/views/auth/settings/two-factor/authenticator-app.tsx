@@ -40,7 +40,6 @@ export const AuthenticatorKey = ({ secret, uri }: AuthenticatorSecret) => {
           <CaretDownIcon
             aria-hidden="true"
             className="ease-fluid size-4 shrink-0 transition-transform duration-200 group-aria-expanded/manual:rotate-180 motion-reduce:transition-none"
-            weight="duotone"
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">

@@ -191,7 +191,6 @@ const BrowserTab = ({
       <XIcon
         aria-hidden="true"
         className="text-muted-foreground size-3.5 shrink-0"
-        weight="duotone"
       />
     ) : null}
   </div>

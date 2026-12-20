@@ -18,6 +18,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lineIcon } from "@/lib/line-icon";
 import { pluginUpdatesQueryOptions } from "@/views/admin/views/core/system/plugins/plugin-updates-query";
 import { installedPluginsQueryOptions } from "@/views/admin/views/core/system/plugins/plugins-query";
 import {
@@ -30,6 +31,8 @@ import type { UpdateEntry } from "./update-entries";
 import { AdminLink } from "./admin-link";
 import { ADMIN_PLUGINS_HREF } from "./sidebar/nav/nav-model";
 import { updateGroupsOf } from "./update-entries";
+
+const DownloadLineIcon = lineIcon(DownloadIcon);
 
 const GROUP_LIMIT = 4;
 
@@ -174,7 +177,7 @@ const SecurityPillContent = ({
           />
           <UpdateGroup
             entries={groups.other}
-            icon={DownloadIcon}
+            icon={DownloadLineIcon}
             id="admin-security-pill-other"
             onNavigate={onNavigate}
             title={t("other")}

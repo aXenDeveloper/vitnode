@@ -59,7 +59,6 @@ function AccordionTrigger({
           aria-hidden
           className="ease-fluid pointer-events-none shrink-0 transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-180 motion-reduce:transition-none"
           data-slot="accordion-trigger-icon"
-          weight="duotone"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>

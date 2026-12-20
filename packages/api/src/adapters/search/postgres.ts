@@ -78,6 +78,7 @@ export const PostgresSearchAdapter = (): SearchProviderApiPlugin => ({
     canonicalStorage: true,
     facets: true,
     languageScopedDelete: true,
+    tagFilters: true,
     timeDecay: false,
   },
 

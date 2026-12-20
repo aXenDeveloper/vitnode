@@ -72,6 +72,10 @@ interface EsSource {
   languageCode: string;
   metadata: Record<string, unknown>;
   pluginId: string;
+  /** Active topic tag ids: exact `term` filters, one per required tag. */
+  tagIds?: number[];
+  /** The same tags' labels, analyzed for ordinary text search. */
+  tagLabels?: string;
   title: string;
   url: null | string;
 }
@@ -109,6 +113,8 @@ const toSource = (doc: SearchDocument): EsSource => ({
   containerId: doc.containerId ?? null,
   accessScopes: [...new Set(doc.accessScopes ?? [])],
   accessScopeCount: new Set(doc.accessScopes ?? []).size,
+  tagIds: [...new Set(doc.tagIds ?? [])],
+  tagLabels: [...new Set(doc.tagLabels ?? [])].join(" "),
   url: doc.url ?? null,
   isPublic: doc.isPublic ?? true,
   isHidden: doc.isHidden ?? false,
@@ -169,6 +175,11 @@ const buildFilters = (
   }
   if (params.authorIds?.length) {
     filter.push({ terms: { authorIds: [...params.authorIds] } });
+  }
+  // Every selected tag is required: one exact `term` per id, in the filter
+  // context, so tags narrow the hits before scoring, counts and pagination.
+  for (const tagId of new Set(params.tagIds ?? [])) {
+    filter.push({ term: { tagIds: tagId } });
   }
   if (params.containerId !== undefined) {
     filter.push({ term: { containerId: params.containerId } });
@@ -247,7 +258,7 @@ const buildQuery = (
         {
           multi_match: {
             query: term,
-            fields: ["title^3", "content"],
+            fields: ["title^3", "tagLabels^2", "content"],
             type: "best_fields",
           },
         },
@@ -356,6 +367,10 @@ export const ElasticsearchSearchAdapter = (
           imageId: { type: "integer" },
           isHidden: { type: "boolean" },
           itemKey: { type: "keyword" },
+          // Existing documents get the tag fields on the next rebuild; until
+          // then a tag filter finds only re-indexed items.
+          tagIds: { type: "integer" },
+          tagLabels: { type: "text" },
         },
       });
 
@@ -379,6 +394,8 @@ export const ElasticsearchSearchAdapter = (
             containerId: { type: "integer" },
             accessScopes: { type: "keyword" },
             accessScopeCount: { type: "integer" },
+            tagIds: { type: "integer" },
+            tagLabels: { type: "text" },
             url: { type: "keyword" },
             isPublic: { type: "boolean" },
             isHidden: { type: "boolean" },
@@ -429,6 +446,7 @@ export const ElasticsearchSearchAdapter = (
       timeDecay: true,
       authorBoost: true,
       languageScopedDelete: true,
+      tagFilters: true,
     },
 
     /**

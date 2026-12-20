@@ -10,9 +10,9 @@ const Verdict = ({ good }: { good: boolean }) => (
     className={`flex items-center gap-1 text-xs font-medium ${good ? 'text-success' : 'text-destructive'}`}
   >
     {good ? (
-      <CheckIcon aria-hidden className="size-3.5" weight="duotone" />
+      <CheckIcon aria-hidden className="size-3.5" />
     ) : (
-      <XIcon aria-hidden className="size-3.5" weight="duotone" />
+      <XIcon aria-hidden className="size-3.5" />
     )}
     {good ? 'Do' : "Don't"}
   </span>

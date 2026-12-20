@@ -144,7 +144,7 @@ export const MarketingActions = ({ className }: { className?: string }) => (
       to="/docs/$"
     >
       Start building
-      <ArrowRightIcon aria-hidden weight="duotone" />
+      <ArrowRightIcon aria-hidden />
     </Link>
 
     <a

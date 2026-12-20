@@ -36,6 +36,8 @@ import { useGeneralLanguage } from "../general/preview-language";
 import { pathWithoutLocalePrefix } from "./navigation-model";
 
 const ICON_ONLY = ["icon"] as const;
+// A menu link stores the icon id alone, so it has no weight to save.
+const NAVIGATION_ICON_WEIGHTS = ["duotone"] as const;
 
 /** The message of one issue, in the screen's words. */
 export const useIssueMessage = () => {
@@ -343,6 +345,7 @@ export const NavigationIconField = ({
         aria-labelledby={`${id}-label`}
         className="sm:w-64"
         icons={SITE_NAVIGATION_ICON_IDS}
+        iconWeights={NAVIGATION_ICON_WEIGHTS}
         onChange={next => {
           onChange(next?.type === "icon" ? next.value : null);
         }}

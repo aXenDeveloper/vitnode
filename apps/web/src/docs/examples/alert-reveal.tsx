@@ -33,7 +33,7 @@ export default function AlertRevealExample() {
           size="sm"
           variant="outline"
         >
-          <ArrowCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
           Clear
         </Button>
       </div>

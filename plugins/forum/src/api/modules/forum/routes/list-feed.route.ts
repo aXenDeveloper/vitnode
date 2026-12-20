@@ -1,5 +1,8 @@
 import { z } from "@hono/zod-openapi";
-import { zodContentPublicPerson } from "@vitnode/api/content";
+import {
+  zodContentPublicPerson,
+  zodContentTagSummary,
+} from "@vitnode/api/content";
 import {
   richTextMediaOf,
   zodRichTextMedia,
@@ -116,6 +119,8 @@ export const forumFeedRoute = buildRoute({
               slug: z.string(),
               /** Has a public solution; see the `solution` filter. */
               solved: z.boolean(),
+              /** The topic's active tags, for its chips. */
+              tags: z.array(zodContentTagSummary),
               title: z.string(),
               viewCount: z.number(),
             }),
@@ -264,6 +269,7 @@ export const forumFeedRoute = buildRoute({
               replies: replies.get(row.id) ?? { first: null, latest: [] },
               slug: row.slug,
               solved: solved.has(row.id),
+              tags: row.tags,
               title: row.title,
               viewCount: item.viewCount,
             },

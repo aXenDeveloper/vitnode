@@ -137,7 +137,6 @@ const Rows = ({
                         <ArrowRightIcon
                           aria-hidden="true"
                           className="text-foreground col-start-1 row-start-1 size-4 translate-y-3 opacity-0 transition-[translate,opacity] duration-150 ease-out group-data-active/row:translate-y-0 group-data-active/row:opacity-100 motion-reduce:translate-y-0!"
-                          weight="duotone"
                         />
                       </span>
                     ) : (

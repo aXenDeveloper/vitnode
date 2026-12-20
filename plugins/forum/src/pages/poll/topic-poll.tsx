@@ -29,6 +29,7 @@ import {
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { SlidingNumber } from "@vitnode/core/components/ui/sliding-number";
 import { createCoalescer } from "@vitnode/core/lib/coalesce";
+import { lineIcon } from "@vitnode/core/lib/line-icon";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { useContentLiveRefresh } from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -75,7 +76,7 @@ const BLOCK_ICONS = {
   closed: LockSimpleIcon,
   no_permission: ProhibitIcon,
   not_published: EyeSlashIcon,
-  sign_in: SignInIcon,
+  sign_in: lineIcon(SignInIcon),
   topic_closed: PauseCircleIcon,
 } as const;
 
@@ -94,7 +95,7 @@ const PollSummary = ({
   const results = viewer.results;
   const deadline = poll.closedAt ?? poll.closesAt;
   return (
-    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5">
+    <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 @sm:gap-x-3">
       {voting ? (
         <>
           <span>
@@ -102,7 +103,9 @@ const PollSummary = ({
               ? t("rules.single")
               : t("rules.multiple", { count: poll.maxChoices })}
           </span>
-          <span aria-hidden>·</span>
+          <span aria-hidden className="@max-2xs:hidden">
+            ·
+          </span>
           <span>
             {t(
               poll.allowVoteChange
@@ -183,7 +186,7 @@ const PollBlockNote = ({
           className={buttonVariants({ size: "sm", variant: "outline" })}
           href="/login"
         >
-          <SignInIcon aria-hidden weight="duotone" />
+          <SignInIcon aria-hidden />
           {t("sign_in_action")}
         </HrefLink>
       ) : null}
@@ -197,10 +200,8 @@ const PollResponse = ({
   poll,
   viewer,
   voting,
-  left,
 }: {
   children: React.ReactNode;
-  left: number;
   poll: ForumPollDescriptor;
   viewer: ForumPollViewer;
   voting: boolean;
@@ -232,11 +233,6 @@ const PollResponse = ({
                 ? "results.hidden_until_vote"
                 : "results.hidden_until_close",
             )}
-          </span>
-        ) : null}
-        {voting && poll.mode === "multiple" ? (
-          <span role="status">
-            {t("vote.hint_multiple", { count: poll.maxChoices, left })}
           </span>
         ) : null}
         {viewer.results && voting ? (
@@ -425,7 +421,7 @@ const TopicPoll = ({
         type="button"
         variant="outline"
       >
-        <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+        <ArrowsClockwiseIcon aria-hidden />
         {t("vote.change")}
       </Button>
     ) : null;
@@ -450,7 +446,7 @@ const TopicPoll = ({
             }}
             variant="outline"
           >
-            <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowsClockwiseIcon aria-hidden />
             {t("load_error.retry")}
           </Button>
         </EmptyContent>
@@ -477,12 +473,7 @@ const TopicPoll = ({
               reveal={vote.isSuccess && !showForm}
               selected={selected}
             />
-            <PollResponse
-              left={Math.max(0, poll.maxChoices - selected.length)}
-              poll={poll}
-              viewer={viewer}
-              voting={showForm}
-            >
+            <PollResponse poll={poll} viewer={viewer} voting={showForm}>
               {showForm ? (
                 <div className="flex items-center justify-end gap-2 @max-sm:w-full @max-sm:*:flex-1">
                   {changing ? (
@@ -496,7 +487,7 @@ const TopicPoll = ({
                     </Button>
                   ) : null}
                   <Button
-                    className="min-w-24"
+                    className="min-w-28 pointer-coarse:min-h-11"
                     disabled={selected.length === 0}
                     isLoading={vote.isPending}
                     type="submit"
@@ -518,12 +509,33 @@ const TopicPoll = ({
     <TopicPollFrame
       heading={
         <>
-          <ChartBarHorizontalIcon
+          <span
             aria-hidden
-            className="size-4"
-            weight="duotone"
-          />
-          <span aria-hidden>{t("title")}</span>
+            className="bg-primary text-primary-foreground inline-flex h-7 items-center gap-1.5 rounded-md px-2 font-semibold"
+          >
+            <ChartBarHorizontalIcon
+              aria-hidden
+              className="size-4.5"
+              weight="duotone"
+            />
+            {t("title")}
+          </span>
+          {showForm && poll.mode === "multiple" ? (
+            <span className="text-muted-foreground" role="status">
+              {t.rich("vote.selected", {
+                count: poll.maxChoices,
+                n: () => (
+                  <SlidingNumber
+                    className="text-foreground font-semibold"
+                    value={selected.length}
+                  />
+                ),
+              })}
+              {selected.length === poll.maxChoices ? (
+                <span className="sr-only"> {t("vote.limit")}</span>
+              ) : null}
+            </span>
+          ) : null}
         </>
       }
       question={poll.question}
@@ -545,7 +557,7 @@ const TopicPoll = ({
               size="sm"
               variant="outline"
             >
-              <ArrowsClockwiseIcon aria-hidden weight="duotone" />
+              <ArrowsClockwiseIcon aria-hidden />
               {t("load_error.retry")}
             </Button>
           </AlertDescription>

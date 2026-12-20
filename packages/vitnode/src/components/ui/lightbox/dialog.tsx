@@ -325,11 +325,7 @@ export const LightboxDialog = ({
                     aria-label={tGlobal("close")}
                     className={CONTROL_CLASS_NAME}
                   >
-                    <XIcon
-                      aria-hidden="true"
-                      className="size-5"
-                      weight="duotone"
-                    />
+                    <XIcon aria-hidden="true" className="size-5" />
                   </DialogPrimitive.Close>
                 </div>
               </div>
@@ -351,11 +347,7 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <CaretLeftIcon
-                        aria-hidden="true"
-                        className="size-6"
-                        weight="duotone"
-                      />
+                      <CaretLeftIcon aria-hidden="true" className="size-6" />
                     </button>
                     {/* Flex keeps the rolling number on the text's line;
                         whitespace-pre keeps the space before "of". */}
@@ -390,11 +382,7 @@ export const LightboxDialog = ({
                       }}
                       type="button"
                     >
-                      <CaretRightIcon
-                        aria-hidden="true"
-                        className="size-6"
-                        weight="duotone"
-                      />
+                      <CaretRightIcon aria-hidden="true" className="size-6" />
                     </button>
                   </div>
                 ) : null}

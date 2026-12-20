@@ -107,7 +107,6 @@ export const OverviewSettingsContent = ({
                       <ArrowUpRightIcon
                         aria-hidden
                         className="text-muted-foreground inline size-4 align-middle"
-                        weight="duotone"
                       />
                     </Link>
                     <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">

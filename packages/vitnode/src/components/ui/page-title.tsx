@@ -58,7 +58,7 @@ export const PageTitle = ({
             className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium transition-colors outline-none focus-visible:ring-3 [&_svg]:size-4"
             to={back.href}
           >
-            <ArrowLeftIcon aria-hidden="true" weight="duotone" />
+            <ArrowLeftIcon aria-hidden="true" />
             {back.label}
           </Link>
         ) : null}

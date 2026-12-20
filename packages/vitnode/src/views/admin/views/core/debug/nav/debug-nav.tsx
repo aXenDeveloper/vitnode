@@ -35,6 +35,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { lineIcon } from "@/lib/line-icon";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import {
   DEBUG_DIAGNOSTIC_TABS,
@@ -56,7 +57,7 @@ export const DEBUG_TAB_ICONS: Record<
   logs: ScrollIcon,
   overview: SquaresFourIcon,
   plugins: PuzzlePieceIcon,
-  queue: ListChecksIcon,
+  queue: lineIcon(ListChecksIcon),
   search: MagnifyingGlassIcon,
   services: PlugIcon,
   vitnode: CubeIcon,
@@ -197,7 +198,7 @@ export const DebugNav = ({
         <Drawer direction="left" onOpenChange={setIsOpen} open={isOpen}>
           <DrawerTrigger asChild>
             <Button className="w-full justify-start" variant="outline">
-              <ListIcon aria-hidden weight="duotone" />
+              <ListIcon aria-hidden />
               <span className="text-muted-foreground">{t("nav.menu")}</span>
               <span className="truncate">{t(`nav.${active}`)}</span>
             </Button>
@@ -213,7 +214,7 @@ export const DebugNav = ({
                   size="icon"
                   variant="ghost"
                 >
-                  <XIcon aria-hidden weight="duotone" />
+                  <XIcon aria-hidden />
                 </Button>
               </DrawerClose>
             </div>

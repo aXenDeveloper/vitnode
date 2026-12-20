@@ -90,7 +90,7 @@ export const SetupVerification = ({
             <AutoFormSubmitButton className="w-full" disabled={disabled}>
               {submitLabel ?? (
                 <>
-                  <ArrowRightIcon aria-hidden weight="duotone" />
+                  <ArrowRightIcon aria-hidden />
                   {t("continue")}
                 </>
               )}

@@ -89,11 +89,7 @@ export const FinalCtaSection = () => {
               key={point}
             >
               <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15">
-                <CheckIcon
-                  aria-hidden
-                  className="size-3.5 text-white"
-                  weight="duotone"
-                />
+                <CheckIcon aria-hidden className="size-3.5 text-white" />
               </span>
               {t(`cta.points.${point}`)}
             </li>
@@ -121,7 +117,7 @@ export const FinalCtaSection = () => {
             params={{ _splat: 'dev/setup' }}
             to="/docs/$"
           >
-            <ArrowRightIcon aria-hidden weight="duotone" />
+            <ArrowRightIcon aria-hidden />
             {t('hero.start')}
           </Link>
           {/* The switch before the command, so a longer command never moves it. */}

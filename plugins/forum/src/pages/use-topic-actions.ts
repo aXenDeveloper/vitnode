@@ -8,6 +8,7 @@ import {
   deleteTopic,
   forumQueryKeys,
   invalidateForumTopics,
+  invalidateTopicActivity,
   saveTopicClosed,
   saveTopicHidden,
   saveTopicPin,
@@ -59,9 +60,12 @@ export const useTopicActions = (
       toast.success(t(pinned ? "pin.pinned.title" : "pin.unpinned.title"), {
         description: t(pinned ? "pin.pinned.desc" : "pin.unpinned.desc"),
       });
-      await queryClient.invalidateQueries({
-        queryKey: forumQueryKeys.topicLists(),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: forumQueryKeys.topicLists(),
+        }),
+        invalidateTopicActivity(queryClient),
+      ]);
     },
   });
 

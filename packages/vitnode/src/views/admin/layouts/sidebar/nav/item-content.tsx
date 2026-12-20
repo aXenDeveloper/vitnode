@@ -91,7 +91,7 @@ export const ItemNavAdminContent = ({
           (isActive || hasActiveChild) && "text-primary",
         )}
       >
-        {icon ?? <ListIcon aria-hidden weight="duotone" />}
+        {icon ?? <ListIcon aria-hidden />}
         {isIconOnly && badge ? <NavBadgeDot badge={badge} /> : null}
       </span>
       <span
@@ -184,7 +184,6 @@ export const ItemNavAdminContent = ({
               "ease-fluid transition-transform duration-250 group-data-panel-open/collapsible:rotate-90 motion-reduce:transition-none",
               !badge && "ms-auto",
             )}
-            weight="duotone"
           />
         </CollapsibleTrigger>
       )}

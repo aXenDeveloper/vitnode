@@ -233,7 +233,7 @@ const ActivityEntryPanelContent = ({
               className={buttonVariants({ size: "sm", variant: "outline" })}
               to={entry.targetHref}
             >
-              <ArrowSquareOutIcon aria-hidden weight="duotone" />
+              <ArrowSquareOutIcon aria-hidden />
               {t("open_target")}
             </Link>
           ) : null}

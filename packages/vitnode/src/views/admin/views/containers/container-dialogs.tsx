@@ -298,7 +298,7 @@ const DeleteBody = ({
               type="button"
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("delete.content.retry")}
             </Button>
           )}

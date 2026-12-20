@@ -221,7 +221,6 @@ const FieldTranslateButton = ({
           <SpinnerGapIcon
             aria-hidden
             className="animate-spin motion-reduce:animate-none"
-            weight="duotone"
           />
         ) : (
           <SparkleIcon aria-hidden weight="duotone" />
@@ -326,7 +325,7 @@ export const TranslationChecklist = ({
           type="button"
           variant="ghost"
         >
-          <ChecksIcon aria-hidden weight="duotone" />
+          <ChecksIcon aria-hidden />
           {t("admin.article.editor.translate.mark_reviewed")}
         </Button>
       ) : null}
@@ -386,7 +385,6 @@ export const ContentSourceLine = ({
             "size-3.5 shrink-0 transition-[rotate] duration-200 ease-out motion-reduce:transition-none",
             expanded && "rotate-180",
           )}
-          weight="duotone"
         />
         <span className="shrink-0 font-medium">
           {t("source_label", { language: editor.sourceName })}

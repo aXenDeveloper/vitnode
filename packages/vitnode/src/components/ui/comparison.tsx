@@ -492,12 +492,10 @@ function ComparisonHandle({
                 <CaretLeftIcon
                   aria-hidden
                   className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:-translate-x-px group-data-dragging/comparison:-translate-x-0.5 motion-reduce:transition-none"
-                  weight="duotone"
                 />
                 <CaretRightIcon
                   aria-hidden
                   className="ease-fluid size-3.5 transition-transform duration-150 group-hover/comparison:translate-x-px group-data-dragging/comparison:translate-x-0.5 motion-reduce:transition-none"
-                  weight="duotone"
                 />
               </div>
             ))}

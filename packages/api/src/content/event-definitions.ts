@@ -89,6 +89,8 @@ const payloadSchemaOf = (
 ): ErasedContentEventSchema => {
   const id = definition.idStrategy === "serial" ? z.number().int() : z.string();
   const fieldNames = new Set(Object.keys(definition.fields));
+  // A record's tags are not a declared field, but a change to them is one.
+  if (definition.tags?.enabled) fieldNames.add("tags");
   const changedFields = z.array(
     z.string().refine(path => fieldNames.has(path.split(".")[0] ?? "")),
   );

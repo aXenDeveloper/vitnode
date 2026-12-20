@@ -24,6 +24,8 @@ import {
   SmileyIcon,
   SparkleIcon,
   SquaresFourIcon,
+  StackIcon,
+  TagIcon,
   TreeStructureIcon,
   UsersIcon,
   WarningIcon,
@@ -272,13 +274,26 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
       ],
     },
     {
+      href: "/admin/core/content",
+      title: key("admin.global.nav.content.title"),
+      icon: <StackIcon aria-hidden weight="duotone" />,
+      items: [
+        {
+          title: key("admin.global.nav.content.tags"),
+          icon: <TagIcon aria-hidden weight="duotone" />,
+          href: "/admin/core/content/tags",
+          permission: staffPermissionArgs(admin.tags.canView),
+        },
+      ],
+    },
+    {
       href: "/admin/core/moderation",
       title: key("admin.global.nav.moderation.title"),
       icon: <FlagIcon aria-hidden weight="duotone" />,
       items: [
         {
           title: key("admin.global.nav.moderation.report_reasons"),
-          icon: <ListChecksIcon aria-hidden weight="duotone" />,
+          icon: <ListChecksIcon aria-hidden />,
           href: "/admin/core/moderation/report-reasons",
           permission: staffPermissionArgs(admin.report_reasons.canView),
         },
@@ -303,7 +318,7 @@ const coreNavGroup = (): AdminNavGroupDeclaration => ({
       items: [
         {
           title: key("admin.global.nav.ai.overview"),
-          icon: <ChartLineUpIcon aria-hidden weight="duotone" />,
+          icon: <ChartLineUpIcon aria-hidden />,
           href: "/admin/core/ai",
           permission: staffPermissionArgs(admin.ai.canView),
         },

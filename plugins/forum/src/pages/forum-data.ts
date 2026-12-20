@@ -1,6 +1,7 @@
 import type { RichTextMedia } from "@vitnode/api/content/rich-text";
 
 import { zodRichTextMedia } from "@vitnode/api/content/rich-text";
+import { zodContentTagSummary } from "@vitnode/api/content/tags/schema";
 import { zodContentPublicPerson } from "@vitnode/core/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { z } from "zod";
@@ -127,6 +128,7 @@ export const zodFeedTopic = z.object({
   slug: z.string(),
   /** Has a public solution. */
   solved: z.boolean().catch(false),
+  tags: z.array(zodContentTagSummary).catch([]),
   title: z.string(),
   viewCount: z.number(),
 });

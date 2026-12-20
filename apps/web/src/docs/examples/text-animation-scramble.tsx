@@ -20,7 +20,7 @@ export default function TextAnimationScrambleExample() {
         size="sm"
         variant="outline"
       >
-        <ArrowRightIcon aria-hidden="true" weight="duotone" />
+        <ArrowRightIcon aria-hidden="true" />
         Next step
       </Button>
     </Card>

@@ -84,14 +84,14 @@ export const CoreTour = () => {
               onClick={() => goTo(centre - 1)}
               type="button"
             >
-              <CaretLeftIcon aria-hidden weight="duotone" />
+              <CaretLeftIcon aria-hidden />
             </button>
             <button
               aria-label={t('next')}
               onClick={() => goTo(centre + 1)}
               type="button"
             >
-              <CaretRightIcon aria-hidden weight="duotone" />
+              <CaretRightIcon aria-hidden />
             </button>
           </div>
         </div>

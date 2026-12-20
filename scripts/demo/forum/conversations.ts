@@ -118,15 +118,39 @@ export interface DemoPoll {
   votes: Record<string, number[]>;
 }
 
+/**
+ * Something staff do to a topic after it is posted, `after` hours later
+ * (`"end"`: once the thread has gone quiet). Each one shows in the timeline
+ * between the replies, such as "staff pinned this".
+ */
+interface DemoModerationStep {
+  after: "end" | number;
+}
+
+export type DemoModeration =
+  | (DemoModerationStep & { action: "pin" | "unpin" })
+  | (DemoModerationStep & {
+      action: "move";
+      /** Key of the forum it moves to. */
+      to: string;
+    })
+  | (DemoModerationStep & {
+      action: "retag";
+      /** Keys of `DEMO_TAGS`: the whole new list. */
+      tags: string[];
+    })
+  | (DemoModerationStep & { action: "retitle"; title: string });
+
 export interface DemoTopic {
   /** Marked as the best answer, before any close or hide. */
   answer?: DemoAnswer;
   by: string;
   /**
    * Staff close it to new replies once the thread goes quiet, this many
-   * hours later.
+   * hours later, and with `reopenAfter` open it again that many hours after
+   * closing it.
    */
-  closed?: { after: number };
+  closed?: { after: number; reopenAfter?: number };
   /** When it was posted, in days before now on a 42-day timeline (`--days` scales it). */
   daysAgo: number;
   edits?: DemoEdit[];
@@ -139,11 +163,21 @@ export interface DemoTopic {
    * reports and warning are dealt with. Its author and moderators still see it.
    */
   hidden?: { after: number; reason: string };
+  /** What staff do to it later, in order; see {@link DemoModeration}. */
+  moderation?: DemoModeration[];
   poll?: DemoPoll;
   react?: DemoReactions;
   replies: DemoReply[];
   /** Members who report the topic to the moderators. */
   reportedBy?: { by: string; description: string }[];
+  /**
+   * Labels the author suggests while writing, because the vocabulary lacks
+   * them. They go on the topic waiting for staff; see `tags.ts` for which are
+   * approved, merged or left waiting.
+   */
+  suggestTags?: string[];
+  /** Keys of `DEMO_TAGS` the author picks, in order. */
+  tags?: string[];
   text: string;
   title: string;
   /** Staff warn the author for it, after the reports come in; the warning resolves the first. */
@@ -288,6 +322,8 @@ export const DEMO_TOPICS: DemoTopic[] = [
     forum: "announcements",
     by: "staff",
     title: "Welcome to the community - start here",
+    tags: ["announcement", "beginner"],
+    moderation: [{ action: "pin", after: 0.2 }],
     daysAgo: 42,
     text: `Hi everyone, and welcome! This is a place to talk about coffee at home: brewing it, buying gear for it, and occasionally ruining a bag of good beans on the way to a great cup.
 
@@ -338,6 +374,8 @@ Enjoy, and thanks for being here.`,
     forum: "announcements",
     by: "staff",
     title: "Community guidelines",
+    tags: ["announcement"],
+    moderation: [{ action: "pin", after: 0.5 }],
     daysAgo: 41.8,
     text: `A few short rules, so this stays a friendly place.
 
@@ -376,6 +414,7 @@ Questions about the rules? Reply here.`,
     forum: "announcements",
     by: "staff",
     title: "Meetup recap: our first community coffee morning",
+    tags: ["announcement", "meetups"],
     daysAgo: 7,
     text: `Thank you to everyone who came on Saturday! Fourteen of us took over the back room of the café downstairs, and it turned into a three-hour tasting session.
 
@@ -443,6 +482,12 @@ We will do this again next month. Reply with a Saturday that works for you, and 
     forum: "announcements",
     by: "staff",
     title: "Next meetup: what should we taste?",
+    tags: ["announcement", "meetups"],
+    // On top while members vote, taken down once the thread goes quiet.
+    moderation: [
+      { action: "pin", after: 1 },
+      { action: "unpin", after: "end" },
+    ],
     daysAgo: 4,
     text: `Same place, first Saturday of next month, from 10:00. This time you pick the tasting.
 
@@ -497,6 +542,7 @@ Vote for up to **two**. You can change your vote until the poll closes, and we w
     forum: "announcements",
     by: "staff",
     title: "How to format your posts - a quick cheat sheet",
+    tags: ["announcement", "beginner"],
     // A reference page: questions go in their own topics.
     closed: { after: 2 },
     daysAgo: 40,
@@ -580,6 +626,7 @@ I'll be using this one a lot.`,
     forum: "introductions",
     by: "ines",
     title: "Hello from Lisbon - complete beginner",
+    tags: ["beginner"],
     daysAgo: 38,
     text: `Hi all! I'm Inês. I've been drinking café from the pastelaria downstairs for years, and this month I finally bought a small espresso machine for home.
 
@@ -637,6 +684,7 @@ Figured it was time to stop lurking and say thanks.`,
     forum: "introductions",
     by: "priya",
     title: "Hi from Bangalore - moka pot person, espresso-curious",
+    tags: ["beginner", "espresso"],
     daysAgo: 31,
     text: `Hi all! Priya here. I grew up with filter coffee made in a steel South Indian filter, and for the last few years my daily brew has been a moka pot.
 
@@ -672,6 +720,7 @@ I just bought my first espresso machine (a small single boiler), so expect a lot
     forum: "espresso",
     by: "priya",
     title: "Shots running way too fast, even at the finest setting",
+    tags: ["espresso", "grinders", "beginner"],
     answer: { reply: 0 },
     daysAgo: 30,
     text: `I need help. My shots run in about **12 seconds** no matter what I do.
@@ -749,6 +798,7 @@ If it is one hole, that is a pressurised basket. It is made for pre-ground coffe
     forum: "espresso",
     by: "oliver",
     title: "Is a bottomless portafilter worth it, or just a toy?",
+    tags: ["espresso", "home-setup"],
     daysAgo: 26,
     text: `Everyone online seems to own a bottomless portafilter. As far as I can tell it makes a nice video and sprays coffee on your counter.
 
@@ -807,6 +857,7 @@ Here is the whole routine on a bottomless one: grind, distribute, tamp, then the
     forum: "espresso",
     by: "sofia",
     title: "Latte art progress - six weeks of hearts",
+    tags: ["latte-art", "milk"],
     daysAgo: 18,
     text: `Sharing my progress for anyone just starting with milk.
 
@@ -850,6 +901,7 @@ What finally helped: less foam than I thought, and pouring **closer** to the sur
     forum: "espresso",
     by: "maya",
     title: "Dialing in a new bag - my espresso routine, step by step",
+    tags: ["espresso", "recipes"],
     daysAgo: 12,
     text: `Every new bag goes through the same routine, and it saves me a lot of sink shots. Sharing it since a few of you asked.
 
@@ -910,6 +962,7 @@ The ratio episode of this series is the clearest explanation I've found of why s
     forum: "espresso",
     by: "sofia",
     title: "Milk steaming: the videos that finally made it click",
+    tags: ["milk", "latte-art"],
     daysAgo: 8,
     followers: ["leo", "oliver"],
     text: `After my latte art thread, people keep asking how I learned to steam milk. Honestly: these two videos, watched about fifty times each.
@@ -967,6 +1020,8 @@ And this one is great for the jug position, step by step:
     forum: "filter",
     by: "tomasz",
     title: "My everyday V60 recipe after a year of tweaking",
+    tags: ["recipes"],
+    suggestTags: ["Pourover"],
     daysAgo: 24,
     text: `This is where I ended up after a year of daily brews. Works for most light to medium roasts.
 
@@ -1028,6 +1083,7 @@ My starting point was this video. I changed the ratio and the pours over time, b
     forum: "filter",
     by: "leo",
     title: "Why does my pour-over taste sour and empty?",
+    tags: ["pour-over", "beginner"],
     answer: { reply: 0 },
     daysAgo: 21,
     edits: [
@@ -1079,6 +1135,8 @@ This one-cup technique video shows the pace you are aiming for:
     forum: "filter",
     by: "tomasz",
     title: "AeroPress, French press, Chemex: a week of side-by-sides",
+    tags: ["pour-over"],
+    suggestTags: ["AeroPress"],
     daysAgo: 15,
     followers: ["priya", "leo", "maya"],
     text: `Same beans (a washed Colombian), same water, same grinder, three methods, one week. My notes:
@@ -1144,6 +1202,9 @@ For the AeroPress and the French press I followed these two techniques, and both
     forum: "filter",
     by: "tomasz",
     title: "Brew ratio cheat sheet - every method, one table",
+    tags: ["recipes", "pour-over", "espresso", "cold-brew"],
+    // Popular enough that staff keep it on top of Filter.
+    moderation: [{ action: "pin", after: 30 }],
     daysAgo: 19,
     text: `People keep asking for numbers, so here is everything I use in one table. Starting points, not rules: taste and adjust.
 
@@ -1223,6 +1284,7 @@ I see what you did there.`,
     forum: "coldbrew",
     by: "jonas",
     title: "Cold brew concentrate ratio for summer?",
+    tags: ["cold-brew", "recipes"],
     answer: { reply: 0 },
     daysAgo: 9,
     text: `Summer is coming and I want a big jar of concentrate in the fridge.
@@ -1286,6 +1348,8 @@ Filter twice: once through a sieve, then a paper filter. That fixes the mud.`,
     forum: "coldbrew",
     by: "jonas",
     title: "Iced filter coffee vs cold brew - I tested both",
+    tags: ["cold-brew", "pour-over"],
+    suggestTags: ["Iced coffee"],
     daysAgo: 4,
     followers: ["hana", "priya", "maya"],
     text: `After my cold brew thread, @tomasz kept telling me iced filter coffee is better. So I brewed both with the same beans.
@@ -1342,6 +1406,7 @@ Verdict: iced filter for black coffee, cold brew for milk. Both stay in the rota
     forum: "grinders",
     by: "leo",
     title: "Upgrading from a blade grinder on a student budget",
+    tags: ["grinders", "buying-advice", "beginner"],
     answer: { reply: 0 },
     daysAgo: 16,
     text: `I have a blade grinder and my coffee is inconsistent no matter what. What is the cheapest real improvement?
@@ -1380,6 +1445,7 @@ I mostly make pour-over and AeroPress. Espresso is not in my budget right now.`,
     forum: "grinders",
     by: "oliver",
     title: "A grinder for the home office - does quiet matter?",
+    tags: ["grinders", "home-setup"],
     daysAgo: 2,
     followers: ["jonas", "priya"],
     text: `I work from home and grind three times a day, often during calls. My current grinder sounds like a leaf blower.
@@ -1428,6 +1494,7 @@ Is a quieter grinder worth paying for, or is that marketing? Hand grinders are a
     forum: "machines",
     by: "ines",
     title: "How often should I descale, and with what?",
+    tags: ["maintenance", "home-setup"],
     // @ines never came back to mark it, so a moderator did.
     answer: { reply: 0, byStaff: true, after: 30 },
     daysAgo: 14,
@@ -1462,6 +1529,7 @@ How often depends on your water. Use a citric-acid based descaler, and ideally g
     forum: "machines",
     by: "nadia",
     title: "Buyer's checklist: your first espresso machine",
+    tags: ["buying-advice", "espresso", "beginner"],
     daysAgo: 20,
     text: `This question comes up every week, so here's a checklist to go through before you buy. Bookmark it, print it, argue with it.
 
@@ -1538,6 +1606,7 @@ Can confirm. Mine doesn't fit under the cupboards, so I pull it out every mornin
     forum: "roasting",
     by: "dev",
     title: "First roast with a popcorn popper - notes",
+    tags: ["roast-logs", "beans"],
     daysAgo: 11,
     text: `Did my first roast this weekend with a hot-air popcorn popper on the balcony.
 
@@ -1583,6 +1652,8 @@ Rested two days and brewed as pour-over. Bright and a little grassy, but *very* 
     forum: "roasting",
     by: "dev",
     title: "Roast log #3: first batch on a drum roaster",
+    tags: ["roast-logs", "beans"],
+    suggestTags: ["Drum roaster"],
     daysAgo: 5,
     followers: ["jonas", "hana", "leo"],
     text: `After a month of popcorn popper roasts, I got to use a small drum roaster at a local roastery. Totally different world.
@@ -1645,6 +1716,7 @@ And this one goes deeper into timing and cooling:
     forum: "beans",
     by: "nadia",
     title: "What are you drinking this week?",
+    tags: ["beans"],
     daysAgo: 3,
     text: "The weekly thread. Bean, roaster or origin, how you brew it, and one line on how it tastes.",
     react: { like: 4 },
@@ -1698,6 +1770,7 @@ And this one goes deeper into timing and cooling:
     forum: "beans",
     by: "hana",
     title: "My first cupping - notes from a beginner",
+    tags: ["beans", "beginner"],
     daysAgo: 10,
     followers: ["maya", "priya", "dev"],
     text: `The roastery two streets away runs a public cupping on Saturdays, so I finally went. Eight coffees, a lot of slurping, and I understood maybe half of it.
@@ -1754,8 +1827,10 @@ My favourite was a Kenyan that honestly tasted like tangerines. I bought a bag o
     forum: "beans",
     by: "oliver",
     title: "Unpopular opinion: light roasts are overrated",
-    // Ended on a good note; staff close it before round two.
-    closed: { after: 6 },
+    tags: ["light-roast", "dark-roast", "beans"],
+    // Ended on a good note; staff close it before round two, then open it
+    // again the next day once everyone has cooled down.
+    closed: { after: 6, reopenAfter: 26 },
     daysAgo: 13,
     text: `I'll say it. Half the light roasts I've bought taste like hot lemon water with a ++very++ expensive label.
 
@@ -1940,9 +2015,16 @@ Visit our shop and order now, free delivery, best deals every day. Contact us fo
   // The word filters at work (`filters.ts`): masked words in a friendly
   // thread, a fair post held and approved, spam held or refused outright.
   {
-    forum: "grinders",
+    // Posted under Espresso; staff move it where grinder questions live and
+    // add the tag it was missing.
+    forum: "espresso",
     by: "jonas",
     title: "Is a hand grinder enough for espresso?",
+    tags: ["espresso"],
+    moderation: [
+      { action: "move", to: "grinders", after: 1.5 },
+      { action: "retag", tags: ["grinders", "espresso"], after: 1.6 },
+    ],
     daysAgo: 6.5,
     text: "Thinking of skipping the electric grinder and going manual for espresso. Realistic, or will I regret it every single morning?",
     replies: [
@@ -1982,6 +2064,7 @@ Visit our shop and order now, free delivery, best deals every day. Contact us fo
     forum: "roasting",
     by: "sofia",
     title: "Our local roaster gave the forum a discount",
+    tags: ["beans"],
     daysAgo: 5.5,
     text: `Talked to the folks at Hill Street Roasters on Saturday. They offered everyone here 10% off whole beans for a month, promo code **FORUM10** at the counter.
 
@@ -2030,7 +2113,16 @@ DM me on Telegram for details.`,
   {
     forum: "coldbrew",
     by: "hana",
-    title: "Cold brew ratio for a 1 litre jar?",
+    // A vague title that staff make searchable.
+    title: "cold brew help pls",
+    tags: ["cold-brew", "beginner"],
+    moderation: [
+      {
+        action: "retitle",
+        title: "Cold brew ratio for a 1 litre jar?",
+        after: 2,
+      },
+    ],
     answer: { reply: 0 },
     daysAgo: 3.5,
     text: "Making my first batch this weekend. What ratio do you use for a 1 litre jar, and how long do you steep it?",

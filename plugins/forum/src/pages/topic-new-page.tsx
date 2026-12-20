@@ -76,6 +76,7 @@ import {
   PreviewDialog,
   ReadyFrame,
   submitTopicShortcut,
+  TagsField,
   TitleField,
   useDraft,
 } from "./topic-composer";
@@ -363,10 +364,14 @@ const TopicNewPage = ({
   if (!formSchema) return <NoForums />;
 
   const onSubmit: AutoFormOnSubmit<TopicCreateFormSchema> = async (
-    { forum, ...values },
+    { forum, tags, ...values },
     form,
   ) => {
-    const topicValues = { ...values, forum: Number(forum) };
+    const topicValues = {
+      ...values,
+      forum: Number(forum),
+      tags: tags.map(tag => tag.id),
+    };
     const forumSettings = pollSettingsOfForum(forums, forum);
     if (poll && !forumSettings.polls) {
       setPollErrors({ poll: "polls_disabled" });
@@ -491,6 +496,7 @@ const TopicNewPage = ({
               component: props => <LiveForumField {...props} forums={forums} />,
             },
             { id: "body", component: props => <BodyField {...props} /> },
+            { id: "tags", component: props => <TagsField {...props} /> },
           ]}
           formSchema={formSchema}
           layout={fields => (
@@ -500,11 +506,7 @@ const TopicNewPage = ({
                   className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
                   href={FORUM_HREF}
                 >
-                  <ArrowLeftIcon
-                    aria-hidden="true"
-                    className="size-4"
-                    weight="duotone"
-                  />
+                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
                   {t("new.back")}
                 </HrefLink>
                 <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
@@ -536,6 +538,7 @@ const TopicNewPage = ({
                       {fields.title}
                     </TitleWithSimilar>
                     {fields.body}
+                    {fields.tags}
                   </ComposerFrame>
                   {pollFrame}
                 </div>

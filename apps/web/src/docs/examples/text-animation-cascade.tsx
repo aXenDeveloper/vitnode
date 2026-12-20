@@ -19,7 +19,7 @@ export default function TextAnimationCascadeExample() {
         size="sm"
         variant="outline"
       >
-        <ArrowRightIcon aria-hidden="true" weight="duotone" />
+        <ArrowRightIcon aria-hidden="true" />
         Next status
       </Button>
     </Card>

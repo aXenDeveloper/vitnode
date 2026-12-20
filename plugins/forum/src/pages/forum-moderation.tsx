@@ -104,7 +104,7 @@ export const ForumModeration = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden />
             {t("retry")}
           </Button>
         </div>
@@ -134,7 +134,7 @@ const ModeratedFeed = ({
       {children({
         selectAll:
           topics.length > 0 ? (
-            <label className="text-muted-foreground flex min-h-11 shrink-0 cursor-pointer items-center gap-3 px-3 text-sm font-medium">
+            <label className="text-muted-foreground flex min-h-11 shrink-0 cursor-pointer items-center gap-2 px-3 text-sm font-medium lg:ps-1">
               <Checkbox
                 aria-label={t("all")}
                 checked={selection.allSelected}

@@ -269,7 +269,7 @@ export const AutoFormArray = ({
           type="button"
           variant="outline"
         >
-          <PlusIcon aria-hidden weight="duotone" />
+          <PlusIcon aria-hidden />
           {addButtonLabel}
         </Button>
       </FieldGroup>

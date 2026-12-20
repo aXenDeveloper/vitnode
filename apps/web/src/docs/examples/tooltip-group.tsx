@@ -10,12 +10,13 @@ import {
   TooltipGroup,
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 
 const tools = [
   { icon: TextBIcon, label: 'Bold' },
-  { icon: TextItalicIcon, label: 'Italic' },
-  { icon: TextUnderlineIcon, label: 'Underline' },
-  { icon: LinkIcon, label: 'Insert link' },
+  { icon: lineIcon(TextItalicIcon), label: 'Italic' },
+  { icon: lineIcon(TextUnderlineIcon), label: 'Underline' },
+  { icon: lineIcon(LinkIcon), label: 'Insert link' },
   { icon: ImageIcon, label: 'Add an image from your files' },
 ]
 

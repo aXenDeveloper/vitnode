@@ -33,7 +33,7 @@ export const CodeBlockAction = () => {
           pressed={isCodeBlock}
           size="sm"
         >
-          <CodeBlockIcon aria-hidden weight="duotone" />
+          <CodeBlockIcon aria-hidden />
         </Toggle>
       </div>
     </TooltipWithContent>

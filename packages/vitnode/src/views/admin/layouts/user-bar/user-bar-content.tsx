@@ -199,7 +199,7 @@ export const UserBarAdminContent = ({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={onSignOut} variant="destructive">
-              <SignOutIcon aria-hidden weight="duotone" />
+              <SignOutIcon aria-hidden />
               {t("log_out")}
             </DropdownMenuItem>
           </DropdownMenuContent>

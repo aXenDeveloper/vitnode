@@ -143,7 +143,7 @@ export const PrivacyRequestsFrame = ({
             to={debugTabPath("deletions")}
           >
             {t("open")}
-            <CaretRightIcon aria-hidden weight="duotone" />
+            <CaretRightIcon aria-hidden />
           </Link>
         </FrameAction>
       </FrameHeader>

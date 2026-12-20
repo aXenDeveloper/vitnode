@@ -105,7 +105,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <ArrowUpIcon aria-hidden weight="duotone" />
+                    <ArrowUpIcon aria-hidden />
                   </Button>
                   <Button
                     aria-label={t("list.move_down", { position: index + 1 })}
@@ -117,7 +117,7 @@ export const ContentRepeatableField = ({
                     type="button"
                     variant="ghost"
                   >
-                    <ArrowDownIcon aria-hidden weight="duotone" />
+                    <ArrowDownIcon aria-hidden />
                   </Button>
                   <Button
                     aria-label={t("list.remove", { position: index + 1 })}
@@ -173,7 +173,7 @@ export const ContentRepeatableField = ({
         type="button"
         variant="outline"
       >
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {t("list.add", { label: spec.label })}
       </Button>
     </fieldset>

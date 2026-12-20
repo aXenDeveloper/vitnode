@@ -323,7 +323,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
             size="sm"
             variant="ghost"
           >
-            <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+            <ArrowCounterClockwiseIcon aria-hidden />
             Reset
           </Button>
         </div>

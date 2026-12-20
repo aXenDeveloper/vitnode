@@ -34,6 +34,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { TooltipGroup, TooltipWithContent } from "@/components/ui/tooltip";
+import { lineIcon } from "@/lib/line-icon";
 
 import type { LegalOutline } from "./legal-outline";
 
@@ -42,6 +43,9 @@ import { LegalFallbackNotice } from "./legal-fallback-notice";
 import { legalOutline } from "./legal-outline";
 import { LegalStatusBadge } from "./legal-status-badge";
 import { LegalPrintButton } from "./print-button";
+
+const ClockCounterClockwiseLineIcon = lineIcon(ClockCounterClockwiseIcon);
+const TextAlignLeftLineIcon = lineIcon(TextAlignLeftIcon);
 
 const KINDS: LegalDocumentKind[] = ["terms", "privacy"];
 
@@ -99,7 +103,7 @@ const LegalVersionsNav = ({
 
   return (
     <nav aria-label={t("versions")} className="flex flex-col gap-3">
-      <NavLabel icon={ClockCounterClockwiseIcon}>{t("versions")}</NavLabel>
+      <NavLabel icon={ClockCounterClockwiseLineIcon}>{t("versions")}</NavLabel>
       {/* One shared tooltip glides between the rows instead of reopening. */}
       <TooltipGroup side="right">
         <ul className="-mx-2 flex flex-col">
@@ -187,7 +191,7 @@ const OnThisPage = ({
 
   return (
     <nav aria-label={t("on_this_page")} className="flex flex-col gap-4">
-      <NavLabel icon={TextAlignLeftIcon}>{t("on_this_page")}</NavLabel>
+      <NavLabel icon={TextAlignLeftLineIcon}>{t("on_this_page")}</NavLabel>
       <TableOfContents headings={headings} />
     </nav>
   );
@@ -207,14 +211,12 @@ const OnThisPageCollapsible = ({
           <TextAlignLeftIcon
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0"
-            weight="duotone"
           />
           {t("on_this_page")}
         </span>
         <CaretDownIcon
           aria-hidden="true"
           className="text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 group-data-panel-open:rotate-180 motion-reduce:transition-none"
-          weight="duotone"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">

@@ -75,7 +75,7 @@ function Dialog({ onOpenChange, open: openProp, ...props }: DialogProps) {
         <ConfirmActionAlertDialog
           description={t("are_you_sure_want_to_leave_form.desc")}
           finalFocus={alwaysRestoreFocus}
-          icon={<SignOutIcon aria-hidden weight="duotone" />}
+          icon={<SignOutIcon aria-hidden />}
           onOpenChange={setOpenAlertDialogBeforeClose}
           onSubmit={({ onClose }) => {
             setIsDirty(false);

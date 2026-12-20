@@ -126,7 +126,7 @@ const RevokeDialog = ({
             <>
               {fields.reason}
               <ReasonFormFooter>
-                <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
+                <ArrowUUpLeftIcon aria-hidden="true" />
                 {submitLabel}
               </ReasonFormFooter>
             </>
@@ -210,11 +210,7 @@ export const WarningFacts = ({
               href={warning.content.url}
             >
               {warning.content.title ?? t("list.untitled")}
-              <ArrowSquareOutIcon
-                aria-hidden="true"
-                className="size-3.5"
-                weight="duotone"
-              />
+              <ArrowSquareOutIcon aria-hidden="true" className="size-3.5" />
             </a>
           ) : (
             (warning.content.title ?? t("list.untitled"))
@@ -310,7 +306,7 @@ export const RevokeWarningButton = ({
         size="sm"
         variant="outline"
       >
-        <ArrowUUpLeftIcon aria-hidden="true" weight="duotone" />
+        <ArrowUUpLeftIcon aria-hidden="true" />
         {t("revoke.button")}
       </Button>
       <RevokeDialog

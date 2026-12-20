@@ -50,7 +50,6 @@ export const ForumSidebar = ({ stats, subforums }: SidebarProps) => {
           <CaretDownIcon
             aria-hidden
             className="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
-            weight="duotone"
           />
         </summary>
         <div className="flex flex-col gap-2 p-2">

@@ -5,6 +5,7 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { lineIcon } from "@/lib/line-icon";
 
 import type {
   SaveSsoPreferences,
@@ -18,6 +19,8 @@ import type {
 import { SettingsGroup, SettingsRow } from "../settings-group";
 import { sourcedFieldsOf } from "./profile-field-state";
 import { useStartFailureToast } from "./sso-start-feedback";
+
+const ArrowsClockwiseLineIcon = lineIcon(ArrowsClockwiseIcon);
 
 const SyncNowButton = ({
   onStart,
@@ -49,7 +52,7 @@ const SyncNowButton = ({
       size="sm"
       variant="outline"
     >
-      <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowsClockwiseIcon aria-hidden="true" />
       {t("sync.sync_now")}
     </Button>
   );
@@ -117,7 +120,7 @@ export const SsoSyncGroup = ({
       {rows.map(({ fields, provider }) => (
         <SettingsRow
           description={fields.map(field => t(`fields.${field}`)).join(", ")}
-          icon={ArrowsClockwiseIcon}
+          icon={ArrowsClockwiseLineIcon}
           key={provider.id}
           label={provider.name}
           stacked

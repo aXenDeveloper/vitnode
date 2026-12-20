@@ -11,6 +11,8 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { lineIcon } from "@/lib/line-icon";
+
 export const MATRIX_ROW =
   "grid grid-cols-7 items-center border-b sm:grid-cols-6";
 export const MATRIX_GROUP_CELL =
@@ -19,7 +21,7 @@ export const MATRIX_ACTION_CELL = "flex justify-center px-1 py-2.5";
 
 const ACTION_ICONS: Record<ContentAccessAction, React.ElementType> = {
   comment: ChatIcon,
-  downloadAttachments: PaperclipIcon,
+  downloadAttachments: lineIcon(PaperclipIcon),
   read: BookOpenIcon,
   view: EyeIcon,
 };

@@ -18,6 +18,7 @@ import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { roleOptionName } from "@/components/form/fields/roles";
+import { RoleFormat } from "@/components/role-format";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Collapsible,
@@ -52,14 +53,6 @@ export type ContentAccessRuleValue = "inherit" | ContentAccessAudience;
 
 const IMPLIED_CHECKBOX =
   "data-checked:border-primary/40 data-checked:bg-primary/40 dark:data-checked:bg-primary/40";
-
-const RoleDot = ({ color }: { color: null | string }) => (
-  <span
-    aria-hidden="true"
-    className="bg-muted-foreground/40 size-2 shrink-0 rounded-full"
-    style={color ? { backgroundColor: color } : undefined}
-  />
-);
 
 const BlockedLock = ({ desc, title }: { desc: string; title: string }) => (
   <Tooltip>
@@ -330,7 +323,6 @@ export const ContentAccessMatrix = ({
                       "text-muted-foreground ease-fluid size-4 shrink-0 transition-transform duration-250 motion-reduce:transition-none",
                       expanded && "rotate-90",
                     )}
-                    weight="duotone"
                   />
                   <span className="flex flex-col">
                     <span className="font-medium">
@@ -445,12 +437,14 @@ export const ContentAccessMatrix = ({
                       className={cn(MATRIX_GROUP_CELL, "ps-6 sm:ps-12")}
                       role="rowheader"
                     >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <RoleDot color={role.color} />
-                        <span className="line-clamp-3 min-w-0 text-pretty">
-                          {nameOf(role)}
-                        </span>
-                      </span>
+                      <RoleFormat
+                        className={cn(
+                          "max-w-full",
+                          !role.color && "text-foreground",
+                        )}
+                        role={role}
+                        title={nameOf(role)}
+                      />
                     </div>
                     {CONTENT_ACCESS_ACTIONS.map(action =>
                       renderCell(action, nameOf(role), role.id),

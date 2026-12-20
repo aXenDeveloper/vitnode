@@ -57,7 +57,7 @@ const RevokeDeviceButton = ({
     <Tooltip>
       <ConfirmActionAlertDialog
         description={t("signOutDesc", { device: deviceName, name: userName })}
-        icon={<SignOutIcon aria-hidden weight="duotone" />}
+        icon={<SignOutIcon aria-hidden />}
         onSubmit={async ({ onClose }) => {
           await onRevoke();
           onClose();
@@ -68,7 +68,7 @@ const RevokeDeviceButton = ({
         <TooltipTrigger
           render={<Button aria-label={label} size="icon-sm" variant="ghost" />}
         >
-          <SignOutIcon aria-hidden weight="duotone" />
+          <SignOutIcon aria-hidden />
         </TooltipTrigger>
       </ConfirmActionAlertDialog>
       <TooltipContent>{t("signOut")}</TooltipContent>
@@ -136,7 +136,7 @@ export const SignOutAllButton = ({
   return (
     <ConfirmActionAlertDialog
       description={t("signOutAllDesc", { count })}
-      icon={<SignOutIcon aria-hidden weight="duotone" />}
+      icon={<SignOutIcon aria-hidden />}
       onSubmit={async ({ onClose }) => {
         if (await onSignOutAll()) onClose();
       }}
@@ -144,7 +144,7 @@ export const SignOutAllButton = ({
       title={t("signOutAllTitle", { name: userName })}
     >
       <Button size="xs" variant="outline">
-        <SignOutIcon aria-hidden weight="duotone" />
+        <SignOutIcon aria-hidden />
         {t("signOutAll")}
       </Button>
     </ConfirmActionAlertDialog>

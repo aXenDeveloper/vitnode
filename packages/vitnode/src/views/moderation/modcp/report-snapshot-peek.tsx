@@ -98,11 +98,7 @@ export const SnapshotPeek = ({
               rel="noopener"
               target="_blank"
             >
-              <ArrowSquareOutIcon
-                aria-hidden
-                className="size-3.5"
-                weight="duotone"
-              />
+              <ArrowSquareOutIcon aria-hidden className="size-3.5" />
               {t("current.open")}
             </a>
           ) : null}

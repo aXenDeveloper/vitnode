@@ -5,6 +5,7 @@ import {
   SmileyStickerIcon,
 } from '@phosphor-icons/react/ssr'
 import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
+import { lineIcon } from '@vitnode/core/lib/line-icon'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -13,7 +14,7 @@ import { SceneAvatar, SURFACE } from '@/site/home/illustrations/bento/scene'
 
 const items = [
   {
-    Icon: ArrowBendUpLeftIcon,
+    Icon: lineIcon(ArrowBendUpLeftIcon),
     key: 'comment',
     tone: 'bg-amber-400 text-amber-950',
   },

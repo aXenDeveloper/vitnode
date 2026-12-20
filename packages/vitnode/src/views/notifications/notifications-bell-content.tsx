@@ -122,7 +122,7 @@ export const NotificationsPanelContent = ({
               size="sm"
               variant="ghost"
             >
-              <ChecksIcon aria-hidden weight="duotone" />
+              <ChecksIcon aria-hidden />
               {t("mark_all_read")}
             </Button>
           </MarkAllReadConfirm>

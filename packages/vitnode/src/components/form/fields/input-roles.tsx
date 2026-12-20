@@ -1,7 +1,9 @@
 import { XIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
+import { RoleFormat } from "@/components/role-format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
@@ -17,24 +19,16 @@ import { roleOptionName } from "./roles";
 export type { RoleOption, RoleSearch };
 export { roleOptionName };
 
-const RoleLabel = ({
-  children,
-  color,
-}: {
-  children: React.ReactNode;
-  color?: null | string;
-}) => (
-  <span className="flex min-w-0 items-center gap-2">
-    {color ? (
-      <span
-        aria-hidden="true"
-        className="size-2 shrink-0 rounded-full"
-        style={{ backgroundColor: color }}
-      />
-    ) : null}
-    <span className="text-foreground truncate font-medium">{children}</span>
-  </span>
-);
+/** A role as the rest of the app shows it: prefix icon, color, local name. */
+const RoleLabel = ({ id, role }: { id: number; role?: RoleOption }) =>
+  role ? (
+    <RoleFormat
+      className={cn("max-w-full", !role.color && "text-foreground")}
+      role={role}
+    />
+  ) : (
+    <span className="text-foreground truncate font-medium">{id}</span>
+  );
 
 /** What the role field takes. `search` is the whole of its host coupling. */
 export type AutoFormRolesProps = ItemAutoFormComponentProps & {
@@ -95,8 +89,6 @@ export const AutoFormRoles = ({
 
     return role ? roleOptionName(role, locale) : String(id);
   };
-  const colorOf = (id: number): string | undefined =>
-    known[id]?.color ?? undefined;
 
   const remove = (id: number) => {
     field.onChange(multiple ? ids.filter(item => item !== id) : null);
@@ -131,11 +123,7 @@ export const AutoFormRoles = ({
             : [...ids, option.id],
         );
       }}
-      renderOption={option => (
-        <RoleLabel color={option.color}>
-          {roleOptionName(option, locale)}
-        </RoleLabel>
-      )}
+      renderOption={option => <RoleLabel id={option.id} role={option} />}
       search={async value =>
         (await search(value)).filter(role => !excludeIds.includes(role.id))
       }
@@ -143,7 +131,7 @@ export const AutoFormRoles = ({
       selectedIds={ids}
       trigger={
         !multiple && ids.length > 0 ? (
-          <RoleLabel color={colorOf(ids[0])}>{nameOf(ids[0])}</RoleLabel>
+          <RoleLabel id={ids[0]} role={known[ids[0]]} />
         ) : (
           <span className="text-muted-foreground truncate">
             {placeholder ?? t("select_option")}
@@ -173,7 +161,7 @@ export const AutoFormRoles = ({
           {ids.map(id => (
             <li key={id}>
               <Badge className="gap-1 overflow-visible pe-1" variant="outline">
-                <RoleLabel color={colorOf(id)}>{nameOf(id)}</RoleLabel>
+                <RoleLabel id={id} role={known[id]} />
                 <Button
                   aria-label={t("remove_named", { name: nameOf(id) })}
                   className="relative size-5 after:absolute after:-inset-1"
@@ -185,7 +173,7 @@ export const AutoFormRoles = ({
                   type="button"
                   variant="ghost"
                 >
-                  <XIcon aria-hidden weight="duotone" />
+                  <XIcon aria-hidden />
                 </Button>
               </Badge>
             </li>

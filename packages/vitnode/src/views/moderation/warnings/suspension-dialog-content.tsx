@@ -173,7 +173,7 @@ const DevSignOut = () => {
       }}
       variant="outline"
     >
-      <SignOutIcon aria-hidden="true" weight="duotone" />
+      <SignOutIcon aria-hidden="true" />
       {t("sign_out")}
     </Button>
   );

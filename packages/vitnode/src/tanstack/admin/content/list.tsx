@@ -238,7 +238,7 @@ const ContentListTable = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+                <ArrowClockwiseIcon aria-hidden="true" />
                 {t("list_refresh.retry")}
               </Button>
             </div>

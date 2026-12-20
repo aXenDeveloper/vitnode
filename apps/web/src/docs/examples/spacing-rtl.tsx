@@ -52,7 +52,6 @@ const Row = ({ dir, mode }: { dir: 'ltr' | 'rtl'; mode: Mode }) => {
           <CaretRightIcon
             aria-hidden
             className={`text-muted-foreground size-4 ${classes.chevron}`}
-            weight="duotone"
           />
         </div>
       </div>

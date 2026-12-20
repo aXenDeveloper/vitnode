@@ -77,7 +77,7 @@ export const ChangeAppDialogContent = ({
                 setStep("code");
               }}
             >
-              <ArrowRightIcon aria-hidden="true" weight="duotone" />
+              <ArrowRightIcon aria-hidden="true" />
               {t("continue")}
             </Button>
           </div>

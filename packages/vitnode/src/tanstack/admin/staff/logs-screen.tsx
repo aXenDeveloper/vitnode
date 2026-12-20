@@ -67,7 +67,7 @@ const ExportButton = ({
       }}
       variant="outline"
     >
-      <DownloadIcon aria-hidden weight="duotone" />
+      <DownloadIcon aria-hidden />
       {t("export")}
     </Button>
   );

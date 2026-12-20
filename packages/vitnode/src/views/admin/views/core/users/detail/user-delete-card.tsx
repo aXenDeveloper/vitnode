@@ -117,7 +117,7 @@ export const UserDeletionNotice = ({
         {failed ? (
           <ConfirmActionAlertDialog
             description={t("retry.desc", { name: user.name })}
-            icon={<ArrowClockwiseIcon aria-hidden weight="duotone" />}
+            icon={<ArrowClockwiseIcon aria-hidden />}
             onSubmit={async ({ onClose }) => {
               const result = await onRetry(pending.id);
               onClose();
@@ -138,14 +138,14 @@ export const UserDeletionNotice = ({
             }}
             textSubmit={
               <>
-                <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+                <ArrowClockwiseIcon aria-hidden="true" />
                 {t("retry.confirm")}
               </>
             }
             title={t("retry.title")}
           >
             <Button size="sm" variant="destructive">
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {t("retry.action")}
             </Button>
           </ConfirmActionAlertDialog>

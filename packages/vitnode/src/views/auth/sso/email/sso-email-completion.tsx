@@ -112,7 +112,7 @@ export const SSOEmailCompletion = ({
                   size="sm"
                   variant="link"
                 >
-                  <ArrowClockwiseIcon aria-hidden weight="duotone" />
+                  <ArrowClockwiseIcon aria-hidden />
                   {t("sent.resend")}
                 </Button>
                 <Button

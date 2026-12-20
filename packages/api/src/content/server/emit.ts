@@ -34,6 +34,7 @@ import { followContentSubmissionContainer } from "../approvals/server/follow-con
 import { contentContainerFieldOf } from "../containers/association";
 import { contentEventDefinitionOf } from "../event-definitions";
 import { contentIdKey } from "../ids";
+import { recordContentEventActivity } from "./activity";
 import { queueContentAutoTranslations } from "./auto-translate-on-write";
 import { queueContentMentions } from "./mentions";
 import { invalidateContentPages } from "./page-cache";
@@ -109,6 +110,8 @@ export const emitContentEvent = async (
   // does not care who listened. A failure travels with the event's own, so the
   // scheduled path retries it.
   const event = contentEventDefinitionOf(definition, action);
+  // Before the pages expire, so a thread re-rendered next shows the entry.
+  await recordContentEventActivity(c, definition, action, wire);
   const announce = async (): Promise<EventEmitResult> => {
     try {
       return await c

@@ -1,3 +1,6 @@
+import type { ContentTagChoice } from "@vitnode/api/content";
+
+import { zodContentTagChoice } from "@vitnode/api/content/tags/schema";
 import {
   emptyRichTextDocument,
   isRichTextEmpty,
@@ -6,14 +9,17 @@ import {
 } from "@vitnode/core/content";
 import { z } from "zod";
 
-export const TOPIC_FORM_FIELDS = ["title", "body", "forum"] as const;
+import { TOPIC_TAGS_MAX } from "@/content/tags";
+
+export const TOPIC_FORM_FIELDS = ["title", "body", "forum", "tags"] as const;
 
 export interface TopicFormValues {
   body: RichTextDocument;
+  tags: ContentTagChoice[];
   title: string;
 }
 
-type TopicFormKey = "body.required" | "title.max" | "title.min";
+type TopicFormKey = "body.required" | "tags.max" | "title.max" | "title.min";
 
 /** The topic fields, starting from `defaults` (the saved topic when editing). */
 export const createTopicFormSchema = (
@@ -30,6 +36,10 @@ export const createTopicFormSchema = (
     body: zodRichTextDocument
       .refine(doc => !isRichTextEmpty(doc), t("body.required"))
       .default(defaults.body),
+    tags: z
+      .array(zodContentTagChoice)
+      .max(TOPIC_TAGS_MAX, t("tags.max"))
+      .default(defaults.tags),
   });
 
 export type TopicFormSchema = ReturnType<typeof createTopicFormSchema>;
@@ -48,6 +58,7 @@ export const createTopicCreateFormSchema = (
 
   return createTopicFormSchema(t, {
     body: emptyRichTextDocument(),
+    tags: [],
     title: "",
   }).extend({
     forum:

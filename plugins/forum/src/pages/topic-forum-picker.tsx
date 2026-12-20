@@ -128,7 +128,6 @@ const SuggestedForumChip = ({
       <CheckIcon
         aria-hidden="true"
         className="text-primary size-3.5 shrink-0"
-        weight="duotone"
       />
     ) : null}
   </button>

@@ -146,7 +146,7 @@ export const TopicSolutionSummary = ({ topicId }: { topicId: number }) => {
             onClick={followAnswer}
           >
             {t("view")}
-            <ArrowDownIcon aria-hidden="true" weight="duotone" />
+            <ArrowDownIcon aria-hidden="true" />
           </a>
         </section>
       ) : null}

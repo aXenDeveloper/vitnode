@@ -63,6 +63,10 @@ export const topicPageRoute = buildRoute({
       ),
       readPagePart(c, `${base}/content/topics/delivery/item/${id}`),
       readPagePart(c, `${base}/content/comments/thread?root=${id}&first=20`),
+      readPagePart(
+        c,
+        `${base}/content/comments/thread/activity?${new URLSearchParams({ root: String(id), locale })}`,
+      ),
       readPagePart(c, `${base}/forum/topics/${id}/solution`),
       stats === "1" ? readPagePart(c, `${base}/forum/stats/forums`) : null,
       layout === "1"
@@ -85,7 +89,7 @@ export const topicViewerRoute = buildRoute({
     method: "get",
     path: "/topics/{id}/viewer",
     description:
-      "The current reader's topic actions, follow state and solution controls",
+      "The current reader's topic actions, follow state, solution controls and last read",
     request: { params: z.object({ id: z.coerce.number().int().positive() }) },
     responses: { 200: json(parts, "Private topic controls") },
   },
@@ -100,6 +104,7 @@ export const topicViewerRoute = buildRoute({
       c.get("user")
         ? readPagePart(c, `${base}/forum/topics/${id}/solution/controls`)
         : null,
+      c.get("user") ? readPagePart(c, `${base}/forum/topics/${id}/read`) : null,
     ]);
     return c.json(
       { parts: results.filter(part => part !== null) },

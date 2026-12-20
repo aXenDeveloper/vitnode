@@ -125,7 +125,6 @@ export const PollEditor = ({
               "size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-200",
               expanded && "rotate-180",
             )}
-            weight="duotone"
           />
         </button>
         <div

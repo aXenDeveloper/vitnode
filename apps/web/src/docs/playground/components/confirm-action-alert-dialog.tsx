@@ -8,6 +8,7 @@ import { ConfirmActionAlertDialog } from '@vitnode/core/components/confirm-actio
 import { Button } from '@vitnode/core/components/ui/button'
 import { toast } from 'sonner'
 
+import { iconWeight, isLineIcon } from '../icon-weight'
 import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
 
 const ICONS = { ArchiveIcon, SignOutIcon, TrashIcon, UserMinusIcon }
@@ -71,7 +72,9 @@ export default definePlayground<Values>({
     return (
       <ConfirmActionAlertDialog
         description={values.description || undefined}
-        icon={Icon ? <Icon aria-hidden weight="duotone" /> : undefined}
+        icon={
+          Icon ? <Icon aria-hidden {...iconWeight(values.icon)} /> : undefined
+        }
         onSubmit={({ onClose }) => {
           toast.success('Category deleted', {
             description: 'General discussion is gone.',
@@ -96,7 +99,9 @@ export default definePlayground<Values>({
       icon:
         values.icon === 'default'
           ? undefined
-          : { expression: `<${values.icon} aria-hidden weight="duotone" />` },
+          : {
+              expression: `<${values.icon} aria-hidden${isLineIcon(values.icon) ? '' : ' weight="duotone"'} />`,
+            },
       onSubmit: { expression: onSubmitCode },
       submitVariant: unlessDefault(values.submitVariant, 'destructive'),
       textSubmit: values.textSubmit || undefined,

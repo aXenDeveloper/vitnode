@@ -245,7 +245,7 @@ export const ImportPreviewForm = ({
           </p>
 
           <AutoFormSubmitButton className="w-full">
-            <DownloadIcon aria-hidden weight="duotone" />
+            <DownloadIcon aria-hidden />
             {t("preview.apply")}
           </AutoFormSubmitButton>
         </>

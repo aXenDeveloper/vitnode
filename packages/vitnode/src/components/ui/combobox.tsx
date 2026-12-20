@@ -45,7 +45,6 @@ function ComboboxTrigger({
       <CaretDownIcon
         aria-hidden
         className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none"
-        weight="duotone"
       />
     </ComboboxPrimitive.Trigger>
   );
@@ -59,7 +58,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
       render={<InputGroupButton size="icon-xs" variant="ghost" />}
       {...props}
     >
-      <XIcon aria-hidden className="pointer-events-none" weight="duotone" />
+      <XIcon aria-hidden className="pointer-events-none" />
     </ComboboxPrimitive.Clear>
   );
 }
@@ -244,11 +243,7 @@ function ComboboxItem({
           <span className="ease-fluid pointer-events-none absolute end-2 flex size-4 items-center justify-center transition-[opacity,scale] duration-100 data-ending-style:scale-80 data-ending-style:opacity-0 data-starting-style:scale-80 data-starting-style:opacity-0 motion-reduce:transition-none" />
         }
       >
-        <CheckIcon
-          aria-hidden
-          className="pointer-events-none"
-          weight="duotone"
-        />
+        <CheckIcon aria-hidden className="pointer-events-none" />
       </ComboboxPrimitive.ItemIndicator>
     </ComboboxPrimitive.Item>
   );
@@ -423,15 +418,18 @@ const ComboboxChipMotion = ({
 /**
  * One selected value inside `ComboboxChips`, wrapped in `ComboboxChipList` so
  * it springs in and wipes out. `showRemove` (default `true`) adds a remove
- * button, labelled with the chip's text when `children` is a string.
+ * button, labelled with the chip's text when `children` is a string. `icon`
+ * goes before the text and keeps that label.
  */
 function ComboboxChip({
   className,
   children,
+  icon,
   ref,
   showRemove = true,
   ...props
 }: Omit<ComboboxPrimitive.Chip.Props, "ref"> & {
+  icon?: React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
   showRemove?: boolean;
 }) {
@@ -441,7 +439,12 @@ function ComboboxChip({
     typeof children === "string"
       ? t("remove_named", { name: children })
       : t("remove");
-  const label = <span className="min-w-0 truncate">{children}</span>;
+  const label = (
+    <>
+      {icon}
+      <span className="min-w-0 truncate">{children}</span>
+    </>
+  );
 
   return (
     <ComboboxChipMotion ref={ref}>
@@ -464,11 +467,7 @@ function ComboboxChip({
                 />
               }
             >
-              <XIcon
-                aria-hidden
-                className="pointer-events-none"
-                weight="duotone"
-              />
+              <XIcon aria-hidden className="pointer-events-none" />
             </ComboboxPrimitive.ChipRemove>
           )}
         </ComboboxPrimitive.Chip>
@@ -486,7 +485,7 @@ function ComboboxChip({
               )}
               data-slot="combobox-chip-remove"
             >
-              <XIcon aria-hidden className="size-3" weight="duotone" />
+              <XIcon aria-hidden className="size-3" />
             </span>
           )}
         </span>

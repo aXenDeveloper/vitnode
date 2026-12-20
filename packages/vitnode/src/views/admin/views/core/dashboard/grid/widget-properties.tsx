@@ -194,11 +194,7 @@ export const WidgetPropertiesPanel = ({
             size="icon-sm"
             variant="ghost"
           >
-            <CaretLeftIcon
-              aria-hidden
-              className="rtl:rotate-180"
-              weight="duotone"
-            />
+            <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
           </Button>
         </TooltipWithContent>
 

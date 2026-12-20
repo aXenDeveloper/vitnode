@@ -83,7 +83,7 @@ const LegalLayout = ({
               render={<Link target="_blank" to={legalDocumentPath(kind)} />}
               variant="outline"
             >
-              <ArrowSquareOutIcon aria-hidden="true" weight="duotone" />
+              <ArrowSquareOutIcon aria-hidden="true" />
               {t("public_page")}
             </Button>
           ) : null}

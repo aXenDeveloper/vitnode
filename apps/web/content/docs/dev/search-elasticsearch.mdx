@@ -133,6 +133,7 @@ that were wiped or replaced.
   through each document's `itemKey` field. Documents indexed without it fall
   back to the numeric `itemId`, which works for serial ids only. **Rebuild
   index** fills it in.
+- [Topic tags](/docs/content-engine/tags) are stored as an exact `tagIds` integer field and an analyzed `tagLabels` field. The adapter adds both mappings on start, but documents indexed before need **Rebuild index** to get them; until then a tag filter only finds re-indexed documents. The drift check compares counts, so it cannot see documents holding stale tags. To go back to Postgres, remove the adapter: `core_search_index` already holds every tag.
 - An index without the `authorIds` list mapping needs a fresh start: delete it
   in Elasticsearch and restart the API. VitNode recreates it and queues the
   rebuild.

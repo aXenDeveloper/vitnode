@@ -387,7 +387,7 @@ export const RolePromotionsContent = ({
     <div className="flex flex-col gap-6">
       <RolesTabHeader tab="promotions">
         <Button onClick={create}>
-          <PlusIcon aria-hidden="true" weight="duotone" />
+          <PlusIcon aria-hidden="true" />
           {t("create")}
         </Button>
       </RolesTabHeader>
@@ -396,14 +396,14 @@ export const RolePromotionsContent = ({
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <TrendUpIcon aria-hidden="true" weight="duotone" />
+              <TrendUpIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("empty_title")}</EmptyTitle>
             <EmptyDescription>{t("empty_desc")}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button onClick={create} variant="outline">
-              <PlusIcon aria-hidden="true" weight="duotone" />
+              <PlusIcon aria-hidden="true" />
               {t("create")}
             </Button>
           </EmptyContent>

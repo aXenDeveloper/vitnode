@@ -73,7 +73,7 @@ export const MembershipsDemo = () => {
               onClick={() => update(current.access)}
               type="button"
             >
-              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
+              <ArrowCounterClockwiseIcon aria-hidden />
               {t('reset')}
             </button>
           </div>
@@ -132,7 +132,7 @@ export const MembershipsDemo = () => {
               <li data-access={access[i]} key={id}>
                 <ActionSwapIcon value={String(access[i])}>
                   {access[i] ? (
-                    <CheckIcon aria-hidden weight="duotone" />
+                    <CheckIcon aria-hidden />
                   ) : (
                     <LockKeyIcon aria-hidden weight="duotone" />
                   )}

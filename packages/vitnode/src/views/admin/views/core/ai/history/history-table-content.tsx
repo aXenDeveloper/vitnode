@@ -288,7 +288,7 @@ export const AiHistoryTableContent = ({
         ]}
         customNoResults={{
           description: t("empty.desc"),
-          icon: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
+          icon: <ClockCounterClockwiseIcon aria-hidden />,
           title: t("empty.title"),
         }}
         edges={data.edges}

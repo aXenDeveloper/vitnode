@@ -135,7 +135,7 @@ export const VideoDialog = ({
           onClick={close}
           type="button"
         >
-          <XIcon aria-hidden size={20} weight="duotone" />
+          <XIcon aria-hidden size={20} />
         </button>
       </div>
       {children}

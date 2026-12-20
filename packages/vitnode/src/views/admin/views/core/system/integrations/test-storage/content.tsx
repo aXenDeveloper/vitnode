@@ -118,7 +118,6 @@ export const ContentTestStorage = () => {
               aria-hidden
               className="animate-spin"
               data-slot="spinner"
-              weight="duotone"
             />
           ) : (
             <ImageIcon aria-hidden weight="duotone" />
@@ -139,7 +138,7 @@ export const ContentTestStorage = () => {
               onClick={reset}
               type="button"
             >
-              <XIcon aria-hidden weight="duotone" />
+              <XIcon aria-hidden />
             </AttachmentAction>
           </AttachmentActions>
         ) : (

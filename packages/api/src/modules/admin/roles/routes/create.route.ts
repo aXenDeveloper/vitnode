@@ -43,6 +43,8 @@ export const zodCreateRoleAdminSchema = z.object({
   allowMentions: z.boolean().optional(),
   maxMentionsPerItem: zodRoleMaxMentionsPerItemSchema.optional(),
   maxFollowing: zodRoleMaxFollowingSchema.optional(),
+  /** Members of this role may suggest tags for staff to approve. */
+  allowSuggestTags: z.boolean().optional(),
   newMemberLinks: z.enum(NEW_MEMBER_LINK_POLICIES).optional(),
   bypassWordFilter: z.boolean().optional(),
   /** Members of this role must set up two-factor sign-in before they can go on. */
@@ -104,6 +106,7 @@ export const createRoleAdminRoute = buildRoute({
       allowMentions,
       maxMentionsPerItem,
       maxFollowing,
+      allowSuggestTags,
       newMemberLinks,
       bypassWordFilter,
       requireMfa,
@@ -141,6 +144,7 @@ export const createRoleAdminRoute = buildRoute({
           ...(allowMentions === undefined ? {} : { allowMentions }),
           ...(maxMentionsPerItem === undefined ? {} : { maxMentionsPerItem }),
           ...(maxFollowing === undefined ? {} : { maxFollowing }),
+          allowSuggestTags: allowSuggestTags ?? false,
           ...(newMemberLinks === undefined ? {} : { newMemberLinks }),
           bypassWordFilter: bypassWordFilter ?? false,
           requireMfa: requireMfa ?? false,

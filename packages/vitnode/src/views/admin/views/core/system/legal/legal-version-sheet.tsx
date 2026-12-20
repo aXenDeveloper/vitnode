@@ -101,7 +101,7 @@ const LoadError = ({
         size="sm"
         variant="outline"
       >
-        <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+        <ArrowsClockwiseIcon aria-hidden="true" />
         {t("load_error.retry")}
       </Button>
     </Empty>
@@ -186,7 +186,7 @@ const RetryFailed = ({
       size="sm"
       variant="outline"
     >
-      <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+      <ArrowsClockwiseIcon aria-hidden="true" />
       {t("retry.action", { count: failed })}
     </Button>
   );

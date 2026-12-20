@@ -22,7 +22,7 @@ export const PasswordResetContent = ({
   const t = useTranslations("core.auth.reset_password");
   const back = (
     <>
-      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" weight="duotone" />
+      <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
       {t("back")}
     </>
   );

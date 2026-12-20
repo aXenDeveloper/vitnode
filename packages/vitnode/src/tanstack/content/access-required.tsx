@@ -81,7 +81,7 @@ const Inner = ({
               search={{ returnTo }}
               to={LOGIN_PATH}
             >
-              <SignInIcon aria-hidden="true" weight="duotone" />
+              <SignInIcon aria-hidden="true" />
               {t("sign_in")}
             </Link>
           )}

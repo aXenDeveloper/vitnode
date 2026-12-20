@@ -191,7 +191,7 @@ const LetterEditPage = ({
           </HrefLink>
         }
         description={t("state.unauthenticated.desc")}
-        icon={<SignInIcon aria-hidden="true" weight="duotone" />}
+        icon={<SignInIcon aria-hidden="true" />}
         title={t("state.unauthenticated.title")}
       />
     );

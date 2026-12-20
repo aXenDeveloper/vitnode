@@ -86,7 +86,7 @@ export const ActivityHistory = ({
       <Empty className="border" role="alert">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <ClockCounterClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ClockCounterClockwiseIcon aria-hidden="true" />
           </EmptyMedia>
           <EmptyTitle>{t("error_title")}</EmptyTitle>
           <EmptyDescription>{t("error_desc")}</EmptyDescription>
@@ -100,7 +100,7 @@ export const ActivityHistory = ({
             size="sm"
             variant="outline"
           >
-            <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+            <ArrowClockwiseIcon aria-hidden="true" />
             {tError("try_again")}
           </Button>
         </EmptyContent>
@@ -111,11 +111,7 @@ export const ActivityHistory = ({
     return (
       <div className="flex flex-col items-center gap-3 py-8 text-center">
         <span className="bg-muted text-muted-foreground flex size-10 items-center justify-center rounded-full">
-          <ClockCounterClockwiseIcon
-            aria-hidden
-            className="size-5"
-            weight="duotone"
-          />
+          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
         </span>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {t("history.empty")}
@@ -143,11 +139,7 @@ export const ActivityHistory = ({
                 aria-hidden
                 className="bg-primary/10 text-primary mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full"
               >
-                <ClockCounterClockwiseIcon
-                  aria-hidden
-                  className="size-4"
-                  weight="duotone"
-                />
+                <ClockCounterClockwiseIcon aria-hidden className="size-4" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -168,7 +160,6 @@ export const ActivityHistory = ({
                       <CaretRightIcon
                         aria-hidden="true"
                         className="ease-fluid size-3.5 transition-transform duration-200 group-data-panel-open/changes:rotate-90 motion-reduce:transition-none"
-                        weight="duotone"
                       />
                       {t("detail.changes")}
                     </CollapsibleTrigger>

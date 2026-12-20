@@ -75,7 +75,7 @@ export const ContentCreateAction = ({
           target: targetName,
         })}
       >
-        <PlusIcon aria-hidden="true" weight="duotone" />
+        <PlusIcon aria-hidden="true" />
         {label}
       </Button>
     );
@@ -87,7 +87,7 @@ export const ContentCreateAction = ({
         nativeButton={false}
         render={<Link to={contentCreateHref(definition)} />}
       >
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {label}
       </Button>
     );
@@ -103,7 +103,7 @@ export const ContentCreateAction = ({
       singular={singular}
     >
       <Button>
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {label}
       </Button>
     </ContentFormDialogSlot>

@@ -83,7 +83,7 @@ export const DisconnectSsoButton = ({
       title={t("disconnect.title", { provider: providerName })}
     >
       <Button size="sm" variant="destructive">
-        <LinkBreakIcon aria-hidden="true" weight="duotone" />
+        <LinkBreakIcon aria-hidden="true" />
         {t("disconnect.action")}
       </Button>
     </ConfirmActionAlertDialog>

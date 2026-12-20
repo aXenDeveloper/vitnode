@@ -25,7 +25,7 @@ export const Guide = ({ tour }: { tour: Tour }) => {
       to="/solutions/$slug"
     >
       {t('player.guide', { name: t(`names.${tour.slug}`) })}{' '}
-      <ArrowUpRightIcon aria-hidden className="size-4" weight="duotone" />
+      <ArrowUpRightIcon aria-hidden className="size-4" />
     </Link>
   )
 }

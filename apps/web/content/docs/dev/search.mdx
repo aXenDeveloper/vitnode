@@ -117,6 +117,7 @@ export const recipesApiPlugin = () =>
 | Content        | `types`       | `forum.topic,forum.comment` | Only these content types. Each sidebar row shows its count with the other filters applied                         |
 | Date created   | `from`, `to`  | `2026-10-01T00:00:00.000Z`  | Created at or after `from`, at or before `to`. The sidebar offers 24 hours, week, month, year or **Custom range** |
 | Authors        | `authorIds`   | `1,7`                       | Written by any of these members, co-authors included. Up to 20                                                    |
+| Tags           | `tags`        | `espresso,grinders`         | Carries **every** one of these [topic tags](/docs/content-engine/tags), by slug. Up to 5. An unknown or archived slug returns no results and `missingTags` instead of a broader search |
 
 <ImgDocs
   withoutBackground
@@ -133,6 +134,7 @@ curl "http://localhost:3000/api/@vitnode/core/search?authorIds=1,7&from=2026-10-
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `GET /api/@vitnode/core/search/authors?search=ax` | Members credited on public content. Without `search`, the most active ones                              |
 | `GET /api/@vitnode/core/search/facets`            | Counts per type, such as `{ "types": { "forum.comment": 4 } }`. Takes the search filters except `types` |
+| `GET /api/@vitnode/core/search/tags?tags=espresso` | Tags in use on published records the viewer may read, with counts. With `tags`, only tags that also appear beside all of them; with `search`, only labels containing it |
 
 Without a search term (timelines, `/discover`, the API without `search`), the Postgres engine returns the first 1,000 characters of each hit's `content`. With a term it returns the whole text, so the snippet can show the match.
 
@@ -307,6 +309,16 @@ The buttons need `system → can_manage_search`. A rebuild is a queued job, so i
       description: 'When the record last changed.',
       type: 'Date',
     },
+    tagIds: {
+      description:
+        'Ids of the record’s active topic tags, for the `tags` filter. Filled in from the tag table for content types with `tags`; a value you pass is replaced.',
+      type: 'number[]',
+    },
+    tagLabels: {
+      description:
+        'The same tags’ labels, matched by ordinary text search. Filled in with `tagIds`.',
+      type: 'string[]',
+    },
   }}
 />
 
@@ -318,5 +330,6 @@ A search engine plugin can implement these to support more features:
 | ---------------------------------------------- | ----------------------------------------------------------------------- |
 | `countByType` with `capabilities.facets: true` | The facets route returns `types: null`, and the sidebar shows no counts |
 | `deleteMany(c, itemType, itemIds)`             | Deleting a container calls `delete` once per child item                 |
+| `capabilities.tagFilters: true`                | A query with `tagIds` is answered by the Postgres engine over `core_search_index` instead, so tags are never ignored. Declare it once `search` and `countByType` require every id in `params.tagIds` and the engine stores `tagIds` and `tagLabels` |
 
 An engine should also honour `authorIds`, or the author filter has no effect.

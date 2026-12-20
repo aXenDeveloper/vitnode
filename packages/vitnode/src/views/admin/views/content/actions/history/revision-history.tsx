@@ -87,11 +87,7 @@ export const RevisionHistory = ({
     return (
       <HistoryNotice>
         <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-full">
-          <ClockCounterClockwiseIcon
-            aria-hidden
-            className="size-5"
-            weight="duotone"
-          />
+          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
         </span>
         <p className="text-muted-foreground max-w-xs text-sm text-balance">
           {error !== null && error !== "" ? error : t("empty")}

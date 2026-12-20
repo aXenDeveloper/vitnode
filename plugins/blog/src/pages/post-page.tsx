@@ -144,7 +144,7 @@ const BlogPostAccessRequired = () => {
           className={buttonVariants({ variant: "outline" })}
           href={BLOG_HREF}
         >
-          <ArrowLeftIcon aria-hidden="true" weight="duotone" />
+          <ArrowLeftIcon aria-hidden="true" />
           {t("back")}
         </HrefLink>
       </ContentAccessRequired>

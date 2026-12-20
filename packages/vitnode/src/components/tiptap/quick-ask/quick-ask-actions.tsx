@@ -87,13 +87,13 @@ export const QUICK_ASK_OPERATIONS = {
   ),
   rewrite: operation(
     "rewrite",
-    <ArrowsClockwiseIcon aria-hidden weight="duotone" />,
+    <ArrowsClockwiseIcon aria-hidden />,
     "rephrase reword paraphrase",
     { kind: "rewrite", operation: "rewrite" },
   ),
   concise: operation(
     "concise",
-    <ArrowsInLineVerticalIcon aria-hidden weight="duotone" />,
+    <ArrowsInLineVerticalIcon aria-hidden />,
     "shorter shorten trim brief",
     { kind: "rewrite", operation: "shorten" },
   ),
@@ -115,7 +115,7 @@ export const QUICK_ASK_OPERATIONS = {
   ),
   summary: operation(
     "summary",
-    <TextAlignLeftIcon aria-hidden weight="duotone" />,
+    <TextAlignLeftIcon aria-hidden />,
     "summarize tldr",
     {
       kind: "rewrite",
@@ -124,19 +124,14 @@ export const QUICK_ASK_OPERATIONS = {
   ),
   key_points: operation(
     "key_points",
-    <ListIcon aria-hidden weight="duotone" />,
+    <ListIcon aria-hidden />,
     "bullets highlights takeaways",
     { kind: "rewrite", operation: "key_points" },
   ),
-  list: operation(
-    "list",
-    <ListNumbersIcon aria-hidden weight="duotone" />,
-    "bullets items",
-    {
-      kind: "rewrite",
-      operation: "list",
-    },
-  ),
+  list: operation("list", <ListNumbersIcon aria-hidden />, "bullets items", {
+    kind: "rewrite",
+    operation: "list",
+  }),
   table: operation(
     "table",
     <TableIcon aria-hidden weight="duotone" />,

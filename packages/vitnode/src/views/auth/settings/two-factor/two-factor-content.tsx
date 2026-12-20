@@ -155,7 +155,7 @@ export const TwoFactorContent = ({
                 size="sm"
                 variant="outline"
               >
-                <ArrowsClockwiseIcon aria-hidden="true" weight="duotone" />
+                <ArrowsClockwiseIcon aria-hidden="true" />
                 {t("regenerate.button")}
               </Button>
               <Button

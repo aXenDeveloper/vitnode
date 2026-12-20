@@ -5,8 +5,9 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentAdvancedStore } from "./advanced-store";
 
 import { loadPublicPeople } from "../../lib/public-people";
-import { isContentId } from "../ids";
+import { contentIdKey, isContentId } from "../ids";
 import { splitContentFieldPath } from "../paths";
+import { readContentTags } from "../tags/server/associations";
 import { resolveContentPublicRowFiles } from "./files";
 
 export const isContentPublicPeopleList = (
@@ -179,6 +180,25 @@ export const createContentPublicRowHydrator = ({
         ? loaded.get(row.id)
         : undefined;
 
+    // The active tags' summaries, one query for the page; never the ids, so an
+    // archived tag is not shown and nothing private is published.
+    const tagSummaries = definition.tags.enabled
+      ? readContentTags(c.get("db"), definition.id, ids.map(contentIdKey))
+      : Promise.resolve(undefined);
+    const withTags = async (
+      hydrated: Record<string, unknown>[],
+    ): Promise<Record<string, unknown>[]> => {
+      const tags = await tagSummaries;
+      if (!tags) return hydrated;
+
+      return hydrated.map(row => ({
+        ...row,
+        tags: isContentId(definition.idStrategy, row.id)
+          ? (tags.get(contentIdKey(row.id)) ?? [])
+          : [],
+      }));
+    };
+
     const peopleOverlay =
       peopleLists.length === 0
         ? loadContentPublicPeopleOverlay(c, definition, people, nested)
@@ -214,7 +234,9 @@ export const createContentPublicRowHydrator = ({
         peopleOverlay,
       ]);
 
-      return withFiles.map((row, index) => ({ ...row, ...overlay[index] }));
+      return await withTags(
+        withFiles.map((row, index) => ({ ...row, ...overlay[index] })),
+      );
     }
 
     // No public collection is a file field here, so the collection values and
@@ -225,10 +247,12 @@ export const createContentPublicRowHydrator = ({
       peopleOverlay,
     ]);
 
-    return withFiles.map((row, index) => ({
-      ...row,
-      ...collectionValuesOf(loaded, row),
-      ...overlay[index],
-    }));
+    return await withTags(
+      withFiles.map((row, index) => ({
+        ...row,
+        ...collectionValuesOf(loaded, row),
+        ...overlay[index],
+      })),
+    );
   };
 };

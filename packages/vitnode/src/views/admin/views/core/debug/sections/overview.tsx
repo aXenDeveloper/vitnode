@@ -84,9 +84,7 @@ export const DebugOverview = ({
               size="sm"
               variant="outline"
             >
-              {isRechecking ? null : (
-                <ArrowsClockwiseIcon aria-hidden weight="duotone" />
-              )}
+              {isRechecking ? null : <ArrowsClockwiseIcon aria-hidden />}
               {t("overview.recheck")}
             </Button>
           </FrameAction>

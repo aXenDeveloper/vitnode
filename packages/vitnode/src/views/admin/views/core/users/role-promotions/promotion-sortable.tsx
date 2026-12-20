@@ -69,7 +69,7 @@ const SortableRule = ({
           {...attributes}
           {...listeners}
         >
-          <DotsSixVerticalIcon aria-hidden="true" weight="duotone" />
+          <DotsSixVerticalIcon aria-hidden="true" />
         </Button>,
       )}
     </li>

@@ -104,7 +104,6 @@ export const CheckMark = ({ ok }: { ok: boolean }) => (
           : "scale-25 opacity-0 blur-[2px]",
       )}
       strokeWidth={3}
-      weight="duotone"
     />
   </span>
 );

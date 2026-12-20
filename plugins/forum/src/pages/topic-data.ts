@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { queryOptions } from "@tanstack/react-query";
 import { redirect } from "@tanstack/react-router";
+import { zodContentTagSummary } from "@vitnode/api/content/tags/schema";
 import {
   CONTENT_HIDDEN_HEADER,
   contentTarget,
@@ -42,6 +43,7 @@ import {
   isSharedResponse,
   queryForum,
   TOPIC_STALE_TIME,
+  topicLastReadQueryOptions,
   topicPinnedQueryOptions,
 } from "./forum-queries";
 import {
@@ -51,6 +53,7 @@ import {
 import {
   queryTopicCommentPermissions,
   topicCommentAutoTranslateItem,
+  topicCommentsActivityQueryOptions,
   topicCommentsQueryOptions,
 } from "./topic-comments";
 import { topicFollowConfig } from "./topic-follow-button";
@@ -72,6 +75,8 @@ const zodTopic = z.object({
   id: z.number(),
   publishedAt: z.string().nullable(),
   slug: z.string(),
+  /** The topic's active tags; empty for an untagged topic. */
+  tags: z.array(zodContentTagSummary).catch([]),
   title: z.string(),
   updatedAt: z.string(),
 });
@@ -233,7 +238,7 @@ export const loadTopic = async (
 
       return poll;
     };
-    const [forum, , comments, ogImage, forumStats, , , poll] =
+    const [forum, , comments, ogImage, , forumStats, , , poll] =
       await Promise.all([
         queryForum(queryClient, String(topic.forum), locale, read).catch(
           () => null,
@@ -277,6 +282,11 @@ export const loadTopic = async (
         queryClient
           .query(topicOgImageQueryOptions(topic.id, read))
           .catch(() => null),
+        // The same for every reader: the timeline between the replies is in
+        // the first HTML instead of pushing replies down after it loads.
+        queryClient
+          .query(topicCommentsActivityQueryOptions(topic.id, locale, read))
+          .catch(() => null),
         // Shared with /forum and cached: the rail's forum counts and cover. A
         // failure leaves the card without them.
         queryClient.query(forumStatsQueryOptions(read)).catch(() => null),
@@ -301,6 +311,16 @@ export const loadTopic = async (
               .query(
                 topicSolutionControlsQueryOptions(userId, topic.id, controls),
               )
+              .catch(() => null),
+        // Fresh on every visit, before the page marks the topic read: where
+        // the Unread comments line goes. A failure draws no line.
+        userId === null
+          ? null
+          : queryClient
+              .query({
+                ...topicLastReadQueryOptions(userId, topic.id, controls),
+                staleTime: 0,
+              })
               .catch(() => null),
       ]);
 

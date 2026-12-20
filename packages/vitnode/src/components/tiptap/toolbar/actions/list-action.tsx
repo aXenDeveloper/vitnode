@@ -44,7 +44,7 @@ export const ListAction = () => {
             pressed={isBulletList}
             size="sm"
           >
-            <ListIcon aria-hidden weight="duotone" />
+            <ListIcon aria-hidden />
           </Toggle>
         </div>
       </TooltipWithContent>
@@ -65,7 +65,7 @@ export const ListAction = () => {
             pressed={isOrderedList}
             size="sm"
           >
-            <ListNumbersIcon aria-hidden weight="duotone" />
+            <ListNumbersIcon aria-hidden />
           </Toggle>
         </div>
       </TooltipWithContent>
@@ -86,7 +86,7 @@ export const ListAction = () => {
             pressed={isTaskList}
             size="sm"
           >
-            <ListChecksIcon aria-hidden weight="duotone" />
+            <ListChecksIcon aria-hidden />
           </Toggle>
         </div>
       </TooltipWithContent>

@@ -291,11 +291,11 @@ const ACTION_ICONS: Record<
   React.ReactNode
 > = {
   access: <LockIcon aria-hidden weight="duotone" />,
-  activity: <PulseIcon aria-hidden weight="duotone" />,
+  activity: <PulseIcon aria-hidden />,
   delete: <TrashIcon aria-hidden weight="duotone" />,
-  delivery: <LinkIcon aria-hidden weight="duotone" />,
+  delivery: <LinkIcon aria-hidden />,
   duplicate: <CopySimpleIcon aria-hidden weight="duotone" />,
-  history: <ClockCounterClockwiseIcon aria-hidden weight="duotone" />,
+  history: <ClockCounterClockwiseIcon aria-hidden />,
   move: <FolderOpenIcon aria-hidden weight="duotone" />,
   preview: <EyeIcon aria-hidden weight="duotone" />,
   schedule: <CalendarDotsIcon aria-hidden weight="duotone" />,

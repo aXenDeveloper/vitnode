@@ -252,7 +252,7 @@ const FollowersBody = ({
               onClick={() => void query.refetch()}
               variant="outline"
             >
-              <ArrowClockwiseIcon aria-hidden="true" weight="duotone" />
+              <ArrowClockwiseIcon aria-hidden="true" />
               {tFollow("retry")}
             </Button>
           </EmptyContent>
