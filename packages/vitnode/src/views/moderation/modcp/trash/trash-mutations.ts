@@ -17,10 +17,7 @@ const outcomeOf = async (response: Response): Promise<ContentTrashMutation> => {
   return { results: body.results };
 };
 
-/**
- * Restores Recycle Bin entries with the state they had before, one outcome per
- * id. Also the Undo of a "Move to Recycle Bin" toast.
- */
+/** Restores Recycle Bin entries with the state they had before, one outcome per id. */
 export const restoreContentTrashInBrowser = async (
   ids: number[],
 ): Promise<ContentTrashMutation> => {
@@ -30,9 +27,9 @@ export const restoreContentTrashInBrowser = async (
         plugin: manifest.id,
         args: { body: { ids } },
         method: "post",
-        module: "admin/content-trash",
+        module: "moderation",
         options: { credentials: "include" },
-        path: "/restore",
+        path: "/trash/restore",
       }),
     );
   } catch {
@@ -54,9 +51,9 @@ export const purgeContentTrashInBrowser = async (
         plugin: manifest.id,
         args: { body: { items } },
         method: "post",
-        module: "admin/content-trash",
+        module: "moderation",
         options: { credentials: "include" },
-        path: "/purge",
+        path: "/trash/purge",
       }),
     );
   } catch {

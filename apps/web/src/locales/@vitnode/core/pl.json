@@ -15,10 +15,6 @@
   "@vitnode/core:files:can_delete": "Usuwanie plików",
   "@vitnode/core:files:can_download": "Pobieranie plików",
   "@vitnode/core:files:can_upload": "Przesyłanie obrazów, filmów i plików w edytorach",
-  "@vitnode/core:content_recycle_bin": "Kosz",
-  "@vitnode/core:content_recycle_bin:can_view": "Przeglądanie kosza",
-  "@vitnode/core:content_recycle_bin:can_restore": "Przywracanie treści z kosza",
-  "@vitnode/core:content_recycle_bin:can_purge": "Trwałe usuwanie treści",
   "@vitnode/core:files:can_view": "Wyświetlanie przesłanych plików",
   "@vitnode/core:notifications": "Powiadomienia",
   "@vitnode/core:notifications:can_edit": "Edycja ustawień powiadomień",
@@ -701,10 +697,6 @@
           "cron": "Zadania cron",
           "queue": "Zadania w kolejce",
           "search": "Indeks wyszukiwania"
-        },
-        "content": {
-          "title": "Treści",
-          "recycle_bin": "Kosz"
         }
       },
       "search": {
@@ -3631,106 +3623,6 @@
         "error_desc": "Nic nie zostało zmienione. Sprawdź połączenie i spróbuj ponownie.",
         "code_taken": "Inna reakcja używa już tego kodu.",
         "limit_reached": "Możesz mieć maksymalnie {max} reakcji."
-      }
-    },
-    "content_trash": {
-      "title": "Kosz",
-      "desc": "Usunięte tematy, odpowiedzi, artykuły i komentarze czekają tutaj - poza witryną, ale nienaruszone. Przywróć je w poprzednim stanie albo usuń trwale.",
-      "searchPlaceholder": "Szukaj tytułów...",
-      "list": {
-        "title": "Treść",
-        "container": "Miejsce",
-        "prior_state": "Po przywróceniu",
-        "trashed_at": "Usunięto"
-      },
-      "state": {
-        "published": "Opublikowane",
-        "draft": "Szkic",
-        "hidden": "Ukryte",
-        "closed": "Zamknięte"
-      },
-      "parent": {
-        "label": "w: {type}",
-        "trashed": "w: {type} (również w koszu)"
-      },
-      "unknown_actor": "· przez usunięte konto",
-      "trashed_by": "· przez {name}",
-      "expires": {
-        "due": "Do trwałego usunięcia",
-        "in": "Trwałe usunięcie {when}"
-      },
-      "status": {
-        "purging": "Usuwanie...",
-        "failed": "{count, plural, one {Usuwanie nie powiodło się} few {Usuwanie nie powiodło się # razy} many {Usuwanie nie powiodło się # razy} other {Usuwanie nie powiodło się # razy}}",
-        "uninstalled": "Wtyczka nie jest zainstalowana"
-      },
-      "filters": {
-        "type": "Typ",
-        "trashed": "Usunięto",
-        "expires": "Trwałe usunięcie",
-        "trashed_by": "Usunięte przez",
-        "mine": "Mnie",
-        "anyone": "Kogokolwiek",
-        "any_time": "Kiedykolwiek",
-        "windows": {
-          "past_24h": "W ciągu ostatnich 24 godzin",
-          "past_7d": "W ciągu ostatnich 7 dni",
-          "past_30d": "W ciągu ostatnich 30 dni",
-          "next_24h": "W ciągu 24 godzin",
-          "next_7d": "W ciągu 7 dni",
-          "next_30d": "W ciągu 30 dni"
-        }
-      },
-      "noResults": {
-        "title": "Kosz jest pusty",
-        "description": "Usunięte treści trafiają tutaj i można je przywrócić, dopóki nie minie okres przechowywania."
-      },
-      "restore": {
-        "action": "Przywróć",
-        "title": "Przywrócić: {type}?",
-        "desc": "<title></title> wraca dokładnie w takim stanie, w jakim było przed usunięciem - z odpowiedziami, historią i plikami. Nikt nie dostanie ponownie powiadomienia.",
-        "comes_back_as": "Wraca jako",
-        "confirm": "Przywróć",
-        "success": "{count, plural, one {Przywrócono} few {Przywrócono # elementy} many {Przywrócono # elementów} other {Przywrócono # elementu}}",
-        "refused": "{count, plural, one {Jednego elementu nie przywrócono} few {# elementów nie przywrócono} many {# elementów nie przywrócono} other {# elementu nie przywrócono}}"
-      },
-      "purge": {
-        "action": "Usuń trwale",
-        "title_one": "Trwale usunąć „{title}”?",
-        "title_many": "Trwale usunąć {count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}?",
-        "untitled": "Bez tytułu",
-        "desc": "Tego nie można cofnąć. Treść zostanie usunięta z bazy danych razem ze wszystkim poniżej.",
-        "descendants": "{count, plural, =0 {Nic więcej nie zostanie usunięte.} one {Razem z nią zostanie usunięta <number></number> odpowiedź lub komentarz.} few {Razem z nią zostaną usunięte <number></number> odpowiedzi i komentarze.} many {Razem z nią zostanie usuniętych <number></number> odpowiedzi i komentarzy.} other {Razem z nią zostanie usuniętych <number></number> odpowiedzi i komentarzy.}}",
-        "descendants_trashed": "{count, plural, one {W tym # znajdujący się w koszu osobno.} few {W tym # znajdujące się w koszu osobno.} many {W tym # znajdujących się w koszu osobno.} other {W tym # znajdującego się w koszu osobno.}}",
-        "descendants_none_trashed": "Historia wersji i dziennik aktywności zachowają informację o usunięciu.",
-        "orphaned": "{count, plural, one {# bezpośrednia odpowiedź przeniesie się na początek wątku.} few {# bezpośrednie odpowiedzi przeniosą się na początek wątku.} many {# bezpośrednich odpowiedzi przeniesie się na początek wątku.} other {# bezpośredniej odpowiedzi przeniesie się na początek wątku.}}",
-        "files": "{count, plural, =0 {Nie ma załączonych plików.} one {Załączony plik zostaje w bibliotece plików: pliki nigdy nie są usuwane razem z treścią, a inna treść lub jej historia może nadal z niego korzystać.} other {Załączone pliki (#) zostają w bibliotece plików: pliki nigdy nie są usuwane razem z treścią, a inna treść lub jej historia może nadal z nich korzystać.}}",
-        "acknowledge": "Rozumiem, że to trwałe i nie da się tego cofnąć.",
-        "confirm": "{count, plural, one {Usuń trwale} other {Usuń trwale (#)}}",
-        "cancel": "Anuluj",
-        "impact_error": "Nie udało się wczytać, co zostanie usunięte.",
-        "retry": "Spróbuj ponownie",
-        "success": "{count, plural, one {Usunięto trwale} few {Trwale usunięto # elementy} many {Trwale usunięto # elementów} other {Trwale usunięto # elementu}}",
-        "refused": "{count, plural, one {Jednego elementu nie usunięto} few {# elementów nie usunięto} many {# elementów nie usunięto} other {# elementu nie usunięto}}"
-      },
-      "bulk": {
-        "restore_title": "Przywrócić {count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}?",
-        "restore_desc": "{count, plural, one {Wraca} other {Wracają}} dokładnie w stanie sprzed usunięcia. Elementy, których rodzic nadal jest w koszu, są pomijane - najpierw przywróć rodzica."
-      },
-      "codes": {
-        "CONTENT_NOT_TRASHED": "{count, plural, one {Element nie jest} other {# elementów nie jest}} już w koszu.",
-        "CONTENT_TRASH_CONTAINER_MISSING": "{count, plural, one {Jego forum lub kategoria} other {Fora lub kategorie # elementów}} już nie istnieją.",
-        "CONTENT_TRASH_IMPACT_CHANGED": "{count, plural, one {Zmieniło się, co zostałoby usunięte} other {Zmieniło się, co usunęłoby # elementów}} od sprawdzenia. Otwórz potwierdzenie ponownie.",
-        "CONTENT_TRASH_PARENT_TRASHED": "{count, plural, one {Rodzic nadal jest} other {Rodzice # elementów nadal są}} w koszu. Najpierw przywróć rodzica.",
-        "CONTENT_TRASH_PURGING": "{count, plural, one {Element jest} other {# elementów jest}} właśnie usuwanych.",
-        "CONTENT_TRASH_REFERENCED": "{count, plural, one {Inna treść nadal na niego wskazuje.} other {Inna treść nadal wskazuje na # z nich.}}",
-        "CONTENT_TRASH_STALE": "{count, plural, one {W międzyczasie element przywrócono i usunięto ponownie} other {W międzyczasie # elementów przywrócono i usunięto ponownie}}. Odśwież i spróbuj jeszcze raz.",
-        "CONTENT_TRASH_NOT_EXPIRED": "{count, plural, one {Element nie jest} other {# elementów nie jest}} jeszcze do usunięcia.",
-        "CONTENT_TRASH_TYPE_NOT_INSTALLED": "{count, plural, one {Jego wtyczka nie jest} other {Wtyczki # elementów nie są}} zainstalowane.",
-        "CONTENT_TRASH_FORBIDDEN": "Nie możesz tego zrobić {count, plural, one {z tym elementem} other {z # elementami}}.",
-        "CONTENT_TRASH_NOT_FOUND": "{count, plural, one {Nie znaleziono elementu} other {Nie znaleziono # elementów}} albo nie masz do {count, plural, one {niego} other {nich}} dostępu.",
-        "forbidden": "Nie masz uprawnień, aby to zrobić.",
-        "unknown": "Coś poszło nie tak. Spróbuj ponownie."
       }
     }
   },
@@ -6680,7 +6572,8 @@
         "can_hide": "Ukrywanie i pokazywanie",
         "can_restore": "Przywracanie wcześniejszej wersji",
         "can_trash": "Przenoszenie do kosza",
-        "can_restore_trashed": "Przywracanie z kosza"
+        "can_restore_trashed": "Przywracanie z kosza",
+        "can_purge_trashed": "Trwałe usuwanie z kosza"
       },
       "errors": {
         "not_found": "Ten rekord już nie istnieje. Odśwież listę i spróbuj ponownie.",
@@ -7375,10 +7268,106 @@
         },
         "trash": {
           "title": "Kosz",
-          "desc": "Treści usunięte w miejscach, które moderujesz. Przywróć je w poprzednim stanie; o trwałym usunięciu decydują administratorzy.",
+          "desc": "Treści usunięte w miejscach, które moderujesz, czekają tutaj - poza witryną, ale nienaruszone. Przywróć je w poprzednim stanie albo usuń trwale.",
+          "searchPlaceholder": "Szukaj tytułów...",
+          "list": {
+            "title": "Treść",
+            "container": "Miejsce",
+            "prior_state": "Po przywróceniu",
+            "trashed_at": "Usunięto"
+          },
+          "state": {
+            "published": "Opublikowane",
+            "draft": "Szkic",
+            "hidden": "Ukryte",
+            "closed": "Zamknięte"
+          },
+          "parent": {
+            "label": "w: {type}",
+            "trashed": "w: {type} (również w koszu)"
+          },
+          "unknown_actor": "· przez usunięte konto",
+          "trashed_by": "· przez {name}",
+          "expires": {
+            "due": "Do trwałego usunięcia",
+            "in": "Trwałe usunięcie {when}"
+          },
+          "status": {
+            "purging": "Usuwanie...",
+            "failed": "{count, plural, one {Usuwanie nie powiodło się} few {Usuwanie nie powiodło się # razy} many {Usuwanie nie powiodło się # razy} other {Usuwanie nie powiodło się # razy}}",
+            "uninstalled": "Wtyczka nie jest zainstalowana"
+          },
+          "filters": {
+            "type": "Typ",
+            "trashed": "Usunięto",
+            "expires": "Trwałe usunięcie",
+            "trashed_by": "Usunięte przez",
+            "mine": "Mnie",
+            "anyone": "Kogokolwiek",
+            "any_time": "Kiedykolwiek",
+            "windows": {
+              "past_24h": "W ciągu ostatnich 24 godzin",
+              "past_7d": "W ciągu ostatnich 7 dni",
+              "past_30d": "W ciągu ostatnich 30 dni",
+              "next_24h": "W ciągu 24 godzin",
+              "next_7d": "W ciągu 7 dni",
+              "next_30d": "W ciągu 30 dni"
+            }
+          },
+          "noResults": {
+            "title": "Kosz jest pusty",
+            "description": "Usunięte treści trafiają tutaj i można je przywrócić, dopóki nie minie okres przechowywania."
+          },
+          "restore": {
+            "action": "Przywróć",
+            "title": "Przywrócić: {type}?",
+            "desc": "<title></title> wraca dokładnie w takim stanie, w jakim było przed usunięciem - z odpowiedziami, historią i plikami. Nikt nie dostanie ponownie powiadomienia.",
+            "comes_back_as": "Wraca jako",
+            "confirm": "Przywróć",
+            "success": "{count, plural, one {Przywrócono} few {Przywrócono # elementy} many {Przywrócono # elementów} other {Przywrócono # elementu}}",
+            "refused": "{count, plural, one {Jednego elementu nie przywrócono} few {# elementów nie przywrócono} many {# elementów nie przywrócono} other {# elementu nie przywrócono}}"
+          },
+          "purge": {
+            "action": "Usuń trwale",
+            "title_one": "Trwale usunąć „{title}”?",
+            "title_many": "Trwale usunąć {count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}?",
+            "untitled": "Bez tytułu",
+            "desc": "Tego nie można cofnąć. Treść zostanie usunięta z bazy danych razem ze wszystkim poniżej.",
+            "descendants": "{count, plural, =0 {Nic więcej nie zostanie usunięte.} one {Razem z nią zostanie usunięta <number></number> odpowiedź lub komentarz.} few {Razem z nią zostaną usunięte <number></number> odpowiedzi i komentarze.} many {Razem z nią zostanie usuniętych <number></number> odpowiedzi i komentarzy.} other {Razem z nią zostanie usuniętych <number></number> odpowiedzi i komentarzy.}}",
+            "descendants_trashed": "{count, plural, one {W tym # znajdujący się w koszu osobno.} few {W tym # znajdujące się w koszu osobno.} many {W tym # znajdujących się w koszu osobno.} other {W tym # znajdującego się w koszu osobno.}}",
+            "descendants_none_trashed": "Historia wersji i dziennik aktywności zachowają informację o usunięciu.",
+            "orphaned": "{count, plural, one {# bezpośrednia odpowiedź przeniesie się na początek wątku.} few {# bezpośrednie odpowiedzi przeniosą się na początek wątku.} many {# bezpośrednich odpowiedzi przeniesie się na początek wątku.} other {# bezpośredniej odpowiedzi przeniesie się na początek wątku.}}",
+            "files": "{count, plural, =0 {Nie ma załączonych plików.} one {Załączony plik zostaje w bibliotece plików: pliki nigdy nie są usuwane razem z treścią, a inna treść lub jej historia może nadal z niego korzystać.} other {Załączone pliki (#) zostają w bibliotece plików: pliki nigdy nie są usuwane razem z treścią, a inna treść lub jej historia może nadal z nich korzystać.}}",
+            "acknowledge": "Rozumiem, że to trwałe i nie da się tego cofnąć.",
+            "confirm": "{count, plural, one {Usuń trwale} other {Usuń trwale (#)}}",
+            "cancel": "Anuluj",
+            "impact_error": "Nie udało się wczytać, co zostanie usunięte.",
+            "retry": "Spróbuj ponownie",
+            "success": "{count, plural, one {Usunięto trwale} few {Trwale usunięto # elementy} many {Trwale usunięto # elementów} other {Trwale usunięto # elementu}}",
+            "refused": "{count, plural, one {Jednego elementu nie usunięto} few {# elementów nie usunięto} many {# elementów nie usunięto} other {# elementu nie usunięto}}"
+          },
+          "bulk": {
+            "restore_title": "Przywrócić {count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}?",
+            "restore_desc": "{count, plural, one {Wraca} other {Wracają}} dokładnie w stanie sprzed usunięcia. Elementy, których rodzic nadal jest w koszu, są pomijane - najpierw przywróć rodzica."
+          },
+          "codes": {
+            "CONTENT_NOT_TRASHED": "{count, plural, one {Element nie jest} other {# elementów nie jest}} już w koszu.",
+            "CONTENT_TRASH_CONTAINER_MISSING": "{count, plural, one {Jego forum lub kategoria} other {Fora lub kategorie # elementów}} już nie istnieją.",
+            "CONTENT_TRASH_IMPACT_CHANGED": "{count, plural, one {Zmieniło się, co zostałoby usunięte} other {Zmieniło się, co usunęłoby # elementów}} od sprawdzenia. Otwórz potwierdzenie ponownie.",
+            "CONTENT_TRASH_PARENT_TRASHED": "{count, plural, one {Rodzic nadal jest} other {Rodzice # elementów nadal są}} w koszu. Najpierw przywróć rodzica.",
+            "CONTENT_TRASH_PURGING": "{count, plural, one {Element jest} other {# elementów jest}} właśnie usuwanych.",
+            "CONTENT_TRASH_REFERENCED": "{count, plural, one {Inna treść nadal na niego wskazuje.} other {Inna treść nadal wskazuje na # z nich.}}",
+            "CONTENT_TRASH_STALE": "{count, plural, one {W międzyczasie element przywrócono i usunięto ponownie} other {W międzyczasie # elementów przywrócono i usunięto ponownie}}. Odśwież i spróbuj jeszcze raz.",
+            "CONTENT_TRASH_NOT_EXPIRED": "{count, plural, one {Element nie jest} other {# elementów nie jest}} jeszcze do usunięcia.",
+            "CONTENT_TRASH_TYPE_NOT_INSTALLED": "{count, plural, one {Jego wtyczka nie jest} other {Wtyczki # elementów nie są}} zainstalowane.",
+            "CONTENT_TRASH_FORBIDDEN": "Nie możesz tego zrobić {count, plural, one {z tym elementem} other {z # elementami}}.",
+            "CONTENT_TRASH_NOT_FOUND": "{count, plural, one {Nie znaleziono elementu} other {Nie znaleziono # elementów}} albo nie masz do {count, plural, one {niego} other {nich}} dostępu.",
+            "forbidden": "Nie masz uprawnień, aby to zrobić.",
+            "unknown": "Coś poszło nie tak. Spróbuj ponownie."
+          },
           "forbidden": {
             "title": "Nie możesz przywracać treści",
-            "desc": "Przywracanie z kosza wymaga osobnego uprawnienia moderatora dla tych forów lub kategorii. Poproś administratora."
+            "desc": "Przywracanie i trwałe usuwanie wymagają osobnych uprawnień moderatora dla tych forów lub kategorii. Poproś administratora."
           },
           "load_error": {
             "title": "Nie udało się wczytać kosza",

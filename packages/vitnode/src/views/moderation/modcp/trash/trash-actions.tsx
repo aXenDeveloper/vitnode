@@ -4,8 +4,6 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
-
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { useDataTableSelection } from "@/components/table/selection";
 import { Button } from "@/components/ui/button";
@@ -16,7 +14,7 @@ import {
 } from "@/components/ui/tooltip";
 
 import type { ContentTrashMutation } from "./trash-mutations";
-import type { AdminContentTrashRow } from "./trash-query";
+import type { ContentTrashRow } from "./trash-query";
 
 import { ContentTrashPurgeDialog } from "./purge-dialog";
 import { ContentTrashPriorState, useContentTrashOutcome } from "./trash-labels";
@@ -25,34 +23,15 @@ import {
   restoreContentTrashInBrowser,
   summarizeContentTrashResults,
 } from "./trash-mutations";
-import { adminContentTrashQueryRoot } from "./trash-query";
-
-/** How the bin's actions reach the API: the AdminCP's routes, or the ModCP's. */
-export interface ContentTrashTransport {
-  purge?: (
-    items: { expectedDescendants: number; id: number }[],
-  ) => Promise<ContentTrashMutation>;
-  /** The cache root a restore or purge invalidates. */
-  queryRoot: readonly unknown[];
-  restore: (ids: number[]) => Promise<ContentTrashMutation>;
-}
-
-/** The AdminCP bin's transport, keyed by the signed-in admin. */
-export const adminContentTrashTransport = (
-  adminUserId: AdminIdentity,
-): ContentTrashTransport => ({
-  purge: purgeContentTrashInBrowser,
-  queryRoot: adminContentTrashQueryRoot(adminUserId),
-  restore: restoreContentTrashInBrowser,
-});
+import { CONTENT_TRASH_QUERY_ROOT } from "./trash-query";
 
 /**
  * Restore and purge with their toasts: one success line for what went
  * through, one error line per refusal reason, then a refetch of the bin.
  * Returns whether anything went through.
  */
-export const useContentTrashActions = (transport: ContentTrashTransport) => {
-  const t = useTranslations("admin.content_trash");
+export const useContentTrashActions = () => {
+  const t = useTranslations("core.moderation.modcp.trash");
   const tErrors = useTranslations("core.global.errors");
   const outcome = useContentTrashOutcome();
   const queryClient = useQueryClient();
@@ -86,7 +65,7 @@ export const useContentTrashActions = (transport: ContentTrashTransport) => {
         },
       );
     }
-    await queryClient.invalidateQueries({ queryKey: transport.queryRoot });
+    await queryClient.invalidateQueries({ queryKey: CONTENT_TRASH_QUERY_ROOT });
 
     return done > 0;
   };
@@ -96,15 +75,13 @@ export const useContentTrashActions = (transport: ContentTrashTransport) => {
       items: { expectedDescendants: number; id: number }[],
       titles: string,
     ): Promise<boolean> =>
-      transport.purge
-        ? await settle("purge", await transport.purge(items), titles)
-        : false,
+      await settle("purge", await purgeContentTrashInBrowser(items), titles),
     restore: async (ids: number[], titles: string): Promise<boolean> =>
-      await settle("restore", await transport.restore(ids), titles),
+      await settle("restore", await restoreContentTrashInBrowser(ids), titles),
   };
 };
 
-const titlesOf = (rows: readonly AdminContentTrashRow[]): string =>
+const titlesOf = (rows: readonly ContentTrashRow[]): string =>
   rows
     .slice(0, 3)
     .map(row => row.title)
@@ -113,20 +90,15 @@ const titlesOf = (rows: readonly AdminContentTrashRow[]): string =>
 
 /** Restore and purge for one row, each behind its own confirmation. */
 export const ContentTrashRowActions = ({
-  canPurge,
-  canRestore,
   row,
-  transport,
   typeLabel,
 }: {
-  canPurge: boolean;
-  canRestore: boolean;
-  row: AdminContentTrashRow;
-  transport: ContentTrashTransport;
+  row: ContentTrashRow;
   typeLabel: string;
 }) => {
-  const t = useTranslations("admin.content_trash");
-  const { purge, restore } = useContentTrashActions(transport);
+  const { canPurge, canRestore } = row;
+  const t = useTranslations("core.moderation.modcp.trash");
+  const { purge, restore } = useContentTrashActions();
   const [purging, setPurging] = React.useState(false);
   const purgeTrigger = React.useRef<HTMLButtonElement>(null);
   const blocked = !row.installed || row.purging;
@@ -174,7 +146,7 @@ export const ContentTrashRowActions = ({
         </ConfirmActionAlertDialog>
       ) : null}
 
-      {canPurge && transport.purge ? (
+      {canPurge ? (
         <>
           <Tooltip>
             <TooltipTrigger
@@ -215,22 +187,25 @@ export const ContentTrashBulkActions = ({
   canPurge,
   canRestore,
   rows,
-  transport,
 }: {
+  /** Whether any of the moderator's grants purges; hides the button otherwise. */
   canPurge: boolean;
+  /** Whether any of the moderator's grants restores. */
   canRestore: boolean;
-  rows: readonly AdminContentTrashRow[];
-  transport: ContentTrashTransport;
+  rows: readonly ContentTrashRow[];
 }) => {
-  const t = useTranslations("admin.content_trash");
+  const t = useTranslations("core.moderation.modcp.trash");
   const { clear, selected } = useDataTableSelection();
-  const { purge, restore } = useContentTrashActions(transport);
+  const { purge, restore } = useContentTrashActions();
   const [purging, setPurging] = React.useState(false);
   const purgeTrigger = React.useRef<HTMLButtonElement>(null);
   const picked = rows.filter(
     row => selected.includes(row.id) && row.installed && !row.purging,
   );
-  const restorable = picked.filter(row => row.parent?.trashed !== true);
+  const restorable = picked.filter(
+    row => row.canRestore && row.parent?.trashed !== true,
+  );
+  const purgeable = picked.filter(row => row.canPurge);
 
   return (
     <>
@@ -260,10 +235,10 @@ export const ContentTrashBulkActions = ({
         </ConfirmActionAlertDialog>
       ) : null}
 
-      {canPurge && transport.purge ? (
+      {canPurge ? (
         <>
           <Button
-            disabled={picked.length === 0}
+            disabled={purgeable.length === 0}
             onClick={() => {
               setPurging(true);
             }}
@@ -279,13 +254,13 @@ export const ContentTrashBulkActions = ({
               finalFocus={purgeTrigger}
               onOpenChange={setPurging}
               onPurge={async items => {
-                const done = await purge(items, titlesOf(picked));
+                const done = await purge(items, titlesOf(purgeable));
                 if (done) clear();
 
                 return done;
               }}
               open={purging}
-              rows={picked}
+              rows={purgeable}
             />
           ) : null}
         </>

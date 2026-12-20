@@ -9,13 +9,13 @@ import overview from '../../content-engine/recycle-bin-overview.webp'
 import restore from './recycle-bin-restore.webp'
 import purge from './recycle-bin-purge.webp'
 
-Deleted forum topics and comments and blog articles and comments go to the Recycle Bin first. They are off the site, but nothing is lost until someone deletes them permanently or their retention runs out, 30 days by default.
+Deleted forum topics and comments and blog articles and comments go to the Recycle Bin first. They are off the site, but nothing is lost until a moderator deletes them permanently or their retention runs out, 30 days by default.
 
-You need **View the Recycle Bin** to open it, **Restore content from the Recycle Bin** to restore and **Delete content permanently** to purge. Each row also needs permission to view its content type.
+The bin is in the Moderator CP. To restore you need a moderator permission such as **Restore topics from the Recycle Bin**; to delete for good, **Delete topics in the Recycle Bin permanently** (and the same pair for comments and articles). An administrator grants them in **AdminCP → Staff → Moderators**, for all forums or only some.
 
 ## Find what was deleted
 
-Go to **AdminCP → Core → Content → Recycle Bin**. Each row shows the content, where it was filed, the state it restores as, who deleted it and when it is deleted for good. A highlighted expiry means it goes within two days.
+Go to **Moderator CP → Recycle Bin**. It lists what was deleted in the forums and categories your permissions cover. Each row shows the content, where it was filed, the state it restores as, who deleted it and when it is deleted for good, with the actions your permissions allow. A highlighted expiry means it goes within two days.
 
 <ImgDocs className="*:max-w-full" src={overview} alt="The Recycle Bin listing topics, comments and articles with Filed in, Restores as and Deleted columns, and Restore and Delete permanently actions on each row" />
 
@@ -44,7 +44,7 @@ Select **Restore**. The content returns at its old address with its replies, his
 
 **Restore** is disabled on a comment whose topic or article is also in the bin. Restore the parent first. Tick several rows to restore them together; each one that cannot be restored is listed in the result with the reason.
 
-Just deleted something by mistake? The **Move to Recycle Bin** toast in a content list has an **Undo** button that restores it straight away.
+Just moved something to the bin by mistake in the AdminCP? Its toast has an **Undo** button that brings it back, for 15 minutes.
 
 ## Delete permanently
 
@@ -73,9 +73,7 @@ If someone replies to or deletes more of the content while the dialog is open, t
 
 A restored item disappears from the bin and opens again on the site. A permanently deleted item disappears from the bin for good; the activity log keeps a record of who deleted it.
 
-## Restore as a moderator
-
-Moderators with **Restore topics from the Recycle Bin** (or comments) for a forum find the same list in **Moderator CP → Recycle Bin**, limited to the forums they moderate. Moderators restore; only administrators delete permanently.
+Without either permission, **Moderator CP → Recycle Bin** explains that you cannot restore content.
 
 ## Related
 

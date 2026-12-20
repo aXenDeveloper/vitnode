@@ -1,47 +1,56 @@
+import { HTTPException } from "hono/http-exception";
+
 import { buildRoute } from "@/builders";
+import { contentDefinitionOf } from "@/content/server/model";
 import {
+  contentTrashCovers,
   findScopedTrashEntries,
-  resolveAdminTrashScope,
+  resolveModeratorTrashScope,
 } from "@/content/server/trash/bin";
 import {
   contentTrashImpact,
   trashEntryContentId,
 } from "@/content/server/trash/service";
 import { zodContentTrashImpact } from "@/content/trash";
-import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 
-import { json, zodContentTrashIdParams } from "../content-trash.schema";
+import { json, zodContentTrashIdParams } from "../trash.schema";
 
 /**
  * What purging one entry would take with it - descendants by type, those in
  * the bin on their own, replies that move up and files that stay - so the
- * confirmation can show the real numbers and echo `descendantCount` back.
+ * confirmation shows the real numbers and echoes `descendantCount` back.
+ * Needs `can_purge_trashed` for the entry's container.
  */
-export const contentTrashImpactAdminRoute = buildRoute({
-  adminStaffPermission: coreStaffPermissions.admin.content_recycle_bin.canPurge,
+export const trashImpactModerationRoute = buildRoute({
   route: {
     method: "get",
-    path: "/{id}/impact",
+    path: "/trash/{id}/impact",
     description:
-      "What a permanent purge of one Recycle Bin entry would delete with it (Admin only)",
+      "What a permanent purge of one Recycle Bin entry would delete with it",
     request: { params: zodContentTrashIdParams },
     responses: {
       200: json(zodContentTrashImpact, "The purge's impact"),
-      403: { description: "Access Denied" },
-      404: { description: "No such entry the admin may see" },
+      401: { description: "Not signed in" },
+      404: { description: "No such entry the moderator may purge" },
     },
   },
   handler: async c => {
+    if (!c.get("user")) {
+      throw new HTTPException(401, { message: "Sign in first." });
+    }
     const { id } = c.req.valid("param");
-    const scope = await resolveAdminTrashScope(c);
+    const scope = await resolveModeratorTrashScope(c);
     const entry = (await findScopedTrashEntries(c, scope, [id])).get(id);
     const type = entry
       ? scope.types.find(
-          candidate => candidate.model.definition.id === entry.contentTypeId,
+          candidate =>
+            contentDefinitionOf(candidate.model).id === entry.contentTypeId,
         )
       : undefined;
     const itemId =
-      entry && type ? trashEntryContentId(type.model, entry.itemId) : null;
+      entry && type && contentTrashCovers(type, type.purge, entry)
+        ? trashEntryContentId(type.model, entry.itemId)
+        : null;
     if (!type || itemId === null) {
       return c.json({ message: "Not found." }, 404);
     }

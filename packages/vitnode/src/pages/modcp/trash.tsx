@@ -1,7 +1,7 @@
 import type { PluginRoutePageProps } from "@/routing";
 
-import type { AdminContentTrashRouteSearch } from "../../tanstack/admin/content-trash/route-search";
 import type { ModcpRouteData } from "../../tanstack/moderation/route";
+import type { ContentTrashRouteSearch } from "../../tanstack/moderation/trash-route-search";
 
 import { ModcpTrashBreadcrumb } from "../../tanstack/moderation/breadcrumb";
 import { loadModcpTrashRoute } from "../../tanstack/moderation/trash-route";
@@ -12,13 +12,13 @@ const ModcpTrashPage = ({
   loaderData,
   navigate,
   search,
-}: PluginRoutePageProps<ModcpRouteData, AdminContentTrashRouteSearch>) => (
+}: PluginRoutePageProps<ModcpRouteData, ContentTrashRouteSearch>) => (
   <ModcpTrashRouteContent {...loaderData} navigate={navigate} search={search} />
 );
 
 export const route = defineAuthenticatedRoute<
   ModcpRouteData,
-  AdminContentTrashRouteSearch
+  ContentTrashRouteSearch
 >({
   load: async ({ context, search, t }) =>
     await loadModcpTrashRoute({ ...context, search, t }),

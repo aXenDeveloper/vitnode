@@ -21,13 +21,8 @@ import type { ContentTrashEntryRow } from "./service";
 import { core_content_containers } from "../../../database/content-containers";
 import { core_content_trash } from "../../../database/content-trash";
 import { core_users } from "../../../database/users";
-import {
-  checkStaffPermission,
-  resolveStaffPermissions,
-} from "../../../lib/check-staff-permission";
-import { coreStaffPermissions } from "../../../lib/core-staff-permissions";
+import { resolveStaffPermissions } from "../../../lib/check-staff-permission";
 import { staffPermissionResources } from "../../../lib/staff-permission";
-import { staffPermissionArgs } from "../../../lib/staff-permissions";
 import { withPagination } from "../../../lib/with-pagination";
 import { CONTENT_PERMISSIONS } from "../../const";
 import { contentContainerSourceOf } from "../../containers/association";
@@ -44,27 +39,36 @@ import {
   trashEntryContentId,
 } from "./service";
 
-/** One trash-enabled content type a viewer may see in the bin. */
+/**
+ * Which records of one content type a grant reaches: every record (`"all"`),
+ * the records filed in these containers, or none (`null`).
+ */
+export type ContentTrashCoverage = "all" | null | number[];
+
+/** One trash-enabled content type a moderator may act on in the bin. */
 export interface ContentTrashTypeScope {
+  /** The container collection the grants are scoped by, or `null` when unscoped. */
   containerDefinitionId: null | string;
-  /** `"all"`, or the container ids (of `containerDefinitionId`) they moderate. */
-  containers: "all" | number[];
   model: AnyContentModel;
   pluginId: string;
+  /** Where `can_purge_trashed` reaches. */
+  purge: ContentTrashCoverage;
+  /** Where `can_restore_trashed` reaches. */
+  restore: ContentTrashCoverage;
 }
 
 /**
- * What one viewer may see and do in the Recycle Bin: the content types (and,
- * for a moderator, the containers) and the actions. Resolved once per
- * request, server-side, and applied to every list and every row an action
- * names. Never cached across requests.
+ * What one moderator may see and do in the Recycle Bin: per content type, the
+ * containers their restore and purge grants cover. An entry is listed when
+ * either grant covers it. Resolved once per request, server-side, and applied
+ * to every list and every row an action names. Never cached across requests.
  */
 export interface ContentTrashScope {
-  canPurge: boolean;
-  canRestore: boolean;
-  kind: "admin" | "moderator";
   types: ContentTrashTypeScope[];
-  /** Entries of content types no installed plugin registers any more. */
+  /**
+   * Entries of content types no installed plugin registers any more. Only the
+   * root moderator sees them, to decide what to do; nobody can act on them.
+   */
   uninstalled: boolean;
 }
 
@@ -76,70 +80,18 @@ const trashModels = (
       model: AnyContentModel;
       pluginId: string;
     }[]
-  ).filter(entry => entry.model.definition.trash.enabled);
-
-const adminCan = async (
-  c: Context,
-  ref: Parameters<typeof staffPermissionArgs>[0],
-): Promise<boolean> =>
-  await checkStaffPermission(c, { ...staffPermissionArgs(ref), type: "admin" });
+  ).filter(entry => contentDefinitionOf(entry.model).trash.enabled);
 
 /**
- * The AdminCP bin's scope: every trash-enabled content type the admin may
- * view (its own `can_view`), and the uninstalled entries for an admin who
- * may purge. Restore and purge follow `content_recycle_bin`.
- */
-export const resolveAdminTrashScope = async (
-  c: Context,
-): Promise<ContentTrashScope> => {
-  const bin = coreStaffPermissions.admin.content_recycle_bin;
-  const [canRestore, canPurge] = await Promise.all([
-    adminCan(c, bin.canRestore),
-    adminCan(c, bin.canPurge),
-  ]);
-  const types: ContentTrashTypeScope[] = [];
-  for (const { model, pluginId } of trashModels(c)) {
-    const allowed = await checkStaffPermission(c, {
-      module: model.definition.permissionModule,
-      permission: CONTENT_PERMISSIONS.view,
-      plugin: pluginId,
-      type: "admin",
-    });
-    if (allowed) {
-      types.push({
-        containerDefinitionId: null,
-        containers: "all",
-        model,
-        pluginId,
-      });
-    }
-  }
-
-  return {
-    canPurge,
-    canRestore,
-    kind: "admin",
-    types,
-    uninstalled: canPurge,
-  };
-};
-
-/**
- * A moderator's bin: the trash-enabled types they hold `can_restore_trashed`
- * for, limited to the containers their grant names. They restore; they never
- * purge.
+ * The ModCP bin's scope for the signed-in member: the trash-enabled types they
+ * hold `can_restore_trashed` or `can_purge_trashed` for, each limited to the
+ * containers the grant names. Empty for a member who is not a moderator.
  */
 export const resolveModeratorTrashScope = async (
   c: Context,
 ): Promise<ContentTrashScope> => {
   const user = c.get("user");
-  const empty: ContentTrashScope = {
-    canPurge: false,
-    canRestore: false,
-    kind: "moderator",
-    types: [],
-    uninstalled: false,
-  };
+  const empty: ContentTrashScope = { types: [], uninstalled: false };
   if (!user) return empty;
   const set = await resolveStaffPermissions(c, { type: "moderator", user });
   if (!set.staff) return empty;
@@ -149,37 +101,67 @@ export const resolveModeratorTrashScope = async (
     const definition = contentDefinitionOf(model);
     const container = contentContainerSourceOf(definition)?.container;
     const family = container?.policies.enabled ? container.id : null;
-    const check = {
-      module: definition.permissionModule,
-      permission: CONTENT_PERMISSIONS.restoreTrashed,
-      plugin: pluginId,
+    const coverage = async (
+      permission: string,
+    ): Promise<ContentTrashCoverage> => {
+      // Unscoped grants (`family === null`) cover every record of the type.
+      const resources = staffPermissionResources(
+        set,
+        { module: definition.permissionModule, permission, plugin: pluginId },
+        family ?? "",
+      );
+      if (resources === null) return null;
+      if (family === null || resources === "all") return "all";
+
+      return await expandContentContainerScope(c.get("db"), family, resources);
     };
-    // Unscoped grants (`family === null`) cover every record of the type.
-    const resources = staffPermissionResources(set, check, family ?? "");
-    if (resources === null) continue;
+    const restore = await coverage(CONTENT_PERMISSIONS.restoreTrashed);
+    const purge = await coverage(CONTENT_PERMISSIONS.purgeTrashed);
+    if (restore === null && purge === null) continue;
     types.push({
       containerDefinitionId: family,
-      containers:
-        family === null || resources === "all"
-          ? "all"
-          : await expandContentContainerScope(c.get("db"), family, resources),
       model,
       pluginId,
+      purge,
+      restore,
     });
   }
 
-  return {
-    canPurge: false,
-    canRestore: types.length > 0,
-    kind: "moderator",
-    types,
-    uninstalled: false,
-  };
+  return { types, uninstalled: set.root };
 };
 
 const NONE = sql`false`;
 
-/** The rows of `core_content_trash` a scope covers, as one SQL condition. */
+const coverageCondition = (
+  type: ContentTrashTypeScope,
+  coverage: ContentTrashCoverage,
+): SQL | undefined => {
+  const table = core_content_trash;
+  const ofType = eq(table.contentTypeId, contentDefinitionOf(type.model).id);
+  if (coverage === null) return undefined;
+  if (coverage === "all") return ofType;
+  if (coverage.length === 0) return undefined;
+
+  return and(
+    ofType,
+    eq(table.containerDefinitionId, type.containerDefinitionId ?? ""),
+    inArray(table.containerId, coverage),
+  );
+};
+
+/** Whether a grant's coverage reaches one bin entry. */
+export const contentTrashCovers = (
+  type: ContentTrashTypeScope,
+  coverage: ContentTrashCoverage,
+  entry: Pick<ContentTrashEntryRow, "containerDefinitionId" | "containerId">,
+): boolean =>
+  coverage === "all" ||
+  (coverage !== null &&
+    entry.containerDefinitionId === type.containerDefinitionId &&
+    entry.containerId !== null &&
+    coverage.includes(entry.containerId));
+
+/** The rows of `core_content_trash` a scope lists, as one SQL condition. */
 export const contentTrashScopeCondition = (
   c: Context,
   scope: ContentTrashScope,
@@ -187,22 +169,15 @@ export const contentTrashScopeCondition = (
   const table = core_content_trash;
   const conditions: SQL[] = [];
   for (const type of scope.types) {
-    const ofType = eq(table.contentTypeId, contentDefinitionOf(type.model).id);
-    if (type.containers === "all") {
-      conditions.push(ofType);
-    } else if (type.containers.length > 0) {
-      const scoped = and(
-        ofType,
-        eq(table.containerDefinitionId, type.containerDefinitionId ?? ""),
-        inArray(table.containerId, type.containers),
-      );
-      if (scoped) conditions.push(scoped);
+    for (const coverage of [type.restore, type.purge]) {
+      const condition = coverageCondition(type, coverage);
+      if (condition) conditions.push(condition);
     }
   }
   if (scope.uninstalled) {
     const registered = (
       (c.get("core")?.contentModels ?? []) as { model: AnyContentModel }[]
-    ).map(entry => entry.model.definition.id);
+    ).map(entry => contentDefinitionOf(entry.model).id);
     conditions.push(
       registered.length > 0
         ? notInArray(table.contentTypeId, registered)
@@ -321,7 +296,7 @@ export const listContentTrash = async (
 
   const installed = new Set(
     ((c.get("core")?.contentModels ?? []) as { model: AnyContentModel }[]).map(
-      entry => entry.model.definition.id,
+      entry => contentDefinitionOf(entry.model).id,
     ),
   );
 
@@ -334,6 +309,7 @@ export const listContentTrash = async (
         ...entry
       }): ContentTrashEntry =>
         toContentTrashEntry(entry, {
+          ...actionsOf(scope, entry),
           containerName: containerName ?? null,
           installed: installed.has(entry.contentTypeId),
           parentTrashed: parentTrashedId != null,
@@ -350,10 +326,25 @@ export const listContentTrash = async (
   };
 };
 
+/** What the viewer may do with one entry, so the ModCP shows only those buttons. */
+const actionsOf = (
+  scope: ContentTrashScope,
+  entry: ContentTrashEntryRow,
+): { canPurge: boolean; canRestore: boolean } => {
+  const type = typeOf(scope, entry);
+
+  return {
+    canPurge: type ? contentTrashCovers(type, type.purge, entry) : false,
+    canRestore: type ? contentTrashCovers(type, type.restore, entry) : false,
+  };
+};
+
 /** A bin entry row as the API returns it. */
 export const toContentTrashEntry = (
   entry: ContentTrashEntryRow,
   extra: {
+    canPurge: boolean;
+    canRestore: boolean;
     containerName: null | string;
     installed: boolean;
     parentTrashed: boolean;
@@ -361,6 +352,8 @@ export const toContentTrashEntry = (
     trashedByName: null | string;
   },
 ): ContentTrashEntry => ({
+  canPurge: extra.canPurge,
+  canRestore: extra.canRestore,
   container:
     entry.containerId !== null && entry.containerDefinitionId !== null
       ? {
@@ -424,7 +417,9 @@ const typeOf = (
   scope: ContentTrashScope,
   entry: ContentTrashEntryRow,
 ): ContentTrashTypeScope | undefined =>
-  scope.types.find(type => type.model.definition.id === entry.contentTypeId);
+  scope.types.find(
+    type => contentDefinitionOf(type.model).id === entry.contentTypeId,
+  );
 
 const refusalOf = (id: number, error: unknown): ContentTrashResult => {
   if (error instanceof ContentTrashRefusal) {
@@ -457,7 +452,7 @@ export const restoreContentTrashEntries = async (
   for (const id of ids) {
     const entry = entries.get(id);
     const type = entry ? typeOf(scope, entry) : undefined;
-    if (!entry || !scope.canRestore) {
+    if (!entry) {
       results.push({ code: CONTENT_TRASH_CODES.notFound, id, ok: false });
       continue;
     }
@@ -467,6 +462,11 @@ export const restoreContentTrashEntries = async (
         id,
         ok: false,
       });
+      continue;
+    }
+    // Listed through the purge grant, but restoring needs its own.
+    if (!contentTrashCovers(type, type.restore, entry)) {
+      results.push({ code: CONTENT_TRASH_CODES.forbidden, id, ok: false });
       continue;
     }
     const itemId = trashEntryContentId(type.model, entry.itemId);
@@ -504,8 +504,9 @@ export const restoreContentTrashEntries = async (
 
 /**
  * Purges each named entry for good, after checking it against the impact the
- * person confirmed (`expectedDescendants`). Admin-only: a moderator scope has
- * no `canPurge`. One outcome per item, in the order given.
+ * person confirmed (`expectedDescendants`). Each entry needs the moderator's
+ * `can_purge_trashed` for its container. One outcome per item, in the order
+ * given.
  */
 export const purgeContentTrashEntries = async (
   c: Context,
@@ -522,7 +523,7 @@ export const purgeContentTrashEntries = async (
   for (const { expectedDescendants, id } of items) {
     const entry = entries.get(id);
     const type = entry ? typeOf(scope, entry) : undefined;
-    if (!entry || !scope.canPurge) {
+    if (!entry) {
       results.push({ code: CONTENT_TRASH_CODES.notFound, id, ok: false });
       continue;
     }
@@ -532,6 +533,10 @@ export const purgeContentTrashEntries = async (
         id,
         ok: false,
       });
+      continue;
+    }
+    if (!contentTrashCovers(type, type.purge, entry)) {
+      results.push({ code: CONTENT_TRASH_CODES.forbidden, id, ok: false });
       continue;
     }
     const itemId = trashEntryContentId(type.model, entry.itemId);

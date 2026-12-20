@@ -21,7 +21,7 @@ export const zodContentTrashPriorState = z.object({
   status: z.string().nullable(),
 });
 
-/** One row of the AdminCP Recycle Bin. */
+/** One row of the ModCP Recycle Bin. */
 export const zodContentTrashEntry = z.object({
   /** Bin entry id: what restore and purge address. */
   id: z.number().int(),
@@ -57,6 +57,10 @@ export const zodContentTrashEntry = z.object({
   purgeAttempts: z.number().int(),
   /** `false` when the plugin that registered the type is not installed. */
   installed: z.boolean(),
+  /** Whether the viewer's `can_restore_trashed` covers this entry. */
+  canRestore: z.boolean(),
+  /** Whether the viewer's `can_purge_trashed` covers this entry. */
+  canPurge: z.boolean(),
 });
 
 /** A Recycle Bin row as the AdminCP receives it. */
@@ -80,7 +84,7 @@ export const zodContentTrashImpact = z.object({
 
 export type ContentTrashImpactResponse = z.infer<typeof zodContentTrashImpact>;
 
-/** The body of `POST /admin/content-trash/restore`. */
+/** The body of `POST /moderation/trash/restore`. */
 export const zodContentTrashRestoreBody = z.object({
   ids: z
     .array(z.number().int().positive())
@@ -88,7 +92,7 @@ export const zodContentTrashRestoreBody = z.object({
     .max(CONTENT_TRASH_BATCH_LIMIT),
 });
 
-/** The body of `POST /admin/content-trash/purge`. */
+/** The body of `POST /moderation/trash/purge`. */
 export const zodContentTrashPurgeBody = z.object({
   items: z
     .array(

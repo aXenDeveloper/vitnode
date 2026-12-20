@@ -131,6 +131,7 @@ import { buildContentTranslationRoutes } from "./translation-routes";
 import {
   assertContentHardDeleteAllowed,
   contentAdminTrashRoute,
+  contentAdminUntrashRoute,
 } from "./trash/admin-routes";
 import { editorialVisibilityMethods, visibilityMethods } from "./visibility";
 import { contentVisibilityEffects } from "./visibility-effects";
@@ -2052,7 +2053,7 @@ export const buildContentRoutes = <
         400: invalidIdentifier,
         403: {
           description:
-            "With `trash`, only an admin who may purge the Recycle Bin deletes for good",
+            "With `trash`, only an admin who also holds the moderator `can_purge_trashed` for every container deletes for good",
         },
         404: { description: `${name} not found` },
         409: jsonResponse(
@@ -2063,7 +2064,7 @@ export const buildContentRoutes = <
     },
     handler: async c => {
       const id = contentIdentifier(c, definition);
-      await assertContentHardDeleteAllowed(c, definition);
+      await assertContentHardDeleteAllowed(c, definition, pluginId);
       const { expectedVersion } = await readJson(c, versionEnvelope);
 
       // The history outlives the record: a final `delete` revision is what makes
@@ -2103,7 +2104,7 @@ export const buildContentRoutes = <
         400: invalidIdentifier,
         403: {
           description:
-            "With `trash`, only an admin who may purge the Recycle Bin deletes for good",
+            "With `trash`, only an admin who also holds the moderator `can_purge_trashed` for every container deletes for good",
         },
         404: { description: `${name} not found` },
         409: { description: "Still referenced by other content" },
@@ -2111,7 +2112,7 @@ export const buildContentRoutes = <
     },
     handler: async c => {
       const id = contentIdentifier(c, definition);
-      await assertContentHardDeleteAllowed(c, definition);
+      await assertContentHardDeleteAllowed(c, definition, pluginId);
 
       const row = await withHttpErrors("delete", async () =>
         model.service(c).delete(id),
@@ -2153,7 +2154,10 @@ export const buildContentRoutes = <
     editorial ? editorialUpdate : update,
     editorial ? editorialRemove : remove,
     ...(definition.trash.enabled
-      ? [contentAdminTrashRoute(model, { pluginId })]
+      ? [
+          contentAdminTrashRoute(model, { pluginId }),
+          contentAdminUntrashRoute(model, { pluginId }),
+        ]
       : []),
     ...(definition.publication.enabled
       ? [publicationRoute("publish"), publicationRoute("unpublish")]

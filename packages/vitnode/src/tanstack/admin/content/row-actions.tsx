@@ -72,6 +72,7 @@ import {
 import { contentDuplicateErrorMessage } from "@/views/admin/views/content/lib/duplicate-feedback";
 import { contentErrorKey } from "@/views/admin/views/content/lib/mutation-feedback";
 import { contentRowTitle } from "@/views/admin/views/content/table/columns";
+import { untrashContentInBrowser } from "@/views/admin/views/content/table/list-mutations";
 
 import { useAdminPermission } from "../permissions";
 import {
@@ -627,8 +628,8 @@ const DeleteRowPanel = ({
 
 /**
  * "Move to Recycle Bin" for a content type with `trash`: reversible, so the
- * confirmation says how long it is kept, and the toast offers Undo - a
- * restore through the bin, for an admin who may restore.
+ * confirmation says how long it is kept, and the toast offers Undo - the
+ * admin's own trash, taken back. Other restores happen in the ModCP bin.
  */
 const TrashRowPanel = ({
   entry,
@@ -646,17 +647,13 @@ const TrashRowPanel = ({
   const queryClient = useQueryClient();
   const showError = useMutationToast();
   const target = contentApiTarget(definition, pluginId);
-  const canRestore = useAdminPermission({
-    module: "content_recycle_bin",
-    permission: "can_restore",
-    plugin: "@vitnode/core",
-  });
-
-  const undo = async (entryId: number) => {
-    const { restoreContentTrashInBrowser } =
-      await import("@/views/admin/views/core/content/recycle-bin/trash-mutations");
-    const result = await restoreContentTrashInBrowser([entryId]);
-    if (result.error || !result.results[0]?.ok) {
+  const undo = async (operationId: string) => {
+    const result = await untrashContentInBrowser({
+      id: row.id,
+      operationId,
+      target,
+    });
+    if (result.error !== undefined) {
       toast.error(tTrash("undo_failed"));
 
       return;
@@ -698,18 +695,18 @@ const TrashRowPanel = ({
           return;
         }
 
-        const { entryId } = result;
+        const { operationId } = result;
         toast.success(tTrash("success", { name: singular }), {
-          ...(canRestore && entryId !== undefined
-            ? {
+          ...(operationId === undefined
+            ? {}
+            : {
                 action: {
                   label: tTrash("undo"),
                   onClick: () => {
-                    void undo(entryId);
+                    void undo(operationId);
                   },
                 },
-              }
-            : {}),
+              }),
           description: title,
         });
         onClose();

@@ -18,72 +18,68 @@ import {
 } from "@/components/ui/empty";
 import { MAX_NAMESPACES } from "@/routing/namespaces";
 import { TablePendingSkeleton } from "@/tanstack/pending";
-import { ContentTrashTableContent } from "@/views/admin/views/core/content/recycle-bin/trash-table-content";
 import { approvalTypeLabelKey } from "@/views/moderation/modcp/approvals/approval-labels";
 import {
-  MODCP_TRASH_TRANSPORT,
-  modcpTrashQueryOptions,
-  ModcpTrashRequestError,
-} from "@/views/moderation/modcp/trash/modcp-trash-query";
+  contentTrashQueryOptions,
+  ContentTrashRequestError,
+  contentTrashTypesQueryOptions,
+} from "@/views/moderation/modcp/trash/trash-query";
+import { ContentTrashTableContent } from "@/views/moderation/modcp/trash/trash-table-content";
 
-import type {
-  AdminContentTrashRouteSearch,
-  UncheckedAdminContentTrashSearch,
-} from "../admin/content-trash/route-search";
 import type { AdminTableNavigate } from "../admin/table-search";
 import type { ModcpRouteData } from "./route";
+import type {
+  ContentTrashRouteSearch,
+  UncheckedContentTrashSearch,
+} from "./trash-route-search";
 
-import {
-  adminContentTrashRouteParams,
-  adminContentTrashSearchFrom,
-  adminContentTrashSearchParams,
-} from "../admin/content-trash/route-search";
 import { useTableNavigation } from "../admin/table-navigation";
 import { RouteMessages } from "../i18n/route-messages";
 import { MODCP_NAMESPACES } from "./namespaces";
+import {
+  contentTrashRouteParams,
+  contentTrashSearchFrom,
+  contentTrashSearchParams,
+} from "./trash-route-search";
 
-const MODCP_TRASH_NAMESPACES = [
-  ...MODCP_NAMESPACES,
-  "admin.content_trash",
-] as const;
-
-/** ModCP → Recycle Bin: restore what was deleted in the containers you moderate. */
+/**
+ * ModCP → Recycle Bin: what was deleted in the places the moderator looks
+ * after, to restore as it was or delete for good, as far as their
+ * `can_restore_trashed` and `can_purge_trashed` grants reach.
+ */
 export const ModcpTrashRouteContent = ({
   description,
   navigate,
   search,
   title,
 }: ModcpRouteData & {
-  navigate: AdminTableNavigate<AdminContentTrashRouteSearch>;
-  search: UncheckedAdminContentTrashSearch;
+  navigate: AdminTableNavigate<ContentTrashRouteSearch>;
+  search: UncheckedContentTrashSearch;
 }) => {
   const t = useTranslations("core.moderation.modcp.trash");
   const query = useQuery(
-    modcpTrashQueryOptions(adminContentTrashRouteParams(search)),
+    contentTrashQueryOptions(contentTrashRouteParams(search)),
   );
+  const typesQuery = useQuery(contentTrashTypesQueryOptions());
   const navigation = useTableNavigation(
     search,
     navigate,
-    adminContentTrashSearchParams,
-    adminContentTrashSearchFrom,
+    contentTrashSearchParams,
+    contentTrashSearchFrom,
   );
-  const edges = query.data?.edges ?? [];
-  const types = [
-    ...new Map(
-      edges.map(row => [
-        row.contentTypeId,
-        {
-          contentTypeId: row.contentTypeId,
-          pluginId: row.pluginId,
-          retentionDays: 0,
-        },
-      ]),
-    ).values(),
-  ];
+  const types = typesQuery.data?.types ?? [];
+  // One provider: core's ModCP namespaces plus the namespace of every content
+  // type's noun, so a row reads "Topic" rather than `forum.topic`.
   const namespaces = [
     ...new Set([
-      ...MODCP_TRASH_NAMESPACES,
-      ...types.map(type => {
+      ...MODCP_NAMESPACES,
+      ...[
+        ...types,
+        ...(query.data?.edges ?? []).map(row => ({
+          contentTypeId: row.contentTypeId,
+          pluginId: row.pluginId,
+        })),
+      ].map(type => {
         const key = approvalTypeLabelKey(type);
 
         return key.slice(0, key.lastIndexOf("."));
@@ -91,7 +87,8 @@ export const ModcpTrashRouteContent = ({
     ]),
   ].slice(0, MAX_NAMESPACES);
   const forbidden =
-    query.error instanceof ModcpTrashRequestError && query.error.status === 403;
+    query.error instanceof ContentTrashRequestError &&
+    query.error.status === 403;
 
   return (
     <RouteMessages namespaces={namespaces}>
@@ -140,10 +137,9 @@ export const ModcpTrashRouteContent = ({
         ) : (
           <DataTableNavigationProvider value={navigation}>
             <ContentTrashTableContent
-              canPurge={false}
-              canRestore
+              canPurge={typesQuery.data?.canPurge ?? false}
+              canRestore={typesQuery.data?.canRestore ?? false}
               data={query.data}
-              transport={MODCP_TRASH_TRANSPORT}
               types={types}
             />
           </DataTableNavigationProvider>

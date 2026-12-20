@@ -8,14 +8,16 @@ The exact behavior behind [the Recycle Bin](/docs/content-engine/recycle-bin): w
 
 ## Permission matrix
 
-| Action                                   | Who                                                                                                          | Scope                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Move to the bin from the AdminCP          | Admin with the type's `can_trash`                                                                            | Any record of the type                                      |
-| Move to the bin from the site             | Moderator with `can_delete`, admin with `can_delete`, or the author when a role has "Allow deleting own content" | The moderator's containers                                  |
-| See the AdminCP bin                       | Admin with `content_recycle_bin.can_view`                                                                    | Only types whose `can_view` they hold                       |
-| Restore in the AdminCP                    | Admin with `content_recycle_bin.can_restore`                                                                 | Same types                                                  |
-| Restore in the ModCP                      | Moderator with the type's `can_restore_trashed`                                                              | The containers the grant names                              |
-| Purge                                     | Admin with `content_recycle_bin.can_purge`, after identity confirmation when two-factor is on; the retention worker | Same types; the worker only expired entries             |
+| Action                          | Who                                                                                                             | Scope                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Move to the bin from the AdminCP | Admin with the type's `can_trash`                                                                              | Any record of the type                         |
+| Undo that move                  | The same admin, within 15 minutes, with `can_trash`                                                             | Only their own trash operation                 |
+| Move to the bin from the site   | Moderator with `can_delete`, admin with `can_delete`, or the author when a role has "Allow deleting own content" | The moderator's containers                     |
+| See the ModCP bin               | Moderator with the type's `can_restore_trashed` or `can_purge_trashed`                                          | The containers either grant names              |
+| Restore                         | Moderator with `can_restore_trashed`                                                                            | The containers the grant names                 |
+| Purge                           | Moderator with `can_purge_trashed`, after identity confirmation when two-factor is on; the retention worker     | The containers the grant names; the worker only expired entries |
+
+Each row of the list says which of the two the moderator's grants allow (`canRestore`, `canPurge`), and the ModCP shows only those buttons. The root moderator also sees entries of uninstalled plugins, without actions.
 
 Nobody gains a self-service permission: an author who could delete their own record before can now only move it to the bin, and cannot restore it.
 
@@ -27,22 +29,22 @@ Nobody gains a self-service permission: an author who could delete their own rec
 | Trashed               | Trash     | Trashed                | Nothing; expiry kept                                                         | none        |
 | Trashed               | Restore   | Live, prior state      | Tombstone cleared, version +1                                               | `untrashed` |
 | Trashed, expired      | Purge     | Deleted                | Row and cascading children deleted, final revision written                  | `deleted`   |
-| Trashed               | Purge (staff) | Deleted            | Same, after the confirmed impact is rechecked                               | `deleted`   |
+| Trashed               | Purge (moderator) | Deleted        | Same, after the confirmed impact is rechecked                               | `deleted`   |
 | Trashed               | Edit, publish, hide, close, move | Refused | `409 CONTENT_TRASHED`                                                 | none        |
 
-## Admin routes
+## Moderation routes
 
-Under `/api/@vitnode/core/admin/content-trash`:
+Under `/api/@vitnode/core/moderation`, with a member session:
 
-| Method and path     | Permission     | Body or query                                                                                       | Returns                          |
-| ------------------- | -------------- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `GET /`             | `can_view`     | `contentTypeId` (comma list), `containerId`, `trashedBy`, `mine=1`, `trashedWithin`, `expiresWithin` (`24h`, `7d`, `30d`), `search`, cursor pagination, `orderBy` (`trashedAt`, `expiresAt`) | `{ edges, pageInfo }`            |
-| `GET /types`        | `can_view`     |                                                                                                     | `{ canPurge, canRestore, types }` |
-| `GET /{id}/impact`  | `can_purge`    |                                                                                                     | `{ descendantCount, dependents, orphanedReplies, retainedFiles }` |
-| `POST /restore`     | `can_restore`  | `{ ids }`, up to 50                                                                                 | `{ results }`                    |
-| `POST /purge`       | `can_purge`    | `{ items: [{ id, expectedDescendants }] }`, up to 50                                                | `{ results }`                    |
+| Method and path           | Grant                   | Body or query                                                                                       | Returns                          |
+| ------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `GET /trash`              | Either                  | `contentTypeId` (comma list), `containerId`, `trashedBy`, `mine=1`, `trashedWithin`, `expiresWithin` (`24h`, `7d`, `30d`), `search`, cursor pagination, `orderBy` (`trashedAt`, `expiresAt`) | `{ edges, pageInfo }`            |
+| `GET /trash/types`        | None                    |                                                                                                     | `{ canPurge, canRestore, types }` |
+| `GET /trash/{id}/impact`  | `can_purge_trashed`     |                                                                                                     | `{ descendantCount, dependents, orphanedReplies, retainedFiles }` |
+| `POST /trash/restore`     | `can_restore_trashed`   | `{ ids }`, up to 50                                                                                 | `{ results }`                    |
+| `POST /trash/purge`       | `can_purge_trashed`     | `{ items: [{ id, expectedDescendants }] }`, up to 50                                                | `{ results }`                    |
 
-Moderators use `GET /api/@vitnode/core/moderation/trash` and `POST /moderation/trash/restore` with the same shapes. Each content type's AdminCP module adds `POST /{id}/trash` with an optional `{ expectedVersion, reason }`.
+Each content type's AdminCP module adds `POST /{id}/trash` with an optional `{ expectedVersion, reason }`, answering the `operationId`, and `POST /{id}/untrash` with `{ operationId }` for the Undo.
 
 ```ts title="Restore from the browser"
 import { manifest } from "@vitnode/api/manifest";
@@ -51,15 +53,15 @@ import { fetcher } from "@vitnode/core/tanstack/fetcher";
 const response = await fetcher({
   plugin: manifest.id,
   method: "post",
-  module: "admin/content-trash",
-  path: "/restore",
+  module: "moderation",
+  path: "/trash/restore",
   args: { body: { ids: [12, 13] } },
 });
 const { results } = await response.json();
 // [{ id: 12, ok: true, code: null }, { id: 13, ok: false, code: "CONTENT_TRASH_PARENT_TRASHED" }]
 ```
 
-Each row runs in its own transaction, so one refusal never rolls back another. An id outside the caller's scope is reported exactly like one that does not exist.
+Each row runs in its own transaction, so one refusal never rolls back another. An id outside the moderator's scope is reported exactly like one that does not exist; one they may see but not act on is `CONTENT_TRASH_FORBIDDEN`.
 
 ## Refusal codes
 
@@ -73,6 +75,7 @@ Each row runs in its own transaction, so one refusal never rolls back another. A
 | `CONTENT_TRASH_NOT_EXPIRED`         | The worker only purges expired entries, and waits for later children     |
 | `CONTENT_TRASH_REFERENCED`          | A restricting relation still points at the record                         |
 | `CONTENT_TRASH_TYPE_NOT_INSTALLED`  | No installed plugin registers the content type                            |
+| `CONTENT_TRASH_FORBIDDEN`           | Listed through one grant, but the action needs the other                  |
 | `CONTENT_TRASH_NOT_FOUND`           | No such entry, or none the caller may see                                 |
 
 ## Server functions

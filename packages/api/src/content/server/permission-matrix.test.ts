@@ -737,11 +737,7 @@ describe("the Recycle Bin's generated routes", () => {
     permission,
     plugin: PLUGIN_ID,
   });
-  const purge: PermissionsStaffArgs = {
-    module: "content_recycle_bin",
-    permission: "can_purge",
-    plugin: "@vitnode/core",
-  };
+  const purge: PermissionsStaffArgs = own("can_purge_trashed");
 
   it.each([
     [
@@ -749,6 +745,7 @@ describe("the Recycle Bin's generated routes", () => {
       "POST",
       "/7/trash",
       [own("can_view"), own("can_delete")],
+      [],
       403,
     ],
     [
@@ -756,6 +753,7 @@ describe("the Recycle Bin's generated routes", () => {
       "POST",
       "/7/trash",
       [own("can_view"), own("can_trash")],
+      [],
       "allowed",
     ],
     [
@@ -763,20 +761,30 @@ describe("the Recycle Bin's generated routes", () => {
       "DELETE",
       "/7",
       [own("can_view"), own("can_delete")],
+      [],
       403,
     ],
     [
-      "DELETE /7 with can_delete and the bin's can_purge",
+      "DELETE /7 with can_delete and the moderator can_purge_trashed",
       "DELETE",
       "/7",
-      [own("can_view"), own("can_delete"), purge],
+      [own("can_view"), own("can_delete")],
+      [purge],
       "allowed",
     ],
-  ] as const)("%s", async (_label, method, path, permissions, expected) => {
-    await grant([...permissions]);
-    const { status } = await send(method, path);
+  ] as const)(
+    "%s",
+    async (_label, method, path, admin, moderator, expected) => {
+      await grant([...admin]);
+      await grantStaffPermissions(cache, {
+        permissions: [...moderator],
+        type: "moderator",
+        userId: adminUser.id,
+      });
+      const { status } = await send(method, path);
 
-    if (expected === "allowed") expect(status).not.toBe(403);
-    else expect(status).toBe(expected);
-  });
+      if (expected === "allowed") expect(status).not.toBe(403);
+      else expect(status).toBe(expected);
+    },
+  );
 });

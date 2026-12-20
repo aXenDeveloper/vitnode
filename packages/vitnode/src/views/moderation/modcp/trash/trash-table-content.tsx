@@ -16,11 +16,10 @@ import { Badge } from "@/components/ui/badge";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { useApprovalLabels } from "@/views/moderation/modcp/approvals/approval-labels";
 
-import type { ContentTrashTransport } from "./trash-actions";
 import type {
-  AdminContentTrashPage,
-  AdminContentTrashRow,
-  AdminContentTrashTypes,
+  ContentTrashPage,
+  ContentTrashRow,
+  ContentTrashTypes,
 } from "./trash-query";
 
 import {
@@ -32,8 +31,8 @@ import { ContentTrashPriorState } from "./trash-labels";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** When it is purged, relative, with a warning tone in the last two days. */
-const ExpiryLine = ({ row }: { row: AdminContentTrashRow }) => {
-  const t = useTranslations("admin.content_trash");
+const ExpiryLine = ({ row }: { row: ContentTrashRow }) => {
+  const t = useTranslations("core.moderation.modcp.trash");
   const format = useFormatter();
   const now = useNow();
   const expiresAt = new Date(row.expiresAt);
@@ -80,23 +79,21 @@ const ExpiryLine = ({ row }: { row: AdminContentTrashRow }) => {
 /**
  * The Recycle Bin table: what was trashed, where it was filed, the state a
  * restore brings back, who moved it there and when it is purged - with
- * restore and purge per row and for a selection. Shared by the AdminCP and
- * the ModCP; the transport and permissions decide which actions exist.
+ * restore and purge per row and for a selection. Each row offers only what
+ * the moderator's grants cover for its container.
  */
 export const ContentTrashTableContent = ({
   canPurge,
   canRestore,
   data,
-  transport,
   types,
 }: {
   canPurge: boolean;
   canRestore: boolean;
-  data: AdminContentTrashPage;
-  transport: ContentTrashTransport;
-  types: AdminContentTrashTypes["types"];
+  data: ContentTrashPage;
+  types: ContentTrashTypes["types"];
 }) => {
-  const t = useTranslations("admin.content_trash");
+  const t = useTranslations("core.moderation.modcp.trash");
   const labels = useApprovalLabels();
   const typeLabel = (row: {
     contentTypeId: string;
@@ -104,14 +101,13 @@ export const ContentTrashTableContent = ({
   }): string => labels.type(row);
 
   return (
-    <ContentDataTable<AdminContentTrashRow>
+    <ContentDataTable<ContentTrashRow>
       bulkActions={
         canRestore || canPurge ? (
           <ContentTrashBulkActions
             canPurge={canPurge}
             canRestore={canRestore}
             rows={data.edges}
-            transport={transport}
           />
         ) : undefined
       }
@@ -203,13 +199,7 @@ export const ContentTrashTableContent = ({
           align: "right",
           className: "w-32",
           cell: ({ row }) => (
-            <ContentTrashRowActions
-              canPurge={canPurge}
-              canRestore={canRestore}
-              row={row}
-              transport={transport}
-              typeLabel={typeLabel(row)}
-            />
+            <ContentTrashRowActions row={row} typeLabel={typeLabel(row)} />
           ),
         },
       ]}

@@ -14,11 +14,11 @@ import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
-import { listContentTrashAdminRoute } from "./routes/list.route";
-import { purgeContentTrashAdminRoute } from "./routes/purge.route";
-import { restoreContentTrashAdminRoute } from "./routes/restore.route";
+import { listTrashModerationRoute } from "./routes/list-trash.route";
+import { purgeTrashModerationRoute } from "./routes/purge-trash.route";
+import { restoreTrashModerationRoute } from "./routes/restore-trash.route";
 
-const ADMIN = { id: 1, roleId: 1 };
+const MODERATOR = { id: 1, roleId: 1 };
 const PLUGIN = "@vitnode/test";
 
 const notes = defineContentType({
@@ -33,20 +33,21 @@ const notes = defineContentType({
 const model = createContentModel(notes);
 const OPERATION = "00000000-0000-4000-8000-000000000001";
 
-const bin = (permission: string): PermissionsStaffArgs => ({
-  module: "content_recycle_bin",
-  permission,
-  plugin: "@vitnode/core",
-});
-const viewNotes: PermissionsStaffArgs = {
+const grant = (permission: string): PermissionsStaffArgs => ({
   module: notes.permissionModule,
-  permission: "can_view",
+  permission,
   plugin: PLUGIN,
-};
+});
+const RESTORE = grant("can_restore_trashed");
+const PURGE = grant("can_purge_trashed");
 
 const appWith = async (permissions: PermissionsStaffArgs[]) => {
   const cache = createTestCache();
-  await grantStaffPermissions(cache, { permissions, userId: ADMIN.id });
+  await grantStaffPermissions(cache, {
+    permissions,
+    type: "moderator",
+    userId: MODERATOR.id,
+  });
   const trashedAt = new Date("2026-12-01T00:00:00.000Z");
   const memory = createMemoryDb([
     [
@@ -95,7 +96,7 @@ const appWith = async (permissions: PermissionsStaffArgs[]) => {
 
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
-    c.set("admin", { user: ADMIN } as unknown as Context["var"]["admin"]);
+    c.set("user", MODERATOR as unknown as Context["var"]["user"]);
     c.set("cache", cache);
     c.set("db", memory.db as unknown as Context["var"]["db"]);
     c.set("core", {
@@ -112,9 +113,9 @@ const appWith = async (permissions: PermissionsStaffArgs[]) => {
     await next();
   });
   for (const { handler, route } of [
-    listContentTrashAdminRoute,
-    restoreContentTrashAdminRoute,
-    purgeContentTrashAdminRoute,
+    listTrashModerationRoute,
+    restoreTrashModerationRoute,
+    purgeTrashModerationRoute,
   ]) {
     app.openapi(route, handler);
   }
@@ -129,19 +130,19 @@ const post = async (app: OpenAPIHono, path: string, body: object) =>
     method: "POST",
   });
 
-describe("the AdminCP Recycle Bin routes", () => {
+describe("the ModCP Recycle Bin routes", () => {
   it.each([
-    ["GET /", "GET", "/", undefined, [] as PermissionsStaffArgs[]],
-    ["POST /restore", "POST", "/restore", { ids: [1] }, [bin("can_view")]],
+    ["GET /trash", "GET", "/trash", undefined, [] as PermissionsStaffArgs[]],
+    ["POST /trash/restore", "POST", "/trash/restore", { ids: [1] }, [PURGE]],
     [
-      "POST /purge",
+      "POST /trash/purge",
       "POST",
-      "/purge",
+      "/trash/purge",
       { items: [{ expectedDescendants: 0, id: 1 }] },
-      [bin("can_view"), bin("can_restore"), viewNotes],
+      [RESTORE],
     ],
   ])(
-    "refuses %s without its own permission",
+    "refuses %s without its own grant",
     async (_label, method, path, body, permissions) => {
       const { app } = await appWith(permissions);
       const response =
@@ -153,48 +154,29 @@ describe("the AdminCP Recycle Bin routes", () => {
     },
   );
 
-  it("lists only content types the admin may view", async () => {
-    const hidden = await appWith([bin("can_view")]);
-    const shown = await appWith([bin("can_view"), viewNotes]);
+  it("lists an entry with the actions the moderator's grants allow", async () => {
+    const { app } = await appWith([RESTORE]);
 
-    expect((await (await hidden.app.request("/")).json()).edges).toEqual([]);
-    expect((await (await shown.app.request("/")).json()).edges).toEqual([
+    expect((await (await app.request("/trash")).json()).edges).toEqual([
       expect.objectContaining({
+        canPurge: false,
+        canRestore: true,
         contentTypeId: notes.id,
         title: "Shopping list",
       }),
     ]);
   });
 
-  it("reports an entry of a type the admin may not view as not found, and leaves it", async () => {
-    const { app, memory } = await appWith([
-      bin("can_view"),
-      bin("can_restore"),
-    ]);
+  it("restores with the restore grant, without disclosing unknown ids", async () => {
+    const { app, memory } = await appWith([RESTORE]);
 
-    const response = await post(app, "/restore", { ids: [1, 404] });
+    const response = await post(app, "/trash/restore", { ids: [1, 404] });
 
     expect(await response.json()).toEqual({
       results: [
-        { code: "CONTENT_TRASH_NOT_FOUND", id: 1, ok: false },
+        { code: null, id: 1, ok: true },
         { code: "CONTENT_TRASH_NOT_FOUND", id: 404, ok: false },
       ],
-    });
-    expect(memory.rows(core_content_trash)).toHaveLength(1);
-    expect(memory.rows(model.table)[0]?.trashedAt).toBeInstanceOf(Date);
-  });
-
-  it("restores an entry the admin may view", async () => {
-    const { app, memory } = await appWith([
-      bin("can_view"),
-      bin("can_restore"),
-      viewNotes,
-    ]);
-
-    const response = await post(app, "/restore", { ids: [1] });
-
-    expect(await response.json()).toEqual({
-      results: [{ code: null, id: 1, ok: true }],
     });
     expect(memory.rows(core_content_trash)).toHaveLength(0);
     expect(memory.rows(model.table)[0]?.trashedAt).toBeNull();

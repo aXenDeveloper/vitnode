@@ -6,7 +6,6 @@ import {
   zodPaginationQuery,
 } from "@/lib/with-pagination";
 
-/** `?contentTypeId=forum.topic,blog.post&containerId=3&trashedBy=7&...` */
 /** Relative windows the bin's filters offer; the server reads its own clock. */
 export const CONTENT_TRASH_WINDOWS = ["24h", "7d", "30d"] as const;
 
@@ -23,6 +22,7 @@ export const contentTrashWindow = (
   direction: -1 | 1,
 ): Date => new Date(now.getTime() + direction * WINDOW_MS[window]);
 
+/** `?contentTypeId=forum.topic,blog.post&containerId=3&trashedWithin=7d&...` */
 export const zodContentTrashListQuery = zodPaginationQuery.extend({
   containerId: z.coerce.number().int().positive().optional(),
   /** Comma-separated content type ids. */
@@ -47,12 +47,17 @@ export const zodContentTrashListResponse = z.object({
   pageInfo: zodPaginationPageInfo,
 });
 
-/** The bin's filter options and what the viewer may do. */
+/**
+ * The bin's filter options and what the moderator may do: per content type,
+ * whether any of their restore or purge grants reaches it.
+ */
 export const zodContentTrashTypesResponse = z.object({
   canPurge: z.boolean(),
   canRestore: z.boolean(),
   types: z.array(
     z.object({
+      canPurge: z.boolean(),
+      canRestore: z.boolean(),
       contentTypeId: z.string(),
       pluginId: z.string(),
       retentionDays: z.number().int(),

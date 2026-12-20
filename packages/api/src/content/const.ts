@@ -519,6 +519,7 @@ export const CONTENT_PERMISSIONS = {
   move: "can_move",
   publish: "can_publish",
   restore: "can_restore",
+  purgeTrashed: "can_purge_trashed",
   restoreTrashed: "can_restore_trashed",
   trash: "can_trash",
   view: "can_view",

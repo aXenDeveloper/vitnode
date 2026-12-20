@@ -9,11 +9,13 @@ import {
   zodContentTrashRestoreBody,
   zodContentTrashResults,
 } from "@/content/trash";
-import { json } from "@/modules/admin/content-trash/content-trash.schema";
+
+import { json } from "../trash.schema";
 
 /**
  * Restores Recycle Bin entries within the moderator's scope, one outcome per
- * id. An entry outside their containers is reported as not found.
+ * id. An entry outside their containers is reported as not found; one they
+ * may only purge, as forbidden.
  */
 export const restoreTrashModerationRoute = buildRoute({
   route: {
@@ -37,8 +39,9 @@ export const restoreTrashModerationRoute = buildRoute({
     if (!c.get("user"))
       throw new HTTPException(401, { message: "Sign in first." });
     const scope = await resolveModeratorTrashScope(c);
-    if (!scope.canRestore)
+    if (!scope.types.some(type => type.restore !== null)) {
       throw new HTTPException(403, { message: "Forbidden" });
+    }
     const { ids } = c.req.valid("json");
 
     return c.json(

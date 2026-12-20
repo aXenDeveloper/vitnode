@@ -1,6 +1,6 @@
 ---
 title: Recycle Bin
-description: Turn deletion into a recoverable move to the Recycle Bin, with a retention period, an AdminCP bin to restore or purge, and a worker that purges what expired.
+description: Turn deletion into a recoverable move to the Recycle Bin, with a retention period, a Moderator CP bin to restore or purge, and a worker that purges what expired.
 icon: Trash
 ---
 
@@ -85,16 +85,17 @@ The migration only adds things: four nullable columns with indexes on the conten
 
 ### Label the permission
 
-`trash` adds a `can_trash` admin permission (depends on `can_view`) and, for types with [`publicWrite`](/docs/content-engine/public-write), a scoped `can_restore_trashed` moderator permission. Label both:
+`trash` adds a `can_trash` admin permission (depends on `can_view`) for moving records to the bin from the AdminCP. The bin itself is in the Moderator CP, so restoring and deleting for good are two moderator permissions, `can_restore_trashed` and `can_purge_trashed`, scoped to forums or categories like the other moderator grants. Label all three:
 
 ```json title="plugins/forum/src/locales/en.json"
 {
   "@vitnode/forum:topic:can_trash": "Move topics to the Recycle Bin",
-  "@vitnode/forum:topic:can_restore_trashed": "Restore topics from the Recycle Bin"
+  "@vitnode/forum:topic:can_restore_trashed": "Restore topics from the Recycle Bin",
+  "@vitnode/forum:topic:can_purge_trashed": "Delete topics in the Recycle Bin permanently"
 }
 ```
 
-Restoring and purging in the AdminCP are core permissions: **View the Recycle Bin**, **Restore content from the Recycle Bin** and **Delete content permanently**. Grant them in **AdminCP → Staff → Administrators**.
+Grant `can_trash` in **AdminCP → Staff → Administrators** and the two moderator permissions in **AdminCP → Staff → Moderators**.
 
 </Step>
 
@@ -102,7 +103,7 @@ Restoring and purging in the AdminCP are core permissions: **View the Recycle Bi
 
 ## Check the result
 
-Open a topic's row actions in the AdminCP list and choose **Move to Recycle Bin**. The toast offers **Undo**. The topic page answers 404, its comments leave the thread and search, and the topic appears in **AdminCP → Core → Content → Recycle Bin**:
+Open a topic's row actions in the AdminCP list and choose **Move to Recycle Bin**. The toast offers **Undo** for 15 minutes. The topic page answers 404, its comments leave the thread and search, and the topic appears in **Moderator CP → Recycle Bin** for moderators whose grants cover its forum:
 
 <ImgDocs
   className="*:max-w-full"
@@ -170,9 +171,10 @@ A purge goes through the engine's own deletion path: the final `delete` revision
 | Route                                    | Without `trash`   | With `trash`                                                            |
 | ---------------------------------------- | ----------------- | ----------------------------------------------------------------------- |
 | AdminCP `POST /{id}/trash`               | Not mounted       | Moves to the bin, `can_trash`                                           |
-| AdminCP `DELETE /{id}`                   | Deletes, `can_delete` | Deletes for good only with `can_delete` **and** `content_recycle_bin.can_purge`, else `403 CONTENT_TRASH_PURGE_REQUIRED` |
+| AdminCP `POST /{id}/untrash`             | Not mounted       | Undo: only the admin who trashed it, within 15 minutes, `can_trash`     |
+| AdminCP `DELETE /{id}`                   | Deletes, `can_delete` | Deletes for good only with `can_delete` **and** the admin's own moderator `can_purge_trashed` for every container, else `403 CONTENT_TRASH_PURGE_REQUIRED` |
 | Public `POST /{id}/delete`               | Deletes           | Moves to the bin and answers `{ id, trashed: true }`. Same grants as before |
-| Container `DELETE` with `content.delete` | Deletes the content | Also needs `can_purge`, and refuses while content is in the bin        |
+| Container `DELETE` with `content.delete` | Deletes the content | Also needs that `can_purge_trashed`, and refuses while content is in the bin |
 
 The AdminCP list's **Delete** row and bulk action becomes **Move to Recycle Bin**, gated on `can_trash`. Types without `trash` behave exactly as before.
 

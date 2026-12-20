@@ -540,12 +540,13 @@ export const defineContentType = <
    * A recoverable Recycle Bin. "Delete" from the generated staff screens and
    * the public delete route moves a record to the bin instead: it disappears
    * from every published read, keeps its row, translations, revisions, files
-   * and slug, and is restored intact or purged for good - by an administrator
-   * with `content_recycle_bin.can_purge`, or by the retention worker once
+   * and slug, and is restored intact or purged for good from the ModCP
+   * Recycle Bin - by moderators with `can_restore_trashed` and
+   * `can_purge_trashed` - or purged by the retention worker once
    * `retentionDays` (default 30, 1-365) have passed. Adds the `trashedAt`,
-   * `trashedBy`, `trashExpiresAt` and `trashOperationId` columns, the
-   * `can_trash` and `can_restore_trashed` staff permissions and the `trashed`
-   * and `untrashed` events. Needs `publication`. Defaults to `false`.
+   * `trashedBy`, `trashExpiresAt` and `trashOperationId` columns, the admin
+   * `can_trash` permission and the `trashed` and `untrashed` events. Needs
+   * `publication`. Defaults to `false`.
    */
   trash?: ContentTrashInput;
   /**

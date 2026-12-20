@@ -454,8 +454,8 @@ export const contentPermissionEntries = (
       ]
     : []),
   // Moving to the Recycle Bin is its own gate: a role may clean up without
-  // being able to destroy anything. Restoring and purging are the bin's
-  // (`@vitnode/core` `content_recycle_bin`), not the content type's.
+  // being able to destroy anything. Restoring and purging happen in the ModCP,
+  // on the moderator grants `can_restore_trashed` and `can_purge_trashed`.
   ...(definition?.trash.enabled
     ? [
         {
@@ -536,10 +536,15 @@ export const contentModeratorPermissionEntries = (
     !definition.reports.enabled
       ? [scoped(CONTENT_PERMISSIONS.hide)]
       : []),
-    // With `trash`, `can_delete` moves a record to the Recycle Bin instead of
-    // deleting it, and bringing one back needs its own explicit grant.
-    ...(definition.publicWrite.enabled && definition.trash.enabled
-      ? [scoped(CONTENT_PERMISSIONS.restoreTrashed)]
+    // The Recycle Bin lives in the ModCP. With `trash`, `can_delete` moves a
+    // record there instead of deleting it; restoring and deleting for good
+    // are their own explicit grants, for every trash type - members write
+    // some of them, staff others, and both end up in the same bin.
+    ...(definition.trash.enabled
+      ? [
+          scoped(CONTENT_PERMISSIONS.restoreTrashed),
+          scoped(CONTENT_PERMISSIONS.purgeTrashed),
+        ]
       : []),
     // Every public-write type has an approval queue: a container's policies
     // send writes there, and so do the content filters.

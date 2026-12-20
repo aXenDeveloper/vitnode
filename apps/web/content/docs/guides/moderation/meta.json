@@ -7,10 +7,10 @@
     "../../dev/moderation/manage-report-reasons",
     "../../dev/moderation/configure-warnings",
     "word-filter",
-    "recycle-bin",
     "---Moderator CP---",
     "../../dev/moderation/process-reports",
     "../../dev/moderation/review-approvals",
-    "../../dev/moderation/issue-warnings"
+    "../../dev/moderation/issue-warnings",
+    "recycle-bin"
   ]
 }

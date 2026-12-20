@@ -366,6 +366,7 @@ export const buildContentContainerAdminRoutes = <
             await assertContentHardDeleteAllowed(
               c,
               contentDefinitionOf(entry.model),
+              entry.pluginId,
             );
           }
         }

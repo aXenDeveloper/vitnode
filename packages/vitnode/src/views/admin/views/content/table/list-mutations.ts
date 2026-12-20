@@ -164,8 +164,8 @@ export const deleteContentInBrowser = async ({
   );
 
 export type ContentTrashMutationResult = ContentRowMutationResult & {
-  /** The Recycle Bin entry it went to, for an Undo. */
-  entryId?: number;
+  /** The trash operation, for an Undo through `untrashContentInBrowser`. */
+  operationId?: string;
 };
 
 /**
@@ -201,14 +201,37 @@ export const trashContentInBrowser = async ({
     };
   }
   const body = (await response.json().catch(() => null)) as null | {
-    entryId?: unknown;
+    operationId?: unknown;
   };
 
   return {
-    ...(typeof body?.entryId === "number" ? { entryId: body.entryId } : {}),
+    ...(typeof body?.operationId === "string"
+      ? { operationId: body.operationId }
+      : {}),
     status: response.status,
   };
 };
+
+/**
+ * Undoes this admin's own "Move to Recycle Bin" (`POST /{id}/untrash`).
+ * Anything else is a restore, which happens in the ModCP Recycle Bin.
+ */
+export const untrashContentInBrowser = async ({
+  id,
+  operationId,
+  target,
+}: ContentRowMutationArgs & {
+  operationId: string;
+}): Promise<ContentRowMutationResult> =>
+  await readResult(
+    async () =>
+      await contentApiFetch({
+        body: { operationId },
+        method: "post",
+        path: `/${id}/untrash`,
+        target,
+      }),
+  );
 
 export type ContentMoveMutationResult = ContentRowMutationResult & {
   /** `false` when the record was already filed where it was moved to. */

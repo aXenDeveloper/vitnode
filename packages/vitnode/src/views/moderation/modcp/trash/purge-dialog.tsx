@@ -25,11 +25,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { useAdminIdentity } from "@/tanstack/admin/identity";
 
-import type { AdminContentTrashRow } from "./trash-query";
+import type { ContentTrashRow } from "./trash-query";
 
-import { adminContentTrashImpactQueryOptions } from "./trash-query";
+import { contentTrashImpactQueryOptions } from "./trash-query";
 
 interface PurgeImpactTotals {
   descendants: number;
@@ -75,16 +74,15 @@ export const ContentTrashPurgeDialog = ({
     items: { expectedDescendants: number; id: number }[],
   ) => Promise<boolean>;
   open: boolean;
-  rows: readonly AdminContentTrashRow[];
+  rows: readonly ContentTrashRow[];
 }) => {
-  const t = useTranslations("admin.content_trash.purge");
-  const adminUserId = useAdminIdentity();
+  const t = useTranslations("core.moderation.modcp.trash.purge");
   const [acknowledged, setAcknowledged] = React.useState(false);
   const acknowledgeId = React.useId();
   const [isPurging, setIsPurging] = React.useState(false);
   const impacts = useQueries({
     queries: rows.map(row => ({
-      ...adminContentTrashImpactQueryOptions({ adminUserId, id: row.id }),
+      ...contentTrashImpactQueryOptions(row.id),
       enabled: open,
     })),
   });

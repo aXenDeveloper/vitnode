@@ -3,7 +3,6 @@ import { buildModule } from "@/builders";
 import { activityLogsAdminModule } from "./activity-logs/activity-logs.module";
 import { advancedAdminModule } from "./advanced/advanced.module";
 import { aiAdminModule } from "./ai/ai.module";
-import { contentTrashAdminModule } from "./content-trash/content-trash.module";
 import { dashboardAdminModule } from "./dashboard/dashboard.module";
 import { debugAdminModule } from "./debug/debug.module";
 import { filesAdminModule } from "./files/files.module";
@@ -38,7 +37,6 @@ export const adminModule = buildModule({
     debugAdminModule,
     advancedAdminModule,
     filesAdminModule,
-    contentTrashAdminModule,
     dashboardAdminModule,
     notificationsAdminModule,
     pluginsAdminModule,

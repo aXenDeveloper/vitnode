@@ -11,7 +11,7 @@ import { useTranslations } from "use-intl";
 
 import { Badge } from "@/components/ui/badge";
 
-import type { AdminContentTrashRow } from "./trash-query";
+import type { ContentTrashRow } from "./trash-query";
 
 const KNOWN_CODES = new Set<string>(Object.values(CONTENT_TRASH_CODES));
 
@@ -21,7 +21,7 @@ export const contentTrashCodeKey = (code: null | string): string =>
 
 /** Turns per-row results into one translated toast description. */
 export const useContentTrashOutcome = () => {
-  const t = useTranslations("admin.content_trash");
+  const t = useTranslations("core.moderation.modcp.trash");
 
   return (results: readonly ContentTrashResult[]): string =>
     [
@@ -49,9 +49,9 @@ export const useContentTrashOutcome = () => {
 export const ContentTrashPriorState = ({
   state,
 }: {
-  state: AdminContentTrashRow["priorState"];
+  state: ContentTrashRow["priorState"];
 }) => {
-  const t = useTranslations("admin.content_trash.state");
+  const t = useTranslations("core.moderation.modcp.trash.state");
 
   return (
     <span className="flex flex-wrap items-center gap-1">

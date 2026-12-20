@@ -268,6 +268,8 @@
   "@vitnode/blog:posts:can_publish": "Publish and unpublish articles",
   "@vitnode/blog:posts:can_restore": "Restore an earlier version of an article",
   "@vitnode/blog:posts:can_trash": "Move articles to the Recycle Bin",
+  "@vitnode/blog:posts:can_restore_trashed": "Restore articles from the Recycle Bin",
+  "@vitnode/blog:posts:can_purge_trashed": "Delete articles in the Recycle Bin permanently",
   "@vitnode/blog:posts:can_hide": "Hide and unhide articles",
   "@vitnode/blog:posts:can_move": "Move articles between categories",
   "@vitnode/blog:posts:can_view_reports": "View article reports",
@@ -302,6 +304,7 @@
   "@vitnode/blog:comment:can_restore": "Restore an earlier version of a comment",
   "@vitnode/blog:comment:can_trash": "Move comments to the Recycle Bin",
   "@vitnode/blog:comment:can_restore_trashed": "Restore comments from the Recycle Bin",
+  "@vitnode/blog:comment:can_purge_trashed": "Delete comments in the Recycle Bin permanently",
   "@vitnode/blog:comment:can_view_reports": "View comment reports",
   "@vitnode/blog:comment:can_manage_reports": "Claim, assign and resolve comment reports",
   "@vitnode/blog:comment:can_view_hidden": "Open hidden comments"

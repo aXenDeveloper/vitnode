@@ -3,7 +3,6 @@ import {
   normalizeAiHistoryRouteSearch,
   normalizeAiOverviewSearch,
 } from "./tanstack/admin/ai/route-search";
-import { normalizeAdminContentTrashRouteSearch } from "./tanstack/admin/content-trash/route-search";
 import { contentListRouteSearch } from "./tanstack/admin/content/route-search";
 import { normalizeCronRouteSearch } from "./tanstack/admin/cron/route-search";
 import {
@@ -29,7 +28,6 @@ import { ADMIN_LEGAL_NAMESPACES } from "./tanstack/admin/legal/namespaces";
 import { normalizeAdminLegalVersionsSearch } from "./tanstack/admin/legal/route-search";
 import {
   ADMIN_AI_NAMESPACES,
-  ADMIN_CONTENT_TRASH_NAMESPACES,
   ADMIN_DEBUG_NAMESPACES,
   ADMIN_FILES_NAMESPACES,
   ADMIN_GENERAL_NAMESPACES,
@@ -97,6 +95,7 @@ import {
 import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
+import { normalizeContentTrashRouteSearch } from "./tanstack/moderation/trash-route-search";
 import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route-search";
 import {
   CardsPendingSkeleton,
@@ -365,9 +364,8 @@ export const routes = defineRoutes([
 
       page("trash", {
         component: lazy(() => import("./pages/modcp/trash")),
-        messages: [...MODCP_NAMESPACES, "admin.content_trash"],
         pendingComponent: TablePendingSkeleton,
-        search: normalizeAdminContentTrashRouteSearch,
+        search: normalizeContentTrashRouteSearch,
       }),
     ],
   }),
@@ -511,14 +509,6 @@ export const routes = defineRoutes([
     component: lazy(() => import("./pages/admin/system/navigation")),
     messages: ADMIN_NAVIGATION_NAMESPACES,
     pendingComponent: FormPendingSkeleton,
-  }),
-
-  page("/admin/core/content/recycle-bin", {
-    area: "admin",
-    component: lazy(() => import("./pages/admin/content/recycle-bin")),
-    messages: ADMIN_CONTENT_TRASH_NAMESPACES,
-    pendingComponent: TablePendingSkeleton,
-    search: normalizeAdminContentTrashRouteSearch,
   }),
 
   page("/admin/core/system/files", {

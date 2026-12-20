@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  normalizeAdminContentTrashContainer,
-  normalizeAdminContentTrashTypes,
-  normalizeAdminContentTrashWindow,
-} from "@/views/admin/table/contracts";
+  normalizeContentTrashContainer,
+  normalizeContentTrashTypes,
+  normalizeContentTrashWindow,
+} from "@/tanstack/moderation/trash-route-search";
 
 import { summarizeContentTrashResults } from "./trash-mutations";
 
@@ -15,7 +15,7 @@ describe("the Recycle Bin URL filters", () => {
     ["forum.topic,../etc,DROP TABLE", "forum.topic"],
     ["", undefined],
   ])("keeps only well-formed content type ids from %j", (input, expected) => {
-    expect(normalizeAdminContentTrashTypes(input)).toBe(expected);
+    expect(normalizeContentTrashTypes(input)).toBe(expected);
   });
 
   it.each([
@@ -23,7 +23,7 @@ describe("the Recycle Bin URL filters", () => {
     ["1y", undefined],
     [["24h", "30d"], "24h"],
   ])("reads the window %j", (input, expected) => {
-    expect(normalizeAdminContentTrashWindow(input)).toBe(expected);
+    expect(normalizeContentTrashWindow(input)).toBe(expected);
   });
 
   it.each([
@@ -32,7 +32,7 @@ describe("the Recycle Bin URL filters", () => {
     ["-3", undefined],
     ["4abc", undefined],
   ])("reads the container %j", (input, expected) => {
-    expect(normalizeAdminContentTrashContainer(input)).toBe(expected);
+    expect(normalizeContentTrashContainer(input)).toBe(expected);
   });
 });
 
