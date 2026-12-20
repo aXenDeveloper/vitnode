@@ -293,6 +293,11 @@ const createThreadReader = <
     ...(columns.deletedAt
       ? { deletedAt: columns.deletedAt, deletedBy: columns.deletedBy }
       : {}),
+    // A trashed reply is never readable, hidden-content access included; with
+    // answers it stays as the same placeholder a deleted one leaves.
+    ...(columns.trashedAt
+      ? { trashedAt: columns.trashedAt, trashedBy: columns.trashedBy }
+      : {}),
     ...(ownerColumn ? { owner: ownerColumn } : {}),
   };
 
@@ -469,9 +474,11 @@ const createThreadReader = <
       const removedBy =
         row.deletedAt instanceof Date
           ? row.deletedBy
-          : row.hiddenAt instanceof Date
-            ? row.hiddenBy
-            : undefined;
+          : row.trashedAt instanceof Date
+            ? row.trashedBy
+            : row.hiddenAt instanceof Date
+              ? row.hiddenBy
+              : undefined;
       if (removedBy === undefined) return null;
 
       return {

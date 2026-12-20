@@ -498,6 +498,32 @@ export {
   contentTranslationTableColumns,
   createContentTranslationTable,
 } from "./translation-table";
+export {
+  assertContentHardDeleteAllowed,
+  canHardDeleteContent,
+} from "./trash/admin-routes";
+export { contentTrashSelection } from "./trash/columns";
+export { contentTrashEffects } from "./trash/effects";
+export type { ContentTrashTransition } from "./trash/effects";
+export {
+  CONTENT_TRASH_PURGE_BATCH,
+  CONTENT_TRASH_PURGE_MAX_ATTEMPTS,
+  purgeExpiredContentTrash,
+} from "./trash/retention";
+export type { ContentTrashRetentionResult } from "./trash/retention";
+export {
+  contentTrashImpact,
+  ContentTrashRefusal,
+  purgeTrashedContentRecord,
+  restoreTrashedContentRecord,
+  trashContentRecord,
+} from "./trash/service";
+export type {
+  ContentTrashImpact,
+  ContentTrashOutcome,
+  ContentTrashTarget,
+  ContentUntrashOutcome,
+} from "./trash/service";
 export type {
   ContentColumnBuilder,
   ContentColumnBuilders,

@@ -21,6 +21,7 @@ import { StorageImageUnprocessableError } from "../../../models/storage";
 import { buildContentAccessAdminRoutes } from "../../access/server/admin-routes";
 import { CONTENT_PERMISSIONS } from "../../const";
 import { contentDefinitionOf } from "../../server/model";
+import { assertContentHardDeleteAllowed } from "../../server/trash/admin-routes";
 import {
   CONTENT_CONTAINER_ERROR_CODES,
   CONTENT_CONTAINER_ICON_UPLOAD_ERROR_CODES,
@@ -355,6 +356,19 @@ export const buildContentContainerAdminRoutes = <
         );
         if (!allowed.every(Boolean)) {
           throw new HTTPException(403, { message: "Access Denied" });
+        }
+        // Deleting a Recycle Bin type's records for good is a purge.
+        if (content.action === "delete") {
+          for (const entry of contentContainerReferencingModels(
+            c,
+            definition.id,
+          )) {
+            await assertContentHardDeleteAllowed(
+              c,
+              contentDefinitionOf(entry.model),
+              entry.pluginId,
+            );
+          }
         }
       }
 

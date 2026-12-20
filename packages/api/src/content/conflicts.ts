@@ -27,9 +27,9 @@ export type ContentUnprocessableCode =
 /**
  * The JSON body of a `409` from a content write, AdminCP or public:
  * `CONTENT_VERSION_CONFLICT` when `expectedVersion` no longer matches the
- * record (nothing was written; `currentVersion` is the stored one), or
+ * record (nothing was written; `currentVersion` is the stored one),
  * `CONTENT_UNIQUE_CONFLICT` when a unique field, such as a derived slug, is
- * taken.
+ * taken, or `CONTENT_TRASHED` when the record is in the Recycle Bin.
  */
 export const zodContentConflict = z.discriminatedUnion("code", [
   z.object({
@@ -43,6 +43,11 @@ export const zodContentConflict = z.discriminatedUnion("code", [
     code: z.literal(CONTENT_CONFLICT_CODES.unique),
     contentTypeId: z.string(),
     itemId: contentAnyIdSchema.nullable(),
+  }),
+  z.object({
+    code: z.literal(CONTENT_CONFLICT_CODES.trashed),
+    contentTypeId: z.string(),
+    itemId: contentAnyIdSchema,
   }),
 ]);
 

@@ -287,6 +287,9 @@
   "@vitnode/blog:posts:can_edit": "Edytowanie artykułów",
   "@vitnode/blog:posts:can_publish": "Publikowanie i cofanie publikacji artykułów",
   "@vitnode/blog:posts:can_restore": "Przywracanie wcześniejszej wersji artykułu",
+  "@vitnode/blog:posts:can_trash": "Przenoszenie artykułów do kosza",
+  "@vitnode/blog:posts:can_restore_trashed": "Przywracanie artykułów z kosza",
+  "@vitnode/blog:posts:can_purge_trashed": "Trwałe usuwanie artykułów z kosza",
   "@vitnode/blog:posts:can_view": "Wyświetlanie listy artykułów",
   "ai_actions": {
     "@vitnode/blog": {
@@ -308,6 +311,9 @@
   "@vitnode/blog:comment:can_publish": "Publikowanie i wycofywanie komentarzy",
   "@vitnode/blog:comment:can_hide": "Ukrywanie i pokazywanie komentarzy",
   "@vitnode/blog:comment:can_restore": "Przywracanie wcześniejszej wersji komentarza",
+  "@vitnode/blog:comment:can_trash": "Przenoszenie komentarzy do kosza",
+  "@vitnode/blog:comment:can_restore_trashed": "Przywracanie komentarzy z kosza",
+  "@vitnode/blog:comment:can_purge_trashed": "Trwałe usuwanie komentarzy z kosza",
   "@vitnode/blog:comment:can_view_reports": "Przeglądanie zgłoszeń komentarzy",
   "@vitnode/blog:comment:can_manage_reports": "Przejmowanie, przydzielanie i zamykanie zgłoszeń komentarzy",
   "@vitnode/blog:comment:can_view_hidden": "Otwieranie ukrytych komentarzy",

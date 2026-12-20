@@ -692,3 +692,99 @@ describe("the follow permission matrix", () => {
     },
   );
 });
+
+/**
+ * A content type with a Recycle Bin: moving to the bin is its own gate, and
+ * the legacy `DELETE` cannot be used to get around the bin's purge permission.
+ */
+describe("the Recycle Bin's generated routes", () => {
+  const trashable = defineContentType({
+    id: "test.trashable",
+    tableName: "test_trashable",
+    publication: true,
+    trash: true,
+    editorial: true,
+    fields: { title: field.text({ required: true }) },
+  });
+  const trashModel = createContentModel(trashable);
+  const trashRoutes = buildContentRoutes(trashModel, { pluginId: PLUGIN_ID });
+  const trashApp = (() => {
+    const instance = new OpenAPIHono();
+    instance.use("*", async (c, next) => {
+      c.set("admin", { user: adminUser });
+      c.set("cache", cache);
+      await next();
+    });
+    for (const { handler, route } of trashRoutes) {
+      instance.openapi(route, handler);
+    }
+    instance.onError((error, c) =>
+      error instanceof HTTPException
+        ? error.getResponse()
+        : c.json({ error: "handler" }, 500),
+    );
+
+    return instance;
+  })();
+  const send = async (method: string, path: string) =>
+    await trashApp.request(path, {
+      body: JSON.stringify({ expectedVersion: 1 }),
+      headers: { "Content-Type": "application/json" },
+      method,
+    });
+  const own = (permission: string): PermissionsStaffArgs => ({
+    module: trashable.permissionModule,
+    permission,
+    plugin: PLUGIN_ID,
+  });
+  const purge: PermissionsStaffArgs = own("can_purge_trashed");
+
+  it.each([
+    [
+      "POST /7/trash without can_trash",
+      "POST",
+      "/7/trash",
+      [own("can_view"), own("can_delete")],
+      [],
+      403,
+    ],
+    [
+      "POST /7/trash with can_trash",
+      "POST",
+      "/7/trash",
+      [own("can_view"), own("can_trash")],
+      [],
+      "allowed",
+    ],
+    [
+      "DELETE /7 with can_delete alone",
+      "DELETE",
+      "/7",
+      [own("can_view"), own("can_delete")],
+      [],
+      403,
+    ],
+    [
+      "DELETE /7 with can_delete and the moderator can_purge_trashed",
+      "DELETE",
+      "/7",
+      [own("can_view"), own("can_delete")],
+      [purge],
+      "allowed",
+    ],
+  ] as const)(
+    "%s",
+    async (_label, method, path, admin, moderator, expected) => {
+      await grant([...admin]);
+      await grantStaffPermissions(cache, {
+        permissions: [...moderator],
+        type: "moderator",
+        userId: adminUser.id,
+      });
+      const { status } = await send(method, path);
+
+      if (expected === "allowed") expect(status).not.toBe(403);
+      else expect(status).toBe(expected);
+    },
+  );
+});

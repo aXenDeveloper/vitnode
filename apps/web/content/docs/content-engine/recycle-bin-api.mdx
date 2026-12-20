@@ -1,0 +1,125 @@
+---
+title: Recycle Bin API
+description: Permissions, transitions, routes, server functions and refusal codes of the Content Engine Recycle Bin.
+icon: Code
+---
+
+The exact behavior behind [the Recycle Bin](/docs/content-engine/recycle-bin): who may do what, which states move, and how to call it.
+
+## Permission matrix
+
+| Action                          | Who                                                                                                             | Scope                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Move to the bin from the AdminCP | Admin with the type's `can_trash`                                                                              | Any record of the type                         |
+| Undo that move                  | The same admin, within 15 minutes, with `can_trash`                                                             | Only their own trash operation                 |
+| Move to the bin from the site   | Moderator with `can_delete`, admin with `can_delete`, or the author when a role has "Allow deleting own content" | The moderator's containers                     |
+| See the ModCP bin               | Moderator with the type's `can_restore_trashed` or `can_purge_trashed`                                          | The containers either grant names              |
+| Restore                         | Moderator with `can_restore_trashed`                                                                            | The containers the grant names                 |
+| Purge                           | Moderator with `can_purge_trashed`, after identity confirmation when two-factor is on; the retention worker     | The containers the grant names; the worker only expired entries |
+
+Each row of the list says which of the two the moderator's grants allow (`canRestore`, `canPurge`), and the ModCP shows only those buttons. The root moderator also sees entries of uninstalled plugins, without actions.
+
+Nobody gains a self-service permission: an author who could delete their own record before can now only move it to the bin, and cannot restore it.
+
+## Transitions
+
+| From                  | Operation | To                     | Changes                                                                     | Event       |
+| --------------------- | --------- | ---------------------- | --------------------------------------------------------------------------- | ----------- |
+| Live (any state)      | Trash     | Trashed                | Tombstone set, version +1, schedules and own submissions cancelled          | `trashed`   |
+| Trashed               | Trash     | Trashed                | Nothing; expiry kept                                                         | none        |
+| Trashed               | Restore   | Live, prior state      | Tombstone cleared, version +1                                               | `untrashed` |
+| Trashed, expired      | Purge     | Deleted                | Row and cascading children deleted, final revision written                  | `deleted`   |
+| Trashed               | Purge (moderator) | Deleted        | Same, after the confirmed impact is rechecked                               | `deleted`   |
+| Trashed               | Edit, publish, hide, close, move | Refused | `409 CONTENT_TRASHED`                                                 | none        |
+
+## Moderation routes
+
+Under `/api/@vitnode/core/moderation`, with a member session:
+
+| Method and path           | Grant                   | Body or query                                                                                       | Returns                          |
+| ------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `GET /trash`              | Either                  | `contentTypeId` (comma list), `containerId`, `trashedBy`, `mine=1`, `trashedWithin`, `expiresWithin` (`24h`, `7d`, `30d`), `search`, cursor pagination, `orderBy` (`trashedAt`, `expiresAt`) | `{ edges, pageInfo }`            |
+| `GET /trash/types`        | None                    |                                                                                                     | `{ canPurge, canRestore, types }` |
+| `GET /trash/{id}/impact`  | `can_purge_trashed`     |                                                                                                     | `{ descendantCount, dependents, orphanedReplies, retainedFiles }` |
+| `POST /trash/restore`     | `can_restore_trashed`   | `{ ids }`, up to 50                                                                                 | `{ results }`                    |
+| `POST /trash/purge`       | `can_purge_trashed`     | `{ items: [{ id, expectedDescendants }] }`, up to 50                                                | `{ results }`                    |
+
+Each content type's AdminCP module adds `POST /{id}/trash` with an optional `{ expectedVersion, reason }`, answering the `operationId`, and `POST /{id}/untrash` with `{ operationId }` for the Undo.
+
+```ts title="Restore from the browser"
+import { manifest } from "@vitnode/api/manifest";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+
+const response = await fetcher({
+  plugin: manifest.id,
+  method: "post",
+  module: "moderation",
+  path: "/trash/restore",
+  args: { body: { ids: [12, 13] } },
+});
+const { results } = await response.json();
+// [{ id: 12, ok: true, code: null }, { id: 13, ok: false, code: "CONTENT_TRASH_PARENT_TRASHED" }]
+```
+
+Each row runs in its own transaction, so one refusal never rolls back another. An id outside the moderator's scope is reported exactly like one that does not exist; one they may see but not act on is `CONTENT_TRASH_FORBIDDEN`.
+
+## Refusal codes
+
+| Code                                | Meaning                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| `CONTENT_NOT_TRASHED`               | The record is not in the bin any more                                     |
+| `CONTENT_TRASH_PARENT_TRASHED`      | The thread root is still in the bin. `details.parent` names it            |
+| `CONTENT_TRASH_PURGING`             | A purge holds the entry (released after 15 minutes if it crashed)        |
+| `CONTENT_TRASH_STALE`               | The entry was restored and trashed again since it was read                |
+| `CONTENT_TRASH_IMPACT_CHANGED`      | The descendant count differs from `expectedDescendants`                   |
+| `CONTENT_TRASH_NOT_EXPIRED`         | The worker only purges expired entries, and waits for later children     |
+| `CONTENT_TRASH_REFERENCED`          | A restricting relation still points at the record                         |
+| `CONTENT_TRASH_TYPE_NOT_INSTALLED`  | No installed plugin registers the content type                            |
+| `CONTENT_TRASH_FORBIDDEN`           | Listed through one grant, but the action needs the other                  |
+| `CONTENT_TRASH_NOT_FOUND`           | No such entry, or none the caller may see                                 |
+
+## Server functions
+
+From `@vitnode/api/content/server`, for custom write paths. Each runs its own transaction; call the effects after it returns.
+
+| Function                                                     | Returns                          | Behavior                                                                                   |
+| ------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `trashContentRecord(c, { model, pluginId }, id, { actor, expectedVersion?, reason? })` | `ContentTrashOutcome \| null`    | Idempotent trash. `null` when the record does not exist                                    |
+| `restoreTrashedContentRecord(c, target, id, { actor, operationId? })` | `ContentUntrashOutcome`          | Throws `ContentTrashRefusal`                                                               |
+| `purgeTrashedContentRecord(c, target, id, { operationId, expectedDescendants?, requireExpired? })` | `{ descendantCount }`            | Claims, rechecks, then deletes through `deleteContentRecord`                               |
+| `contentTrashImpact(c, { model }, id)`                       | `ContentTrashImpact`             | Counts cascading children, independently trashed ones, orphaned replies and retained files |
+| `contentTrashEffects(c, target, transition)`                 | `void`                           | Event, caches, search, revalidation and live room after a committed trash or restore      |
+| `purgeExpiredContentTrash(c, { now? })`                      | `ContentTrashRetentionResult`    | One retention run: `{ purged, failed, skipped, uninstalled }`                             |
+| `contentTrashSelection(model)`                               | `Record<string, PgColumn>`       | The tombstone columns, or `{}` without `trash`                                             |
+
+`isContentTrashed(row)` from `@vitnode/api/content` is browser-safe.
+
+```ts title="A custom moderation action"
+import {
+  contentTrashEffects,
+  resolveContentActor,
+  trashContentRecord,
+} from "@vitnode/api/content/server";
+
+const actor = resolveContentActor(c);
+const outcome = await trashContentRecord(c, { model: topicContent, pluginId: manifest.id }, topicId, {
+  actor,
+  reason: "Spam wave",
+});
+if (outcome?.changed) {
+  await contentTrashEffects(c, { model: topicContent, pluginId: manifest.id }, {
+    action: "trashed",
+    actorUserId: actor.userId,
+    expiresAt: outcome.entry.expiresAt,
+    operationId: outcome.entry.operationId,
+    row: outcome.row,
+    trashedAt: outcome.entry.trashedAt,
+    wasPublic: outcome.wasPublic,
+  });
+}
+```
+
+## Related
+
+- [Recycle Bin](/docs/content-engine/recycle-bin)
+- [Content Engine events](/docs/dev/events/built-in-events/content-engine)

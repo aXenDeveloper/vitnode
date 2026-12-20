@@ -47,15 +47,19 @@ export type ContentSearchOperation =
   | "hide"
   | "publish"
   | "restore"
+  | "trash"
   | "unhide"
   | "unpublish"
+  | "untrash"
   | "update";
 
 const isReachabilityOperation = (operation: ContentSearchOperation): boolean =>
   operation === "publish" ||
   operation === "unpublish" ||
   operation === "hide" ||
-  operation === "unhide";
+  operation === "unhide" ||
+  operation === "trash" ||
+  operation === "untrash";
 
 /** What {@link syncContentSearch} needs to know about one committed write. */
 export interface ContentSearchSyncInput {

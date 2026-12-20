@@ -82,6 +82,44 @@ export class ContentVersionConflict extends ContentEngineError {
 }
 
 /**
+ * A write to a record that is in the Recycle Bin. Editing, publishing, hiding
+ * and every other change is paused until the record is restored; only a purge
+ * may remove it. Mapped to a `409` with `code: "CONTENT_TRASHED"`.
+ */
+export class ContentTrashedError extends ContentEngineError {
+  constructor({
+    contentTypeId,
+    itemId,
+  }: {
+    contentTypeId: string;
+    itemId: ContentId;
+  }) {
+    super("This record is in the Recycle Bin. Restore it before changing it.", {
+      contentTypeId,
+    });
+
+    this.name = "ContentTrashedError";
+    this.itemId = itemId;
+  }
+
+  readonly itemId: ContentId;
+}
+
+/**
+ * Throws {@link ContentTrashedError} when `row` carries a Recycle Bin
+ * tombstone. A no-op for types without `trash`.
+ */
+export const assertContentNotTrashed = (
+  row: null | Record<string, unknown> | undefined,
+  { contentTypeId, itemId }: { contentTypeId: string; itemId: ContentId },
+): void => {
+  const trashedAt = row?.trashedAt;
+  if (trashedAt !== null && trashedAt !== undefined) {
+    throw new ContentTrashedError({ contentTypeId, itemId });
+  }
+};
+
+/**
  * A revision that cannot be applied to the record as it stands today.
  *
  * Thrown before anything is written, so a restore is all or nothing. `fields`

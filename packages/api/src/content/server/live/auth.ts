@@ -12,6 +12,7 @@ import { parseContentId } from "@/content/ids";
 import { contentLiveRoom } from "@/content/live/protocol";
 import { findContentLanguage } from "@/content/server/language-resolver";
 import { findContentModel } from "@/content/server/model";
+import { isContentTrashed } from "@/content/visibility";
 import { checkStaffPermissionOfUser } from "@/lib/check-staff-permission";
 import { forgetRequestStaffPermissions } from "@/lib/staff-permission-cache";
 import { SessionAdminModel } from "@/models/session-admin";
@@ -81,7 +82,10 @@ export const authorizeContentLive = async (
     room.contentTypeId,
   );
   const row = model ? await model.model.service(c).findById(itemId) : undefined;
-  if (!row) return { code: "NOT_FOUND", ok: false };
+  // A record in the Recycle Bin has no live room: editing waits for a restore.
+  if (!row || isContentTrashed(row)) {
+    return { code: "NOT_FOUND", ok: false };
+  }
 
   const { avatarColor, id, name, nameCode } = session.user;
 

@@ -370,6 +370,9 @@ export const createContentPublicWriteService = <
           ...(targetColumns.deletedAt
             ? { deletedAt: targetColumns.deletedAt }
             : {}),
+          ...(targetColumns.trashedAt
+            ? { trashedAt: targetColumns.trashedAt }
+            : {}),
         })
         .from(targetTable)
         .where(inArray(target, ids));
@@ -485,6 +488,7 @@ export const createContentPublicWriteService = <
     ...(ownerField === null ? {} : { [ownerField]: columns[ownerField] }),
     ...(definition.visibility.enabled ? { hiddenAt: columns.hiddenAt } : {}),
     ...(columns.deletedAt ? { deletedAt: columns.deletedAt } : {}),
+    ...(columns.trashedAt ? { trashedAt: columns.trashedAt } : {}),
     ...(containerSource && columns[containerSource.name]
       ? { [containerSource.name]: columns[containerSource.name] }
       : {}),

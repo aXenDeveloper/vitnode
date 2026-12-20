@@ -2554,6 +2554,7 @@
         "history": "History",
         "delivery": "Delivery",
         "delete": "Delete",
+        "trash": "Move to Recycle Bin",
         "duplicate": "Duplicate",
         "move": "Move",
         "hide": "Hide",
@@ -2657,7 +2658,13 @@
         "conflict": "{count, plural, one {# was skipped: someone changed it, or other content still needs it.} other {# were skipped: someone changed them, or other content still needs them.}}",
         "failed": "{count} could not be updated. Try again.",
         "more": "+{count} more",
-        "applies": "{count} of {total}"
+        "applies": "{count} of {total}",
+        "trash": {
+          "title": "Move {count} {name} to the Recycle Bin?",
+          "desc": "{count, plural, one {It leaves} other {They leave}} the site now and can be restored from the Recycle Bin until {count, plural, one {its} other {their}} retention runs out.",
+          "confirm": "Move to Recycle Bin",
+          "success": "{count} {name} moved to the Recycle Bin."
+        }
       },
       "publish": {
         "title": "Publish {name}",
@@ -2870,7 +2877,10 @@
         "can_publish": "Publish and unpublish",
         "can_hide": "Hide and unhide",
         "can_move": "Move between categories",
-        "can_restore": "Restore an earlier version"
+        "can_restore": "Restore an earlier version",
+        "can_trash": "Move to the Recycle Bin",
+        "can_restore_trashed": "Restore from the Recycle Bin",
+        "can_purge_trashed": "Delete permanently from the Recycle Bin"
       },
       "errors": {
         "not_found": "This record no longer exists. Refresh the list and try again.",
@@ -2948,6 +2958,15 @@
         "title": "Could not refresh this list",
         "desc": "Someone changed these records, but the latest rows did not load. You are looking at the rows loaded before.",
         "retry": "Try again"
+      },
+      "trash": {
+        "title": "Move this {name} to the Recycle Bin?",
+        "desc": "<title></title> leaves the site now. It stays in the Recycle Bin for {days, plural, one {# day} other {# days}}, where it can be restored with its replies, history and files.",
+        "confirm": "Move to Recycle Bin",
+        "success": "{name} moved to the Recycle Bin",
+        "undo": "Undo",
+        "undone": "{name} restored",
+        "undo_failed": "It could not be restored from here. Open the Recycle Bin to restore it."
       }
     },
     "containers": {
@@ -3073,6 +3092,7 @@
         "definitionMismatch": "That belongs to a different collection.",
         "hasChildren": "It still has items inside. Move or delete them first.",
         "hasContent": "Content is still filed here. Move or delete that content first.",
+        "hasTrashedContent": "Some of its content is in the Recycle Bin. Restore and move it, or purge it, first.",
         "invalidIcon": "That icon isn't valid. Pick an emoji or icon, or upload the image again.",
         "invalidInput": "Some of the values aren't valid. Check the form and try again.",
         "invalidLocale": "A translation uses a language this site doesn't have.",
@@ -3733,6 +3753,115 @@
         },
         "warnings": {
           "title": "Warnings"
+        },
+        "trash": {
+          "title": "Recycle Bin",
+          "desc": "Content deleted in the places you moderate waits here, off the site but intact. Restore it as it was, or delete it for good.",
+          "searchPlaceholder": "Search titles...",
+          "list": {
+            "title": "Content",
+            "container": "Filed in",
+            "prior_state": "Restores as",
+            "trashed_at": "Deleted"
+          },
+          "state": {
+            "published": "Published",
+            "draft": "Draft",
+            "hidden": "Hidden",
+            "closed": "Closed"
+          },
+          "parent": {
+            "label": "on the {type}",
+            "trashed": "on the {type}, also in the bin"
+          },
+          "unknown_actor": "· by an erased account",
+          "expires": {
+            "due": "Due for permanent deletion",
+            "in": "Deleted for good {when}"
+          },
+          "status": {
+            "purging": "Deleting...",
+            "failed": "{count, plural, one {Delete failed} other {Delete failed # times}}",
+            "uninstalled": "Plugin not installed"
+          },
+          "filters": {
+            "type": "Type",
+            "trashed": "Deleted",
+            "expires": "Deleted for good",
+            "trashed_by": "Deleted by",
+            "mine": "Me",
+            "anyone": "Anyone",
+            "any_time": "Any time",
+            "windows": {
+              "past_24h": "In the last 24 hours",
+              "past_7d": "In the last 7 days",
+              "past_30d": "In the last 30 days",
+              "next_24h": "Within 24 hours",
+              "next_7d": "Within 7 days",
+              "next_30d": "Within 30 days"
+            }
+          },
+          "noResults": {
+            "title": "The Recycle Bin is empty",
+            "description": "Deleted content lands here and can be restored until its retention runs out."
+          },
+          "restore": {
+            "action": "Restore",
+            "title": "Restore this {type}?",
+            "desc": "<title></title> comes back exactly as it was before it was deleted, with its replies, history and files. Nobody is notified again.",
+            "comes_back_as": "Comes back as",
+            "confirm": "Restore",
+            "success": "{count, plural, one {Restored} other {# items restored}}",
+            "refused": "{count, plural, one {One item was not restored} other {# items were not restored}}"
+          },
+          "purge": {
+            "action": "Delete permanently",
+            "title_one": "Permanently delete “{title}”?",
+            "title_many": "Permanently delete {count} items?",
+            "untitled": "Untitled",
+            "desc": "This cannot be undone. It is removed from the database, together with everything below.",
+            "descendants": "{count, plural, =0 {Nothing else is deleted with it.} one {<number></number> reply or comment is deleted with it.} other {<number></number> replies and comments are deleted with it.}}",
+            "descendants_trashed": "{count, plural, one {Including # that is in the Recycle Bin on its own.} other {Including # that are in the Recycle Bin on their own.}}",
+            "descendants_none_trashed": "Its revision history and the activity log keep a record of the deletion.",
+            "orphaned": "{count, plural, one {# direct answer moves to the top of the thread.} other {# direct answers move to the top of the thread.}}",
+            "files": "{count, plural, =0 {It has no attached files.} one {Its attached file stays in the file library: files are never deleted with content, and other content or its history may still use it.} other {Its # attached files stay in the file library: files are never deleted with content, and other content or its history may still use them.}}",
+            "acknowledge": "I understand this is permanent and cannot be undone.",
+            "confirm": "{count, plural, one {Delete permanently} other {Delete # permanently}}",
+            "cancel": "Cancel",
+            "impact_error": "What would be deleted could not be loaded.",
+            "retry": "Try again",
+            "success": "{count, plural, one {Deleted permanently} other {# items deleted permanently}}",
+            "refused": "{count, plural, one {One item was not deleted} other {# items were not deleted}}"
+          },
+          "bulk": {
+            "restore_title": "{count, plural, one {Restore # item?} other {Restore # items?}}",
+            "restore_desc": "{count, plural, one {It comes back} other {They come back}} exactly as before it was deleted. Items whose parent is still in the bin are skipped - restore the parent first."
+          },
+          "codes": {
+            "CONTENT_NOT_TRASHED": "{count, plural, one {It is} other {# are}} no longer in the Recycle Bin.",
+            "CONTENT_TRASH_CONTAINER_MISSING": "{count, plural, one {Its forum or category} other {# of their forums or categories}} no longer exist.",
+            "CONTENT_TRASH_IMPACT_CHANGED": "{count, plural, one {What it would delete changed} other {What # would delete changed}} since you checked. Open the confirmation again.",
+            "CONTENT_TRASH_PARENT_TRASHED": "{count, plural, one {Its parent is} other {The parents of # are}} still in the bin. Restore the parent first.",
+            "CONTENT_TRASH_PURGING": "{count, plural, one {It is} other {# are}} being deleted right now.",
+            "CONTENT_TRASH_REFERENCED": "{count, plural, one {Other content still points at it.} other {Other content still points at # of them.}}",
+            "CONTENT_TRASH_STALE": "{count, plural, one {It was restored and deleted again} other {# were restored and deleted again}} meanwhile. Refresh and try again.",
+            "CONTENT_TRASH_NOT_EXPIRED": "{count, plural, one {It is} other {# are}} not due for deletion yet.",
+            "CONTENT_TRASH_TYPE_NOT_INSTALLED": "{count, plural, one {Its plugin is} other {The plugins of # are}} not installed.",
+            "CONTENT_TRASH_FORBIDDEN": "You may not do that with {count, plural, one {it} other {# of them}}.",
+            "CONTENT_TRASH_NOT_FOUND": "{count, plural, one {It was} other {# were}} not found, or you may not see {count, plural, one {it} other {them}}.",
+            "forbidden": "You do not have permission to do that.",
+            "unknown": "Something went wrong. Try again."
+          },
+          "trashed_by": "· by {name}",
+          "forbidden": {
+            "title": "You cannot restore content",
+            "desc": "Restoring and deleting for good need their own moderator permissions for these forums or categories. Ask an administrator."
+          },
+          "load_error": {
+            "title": "The Recycle Bin could not be loaded",
+            "desc": "Check your connection and try again.",
+            "retry": "Try again"
+          }
         }
       },
       "warn": {
@@ -4162,6 +4291,8 @@
           "created": "Created {type}",
           "updated": "Updated {type}",
           "deleted": "Deleted {type}",
+          "trashed": "Moved {type} to the Recycle Bin",
+          "untrashed": "Restored {type} from the Recycle Bin",
           "duplicated": "Duplicated {type}",
           "published": "Published {type}",
           "unpublished": "Unpublished {type}",

@@ -96,9 +96,12 @@ const ContentListTable = ({
     contentListPageQuery({ definition, locale, params, pluginId }),
   );
   useContentListLiveRefresh(definition.id);
+  // With a Recycle Bin, the list's "delete" moves records there (`can_trash`).
   const canDelete = useAdminPermission({
     module: definition.permissionModule,
-    permission: CONTENT_PERMISSIONS.delete,
+    permission: definition.trash.enabled
+      ? CONTENT_PERMISSIONS.trash
+      : CONTENT_PERMISSIONS.delete,
     plugin: pluginId,
   });
   const canPublish = useAdminPermission({

@@ -24,8 +24,10 @@ const topicActions = [
   "hidden",
   "published",
   "restored",
+  "trashed",
   "unhidden",
   "unpublished",
+  "untrashed",
 ] as const;
 
 const commentActions = [
@@ -33,8 +35,10 @@ const commentActions = [
   "deleted",
   "hidden",
   "published",
+  "trashed",
   "unhidden",
   "unpublished",
+  "untrashed",
 ] as const;
 
 export const forumStatsEventListeners = [

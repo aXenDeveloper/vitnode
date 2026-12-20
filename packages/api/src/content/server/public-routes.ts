@@ -276,6 +276,21 @@ export const buildContentPublicRoutes = <
     c: Context,
     payload: ContentPreviewTokenPayload,
   ): Promise<null | Record<string, unknown>> => {
+    // Moving a record to the Recycle Bin retires every preview link to it,
+    // revision links included: the signed token is stateless, so the live
+    // tombstone is what turns it away.
+    if (definition.trash.enabled) {
+      const [live] = await c
+        .get("db")
+        .select({
+          trashedAt: (model.columns as Record<string, PgColumn>).trashedAt,
+        })
+        .from(table)
+        .where(eq(model.columns.id, payload.i))
+        .limit(1);
+      if (!live || live.trashedAt !== null) return null;
+    }
+
     if (payload.r > 0) {
       const build = model.editorialService;
       if (!build) return null;

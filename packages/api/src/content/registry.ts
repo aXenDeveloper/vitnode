@@ -453,6 +453,17 @@ export const contentPermissionEntries = (
         },
       ]
     : []),
+  // Moving to the Recycle Bin is its own gate: a role may clean up without
+  // being able to destroy anything. Restoring and purging happen in the ModCP,
+  // on the moderator grants `can_restore_trashed` and `can_purge_trashed`.
+  ...(definition?.trash.enabled
+    ? [
+        {
+          dependsOn: [CONTENT_PERMISSIONS.view],
+          permission: CONTENT_PERMISSIONS.trash,
+        },
+      ]
+    : []),
   // Localization adds no permission of its own. Writing a translation is
   // editing the record in one language, so it is `can_edit` - and a role that
   // may edit an article may edit every language of it.
@@ -470,7 +481,8 @@ export type ContentPermission =
  *
  * @throws {Error} When the content type does not generate `permission` -
  * `can_publish` without publication, `can_hide` without visibility,
- * `can_move` without move, `can_restore` without editorial.
+ * `can_move` without move, `can_restore` without editorial, `can_trash`
+ * without trash.
  *
  * @example
  * ```ts
@@ -523,6 +535,16 @@ export const contentModeratorPermissionEntries = (
     definition.visibility.enabled &&
     !definition.reports.enabled
       ? [scoped(CONTENT_PERMISSIONS.hide)]
+      : []),
+    // The Recycle Bin lives in the ModCP. With `trash`, `can_delete` moves a
+    // record there instead of deleting it; restoring and deleting for good
+    // are their own explicit grants, for every trash type - members write
+    // some of them, staff others, and both end up in the same bin.
+    ...(definition.trash.enabled
+      ? [
+          scoped(CONTENT_PERMISSIONS.restoreTrashed),
+          scoped(CONTENT_PERMISSIONS.purgeTrashed),
+        ]
       : []),
     // Every public-write type has an approval queue: a container's policies
     // send writes there, and so do the content filters.

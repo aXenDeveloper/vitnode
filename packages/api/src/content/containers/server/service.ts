@@ -2,7 +2,7 @@ import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 import type { z } from "zod";
 
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, sql } from "drizzle-orm";
 
 import type { ContentId } from "../../ids";
 import type { AnyContentModel } from "../../server/model";
@@ -658,6 +658,22 @@ export const createContentContainerService = <
    * room or revision gap behind. Not one transaction: a failure part way
    * leaves the container with whatever is left, and a retry carries on.
    */
+  const hasTrashedContainedContent = async (id: number): Promise<boolean> => {
+    for (const entry of referencing) {
+      const columns = entry.model.columns as Record<string, PgColumn>;
+      if (!columns.trashedAt) continue;
+      const [trashed] = await c
+        .get("db")
+        .select({ id: columns.id })
+        .from(entry.table)
+        .where(and(eq(entry.column, id), isNotNull(columns.trashedAt)))
+        .limit(1);
+      if (trashed) return true;
+    }
+
+    return false;
+  };
+
   const deleteContainedContent = async (id: number): Promise<void> => {
     for (const entry of referencing) {
       const primary = (entry.model.columns as Record<string, PgColumn>).id;
@@ -773,6 +789,10 @@ export const createContentContainerService = <
         // is gone would leave the container standing and empty.
         const plan = planContentContainerDelete(await readAll(c.get("db")), id);
         if (!plan.ok) refuse(plan.code);
+        // Deleting the content with its container must not cascade past what
+        // the Recycle Bin is keeping: those records wait for an explicit
+        // restore-and-move or purge, and the container stays until then.
+        if (await hasTrashedContainedContent(id)) refuse("hasTrashedContent");
 
         await deleteContainedContent(id);
       }

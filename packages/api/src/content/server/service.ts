@@ -7,7 +7,7 @@ import type {
 } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import type { AuditChanges } from "../../lib/audit/const";
 import type { PaginationCursorColumn } from "../../lib/with-pagination";
@@ -59,7 +59,7 @@ import {
 import { cancelContentSubmissions } from "../approvals/server/submissions";
 import { CONTENT_DEFAULT_PAGE_SIZE, CONTENT_OPTIONS_LIMIT } from "../const";
 import { resolveContentContainerAssignment } from "../containers/server/assignment";
-import { ContentEngineError } from "../errors";
+import { assertContentNotTrashed, ContentEngineError } from "../errors";
 import { requireContentId } from "../ids";
 import { orderableColumns } from "../registry";
 import { resolveContentActor } from "./actor";
@@ -756,6 +756,15 @@ export const createContentService = <
     guard: SQL,
   ): Promise<ContentPublicationResult<TDefinition> | null> =>
     await auditedTransaction(options, async database => {
+      if (definition.trash.enabled) {
+        const [locked] = await database
+          .select({ trashedAt: columns.trashedAt })
+          .from(table)
+          .where(eq(primaryCursor, id))
+          .limit(1)
+          .for("update");
+        assertContentNotTrashed(locked, { contentTypeId, itemId: id });
+      }
       const [row] = await database
         .update(table)
         .set(values)
@@ -858,6 +867,7 @@ export const createContentService = <
         .limit(1)
         .for("update");
       if (!current) return null;
+      assertContentNotTrashed(current, { contentTypeId, itemId: id });
 
       if (isInVisibilityState(action, current)) {
         return {
@@ -1141,6 +1151,8 @@ export const createContentService = <
     findMany: async ({ filters = {}, orderBy, query = {}, where } = {}) => {
       const conditions = [
         where,
+        // Records in the Recycle Bin are listed by the bin, not with the live ones.
+        definition.trash.enabled ? isNull(columns.trashedAt) : undefined,
         buildFilterCondition({
           columns,
           contentTypeId,
@@ -1359,6 +1371,7 @@ export const createContentService = <
     patch: Record<string, unknown>,
     current: Record<string, unknown>,
   ): Promise<ContentUpdateResult<TDefinition> | null> => {
+    assertContentNotTrashed(current, { contentTypeId, itemId: id });
     const changedPaths = diffChangedPaths(fields, current, patch);
     // Read before anything is written, so "nothing moved" is decided once
     // and the collection write below is not a second, separate decision.

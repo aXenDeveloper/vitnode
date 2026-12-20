@@ -163,6 +163,76 @@ export const deleteContentInBrowser = async ({
       }),
   );
 
+export type ContentTrashMutationResult = ContentRowMutationResult & {
+  /** The trash operation, for an Undo through `untrashContentInBrowser`. */
+  operationId?: string;
+};
+
+/**
+ * Moves one record to the Recycle Bin (`POST /{id}/trash`, `can_trash`).
+ * Editorial types send the version the table rendered, so an edit landing in
+ * between is a `409` rather than a trash of something nobody saw.
+ */
+export const trashContentInBrowser = async ({
+  id,
+  target,
+  version,
+}: ContentRowMutationArgs & {
+  version?: number;
+}): Promise<ContentTrashMutationResult> => {
+  let response: Response;
+  try {
+    response = await contentApiFetch({
+      body: version === undefined ? {} : { expectedVersion: version },
+      method: "post",
+      path: `/${id}/trash`,
+      target,
+    });
+  } catch {
+    return UNREACHABLE;
+  }
+  if (!response.ok) {
+    return {
+      ...contentFailureResult({
+        error: await response.text(),
+        status: response.status,
+      }),
+      status: response.status,
+    };
+  }
+  const body = (await response.json().catch(() => null)) as null | {
+    operationId?: unknown;
+  };
+
+  return {
+    ...(typeof body?.operationId === "string"
+      ? { operationId: body.operationId }
+      : {}),
+    status: response.status,
+  };
+};
+
+/**
+ * Undoes this admin's own "Move to Recycle Bin" (`POST /{id}/untrash`).
+ * Anything else is a restore, which happens in the ModCP Recycle Bin.
+ */
+export const untrashContentInBrowser = async ({
+  id,
+  operationId,
+  target,
+}: ContentRowMutationArgs & {
+  operationId: string;
+}): Promise<ContentRowMutationResult> =>
+  await readResult(
+    async () =>
+      await contentApiFetch({
+        body: { operationId },
+        method: "post",
+        path: `/${id}/untrash`,
+        target,
+      }),
+  );
+
 export type ContentMoveMutationResult = ContentRowMutationResult & {
   /** `false` when the record was already filed where it was moved to. */
   changed?: boolean;

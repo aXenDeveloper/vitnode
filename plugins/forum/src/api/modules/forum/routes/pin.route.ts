@@ -4,9 +4,11 @@ import { z } from "@hono/zod-openapi";
 import {
   CONTENT_PERMISSIONS,
   contentPublicListTag,
+  isContentTrashed,
 } from "@vitnode/api/content";
 import {
   canModerateContent,
+  contentTrashSelection,
   isContentBaseRowPublic,
   resolveContentRowContainer,
 } from "@vitnode/api/content/server";
@@ -55,12 +57,14 @@ const loadPinAccess = async (c: Context, id: number) => {
       pinnedAt: forum_topic_pins.pinnedAt,
       publishedAt: topics.publishedAt,
       status: topics.status,
+      ...contentTrashSelection(topicContent),
     })
     .from(topics)
     .leftJoin(forum_topic_pins, eq(forum_topic_pins.topicId, topics.id))
     .where(eq(topics.id, id))
     .limit(1);
-  if (!row) return null;
+  // A topic in the Recycle Bin is not pinned or unpinned, by anyone.
+  if (!row || isContentTrashed(row)) return null;
 
   const container = await resolveContentRowContainer(
     c,

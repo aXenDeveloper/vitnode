@@ -95,6 +95,7 @@ import {
 import { normalizeModcpApprovalsSearch } from "./tanstack/moderation/approvals-route-search";
 import { MODCP_NAMESPACES } from "./tanstack/moderation/namespaces";
 import { normalizeModcpReportsSearch } from "./tanstack/moderation/route-search";
+import { normalizeContentTrashRouteSearch } from "./tanstack/moderation/trash-route-search";
 import { normalizeModcpWarningsSearch } from "./tanstack/moderation/warnings-route-search";
 import {
   CardsPendingSkeleton,
@@ -359,6 +360,12 @@ export const routes = defineRoutes([
         component: lazy(() => import("./pages/modcp/warnings")),
         pendingComponent: () => <FeedPendingSkeleton rows={5} />,
         search: normalizeModcpWarningsSearch,
+      }),
+
+      page("trash", {
+        component: lazy(() => import("./pages/modcp/trash")),
+        pendingComponent: TablePendingSkeleton,
+        search: normalizeContentTrashRouteSearch,
       }),
     ],
   }),

@@ -72,6 +72,7 @@ import {
 import { contentDuplicateErrorMessage } from "@/views/admin/views/content/lib/duplicate-feedback";
 import { contentErrorKey } from "@/views/admin/views/content/lib/mutation-feedback";
 import { contentRowTitle } from "@/views/admin/views/content/table/columns";
+import { untrashContentInBrowser } from "@/views/admin/views/content/table/list-mutations";
 
 import { useAdminPermission } from "../permissions";
 import {
@@ -83,6 +84,7 @@ import {
   readDuplicatedContent,
   setContentPublication,
   setContentVisibility,
+  trashContentRow,
 } from "./query";
 import { ContentFormDialogSlot, ContentRowPanelSlot } from "./slot-render";
 import { contentAdminSlots, registeredContentRowPanels } from "./slots";
@@ -540,13 +542,23 @@ const MoveRowPanel = ({
   );
 };
 
-/** The signed-in admin's row-action permissions for one content type. */
-const useContentRowPermissions = (module: string, plugin: string) => {
+/**
+ * The signed-in admin's row-action permissions for one content type. With a
+ * Recycle Bin, the delete action is "Move to Recycle Bin", gated on
+ * `can_trash`: deleting for good is the bin's purge.
+ */
+const useContentRowPermissions = (
+  module: string,
+  plugin: string,
+  trash = false,
+) => {
   const can = (permission: string) => ({ module, permission, plugin });
 
   return {
     canCreate: useAdminPermission(can(CONTENT_PERMISSIONS.create)),
-    canDelete: useAdminPermission(can(CONTENT_PERMISSIONS.delete)),
+    canDelete: useAdminPermission(
+      can(trash ? CONTENT_PERMISSIONS.trash : CONTENT_PERMISSIONS.delete),
+    ),
     canEdit: useAdminPermission(can(CONTENT_PERMISSIONS.edit)),
     canHide: useAdminPermission(can(CONTENT_PERMISSIONS.hide)),
     canMove: useAdminPermission(can(CONTENT_PERMISSIONS.move)),
@@ -614,6 +626,99 @@ const DeleteRowPanel = ({
   );
 };
 
+/**
+ * "Move to Recycle Bin" for a content type with `trash`: reversible, so the
+ * confirmation says how long it is kept, and the toast offers Undo - the
+ * admin's own trash, taken back. Other restores happen in the ModCP bin.
+ */
+const TrashRowPanel = ({
+  entry,
+  finalFocus,
+  onOpenChange,
+  open,
+  row,
+  singular,
+  title,
+}: ContentRowPanelProps &
+  Pick<ContentRowActionsProps, "entry" | "row" | "singular">) => {
+  const { definition, pluginId } = entry;
+  const tTrash = useTranslations("core.content.trash");
+  const tDelete = useTranslations("core.content.delete");
+  const queryClient = useQueryClient();
+  const showError = useMutationToast();
+  const target = contentApiTarget(definition, pluginId);
+  const undo = async (operationId: string) => {
+    const result = await untrashContentInBrowser({
+      id: row.id,
+      operationId,
+      target,
+    });
+    if (result.error !== undefined) {
+      toast.error(tTrash("undo_failed"));
+
+      return;
+    }
+    await invalidateContentList(queryClient, definition.id);
+    toast.success(tTrash("undone", { name: singular }), {
+      description: title,
+    });
+  };
+
+  return (
+    <ConfirmActionAlertDialog
+      description={tTrash.rich("desc", {
+        days: definition.trash.retentionDays,
+        title: () => <span className="text-foreground font-bold">{title}</span>,
+      })}
+      finalFocus={finalFocus}
+      icon={<TrashIcon aria-hidden weight="duotone" />}
+      onOpenChange={onOpenChange}
+      onSubmit={async ({ onClose }) => {
+        const result = await trashContentRow(queryClient, {
+          contentTypeId: definition.id,
+          id: row.id,
+          target,
+          version: definition.editorial.enabled ? versionOf(row) : undefined,
+        });
+
+        if (result.error !== undefined) {
+          if (result.conflict?.code === "CONTENT_VERSION_CONFLICT") {
+            toast.error(tDelete("conflict.title"), {
+              description: tDelete("conflict.desc"),
+            });
+
+            return;
+          }
+
+          showError(result);
+
+          return;
+        }
+
+        const { operationId } = result;
+        toast.success(tTrash("success", { name: singular }), {
+          ...(operationId === undefined
+            ? {}
+            : {
+                action: {
+                  label: tTrash("undo"),
+                  onClick: () => {
+                    void undo(operationId);
+                  },
+                },
+              }),
+          description: title,
+        });
+        onClose();
+      }}
+      open={open}
+      submitVariant="default"
+      textSubmit={tTrash("confirm")}
+      title={tTrash("title", { name: singular })}
+    />
+  );
+};
+
 const ContentRowActionsMenu = ({
   entry,
   labelField,
@@ -641,7 +746,11 @@ const ContentRowActionsMenu = ({
     canMove,
     canPublish,
     canView,
-  } = useContentRowPermissions(definition.permissionModule, pluginId);
+  } = useContentRowPermissions(
+    definition.permissionModule,
+    pluginId,
+    definition.trash.enabled,
+  );
 
   const visibility = contentVisibilityTransition({
     hiddenAt: row.hiddenAt,
@@ -674,7 +783,15 @@ const ContentRowActionsMenu = ({
         ? CONTENT_VISIBILITY_ICONS[visibility.action]
         : ACTION_ICONS[id],
     id,
-    label: t(`actions.${id === "visibility" ? visibility.action : id}`),
+    label: t(
+      `actions.${
+        id === "visibility"
+          ? visibility.action
+          : id === "delete" && definition.trash.enabled
+            ? "trash"
+            : id
+      }`,
+    ),
   }));
 
   if (items.length === 0) return null;
@@ -828,7 +945,19 @@ const ContentRowActionsMenu = ({
         />
       ) : null}
 
-      {panel?.id === "delete" ? (
+      {panel?.id === "delete" && definition.trash.enabled ? (
+        <TrashRowPanel
+          entry={entry}
+          finalFocus={triggerRef}
+          onOpenChange={closePanel}
+          open={panel.open}
+          row={row}
+          singular={singular}
+          title={title}
+        />
+      ) : null}
+
+      {panel?.id === "delete" && !definition.trash.enabled ? (
         <DeleteRowPanel
           entry={entry}
           finalFocus={triggerRef}

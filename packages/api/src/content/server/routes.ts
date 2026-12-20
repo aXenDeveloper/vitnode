@@ -72,6 +72,7 @@ import {
   type ContentPermission,
   orderableColumns,
 } from "../registry";
+import { isContentTrashed } from "../visibility";
 import { resolveContentActor } from "./actor";
 import { duplicationMethods } from "./duplicate";
 import { contentDuplicateEffects } from "./duplicate-effects";
@@ -127,6 +128,11 @@ import {
 } from "./route-helpers";
 import { contentSearchAdvancedValues, syncContentSearch } from "./search-sync";
 import { buildContentTranslationRoutes } from "./translation-routes";
+import {
+  assertContentHardDeleteAllowed,
+  contentAdminTrashRoute,
+  contentAdminUntrashRoute,
+} from "./trash/admin-routes";
 import { editorialVisibilityMethods, visibilityMethods } from "./visibility";
 import { contentVisibilityEffects } from "./visibility-effects";
 
@@ -947,7 +953,8 @@ export const buildContentRoutes = <
       const id = contentIdentifier(c, definition);
       const service = model.service(c);
       const row = await service.findRowById(id);
-      if (!row) throw notFound(definition);
+      // A trashed record is edited nowhere: the bin restores it first.
+      if (!row || isContentTrashed(row)) throw notFound(definition);
 
       // Two queries per collection field, and none at all for a content type
       // that declares none - `advanced` is the no-op store then. Spread after
@@ -2044,6 +2051,10 @@ export const buildContentRoutes = <
       responses: {
         200: jsonResponse(schemas.selectObject, `${name} deleted successfully`),
         400: invalidIdentifier,
+        403: {
+          description:
+            "With `trash`, only an admin who also holds the moderator `can_purge_trashed` for every container deletes for good",
+        },
         404: { description: `${name} not found` },
         409: jsonResponse(
           zodContentConflict,
@@ -2053,6 +2064,7 @@ export const buildContentRoutes = <
     },
     handler: async c => {
       const id = contentIdentifier(c, definition);
+      await assertContentHardDeleteAllowed(c, definition, pluginId);
       const { expectedVersion } = await readJson(c, versionEnvelope);
 
       // The history outlives the record: a final `delete` revision is what makes
@@ -2090,12 +2102,17 @@ export const buildContentRoutes = <
       responses: {
         200: jsonResponse(schemas.selectObject, `${name} deleted successfully`),
         400: invalidIdentifier,
+        403: {
+          description:
+            "With `trash`, only an admin who also holds the moderator `can_purge_trashed` for every container deletes for good",
+        },
         404: { description: `${name} not found` },
         409: { description: "Still referenced by other content" },
       },
     },
     handler: async c => {
       const id = contentIdentifier(c, definition);
+      await assertContentHardDeleteAllowed(c, definition, pluginId);
 
       const row = await withHttpErrors("delete", async () =>
         model.service(c).delete(id),
@@ -2136,6 +2153,12 @@ export const buildContentRoutes = <
     // one of the two is ever mounted.
     editorial ? editorialUpdate : update,
     editorial ? editorialRemove : remove,
+    ...(definition.trash.enabled
+      ? [
+          contentAdminTrashRoute(model, { pluginId }),
+          contentAdminUntrashRoute(model, { pluginId }),
+        ]
+      : []),
     ...(definition.publication.enabled
       ? [publicationRoute("publish"), publicationRoute("unpublish")]
       : []),

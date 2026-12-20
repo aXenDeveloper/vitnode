@@ -20,8 +20,10 @@ import type {
   ContentTranslationRestoredPayload,
   ContentTranslationUnpublishedPayload,
   ContentTranslationUpdatedPayload,
+  ContentTrashedPayload,
   ContentUnhiddenPayload,
   ContentUnpublishedPayload,
+  ContentUntrashedPayload,
   ContentUpdatedPayload,
 } from "../events";
 import type { ContentId } from "../ids";
@@ -55,8 +57,10 @@ type ContentPayload =
   | ContentTranslationRestoredPayload<AnyContentTypeDefinition>
   | ContentTranslationUnpublishedPayload<ContentId>
   | ContentTranslationUpdatedPayload<AnyContentTypeDefinition>
+  | ContentTrashedPayload<ContentId>
   | ContentUnhiddenPayload<ContentId>
   | ContentUnpublishedPayload<ContentId>
+  | ContentUntrashedPayload<ContentId>
   | ContentUpdatedPayload<AnyContentTypeDefinition>;
 
 /**

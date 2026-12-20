@@ -48,6 +48,7 @@ export const CONTENT_CONTAINER_ERROR_CODES = [
   "definitionMismatch",
   "hasChildren",
   "hasContent",
+  "hasTrashedContent",
   "invalidIcon",
   "invalidInput",
   "invalidLocale",

@@ -1110,6 +1110,31 @@ export interface ResolvedContentCloseConfig<
 }
 
 /**
+ * Options for `trash`: how long a record stays in the Recycle Bin before the
+ * retention worker purges it for good.
+ */
+export interface ContentTrashConfig {
+  /**
+   * Whole days between moving a record to the bin and its permanent purge,
+   * from 1 to 365. The clock starts when the record is trashed and is never
+   * extended by a retried trash. Defaults to 30.
+   */
+  retentionDays?: number;
+}
+
+/**
+ * `true` for a 30-day Recycle Bin, an options object, or `false`/omitted to
+ * keep deletion permanent. Needs `publication`.
+ */
+export type ContentTrashInput = boolean | ContentTrashConfig;
+
+export interface ResolvedContentTrashConfig {
+  enabled: boolean;
+  /** Days a trashed record is kept; `0` when the bin is off. */
+  retentionDays: number;
+}
+
+/**
  * `true` counts how often records of this type are opened, guests included.
  * Needs `publicApi`.
  */
@@ -2342,6 +2367,8 @@ export interface ContentTypeDefinition<
   tableName: string;
   /** Replies answering replies under one root, or the disabled default. */
   thread: ResolvedContentThreadConfig;
+  /** The recoverable Recycle Bin, or the disabled default when `trash` is omitted. */
+  trash: ResolvedContentTrashConfig;
   /** View counting, or the disabled default when `views` is omitted. */
   views: ResolvedContentViewsConfig;
   visibility: ResolvedContentVisibilityConfig<TVisibilityEnabled>;
