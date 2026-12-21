@@ -7,11 +7,11 @@ icon: ShieldWarning
 import { ImgDocs } from '@/components/fumadocs/img'
 import policy from './role-two-factor-sign-in.webp'
 
-By default, members choose whether to turn on [two-factor sign-in](/docs/dev/working-with-users/two-factor). The AdminCP requires it by default. You can also require it for chosen roles.
+By default, members choose whether to turn on [two-factor sign-in](/docs/dev/working-with-users/two-factor). You can require it for the AdminCP, for chosen roles, or both.
 
 ## Require it for the AdminCP
 
-If your API config previously disabled the requirement, restore the default with this setting.
+The AdminCP doesn't require it by default. Turn it on in the API config, especially in production.
 
 ```ts title="src/vitnode.api.config.ts"
 export const vitNodeApiConfig = buildApiConfig({
@@ -28,7 +28,7 @@ Restart the API to apply it. An administrator without an authenticator app gets 
 
 | Name               | Type      | Required | Default | Description                                                                    |
 | :----------------- | :-------- | :------- | :-------------- | :----------------------------------------------------------------------------- |
-| `requireForAdmins` | `boolean` | No       | `true` | Everyone must use two-factor sign-in to open the AdminCP                       |
+| `requireForAdmins` | `boolean` | No       | `false` | Everyone must use two-factor sign-in to open the AdminCP                       |
 | `passkeysCount`    | `boolean` | No       | `true`  | A passkey counts as both factors. See [Let passkeys count](#let-passkeys-count) |
 
 ## Require it for a role

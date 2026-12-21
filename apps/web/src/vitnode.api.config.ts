@@ -69,6 +69,7 @@ export const vitNodeApiConfig = buildApiConfig({
   i18n: { ...vitNodeConfig.i18n, messages: appMessages },
   authorization: {
     passkeys: true,
+    twoFactor: { requireForAdmins: true },
   },
   captcha: {
     type: 'cloudflare_turnstile',
