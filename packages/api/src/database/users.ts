@@ -408,3 +408,20 @@ export const core_users_forgot_password = camelCase.table.withRLS(
     expiresAt: t.timestamp().notNull(),
   }),
 );
+
+/** One immutable slice of a temporary grant per purchased operation. */
+export const core_role_contributions = camelCase.table.withRLS(
+  "core_role_contributions",
+  t => ({
+    key: t.text().primaryKey(),
+    grantId: t.integer().notNull(),
+    userId: t.integer().notNull(),
+    roleId: t.integer().notNull(),
+    days: t.integer().notNull(),
+    previousEnd: t.timestamp(),
+    startsAt: t.timestamp().notNull(),
+    endsAt: t.timestamp().notNull(),
+    reversedAt: t.timestamp(),
+  }),
+  t => [index("core_role_contributions_grant_idx").on(t.grantId)],
+);

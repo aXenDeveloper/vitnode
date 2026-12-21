@@ -8,6 +8,16 @@
         "orders": "Zamówienia"
       }
     },
+    "role_settings": {
+      "sales": {
+        "title": "Sprzedaż",
+        "edit": "Edytuj produkt i ceny",
+        "enabled": {
+          "label": "Oferuj jako czasową rolę dodatkową",
+          "desc": "Zapisz przed aktywacją produktu w Commerce. Role personelu, gościa i domyślna są wykluczone."
+        }
+      }
+    },
     "ui": {
       "name": "Nazwa sklepu",
       "currency": "Domyślna waluta",
@@ -50,7 +60,8 @@
       "retryable": "Zaplanowano ponowienie",
       "review": "Wymaga obsługi",
       "reversed": "Cofnięto",
-      "attempts": "Próby"
+      "attempts": "Próby",
+      "until": "Przewidywane wygaśnięcie"
     }
   },
   "@vitnode/commerce:store": "Commerce",

@@ -1,5 +1,6 @@
 import { PlusIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { AutoForm } from "@vitnode/core/components/form/auto-form";
 import { AutoFormArray } from "@vitnode/core/components/form/fields/array";
 import { AutoFormInput } from "@vitnode/core/components/form/fields/input";
@@ -18,8 +19,11 @@ const Products = () => {
   const nav = useNav(),
     refresh = useRefresh(),
     t = useText();
+  const role = useLocation({
+    select: l => new URLSearchParams(l.searchStr).get("role"),
+  });
   const [filter, setFilter] = useState(""),
-    [selected, select] = useState("");
+    [selected, select] = useState(role ? "core:role:" + role : "");
   const query = useQuery({
     queryKey: [plugin, "products"],
     queryFn: async () =>

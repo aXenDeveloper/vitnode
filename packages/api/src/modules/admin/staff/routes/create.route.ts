@@ -1,7 +1,14 @@
 import { z } from "@hono/zod-openapi";
+import { and, isNull } from "drizzle-orm";
 import { eq, or } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
+import { core_roles } from "@/database/roles";
+import {
+  core_role_contributions as slices,
+  core_users_role_grants as grants,
+} from "@/database/users";
 import { staffEntryAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
@@ -111,6 +118,29 @@ export const createStaffAdminRoute = buildRoute({
 
     const label = await staffEntryAuditLabel(c, { roleId, userId });
     const created = await c.get("db").transaction(async tx => {
+      if (roleId) {
+        await tx
+          .select({ id: core_roles.id })
+          .from(core_roles)
+          .where(eq(core_roles.id, roleId))
+          .for("update");
+        const [sold] = await tx
+          .select({ id: grants.id })
+          .from(grants)
+          .innerJoin(slices, eq(slices.grantId, grants.id))
+          .where(
+            and(
+              eq(grants.roleId, roleId),
+              isNull(grants.endedAt),
+              isNull(slices.reversedAt),
+            ),
+          )
+          .limit(1);
+        if (sold)
+          throw new HTTPException(409, {
+            message: "End purchased grants before granting staff access.",
+          });
+      }
       const [inserted] = await tx
         .insert(table)
         .values({

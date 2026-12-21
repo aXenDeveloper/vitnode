@@ -7,6 +7,7 @@ import {
   PlusIcon,
   SealCheckIcon,
   ShieldIcon,
+  ShoppingBagIcon,
   TrendUpIcon,
 } from "@phosphor-icons/react/ssr";
 import {
@@ -115,6 +116,7 @@ const SOURCE_BADGE: Record<
     variant: "secondary",
   },
   promotion: { icon: lineIcon(TrendUpIcon), variant: "warning" },
+  purchase: { icon: ShoppingBagIcon, variant: "secondary" },
 };
 
 /** Where a temporary role came from: staff or a promotion rule. */

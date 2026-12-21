@@ -88,6 +88,11 @@ const Purchases = () => {
                 {item.store} · {item.days} {t("days")} · {item.amount / 100}{" "}
                 {item.currency}
               </p>
+              {item.until && (
+                <p>
+                  {t("until")} · {item.until}
+                </p>
+              )}
               {selected ? (
                 <Button
                   isLoading={create.isPending}

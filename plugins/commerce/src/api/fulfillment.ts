@@ -13,7 +13,7 @@ import { admin } from "../staff-permissions";
 import { buildQueueTask, buildRoute } from "./builders";
 import { audit, body, changed, type Ctx, type Db, ok } from "./common";
 import { present } from "./orders";
-import { executeAction, registry, type Handler } from "./registry";
+import { executeAction, type Handler, registry } from "./registry";
 
 const status = z.enum([
   "pending",

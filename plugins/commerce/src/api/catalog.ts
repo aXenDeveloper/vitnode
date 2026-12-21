@@ -12,7 +12,7 @@ import { admin } from "../staff-permissions";
 import { buildRoute } from "./builders";
 import { audit, body, changed, type Ctx, type Db, ok } from "./common";
 
-export type Available = (source: string) => boolean;
+export type Available = (db: Db, source: string) => Promise<boolean>;
 export const lockStore = async (db: Db) =>
   (await db.select().from(store).where(eq(store.id, 1)).for("update"))[0];
 export const recordPrices = async (
@@ -62,7 +62,7 @@ export const saveProduct = async (
   const data = editSchema.parse(input);
   const product = await c.get("db").transaction(async tx => {
     const s = await lockStore(tx);
-    if (!s || (data.status === "active" && !available(data.source)))
+    if (!s || (data.status === "active" && !(await available(tx, data.source))))
       throw new HTTPException(409);
     const values = {
       ...data,

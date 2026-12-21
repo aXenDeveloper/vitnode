@@ -17,6 +17,7 @@ import {
   core_users,
   core_users_role_grants,
   core_users_secondary_roles,
+  core_role_contributions as slices,
 } from "@/database/users";
 import {
   roleGrantCreatedEvent,
@@ -618,7 +619,10 @@ export class RoleGrantsModel {
    *
    * @throws {RoleGrantError}
    */
-  async grant(input: GrantRoleInput): Promise<GrantRoleResult> {
+  async grant(
+    input: GrantRoleInput,
+    purchaseGuard?: (tx: RoleGrantsDb) => Promise<boolean>,
+  ): Promise<GrantRoleResult> {
     const now = new Date();
     const { days } = input;
     const expiresAt = resolveExpiry({
@@ -636,6 +640,66 @@ export class RoleGrantsModel {
         .for("update")
         .limit(1);
       if (!user) throw new RoleGrantError("user_not_found");
+      const key = input.source === "purchase" ? input.sourceRef : null;
+      if (input.source === "purchase") {
+        if (!key || input.slot !== "secondary" || !days || !purchaseGuard)
+          throw new RoleGrantError("role_not_assignable");
+        const [prior] = await tx
+          .select()
+          .from(slices)
+          .where(eq(slices.key, key));
+        if (prior) {
+          if (
+            prior.userId !== user.id ||
+            prior.roleId !== input.roleId ||
+            prior.days !== days
+          )
+            throw new RoleGrantError("role_not_assignable");
+          return {
+            replay: true,
+            created: prior.previousEnd === null,
+            grantId: prior.grantId,
+            expiresAt: prior.endsAt,
+          };
+        }
+        // Serialize staff assignment with the final privilege check. Read permissions
+        // in a new statement after taking the lock to observe committed changes.
+        await tx
+          .select({ id: core_roles.id })
+          .from(core_roles)
+          .where(eq(core_roles.id, input.roleId))
+          .for("update");
+        const [safe] = await tx
+          .select({ id: core_roles.id })
+          .from(core_roles)
+          .where(
+            and(
+              eq(core_roles.id, input.roleId),
+              eq(core_roles.default, false),
+              eq(core_roles.guest, false),
+              sql`not ${isStaffRoleCondition(input.roleId)}`,
+            ),
+          );
+        if (!safe || user.roleId === input.roleId || !(await purchaseGuard(tx)))
+          throw new RoleGrantError("role_not_assignable");
+      }
+      const record = async (
+        grantId: number,
+        previousEnd: Date | null,
+        endsAt: Date,
+      ) => {
+        if (key && days)
+          await tx.insert(slices).values({
+            key,
+            grantId,
+            roleId: input.roleId,
+            userId: user.id,
+            days,
+            previousEnd,
+            startsAt: previousEnd && previousEnd > now ? previousEnd : now,
+            endsAt,
+          });
+      };
       if (!(await this.assignableRole(tx, input.roleId))) {
         throw new RoleGrantError("role_not_assignable");
       }
@@ -663,7 +727,10 @@ export class RoleGrantsModel {
           expiresAt: input.expiresAt,
           now,
         });
+        if (key && running.slot !== "secondary")
+          throw new RoleGrantError("role_not_assignable");
         await this.moveEnd(tx, running, extendedTo, input.source);
+        await record(running.id, running.expiresAt, extendedTo);
 
         return { created: false, expiresAt: extendedTo, grantId: running.id };
       }
@@ -784,10 +851,17 @@ export class RoleGrantsModel {
         type: roleGrantedNotification,
       });
 
+      await record(created.id, null, expiresAt);
       return { created: true, expiresAt, grantId: created.id };
     });
 
     await invalidateMemberRoles(this.c, input.userId);
+    if ("replay" in result)
+      return {
+        extended: !result.created,
+        grantId: result.grantId,
+        expiresAt: result.expiresAt,
+      };
     if (result.created) {
       await this.c.get("events").emit(roleGrantCreatedEvent, {
         expiresAt: result.expiresAt.toISOString(),

@@ -4817,6 +4817,7 @@
       "content_filtered": "Some of what you wrote is not allowed here."
     },
     "memberships": {
+      "purchases": "Buy or extend a membership",
       "title": "Memberships",
       "desc": "Roles you hold for a limited time.",
       "current": {
@@ -4828,6 +4829,7 @@
         "removed": "Removed when it ends",
         "sources": {
           "admin": "Given by staff",
+          "purchase": "Purchase",
           "promotion": "Earned"
         }
       },
@@ -8554,6 +8556,7 @@
         },
         "sources": {
           "admin": "Staff",
+          "purchase": "Purchase",
           "promotion": "Promotion rule"
         },
         "end_reasons": {

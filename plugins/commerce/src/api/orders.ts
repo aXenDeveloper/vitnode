@@ -22,6 +22,7 @@ import { buildRoute } from "./builders";
 import { lockStore } from "./catalog";
 import { sandbox } from "./common";
 import { audit, body, changed, type Ctx, type Db, ok } from "./common";
+import { roleExpiry } from "./roles";
 import { readStore } from "./settings";
 
 export const buyer = (c: Ctx) => {
@@ -76,7 +77,9 @@ export const orderRoutes = (
         path: "/mine",
         responses: ok(
           z.object({
-            offers: z.array(quoteSchema),
+            offers: z.array(
+              quoteSchema.extend({ until: z.string().nullable() }),
+            ),
             orders: z.array(orderView),
           }),
         ),
@@ -85,7 +88,7 @@ export const orderRoutes = (
         const db = c.get("db"),
           id = buyer(c);
         const [s, rows] = await Promise.all([readStore(db), ownOrders(db, id)]);
-        const offers: Quote[] = [];
+        const offers: (Quote & { until: null | string })[] = [];
         if (s?.enabled) {
           const active = await db
             .select()
@@ -97,7 +100,7 @@ export const orderRoutes = (
                 (item.amount === 0 || sandbox(c).length) &&
                 (await allowed(db, id, item))
               )
-                offers.push(item);
+                offers.push({ ...item, until: await roleExpiry(db, id, item) });
         }
         return c.json({ offers, orders: rows.map(r => present(r.order)) }, 200);
       },

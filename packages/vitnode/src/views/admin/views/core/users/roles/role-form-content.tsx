@@ -379,6 +379,7 @@ export const AdminRoleFormContent = ({
   const t = useTranslations("admin.role");
   const tAll = useTranslations() as unknown as AiActionTranslate;
   const plugins = rolePluginSettingsForm({
+    roleId: data?.id,
     plugins: pluginSettings ?? [],
     t: tAll,
     unlimitedLabel: t("form.plugin_settings.unlimited"),

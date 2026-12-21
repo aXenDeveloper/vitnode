@@ -8,6 +8,16 @@
         "orders": "Orders"
       }
     },
+    "role_settings": {
+      "sales": {
+        "title": "Sales",
+        "edit": "Edit product and prices",
+        "enabled": {
+          "label": "Offer as a temporary secondary role",
+          "desc": "Save before activating the product in Commerce. Staff, guest and default roles are excluded."
+        }
+      }
+    },
     "ui": {
       "name": "Store name",
       "currency": "Default currency",
@@ -50,7 +60,8 @@
       "retryable": "Retry scheduled",
       "review": "Needs attention",
       "reversed": "Reversed",
-      "attempts": "Attempts"
+      "attempts": "Attempts",
+      "until": "Estimated expiration"
     }
   },
   "@vitnode/commerce:store": "Commerce",

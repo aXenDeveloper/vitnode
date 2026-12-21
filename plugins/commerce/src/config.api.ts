@@ -11,15 +11,17 @@ import { changeEvent } from "./api/common";
 import { fulfillment } from "./api/fulfillment";
 import { orderRoutes } from "./api/orders";
 import { checkoutRoute, paymentTask } from "./api/payment";
+import { roleHandler, roleSettings, isForSale } from "./api/roles";
 import { settingsRoutes } from "./api/settings";
 import { manifest } from "./manifest.gen";
 import { staffPermissions } from "./staff-permissions";
 /** Register Commerce in the API host. Sales stay off until configured by staff. */
 export const commerceApiPlugin = (handlers: Handler[] = []) => {
-  const engine = fulfillment(handlers);
+  const engine = fulfillment([roleHandler, ...handlers]);
   return buildApiPlugin({
     manifest,
     permissionStaff: staffPermissions,
+    roleSettings,
     eventDefinitions: [changeEvent],
     modules: [
       buildModule({
@@ -36,7 +38,11 @@ export const commerceApiPlugin = (handlers: Handler[] = []) => {
         routes: [
           ...settingsRoutes,
           ...engine.routes,
-          ...catalogRoutes(source => engine.plan(source).length > 0),
+          ...catalogRoutes(async (db, source) =>
+            source.startsWith("core:role:")
+              ? await isForSale(db, source)
+              : engine.plan(source).length > 0,
+          ),
         ],
       }),
     ],

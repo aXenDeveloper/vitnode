@@ -81,11 +81,13 @@ const schemaOf = (setting: AdminRolePluginSetting): z.ZodType => {
  * Labels come from `{pluginId}.role_settings` in the plugin's messages.
  */
 export const rolePluginSettingsForm = ({
+  roleId,
   plugins,
   t,
   unlimitedLabel,
 }: {
   plugins: AdminRolePluginSettings;
+  roleId?: number;
   t: RolePluginTranslator;
   unlimitedLabel: string;
 }) => {
@@ -144,7 +146,17 @@ export const rolePluginSettingsForm = ({
       id: `plugin-${pluginIndex}`,
       label: t(`${pluginId}.title`),
       sections: groups.map(({ id, settings }, groupIndex) => ({
-        description: optional(`${pluginId}.role_settings.${id}.desc`),
+        description:
+          roleId && pluginId === "@vitnode/commerce" && id === "sales" ? (
+            <a
+              className="text-primary underline-offset-4 hover:underline"
+              href={`/admin/commerce/products?role=${roleId}`}
+            >
+              {t(`${pluginId}.role_settings.sales.edit`)}
+            </a>
+          ) : (
+            optional(`${pluginId}.role_settings.${id}.desc`)
+          ),
         fields: settings.map((_, settingIndex) =>
           fieldId(pluginIndex, groupIndex, settingIndex),
         ),
