@@ -349,7 +349,7 @@ export const renderOgImage = async (
 ): Promise<Uint8Array> => {
   const { render } = await import("takumi-js");
   return await render(template(props), {
-    emoji: "from-font",
+    emoji: false,
     fonts: c.get("core").ogImage.fonts,
     format: "png",
     height: OG_IMAGE_HEIGHT,

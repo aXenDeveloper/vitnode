@@ -6,8 +6,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
+import { core_mfa_challenges, core_users_mfa } from "@/database/mfa";
 import { core_roles } from "@/database/roles";
+import { core_sessions } from "@/database/sessions";
 import { core_users, core_users_forgot_password } from "@/database/users";
+import { hashSessionToken } from "@/lib/session-token";
+import { DeviceModel } from "@/models/device";
 import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
@@ -28,6 +32,11 @@ import { signUpRoute } from "./sign-up.route";
 
 const PASSWORD = "Test123!";
 const STORED_PASSWORD = await new PasswordModel().encryptPassword(PASSWORD);
+const LEGACY_SALT = "ab".repeat(16);
+const LEGACY_HASH = `${LEGACY_SALT}:${scryptSync(PASSWORD, LEGACY_SALT, 64).toString("hex")}`;
+/** `PASSWORD` from PHP 8.4 `password_hash()`. */
+const BCRYPT_HASH =
+  "$2y$10$8.7aB1IuHDormKoqI7HDAeIFne06UKEt.GqhpHkvYgQcVIyNBStU6";
 const MEMBER = {
   avatarColor: "aaaaaa",
   email: "test@test.com",
@@ -44,7 +53,8 @@ const MEMBER = {
 const harness = ({
   withEmail = true,
   hash = STORED_PASSWORD,
-}: { hash?: string; withEmail?: boolean } = {}) => {
+  withTotp = false,
+}: { hash?: string; withEmail?: boolean; withTotp?: boolean } = {}) => {
   const memory = createMemoryDb([
     [
       core_roles,
@@ -55,6 +65,12 @@ const harness = ({
     ],
     [core_users, [{ ...MEMBER, password: hash }]],
     [core_users_forgot_password, []],
+    [
+      core_users_mfa,
+      withTotp
+        ? [{ enabledAt: new Date(), totpSecret: "sealed", userId: MEMBER.id }]
+        : [],
+    ],
   ]);
   const background: Promise<unknown>[] = [];
   const send = vi.fn(async () => Promise.resolve());
@@ -120,19 +136,94 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("upgrades a legacy hash only after correct proof and retains the old password", async () => {
-  const salt = "ab".repeat(16);
-  const hash = salt + ":" + scryptSync(PASSWORD, salt, 64).toString("hex");
-  const h = harness({ hash });
-  const signIn = async (password: string) =>
-    await h.post("/sign_in", { email: MEMBER.email, password });
-  expect((await signIn("wrong")).status).toBe(403);
-  expect(h.memory.rows(core_users)[0].password).toBe(hash);
-  expect((await signIn(PASSWORD)).status).toBe(201);
-  const updated = String(h.memory.rows(core_users)[0].password);
-  expect(new PasswordModel().needsUpgrade(updated)).toBe(false);
-  expect((await signIn(PASSWORD)).status).toBe(201);
-  expect(h.memory.rows(core_users)[0].password).toBe(updated);
+it.each([
+  ["legacy scrypt", LEGACY_HASH],
+  ["imported bcrypt", BCRYPT_HASH],
+])(
+  "upgrades a hash in %s only after correct proof and retains the old password",
+  async (_, hash) => {
+    const h = harness({ hash });
+    const signIn = async (password: string) =>
+      await h.post("/sign_in", { email: MEMBER.email, password });
+    expect((await signIn("wrong")).status).toBe(403);
+    expect(h.memory.rows(core_users)[0].password).toBe(hash);
+    expect((await signIn(PASSWORD)).status).toBe(201);
+    const updated = String(h.memory.rows(core_users)[0].password);
+    expect(new PasswordModel().needsUpgrade(updated)).toBe(false);
+    expect((await signIn(PASSWORD)).status).toBe(201);
+    expect(h.memory.rows(core_users)[0].password).toBe(updated);
+  },
+);
+
+describe("a password reset that commits during a sign-in with an imported hash", () => {
+  const RESET_HASH = "the hash the reset stored";
+  const signInDuringReset = async (
+    race: (h: ReturnType<typeof harness>, reset: () => Promise<void>) => void,
+    withTotp = false,
+  ) => {
+    const h = harness({ hash: BCRYPT_HASH, withTotp });
+    race(h, async () => {
+      await h.memory.db.update(core_users).set({ password: RESET_HASH });
+    });
+    const response = await h.post("/sign_in", {
+      email: MEMBER.email,
+      password: PASSWORD,
+    });
+    expect(response.status).toBe(403);
+    expect(h.memory.rows(core_users)[0].password).toBe(RESET_HASH);
+
+    return h;
+  };
+
+  it("is not overwritten by the upgrade, and no session starts", async () => {
+    await signInDuringReset((_, reset) => {
+      vi.spyOn(PasswordModel.prototype, "encryptPassword").mockImplementation(
+        async () => {
+          await reset();
+
+          return STORED_PASSWORD;
+        },
+      );
+    });
+
+    expect(SessionModel.prototype.createSessionByUserId).not.toHaveBeenCalled();
+  });
+
+  it("ends the session that sign-in had just created", async () => {
+    const h = await signInDuringReset((harnessed, reset) => {
+      vi.spyOn(
+        SessionModel.prototype,
+        "createSessionByUserId",
+      ).mockImplementation(async userId => {
+        await harnessed.memory.db.insert(core_sessions).values({
+          deviceId: 1,
+          expiresAt: new Date(Date.now() + 60_000),
+          token: await hashSessionToken("raced-token"),
+          userId,
+        });
+        await reset();
+
+        return { token: "raced-token" };
+      });
+    });
+
+    expect(h.memory.rows(core_sessions)).toEqual([]);
+  });
+
+  it("removes the two-factor challenge", async () => {
+    const h = await signInDuringReset((_, reset) => {
+      vi.spyOn(DeviceModel.prototype, "getOrCreateDeviceId").mockImplementation(
+        async () => {
+          await reset();
+
+          return { id: 1, publicId: "device" };
+        },
+      );
+    }, true);
+
+    expect(DeviceModel.prototype.getOrCreateDeviceId).toHaveBeenCalledOnce();
+    expect(h.memory.rows(core_mfa_challenges)).toEqual([]);
+  });
 });
 
 describe("the session token stays in its HttpOnly cookie", () => {

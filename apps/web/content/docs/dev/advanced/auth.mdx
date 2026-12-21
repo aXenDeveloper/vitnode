@@ -139,7 +139,7 @@ Sign-up, sign-in, password reset, the SSO callback and AdminCP user management r
       type: "string",
     },
     twoFactor: {
-      default: "{ passkeysCount: true, requireForAdmins: true }",
+      default: "{ passkeysCount: true, requireForAdmins: false }",
       description: "Who must use two-factor sign-in, and whether a passkey counts as it. See /docs/dev/working-with-users/two-factor-policy.",
       type: "{ passkeysCount?: boolean; requireForAdmins?: boolean }",
     },
@@ -170,6 +170,19 @@ VitNode stores a random salt and a versioned scrypt hash. A successful password 
 Apply the database migration before deploying. Upgrade all API instances together because older releases cannot read the new hashes. PostgreSQL shares the attempt count for each address across instances, including aliases. After five attempts, the wait doubles from one second to a maximum of 64 seconds. A correct password or 15 minutes of inactivity clears the count.
 
 A reset link works once and expires in 30 minutes. Resetting the password ends member and AdminCP sessions on every device. To retry sensitive email delivery after a provider failure, [configure the email queue key](/docs/dev/email/templates#queued-or-immediate).
+
+### Imported bcrypt hashes
+
+Members you import from another app can keep their passwords if that app used bcrypt. Copy the unchanged hash into `core_users.password`. The first correct password sign-in replaces it with a scrypt hash.
+
+| Requirement | Accepted                                       |
+| :---------- | :--------------------------------------------- |
+| Prefix      | `$2y$` (PHP), `$2b$` or `$2a$`                 |
+| Cost        | 10 or 11                                       |
+| Hash        | The complete 60-character value                |
+| Password    | 1 to 72 bytes in UTF-8, without NUL characters |
+
+Letters such as `ą` take two bytes and most emoji take four. Sign-in answers anything outside these limits like a wrong password, and the stored hash stays unchanged. Those members can set a new password with **Forgot password?** on the sign-in page.
 
 ## Turning off password sign-in
 

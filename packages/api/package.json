@@ -535,6 +535,7 @@
     "@inquirer/prompts": "^10.0.1",
     "@simplewebauthn/server": "^14.2.1",
     "ai": "^7.1.5",
+    "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "commander": "^15.1.0",

@@ -16,6 +16,13 @@ import { newsroomPlugin } from 'newsroom/config'
 import { paymentsDemoPlugin } from 'payments-demo/config'
 
 export const vitNodeConfig = buildConfig({
+  documentSecurity: {
+    headers: {
+      // One year. `vitnode.com` and `www` always redirect to HTTPS; check every
+      // other subdomain before adding `includeSubDomains`.
+      'Strict-Transport-Security': 'max-age=31536000',
+    },
+  },
   editor: {
     emojis: [
       {

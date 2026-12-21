@@ -12,7 +12,8 @@ export interface TwoFactorConfig {
   passkeysCount?: boolean;
   /**
    * Everyone must use two-factor sign-in to open the AdminCP. An admin without
-   * it gets a setup screen first, so nobody is locked out. Defaults to `true`.
+   * it gets a setup screen first, so nobody is locked out. Defaults to `false`;
+   * the AdminCP Debug panel warns while it is off.
    */
   requireForAdmins?: boolean;
 }
@@ -24,5 +25,5 @@ export const resolveTwoFactorConfig = (
   config: TwoFactorConfig | undefined,
 ): ResolvedTwoFactorConfig => ({
   passkeysCount: config?.passkeysCount ?? true,
-  requireForAdmins: config?.requireForAdmins ?? true,
+  requireForAdmins: config?.requireForAdmins ?? false,
 });

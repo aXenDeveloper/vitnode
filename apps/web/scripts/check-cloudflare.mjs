@@ -30,6 +30,7 @@ for (const name of [
   'content-security-policy',
   'permissions-policy',
   'referrer-policy',
+  'strict-transport-security',
   'x-content-type-options',
   'x-frame-options',
 ]) {
