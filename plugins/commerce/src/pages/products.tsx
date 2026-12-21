@@ -86,7 +86,7 @@ const Products = () => {
             {
               id: "source",
               component: p => (
-                <AutoFormInput {...p} readOnly={!!item} label={t("source")} />
+                <AutoFormInput {...p} label={t("source")} readOnly={!!item} />
               ),
             },
             {
@@ -98,9 +98,7 @@ const Products = () => {
               component: p => (
                 <AutoFormArray
                   {...p}
-                  label={t("variants")}
                   addButtonLabel={t("add")}
-                  minItems={1}
                   fields={[
                     {
                       id: "name",
@@ -125,6 +123,8 @@ const Products = () => {
                       ),
                     },
                   ]}
+                  label={t("variants")}
+                  minItems={1}
                 />
               ),
             },

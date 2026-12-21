@@ -3,8 +3,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import {
-  commerce_products as products,
   commerce_prices as prices,
+  commerce_products as products,
 } from "../database/catalog";
 import { commerce_store as store } from "../database/store";
 import { editSchema, effective, type Product, productView } from "../schemas";

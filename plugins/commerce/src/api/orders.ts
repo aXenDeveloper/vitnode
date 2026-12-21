@@ -1,0 +1,162 @@
+import { z } from "@hono/zod-openapi";
+import { and, desc, eq } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
+
+import { commerce_products as products } from "../database/catalog";
+import {
+  commerce_customers as customers,
+  commerce_orders as orders,
+} from "../database/orders";
+import {
+  acceptance,
+  effective,
+  matches,
+  orderView,
+  type Product,
+  type Quote,
+  quoteSchema,
+} from "../schemas";
+import { buildRoute } from "./builders";
+import { lockStore } from "./catalog";
+import { audit, body, changed, type Ctx, type Db, ok } from "./common";
+import { readStore } from "./settings";
+
+export const buyer = (c: Ctx) => {
+  const user = c.get("user");
+  if (!user) throw new HTTPException(401);
+  return user.id;
+};
+export type Preflight = (
+  db: Db,
+  userId: number,
+  item: Quote,
+) => Promise<boolean>;
+export const quote = (
+  s: NonNullable<Awaited<ReturnType<typeof readStore>>>,
+  p: Product,
+) =>
+  effective(p, s.enabled).map(v =>
+    quoteSchema.parse({
+      productId: p.id,
+      revision: p.revision,
+      name: p.name,
+      variant: v.name,
+      days: v.days,
+      amount: v.amount,
+      currency: p.currency,
+      source: p.source,
+      version: 1,
+      quantity: 1,
+      seller: s.seller,
+      store: s.name,
+      channel: s.channel,
+    }),
+  );
+export const present = (o: typeof orders.$inferSelect) =>
+  orderView.parse({ ...o, created: o.createdAt.toISOString() });
+export const ownOrders = (db: Db, userId: number) =>
+  db
+    .select({ order: orders })
+    .from(orders)
+    .innerJoin(customers, eq(orders.customerId, customers.id))
+    .where(eq(customers.userId, userId))
+    .orderBy(desc(orders.createdAt));
+export const orderRoutes = (allowed: Preflight) =>
+  [
+    buildRoute({
+      route: {
+        method: "get",
+        path: "/mine",
+        responses: ok(
+          z.object({
+            offers: z.array(quoteSchema),
+            orders: z.array(orderView),
+          }),
+        ),
+      },
+      handler: async c => {
+        const db = c.get("db"),
+          id = buyer(c);
+        const [s, rows] = await Promise.all([readStore(db), ownOrders(db, id)]);
+        const offers: Quote[] = [];
+        if (s?.enabled) {
+          const active = await db
+            .select()
+            .from(products)
+            .where(eq(products.status, "active"));
+          for (const p of active)
+            for (const item of quote(s, p))
+              if (
+                (item.amount === 0 || c.get("payments").providers().length) &&
+                (await allowed(db, id, item))
+              )
+                offers.push(item);
+        }
+        return c.json({ offers, orders: rows.map(r => present(r.order)) }, 200);
+      },
+    }),
+    buildRoute({
+      route: {
+        method: "post",
+        path: "/orders",
+        request: { body: body(acceptance) },
+        responses: ok(orderView),
+      },
+      handler: async c => {
+        const id = buyer(c),
+          input = c.req.valid("json");
+        const result = await c.get("db").transaction(async tx => {
+          const s = await lockStore(tx);
+          await tx
+            .insert(customers)
+            .values({ userId: id })
+            .onConflictDoNothing();
+          const [customer] = await tx
+            .select()
+            .from(customers)
+            .where(eq(customers.userId, id));
+          if (!customer) throw new HTTPException(409);
+          const [prior] = await tx
+            .select()
+            .from(orders)
+            .where(
+              and(
+                eq(orders.customerId, customer.id),
+                eq(orders.key, input.key),
+              ),
+            );
+          if (prior) {
+            if (!matches(prior.item, input)) throw new HTTPException(409);
+            return { order: prior, fresh: false };
+          }
+          const [product] = await tx
+            .select()
+            .from(products)
+            .where(eq(products.id, input.productId));
+          const item =
+            s && product && quote(s, product).find(q => matches(q, input));
+          if (
+            !item ||
+            (item.amount > 0 && !c.get("payments").providers().length) ||
+            !(await allowed(tx, id, item))
+          )
+            throw new HTTPException(409);
+          const [order] = await tx
+            .insert(orders)
+            .values({
+              customerId: customer.id,
+              key: input.key,
+              item,
+              state: item.amount ? "waiting" : "free",
+              reason: item.amount ? null : "zero_price",
+            })
+            .returning();
+          if (!order) throw new HTTPException(409);
+          await audit(c, tx, "order.created", order.id);
+          return { order, fresh: true };
+        });
+        if (result.fresh) await changed(c, "order.created", result.order.id);
+        return c.json(present(result.order), 200);
+      },
+    }),
+  ] as const;

@@ -1,0 +1,106 @@
+import { CheckIcon, ShoppingBagIcon } from "@phosphor-icons/react/ssr";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Button } from "@vitnode/core/components/ui/button";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { matches, type Quote } from "../schemas";
+import { check, plugin, useRefresh, useText, Waiting } from "./shared";
+const Purchases = () => {
+  const refresh = useRefresh(),
+    t = useText();
+  const [choice, choose] = useState<{ item: Quote; key: string }>();
+  const query = useQuery({
+    queryKey: [plugin, "mine"],
+    queryFn: async () =>
+      check(
+        await fetcher({ plugin, module: "shop", method: "get", path: "/mine" }),
+      ),
+  });
+  const create = useMutation({
+    mutationFn: async ({ item, key }: { item: Quote; key: string }) =>
+      check(
+        await fetcher({
+          plugin,
+          module: "shop",
+          method: "post",
+          path: "/orders",
+          args: {
+            body: {
+              key,
+              variant: item.variant,
+              productId: item.productId,
+              revision: item.revision,
+            },
+          },
+        }),
+      ),
+    onSuccess: async () => {
+      choose(undefined);
+      await refresh(true);
+    },
+    onError: () => {
+      toast.error(t("failed"));
+      void query.refetch();
+    },
+  });
+  if (!query.data) return <Waiting query={query} />;
+  const { offers, orders } = query.data;
+  return (
+    <section className="mx-auto max-w-4xl space-y-5 p-5">
+      <h1 className="text-3xl font-semibold">{t("purchases")}</h1>
+      <div className="grid gap-3 md:grid-cols-2">
+        {!offers.length && <p>{t("unavailable")}</p>}
+        {offers.map(item => {
+          const selected = choice && matches(choice.item, item);
+          return (
+            <article
+              className="space-y-3 rounded-xl border p-5"
+              key={String(item.productId) + item.variant}
+            >
+              <h2 className="font-semibold">
+                {item.name} · {item.variant}
+              </h2>
+              <p>
+                {item.store} · {item.days} {t("days")} · {item.amount / 100}{" "}
+                {item.currency}
+              </p>
+              {selected ? (
+                <Button
+                  isLoading={create.isPending}
+                  onClick={() => create.mutate(choice)}
+                >
+                  <CheckIcon aria-hidden />
+                  {t("accept")}
+                </Button>
+              ) : (
+                <Button
+                  disabled={create.isPending}
+                  onClick={() => choose({ item, key: crypto.randomUUID() })}
+                >
+                  <ShoppingBagIcon aria-hidden weight="duotone" />
+                  {t("choose")}
+                </Button>
+              )}
+            </article>
+          );
+        })}
+      </div>
+      {!orders.length && <p>{t("empty")}</p>}
+      {orders.map(o => (
+        <article className="space-y-2 rounded-xl border p-4" key={o.id}>
+          <h2>
+            {o.item.name} · {o.item.variant} · {o.item.amount / 100}{" "}
+            {o.item.currency}
+          </h2>
+          <small>
+            {o.created} · {o.id}
+          </small>
+          <p>{t(o.state)}</p>
+        </article>
+      ))}
+    </section>
+  );
+};
+export default Purchases;

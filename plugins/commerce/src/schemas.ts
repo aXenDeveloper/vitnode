@@ -48,3 +48,32 @@ export const effective = (product: Product, enabled: boolean) =>
   enabled && product.status === "active"
     ? product.variants.filter(v => v.amount !== null)
     : [];
+export const selection = z.object({
+  productId: z.int().positive(),
+  revision: z.int().positive(),
+  variant: label,
+});
+export const acceptance = selection.extend({ key: z.uuid() }).strict();
+export const quoteSchema = selection.extend({
+  name: label,
+  days: z.int(),
+  source: z.string(),
+  version: z.literal(1),
+  quantity: z.literal(1),
+  seller: z.string(),
+  store: z.string(),
+  channel: z.string(),
+  amount: z.int().nonnegative(),
+  currency: z.string(),
+});
+export type Quote = z.infer<typeof quoteSchema>;
+export const orderView = z.object({
+  id: z.uuid(),
+  item: quoteSchema,
+  created: z.string(),
+  state: z.enum(["waiting", "free", "paid"]),
+});
+export const matches = (a: Quote, b: z.infer<typeof selection>) =>
+  a.productId === b.productId &&
+  a.revision === b.revision &&
+  a.variant === b.variant;

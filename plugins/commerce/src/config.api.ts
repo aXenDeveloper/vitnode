@@ -6,6 +6,7 @@ import {
 import { buildModule } from "./api/builders";
 import { catalogRoutes } from "./api/catalog";
 import { changeEvent } from "./api/common";
+import { orderRoutes } from "./api/orders";
 import { settingsRoutes } from "./api/settings";
 import { manifest } from "./manifest.gen";
 import { staffPermissions } from "./staff-permissions";
@@ -16,6 +17,10 @@ export const commerceApiPlugin = () =>
     permissionStaff: staffPermissions,
     eventDefinitions: [changeEvent],
     modules: [
+      buildModule({
+        name: "shop",
+        routes: [...orderRoutes(async () => await Promise.resolve(false))],
+      }),
       buildModule({
         name: "admin",
         routes: [...settingsRoutes, ...catalogRoutes(() => false)],

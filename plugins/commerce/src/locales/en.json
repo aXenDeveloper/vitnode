@@ -32,7 +32,15 @@
       "create": "New product",
       "filter": "Filter by product, status or category",
       "history": "Effective prices",
-      "absent": "Unavailable"
+      "absent": "Unavailable",
+      "purchases": "Purchases",
+      "accept": "Confirm order",
+      "choose": "Review offer",
+      "empty": "No purchases yet",
+      "waiting": "Awaiting payment",
+      "free": "No payment required",
+      "paid": "Payment received",
+      "unavailable": "No offers available"
     }
   },
   "@vitnode/commerce:store": "Commerce",

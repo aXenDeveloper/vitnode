@@ -32,3 +32,28 @@ it("keeps the free offer and stops recording prices when sales close", () => {
   expect(effective(p, false)).toEqual([]);
   expect(effective({ ...p, status: "archived" }, true)).toEqual([]);
 });
+import { acceptance, matches, quoteSchema } from "./schemas";
+it("requires a fresh acceptance on price changes and rejects client totals", () => {
+  const request = {
+    productId: 4,
+    variant: "VIP",
+    revision: 2,
+    key: crypto.randomUUID(),
+  };
+  const item = quoteSchema.parse({
+    ...request,
+    name: "VIP",
+    days: 30,
+    source: "test:role:2",
+    amount: 4900,
+    currency: "PLN",
+    version: 1,
+    quantity: 1,
+    seller: "owner",
+    store: "Shop",
+    channel: "direct",
+  });
+  expect(matches(item, request)).toBe(true);
+  expect(matches(item, { ...request, revision: 3 })).toBe(false);
+  expect(acceptance.safeParse({ ...request, amount: 0 }).success).toBe(false);
+});

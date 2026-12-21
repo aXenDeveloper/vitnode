@@ -1,0 +1,356 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dc3249d9-2080-4233-82fa-4435475b3780",
+  "prevIds": [
+    "a562435e-572d-4994-b747-7c1e92e2dbfc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_customers"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_customers",
+        "n|tbl|public.commerce_customers",
+        "e|tbl|public.commerce_customers",
+        "n|rel|public.commerce_customers",
+        "n|type|public.commerce_customers",
+        "n|rel|public.commerce_customers_pkey",
+        "n|rel|public.commerce_customers_userId_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_orders"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_orders",
+        "n|tbl|public.commerce_orders",
+        "e|tbl|public.commerce_orders",
+        "n|rel|public.commerce_orders",
+        "n|type|public.commerce_orders",
+        "n|rel|public.commerce_orders_pkey",
+        "n|rel|public.commerce_orders_customerId_key_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_customers"
+      ],
+      "writes": [
+        "s|fk|public.commerce_customers.commerce_customers_userId_core_users_id_fkey",
+        "n|fk|public.commerce_customers.commerce_customers_userId_core_users_id_fkey",
+        "e|fk|public.commerce_customers.commerce_customers_userId_core_users_id_fkey",
+        "n|con|public.commerce_customers.commerce_customers_userId_core_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_customers",
+        "n|sch|public",
+        "n|tbl|public.core_users",
+        "n|sch|public",
+        "n|col|public.commerce_customers.userId",
+        "n|col|public.core_users.id",
+        "e|uniqueness|public.core_users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_orders"
+      ],
+      "writes": [
+        "s|fk|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey",
+        "n|fk|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey",
+        "e|fk|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey",
+        "n|con|public.commerce_orders.commerce_orders_customerId_commerce_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|tbl|public.commerce_customers",
+        "n|sch|public",
+        "n|col|public.commerce_orders.customerId",
+        "n|col|public.commerce_customers.id",
+        "e|uniqueness|public.commerce_customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_customers",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_orders",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "id",
+        "type": "serial",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "userId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "customerId",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "key",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "item",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "commerce_customers_userId_core_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "commerce_orders_customerId_commerce_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customerId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "commerce_customers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "commerce_orders_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "commerce_orders_customerId_key_unique",
+        "nameExplicit": false,
+        "columns": [
+          "customerId",
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_customers",
+        "name": "commerce_customers_userId_key",
+        "nameExplicit": false,
+        "columns": [
+          "userId"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

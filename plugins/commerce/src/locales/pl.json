@@ -32,7 +32,15 @@
       "create": "Nowy produkt",
       "filter": "Filtruj po produkcie, stanie lub kategorii",
       "history": "Historia cen",
-      "absent": "Niedostępny"
+      "absent": "Niedostępny",
+      "purchases": "Zakupy",
+      "accept": "Potwierdź zamówienie",
+      "choose": "Sprawdź ofertę",
+      "empty": "Brak zakupów",
+      "waiting": "Oczekuje na płatność",
+      "free": "Płatność niewymagana",
+      "paid": "Wpłata otrzymana",
+      "unavailable": "Brak dostępnych ofert"
     }
   },
   "@vitnode/commerce:store": "Commerce",
