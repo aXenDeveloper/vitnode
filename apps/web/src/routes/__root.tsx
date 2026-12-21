@@ -2,7 +2,11 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import geistLatinExt from '@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2?url'
 import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
-import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
+import {
+  createRootRouteWithContext,
+  Outlet,
+  useRouter,
+} from '@tanstack/react-router'
 import { ThemeScript } from '@vitnode/core/components/theme-script'
 import {
   intlQueryOptions,
@@ -121,6 +125,7 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const nonce = useRouter().options.ssr?.nonce
   const locale = useLocale()
 
   return (
@@ -129,7 +134,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <style href={STYLESHEET_ORDER_ANCHOR} precedence="default" />
         <DocumentHead />
         <SiteThemeColorMeta />
-        <ThemeScript {...theme} />
+        <ThemeScript {...theme} nonce={nonce ?? theme?.nonce} />
       </head>
 
       <body suppressHydrationWarning>

@@ -3,6 +3,11 @@ import type { NitroModule } from "nitro/types";
 import { PRERENDERED_PAGES_DIR } from "@vitnode/api/page-cache/tags";
 import { fileURLToPath } from "node:url";
 
+import type { DocumentSecurity } from "../../tanstack/start/document-headers";
+
+import { resolveDocumentSecurityHeaders } from "../../tanstack/start/document-headers";
+import { writeCloudflareHeaders } from "./cloudflare-headers";
+
 /** The virtual module that hands the page → file map to the middleware. */
 export const PRERENDERED_PAGES_VIRTUAL = "#vitnode/prerendered-pages";
 
@@ -28,15 +33,17 @@ export const prerenderedPagePath = (route: string): string => {
  */
 export const vitNodePrerenderedPagesNitroModule = (
   staticPaths: readonly string[] = [],
+  security: DocumentSecurity = {},
 ): NitroModule => ({
   name: "vitnode:prerendered-pages",
   setup: nitro => {
+    const headers = resolveDocumentSecurityHeaders(security.headers);
     const immutable = new Set(staticPaths.map(prerenderedPagePath));
     const pages: Record<string, string> = {};
     // Read when the server is bundled, which Nitro does after prerendering,
     // so the final bundle sees every page; the prerenderer sees none.
     nitro.options.virtual[PRERENDERED_PAGES_VIRTUAL] = () =>
-      `export default ${JSON.stringify(pages)};`;
+      `export const documentHeaders = ${JSON.stringify(headers)}; export default ${JSON.stringify(pages)};`;
 
     const handler = fileURLToPath(import.meta.resolve(MIDDLEWARE_MODULE));
     nitro.options.handlers.push({ handler, middleware: true, route: "/**" });
@@ -47,17 +54,30 @@ export const vitNodePrerenderedPagesNitroModule = (
       nitro.options.noExternals = [handler];
     }
 
-    nitro.hooks.hook("prerender:generate", route => {
+    let hasHtml = false;
+    nitro.hooks.hook("prerender:done", async () => {
+      if (hasHtml && nitro.options.preset === "cloudflare-module") {
+        await writeCloudflareHeaders(nitro.options.output.publicDir, headers);
+      }
+    });
+
+    nitro.hooks.hook("prerender:generate", async route => {
       if (route.error || route.skip || !route.fileName) return;
       if (!route.contentType?.includes("text/html")) return;
       if (route.fileName.startsWith(`${PRERENDERED_PAGES_DIR}/`)) return;
 
+      hasHtml = true;
       // Explicitly static pages keep their public filename. They can be
       // served without loading the Worker or looking up site settings.
-      if (immutable.has(prerenderedPagePath(route.route))) return;
-      const fileName = `${PRERENDERED_PAGES_DIR}${route.fileName}`;
-      pages[prerenderedPagePath(route.route)] = fileName;
-      route.fileName = fileName;
+      const path = prerenderedPagePath(route.route);
+      if (!immutable.has(path)) {
+        route.fileName = `${PRERENDERED_PAGES_DIR}${route.fileName}`;
+        pages[path] = route.fileName;
+      }
+      if (security.strictCsp) {
+        const { secureStaticHtml } = await import("./static-csp");
+        route.contents = secureStaticHtml(route.contents ?? "", route.route);
+      }
     });
   },
 });

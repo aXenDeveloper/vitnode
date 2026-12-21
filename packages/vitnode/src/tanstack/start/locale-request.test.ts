@@ -15,9 +15,11 @@ const render = async (
   path: string,
   {
     headers = { "content-type": "text/html; charset=utf-8" },
+    nonce,
     securityHeaders,
   }: {
     headers?: Record<string, string>;
+    nonce?: string;
     securityHeaders?: Record<string, string>;
   } = {},
 ): Promise<Headers> => {
@@ -33,6 +35,7 @@ const render = async (
     },
     localeRouting,
     securityHeaders,
+    nonce,
   );
 
   return result instanceof Response
@@ -46,7 +49,10 @@ describe("document security headers", () => {
 
     expect(headers.get("x-frame-options")).toBe("SAMEORIGIN");
     expect(headers.get("content-security-policy")).toBe(
-      "frame-ancestors 'self'",
+      "frame-ancestors 'self'; object-src 'none'; base-uri 'self'",
+    );
+    expect(headers.get("permissions-policy")).toBe(
+      "camera=(), microphone=(), geolocation=()",
     );
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("referrer-policy")).toBe(
@@ -56,11 +62,27 @@ describe("document security headers", () => {
     expect(headers.has("strict-transport-security")).toBe(false);
   });
 
+  it("adds a strict script policy alongside a route's restrictions without making the nonce shareable", async () => {
+    const headers = await render("/account", {
+      headers: {
+        "content-security-policy": "frame-ancestors 'none'",
+        "content-type": "text/html",
+      },
+      nonce: "unique",
+    });
+    expect(headers.get("content-security-policy")).toBe(
+      "frame-ancestors 'none', script-src 'nonce-unique' 'strict-dynamic'; object-src 'none'; base-uri 'none'",
+    );
+    expect(headers.get("cache-control")).toBe("private, no-store");
+  });
+
   it("leaves a response that is not HTML alone", async () => {
     const headers = await render("/sitemap.xml", {
       headers: { "content-type": "application/xml" },
+      nonce: "unused",
     });
 
+    expect(headers.has("permissions-policy")).toBe(false);
     expect(headers.has("x-frame-options")).toBe(false);
     expect(headers.has("content-security-policy")).toBe(false);
   });

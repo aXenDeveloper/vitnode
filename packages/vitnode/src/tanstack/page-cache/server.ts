@@ -254,7 +254,13 @@ export const createPageCacheHandler = <AppLocales extends LocaleConfig[]>(
       (PRERENDERED_PAGE_CACHE_POLICY.staleWhileRevalidate ?? 0),
   );
 
-  if (!enabled || !settings.enabled || maxLifetime === 0) {
+  // Sharing the HTML would also share the nonce authorizing its scripts.
+  if (
+    config.documentSecurity?.strictCsp ||
+    !enabled ||
+    !settings.enabled ||
+    maxLifetime === 0
+  ) {
     return async (request, ...rest) =>
       await render(withoutRenderMarker(request), ...rest);
   }

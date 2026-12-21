@@ -25,7 +25,7 @@ export interface VitNodeStartOptions<
   /** The app's own request middleware, run after VitNode's. */
   requestMiddleware?: readonly AnyRequestMiddleware[];
   /**
-   * Overrides of the security headers set on HTML documents, by header name.
+   * Runtime overrides by header name. Use config.documentSecurity for shared defaults.
    * `false` removes a default. Defaults include `x-frame-options: SAMEORIGIN`
    * and `referrer-policy: strict-origin-when-cross-origin`.
    */
@@ -56,13 +56,20 @@ export const createVitNodeStart = <AppLocales extends LocaleConfig[]>({
   securityHeaders,
 }: VitNodeStartOptions<AppLocales>) => {
   const localeRouting = localeRoutingFromConfig(config.i18n);
-  const documentHeaders = resolveDocumentSecurityHeaders(securityHeaders);
+  const documentHeaders = resolveDocumentSecurityHeaders({
+    ...config.documentSecurity?.headers,
+    ...securityHeaders,
+  });
 
   return createStart(() => ({
     requestMiddleware: [
       createCsrfMiddleware({ filter: ctx => ctx.handlerType === "serverFn" }),
       createMiddleware().server(runSsoFormPost),
-      createLocaleRequestMiddleware(localeRouting, documentHeaders),
+      createLocaleRequestMiddleware(
+        localeRouting,
+        documentHeaders,
+        config.documentSecurity?.strictCsp,
+      ),
       ...requestMiddleware,
     ],
   }));

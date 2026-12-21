@@ -104,6 +104,8 @@ curl -sI http://localhost:3000/login
 
 The prerendered page answers with an `etag` and a `last-modified` date. The server-rendered page answers with `cache-control: private, no-store`, unless its route has a [page cache](/docs/dev/cache/pages) policy.
 
+Check the [document security headers](/docs/dev/configuration#security-headers-on-every-page) on both responses. On [Cloudflare Workers](/docs/dev/deployments/cloud/cloudflare#static-security-headers), inspect the generated `_headers` file as well.
+
 ## When a page fails to prerender
 
 A page that answers with an error is listed under **Errors prerendering** at the end of the build, and no file is written for it. The server still renders it on each request.

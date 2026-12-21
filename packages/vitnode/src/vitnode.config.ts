@@ -14,6 +14,7 @@ import type { NavigationConfig } from "./lib/navigation";
 import type { BuildPluginReturn } from "./lib/plugin";
 import type { VitNodeSeoConfig } from "./tanstack/seo/types";
 import type { VitNodeWebAppConfig } from "./tanstack/site-settings/web-app";
+import type { DocumentSecurity } from "./tanstack/start/document-headers";
 
 import { assertNavigationConfig } from "./lib/navigation";
 
@@ -28,6 +29,8 @@ export type { LocaleConfig, VitNodeSeoConfig, VitNodeWebAppConfig };
 export interface VitNodeConfig<
   AppLocales extends LocaleConfig[] = LocaleConfig[],
 > {
+  /** Document headers and optional strict script CSP. Also pass to vitnode() for prerendering. */
+  documentSecurity?: DocumentSecurity;
   /** Editor settings shared by every `Editor` in the app. */
   editor?: VitNodeEditorConfig;
   /** Languages and locale routing. */

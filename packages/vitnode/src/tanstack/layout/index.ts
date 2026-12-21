@@ -1,4 +1,5 @@
 export { DocumentHead } from "./document-head";
+export { getDocumentNonce } from "./document-nonce";
 export { DocumentScripts } from "./document-scripts";
 export { ErrorActions } from "./error-actions";
 export type { HeaderProps } from "./header";

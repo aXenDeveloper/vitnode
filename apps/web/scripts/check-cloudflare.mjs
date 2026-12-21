@@ -19,6 +19,23 @@ assert.equal(config.no_bundle, true)
 assert.equal(config.upload_source_maps, false)
 assert.equal(config.assets.binding, 'ASSETS')
 
+// Check the final output after both VitNode and Nitro have written their rules.
+const headers = readFileSync(asset('/_headers'), 'utf8').toLowerCase()
+assert.match(headers, /\/_markdown\/\*\s+x-robots-tag: noindex/)
+const globalRule = headers
+  .split(/^\/\*\s*$/m)[1]
+  ?.split(/^(?=\/|https:\/\/)/m)[0]
+assert.ok(globalRule, 'Missing Cloudflare static security headers')
+for (const name of [
+  'content-security-policy',
+  'permissions-policy',
+  'referrer-policy',
+  'x-content-type-options',
+  'x-frame-options',
+]) {
+  assert.ok(globalRule.includes(`${name}: `), `Missing ${name} in _headers`)
+}
+
 const markdown = docsPrerenderPaths(true).filter((path) => path.endsWith('.md'))
 assert.ok(markdown.length > 0)
 for (const path of [
