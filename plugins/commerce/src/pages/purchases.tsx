@@ -6,7 +6,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { matches, type Quote } from "../schemas";
-import { check, plugin, useRefresh, useText, Waiting } from "./shared";
+import {
+  check,
+  plugin,
+  useRefresh,
+  useText,
+  RefreshWarning,
+  Waiting,
+} from "./shared";
 const Purchases = () => {
   const refresh = useRefresh(),
     t = useText();
@@ -45,10 +52,16 @@ const Purchases = () => {
       void query.refetch();
     },
   });
-  if (!query.data) return <Waiting query={query} />;
+  if (
+    !query.data ||
+    query.error?.message === "403" ||
+    query.error?.message === "401"
+  )
+    return <Waiting query={query} />;
   const { offers, orders } = query.data;
   return (
     <section className="mx-auto max-w-4xl space-y-5 p-5">
+      <RefreshWarning query={query} />
       <h1 className="text-3xl font-semibold">{t("purchases")}</h1>
       <div className="grid gap-3 md:grid-cols-2">
         {!offers.length && <p>{t("unavailable")}</p>}

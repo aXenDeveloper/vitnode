@@ -12,7 +12,16 @@ import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { useState } from "react";
 
 import { productSchema } from "../schemas";
-import { check, plugin, useNav, useRefresh, useText, Waiting } from "./shared";
+import {
+  check,
+  plugin,
+  RefreshWarning,
+  SaveLabel,
+  useNav,
+  useRefresh,
+  useText,
+  Waiting,
+} from "./shared";
 
 const Products = () => {
   const nav = useNav(),
@@ -32,12 +41,21 @@ const Products = () => {
         }),
       ),
   });
-  if (!query.data) return <Waiting query={query} />;
+  if (!query.data || query.error?.message === "403")
+    return <Waiting query={query} />;
   const { products, history } = query.data;
   const item = products.find(p => p.source === selected);
   const { shape } = productSchema;
   return (
-    <section className="grid gap-6 p-4 lg:grid-cols-[18rem_1fr]">
+    <section
+      aria-busy={query.isFetching}
+      className="grid gap-6 p-4 lg:grid-cols-[18rem_1fr]"
+    >
+      {query.isRefetchError && (
+        <div className="lg:col-span-2">
+          <RefreshWarning query={query} />
+        </div>
+      )}
       <aside className="flex flex-col gap-3">
         <h1 className="text-2xl font-semibold">{nav("products")}</h1>
         <Button onClick={() => select("")}>
@@ -140,17 +158,22 @@ const Products = () => {
           })}
           key={selected + String(item?.revision)}
           onSubmit={async values => {
-            const res = await fetcher({
+            const saved = await fetcher({
               plugin,
               module: "admin",
               path: "/products",
               method: "put",
               args: { body: { ...values, revision: item?.revision ?? 0 } },
-            });
-            await refresh(res.ok);
-            if (res.ok) select(values.source);
+            })
+              .then(res => res.ok)
+              .catch(() => false);
+            await refresh(saved);
+            if (saved) select(values.source);
           }}
-          submitButtonProps={{ children: t("save") }}
+          submitButtonProps={{
+            children: <SaveLabel />,
+            disabled: query.isRefetchError,
+          }}
         />
         {item && (
           <details>
