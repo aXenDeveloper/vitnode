@@ -18,6 +18,11 @@ export const ok = <S extends z.ZodType>(schema: S) => ({
     description: "Successful operation",
   },
 });
+/**
+ * Emitted after the Commerce write commits. `action` identifies the change
+ * (for example, `store.updated`) and `id` is the affected record ID as a string.
+ * Read the record for its current state before acting on the notification.
+ */
 export const changeEvent = defineEvent({
   name: "commerce.changed",
   payload: z.object({ action: z.string(), id: z.string() }),
