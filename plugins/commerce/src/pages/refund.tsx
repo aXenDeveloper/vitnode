@@ -40,6 +40,8 @@ export const Refund = ({
       });
       await refresh(res.ok);
       if (res.ok) setKey(crypto.randomUUID());
+    } catch {
+      await refresh(false);
     } finally {
       setPending(false);
     }

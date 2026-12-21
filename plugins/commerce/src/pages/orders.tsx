@@ -4,7 +4,15 @@ import { Button } from "@vitnode/core/components/ui/button";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 
 import { Refund } from "./refund";
-import { check, plugin, useNav, useRefresh, useText, Waiting } from "./shared";
+import {
+  check,
+  plugin,
+  RefreshWarning,
+  useNav,
+  useRefresh,
+  useText,
+  Waiting,
+} from "./shared";
 const Orders = () => {
   const nav = useNav(),
     refresh = useRefresh(),
@@ -33,10 +41,12 @@ const Orders = () => {
     onSuccess: async res => refresh(res.ok),
     onError: async () => refresh(false),
   });
-  if (!query.data) return <Waiting query={query} />;
+  if (!query.data || query.error?.message === "403")
+    return <Waiting query={query} />;
   const { orders, jobs, refunds } = query.data;
   return (
     <section className="max-w-4xl space-y-4 p-5">
+      <RefreshWarning query={query} />
       <h1 className="text-2xl font-semibold">{nav("orders")}</h1>
       {!orders.length && <p>{t("empty")}</p>}
       {orders.map(o => (
