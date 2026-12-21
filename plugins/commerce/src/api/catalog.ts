@@ -1,10 +1,10 @@
 import { z } from "@hono/zod-openapi";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import {
-  commerce_products as products,
   commerce_prices as prices,
+  commerce_products as products,
 } from "../database/catalog";
 import { commerce_store as store } from "../database/store";
 import { editSchema, effective, type Product, productView } from "../schemas";
@@ -17,29 +17,40 @@ export const lockStore = async (db: Db) =>
   (await db.select().from(store).where(eq(store.id, 1)).for("update"))[0];
 export const recordPrices = async (
   db: Db,
-  product: Product,
+  items: Product[],
   enabled: boolean,
   channel: string,
 ) => {
+  if (!items.length) return;
   const now = new Date();
   await db
     .update(prices)
     .set({ endsAt: now })
-    .where(and(eq(prices.productId, product.id), isNull(prices.endsAt)));
-  const rows = effective(product, enabled).flatMap(v =>
-    v.amount === null
-      ? []
-      : [
-          {
-            productId: product.id,
-            revision: product.revision,
-            variant: v.name,
-            amount: v.amount,
-            currency: product.currency,
-            channel,
-            startsAt: now,
-          },
-        ],
+    .where(
+      and(
+        inArray(
+          prices.productId,
+          items.map(p => p.id),
+        ),
+        isNull(prices.endsAt),
+      ),
+    );
+  const rows = items.flatMap(product =>
+    effective(product, enabled).flatMap(v =>
+      v.amount === null
+        ? []
+        : [
+            {
+              productId: product.id,
+              revision: product.revision,
+              variant: v.name,
+              amount: v.amount,
+              currency: product.currency,
+              channel,
+              startsAt: now,
+            },
+          ],
+    ),
   );
   if (rows.length) await db.insert(prices).values(rows);
 };
@@ -48,11 +59,11 @@ export const togglePrices = async (
   enabled: boolean,
   channel: string,
 ) => {
-  for (const p of await db
+  const active = await db
     .select()
     .from(products)
-    .where(eq(products.status, "active")))
-    await recordPrices(db, p, enabled, channel);
+    .where(eq(products.status, "active"));
+  await recordPrices(db, active, enabled, channel);
 };
 export const saveProduct = async (
   c: Ctx,
@@ -86,7 +97,7 @@ export const saveProduct = async (
           .onConflictDoNothing()
           .returning();
     if (!row) throw new HTTPException(409);
-    await recordPrices(tx, row, s.enabled, s.channel);
+    await recordPrices(tx, [row], s.enabled, s.channel);
     await audit(c, tx, "product.saved", row.id);
     return productView.parse(row);
   });

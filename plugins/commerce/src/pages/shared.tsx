@@ -1,6 +1,18 @@
+import {
+  ArrowsClockwiseIcon,
+  FloppyDiskIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
+import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
-import { Empty, EmptyTitle } from "@vitnode/core/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@vitnode/core/components/ui/empty";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -24,28 +36,73 @@ export const useRefresh = () => {
       toast.error(t("failed"));
       return;
     }
-    await client.invalidateQueries({ queryKey: [plugin] });
+    try {
+      await client.invalidateQueries(
+        { queryKey: [plugin] },
+        { throwOnError: true },
+      );
+    } catch {
+      toast.warning(t("refresh_error"));
+      return;
+    }
     toast.success(t("saved"), { description: t("savedDesc") });
   };
 };
-export const Waiting = ({
-  query,
-}: {
-  query: {
-    error: Error | null;
-    isPending: boolean;
-    refetch: () => Promise<unknown>;
-  };
-}) => {
+
+interface LoadState {
+  error: Error | null;
+  isFetching: boolean;
+  isPending: boolean;
+  refetch: () => Promise<unknown>;
+}
+export const SaveLabel = () => {
+  const t = useText();
+  return (
+    <>
+      <FloppyDiskIcon aria-hidden weight="duotone" />
+      {t("save")}
+    </>
+  );
+};
+const Retry = ({ query }: { query: LoadState }) => {
+  const t = useText();
+  return (
+    <Button
+      isLoading={query.isFetching}
+      onClick={() => void query.refetch()}
+      size="sm"
+      variant="outline"
+    >
+      <ArrowsClockwiseIcon aria-hidden />
+      {t("retry")}
+    </Button>
+  );
+};
+export const RefreshWarning = ({ query }: { query: LoadState }) => {
+  const t = useText();
+  return query.error ? (
+    <Alert variant="warning">
+      <AlertDescription>
+        {t("refresh_error")}
+        <Retry query={query} />
+      </AlertDescription>
+    </Alert>
+  ) : null;
+};
+export const Waiting = ({ query }: { query: LoadState }) => {
   const t = useText();
   if (query.isPending) return <Skeleton className="h-52 w-full" />;
   const denied = query.error?.message === "403";
   return (
     <Empty role="alert">
-      <EmptyTitle>{t(denied ? "denied" : "failed")}</EmptyTitle>
-      {!denied && (
-        <Button onClick={() => void query.refetch()}>{t("retry")}</Button>
-      )}
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <WarningCircleIcon aria-hidden weight="duotone" />
+        </EmptyMedia>
+        <EmptyTitle>{t(denied ? "denied" : "load_error.title")}</EmptyTitle>
+        {!denied && <EmptyDescription>{t("load_error.desc")}</EmptyDescription>}
+      </EmptyHeader>
+      {!denied && <Retry query={query} />}
     </Empty>
   );
 };
