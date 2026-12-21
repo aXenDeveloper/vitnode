@@ -7,7 +7,16 @@ import { useAdminPermission } from "@vitnode/core/tanstack/admin";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 
 import { settingsSchema } from "../schemas";
-import { check, plugin, useNav, useRefresh, useText, Waiting } from "./shared";
+import {
+  check,
+  plugin,
+  RefreshWarning,
+  SaveLabel,
+  useNav,
+  useRefresh,
+  useText,
+  Waiting,
+} from "./shared";
 const Settings = () => {
   const edit = useAdminPermission({
       plugin,
@@ -29,10 +38,15 @@ const Settings = () => {
         }),
       ),
   });
-  if (!query.data) return <Waiting query={query} />;
+  if (!query.data || query.error?.message === "403")
+    return <Waiting query={query} />;
   const { settings, providers } = query.data;
   return (
-    <section className="flex max-w-xl flex-col gap-6 p-4">
+    <section
+      aria-busy={query.isFetching}
+      className="flex max-w-xl flex-col gap-6 p-4"
+    >
+      <RefreshWarning query={query} />
       <h1 className="text-2xl font-semibold">{nav("settings")}</h1>
       <div className="rounded-xl border p-4">
         <h2 className="font-medium">{t("provider")}</h2>
@@ -40,7 +54,7 @@ const Settings = () => {
           {providers.join(", ") || t("none")}
         </p>
       </div>
-      <fieldset disabled={!edit}>
+      <fieldset disabled={!edit || query.isRefetchError}>
         <AutoForm
           fields={[
             {
@@ -67,20 +81,19 @@ const Settings = () => {
             enabled: settingsSchema.shape.enabled.default(settings.enabled),
           })}
           key={JSON.stringify(settings)}
-          onSubmit={async values =>
-            refresh(
-              (
-                await fetcher({
-                  plugin,
-                  module: "admin",
-                  method: "put",
-                  path: "/settings",
-                  args: { body: values },
-                })
-              ).ok,
-            )
-          }
-          submitButtonProps={{ children: t("save") }}
+          onSubmit={async values => {
+            const saved = await fetcher({
+              plugin,
+              module: "admin",
+              method: "put",
+              path: "/settings",
+              args: { body: values },
+            })
+              .then(res => res.ok)
+              .catch(() => false);
+            await refresh(saved);
+          }}
+          submitButtonProps={{ children: <SaveLabel /> }}
         />
       </fieldset>
     </section>
