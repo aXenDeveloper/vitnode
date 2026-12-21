@@ -1,0 +1,27 @@
+{
+  "@vitnode/commerce": {
+    "title": "Commerce",
+    "admin": {
+      "nav": {
+        "settings": "Store settings"
+      }
+    },
+    "ui": {
+      "name": "Store name",
+      "currency": "Default currency",
+      "timezone": "Time zone",
+      "enabled": "Accept new orders",
+      "save": "Save",
+      "saved": "Saved",
+      "savedDesc": "The changes have been applied.",
+      "failed": "Could not complete the request",
+      "retry": "Try again",
+      "provider": "Payment providers",
+      "none": "No providers configured. Only free orders are available.",
+      "denied": "Access denied"
+    }
+  },
+  "@vitnode/commerce:store": "Commerce",
+  "@vitnode/commerce:store:can_view": "View store settings",
+  "@vitnode/commerce:store:can_edit": "Edit store settings"
+}

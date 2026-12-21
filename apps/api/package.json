@@ -46,6 +46,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitnode/blog": "workspace:*",
+    "@vitnode/commerce": "workspace:*",
     "@vitnode/config": "workspace:*",
     "@vitnode/forum": "workspace:*",
     "@vitnode/nodemailer": "workspace:*",

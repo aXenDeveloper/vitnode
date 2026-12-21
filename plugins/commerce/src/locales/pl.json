@@ -1,0 +1,27 @@
+{
+  "@vitnode/commerce": {
+    "title": "Commerce",
+    "admin": {
+      "nav": {
+        "settings": "Ustawienia sklepu"
+      }
+    },
+    "ui": {
+      "name": "Nazwa sklepu",
+      "currency": "Domyślna waluta",
+      "timezone": "Strefa czasowa",
+      "enabled": "Przyjmuj nowe zamówienia",
+      "save": "Zapisz",
+      "saved": "Zapisano",
+      "savedDesc": "Zmiany zostały zastosowane.",
+      "failed": "Nie udało się wykonać operacji",
+      "retry": "Spróbuj ponownie",
+      "provider": "Operatorzy płatności",
+      "none": "Brak operatorów. Dostępne są tylko darmowe zamówienia.",
+      "denied": "Brak uprawnień"
+    }
+  },
+  "@vitnode/commerce:store": "Commerce",
+  "@vitnode/commerce:store:can_view": "Wyświetlanie ustawień sklepu",
+  "@vitnode/commerce:store:can_edit": "Edycja ustawień sklepu"
+}

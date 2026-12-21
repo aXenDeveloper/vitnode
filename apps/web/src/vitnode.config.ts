@@ -8,6 +8,7 @@ import {
   PuzzlePieceIcon,
 } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
+import { commercePlugin } from '@vitnode/commerce/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
 import { lineIcon } from '@vitnode/core/lib/line-icon'
 import { buildConfig } from '@vitnode/core/vitnode.config'
@@ -93,6 +94,7 @@ export const vitNodeConfig = buildConfig({
   },
   plugins: [
     blogPlugin(),
+    commercePlugin(),
     forumPlugin(),
     newsroomPlugin(),
     paymentsDemoPlugin(),

@@ -90,6 +90,7 @@ export const pageCacheRoutes: PageCacheRouteTable = [
   { path: '/payments-demo/purchases/:purchaseId' },
   { path: '/privacy/versions/:version' },
   { path: '/terms/versions/:version' },
+  { path: '/admin/commerce' },
   { path: '/admin/newsroom' },
   { path: '/admin/two-factor' },
   { path: '/letters/new' },

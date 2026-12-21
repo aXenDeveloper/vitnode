@@ -134,3 +134,7 @@ import { correctionFiledEvent } from 'newsroom/api/events'
 | `newsroom.correction.filed` | `{ articleId, correctionId }` | An editor files a correction on an article, after its transaction commits |
 
 `correctionId` is the new row in `newsroom_corrections`. Use it to notify the article's author or post the correction to a newsroom channel. [Write a complete operation](/docs/dev/plugins/api/operation-workflow) shows the route and service that emit it.
+
+## Commerce events
+
+With Commerce installed, listen to `changeEvent` from `@vitnode/commerce/api/common`. The `commerce.changed` payload contains the action and the affected id as strings. A store settings change emits `store.updated` after commit. Use this event to refresh a view. Keep durable work in the queue.
