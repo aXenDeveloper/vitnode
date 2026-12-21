@@ -9,6 +9,11 @@
       }
     },
     "ui": {
+      "refresh_error": "Nie udało się odświeżyć danych. Widoczne informacje mogą być nieaktualne.",
+      "load_error": {
+        "title": "Nie udało się wczytać danych sklepu",
+        "desc": "Sprawdź połączenie i spróbuj ponownie."
+      },
       "name": "Nazwa sklepu",
       "currency": "Domyślna waluta",
       "timezone": "Strefa czasowa",
