@@ -2,6 +2,8 @@ import { z } from "@hono/zod-openapi";
 import { and, desc, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
+import type { Enqueue } from "./fulfillment";
+
 import { commerce_products as products } from "../database/catalog";
 import {
   commerce_customers as customers,
@@ -62,7 +64,11 @@ export const ownOrders = (db: Db, userId: number) =>
     .innerJoin(customers, eq(orders.customerId, customers.id))
     .where(eq(customers.userId, userId))
     .orderBy(desc(orders.createdAt));
-export const orderRoutes = (allowed: Preflight) =>
+export const orderRoutes = (
+  allowed: Preflight,
+  plan: (source: string) => string[],
+  enqueue: Enqueue,
+) =>
   [
     buildRoute({
       route: {
@@ -148,11 +154,13 @@ export const orderRoutes = (allowed: Preflight) =>
               customerId: customer.id,
               key: input.key,
               item,
+              actions: plan(item.source),
               state: item.amount ? "waiting" : "free",
               reason: item.amount ? null : "zero_price",
             })
             .returning();
           if (!order) throw new HTTPException(409);
+          if (order.state === "free") await enqueue(c, tx, order);
           await audit(c, tx, "order.created", order.id);
           return { order, fresh: true };
         });

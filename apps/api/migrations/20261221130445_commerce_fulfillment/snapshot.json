@@ -1,0 +1,275 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b701788a-031e-489b-a563-99e2e17330bc",
+  "prevIds": [
+    "e1269109-41e5-4e6f-aeb5-e7e9c52b1bb6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_fulfillments"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_fulfillments",
+        "n|tbl|public.commerce_fulfillments",
+        "e|tbl|public.commerce_fulfillments",
+        "n|rel|public.commerce_fulfillments",
+        "n|type|public.commerce_fulfillments",
+        "n|rel|public.commerce_fulfillments_pkey",
+        "n|rel|public.commerce_fulfillments_orderId_position_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commerce_orders",
+        "actions"
+      ],
+      "writes": [
+        "s|col|public.commerce_orders.actions",
+        "n|col|public.commerce_orders.actions",
+        "e|col|public.commerce_orders.actions"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_fulfillments"
+      ],
+      "writes": [
+        "s|fk|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "n|fk|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "e|fk|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "n|con|public.commerce_fulfillments.commerce_fulfillments_orderId_commerce_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_fulfillments",
+        "n|sch|public",
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|col|public.commerce_fulfillments.orderId",
+        "n|col|public.commerce_orders.id",
+        "e|uniqueness|public.commerce_orders.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_fulfillments",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "action",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "attempts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "receipt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "updatedAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "actions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "commerce_fulfillments_orderId_commerce_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "commerce_fulfillments_pkey",
+        "columns": [
+          "key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_fulfillments",
+        "name": "commerce_fulfillments_orderId_position_unique",
+        "nameExplicit": false,
+        "columns": [
+          "orderId",
+          "position"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

@@ -9,13 +9,13 @@ export const settlementState = (
     providerType: string;
     reference: string;
     status: string;
-    userId: number | null;
+    userId: null | number;
   },
   o: {
     id: string;
     item: { amount: number; currency: string };
-    providerId: string | null;
-    providerType: string | null;
+    providerId: null | string;
+    providerType: null | string;
     state: string;
   },
   userId: null | number,

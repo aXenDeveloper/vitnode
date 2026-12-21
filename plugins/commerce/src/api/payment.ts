@@ -7,6 +7,8 @@ import {
 import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
+import type { Enqueue } from "./fulfillment";
+
 import {
   commerce_customers as customers,
   commerce_orders as orders,
@@ -19,46 +21,52 @@ import { audit, body, changed, ok, sandbox } from "./common";
 import { buyer, type Preflight } from "./orders";
 import { readStore } from "./settings";
 
-export const paymentTask = buildQueueTask({
-  name: "payment-succeeded",
-  payload: z.object({ paymentId: z.uuid() }),
-  maxAttempts: 10,
-  handler: async (c, { paymentId }) => {
-    const result = await c.get("db").transaction(async tx => {
-      const [payment] = await tx
-        .select()
-        .from(payments)
-        .where(
-          and(
-            eq(payments.id, paymentId),
-            eq(payments.pluginId, manifest.id),
-            eq(payments.status, "succeeded"),
-          ),
-        );
-      if (!payment) throw new Error("Missing confirmed payment");
-      const id = z.uuid().parse(payment.reference.slice(6));
-      const [row] = await tx
-        .select({ order: orders, userId: customers.userId })
-        .from(orders)
-        .innerJoin(customers, eq(customers.id, orders.customerId))
-        .where(eq(orders.id, id))
-        .for("update", { of: orders });
-      if (!row) throw new Error("Missing order");
-      const status = settlementState(payment, row.order, row.userId);
-      const [created] = await tx
-        .insert(settlements)
-        .values({ paymentId, orderId: id, status })
-        .onConflictDoNothing()
-        .returning();
-      if (!created) return;
-      if (status === "accepted")
-        await tx.update(orders).set({ state: "paid" }).where(eq(orders.id, id));
-      await audit(c, tx, "settlement." + status, id);
-      return created;
-    });
-    if (result) await changed(c, "settlement." + result.status, result.orderId);
-  },
-});
+export const paymentTask = (enqueue: Enqueue) =>
+  buildQueueTask({
+    name: "payment-succeeded",
+    payload: z.object({ paymentId: z.uuid() }),
+    maxAttempts: 10,
+    handler: async (c, { paymentId }) => {
+      const result = await c.get("db").transaction(async tx => {
+        const [payment] = await tx
+          .select()
+          .from(payments)
+          .where(
+            and(
+              eq(payments.id, paymentId),
+              eq(payments.pluginId, manifest.id),
+              eq(payments.status, "succeeded"),
+            ),
+          );
+        if (!payment) throw new Error("Missing confirmed payment");
+        const id = z.uuid().parse(payment.reference.slice(6));
+        const [row] = await tx
+          .select({ order: orders, userId: customers.userId })
+          .from(orders)
+          .innerJoin(customers, eq(customers.id, orders.customerId))
+          .where(eq(orders.id, id))
+          .for("update", { of: orders });
+        if (!row) throw new Error("Missing order");
+        const status = settlementState(payment, row.order, row.userId);
+        const [created] = await tx
+          .insert(settlements)
+          .values({ paymentId, orderId: id, status })
+          .onConflictDoNothing()
+          .returning();
+        if (!created) return;
+        if (status === "accepted")
+          await tx
+            .update(orders)
+            .set({ state: "paid" })
+            .where(eq(orders.id, id));
+        if (status === "accepted") await enqueue(c, tx, row.order);
+        await audit(c, tx, "settlement." + status, id);
+        return created;
+      });
+      if (result)
+        await changed(c, "settlement." + result.status, result.orderId);
+    },
+  });
 export const checkoutRoute = (allowed: Preflight) =>
   buildRoute({
     route: {

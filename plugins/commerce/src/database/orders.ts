@@ -21,6 +21,7 @@ export const commerce_orders = camelCase.table.withRLS(
       .notNull()
       .references(() => commerce_customers.id),
     key: t.uuid().notNull(),
+    actions: t.jsonb().$type<string[]>().notNull().default([]),
     item: t.jsonb().$type<Quote>().notNull(),
     state: t.text().$type<"free" | "paid" | "waiting">().notNull(),
     reason: t.text(),
@@ -45,4 +46,27 @@ export const commerce_order_settlements = camelCase.table.withRLS(
     status: t.text().$type<"accepted" | "overpaid" | "review">().notNull(),
     createdAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
   }),
+);
+export const commerce_fulfillments = camelCase.table.withRLS(
+  "commerce_fulfillments",
+  t => ({
+    key: t.text().primaryKey(),
+    orderId: t
+      .uuid()
+      .notNull()
+      .references(() => commerce_orders.id),
+    position: t.integer().notNull(),
+    action: t.text().notNull(),
+    status: t
+      .text()
+      .$type<
+        "done" | "pending" | "retryable" | "reversed" | "review" | "running"
+      >()
+      .notNull()
+      .default("pending"),
+    attempts: t.jsonb().$type<string[]>().notNull().default([]),
+    receipt: t.text(),
+    updatedAt: t.timestamp({ withTimezone: true }).notNull().defaultNow(),
+  }),
+  t => [unique().on(t.orderId, t.position)],
 );

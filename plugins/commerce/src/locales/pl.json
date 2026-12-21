@@ -4,7 +4,8 @@
     "admin": {
       "nav": {
         "settings": "Ustawienia sklepu",
-        "products": "Produkty"
+        "products": "Produkty",
+        "orders": "Zamówienia"
       }
     },
     "ui": {
@@ -42,11 +43,19 @@
       "paid": "Wpłata otrzymana",
       "unavailable": "Brak dostępnych ofert",
       "pay": "Zapłać lub wznów płatność",
-      "sync": "Odśwież status"
+      "sync": "Odśwież status",
+      "pending": "Oczekuje",
+      "running": "W toku",
+      "done": "Zrealizowano",
+      "retryable": "Zaplanowano ponowienie",
+      "review": "Wymaga obsługi",
+      "reversed": "Cofnięto",
+      "attempts": "Próby"
     }
   },
   "@vitnode/commerce:store": "Commerce",
   "@vitnode/commerce:store:can_view": "Wyświetlanie ustawień sklepu",
   "@vitnode/commerce:store:can_edit": "Edycja ustawień sklepu",
-  "@vitnode/commerce:store:can_catalog": "Zarządzanie katalogiem"
+  "@vitnode/commerce:store:can_catalog": "Zarządzanie katalogiem",
+  "@vitnode/commerce:store:can_orders": "Podgląd zamówień i ponowienie realizacji"
 }

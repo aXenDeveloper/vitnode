@@ -4,7 +4,8 @@
     "admin": {
       "nav": {
         "settings": "Store settings",
-        "products": "Products"
+        "products": "Products",
+        "orders": "Orders"
       }
     },
     "ui": {
@@ -42,11 +43,19 @@
       "paid": "Payment received",
       "unavailable": "No offers available",
       "pay": "Pay or resume checkout",
-      "sync": "Refresh status"
+      "sync": "Refresh status",
+      "pending": "Pending",
+      "running": "In progress",
+      "done": "Delivered",
+      "retryable": "Retry scheduled",
+      "review": "Needs attention",
+      "reversed": "Reversed",
+      "attempts": "Attempts"
     }
   },
   "@vitnode/commerce:store": "Commerce",
   "@vitnode/commerce:store:can_view": "View store settings",
   "@vitnode/commerce:store:can_edit": "Edit store settings",
-  "@vitnode/commerce:store:can_catalog": "Manage catalog"
+  "@vitnode/commerce:store:can_catalog": "Manage catalog",
+  "@vitnode/commerce:store:can_orders": "View orders and retry fulfillment"
 }

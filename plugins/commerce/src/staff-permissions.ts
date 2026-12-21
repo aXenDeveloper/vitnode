@@ -4,6 +4,7 @@ import { manifest } from "./manifest.gen";
 export const staffPermissions = defineStaffPermissions(manifest, {
   admin: {
     store: [
+      "can_orders",
       "can_catalog",
       "can_view",
       { permission: "can_edit", dependsOn: ["can_view"] },

@@ -1,5 +1,6 @@
 import type { AdminNavPluginSource } from "@vitnode/core/lib/plugin";
 
+import { ReceiptIcon } from "@phosphor-icons/react/ssr";
 import { PackageIcon, StorefrontIcon } from "@phosphor-icons/react/ssr";
 
 import { manifest } from "../manifest.gen";
@@ -8,6 +9,12 @@ export const adminNav = {
   pluginId: manifest.id,
   admin: {
     nav: [
+      {
+        id: "orders",
+        href: "/admin/commerce/orders",
+        icon: <ReceiptIcon aria-hidden weight="duotone" />,
+        permission: admin.canOrders,
+      },
       {
         id: "products",
         href: "/admin/commerce/products",
