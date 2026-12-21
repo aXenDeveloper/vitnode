@@ -1,0 +1,172 @@
+import { PlusIcon } from "@phosphor-icons/react/ssr";
+import { useQuery } from "@tanstack/react-query";
+import { AutoForm } from "@vitnode/core/components/form/auto-form";
+import { AutoFormArray } from "@vitnode/core/components/form/fields/array";
+import { AutoFormInput } from "@vitnode/core/components/form/fields/input";
+import { AutoFormNullableNumber } from "@vitnode/core/components/form/fields/nullable-number";
+import { AutoFormNumber } from "@vitnode/core/components/form/fields/number";
+import { AutoFormSelect } from "@vitnode/core/components/form/fields/select";
+import { Button } from "@vitnode/core/components/ui/button";
+import { Input } from "@vitnode/core/components/ui/input";
+import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { useState } from "react";
+
+import { productSchema } from "../schemas";
+import { check, plugin, useNav, useRefresh, useText, Waiting } from "./shared";
+
+const Products = () => {
+  const nav = useNav(),
+    refresh = useRefresh(),
+    t = useText();
+  const [filter, setFilter] = useState(""),
+    [selected, select] = useState("");
+  const query = useQuery({
+    queryKey: [plugin, "products"],
+    queryFn: async () =>
+      check(
+        await fetcher({
+          plugin,
+          module: "admin",
+          method: "get",
+          path: "/products",
+        }),
+      ),
+  });
+  if (!query.data) return <Waiting query={query} />;
+  const { products, history } = query.data;
+  const item = products.find(p => p.source === selected);
+  const { shape } = productSchema;
+  return (
+    <section className="grid gap-6 p-4 lg:grid-cols-[18rem_1fr]">
+      <aside className="flex flex-col gap-3">
+        <h1 className="text-2xl font-semibold">{nav("products")}</h1>
+        <Button onClick={() => select("")}>
+          <PlusIcon aria-hidden />
+          {t("create")}
+        </Button>
+        <Input
+          aria-label={t("filter")}
+          onChange={e => setFilter(e.target.value)}
+          placeholder={t("filter")}
+          value={filter}
+        />
+        {products
+          .filter(p =>
+            [p.name, p.category, p.status, p.source]
+              .join(" ")
+              .toLowerCase()
+              .includes(filter.toLowerCase()),
+          )
+          .map(p => (
+            <button
+              aria-pressed={p.source === selected}
+              className="hover:bg-muted aria-pressed:bg-muted rounded-lg border p-3 text-left"
+              key={p.source}
+              onClick={() => select(p.source)}
+              type="button"
+            >
+              {p.name}
+              <small className="text-muted-foreground block">
+                {p.category} · {p.status} · {p.currency}
+              </small>
+            </button>
+          ))}
+      </aside>
+      <div className="max-w-3xl space-y-5">
+        <AutoForm
+          fields={[
+            {
+              id: "name",
+              component: p => <AutoFormInput {...p} label={t("product")} />,
+            },
+            {
+              id: "category",
+              component: p => <AutoFormInput {...p} label={t("category")} />,
+            },
+            {
+              id: "source",
+              component: p => (
+                <AutoFormInput {...p} readOnly={!!item} label={t("source")} />
+              ),
+            },
+            {
+              id: "status",
+              component: p => <AutoFormSelect {...p} label={t("state")} />,
+            },
+            {
+              id: "variants",
+              component: p => (
+                <AutoFormArray
+                  {...p}
+                  label={t("variants")}
+                  addButtonLabel={t("add")}
+                  minItems={1}
+                  fields={[
+                    {
+                      id: "name",
+                      component: f => (
+                        <AutoFormInput {...f} label={t("variant")} />
+                      ),
+                    },
+                    {
+                      id: "days",
+                      component: f => (
+                        <AutoFormNumber {...f} label={t("days")} />
+                      ),
+                    },
+                    {
+                      id: "amount",
+                      component: f => (
+                        <AutoFormNullableNumber
+                          {...f}
+                          toggleLabel={t("absent")}
+                          label={t("price")}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              ),
+            },
+          ]}
+          formSchema={productSchema.extend({
+            name: shape.name.default(item?.name ?? ""),
+            category: shape.category.default(item?.category ?? ""),
+            source: shape.source.default(item?.source ?? selected),
+            status: shape.status.default(item?.status ?? "draft"),
+            variants: shape.variants.default(
+              item?.variants ?? [{ name: "Standard", days: 30, amount: null }],
+            ),
+          })}
+          key={selected + String(item?.revision)}
+          onSubmit={async values => {
+            const res = await fetcher({
+              plugin,
+              module: "admin",
+              path: "/products",
+              method: "put",
+              args: { body: { ...values, revision: item?.revision ?? 0 } },
+            });
+            await refresh(res.ok);
+            if (res.ok) select(values.source);
+          }}
+          submitButtonProps={{ children: t("save") }}
+        />
+        {item && (
+          <details>
+            <summary>{t("history")}</summary>
+            {history
+              .filter(h => h.productId === item.id)
+              .map(h => (
+                <p key={h.variant + h.start}>
+                  {h.variant} · {h.amount / 100} {h.currency} · {h.start} –{" "}
+                  {h.end ?? "…"}
+                </p>
+              ))}
+          </details>
+        )}
+      </div>
+    </section>
+  );
+};
+export default Products;

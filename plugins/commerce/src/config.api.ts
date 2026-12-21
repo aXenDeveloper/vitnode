@@ -4,6 +4,7 @@ import {
 } from "@vitnode/api/lib/plugin";
 
 import { buildModule } from "./api/builders";
+import { catalogRoutes } from "./api/catalog";
 import { changeEvent } from "./api/common";
 import { settingsRoutes } from "./api/settings";
 import { manifest } from "./manifest.gen";
@@ -14,7 +15,12 @@ export const commerceApiPlugin = () =>
     manifest,
     permissionStaff: staffPermissions,
     eventDefinitions: [changeEvent],
-    modules: [buildModule({ name: "admin", routes: [...settingsRoutes] })],
+    modules: [
+      buildModule({
+        name: "admin",
+        routes: [...settingsRoutes, ...catalogRoutes(() => false)],
+      }),
+    ],
   });
 export type VitNodeApiPlugin = ApiPluginContract<
   ReturnType<typeof commerceApiPlugin>

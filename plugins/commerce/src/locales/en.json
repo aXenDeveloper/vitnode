@@ -3,7 +3,8 @@
     "title": "Commerce",
     "admin": {
       "nav": {
-        "settings": "Store settings"
+        "settings": "Store settings",
+        "products": "Products"
       }
     },
     "ui": {
@@ -18,10 +19,24 @@
       "retry": "Try again",
       "provider": "Payment providers",
       "none": "No providers configured. Only free orders are available.",
-      "denied": "Access denied"
+      "denied": "Access denied",
+      "product": "Product name",
+      "category": "Category",
+      "source": "Source (owner:type:id)",
+      "state": "Status",
+      "variants": "Variants",
+      "days": "Days",
+      "price": "Price in minor units (empty means unavailable)",
+      "variant": "Variant name",
+      "add": "Add variant",
+      "create": "New product",
+      "filter": "Filter by product, status or category",
+      "history": "Effective prices",
+      "absent": "Unavailable"
     }
   },
   "@vitnode/commerce:store": "Commerce",
   "@vitnode/commerce:store:can_view": "View store settings",
-  "@vitnode/commerce:store:can_edit": "Edit store settings"
+  "@vitnode/commerce:store:can_edit": "Edit store settings",
+  "@vitnode/commerce:store:can_catalog": "Manage catalog"
 }

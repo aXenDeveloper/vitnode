@@ -16,3 +16,35 @@ export const settingsSchema = z.object({
     }),
   enabled: z.boolean(),
 });
+const label = z.string().trim().min(1).max(100);
+export const variantSchema = z.object({
+  name: label,
+  days: z.int().min(1).max(3650),
+  amount: z.int().min(0).max(99999999).nullable(),
+});
+export const productSchema = z.object({
+  name: label,
+  category: label,
+  source: z
+    .string()
+    .max(180)
+    .regex(/^[@\w/-]+:[\w-]+:[\w-]+$/),
+  status: z.enum(["draft", "active", "archived"]),
+  variants: z
+    .array(variantSchema)
+    .min(1)
+    .max(25)
+    .refine(rows => new Set(rows.map(r => r.name)).size === rows.length),
+});
+export const editSchema = productSchema.extend({
+  revision: z.int().nonnegative(),
+});
+export const productView = editSchema.extend({
+  id: z.int(),
+  currency: z.string(),
+});
+export type Product = z.infer<typeof productView>;
+export const effective = (product: Product, enabled: boolean) =>
+  enabled && product.status === "active"
+    ? product.variants.filter(v => v.amount !== null)
+    : [];

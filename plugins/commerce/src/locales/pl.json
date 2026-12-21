@@ -3,7 +3,8 @@
     "title": "Commerce",
     "admin": {
       "nav": {
-        "settings": "Ustawienia sklepu"
+        "settings": "Ustawienia sklepu",
+        "products": "Produkty"
       }
     },
     "ui": {
@@ -18,10 +19,24 @@
       "retry": "Spróbuj ponownie",
       "provider": "Operatorzy płatności",
       "none": "Brak operatorów. Dostępne są tylko darmowe zamówienia.",
-      "denied": "Brak uprawnień"
+      "denied": "Brak uprawnień",
+      "product": "Nazwa produktu",
+      "category": "Kategoria",
+      "source": "Źródło (właściciel:typ:id)",
+      "state": "Stan",
+      "variants": "Warianty",
+      "days": "Dni",
+      "price": "Cena w groszach lub centach (pusta wyłącza sprzedaż)",
+      "variant": "Nazwa wariantu",
+      "add": "Dodaj wariant",
+      "create": "Nowy produkt",
+      "filter": "Filtruj po produkcie, stanie lub kategorii",
+      "history": "Historia cen",
+      "absent": "Niedostępny"
     }
   },
   "@vitnode/commerce:store": "Commerce",
   "@vitnode/commerce:store:can_view": "Wyświetlanie ustawień sklepu",
-  "@vitnode/commerce:store:can_edit": "Edycja ustawień sklepu"
+  "@vitnode/commerce:store:can_edit": "Edycja ustawień sklepu",
+  "@vitnode/commerce:store:can_catalog": "Zarządzanie katalogiem"
 }
