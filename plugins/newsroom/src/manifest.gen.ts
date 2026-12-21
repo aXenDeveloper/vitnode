@@ -17,6 +17,6 @@ export const manifest = {
   description: "Newsroom: the VitNode tutorial plugin, grown into a tour of the Content Engine.",
   author: null,
   license: null,
-  version: "2.0.0-canary.16",
+  version: "2.0.0-canary.17",
   updates: pluginInfo.updates ?? null,
 } as const
