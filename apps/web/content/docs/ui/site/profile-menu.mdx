@@ -9,7 +9,12 @@ import exampleScreen from './profile-more.webp'
 
 A plugin can add items to the **⋯** menu beside a member's name on their profile, above **Ignore** and **Block**. The menu shows only to a signed-in member on someone else's profile.
 
-<ImgDocs withoutBackground className="*:max-w-full" src={exampleScreen} alt="The default profile menu before adding the Report action" />
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={exampleScreen}
+  alt="The default profile menu before adding the Report action"
+/>
 
 ## Add a Report item
 
@@ -156,7 +161,7 @@ Give each item exactly one of `href`, `onSelect` or `dialog`.
 | ---------- | --------------------------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------- |
 | `id`       | `string`                                | Yes      |             | Unique within the plugin. `buildPlugin` throws when an id repeats.                                |
 | `title`    | `string`                                | Yes      |             | Message key (`namespace.name`) for the label.                                                     |
-| `icon`     | `ComponentType<{ className?: string }>` | Yes      |             | Shown before the label, usually a Phosphor Duotone icon.                                            |
+| `icon`     | `ComponentType<{ className?: string }>` | Yes      |             | Shown before the label, usually a Phosphor Duotone icon.                                          |
 | `href`     | `(context) => string`                   | One of   |             | Opens a page, such as `` ({ user }) => `/messages/new?to=${user.nameCode}` ``.                    |
 | `onSelect` | `(context) => void \| Promise<void>`    | One of   |             | Runs straight away, for an action that needs no confirmation.                                     |
 | `dialog`   | `ComponentType<ProfileMenuDialogProps>` | One of   |             | Opens your dialog.                                                                                |
@@ -165,3 +170,9 @@ Give each item exactly one of `href`, `onSelect` or `dialog`.
 | `visible`  | `(context) => boolean`                  | No       | Always      | Return `false` to hide the item on a profile. Called while the menu renders: keep it synchronous. |
 
 `context` is a `ProfileMenuContext`: `user` (`id`, `name`, `nameCode`) is the profile's member and `viewerId` is the signed-in member.
+
+## Related
+
+- [Profile tabs](/docs/ui/site/profile-tabs): add a whole tab to member profiles.
+- [Profile blocks](/docs/ui/site/profile-blocks): add a button beside the name instead of a menu item.
+- [Respect member blocks](/docs/dev/working-with-users/blocks): what Ignore and Block do to your plugin content.

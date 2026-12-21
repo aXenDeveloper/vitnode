@@ -38,7 +38,7 @@ VitNode adds each language's URL through your [locale routing](/docs/dev/i18n/lo
 
 ## Content Engine records
 
-A content type with `delivery.sitemap` is found at build time, written to `src/sitemap-sources.gen.ts`, and its published records are listed one file per language. See [Content SEO](/docs/content-engine/seo#sitemap) for what a record needs to appear.
+A content type with `delivery.sitemap` is found at build time, written to `src/generated/server.gen.ts`, and its published records are listed one file per language. See [Content SEO](/docs/content-engine/seo#sitemap) for what a record needs to appear.
 
 VitNode reads each type's `/delivery/sitemap` route as a guest, so a signed-in admin sees the same XML. Drafts, hidden and restricted records, unpublished translations and `noindex` records stay out.
 

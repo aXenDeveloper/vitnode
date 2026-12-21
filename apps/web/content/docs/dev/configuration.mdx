@@ -130,7 +130,7 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-See [Main Navigation](/docs/dev/navigation) for dropdowns, translations and startup checks.
+See [Main Navigation](/docs/ui/site/navigation) for dropdowns, translations and startup checks.
 
 ### View transitions
 
@@ -160,26 +160,24 @@ export const vitNodeConfig = buildConfig({
 
 [`create-vitnode-app --plugin`](/docs/dev/plugins/create) adds this line when it generates a plugin.
 
-The factory carries plain data: the plugin's identity, its locale barrel and its route declarations. AdminCP navigation and Content Engine screens live in the plugin's `admin/nav` and `admin/content` modules and never pass through it. The app reaches them through generated files:
+The factory carries plain data: the plugin's identity, its locale barrel and its route declarations. AdminCP navigation and Content Engine screens live in the plugin's `admin/nav` and `admin/content` modules and never pass through it. The app reaches them through generated files in `src/generated/`:
 
-| Generated file                | From                              | Loaded                                                         |
-| :---------------------------- | :-------------------------------- | :------------------------------------------------------------- |
-| `src/plugin-routes.gen.ts`    | the plugin's `src/routes.ts`      | per route, behind `lazy()`                                     |
-| `src/admin-nav.gen.ts`        | the plugin's `admin/nav`          | with the AdminCP shell                                         |
-| `src/content-registry.gen.ts` | the plugin's `admin/content`      | behind a dynamic `import()` in `src/router.tsx`                |
-| `src/content-modules.gen.ts`  | the plugin's `content` module     | by the API, through `buildApiConfig({ contentModules })`       |
-| `src/blocks.gen.ts`           | the plugin's `widgets` module     | only by routes that render blocks                              |
-| `src/package-messages.gen.ts` | the factory's `localeFiles`       | per request, one locale at a time                              |
-| `src/page-cache.gen.ts`       | route `cache` options             | by `src/server.ts`, to pick each page's HTML cache policy      |
-| `src/sitemap-sources.gen.ts`  | content types' `delivery.sitemap` | by `src/server.ts`, to list their records in `/sitemap.xml`    |
-| `src/api-registry.gen.ts`     | the plugin's `config.api`         | never. Type-only, it teaches the fetcher which plugins exist   |
-| `src/plugin-inventory.gen.ts` | the factory's `metadata`          | by the API only, through `buildApiConfig({ frontendPlugins })` |
+| Generated file            | From                                                          | Loaded                                                                          |
+| :------------------------ | :------------------------------------------------------------ | :------------------------------------------------------------------------------ |
+| `plugin-routes.gen.ts`    | the plugin's `src/routes.ts`                                  | per route, behind `lazy()`                                                      |
+| `admin-nav.gen.ts`        | the plugin's `admin/nav`                                      | with the AdminCP shell                                                          |
+| `content-registry.gen.ts` | the plugin's `admin/content`                                  | behind a dynamic `import()` in `src/router.tsx`                                 |
+| `blocks.gen.ts`           | the plugin's `widgets` module                                 | only by routes that render blocks                                               |
+| `package-messages.gen.ts` | the factory's `localeFiles`                                   | per request, one locale at a time                                               |
+| `api-registry.gen.ts`     | the plugin's `config.api`                                     | never. Type-only, it teaches the fetcher which plugins exist                    |
+| `api-config.gen.ts`       | the plugin's `content` module and the factory's `metadata`    | by the API only, through `buildApiConfig({ contentModules, frontendPlugins })` |
+| `server.gen.ts`           | route `cache` options and content types' `delivery.sitemap`   | by `src/server.ts`, for `withPageCache` and `withSeo`                           |
 
-The Vite plugin rewrites these files on every `vite dev` and `vite build`, so never edit them. A generated app lists `src/*.gen.ts` in its `.gitignore`. The inventory is what [the AdminCP plugin catalog](/docs/dev/plugins/catalog) lists.
+The Vite plugin rewrites these files on every `vite dev` and `vite build`, so never edit them. A generated app lists `src/generated/` in its `.gitignore`. Each file is one load boundary, so a public page never downloads AdminCP or editor code. The inventory (`frontendPlugins`) is what [the AdminCP plugin catalog](/docs/dev/plugins/catalog) lists.
 
 Each file has one literal import per configured plugin, so a content type's editing screen arrives with the route that renders it, not with the document shell. Spreading `admin/content` into the factory would ship the whole editing stack with every public page. See [Plugin routes](/docs/dev/routing) and [Plugin frontend modules](/docs/content-engine/plugin-files).
 
-A factory's `messages` is the plugin's locale barrel, which loads JSON with `import('./en.json', { with: { type: 'json' } })`, a specifier no bundler follows. Its `localeFiles` lists the same files as package subpaths, and your build writes loaders for them into `src/package-messages.gen.ts`. See [Languages & Localization](/docs/dev/i18n).
+A factory's `messages` is the plugin's locale barrel, which loads JSON with `import('./en.json', { with: { type: 'json' } })`, a specifier no bundler follows. Its `localeFiles` lists the same files as package subpaths, and your build writes loaders for them into `src/generated/package-messages.gen.ts`. See [Languages & Localization](/docs/dev/i18n).
 
 <Callout type="warn" title="Build-time cost">
   The Vite build runs this file with `jiti` on every regeneration pass, so
@@ -197,7 +195,7 @@ import '@tanstack/react-start/server-only'
 import { buildServerConfig } from '@vitnode/core/vitnode.config'
 
 import { appMessages } from '@/locales/app'
-import { packageMessages } from '@/package-messages.gen'
+import { packageMessages } from '@/generated/package-messages.gen'
 import { vitNodeConfig } from '@/vitnode.config'
 
 export const vitNodeServerConfig = buildServerConfig({
@@ -225,7 +223,7 @@ export const loadIntlMessages = createIntlMessagesLoader(vitNodeServerConfig)
 | ----------------- | ----------------------------------- | -------- | -------------------- | ----------------------------------------------------------------------------------------- |
 | `config`          | `VitNodeConfig`                     | Yes      | -                    | The shared config from `src/vitnode.config.ts`.                                           |
 | `messages`        | `AppMessagesMap`                    | No       | -                    | The app's own translations, merged over the packages' strings.                            |
-| `packageMessages` | `Record<string, LocaleMessagesMap>` | No       | -                    | The generated `src/package-messages.gen.ts`.                                              |
+| `packageMessages` | `Record<string, LocaleMessagesMap>` | No       | -                    | The generated `src/generated/package-messages.gen.ts`.                                              |
 | `seo`             | `VitNodeSeoConfig`                  | No       | `{ indexing: true }` | Search indexing, `/robots.txt`, `/sitemap.xml` and AI crawler rules, served by `withSeo`. |
 
 For example, list static paths in the sitemap:

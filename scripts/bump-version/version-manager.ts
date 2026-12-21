@@ -44,8 +44,8 @@ export class VersionManager {
    * Commits and pushes the bump. Runs after the release builds: `vitnode
    * build` has rewritten every plugin's `src/manifest.gen.ts` from its bumped
    * package.json, and resolving the web app's Vite config rewrites the app's
-   * `src/*.gen.ts` (the plugin inventory carries every plugin's version), so
-   * the commit carries generated files that match the new version.
+   * `src/generated/*.gen.ts` (the plugin inventory carries every plugin's
+   * version), so the commit carries generated files that match the new version.
    */
   async commit(): Promise<void> {
     if (this.env.GITHUB_OPTION_MODE === "publish") {

@@ -27,7 +27,7 @@ export const configureContentRegistry = (
 export const getContentRegistryLoader = (): ContentRegistryLoader => {
   if (!loadRegistry) {
     throw new Error(
-      "[VitNode] The Content Engine's admin registry is not configured - call `configureContentRegistry(() => import('./content-registry.gen').then(m => m.contentRegistry))` from a module your router entry imports.",
+      "[VitNode] The Content Engine's admin registry is not configured - call `configureContentRegistry(() => import('./generated/content-registry.gen').then(m => m.contentRegistry))` from a module your router entry imports.",
     );
   }
 

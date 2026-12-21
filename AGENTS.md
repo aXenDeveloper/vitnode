@@ -37,7 +37,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 
 Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@vitnode/core/lib/plugin`) and an API half (`src/config.api.ts` → `buildApiPlugin` from `@vitnode/api/lib/plugin`), both reading the same generated `manifest.gen.ts`. The host registers them in `apps/web/src/vitnode.config.ts` (`buildConfig`) and `vitnode.api.config.ts` (`buildApiConfig`). API code is organised as modules (`buildModule({ name, routes })`) with route files under `api/modules/<name>/routes`. AdminCP nav and content forms are discovered from the package's `admin/nav` and `admin/content` exports, not passed in config.
 
-`vitnode dev`/`vitnode build` scan all configured plugins once (the "plugin surface") and write the app's `*.gen.ts` registries (`api-registry.gen.ts`, `plugin-routes.gen.ts`, `content-modules.gen.ts`, `routeTree.gen.ts`, …) and each plugin's `types/api-registry.gen.d.ts`. **Never hand-edit `*.gen.ts`** — change the source and regenerate. Never import a plugin API factory as a value outside `vitnode.api.config.ts`.
+`vitnode dev`/`vitnode build` scan all configured plugins once (the "plugin surface") and write the app's registries into `src/generated/` (`plugin-routes.gen.ts`, `api-registry.gen.ts`, `api-config.gen.ts`, `server.gen.ts`, …; one file per load boundary, so don't merge them), TanStack's `src/routeTree.gen.ts`, and each plugin's `types/api-registry.gen.d.ts`. **Never hand-edit `*.gen.ts`** — change the source and regenerate. Never import a plugin API factory as a value outside `vitnode.api.config.ts`.
 
 ### Domain vocabulary
 

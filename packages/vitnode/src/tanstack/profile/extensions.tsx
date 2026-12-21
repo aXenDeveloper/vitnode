@@ -17,7 +17,7 @@ import { getVitNodeConfig } from "@/vitnode.config";
 
 import { GLOBAL_NAMESPACE, intlQueryOptions } from "../i18n/query";
 import { RouteMessages } from "../i18n/route-messages";
-import { headerNavTranslator } from "../layout/header";
+import { headerNavTranslator } from "../layout/navigation-messages";
 
 type ProfileComponent = React.ComponentType<ProfileExtensionProps>;
 

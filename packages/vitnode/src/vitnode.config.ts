@@ -90,7 +90,7 @@ export interface VitNodeServerConfig<
    */
   messages?: AppMessagesMap;
 
-  /** Each package's message loaders - the generated `src/package-messages.gen.ts`. */
+  /** Each package's message loaders - the generated `src/generated/package-messages.gen.ts`. */
   packageMessages?: Record<string, LocaleMessagesMap | undefined>;
 
   /**

@@ -1,5 +1,5 @@
 export {
   contentSitemapSourcesFrom,
-  generateSitemapSourcesSource,
+  sitemapManifestDeclaration,
   SitemapSourcesError,
 } from "./generate.js";

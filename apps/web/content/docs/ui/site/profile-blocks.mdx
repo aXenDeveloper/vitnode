@@ -10,11 +10,11 @@ import titleImg from './profile-blocks-title.webp'
 
 A plugin can add blocks to every member profile at `/users/{nameCode}`. Blocks render on every visit, but each one loads in its own chunk, so a heavy block doesn't slow the profile down.
 
-| Slot | Where it renders |
-| --- | --- |
-| `title` | End of the name row. On phones it wraps under the headline. Keep it to one button or badge |
-| `header` | Main column, above the timeline and its tabs |
-| `sidebar` | End of the profile card, after **About** and **Other roles** |
+| Slot      | Where it renders                                                                           |
+| --------- | ------------------------------------------------------------------------------------------ |
+| `title`   | End of the name row. On phones it wraps under the headline. Keep it to one button or badge |
+| `header`  | Main column, above the timeline and its tabs                                               |
+| `sidebar` | End of the profile card, after **About** and **Other roles**                               |
 
 ## Add a Rating section
 
@@ -195,3 +195,9 @@ While **Show all content** is open, `header` and `sidebar` blocks are hidden; `t
 | `visible`  | `(props) => boolean`                    | No       | Always  | Return `false` to hide the block on a profile. Keep it synchronous.                                      |
 
 A block whose component throws renders nothing instead of breaking the profile. Blocks don't render on the profile of a member who blocked the viewer.
+
+## Related
+
+- [Profile tabs](/docs/ui/site/profile-tabs): give the plugin a tab of its own.
+- [Profile menu items](/docs/ui/site/profile-menu): add an action to the **⋯** menu.
+- [Show Presence in a Plugin](/docs/dev/working-with-users/presence-in-plugins): show a member's online status in a block.

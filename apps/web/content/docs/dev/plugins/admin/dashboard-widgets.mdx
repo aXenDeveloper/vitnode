@@ -105,7 +105,7 @@ export const NotesWidgetSettings = ({ settings }: AdminDashboardWidgetProps) => 
 
 ### Register it on the plugin's `adminNav`
 
-Add a `dashboard.widgets` list to `adminNav` in `src/admin/nav.tsx`. VitNode collects every plugin's `adminNav` into the app's generated `admin-nav.gen.ts`, and the AdminCP shell passes the widgets to the dashboard.
+Add a `dashboard.widgets` list to `adminNav` in `src/admin/nav.tsx`. VitNode collects every plugin's `adminNav` into the app's generated `src/generated/admin-nav.gen.ts`, and the AdminCP shell passes the widgets to the dashboard.
 
 ```tsx title="plugins/site-notes/src/admin/nav.tsx"
 import type { AdminNavPluginSource } from '@vitnode/core/lib/plugin'

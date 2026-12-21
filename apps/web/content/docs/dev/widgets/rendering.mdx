@@ -13,7 +13,7 @@ A screen component in the app, given a record its route loader read:
 ```tsx title="src/views/page-screen.tsx"
 import { ContentRenderer } from '@vitnode/core/widgets/renderer'
 
-import { blocksRegistry } from '@/blocks.gen'
+import { blocksRegistry } from '@/generated/blocks.gen'
 
 interface PageScreenProps {
   page: { content: readonly unknown[]; title: string }
@@ -40,9 +40,9 @@ Each widget renders on the server like any other component, keyed by its instanc
 
 ## Where the registry comes from
 
-In an app, import `blocksRegistry` from `src/blocks.gen.ts`. VitNode writes it on every `vite dev` and `vite build` from core and every configured plugin's widgets module:
+In an app, import `blocksRegistry` from `src/generated/blocks.gen.ts`. VitNode writes it on every `vite dev` and `vite build` from core and every configured plugin's widgets module:
 
-```ts title="src/blocks.gen.ts (generated, excerpt)"
+```ts title="src/generated/blocks.gen.ts (generated, excerpt)"
 import { createBlockRegistry, setDefaultBlockRegistry } from '@vitnode/core/widgets'
 
 import { blocks as blocks0 } from '@vitnode/core/widgets/built-in'
@@ -73,7 +73,7 @@ const blocksRegistry = createBlockRegistry([coreBlocks, widgets])
   cannot reach it.
 </Callout>
 
-Evaluating `src/blocks.gen.ts` also installs its registry as the process default, which a renderer without `registry` falls back to. This works only if something already imported the file in that environment, so pass `registry` instead. With no registry at all, `ContentRenderer` throws `BlockRegistryMissingError`.
+Evaluating `src/generated/blocks.gen.ts` also installs its registry as the process default, which a renderer without `registry` falls back to. This works only if something already imported the file in that environment, so pass `registry` instead. With no registry at all, `ContentRenderer` throws `BlockRegistryMissingError`.
 
 The API builds its own registry at boot from the `blocks` each plugin passes to `buildApiPlugin`.
 

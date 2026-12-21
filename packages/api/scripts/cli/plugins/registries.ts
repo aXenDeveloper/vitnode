@@ -5,9 +5,9 @@ import { ConfigError, errorMessage } from "../errors";
 import { loadFrontendIntegration } from "../frontend";
 
 /**
- * Writes an app's `src/*.gen.ts` registries with `@vitnode/core`'s generator,
- * before anything loads `src/vitnode.api.config.ts`: that config imports
- * `content-modules.gen.ts` and `plugin-inventory.gen.ts`, which are gitignored
+ * Writes an app's `src/generated/*.gen.ts` registries with `@vitnode/core`'s
+ * generator, before anything loads `src/vitnode.api.config.ts`: that config
+ * imports `src/generated/api-config.gen.ts`, which is gitignored
  * and otherwise written only once Vite starts - after the database bootstrap.
  *
  * Does nothing outside an app (no `src/vitnode.config.ts` or no core).

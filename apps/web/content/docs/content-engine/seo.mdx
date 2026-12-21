@@ -183,7 +183,7 @@ delivery: {
 },
 ```
 
-When an app turns on [site SEO](/docs/dev/seo/setup), the build writes these content types to `src/sitemap-sources.gen.ts`. `withSeo` reads each route as a guest and publishes one file per language, such as `/sitemap-stories-1.xml` or `/sitemap-blog-pl-1.xml`. A public API path shared with another plugin gets the plugin id in its file name, and names that still collide fail the build.
+When an app turns on [site SEO](/docs/dev/seo/setup), the build writes these content types to `src/generated/server.gen.ts`. `withSeo` reads each route as a guest and publishes one file per language, such as `/sitemap-stories-1.xml` or `/sitemap-blog-pl-1.xml`. A public API path shared with another plugin gets the plugin id in its file name, and names that still collide fail the build.
 
 ### Check that a record is listed
 

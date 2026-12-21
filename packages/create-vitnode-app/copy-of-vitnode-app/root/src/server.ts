@@ -3,8 +3,11 @@ import { withPageCache } from "@vitnode/core/tanstack/page-cache/server";
 import { withSeo } from "@vitnode/core/tanstack/seo/server";
 import { withSiteManifest } from "@vitnode/core/tanstack/site-settings/server";
 
-import { pageCacheBuildId, pageCacheRoutes } from "@/page-cache.gen";
-import { sitemapManifest } from "@/sitemap-sources.gen";
+import {
+  pageCacheBuildId,
+  pageCacheRoutes,
+  sitemapManifest,
+} from "@/generated/server.gen";
 import { vitNodeConfig } from "@/vitnode.config";
 import { vitNodeServerConfig } from "@/vitnode.server.config";
 

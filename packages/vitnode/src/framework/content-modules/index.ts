@@ -1,2 +1,5 @@
-export type { ResolvedContentModule } from "./generate.js";
-export { generateContentModulesSource } from "./generate.js";
+export type {
+  ContentModulesSection,
+  ResolvedContentModule,
+} from "./generate.js";
+export { contentModulesSection } from "./generate.js";

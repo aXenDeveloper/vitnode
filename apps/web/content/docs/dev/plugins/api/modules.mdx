@@ -141,6 +141,6 @@ The [fetcher](/docs/dev/fetcher) reads the plugin ID, module, paths and response
 | Generated file | Used by |
 | --- | --- |
 | `types/api-registry.gen.d.ts` in the plugin | Plugin pages, even before installation |
-| `src/api-registry.gen.ts` in the app | Host pages calling any configured plugin |
+| `src/generated/api-registry.gen.ts` in the app | Host pages calling any configured plugin |
 
 `vitnode dev` and `vitnode build` regenerate both files, which needs the `VitNodeApiPlugin` type in `config.api.ts`. Commit the plugin's declaration file and exclude it from the published package with `.npmignore`.

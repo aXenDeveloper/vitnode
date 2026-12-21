@@ -47,7 +47,7 @@ Wrap TanStack Start's server entry in your app's `src/server.ts`. Apps from `cre
 import handler from '@tanstack/react-start/server-entry'
 import { withPageCache } from '@vitnode/core/tanstack/page-cache/server'
 
-import { pageCacheBuildId, pageCacheRoutes } from './page-cache.gen'
+import { pageCacheBuildId, pageCacheRoutes } from './generated/server.gen'
 import { vitNodeConfig } from './vitnode.config'
 
 export default withPageCache(handler, {
@@ -57,7 +57,7 @@ export default withPageCache(handler, {
 })
 ```
 
-VitNode's Vite plugin writes `src/page-cache.gen.ts`, every page route with its policy, on each `vitnode dev` and `vitnode build`. Commit it like the other `*.gen.ts` files.
+VitNode's Vite plugin writes `src/generated/server.gen.ts`, with every page route and its policy, on each `vitnode dev` and `vitnode build`. Don't edit it.
 
 </Step>
 <Step>

@@ -64,7 +64,7 @@ Set in `src/vitnode.server.config.ts` and read when the server starts. Leaving `
 | Name      | Type                             | Required | Default | Description                                                              |
 | --------- | -------------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
 | `config`  | `VitNodeServerConfig`            | Yes      | -       | The app's `vitNodeServerConfig`. `seo`, `i18n` and `pageCache.storage` are read from it. |
-| `sitemap` | `SeoSitemapManifest`             | Yes      | -       | `sitemapManifest` from the generated `src/sitemap-sources.gen.ts`.       |
+| `sitemap` | `SeoSitemapManifest`             | Yes      | -       | `sitemapManifest` from the generated `src/generated/server.gen.ts`.       |
 | `sources` | `readonly SeoSitemapListSource[]` | No       | `[]`    | App-owned URL lists, each published as `/sitemap-{id}-{n}.xml`.          |
 
 `withSeo` answers `/robots.txt`, `/sitemap.xml`, `/sitemap-*.xml` and `POST /api/vitnode/content/revalidate`, and passes every other request to `entry`.

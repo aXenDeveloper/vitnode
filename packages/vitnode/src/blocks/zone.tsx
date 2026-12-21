@@ -43,7 +43,7 @@ export interface ContentZoneProps {
   /** Editor bounds on the number of widgets; may only tighten an editable page's own. */
   max?: number;
   min?: number;
-  /** Defaults to the process default registry installed by `src/blocks.gen.ts`. */
+  /** Defaults to the process default registry installed by `src/generated/blocks.gen.ts`. */
   registry?: BlockRegistry;
   /** Defaults to `"development"`. */
   validate?: BlockValidationMode;

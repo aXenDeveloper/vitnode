@@ -23,15 +23,15 @@ export interface ContentModuleLoader {
 }
 
 /**
- * A {@link ContentModuleLoader} that wraps the `contentModules` record (the
- * app's generated `src/content-modules.gen.ts`) passed to `buildApiConfig`, in
- * an app whose API runs inside the web build. `VitNodeAPI` applies it.
+ * A {@link ContentModuleLoader} that wraps the `contentModules` record (from
+ * the app's generated `src/generated/api-config.gen.ts`) passed to
+ * `buildApiConfig`, in an app whose API runs inside the web build. `VitNodeAPI` applies it.
  */
 export const generatedContentModules = (
   modules: Readonly<Record<string, unknown>>,
 ): ContentModuleLoader => ({
   describe:
-    "the web build's `src/content-modules.gen.ts` (a plugin is listed there only when the app's `vitnode.config.ts` configures it and the build can resolve its `./content` export)",
+    "`contentModules` in the web build's `src/generated/api-config.gen.ts` (a plugin is listed there only when the app's `vitnode.config.ts` configures it and the build can resolve its `./content` export)",
   load: pluginId => modules[pluginId],
 });
 

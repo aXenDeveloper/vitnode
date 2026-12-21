@@ -17,7 +17,7 @@ import { blogCategoryNav, blogPostNav } from "./nav";
 
 /**
  * The blog's AdminCP content screens, loaded from `@vitnode/blog/admin/content`
- * into the app's generated `src/content-registry.gen.ts`.
+ * into the app's generated `src/generated/content-registry.gen.ts`.
  *
  * Articles swap the generated inputs for the Tiptap editor and the AI-assisted
  * text fields, and share one custom layout between create and edit.

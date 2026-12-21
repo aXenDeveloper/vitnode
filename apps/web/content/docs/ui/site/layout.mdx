@@ -1,0 +1,222 @@
+---
+title: Site layout
+description: Rearrange the public site's header and frame - logo, menus, search, plugin buttons and the user bar - with ready parts from VitNode, in a split header, a centered logo, a sidebar or your own design.
+icon: Layout
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import centered from './layout-centered.webp'
+import community from './layout-community.webp'
+import sidebar from './layout-sidebar.webp'
+import split from './layout-split.webp'
+
+The public site's layout lives in your app, not in VitNode. VitNode ships the
+parts - logo, menus, search, plugin buttons, user bar - and your app decides
+where each one goes. Change two files to move them anywhere.
+
+## How the layout is built
+
+An app from `create-vitnode-app` has two files:
+
+- `src/routes/_main.tsx` wraps every public page in `MainShell` and
+  `ThemeLayoutContent`, which places the header, breadcrumb, optional sidebar
+  and page.
+- `src/components/site-header.tsx` arranges the parts inside the header.
+
+```tsx title="src/routes/_main.tsx"
+function MainLayout() {
+  return (
+    <MainShell>
+      <ThemeLayoutContent
+        breadcrumb={<MainBreadcrumb />}
+        header={<SiteHeader />}
+      >
+        <Outlet />
+      </ThemeLayoutContent>
+      <MainFooter />
+    </MainShell>
+  )
+}
+```
+
+`MainShell` resolves the site's menus once and shares them with every part
+below it. `ThemeLayoutContent` inside it also renders what every layout needs:
+the phone bottom bar, the suspension dialog and the redirect to outstanding
+Terms. You never place those yourself.
+
+## The parts
+
+Import them from `@vitnode/core/tanstack/layout`. Each must render inside
+`MainShell`, and each takes a `className`.
+
+| Part          | Props                                               | Renders                                                                                                                          |
+| :------------ | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| `SiteLogo`    | `viewTransition` (default `true`)                   | The configured logo, linking home                                                                                                |
+| `SiteNav`     | `orientation`: `horizontal` (default) or `vertical` | The menus from [AdminCP → Core → System → Navigation](/docs/ui/site/navigation-admincp); horizontal folds overflow into **More** |
+| `SiteSearch`  | `variant`: `auto` (default), `field` or `button`    | The search trigger. `auto` is an icon on phones and a field from `md` up                                                         |
+| `SiteActions` | -                                                   | [Plugin header buttons](/docs/ui/site/header-buttons), such as notifications                                                     |
+| `SiteUserBar` | `mobile` (default `true`)                           | The member's menu, or **Login** and **Register**; on phones one button that opens a drawer                                       |
+
+`ThemeLayoutContent` takes `header`, `breadcrumb`, `sidebar` and `listeners`
+slots. `MainBreadcrumb` takes a `className` that replaces its own container
+spacing when you put it in a row.
+
+## Split header
+
+Logo and menus on the left, search in the middle, user bar on the right.
+
+<ImgDocs
+  withoutBackground
+  src={split}
+  alt="A header with the logo, Docs and a More menu on the left, a search field in the middle, and Login and Register on the right"
+/>
+
+```tsx title="src/components/site-header.tsx"
+export const SiteHeader = () => (
+  <header className="bg-background sticky top-0 z-20 border-b">
+    <div className="container mx-auto flex h-16 items-center gap-4 px-4">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <SiteLogo />
+        <SiteNav className="min-w-0 flex-1" />
+      </div>
+      <SiteSearch className="md:w-72 lg:w-96" />
+      <div className="flex flex-1 items-center justify-end gap-2">
+        <SiteActions />
+        <SiteUserBar />
+      </div>
+    </div>
+  </header>
+)
+```
+
+The two `flex-1` columns keep the search centered. Use flex rather than a
+`1fr` grid column: a grid column grows to fit every menu item, so nothing folds
+into **More**.
+
+## Centered logo
+
+The logo in the middle, menus on a second row.
+
+<ImgDocs
+  withoutBackground
+  src={centered}
+  alt="A header with search on the left, the logo centered and Login and Register on the right, above a centered row of menus"
+/>
+
+```tsx title="src/components/site-header.tsx"
+export const SiteHeader = () => (
+  <header className="bg-background border-b">
+    <div className="container mx-auto flex h-16 items-center gap-4 px-4">
+      <div className="flex flex-1 items-center">
+        <SiteSearch />
+      </div>
+      <SiteLogo />
+      <div className="flex flex-1 items-center justify-end gap-2">
+        <SiteActions />
+        <SiteUserBar />
+      </div>
+    </div>
+    <div className="container mx-auto flex border-t px-4 py-1 max-sm:hidden">
+      <SiteNav className="justify-center" />
+    </div>
+  </header>
+)
+```
+
+## Left sidebar
+
+Menus in a full-height sidebar, a slim top bar beside it. Pass the sidebar to
+`ThemeLayoutContent`, which puts the header and page in the column next to it.
+
+<ImgDocs
+  withoutBackground
+  src={sidebar}
+  alt="A sidebar with the logo and a vertical menu, Community highlighted with its two child links, next to a top bar with search, Login and Register"
+/>
+
+```tsx title="src/routes/_main.tsx"
+<ThemeLayoutContent header={<SiteHeader />} sidebar={<SiteSidebar />}>
+  <Outlet />
+</ThemeLayoutContent>
+```
+
+```tsx title="src/components/site-header.tsx"
+export const SiteSidebar = () => (
+  <aside className="bg-card sticky top-0 flex h-svh w-64 shrink-0 flex-col gap-6 border-e px-3 py-4 max-md:hidden">
+    <SiteLogo className="px-3" />
+    <SiteNav className="overflow-y-auto" orientation="vertical" />
+  </aside>
+)
+
+export const SiteHeader = () => (
+  <header className="bg-background flex h-14 items-center gap-2 border-b px-4">
+    <SiteLogo className="md:hidden" />
+    <div className="ms-auto flex items-center gap-2">
+      <SiteSearch />
+      <SiteActions />
+      <SiteUserBar />
+    </div>
+  </header>
+)
+```
+
+On phones the sidebar hides and the top bar shows the logo; the bottom bar
+carries the menus. Both logos keep their view-transition name because only one
+is ever visible. When two logos show at once, such as one in the footer, pass
+`viewTransition={false}` to the second.
+
+## Two-row community header
+
+A tinted header with menus and the user bar on top, and the breadcrumb and a
+search field on a second row.
+
+<ImgDocs
+  withoutBackground
+  src={community}
+  alt="A tinted header with the logo, menus, Login and Register on the first row and a search field on the right of the second row"
+/>
+
+```tsx title="src/components/site-header.tsx"
+export const SiteHeader = () => (
+  <header className="relative isolate overflow-hidden border-b">
+    <div
+      aria-hidden
+      className="from-primary/25 via-background/60 to-background absolute inset-0 -z-10 bg-linear-to-b"
+    />
+    <div className="container mx-auto flex h-20 items-center gap-6 px-4">
+      <SiteLogo />
+      <SiteNav className="min-w-0 flex-1" />
+      <div className="ms-auto flex items-center gap-2">
+        <SiteActions />
+        <SiteUserBar />
+      </div>
+    </div>
+    <div className="container mx-auto flex items-center gap-4 px-4 pb-4">
+      <MainBreadcrumb className="m-0 w-auto p-0" />
+      <SiteSearch className="ms-auto w-72" variant="field" />
+    </div>
+  </header>
+)
+```
+
+The breadcrumb now lives in the header, so remove the `breadcrumb` prop from
+`ThemeLayoutContent` in `_main.tsx`. For a photo behind the header, replace
+the tinted `div` with an `img` using the same `absolute inset-0 -z-10`
+classes.
+
+## Check the result
+
+Run `dev` and open a public page at desktop width and at 390px. The menus,
+search and user bar should sit where you placed them, and phones should show
+the bottom bar. A part rendered outside `MainShell` throws an error that names
+the missing wrapper.
+
+Apps that render `MainHeader` in `_main.tsx` keep VitNode's default top bar
+and need no changes.
+
+## Related
+
+- [Navigation](/docs/ui/site/navigation): configure the menus `SiteNav` shows.
+- [Mobile navigation](/docs/ui/site/mobile-navigation): the phone bottom bar and user drawer.
+- [Header buttons](/docs/ui/site/header-buttons): add a plugin button to `SiteActions`.

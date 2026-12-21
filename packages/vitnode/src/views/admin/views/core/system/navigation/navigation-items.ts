@@ -12,7 +12,7 @@ import { isNavActionItem } from "@/lib/nav-items";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
-} from "@/tanstack/layout/header";
+} from "@/tanstack/layout/navigation-messages";
 import {
   findRegisteredNavItem,
   registeredNavItems,

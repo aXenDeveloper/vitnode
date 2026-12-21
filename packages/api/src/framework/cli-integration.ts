@@ -36,7 +36,7 @@ export interface FrontendCliIntegration<
   /** The plugin ids an app's `src/vitnode.config.ts` configures, read by evaluating it. */
   configuredPluginIds: (appRoot: string) => Promise<string[]>;
   /**
-   * Writes the app's `src/*.gen.ts` registries, as its Vite plugin does on
+   * Writes the app's `src/generated/*.gen.ts` registries, as its Vite plugin does on
    * start. Optional: a `@vitnode/core` older than the CLI may not have it.
    */
   generateRegistries?: (appRoot: string) => Promise<void>;

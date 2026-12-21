@@ -103,11 +103,12 @@ export interface VitNodeApiConfig {
     revalidateOrigins?: string[];
   };
   /**
-   * The web build's generated `src/content-modules.gen.ts`. At startup the API
-   * checks that every plugin publishing content URLs also exports those
-   * content types from its `./content` module, which is how the web build
-   * checks a page serves each URL. Without it, each plugin's `./content` is
-   * resolved from the working directory instead.
+   * `contentModules` from the web build's generated
+   * `src/generated/api-config.gen.ts`. At startup the API checks that every
+   * plugin publishing content URLs also exports those content types from its
+   * `./content` module, which is how the web build checks a page serves each
+   * URL. Without it, each plugin's `./content` is resolved from the working
+   * directory instead.
    */
   contentModules?: Readonly<Record<string, unknown>>;
   /**
@@ -152,8 +153,9 @@ export interface VitNodeApiConfig {
   };
 
   /**
-   * The web build's generated `src/plugin-inventory.gen.ts`, so the AdminCP
-   * can list plugins installed only on the frontend and check them for updates.
+   * `frontendPlugins` from the web build's generated
+   * `src/generated/api-config.gen.ts`, so the AdminCP can list plugins
+   * installed only on the frontend and check them for updates.
    */
   frontendPlugins?: FrontendPluginInventory;
 

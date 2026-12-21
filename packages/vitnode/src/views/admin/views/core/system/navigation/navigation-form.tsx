@@ -32,7 +32,7 @@ import { useBeforeUnload } from "@/hooks/use-before-unload";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
-} from "@/tanstack/layout/header";
+} from "@/tanstack/layout/navigation-messages";
 import { adminErrorBodyOf } from "@/views/admin/views/core/shared/admin-mutation";
 import { getVitNodeConfig } from "@/vitnode.config";
 

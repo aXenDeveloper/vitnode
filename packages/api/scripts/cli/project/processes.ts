@@ -108,13 +108,18 @@ export const runProcess = async (
     captureDir === null ? null : join(captureDir, "output.log");
   const fd = captureFile === null ? null : openSync(captureFile, "w");
 
+  // A child that fails to start emits both "error" and "close", so the file
+  // is read once and the result kept.
+  let captured: string | undefined;
   const readOutput = (): string => {
     if (captureFile === null || captureDir === null) return "";
+    if (captured !== undefined) return captured;
     const output = readFileSync(captureFile, "utf8");
     rmSync(captureDir, { force: true, recursive: true });
     const maxOutput = options.maxOutput ?? MAX_OUTPUT;
+    captured = output.length > maxOutput ? output.slice(-maxOutput) : output;
 
-    return output.length > maxOutput ? output.slice(-maxOutput) : output;
+    return captured;
   };
 
   return new Promise((resolve, reject) => {

@@ -5,9 +5,12 @@ import { withSiteManifest } from '@vitnode/core/tanstack/site-settings/server'
 
 import { unprefixedDocsPath } from './docs/redirects'
 import { docsSitemapSource } from './docs/sitemap.server'
-import { pageCacheBuildId, pageCacheRoutes } from './page-cache.gen'
+import {
+  pageCacheBuildId,
+  pageCacheRoutes,
+  sitemapManifest,
+} from './generated/server.gen'
 import { withSlowRequestLog } from './server/slow-request-log'
-import { sitemapManifest } from './sitemap-sources.gen'
 import { vitNodeConfig } from './vitnode.config'
 import { vitNodeServerConfig } from './vitnode.server.config'
 

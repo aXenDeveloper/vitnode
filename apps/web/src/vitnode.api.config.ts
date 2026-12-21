@@ -16,9 +16,8 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import { newsroomApiPlugin } from 'newsroom/config.api'
 import { paymentsDemoApiPlugin } from 'payments-demo/config.api'
 
-import { contentModules } from './content-modules.gen'
+import { contentModules, frontendPlugins } from './generated/api-config.gen'
 import { appMessages } from './locales/app'
-import { frontendPlugins } from './plugin-inventory.gen'
 import { vitNodeConfig } from './vitnode.config'
 
 config({ quiet: true })

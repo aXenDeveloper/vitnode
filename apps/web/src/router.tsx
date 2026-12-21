@@ -24,14 +24,15 @@ import { navigationViewTransition } from '@vitnode/core/tanstack/view-transition
 import './lib/i18n'
 import { dehydrateDocsPage, hydrateDocsPage } from './docs/hydration'
 import { docsSearchSource } from './docs/search-source'
-import { pluginRouteSources } from './plugin-routes.gen'
+import { pluginRouteSources } from './generated/plugin-routes.gen'
 import { Route as adminShellRoute } from './routes/_admin'
 import { Route as mainShellRoute } from './routes/_main'
 import { routeTree as fileRouteTree } from './routeTree.gen'
 import { vitNodeConfig } from './vitnode.config'
 
 configureContentRegistry(
-  async () => (await import('@/content-registry.gen')).contentRegistry,
+  async () =>
+    (await import('@/generated/content-registry.gen')).contentRegistry,
 )
 
 configureSearchSources([docsSearchSource])

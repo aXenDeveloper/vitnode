@@ -6,8 +6,7 @@ import { coreRelations } from "@vitnode/api/database/relations";
 import { buildApiConfig } from "@vitnode/api/vitnode.config";
 import { drizzle } from "drizzle-orm/postgres-js";
 
-import { contentModules } from "./content-modules.gen";
-import { frontendPlugins } from "./plugin-inventory.gen";
+import { contentModules, frontendPlugins } from "./generated/api-config.gen";
 import { vitNodeConfig } from "./vitnode.config";
 
 export const POSTGRES_URL =

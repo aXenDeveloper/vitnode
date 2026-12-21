@@ -19,9 +19,18 @@ Open **AdminCP → Core → System → Navigation**. You need **View and publish
 2. Pick a page such as **Blog**, or choose **Custom link** and select **Add**. For a custom link, enter `Docs` in **Label** and `/docs` in **Destination**. Omit the language prefix. External links must start with `https://`.
 3. Pick an **Icon** and check **Preview language**. A plugin page uses its own translated label and icon unless you override them.
 
-<ImgDocs className="*:max-w-full sm:max-w-md" src={picker} alt="Add to the header with Custom link and pages from Core and Blog" />
+<ImgDocs
+  className="*:max-w-full sm:max-w-md"
+  src={picker}
+  alt="Add to the header with Custom link and pages from Core and Blog"
+/>
 
-<ImgDocs withoutBackground className="*:max-w-full" src={headerTab} alt="Docs selected in the Header list with its label, destination, icon and desktop preview" />
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={headerTab}
+  alt="Docs selected in the Header list with its label, destination, icon and desktop preview"
+/>
 
 ## Make a dropdown
 
@@ -33,11 +42,21 @@ A dropdown can contain up to 12 links and cannot contain another dropdown.
 
 Under **Mobile bottom bar**, choose **Add shortcut**. Select up to three shortcuts. **Copy a header link** creates an independent copy. Editing the original won't update it.
 
-<ImgDocs withoutBackground className="*:max-w-full" src={mobileTab} alt="Forum shortcut with a label, path and icon in the phone preview" />
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={mobileTab}
+  alt="Forum shortcut with a label, path and icon in the phone preview"
+/>
 
 Choose **Search** or **Notifications** to open a panel on phones. Adding **Notifications** hides the header bell on phones. **Menu** appears last and lists the remaining links. With no shortcuts, the bar disappears and the account menu lists the header links.
 
-<ImgDocs withoutBackground className="*:max-w-full" src={itemRow} alt="Notifications selected in the mobile bar with the Core label and icon defaults" />
+<ImgDocs
+  withoutBackground
+  className="*:max-w-full"
+  src={itemRow}
+  alt="Notifications selected in the mobile bar with the Core label and icon defaults"
+/>
 
 ## Publish your changes
 
@@ -65,3 +84,9 @@ The first four limits count characters.
 ## Go back to the menu from config
 
 Choose **Reset to default → Save changes**. This replaces both published menus with the site's current defaults. The previous links remain in the activity log.
+
+## Related
+
+- [Main navigation](/docs/ui/site/navigation): the menu from config that the editor starts from.
+- [Plugin nav items](/docs/ui/site/navigation-items): how a plugin offers pages and panels in the picker.
+- [Mobile navigation](/docs/ui/site/mobile-navigation): how the published menus show on phones.

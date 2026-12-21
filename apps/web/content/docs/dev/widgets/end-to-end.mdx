@@ -13,7 +13,7 @@ implementation:
     - Define the widget with `defineWidget` and export it from the plugin's `src/widgets.tsx` as a named `blocks` export. Pass the same object to `buildApiPlugin({ blocks })`. Write the bare id; the registry adds the namespace.
     - Store widgets in a `blocks()` field with an explicit `allowed` list, then build and migrate with the project's scripts.
     - "Records of a content type with `publication: true` start as drafts. Publish them before reading them from the public API."
-    - Render with `ContentZone` or `ContentRenderer`. In an app, pass the generated `blocksRegistry` from `src/blocks.gen.ts`; in a plugin page, build one with `createBlockRegistry`. Do not fetch or validate widget data separately.
+    - Render with `ContentZone` or `ContentRenderer`. In an app, pass the generated `blocksRegistry` from `src/generated/blocks.gen.ts`; in a plugin page, build one with `createBlockRegistry`. Do not fetch or validate widget data separately.
   related:
     - title: Defining a widget
       href: /docs/dev/widgets/defining-a-block
@@ -115,7 +115,7 @@ export const widgets = {
 export const blocks = widgets;
 ```
 
-VitNode's Vite plugin imports `blocks` from each configured plugin's `widgets` module and writes `src/blocks.gen.ts` in the app. That file exports `blocksRegistry`, holding core's and every plugin's widgets. Add later widgets to the same `blocks` array.
+VitNode's Vite plugin imports `blocks` from each configured plugin's `widgets` module and writes `src/generated/blocks.gen.ts` in the app. That file exports `blocksRegistry`, holding core's and every plugin's widgets. Add later widgets to the same `blocks` array.
 
 </Step>
 
@@ -521,7 +521,7 @@ Register it in `src/routes.ts`:
 ```
 
 - **`contentPageItem`** turns a missing record into the app's 404 page.
-- **`createBlockRegistry`** builds a registry from core's widgets and yours, because a plugin page cannot import the app's `src/blocks.gen.ts`. A page in the app passes the generated `blocksRegistry` instead.
+- **`createBlockRegistry`** builds a registry from core's widgets and yours, because a plugin page cannot import the app's `src/generated/blocks.gen.ts`. A page in the app passes the generated `blocksRegistry` instead.
 - **`ContentZone`** renders the widgets under a name the [visual editor](/docs/dev/widgets/visual-editor) can target. `ContentRenderer` from `@vitnode/core/widgets/renderer` renders the same list without a name.
 
 </Step>
