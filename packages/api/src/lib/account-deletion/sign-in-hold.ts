@@ -50,8 +50,10 @@ export const holdSignInForAccountDeletion = async (
   const deletion = await findOpenAccountDeletion(c, userId);
   if (!deletion) return null;
 
-  const state = await readPasswordState(c, userId);
-  const secret = await holdSecret(c);
+  const [state, secret] = await Promise.all([
+    readPasswordState(c, userId),
+    holdSecret(c),
+  ]);
   const expiresAt = Date.now() + ACCOUNT_DELETION_HOLD_TTL_MS;
 
   return {

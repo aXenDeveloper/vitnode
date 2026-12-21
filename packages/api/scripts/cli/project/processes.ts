@@ -1,6 +1,15 @@
 import type { ChildProcess } from "node:child_process";
 
 import { spawn } from "node:child_process";
+import {
+  closeSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { RuntimeError } from "../errors";
 
@@ -45,6 +54,13 @@ export interface RunProcessOptions {
   command: string;
   cwd: string;
   env?: NodeJS.ProcessEnv;
+  /**
+   * How much captured output `runProcess` keeps, in characters, from the end.
+   * Defaults to 256 KiB - the end of a long log is where the error usually is.
+   * `Infinity` for output that is one document to parse, such as drizzle-kit's
+   * JSON plan, which a fresh database makes larger than that.
+   */
+  maxOutput?: number;
 }
 
 export interface ProcessResult {
@@ -53,7 +69,7 @@ export interface ProcessResult {
 }
 
 /** Keeps the end of a long log, which is where the error usually is. */
-const MAX_CAPTURE = 256 * 1024;
+const MAX_OUTPUT = 256 * 1024;
 
 const spawnChild = (
   options: RunProcessOptions,
@@ -73,26 +89,47 @@ const spawnChild = (
 /**
  * Runs a command to completion.
  *
+ * Captured output goes to a temporary file, not a pipe: Node writes to a pipe
+ * asynchronously, so a child that calls `process.exit()` right after printing
+ * - drizzle-kit does - loses everything past the pipe buffer (64 KiB), and
+ * its JSON plan with it. Writes to a file are synchronous.
+ *
  * Resolves with the exit code rather than rejecting on a non-zero one: whether
  * that is an error, and how to explain it, is the caller's decision. Rejects
  * only when the process could not be started at all.
  */
 export const runProcess = async (
   options: RunProcessOptions,
-): Promise<ProcessResult> =>
-  new Promise((resolve, reject) => {
-    const child = spawnChild(options, options.capture ? "pipe" : "inherit");
-    let output = "";
+): Promise<ProcessResult> => {
+  const captureDir = options.capture
+    ? mkdtempSync(join(tmpdir(), "vitnode-output-"))
+    : null;
+  const captureFile =
+    captureDir === null ? null : join(captureDir, "output.log");
+  const fd = captureFile === null ? null : openSync(captureFile, "w");
 
-    const collect = (chunk: Buffer) => {
-      output += chunk.toString("utf8");
-      if (output.length > MAX_CAPTURE) output = output.slice(-MAX_CAPTURE);
-    };
+  const readOutput = (): string => {
+    if (captureFile === null || captureDir === null) return "";
+    const output = readFileSync(captureFile, "utf8");
+    rmSync(captureDir, { force: true, recursive: true });
+    const maxOutput = options.maxOutput ?? MAX_OUTPUT;
 
-    child.stdout?.on("data", collect);
-    child.stderr?.on("data", collect);
+    return output.length > maxOutput ? output.slice(-maxOutput) : output;
+  };
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(options.command, [...options.args], {
+      cwd: options.cwd,
+      env: options.env ?? process.env,
+      shell: false,
+      stdio: fd === null ? "inherit" : ["ignore", fd, fd],
+      windowsHide: true,
+    });
+    // The child holds its own copy of the descriptor.
+    if (fd !== null) closeSync(fd);
 
     child.once("error", error => {
+      readOutput();
       reject(
         new RuntimeError(`Could not start ${options.command}.`, {
           cause: error,
@@ -100,9 +137,13 @@ export const runProcess = async (
       );
     });
     child.once("close", (code, signal) => {
-      resolve({ code: code ?? (signal === null ? 0 : 1), output });
+      resolve({
+        code: code ?? (signal === null ? 0 : 1),
+        output: readOutput(),
+      });
     });
   });
+};
 
 /** How long a child gets to exit cleanly before it is killed outright. */
 const KILL_TIMEOUT_MS = 5000;

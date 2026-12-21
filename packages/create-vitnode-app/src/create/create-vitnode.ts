@@ -15,6 +15,7 @@ import color from "picocolors";
 import type { InitGitResult } from "../helpers/init-git.js";
 import type { CreateCliReturn } from "../questions.js";
 
+import { generateInitialMigration } from "../helpers/generate-initial-migration.js";
 import { getAvailablePackageManagers } from "../helpers/get-available-package-managers.js";
 import { initGitRepository } from "../helpers/init-git.js";
 import { installDependencies } from "../helpers/install-dependencies.js";
@@ -389,12 +390,26 @@ export const createVitNode = async ({
     }
   }
 
+  let migrationFailure: null | string = null;
   if (install) {
     await installDependencies({
       packageManager,
       cwd: root,
       spinner,
     });
+
+    // Before git, so the schema's first migration is in the initial commit.
+    spinner.message("Generating the first database migration...");
+    const migration = await generateInitialMigration({
+      cwd:
+        mode === "apiMonorepo" || (monorepo && mode === "onlyApi")
+          ? monorepoStructure.api
+          : monorepo
+            ? monorepoStructure.web
+            : root,
+      root,
+    });
+    if (!migration.ok) migrationFailure = migration.output;
 
     spinner.message("Preparing README...");
     await copyFile(join(templatePath, "README.md"), join(root, "README.md"));
@@ -462,6 +477,16 @@ See [Docker](https://vitnode.com/docs/dev/deployments/docker) in the docs.
     `${color.green("Success!")} Created ${color.cyan(appName)} at ${color.cyan(root)}`,
   );
 
+  if (migrationFailure !== null) {
+    console.log(
+      color.yellow(
+        "Could not generate the first database migration - the dev script generates it when it first runs.",
+      ),
+    );
+    console.log(
+      color.dim(migrationFailure.trim().split("\n").slice(-15).join("\n")),
+    );
+  }
   if (gitResult && gitResult !== "created") {
     console.log(color.yellow(GIT_WARNINGS[gitResult]));
   }
