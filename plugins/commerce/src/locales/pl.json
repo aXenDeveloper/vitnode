@@ -40,7 +40,9 @@
       "waiting": "Oczekuje na płatność",
       "free": "Płatność niewymagana",
       "paid": "Wpłata otrzymana",
-      "unavailable": "Brak dostępnych ofert"
+      "unavailable": "Brak dostępnych ofert",
+      "pay": "Zapłać lub wznów płatność",
+      "sync": "Odśwież status"
     }
   },
   "@vitnode/commerce:store": "Commerce",

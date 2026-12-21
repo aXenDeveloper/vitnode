@@ -40,7 +40,9 @@
       "waiting": "Awaiting payment",
       "free": "No payment required",
       "paid": "Payment received",
-      "unavailable": "No offers available"
+      "unavailable": "No offers available",
+      "pay": "Pay or resume checkout",
+      "sync": "Refresh status"
     }
   },
   "@vitnode/commerce:store": "Commerce",

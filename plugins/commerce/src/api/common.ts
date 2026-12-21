@@ -41,3 +41,5 @@ export const changed = async (c: Ctx, action: string, id: number | string) =>
   c
     .get("events")
     .emit(changeEvent, { action, id: String(id) }, { pluginId: manifest.id });
+export const sandbox = (c: Ctx) =>
+  c.get("core").payments.providers.filter(p => p.sandbox === true);

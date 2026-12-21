@@ -218,6 +218,7 @@ export const StripePaymentAdapter = ({
     id,
     name,
     type: "stripe",
+    sandbox: !livemode,
 
     validateAmount: ({ amount, currency }) => {
       if (amount > MAX_AMOUNT) {

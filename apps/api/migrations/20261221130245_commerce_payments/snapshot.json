@@ -1,0 +1,272 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e1269109-41e5-4e6f-aeb5-e7e9c52b1bb6",
+  "prevIds": [
+    "dc3249d9-2080-4233-82fa-4435475b3780"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_order_settlements"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_order_settlements",
+        "n|tbl|public.commerce_order_settlements",
+        "e|tbl|public.commerce_order_settlements",
+        "n|rel|public.commerce_order_settlements",
+        "n|type|public.commerce_order_settlements",
+        "n|rel|public.commerce_order_settlements_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commerce_orders",
+        "providerId"
+      ],
+      "writes": [
+        "s|col|public.commerce_orders.providerId",
+        "n|col|public.commerce_orders.providerId",
+        "e|col|public.commerce_orders.providerId"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commerce_orders",
+        "providerType"
+      ],
+      "writes": [
+        "s|col|public.commerce_orders.providerType",
+        "n|col|public.commerce_orders.providerType",
+        "e|col|public.commerce_orders.providerType"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_order_settlements"
+      ],
+      "writes": [
+        "s|fk|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "n|fk|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "e|fk|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "n|con|public.commerce_order_settlements.commerce_order_settlements_paymentId_core_payments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_order_settlements",
+        "n|sch|public",
+        "n|tbl|public.core_payments",
+        "n|sch|public",
+        "n|col|public.commerce_order_settlements.paymentId",
+        "n|col|public.core_payments.id",
+        "e|uniqueness|public.core_payments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_order_settlements"
+      ],
+      "writes": [
+        "s|fk|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "n|fk|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "e|fk|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "n|con|public.commerce_order_settlements.commerce_order_settlements_orderId_commerce_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_order_settlements",
+        "n|sch|public",
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|col|public.commerce_order_settlements.orderId",
+        "n|col|public.commerce_orders.id",
+        "e|uniqueness|public.commerce_orders.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_order_settlements",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "paymentId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "providerId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_orders",
+        "name": "providerType",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "commerce_order_settlements_paymentId_core_payments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "paymentId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_payments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "commerce_order_settlements_orderId_commerce_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_order_settlements",
+        "name": "commerce_order_settlements_pkey",
+        "columns": [
+          "paymentId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

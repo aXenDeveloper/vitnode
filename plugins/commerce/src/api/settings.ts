@@ -6,6 +6,7 @@ import { settingsSchema } from "../schemas";
 import { admin } from "../staff-permissions";
 import { buildRoute } from "./builders";
 import { lockStore, togglePrices } from "./catalog";
+import { sandbox } from "./common";
 import { audit, body, changed, type Db, ok } from "./common";
 
 export const readStore = async (db: Db) =>
@@ -31,10 +32,7 @@ export const settingsRoutes = [
               enabled: false,
             },
           ),
-          providers: c
-            .get("payments")
-            .providers()
-            .map(p => p.name),
+          providers: sandbox(c).map(p => p.name),
         },
         200,
       ),

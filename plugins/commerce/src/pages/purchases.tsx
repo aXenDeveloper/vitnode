@@ -1,4 +1,9 @@
-import { CheckIcon, ShoppingBagIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowsClockwiseIcon,
+  CheckIcon,
+  CreditCardIcon,
+  ShoppingBagIcon,
+} from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@vitnode/core/components/ui/button";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -17,6 +22,23 @@ const Purchases = () => {
       check(
         await fetcher({ plugin, module: "shop", method: "get", path: "/mine" }),
       ),
+  });
+  const checkout = useMutation({
+    mutationFn: async (values: { id: string; refresh: boolean }) =>
+      check(
+        await fetcher({
+          plugin,
+          module: "shop",
+          method: "post",
+          path: "/checkout",
+          args: { body: values },
+        }),
+      ),
+    onSuccess: async ({ url }) => {
+      if (url) window.location.assign(url);
+      else await query.refetch();
+    },
+    onError: () => toast.error(t("failed")),
   });
   const create = useMutation({
     mutationFn: async ({ item, key }: { item: Quote; key: string }) =>
@@ -98,6 +120,25 @@ const Purchases = () => {
             {o.created} · {o.id}
           </small>
           <p>{t(o.state)}</p>
+          {o.state === "waiting" && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={checkout.isPending}
+                onClick={() => checkout.mutate({ id: o.id, refresh: false })}
+              >
+                <CreditCardIcon aria-hidden weight="duotone" />
+                {t("pay")}
+              </Button>
+              <Button
+                disabled={checkout.isPending}
+                onClick={() => checkout.mutate({ id: o.id, refresh: true })}
+                variant="outline"
+              >
+                <ArrowsClockwiseIcon aria-hidden />
+                {t("sync")}
+              </Button>
+            </div>
+          )}
         </article>
       ))}
     </section>

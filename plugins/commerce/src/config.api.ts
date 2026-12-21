@@ -7,6 +7,7 @@ import { buildModule } from "./api/builders";
 import { catalogRoutes } from "./api/catalog";
 import { changeEvent } from "./api/common";
 import { orderRoutes } from "./api/orders";
+import { checkoutRoute, paymentTask } from "./api/payment";
 import { settingsRoutes } from "./api/settings";
 import { manifest } from "./manifest.gen";
 import { staffPermissions } from "./staff-permissions";
@@ -19,7 +20,11 @@ export const commerceApiPlugin = () =>
     modules: [
       buildModule({
         name: "shop",
-        routes: [...orderRoutes(async () => await Promise.resolve(false))],
+        queueTasks: [paymentTask],
+        routes: [
+          checkoutRoute(async () => await Promise.resolve(false)),
+          ...orderRoutes(async () => await Promise.resolve(false)),
+        ],
       }),
       buildModule({
         name: "admin",

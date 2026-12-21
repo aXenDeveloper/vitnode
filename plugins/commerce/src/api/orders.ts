@@ -18,6 +18,7 @@ import {
 } from "../schemas";
 import { buildRoute } from "./builders";
 import { lockStore } from "./catalog";
+import { sandbox } from "./common";
 import { audit, body, changed, type Ctx, type Db, ok } from "./common";
 import { readStore } from "./settings";
 
@@ -87,7 +88,7 @@ export const orderRoutes = (allowed: Preflight) =>
           for (const p of active)
             for (const item of quote(s, p))
               if (
-                (item.amount === 0 || c.get("payments").providers().length) &&
+                (item.amount === 0 || sandbox(c).length) &&
                 (await allowed(db, id, item))
               )
                 offers.push(item);
@@ -137,7 +138,7 @@ export const orderRoutes = (allowed: Preflight) =>
             s && product && quote(s, product).find(q => matches(q, input));
           if (
             !item ||
-            (item.amount > 0 && !c.get("payments").providers().length) ||
+            (item.amount > 0 && !sandbox(c).length) ||
             !(await allowed(tx, id, item))
           )
             throw new HTTPException(409);

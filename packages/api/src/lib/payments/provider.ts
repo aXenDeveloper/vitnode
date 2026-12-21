@@ -115,6 +115,8 @@ export interface PaymentProviderApiPlugin {
    * Optional, but without it a missed webhook is only fixed by a redelivery.
    */
   retrieveCheckout?: (checkoutId: string) => Promise<PaymentCheckoutState>;
+  /** True only when checkout cannot move real money. */
+  sandbox?: boolean;
   /** The adapter kind, e.g. `"stripe"`. Several instances may share a type. */
   type: string;
   /**

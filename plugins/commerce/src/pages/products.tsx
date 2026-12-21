@@ -117,8 +117,8 @@ const Products = () => {
                       component: f => (
                         <AutoFormNullableNumber
                           {...f}
-                          toggleLabel={t("absent")}
                           label={t("price")}
+                          toggleLabel={t("absent")}
                         />
                       ),
                     },
