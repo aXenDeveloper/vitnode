@@ -48,6 +48,10 @@ import {
   verifySsoLinkToken,
 } from "./sso-link-token";
 import { UserModel } from "./user";
+import {
+  clearPasswordAttempts,
+  reservePasswordAttempt,
+} from "./user/password-attempts";
 
 /** The account an SSO provider returned, as an adapter's `fetchUser` maps it. */
 export interface SSOProviderUser {
@@ -534,6 +538,7 @@ export class SSOModel {
       throw new HTTPException(400, { message: "Invalid link token" });
     }
 
+    await reservePasswordAttempt(this.c.get("db"), offer.email);
     const [user] = await this.c
       .get("db")
       .select({
@@ -557,9 +562,17 @@ export class SSOModel {
       throw new HTTPException(403);
     }
 
+    await clearPasswordAttempts(this.c.get("db"), offer.email);
     await this.c
       .get("db")
       .transaction(async tx => {
+        const [current] = await tx
+          .select({ password: core_users.password, email: core_users.email })
+          .from(core_users)
+          .where(eq(core_users.id, user.id))
+          .for("update");
+        if (current?.password !== user.password || current.email !== user.email)
+          throw new HTTPException(403);
         const [existing] = await tx
           .select({ userId: core_users_sso.userId })
           .from(core_users_sso)

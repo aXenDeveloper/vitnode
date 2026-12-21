@@ -8,6 +8,7 @@ import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
 import { core_users_mfa } from "@/database/mfa";
 import { core_sessions_known_devices } from "@/database/sessions";
+import { core_users } from "@/database/users";
 import { sealSecret } from "@/lib/crypto/secret-box";
 import { generateTotpSecret, TOTP_PERIOD_SECONDS } from "@/lib/mfa/totp";
 import { createTestCache } from "@/tests/cache";
@@ -30,6 +31,7 @@ const OTHER_DEVICE = "device-b";
 const harness = async () => {
   const secret = generateTotpSecret();
   const memory = createMemoryDb([
+    [core_users, [{ id: USER_ID, password: "stored" }]],
     [
       core_sessions_known_devices,
       [DEVICE, OTHER_DEVICE].map((publicId, index) => ({

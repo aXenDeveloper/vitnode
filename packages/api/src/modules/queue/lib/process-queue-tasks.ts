@@ -272,6 +272,11 @@ const saveQueueTaskResult = async (
     .get("db")
     .update(core_queue)
     .set({
+      ...(task.pluginId === "@vitnode/core" &&
+      task.name === "send-email" &&
+      result.status === "completed"
+        ? { payload: {} }
+        : {}),
       attempts: result.deferred
         ? sql`GREATEST(${core_queue.attempts} - 1, 0)`
         : undefined,

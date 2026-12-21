@@ -1323,13 +1323,11 @@
         },
         "password": {
           "label": "Password",
-          "invalid": "Password is too weak.",
+          "invalid": "Use 8–1,024 characters and avoid common or compromised passwords.",
           "requirements": {
-            "label": "Password should contain:",
+            "label": "Password requirements",
             "min_length": "At least 8 characters",
-            "uppercase": "At least one uppercase letter",
-            "number": "At least one number",
-            "special_char": "At least one special character",
+            "uncommon": "Avoid common or compromised passwords",
             "met": "Done",
             "unmet": "Missing"
           }
@@ -5726,7 +5724,7 @@
           "passwordDesc": "{name} is signed out of every device and must use the new password next time.",
           "newPassword": "New password",
           "confirmPassword": "Confirm password",
-          "passwordMin": "Use at least {min} characters.",
+          "passwordMin": "Use {min}–1,024 characters and avoid common or compromised passwords.",
           "passwordMismatch": "Passwords don't match.",
           "passwordSubmit": "Set password",
           "passwordSaved": "Password changed",
@@ -5892,7 +5890,7 @@
         },
         "password": {
           "label": "Password",
-          "invalid": "Password must be at least 8 characters."
+          "invalid": "Use 8–1,024 characters and avoid common or compromised passwords."
         },
         "submit": "Create User",
         "success": "User “{name}” has been created."

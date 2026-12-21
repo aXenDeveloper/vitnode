@@ -7,7 +7,10 @@ import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { runAfterResponse } from "@/lib/after-response";
 import { processQueueTasksByIds } from "@/modules/queue/lib/process-queue-tasks";
-import { sendEmailQueueTask } from "@/modules/queue/tasks/send-email.task";
+import {
+  sealEmail,
+  sendEmailQueueTask,
+} from "@/modules/queue/tasks/send-email.task";
 
 import type { DefaultTemplateEmailProps } from "../emails/default-template";
 
@@ -76,6 +79,8 @@ export type EmailModelSendArgs = {
   html?: string;
   locale?: string;
   replyTo?: string;
+  /** Encrypt the queued message with VITNODE_EMAIL_QUEUE_KEY. Without a key, deliver directly and skip persistence. */
+  sensitive?: boolean;
   /** A string, or a function translating it with the recipient's locale and messages. */
   subject:
     | ((props: Pick<DefaultTemplateEmailProps, "i18n">) => string)
@@ -273,6 +278,7 @@ export class EmailModel {
    * for the provider. Delivery is attempted right after the response, and the
    * queue retries it if that fails.
    *
+   * Sensitive mail without a queue key waits for the provider and has no durable retries.
    * @throws `HTTPException(500)` when no email adapter is configured, and
    * `HTTPException(400)` when there is no recipient address.
    */
@@ -280,14 +286,18 @@ export class EmailModel {
     this.requireProvider();
     const email = await this.build(args);
 
-    // The task is core's even when a plugin route sends the email.
-    const { id } = await this.c.get("queue").dispatch(sendEmailQueueTask, {
-      to: email.to,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
-      ...(email.replyTo ? { replyTo: email.replyTo } : {}),
-    });
+    if (args.sensitive && !process.env.VITNODE_EMAIL_QUEUE_KEY) {
+      try {
+        await this.deliver(email);
+      } catch {
+        throw new Error("Sensitive email delivery failed.");
+      }
+      return;
+    }
+    const payload = args.sensitive ? await sealEmail(email) : email;
+    const { id } = await this.c
+      .get("queue")
+      .dispatch(sendEmailQueueTask, payload);
     if (id !== null) this.queued.push(id);
   }
 }

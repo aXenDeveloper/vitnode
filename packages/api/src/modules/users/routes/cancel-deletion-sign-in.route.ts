@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { releaseAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
 import { completeSignIn } from "@/models/user/complete-sign-in";
+import { checkPasswordSignIn } from "@/models/user/password-guard";
 
 export const zodCancelDeletionSignInSchema = z.object({
   token: z.string().min(16).max(2048),
@@ -43,18 +44,20 @@ export const cancelDeletionSignInRoute = buildRoute({
   },
   handler: async c => {
     const { token } = c.req.valid("json");
-    const userId = await releaseAccountDeletionHold(c, token);
+    const state = await releaseAccountDeletionHold(c, token);
 
-    if (userId === null) {
+    if (state === null) {
       return c.json({ error: "invalid_hold" as const }, 400);
     }
 
-    await completeSignIn(c, {
+    const userId = state.id;
+    const result = await completeSignIn(c, {
       admin: false,
       method: "deletion_cancel",
       userId,
     });
 
+    await checkPasswordSignIn(c, state, false, result);
     return c.json({ id: userId }, 201);
   },
 });

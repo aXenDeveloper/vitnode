@@ -1,4 +1,8 @@
 import { PASSKEY_NAME_MAX_LENGTH } from "@vitnode/api/lib/passkey";
+import {
+  acceptsNewPassword,
+  PASSWORD_MIN_LENGTH,
+} from "@vitnode/api/lib/password-policy";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 import { z } from "zod";
@@ -17,8 +21,6 @@ import {
   setAdminUserPassword,
 } from "./user-account-mutations";
 
-const PASSWORD_MIN_LENGTH = 8;
-
 export const PasswordForm = ({
   onSaved,
   user,
@@ -33,8 +35,8 @@ export const PasswordForm = ({
     .object({
       password: z
         .string()
-        .min(
-          PASSWORD_MIN_LENGTH,
+        .refine(
+          acceptsNewPassword,
           t("passwordMin", { min: PASSWORD_MIN_LENGTH }),
         )
         .default(""),

@@ -98,6 +98,8 @@ Skip this step for a single app: its API is part of the build above. For a stand
 
 ## Build and run
 
+For [encrypted email retries](/docs/dev/deployments/self-hosted#encrypted-email-retries), set `VITNODE_EMAIL_QUEUE_KEY` in the `.env` of the Bun process that runs the API. Use the same key on any separate queue workers.
+
 Deploy as in [Self-hosted](/docs/dev/deployments/self-hosted), with the same four commands:
 
 <Tabs groupId="package-manager" persist items={["bun", "pnpm", "npm"]} label="Deploy on Bun">

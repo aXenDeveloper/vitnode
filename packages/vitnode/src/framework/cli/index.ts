@@ -10,6 +10,7 @@ import {
 import {
   assertComponentsImportable,
   configuredPluginIds,
+  writeGeneratedRegistries,
 } from "../vite/plugin-routes";
 
 /**
@@ -21,6 +22,7 @@ export const frontendCliIntegration = {
   assertComponentsImportable,
   compilePluginRoutes,
   configuredPluginIds,
+  generateRegistries: writeGeneratedRegistries,
   pluginsFromLoadedConfig,
   routeDeclarationsFromRoutesModule,
 } satisfies FrontendCliIntegration<CompiledPluginRoutes>;

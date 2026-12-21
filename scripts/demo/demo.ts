@@ -23,6 +23,7 @@
  */
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
 import type { DemoContext, DemoMember, DemoModule } from "./types";
@@ -179,11 +180,51 @@ const signIn = async (
   isAdmin = false,
 ): Promise<Client | null> => {
   const client = new Client(base, label, apiBase);
-  const result = await client.request(api(CORE_PLUGIN, "/users/sign_in"), {
+  const result = await client.request<{
+    challengeToken?: string;
+    error?: string;
+  }>(api(CORE_PLUGIN, "/users/sign_in"), {
     body: { email, password, ...(isAdmin ? { isAdmin: true } : {}) },
     method: "POST",
   });
 
+  if (
+    result.status === 401 &&
+    result.data?.error === "mfa_required" &&
+    result.data.challengeToken
+  ) {
+    if (!process.stdin.isTTY)
+      throw new Error(
+        "Run the demo in a terminal to enter the authenticator code.",
+      );
+    const terminal = createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    try {
+      const code = await terminal.question(
+        `Enter a fresh authenticator code for ${label}: `,
+      );
+      if (!/^\d{6}$/.test(code.trim())) throw new Error("Expected six digits.");
+      const verified = await client.request(
+        api(CORE_PLUGIN, "/users/sign_in/mfa"),
+        {
+          body: {
+            challengeToken: result.data.challengeToken,
+            code: code.trim(),
+          },
+          method: "POST",
+        },
+      );
+      if (!verified.ok)
+        throw new Error(
+          "Authenticator code rejected. Use a fresh code for each session.",
+        );
+      return client;
+    } finally {
+      terminal.close();
+    }
+  }
   return result.ok ? client : null;
 };
 

@@ -720,6 +720,21 @@ const writeGenerated = async (
   };
 };
 
+/**
+ * Writes the app's `src/*.gen.ts` registries once, outside Vite, with the
+ * default host routes folder. The `vitnode` CLI runs it before anything loads
+ * `src/vitnode.api.config.ts` - drizzle-kit included - because that config
+ * imports `content-modules.gen.ts` and `plugin-inventory.gen.ts`, which a
+ * fresh app does not have until Vite starts. Node only.
+ *
+ * @throws On the same configuration problems that fail `vite dev`.
+ */
+export const writeGeneratedRegistries = async (
+  appRoot: string,
+): Promise<void> => {
+  await writeGenerated(appRoot, { appRoot });
+};
+
 export interface VitNodePluginRoutesApi {
   /**
    * Whether the app's server entry wraps the server with `withPageCache`.

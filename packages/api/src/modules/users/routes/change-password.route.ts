@@ -12,14 +12,12 @@ import { passwordChangedNotification } from "@/lib/notifications/core-types";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { sendSecurityAlert } from "@/lib/security-alerts";
 import { ForgotPasswordTokenModel, PasswordModel } from "@/models/password";
-import { revokeSessions } from "@/models/session-revoke";
-
-import { USER_PASSWORD_MAX_LENGTH } from "../lib/credential-limits";
+import { finishSessionRevocation } from "@/models/session-revoke";
+import { resetCredentials } from "@/models/user/reset-credentials";
+import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 export const zodChangePasswordSchema = z.object({
-  password: z.string().min(8).max(USER_PASSWORD_MAX_LENGTH).openapi({
-    example: "Test123!",
-  }),
+  password: zodNewPassword,
   userId: z.number().openapi({ example: 123456 }),
   token: z.string().max(512).openapi({ example: "abcdefg12345" }),
 });
@@ -64,35 +62,45 @@ export const changePasswordRoute = buildRoute({
     // who reads the table.
     const hashedToken = new ForgotPasswordTokenModel().hashResetToken(token);
 
-    const [user] = await c
-      .get("db")
+    const db = c.get("db");
+    const validToken = () =>
+      and(
+        eq(core_users_forgot_password.userId, userId),
+        eq(core_users_forgot_password.token, hashedToken),
+        gt(core_users_forgot_password.expiresAt, new Date()),
+      );
+    // Avoid a costly derivation on obviously invalid links. Only the conditional
+    // delete inside the transaction grants permission to replace a password.
+    const [candidate] = await db
       .select({ id: core_users_forgot_password.id })
       .from(core_users_forgot_password)
-      .where(
-        and(
-          eq(core_users_forgot_password.userId, userId),
-          eq(core_users_forgot_password.token, hashedToken),
-          gt(core_users_forgot_password.expiresAt, new Date()),
-        ),
-      )
+      .where(validToken())
       .limit(1);
-
-    if (!user) {
-      throw new HTTPException(400, { message: "Invalid token" });
-    }
-
+    if (!candidate) throw new HTTPException(400, { message: "Invalid token" });
     const hashPassword = await new PasswordModel().encryptPassword(password);
-    await Promise.all([
-      c
-        .get("db")
-        .update(core_users)
-        .set({ password: hashPassword })
-        .where(eq(core_users.id, userId)),
-      c
-        .get("db")
+    const { user, revoked } = await db.transaction(async tx => {
+      const [owner] = await tx
+        .select({
+          id: core_users.id,
+          email: core_users.email,
+          emailVerified: core_users.emailVerified,
+        })
+        .from(core_users)
+        .where(eq(core_users.id, userId))
+        .for("update");
+      const [spent] = await tx
         .delete(core_users_forgot_password)
-        .where(eq(core_users_forgot_password.id, user.id)),
-    ]);
+        .where(validToken())
+        .returning({ id: core_users_forgot_password.id });
+      if (!owner || !spent)
+        throw new HTTPException(400, { message: "Invalid token" });
+      await tx
+        .update(core_users)
+        .set({ password: hashPassword, emailVerified: true })
+        .where(eq(core_users.id, userId));
+      return { user: owner, revoked: await resetCredentials(tx, owner) };
+    });
+    await finishSessionRevocation(c, revoked);
     await sendSecurityAlert(c, async notifications =>
       notifications.publish({
         actorId: null,
@@ -104,26 +112,11 @@ export const changePasswordRoute = buildRoute({
     );
     await c.get("events").emit(userPasswordUpdatedEvent, { userId });
 
-    const [confirmed] = await c
-      .get("db")
-      .update(core_users)
-      .set({ emailVerified: true })
-      .where(
-        and(eq(core_users.id, userId), eq(core_users.emailVerified, false)),
-      )
-      .returning({ email: core_users.email });
-    if (confirmed) {
+    if (!user.emailVerified) {
       await c
         .get("events")
-        .emit(userEmailVerifiedEvent, { email: confirmed.email, userId });
+        .emit(userEmailVerifiedEvent, { email: user.email, userId });
     }
-
-    // After the new password is in place, so a failure above cannot sign
-    // somebody out without having changed anything. Whoever reset this password
-    // is doing it because the old credential is not trusted any more, and every
-    // session opened with it is exactly as untrusted - including the attacker's,
-    // which would otherwise outlive the reset by up to ninety days.
-    await revokeSessions(c, { userId });
 
     return c.text("Password changed", 201);
   },

@@ -56,6 +56,7 @@ Set them in the Vercel project before the first build. Some are compiled into th
 | `POSTGRES_URL`               | Required.                                                                                              |
 | `VITNODE_WEB_URL`            | Your production origin. Email links, SSO callbacks and password-reset links use it.                    |
 | `CRON_SECRET`                | Required if anything schedules cron. A long random string.                                             |
+| `VITNODE_EMAIL_QUEUE_KEY`    | Optional server secret for [encrypted email retries](/docs/dev/deployments/self-hosted#encrypted-email-retries). Generate a separate value for each environment with `openssl rand -hex 32`. |
 | `REDIS_URL` `REDIS_PASSWORD` | Strongly recommended. Without Redis, rate limits and cache are [per instance](#gotchas).               |
 | `VITNODE_TRUSTED_PROXY_HOPS` | `1`. Vercel's edge is the one proxy in front of your app, so the rate limiter sees real visitor IPs.   |
 | `VITNODE_API_URL`            | Leave unset. The single app answers `/api/*` itself and works out the origin from each request.        |

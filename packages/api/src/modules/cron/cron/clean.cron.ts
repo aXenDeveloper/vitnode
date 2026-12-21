@@ -11,6 +11,7 @@ import {
   core_users_known_devices,
 } from "@/database/sessions";
 import {
+  core_password_attempts,
   core_users_confirm_emails,
   core_users_forgot_password,
 } from "@/database/users";
@@ -65,6 +66,10 @@ export const cleanCron = buildCron({
             ),
           ),
         );
+
+      await tx
+        .delete(core_password_attempts)
+        .where(lt(core_password_attempts.expiresAt, new Date()));
 
       // Delete expired forgot password tokens
       await tx

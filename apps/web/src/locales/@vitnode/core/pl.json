@@ -2718,7 +2718,7 @@
           "min_length": "Nazwa użytkownika musi mieć co najmniej 3 znaki."
         },
         "password": {
-          "invalid": "Hasło musi mieć co najmniej 8 znaków.",
+          "invalid": "Użyj od 8 do 1024 znaków. Unikaj popularnych haseł i haseł z wycieków.",
           "label": "Hasło"
         },
         "submit": "Utwórz użytkownika",
@@ -2937,7 +2937,7 @@
           "passwordDesc": "{name} zostanie wylogowany ze wszystkich urządzeń i przy następnym logowaniu musi użyć nowego hasła.",
           "newPassword": "Nowe hasło",
           "confirmPassword": "Potwierdź hasło",
-          "passwordMin": "Użyj co najmniej {min} znaków.",
+          "passwordMin": "Użyj od {min} do 1024 znaków. Unikaj popularnych haseł i haseł z wycieków.",
           "passwordMismatch": "Hasła nie są takie same.",
           "passwordSubmit": "Ustaw hasło",
           "passwordSaved": "Hasło zmienione",
@@ -4953,16 +4953,14 @@
           "label": "Newsletter"
         },
         "password": {
-          "invalid": "Hasło jest zbyt słabe.",
+          "invalid": "Użyj od 8 do 1024 znaków. Unikaj popularnych haseł i haseł z wycieków.",
           "label": "Hasło",
           "requirements": {
-            "label": "Hasło powinno zawierać:",
+            "label": "Wymagania dotyczące hasła",
             "met": "Spełnione",
             "min_length": "Co najmniej 8 znaków",
-            "number": "Co najmniej jedną cyfrę",
-            "special_char": "Co najmniej jeden znak specjalny",
             "unmet": "Brakuje",
-            "uppercase": "Co najmniej jedną wielką literę"
+            "uncommon": "Unikaj popularnych haseł i haseł z wycieków"
           }
         },
         "submit": "Zarejestruj się",

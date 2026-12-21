@@ -1,23 +1,15 @@
-import type { Context } from "hono";
-
-import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
-import { core_admin_sessions } from "@/database/admins";
-import { core_sessions } from "@/database/sessions";
 import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
-import { deleteAuthCookie } from "@/lib/auth-cookie";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
-import { hashSessionToken } from "@/lib/session-token";
 import {
   EMAIL_NOT_VERIFIED,
   mustVerifyEmail,
 } from "@/models/email-verification";
 import { UserModel } from "@/models/user";
 import { completeSignIn } from "@/models/user/complete-sign-in";
-import { isPasswordStillCurrent } from "@/models/user/sign-in-with-passwords";
+import { checkPasswordSignIn } from "@/models/user/password-guard";
 
 import {
   USER_EMAIL_MAX_LENGTH,
@@ -36,32 +28,6 @@ export const zodSignInSchema = z.object({
     example: false,
   }),
 });
-
-const revokeIfPasswordChanged = async (
-  c: Context,
-  data: { id: number; passwordHash: string },
-  { admin, token }: { admin: boolean; token: string },
-): Promise<void> => {
-  if (await isPasswordStillCurrent(c, data)) return;
-
-  const hashed = await hashSessionToken(token);
-  const { authorization } = c.get("core");
-  if (admin) {
-    await c
-      .get("db")
-      .delete(core_admin_sessions)
-      .where(eq(core_admin_sessions.token, hashed));
-    deleteAuthCookie(c, authorization.adminCookieName);
-  } else {
-    await c
-      .get("db")
-      .delete(core_sessions)
-      .where(eq(core_sessions.token, hashed));
-    deleteAuthCookie(c, authorization.cookieName);
-  }
-
-  throw new HTTPException(403);
-};
 
 export const signInRoute = buildRoute({
   termsAcceptance: "exempt",
@@ -125,12 +91,11 @@ export const signInRoute = buildRoute({
       method: "password",
       userId: data.id,
     });
+    await checkPasswordSignIn(c, data, admin, result);
     if (result.kind === "mfa_required") {
       return c.json(mfaRequiredBody(result), 401);
     }
     if (result.kind === "deletion_hold") return c.json(result.hold, 403);
-
-    await revokeIfPasswordChanged(c, data, { admin, token: result.token });
 
     return c.json({ id: data.id }, 201);
   },

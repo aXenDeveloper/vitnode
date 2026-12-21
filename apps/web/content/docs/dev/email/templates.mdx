@@ -228,7 +228,13 @@ A note id that does not exist returns `404`, and a request without the **Create 
 
 ## Queued or immediate
 
-`send()` renders the email during the request and stores it as a `send-email` task in the [queue](/docs/dev/advanced/queue). VitNode tries delivery right after the response, so a password reset doesn't wait for cron, and retries a failure up to three attempts.
+`send()` renders the email during the request and stores it as a `send-email` task in the [queue](/docs/dev/advanced/queue). VitNode tries delivery right after the response and makes up to three attempts. A successful delivery clears the stored message.
+
+Set `sensitive: true` in `send()` for messages containing secrets. VitNode already does this for password resets, email verification and SSO confirmation. Without a queue key, these messages go directly to the provider and have no durable retries.
+
+To enable encrypted retries, generate a dedicated key with `openssl rand -hex 32`. Store the same value in the `VITNODE_EMAIL_QUEUE_KEY` secret on every API and queue worker. Keep the key outside PostgreSQL. Drain pending jobs before rotating it.
+
+Request a password reset with a test account. Check that the link arrives and that **Debug Panel → Queue** shows a completed `send-email` job. Jobs queued before the upgrade retain their original payload until delivery or cleanup.
 
 `build()` then `deliver()` skips the queue and waits for the provider. Use it only when the route must know the outcome, because a failure is then the route's problem:
 

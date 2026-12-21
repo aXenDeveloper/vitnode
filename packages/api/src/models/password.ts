@@ -6,25 +6,29 @@ const SALT_BYTES = 16;
 /** Length of the derived key, in bytes. */
 const KEY_BYTES = 64;
 
-/**
- * A syntactically valid hash that matches nothing.
- *
- * {@link PasswordModel.verifyDummyPassword} derives against it so that "no such
- * account" costs the same as "wrong password" - see that method.
- */
-const DUMMY_HASH = `${"0".repeat(SALT_BYTES * 2)}:${"0".repeat(KEY_BYTES * 2)}`;
+// Keep the memory footprint at 16 MiB per derivation on Workers. Only
+// known profiles can select costs, never arbitrary values from a row.
+const PROFILE = "scrypt$v=1$N=16384,r=8,p=5$";
+const DUMMY_HASH =
+  PROFILE + "0".repeat(SALT_BYTES * 2) + ":" + "0".repeat(KEY_BYTES * 2);
 
-const scrypt = async (password: string, salt: string): Promise<Buffer> =>
+const scrypt = async (password: string, salt: string, p = 5): Promise<Buffer> =>
   await new Promise((resolve, reject) => {
-    crypto.scrypt(password, salt, KEY_BYTES, (err, derivedKey) => {
-      if (err) {
-        reject(err);
+    crypto.scrypt(
+      password,
+      salt,
+      KEY_BYTES,
+      { N: 16384, r: 8, p },
+      (err, derivedKey) => {
+        if (err) {
+          reject(err);
 
-        return;
-      }
+          return;
+        }
 
-      resolve(derivedKey);
-    });
+        resolve(derivedKey);
+      },
+    );
   });
 
 export class PasswordModel {
@@ -32,7 +36,11 @@ export class PasswordModel {
     const salt = crypto.randomBytes(SALT_BYTES).toString("hex");
     const derivedKey = await scrypt(password, salt);
 
-    return `${salt}:${derivedKey.toString("hex")}`;
+    return `${PROFILE}${salt}:${derivedKey.toString("hex")}`;
+  }
+
+  needsUpgrade(hash: string): boolean {
+    return !hash.startsWith(PROFILE);
   }
 
   /**
@@ -52,26 +60,17 @@ export class PasswordModel {
   }
 
   async verifyPassword(password: string, hash: string): Promise<boolean> {
-    const [salt, key] = hash.split(":");
-
-    // A row whose hash is not `salt:key` cannot match anything, and saying so is
-    // the whole answer. Reading `key` as hex regardless used to throw out of the
-    // promise executor, which reached the client as a 500 rather than as a
-    // refused sign-in.
-    if (!salt || !key) return false;
-
-    const keyBuffer = Buffer.from(key, "hex");
-    const derivedKey = await scrypt(password, salt);
-
-    if (keyBuffer.length !== derivedKey.length) {
-      // Still compare, so a truncated stored hash is not distinguishable by how
-      // quickly it is rejected.
-      crypto.timingSafeEqual(derivedKey, derivedKey);
-
+    const legacy = !hash.startsWith(PROFILE);
+    const encoded = legacy ? hash : hash.slice(PROFILE.length);
+    if (!/^(?:[a-f0-9]{16}|[a-f0-9]{32}):[a-f0-9]{128}$/.test(encoded))
       return false;
-    }
-
-    return crypto.timingSafeEqual(keyBuffer, derivedKey);
+    const [salt, key] = encoded.split(":");
+    if (!legacy && salt.length !== SALT_BYTES * 2) return false;
+    const derivedKey = await scrypt(password, salt, legacy ? 1 : 5);
+    const valid = crypto.timingSafeEqual(Buffer.from(key, "hex"), derivedKey);
+    // Keep an incorrect legacy password comparable to an unknown account.
+    if (legacy && !valid) await scrypt(password, salt, 4);
+    return valid;
   }
 }
 

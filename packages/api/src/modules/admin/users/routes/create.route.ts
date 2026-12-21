@@ -7,8 +7,8 @@ import { UserModel } from "@/models/user";
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
-  USER_PASSWORD_MAX_LENGTH,
 } from "@/modules/users/lib/credential-limits";
+import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
 
@@ -24,9 +24,7 @@ export const zodCreateUserAdminSchema = z.object({
     .refine(val => nameRegex.test(val), {
       message: "Invalid name",
     }),
-  password: z.string().min(8).max(USER_PASSWORD_MAX_LENGTH).openapi({
-    example: "Test123!",
-  }),
+  password: zodNewPassword,
 });
 
 export const createUserAdminRoute = buildRoute({

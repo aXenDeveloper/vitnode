@@ -408,3 +408,15 @@ export const core_users_forgot_password = camelCase.table.withRLS(
     expiresAt: t.timestamp().notNull(),
   }),
 );
+
+/** One shared sign-in budget per canonical address, including unknown addresses. */
+export const core_password_attempts = camelCase.table.withRLS(
+  "core_password_attempts",
+  t => ({
+    identifier: t.varchar({ length: 64 }).primaryKey(),
+    attempts: t.integer().notNull(),
+    retryAt: t.timestamp().notNull(),
+    expiresAt: t.timestamp().notNull(),
+  }),
+  t => [index("core_password_attempts_expires_at_idx").on(t.expiresAt)],
+);

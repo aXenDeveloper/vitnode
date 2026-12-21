@@ -34,7 +34,7 @@ describe("PasswordModel", () => {
   it("uses a 16-byte salt", async () => {
     const [salt] = (await passwords.encryptPassword("Test123!")).split(":");
 
-    expect(salt).toHaveLength(32);
+    expect(salt.split("$").at(-1)).toHaveLength(32);
   });
 
   it("still verifies hashes written with the previous 8-byte salt", async () => {

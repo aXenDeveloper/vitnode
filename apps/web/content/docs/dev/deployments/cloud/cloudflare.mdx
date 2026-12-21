@@ -147,6 +147,8 @@ Put local variables in `.dev.vars` in the app's folder, and never commit it:
 POSTGRES_URL=postgresql://user:password@127.0.0.1:5432/vitnode
 VITNODE_WEB_URL=http://localhost:8787
 CRON_SECRET=a-long-random-string
+# Optional. Use a separate local key from openssl rand -hex 32.
+VITNODE_EMAIL_QUEUE_KEY=
 ```
 
 Run the app's `build` script, then start the Worker in workerd, the runtime Cloudflare uses:
@@ -168,6 +170,12 @@ Store each production secret once:
 npx wrangler secret put POSTGRES_URL
 npx wrangler secret put VITNODE_WEB_URL
 npx wrangler secret put CRON_SECRET
+```
+
+For [encrypted email retries](/docs/dev/deployments/self-hosted#encrypted-email-retries), generate a dedicated production key with `openssl rand -hex 32`. Run the following command and paste the 64 hexadecimal characters at the prompt.
+
+```bash
+npx wrangler secret put VITNODE_EMAIL_QUEUE_KEY
 ```
 
 Apply migrations from your machine or CI with the production `POSTGRES_URL`. They read the compiled plugins, so run them after the build:

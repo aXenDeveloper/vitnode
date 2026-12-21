@@ -139,7 +139,7 @@ Sign-up, sign-in, password reset, the SSO callback and AdminCP user management r
       type: "string",
     },
     twoFactor: {
-      default: "{ passkeysCount: true, requireForAdmins: false }",
+      default: "{ passkeysCount: true, requireForAdmins: true }",
       description: "Who must use two-factor sign-in, and whether a passkey counts as it. See /docs/dev/working-with-users/two-factor-policy.",
       type: "{ passkeysCount?: boolean; requireForAdmins?: boolean }",
     },
@@ -160,6 +160,16 @@ Sign-up, sign-in, password reset, the SSO callback and AdminCP user management r
     },
   }}
 />
+
+## Password storage and recovery
+
+Registration, recovery and AdminCP require at least 8 characters for a new password. A local blocklist checks common and compromised passwords. Members can use passphrases without adding digits, uppercase letters or symbols.
+
+VitNode stores a random salt and a versioned scrypt hash. A successful password check during sign-in upgrades an older hash. Members can keep their existing passwords.
+
+Apply the database migration before deploying. Upgrade all API instances together because older releases cannot read the new hashes. PostgreSQL shares the attempt count for each address across instances, including aliases. After five attempts, the wait doubles from one second to a maximum of 64 seconds. A correct password or 15 minutes of inactivity clears the count.
+
+A reset link works once and expires in 30 minutes. Resetting the password ends member and AdminCP sessions on every device. To retry sensitive email delivery after a provider failure, [configure the email queue key](/docs/dev/email/templates#queued-or-immediate).
 
 ## Turning off password sign-in
 
