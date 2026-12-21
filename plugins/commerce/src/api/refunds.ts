@@ -21,6 +21,7 @@ import { manifest } from "../manifest.gen";
 import { admin } from "../staff-permissions";
 import { buildQueueTask, buildRoute } from "./builders";
 import { audit, body, changed, type Db, ok, sandbox } from "./common";
+import { notify } from "./notices";
 
 export const refundView = z.object({
   id: z.string(),
@@ -159,6 +160,8 @@ export const refundModule = (entries: Map<string, Handler>) => {
               .set({ status: "reversed", updatedAt: new Date() })
               .where(eq(jobs.key, job.key));
           await audit(c, tx, "refund." + updated.correction, refund.id);
+          if (userId)
+            await notify(c, tx, userId, refund.id, "refunded", order.item.name);
         });
         await changed(c, "refund.confirmed", orderId);
       }

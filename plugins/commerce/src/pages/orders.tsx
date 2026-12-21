@@ -1,11 +1,20 @@
+import { FunnelIcon } from "@phosphor-icons/react/ssr";
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useLocation } from "@tanstack/react-router";
 import { Button } from "@vitnode/core/components/ui/button";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
+import { useState } from "react";
 
+import { balances } from "../balances";
 import { Refund } from "./refund";
 import { check, plugin, useNav, useRefresh, useText, Waiting } from "./shared";
-const Orders = () => {
+const Orders = ({ directory = false }: { directory?: boolean } = {}) => {
+  const requested = useLocation({
+    select: l => new URLSearchParams(l.searchStr).get("user"),
+  });
+  const [selected, select] = useState<number>();
+  const [attention, setAttention] = useState(false);
   const nav = useNav(),
     refresh = useRefresh(),
     t = useText();
@@ -34,10 +43,75 @@ const Orders = () => {
     onError: async () => refresh(false),
   });
   if (!query.data) return <Waiting query={query} />;
-  const { orders, jobs, refunds } = query.data;
+  const { orders: all, jobs, refunds, customers, settlements } = query.data;
+  const customer = customers.find(c =>
+    selected ? c.id === selected : requested && c.userId === Number(requested),
+  );
+  const scoped = directory
+    ? all.filter(o => o.customerId === customer?.id)
+    : all;
+  const orders = attention
+    ? scoped.filter(
+        o =>
+          jobs.some(
+            j =>
+              j.orderId === o.id && ["retryable", "review"].includes(j.status),
+          ) ||
+          refunds.some(r => r.orderId === o.id && r.correction === "review") ||
+          settlements.some(r => r.orderId === o.id && r.status !== "accepted"),
+      )
+    : scoped;
   return (
     <section className="max-w-4xl space-y-4 p-5">
-      <h1 className="text-2xl font-semibold">{nav("orders")}</h1>
+      <h1 className="text-2xl font-semibold">
+        {nav(directory ? "customers" : "orders")}
+      </h1>
+      {directory && (
+        <div className="flex flex-wrap gap-2">
+          {customers.map(c => (
+            <Button
+              key={c.id}
+              onClick={() => select(c.id)}
+              variant={customer?.id === c.id ? "default" : "outline"}
+            >
+              #{c.id} · {c.name ?? t("detached")}
+            </Button>
+          ))}
+        </div>
+      )}
+      {(!directory || customer) && (
+        <>
+          {customer && (
+            <h2 className="text-xl">
+              {t("customer")} #{customer.id} · {customer.name ?? t("detached")}
+            </h2>
+          )}
+          {balances(scoped, refunds).map(b => (
+            <div
+              className="bg-muted flex flex-wrap gap-4 rounded-lg p-4"
+              key={b.currency}
+            >
+              <span>
+                {t("sales")} · {b.paid / 100} {b.currency}
+              </span>
+              <span>
+                {t("refunds")} · {b.returned / 100} {b.currency}
+              </span>
+              <strong>
+                {t("net")} · {b.net / 100} {b.currency}
+              </strong>
+            </div>
+          ))}
+          <Button
+            aria-pressed={attention}
+            onClick={() => setAttention(a => !a)}
+            variant="outline"
+          >
+            <FunnelIcon aria-hidden weight="duotone" />
+            {t(attention ? "all" : "attention")}
+          </Button>
+        </>
+      )}
       {!orders.length && <p>{t("empty")}</p>}
       {orders.map(o => (
         <article className="space-y-3 rounded-xl border p-4" key={o.id}>
@@ -48,6 +122,13 @@ const Orders = () => {
           <small>
             {o.created} · {o.id}
           </small>
+          {settlements
+            .filter(s => s.orderId === o.id)
+            .map(s => (
+              <p key={s.paymentId}>
+                {t(s.status)} · {s.paymentId}
+              </p>
+            ))}
           {refunds
             .filter(r => r.orderId === o.id)
             .map(r => (

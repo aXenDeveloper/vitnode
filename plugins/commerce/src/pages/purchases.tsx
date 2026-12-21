@@ -18,6 +18,12 @@ const Purchases = () => {
   const [choice, choose] = useState<{ item: Quote; key: string }>();
   const query = useQuery({
     queryKey: [plugin, "mine"],
+    refetchInterval: state =>
+      state.state.data?.jobs.some(j =>
+        ["pending", "retryable", "running"].includes(j.status),
+      ) || state.state.data?.orders.some(o => o.state === "waiting")
+        ? 10000
+        : false,
     queryFn: async () =>
       check(
         await fetcher({ plugin, module: "shop", method: "get", path: "/mine" }),
@@ -68,12 +74,12 @@ const Purchases = () => {
     },
   });
   if (!query.data) return <Waiting query={query} />;
-  const { offers, orders } = query.data;
+  const { offers, orders, enabled, jobs, refunds } = query.data;
   return (
     <section className="mx-auto max-w-4xl space-y-5 p-5">
       <h1 className="text-3xl font-semibold">{t("purchases")}</h1>
       <div className="grid gap-3 md:grid-cols-2">
-        {!offers.length && <p>{t("unavailable")}</p>}
+        {!offers.length && <p>{t(enabled ? "unavailable" : "closed")}</p>}
         {offers.map(item => {
           const selected = choice && matches(choice.item, item);
           return (
@@ -125,10 +131,32 @@ const Purchases = () => {
             {o.created} · {o.id}
           </small>
           <p>{t(o.state)}</p>
+          {jobs
+            .filter(j => j.orderId === o.id)
+            .map(j => (
+              <p key={j.key}>
+                {t(j.status)} · {j.receipt}
+              </p>
+            ))}
+          {refunds
+            .filter(r => r.orderId === o.id)
+            .map(r => (
+              <p key={r.id}>
+                {t("refunds")} · {r.amount / 100} {o.item.currency} ·{" "}
+                {t(r.status)}
+              </p>
+            ))}
+          <details>
+            <summary>{t("receipt")}</summary>
+            <p>
+              {o.item.store} · {o.item.quantity} × {o.item.name} · {o.item.days}{" "}
+              {t("days")} · {o.item.amount / 100} {o.item.currency}
+            </p>
+          </details>
           {o.state === "waiting" && (
             <div className="flex flex-wrap gap-2">
               <Button
-                disabled={checkout.isPending}
+                disabled={!enabled || checkout.isPending}
                 onClick={() => checkout.mutate({ id: o.id, refresh: false })}
               >
                 <CreditCardIcon aria-hidden weight="duotone" />

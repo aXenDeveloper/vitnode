@@ -4,7 +4,8 @@
       "nav": {
         "settings": "Store settings",
         "products": "Products",
-        "orders": "Orders"
+        "orders": "Orders",
+        "customers": "Customers"
       }
     },
     "title": "Commerce",
@@ -67,7 +68,25 @@
       "refundAmount": "Refund in minor units",
       "impact": "A full refund can remove only the last unused renewal. Partial or used periods require review.",
       "succeeded": "Refunded",
-      "external": "External refund"
+      "external": "External refund",
+      "net": "Net collected",
+      "sales": "Payments",
+      "customer": "Customer",
+      "detached": "Unlinked customer",
+      "attention": "Needs action",
+      "all": "All orders",
+      "overpaid": "Overpayment",
+      "accepted": "Accepted",
+      "confirmation": "Confirmation",
+      "closed": "New purchases are disabled",
+      "receipt": "Order confirmation"
+    },
+    "notifications": {
+      "label": "Purchases",
+      "desc": "Order confirmations, payments and refunds.",
+      "created": "Order confirmed · {name}",
+      "paid": "Payment received · {name}",
+      "refunded": "Refund confirmed · {name}"
     }
   },
   "@vitnode/commerce:store": "Commerce",

@@ -9,11 +9,13 @@ import { buildModule } from "./api/builders";
 import { catalogRoutes } from "./api/catalog";
 import { changeEvent } from "./api/common";
 import { fulfillment } from "./api/fulfillment";
+import { notice } from "./api/notices";
 import { orderRoutes } from "./api/orders";
 import { checkoutRoute, paymentTask } from "./api/payment";
 import { refundModule } from "./api/refunds";
 import { isForSale, roleHandler, roleSettings } from "./api/roles";
 import { settingsRoutes } from "./api/settings";
+import messages from "./locales";
 import { manifest } from "./manifest.gen";
 import { staffPermissions } from "./staff-permissions";
 /** Register Commerce in the API host. Sales stay off until configured by staff. */
@@ -24,6 +26,8 @@ export const commerceApiPlugin = (handlers: Handler[] = []) => {
     manifest,
     permissionStaff: staffPermissions,
     roleSettings,
+    notificationTypes: [notice],
+    messages,
     eventDefinitions: [changeEvent],
     modules: [
       buildModule({

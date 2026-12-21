@@ -4,7 +4,8 @@
       "nav": {
         "settings": "Ustawienia sklepu",
         "products": "Produkty",
-        "orders": "Zamówienia"
+        "orders": "Zamówienia",
+        "customers": "Klienci"
       }
     },
     "title": "Commerce",
@@ -67,7 +68,25 @@
       "refundAmount": "Zwrot w groszach lub centach",
       "impact": "Pełny zwrot może cofnąć tylko ostatnie niewykorzystane przedłużenie. Częściowy zwrot lub wykorzystany okres wymaga decyzji.",
       "succeeded": "Zwrócono",
-      "external": "Zwrot zewnętrzny"
+      "external": "Zwrot zewnętrzny",
+      "net": "Po zwrotach",
+      "sales": "Wpłaty",
+      "customer": "Klient",
+      "detached": "Klient bez konta",
+      "attention": "Wymaga działania",
+      "all": "Wszystkie zamówienia",
+      "overpaid": "Nadpłata",
+      "accepted": "Przyjęto",
+      "confirmation": "Potwierdzenie",
+      "closed": "Nowe zakupy są wyłączone",
+      "receipt": "Potwierdzenie zamówienia"
+    },
+    "notifications": {
+      "label": "Zakupy",
+      "desc": "Potwierdzenia zamówień, płatności i zwrotów.",
+      "created": "Potwierdzono zamówienie · {name}",
+      "paid": "Otrzymano wpłatę · {name}",
+      "refunded": "Potwierdzono zwrot · {name}"
     }
   },
   "@vitnode/commerce:store": "Commerce",

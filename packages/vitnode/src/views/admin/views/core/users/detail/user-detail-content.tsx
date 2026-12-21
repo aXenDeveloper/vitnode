@@ -3,6 +3,7 @@ import {
   ClockCounterClockwiseIcon,
   LockIcon,
 } from "@phosphor-icons/react/ssr";
+import { use } from "react";
 import { useTranslations } from "use-intl";
 
 import type { VerifyAdminUserEmail } from "@/views/admin/views/core/users/list/users-table-content";
@@ -15,6 +16,7 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { AdminNavContext } from "@/tanstack/admin/nav-context";
 
 import type { UpdateAdminUser } from "./user-fields-content";
 import type {
@@ -84,6 +86,9 @@ export const UserDetailContent = ({
   user,
 }: UserDetailProps) => {
   const t = useTranslations("admin.user.show.tabs");
+  const customers = use(AdminNavContext)
+    ?.nav.flatMap(group => group.items)
+    .find(item => item.href === "/admin/commerce/customers");
 
   return (
     <div className="mx-auto grid w-full max-w-7xl items-start gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
@@ -110,6 +115,14 @@ export const UserDetailContent = ({
           onUpdate={onUpdate}
           user={user}
         />
+        {customers && (
+          <a
+            className="text-primary underline-offset-4 hover:underline"
+            href={customers.href + "?user=" + String(user.id)}
+          >
+            {customers.title}
+          </a>
+        )}
         <UserRolesCardContent
           canEdit={canEdit}
           id={user.id}

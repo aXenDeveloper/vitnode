@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { core_users } from "@vitnode/api/database/users";
 import { buildCron } from "@vitnode/api/lib/cron";
 import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
@@ -7,6 +8,7 @@ import {
   commerce_customers as customers,
   commerce_fulfillments as jobs,
   commerce_orders as orders,
+  commerce_order_settlements as settlements,
 } from "../database/orders";
 import { orderView } from "../schemas";
 import { admin } from "../staff-permissions";
@@ -169,6 +171,20 @@ export const fulfillment = (handlers: Handler[]) => {
           z.object({
             orders: z.array(orderView.extend({ customerId: z.number() })),
             jobs: z.array(jobView),
+            customers: z.array(
+              z.object({
+                id: z.int(),
+                userId: z.int().nullable(),
+                name: z.string().nullable(),
+              }),
+            ),
+            settlements: z.array(
+              z.object({
+                orderId: z.string(),
+                paymentId: z.string(),
+                status: z.enum(["overpaid", "accepted", "review"]),
+              }),
+            ),
             refunds: z.array(refundView),
           }),
         ),
@@ -179,13 +195,32 @@ export const fulfillment = (handlers: Handler[]) => {
           .select()
           .from(orders)
           .orderBy(desc(orders.createdAt));
-        const records = await db.select().from(jobs);
+        const [records, directory, receipts] = await Promise.all([
+          db.select().from(jobs),
+          db
+            .select({
+              id: customers.id,
+              userId: customers.userId,
+              name: core_users.name,
+            })
+            .from(customers)
+            .leftJoin(core_users, eq(core_users.id, customers.userId)),
+          db
+            .select({
+              orderId: settlements.orderId,
+              paymentId: settlements.paymentId,
+              status: settlements.status,
+            })
+            .from(settlements),
+        ]);
         return c.json(
           {
             orders: rows.map(o => ({
               ...present(o),
               customerId: o.customerId,
             })),
+            customers: directory,
+            settlements: receipts,
             jobs: records.map(j => jobView.parse(j)),
             refunds: await readRefunds(
               db,

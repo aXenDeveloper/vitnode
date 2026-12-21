@@ -18,6 +18,7 @@ import { manifest } from "../manifest.gen";
 import { settlementState } from "../settlement";
 import { buildQueueTask, buildRoute } from "./builders";
 import { audit, body, changed, ok, sandbox } from "./common";
+import { notify } from "./notices";
 import { buyer, type Preflight } from "./orders";
 import { readStore } from "./settings";
 
@@ -61,6 +62,8 @@ export const paymentTask = (enqueue: Enqueue) =>
             .where(eq(orders.id, id));
         if (status === "accepted") await enqueue(c, tx, row.order);
         await audit(c, tx, "settlement." + status, id);
+        if (status === "accepted" && row.userId)
+          await notify(c, tx, row.userId, id, "paid", row.order.item.name);
         return created;
       });
       if (result)

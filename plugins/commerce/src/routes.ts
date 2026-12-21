@@ -1,5 +1,10 @@
 import { definePluginRoutes, lazy, page } from "@vitnode/core/routing";
 export const routes = definePluginRoutes([
+  page("/admin/commerce/customers", {
+    area: "admin",
+    component: lazy(() => import("./pages/customers")),
+    messages: ["@vitnode/commerce.ui", "@vitnode/commerce.admin.nav"],
+  }),
   page("/admin/commerce/orders", {
     area: "admin",
     component: lazy(() => import("./pages/orders")),
