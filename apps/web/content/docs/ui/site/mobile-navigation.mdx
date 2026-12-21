@@ -1,0 +1,134 @@
+---
+title: Mobile navigation
+description: 'How VitNode menus work on phones: a floating bottom bar with up to three links and a Menu tab, plus a side drawer for the account.'
+icon: DeviceMobile
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import mobileBar from './mobile-navigation-bar.webp'
+import mobileDrawer from './mobile-navigation-drawer.webp'
+import mobileMenu from './mobile-navigation-menu.webp'
+
+Below 640px wide (the `sm` breakpoint), VitNode shows your most-used links in a
+**bottom bar** pinned to the screen, and the account in a **side drawer** behind
+the user button. Both use the [`navigation` config](/docs/ui/site/navigation), or
+the menus an admin published in [**AdminCP → Core → System → Navigation**](/docs/ui/site/navigation-admincp).
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-sm"
+  src={mobileBar}
+  alt="A forum page on a phone, with the bottom bar showing Forum (active), Search, Notifications and Menu tabs"
+/>
+
+## Add the bottom bar
+
+Add `navigation.mobileBottomBar` next to `header` in the config:
+
+```ts title="src/vitnode.config.ts"
+import {
+  CompassIcon,
+  HouseIcon,
+  MagnifyingGlassIcon,
+} from '@phosphor-icons/react/ssr'
+
+export const vitNodeConfig = buildConfig({
+  // ...
+  navigation: {
+    header: [
+      // ...
+    ],
+    // [!code ++:5]
+    mobileBottomBar: [
+      { href: '/', icon: HouseIcon, title: 'app.menu.home' },
+      { href: '/discover', icon: CompassIcon, title: 'app.menu.discover' },
+      { href: '/search', icon: MagnifyingGlassIcon, title: 'app.menu.search' },
+    ],
+  },
+})
+```
+
+A new app has the `discover` and `search` labels. Add `"home": "Home"` next to
+them under `app.menu` in `src/locales/app/en.json` and every other language's
+file. A fourth link stops the app at startup with a `[VitNode navigation]`
+error.
+
+| Key               | Where visitors see it                                                                                                | Holds                                                                                              |
+| :---------------- | :------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `header`          | In the header on tablets and desktops. On phones, in the Menu tab, or in the side drawer when there is no bottom bar | Any number of items, with dropdowns one level deep                                                 |
+| `mobileBottomBar` | Pinned to the bottom of the screen, on phones only                                                                   | Up to three links or [plugin items](/docs/ui/site/navigation-items), no dropdowns, plus a Menu tab |
+
+A page can be in both menus.
+
+## How the bottom bar works
+
+Each link is an icon above a short label. The current tab is tinted, on a
+highlight that slides between tabs. A tab is current on its address and
+everything below it, so `/blog/article/my-first-post` keeps a Blog tab lit. `/`
+matches only the home page.
+
+The last tab is **Menu**. It opens a drawer from the bottom with the header
+links the bar doesn't show, dropdowns included, and is lit on those pages. If
+the bar covers every header link, there is no Menu tab.
+
+Without `navigation.mobileBottomBar`, or with an empty one, there is no bar.
+Phones then show the header and its side drawer.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-sm"
+  src={mobileMenu}
+  alt="The Menu tab's drawer open from the bottom over a dimmed page, listing Docs, Plugins, Solutions, Blog and Community with Discover and Browse under it"
+/>
+
+<Callout type="info" title="Give every link an icon and a short label">
+  At 320px each of the four tabs gets about 72px, enough for one word like
+  "Discover". Longer labels end in an ellipsis, and a link without an icon shows
+  the first letter of its label. A bottom bar link can use a shorter message key
+  than the same page in the header.
+</Callout>
+
+## The account drawer
+
+On a phone, the user button at the top of the header shows the member's avatar,
+or a person icon for guests. A tap slides in a drawer from the side with:
+
+- the member's name and email, linking to their profile, or **Login** and
+  **Register** for guests
+- the full header menu, dropdowns included, only while the bottom bar is empty
+- the account links from the desktop user menu: profile, files, settings, and
+  AdminCP for admins
+- theme and language switches
+- **Log out**
+
+Swipe it away, tap outside, press <kbd>Esc</kbd> or use the close button. On
+desktop the same button opens the usual dropdown.
+
+<ImgDocs
+  withoutBackground
+  className="*:max-w-sm"
+  src={mobileDrawer}
+  alt="The account drawer open over a forum page on a phone, for a guest: Login and Register buttons, a Light, Dark and System theme switch, and a Language select"
+/>
+
+## Rendering and loading
+
+| Topic          | Behavior                                                                                                                                                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Loading        | A server-rendered page reads the published menus from `GET /api/@vitnode/core/site/navigation`, in the same cached request as the site settings, so they are in the HTML. A prerendered page ships the config menu and fetches the published one after it loads |
+| Page padding   | While the bar is on screen, the page gets extra bottom padding so the bar never covers your footer                                                                                                                                                              |
+| Home indicator | The bar sits above the iPhone home indicator with `env(safe-area-inset-bottom)`. This needs `viewport-fit=cover` in the viewport meta tag, as below                                                                                                             |
+| Translations   | The drawer's own words ("Menu", "Navigation", "Account") live under `core.global.mobile_nav`. See [Languages](/docs/dev/i18n). Link titles are message keys from your locale files                                                                              |
+
+New apps have `viewport-fit=cover`. In an older app, update the viewport entry
+in `src/routes/__root.tsx`:
+
+```ts title="src/routes/__root.tsx"
+{ content: 'width=device-width, initial-scale=1, viewport-fit=cover', name: 'viewport' },
+```
+
+## Related
+
+- [Main navigation](/docs/ui/site/navigation): define the links the bar and drawer show.
+- [Plugin nav items](/docs/ui/site/navigation-items): put a plugin panel, such as an inbox, in the bar.
+- [Site layout](/docs/ui/site/layout): rearrange the header the drawer belongs to.

@@ -5,6 +5,7 @@ import type {
 } from "@vitnode/api/modules/users/passkeys/passkeys.schema";
 
 import { isTermsAcceptanceRequiredError } from "@vitnode/api/lib/legal";
+import { acceptsNewPassword } from "@vitnode/api/lib/password-policy";
 import { z } from "zod";
 
 import type { AccountDeletionHold } from "@/views/auth/sign-in/deletion-hold/schema";
@@ -428,7 +429,7 @@ export const signUpInputSchema = z.object({
     .regex(/^(?!.* {2})[\p{L}\p{N}._@ -]*$/u),
   language: z.string().max(32).optional(),
   newsletter: z.boolean().optional(),
-  password: z.string().min(8).max(1024),
+  password: z.string().refine(acceptsNewPassword),
   /**
    * The exact Terms of Service version and language the visitor agreed to,
    * recorded in the same transaction as the account. Absent while no Terms
@@ -469,7 +470,7 @@ const recoveryTokenSchema = z
   .regex(RECOVERY_TOKEN_PATTERN);
 
 export const changePasswordInputSchema = z.object({
-  password: z.string().min(8).max(1024),
+  password: z.string().refine(acceptsNewPassword),
   token: recoveryTokenSchema,
   userId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });

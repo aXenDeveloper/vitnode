@@ -32,7 +32,10 @@ import {
 import { sendSecurityAlert } from "@/lib/security-alerts";
 import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 
+import type { CompleteSignInResult } from "./user/complete-sign-in";
+
 import { DeviceModel } from "./device";
+import { checkPasswordSignIn, readPasswordState } from "./user/password-guard";
 
 /** A sign-in challenge lives this long. */
 export const MFA_CHALLENGE_TTL_MS = 5 * 60_000;
@@ -386,6 +389,7 @@ export const createMfaChallenge = async (
 
 export interface ConsumedMfaChallenge {
   admin: boolean;
+  checkPassword: (result: CompleteSignInResult) => Promise<void>;
   method: SignInMethod;
   /** Set when a recovery code was spent: how many are left. */
   recoveryCodesLeft: null | number;
@@ -440,6 +444,11 @@ export const consumeMfaChallenge = async (
     return null;
   }
 
+  const state =
+    challenge.method === "password"
+      ? await readPasswordState(c, challenge.userId)
+      : undefined;
+  if (challenge.method === "password" && !state?.passwordHash) return null;
   const [spent] = await db
     .delete(core_mfa_challenges)
     .where(eq(core_mfa_challenges.id, challenge.id))
@@ -447,6 +456,9 @@ export const consumeMfaChallenge = async (
   if (!spent) return null;
 
   return {
+    checkPassword: async result => {
+      if (state) await checkPasswordSignIn(c, state, challenge.admin, result);
+    },
     admin: challenge.admin,
     method: challenge.method,
     recoveryCodesLeft:

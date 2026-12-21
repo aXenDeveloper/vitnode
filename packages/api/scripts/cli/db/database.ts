@@ -7,6 +7,7 @@ import type { LocalMigration, QueryRows } from "./migration-state";
 import type { ExplainResult } from "./statements";
 
 import { RuntimeError } from "../errors";
+import { generateAppRegistries } from "../plugins/registries";
 import { parseDrizzleJson } from "./statements";
 
 /** A live connection to the project's database, through its own config. */
@@ -91,75 +92,91 @@ const withTimeout = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
  * The real implementations: the app's own `vitnode.api.config.ts` connection,
  * its own `drizzle-kit`, and drizzle-orm's migration reader. Everything heavy
  * is imported on first use.
+ *
+ * In an app, the generated registries that config imports are written first,
+ * once per services object, so a fresh app or clone can load it.
  */
-export const createDatabaseServices = (root: string): DatabaseServices => ({
-  drizzleConfig: async () => {
-    const { readDrizzleConfig } = await import("../../prepare-database");
+export const createDatabaseServices = (root: string): DatabaseServices => {
+  let registries: Promise<void> | undefined;
+  const ensureRegistries = async () => {
+    registries ??= generateAppRegistries(root);
+    await registries;
+  };
 
-    return readDrizzleConfig(root);
-  },
-  drizzleKit: async (args, { capture }) => {
-    const { runDrizzleKit } = await import("../../prepare-database");
+  return {
+    drizzleConfig: async () => {
+      await ensureRegistries();
+      const { readDrizzleConfig } = await import("../../prepare-database");
 
-    return runDrizzleKit(args, { capture, root });
-  },
-  listMigrationFolders: folder =>
-    existsSync(folder)
-      ? readdirSync(folder)
-          .filter(entry => statSync(join(folder, entry)).isDirectory())
-          .sort()
-      : [],
-  open: async config => {
-    const [{ getConfig }, bootstrap, { sql }] = await Promise.all([
-      import("../../get-config"),
-      import("../../prepare-database"),
-      import("drizzle-orm"),
-    ]);
-    const apiConfig = await getConfig({ baseDir: root, type: "api.config" });
-    const db = apiConfig.dbProvider;
-    const query: QueryRows = async text => await db.execute(sql.raw(text));
+      return readDrizzleConfig(root);
+    },
+    drizzleKit: async (args, { capture }) => {
+      await ensureRegistries();
+      const { runDrizzleKit } = await import("../../prepare-database");
 
-    return {
-      apply: async log => {
-        await bootstrap.withMigrationLock(
-          db,
-          "[VitNode]",
-          async () => {
-            await bootstrap.runMigrations({
-              config: apiConfig,
-              drizzle: config,
-              log,
-              root,
-            });
-            await bootstrap.initialDataForDatabase(apiConfig);
-          },
-          log,
-        );
-      },
-      close: async () => {
-        const client = db.$client as {
-          end?: (options: { timeout: number }) => Promise<void>;
-        };
-        await client.end?.({ timeout: 5 });
-      },
-      location: locationOf(db.$client),
-      ping: async () => {
-        await withTimeout(query("SELECT 1"), PING_TIMEOUT_MS);
-      },
-      query,
-    };
-  },
-  readLocalMigrations: async folder => {
-    if (!existsSync(folder)) return [];
-    const { readMigrationFiles } = await import("drizzle-orm/migrator");
+      return runDrizzleKit(args, { capture, root });
+    },
+    listMigrationFolders: folder =>
+      existsSync(folder)
+        ? readdirSync(folder)
+            .filter(entry => statSync(join(folder, entry)).isDirectory())
+            .sort()
+        : [],
+    open: async config => {
+      await ensureRegistries();
+      const [{ getConfig }, bootstrap, { sql }] = await Promise.all([
+        import("../../get-config"),
+        import("../../prepare-database"),
+        import("drizzle-orm"),
+      ]);
+      const apiConfig = await getConfig({ baseDir: root, type: "api.config" });
+      const db = apiConfig.dbProvider;
+      const query: QueryRows = async text => await db.execute(sql.raw(text));
 
-    return readMigrationFiles({ migrationsFolder: folder }).map(migration => ({
-      folderMillis: migration.folderMillis,
-      hash: migration.hash,
-      name: migration.name,
-    }));
-  },
-});
+      return {
+        apply: async log => {
+          await bootstrap.withMigrationLock(
+            db,
+            "[VitNode]",
+            async () => {
+              await bootstrap.runMigrations({
+                config: apiConfig,
+                drizzle: config,
+                log,
+                root,
+              });
+              await bootstrap.initialDataForDatabase(apiConfig);
+            },
+            log,
+          );
+        },
+        close: async () => {
+          const client = db.$client as {
+            end?: (options: { timeout: number }) => Promise<void>;
+          };
+          await client.end?.({ timeout: 5 });
+        },
+        location: locationOf(db.$client),
+        ping: async () => {
+          await withTimeout(query("SELECT 1"), PING_TIMEOUT_MS);
+        },
+        query,
+      };
+    },
+    readLocalMigrations: async folder => {
+      if (!existsSync(folder)) return [];
+      const { readMigrationFiles } = await import("drizzle-orm/migrator");
+
+      return readMigrationFiles({ migrationsFolder: folder }).map(
+        migration => ({
+          folderMillis: migration.folderMillis,
+          hash: migration.hash,
+          name: migration.name,
+        }),
+      );
+    },
+  };
+};
 
 /**
  * Runs drizzle-kit in JSON mode and insists on an answer it can read - its

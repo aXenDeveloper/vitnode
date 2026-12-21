@@ -37,6 +37,9 @@ REDIS_PASSWORD=change_me_to_another_long_random_password
 VITNODE_WEB_URL=https://example.com
 CRON_SECRET=change_me_to_a_long_random_secret_string
 
+# Optional. Paste the output of openssl rand -hex 32 after the equals sign.
+VITNODE_EMAIL_QUEUE_KEY=
+
 # 0 when visitors reach the container directly, 1 behind one reverse proxy
 VITNODE_TRUSTED_PROXY_HOPS=1
 ```
@@ -44,6 +47,12 @@ VITNODE_TRUSTED_PROXY_HOPS=1
 - A **Monorepo App** (web and API apart) also needs `VITNODE_API_URL`, the API's public address, such as `https://api.example.com`. The web image compiles it in, so set it before you build.
 - Compose builds `POSTGRES_URL` and `REDIS_URL` from these values and refuses to start while a required one is missing.
 - `APP_PORT` (default `3000`) and `API_PORT` (default `8000`) change the published ports.
+
+For [encrypted email retries](/docs/dev/deployments/self-hosted#encrypted-email-retries), pass the key from `.env.production` to the API container. Add this line alongside `CRON_SECRET` under `x-server-env` in `docker-compose.prod.yml`.
+
+```yaml title="docker-compose.prod.yml (excerpt)"
+  VITNODE_EMAIL_QUEUE_KEY: ${VITNODE_EMAIL_QUEUE_KEY:-}
+```
 
 </Step>
 <Step>

@@ -11,7 +11,7 @@ The script in `scripts/demo` goes through the same HTTP APIs as the site, so eve
 ## Before you begin
 
 - The repository is set up and `bun run dev` is running. See [Contributing](/docs/dev/contribution#set-up-the-repository).
-- An administrator account. The script signs in as `test@test.com` / `Test123!` by default; pass `--admin-email` and `--admin-password` for another one.
+- An administrator account. The script signs in as `test@test.com` / `Test123!` by default; pass `--admin-email` and `--admin-password` for another one. Complete authenticator setup in the AdminCP first. The script asks for a fresh six-digit code for each session. Wait for the code to change between prompts.
 - `POSTGRES_URL` in `apps/web/.env`, for backdating. Without it the content is still created, but dated now.
 
 ## Seed the demo community

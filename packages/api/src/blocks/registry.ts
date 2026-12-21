@@ -22,7 +22,7 @@ const describe = (entry: RegisteredBlock): string =>
 /**
  * Builds a registry from every plugin's widgets, prefixing each id with its
  * namespace. The API builds one from its plugins' widget schemas; the app's
- * generated `src/blocks.gen.ts` builds one from the full widget definitions
+ * generated `src/generated/blocks.gen.ts` builds one from the full widget definitions
  * (with their components) for the browser. The entries keep the definitions'
  * own type, so a renderer registry still reaches its components.
  *

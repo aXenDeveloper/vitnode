@@ -1,12 +1,16 @@
 import type { Context } from "hono";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { core_users } from "@/database/users";
 import { matchesEmail, pickAccountForEmail } from "@/lib/user-email-lookup";
 
 import { PasswordModel } from "../password";
+import {
+  clearPasswordAttempts,
+  reservePasswordAttempt,
+} from "./password-attempts";
 
 export const signInWithPassword = async ({
   email,
@@ -17,8 +21,9 @@ export const signInWithPassword = async ({
   email: string;
   password: string;
 }) => {
-  const candidates = await c
-    .get("db")
+  const db = c.get("db");
+  await reservePasswordAttempt(db, email);
+  const candidates = await db
     .select({
       id: core_users.id,
       email: core_users.email,
@@ -48,24 +53,24 @@ export const signInWithPassword = async ({
     throw new HTTPException(403);
   }
 
+  let passwordHash = user.password;
+  if (passwords.needsUpgrade(passwordHash)) {
+    const upgraded = await passwords.encryptPassword(password);
+    const [updated] = await db
+      .update(core_users)
+      .set({ password: upgraded })
+      .where(
+        and(eq(core_users.id, user.id), eq(core_users.password, passwordHash)),
+      )
+      .returning({ id: core_users.id });
+    if (!updated) throw new HTTPException(403);
+    passwordHash = upgraded;
+  }
+  await clearPasswordAttempts(db, email);
   return {
     id: user.id,
     email: user.email,
     emailVerified: user.emailVerified,
-    passwordHash: user.password,
+    passwordHash,
   };
-};
-
-export const isPasswordStillCurrent = async (
-  c: Context,
-  { id, passwordHash }: { id: number; passwordHash: string },
-): Promise<boolean> => {
-  const [row] = await c
-    .get("db")
-    .select({ password: core_users.password })
-    .from(core_users)
-    .where(eq(core_users.id, id))
-    .limit(1);
-
-  return row?.password === passwordHash;
 };

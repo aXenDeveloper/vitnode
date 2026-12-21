@@ -18,8 +18,11 @@ import handler from '@tanstack/react-start/server-entry'
 import { withPageCache } from '@vitnode/core/tanstack/page-cache/server'
 import { withSeo } from '@vitnode/core/tanstack/seo/server'
 
-import { pageCacheBuildId, pageCacheRoutes } from '@/page-cache.gen'
-import { sitemapManifest } from '@/sitemap-sources.gen'
+import {
+  pageCacheBuildId,
+  pageCacheRoutes,
+  sitemapManifest,
+} from '@/generated/server.gen'
 import { vitNodeConfig } from '@/vitnode.config'
 import { vitNodeServerConfig } from '@/vitnode.server.config'
 
@@ -33,7 +36,7 @@ export default withSeo(
 )
 ```
 
-`vitnode dev` and `vitnode build` write `src/sitemap-sources.gen.ts`, which lists the content types whose records go into the [sitemap](/docs/dev/seo/sitemap).
+`vitnode dev` and `vitnode build` write `sitemapManifest` to `src/generated/server.gen.ts`. It lists the content types whose records go into the [sitemap](/docs/dev/seo/sitemap).
 
 </Step>
 <Step>
@@ -54,7 +57,7 @@ import '@tanstack/react-start/server-only'
 import { buildServerConfig } from '@vitnode/core/vitnode.config'
 
 import { appMessages } from '@/locales/app'
-import { packageMessages } from '@/package-messages.gen'
+import { packageMessages } from '@/generated/package-messages.gen'
 import { vitNodeConfig } from '@/vitnode.config'
 
 export const vitNodeServerConfig = buildServerConfig({

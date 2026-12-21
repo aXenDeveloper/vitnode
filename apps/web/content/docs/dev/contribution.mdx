@@ -147,6 +147,7 @@ bun run deploy:cloudflare
 | `VITNODE_STATIC_MARKETING=1` (build) | Cloudflare serves every localized marketing page as static HTML. |
 | `VITNODE_STATIC_DOCS=1` (build) | The same for the documentation HTML. |
 | `VITNODE_WORKER_DB_MAX` (Worker variable) | Database pool size, a string from `1` to `5` (default `5`). Compare latency under load, because queries can queue behind a busy connection. |
+| `VITNODE_EMAIL_QUEUE_KEY` (Worker secret) | Optional. Enables [encrypted retries for sensitive email](/docs/dev/deployments/cloud/cloudflare#set-the-secrets-and-migrate), including password resets. |
 
 Static HTML bypasses content negotiation, so Markdown clients must use the `.md` URLs, and changing these pages needs a rebuild. Leave both static flags off when AdminCP edits must take effect at runtime.
 

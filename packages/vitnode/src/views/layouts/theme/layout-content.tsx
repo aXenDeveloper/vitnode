@@ -3,9 +3,11 @@ import { DrawerIndent } from "@/components/ui/drawer-indent";
 
 /**
  * The public site's page frame: `listeners`, then `header`, then `breadcrumb`,
- * then the page inside `<main>`. Each slot is optional and renders nothing
- * when unset. The frame sits in a `DrawerIndent`, so a bottom drawer opened
- * with `indent` shrinks the page behind it. Universal.
+ * then the page inside `<main>`. With `sidebar`, the sidebar runs the full
+ * height on the start side and the header, breadcrumb and page share the
+ * column beside it. Each slot is optional and renders
+ * nothing when unset. The frame sits in a `DrawerIndent`, so a bottom drawer
+ * opened with `indent` shrinks the page behind it. Universal.
  *
  * @example
  * ```tsx
@@ -25,6 +27,7 @@ export const ThemeLayoutContent = ({
   children,
   header,
   listeners,
+  sidebar,
 }: {
   /** Rendered between the header and `<main>`, or nothing. */
   breadcrumb?: React.ReactNode;
@@ -33,14 +36,40 @@ export const ThemeLayoutContent = ({
   header?: React.ReactNode;
   /** Invisible components rendered before the header, e.g. event listeners. */
   listeners?: React.ReactNode;
-}) => (
-  <DrawerIndent>
-    <SkipToContent />
-    {listeners}
-    {header}
-    {breadcrumb}
-    <main className="outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
-      {children}
-    </main>
-  </DrawerIndent>
-);
+  /**
+   * A column beside the header, breadcrumb and page, e.g. an `<aside>` with
+   * the site's menus. Size, stick and hide it yourself (`sticky top-0 h-svh w-64
+   * max-md:hidden`).
+   */
+  sidebar?: React.ReactNode;
+}) => {
+  const page = (
+    <>
+      {breadcrumb}
+      <main className="outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
+        {children}
+      </main>
+    </>
+  );
+
+  return (
+    <DrawerIndent>
+      <SkipToContent />
+      {listeners}
+      {sidebar === undefined ? (
+        <>
+          {header}
+          {page}
+        </>
+      ) : (
+        <div className="flex items-start">
+          {sidebar}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {header}
+            {page}
+          </div>
+        </div>
+      )}
+    </DrawerIndent>
+  );
+};

@@ -69,6 +69,7 @@ export const signInMfaRoute = buildRoute({
       ...challenge,
       secondFactor: true,
     });
+    await challenge.checkPassword(result);
     if (result.kind === "deletion_hold") return c.json(result.hold, 403);
 
     return c.json(

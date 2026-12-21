@@ -94,6 +94,7 @@ export class EmailVerificationModel {
     const { default: VerifyEmailTemplate } =
       await import("@/emails/verify-email");
     await this.c.get("email").send({
+      sensitive: true,
       user: {
         id: user.id,
         email: user.email,

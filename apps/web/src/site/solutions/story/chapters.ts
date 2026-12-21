@@ -120,7 +120,7 @@ export const chapters: Record<SolutionSlug, StoryChapters> = {
       film: 'members-0',
     },
     {
-      guide: '/docs/dev/working-with-users/profile-tabs',
+      guide: '/docs/ui/site/profile-tabs',
       screen: 'profile',
     },
     {

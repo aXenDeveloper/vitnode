@@ -140,12 +140,12 @@ The file is rewritten only when its content changes. A broken `package.json` is 
 
 ## Frontend and API inventory
 
-A plugin can be registered in `vitnode.config.ts`, `vitnode.api.config.ts` or both, and the catalog lists each ID once. The API can't see the frontend config, so the Vite plugin writes `src/plugin-inventory.gen.ts`, a list of `{ id, manifest }` entries with no plugin code. Pass it to the API config:
+A plugin can be registered in `vitnode.config.ts`, `vitnode.api.config.ts` or both, and the catalog lists each ID once. The API can't see the frontend config, so the Vite plugin writes `frontendPlugins` to `src/generated/api-config.gen.ts`, a list of `{ id, manifest }` entries with no plugin code. Pass it to the API config:
 
 ```ts title="src/vitnode.api.config.ts"
 import { buildApiConfig } from '@vitnode/api/vitnode.config'
 
-import { frontendPlugins } from './plugin-inventory.gen'
+import { frontendPlugins } from './generated/api-config.gen'
 
 export const vitNodeApiConfig = buildApiConfig({
   plugins: [siteNotesApiPlugin()],

@@ -131,7 +131,7 @@ A prerendered file is shared by every visitor and built without your API, so the
 | Part | How it works on a prerendered page |
 | --- | --- |
 | User menu | The layout skips the session read. The header ships a placeholder for the avatar, and the browser fills it in after load. |
-| Site name, logo, header menu | The file ships `metadata`, `logo`, `webApp` and the menu from [`navigation` in `vitnode.config.ts`](/docs/dev/navigation). After an admin saves **AdminCP → System → General** or publishes menus in [**AdminCP → System → Navigation**](/docs/dev/navigation-admincp), the server renders those pages with the saved values and keeps them in the [page cache](/docs/dev/cache/pages) for up to an hour, re-rendering after every save. Going back to the defaults restores the built files. |
+| Site name, logo, header menu | The file ships `metadata`, `logo`, `webApp` and the menu from [`navigation` in `vitnode.config.ts`](/docs/ui/site/navigation). After an admin saves **AdminCP → System → General** or publishes menus in [**AdminCP → System → Navigation**](/docs/ui/site/navigation-admincp), the server renders those pages with the saved values and keeps them in the [page cache](/docs/dev/cache/pages) for up to an hour, re-rendering after every save. Going back to the defaults restores the built files. |
 | Language cookie | A static file has no server response to set the locale cookie, so the browser sets it on load. |
 
 VitNode stores prerendered HTML under `/_vitnode/prerendered/` in the build output, not at the page's own path, so it can choose between the file and a fresh render.

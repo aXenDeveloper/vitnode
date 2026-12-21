@@ -1,4 +1,8 @@
 import { CheckIcon, LockIcon, XIcon } from "@phosphor-icons/react/ssr";
+import {
+  isBlockedPassword,
+  PASSWORD_MIN_LENGTH,
+} from "@vitnode/api/lib/password-policy";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -35,23 +39,12 @@ export const PasswordInput = ({
   const [openTooltip, setOpenTooltip] = React.useState(false);
   const typedRef = useTypedBeforeHydration(field);
   const value: string = field.value ?? "";
-  const regexArray = [
+  const requirements = [
     {
-      regex: /^.{8,}$/.test(value),
+      met: Array.from(value).length >= PASSWORD_MIN_LENGTH,
       id: "min_length" as const,
     },
-    {
-      regex: /[A-Z]/.test(value),
-      id: "uppercase" as const,
-    },
-    {
-      regex: /\d/.test(value),
-      id: "number" as const,
-    },
-    {
-      regex: /\W|_/.test(value),
-      id: "special_char" as const,
-    },
+    { met: !isBlockedPassword(value), id: "uncommon" as const },
   ];
 
   return (
@@ -102,16 +95,16 @@ export const PasswordInput = ({
               {t("password.requirements.label")}
             </span>
             <ul className="flex flex-col gap-1">
-              {regexArray.map(({ regex, id }) => (
+              {requirements.map(({ met, id }) => (
                 <li className="flex items-center gap-1" key={id}>
-                  {regex ? (
+                  {met ? (
                     <CheckIcon aria-hidden="true" className="size-4" />
                   ) : (
                     <XIcon aria-hidden="true" className="size-4" />
                   )}
                   <span className="sr-only">
                     {t(
-                      regex
+                      met
                         ? "password.requirements.met"
                         : "password.requirements.unmet",
                     )}

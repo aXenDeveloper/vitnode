@@ -60,7 +60,7 @@ export interface SeoHandlerOptions<
    * shared config.
    */
   config: VitNodeServerConfig<AppLocales>;
-  /** `sitemapManifest` from the generated `src/sitemap-sources.gen.ts`. */
+  /** `sitemapManifest` from the generated `src/generated/server.gen.ts`. */
   sitemap: SeoSitemapManifest;
   /**
    * App-owned URL lists beyond `seo.sitemap.paths` - the app's own docs, for
@@ -286,8 +286,11 @@ export interface SeoServerEntry {
  * import { withPageCache } from "@vitnode/core/tanstack/page-cache/server";
  * import { withSeo } from "@vitnode/core/tanstack/seo/server";
  *
- * import { pageCacheBuildId, pageCacheRoutes } from "@/page-cache.gen";
- * import { sitemapManifest } from "@/sitemap-sources.gen";
+ * import {
+ *   pageCacheBuildId,
+ *   pageCacheRoutes,
+ *   sitemapManifest,
+ * } from "@/generated/server.gen";
  * import { vitNodeConfig } from "@/vitnode.config";
  * import { vitNodeServerConfig } from "@/vitnode.server.config";
  *

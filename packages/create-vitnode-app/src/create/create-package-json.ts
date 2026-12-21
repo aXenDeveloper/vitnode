@@ -178,7 +178,7 @@ export const apiScripts = (
  * That line went missing in Stage 17 and it is the regression this file was
  * fixed for. The reasoning at the time was correct about the half it was looking
  * at: `init` also copied every installed plugin's pages into the host app, and a
- * plugin's routes are compiled into `src/plugin-routes.gen.ts` by the app's own
+ * plugin's routes are compiled into `src/generated/plugin-routes.gen.ts` by the app's own
  * Vite plugin now - so the *plugin* half of `init` really had nothing left to
  * do. But
  * `init` had a second responsibility nobody was auditing, and dropping the whole

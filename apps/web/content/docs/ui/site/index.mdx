@@ -1,0 +1,28 @@
+---
+title: Customize the site
+description: Find where to change the public site's layout, menus, header buttons and member profiles, from your app or from a plugin.
+icon: Layout
+---
+
+The public site has fixed places that apps and plugins fill: the header and its
+menus, the phone bottom bar, and member profiles. Pick what you want to change
+to find its guide.
+
+| You want to                                                     | Guide                                                   | Where you work                 |
+| :-------------------------------------------------------------- | :------------------------------------------------------ | :----------------------------- |
+| Move the logo, menus, search or user bar, or add a sidebar      | [Site layout](/docs/ui/site/layout)                     | Your app's `src/components`    |
+| Set the header links and dropdowns                              | [Main navigation](/docs/ui/site/navigation)             | Your app's `vitnode.config.ts` |
+| Let admins edit the menus without code                          | [Edit the site menus](/docs/ui/site/navigation-admincp) | AdminCP                        |
+| Choose the links in the phone bottom bar                        | [Mobile navigation](/docs/ui/site/mobile-navigation)    | Your app's `vitnode.config.ts` |
+| Offer a plugin's pages or panels for admins to add to the menus | [Plugin nav items](/docs/ui/site/navigation-items)      | A plugin                       |
+| Add an icon button next to the notifications bell               | [Header buttons](/docs/ui/site/header-buttons)          | A plugin                       |
+| Add a new tab to member profiles                                | [Profile tabs](/docs/ui/site/profile-tabs)              | A plugin                       |
+| Add an item to the **⋯** menu on member profiles                | [Profile menu items](/docs/ui/site/profile-menu)        | A plugin                       |
+| Add a button beside a member's name or a section to the profile | [Profile blocks](/docs/ui/site/profile-blocks)          | A plugin                       |
+
+Plugin guides register their parts in the plugin's `buildPlugin` config
+(`navigation` or `profile`), so they appear in every app that installs the
+plugin. App guides change only your own site.
+
+For content inside pages, such as a hero or a list of latest posts that admins
+arrange, see [Widgets](/docs/dev/widgets).

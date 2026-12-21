@@ -4,17 +4,30 @@
 //
 // It is rewritten by the `vitnode:plugin-routes` Vite plugin on every
 // `vite dev` and `vite build`, from the plugins configured in
-// `src/vitnode.config.ts` and the manifest each one registers.
+// `src/vitnode.config.ts`. `src/vitnode.api.config.ts` passes both exports to
+// `buildApiConfig`:
 //
-// Plain data and nothing else: no plugin code is imported, so the API can read
-// it without loading the frontend. Pass it to
-// `buildApiConfig({ frontendPlugins })` so AdminCP → System → Plugins lists
-// what this web build runs, frontend-only plugins included.
+// - `contentModules`: one import per configured plugin whose `content` module
+//   this build resolved, loaded and checked against the app's page routes, so
+//   the API refuses public content URLs this build never saw.
+// - `frontendPlugins`: plain data, the manifest each plugin registers, so
+//   AdminCP → System → Plugins lists what this web build runs, frontend-only
+//   plugins included.
 //
 // Same plugin configuration in, same bytes out: the entries are sorted by
 // plugin id.
 
 import type { FrontendPluginInventory } from '@vitnode/api/lib/plugin-manifest'
+
+import * as contentModule0 from '@vitnode/blog/content'
+import * as contentModule1 from '@vitnode/forum/content'
+import * as contentModule2 from 'newsroom/content'
+
+export const contentModules: Readonly<Record<string, unknown>> = {
+  '@vitnode/blog': contentModule0,
+  '@vitnode/forum': contentModule1,
+  'newsroom': contentModule2,
+}
 
 export const frontendPlugins: FrontendPluginInventory = [
   {

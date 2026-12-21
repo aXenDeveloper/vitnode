@@ -12,7 +12,7 @@ import { Popover, PopoverContent } from "@/components/ui/popover";
 import {
   headerNavTranslator,
   navigationIntlQueryOptions,
-} from "@/tanstack/layout/header";
+} from "@/tanstack/layout/navigation-messages";
 import {
   configNavigationModel,
   publishedNavigationModel,

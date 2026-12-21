@@ -119,7 +119,7 @@ export interface ContentContainerFrontendRegistration {
  * links - plus the widgets it offers on the AdminCP dashboard. A plugin exports
  * it as `adminNav` from its `admin/nav` module; the VitNode Vite plugin
  * discovers that export and lists it in the app's generated
- * `src/admin-nav.gen.ts`, which the AdminCP shell loads. Browser-safe.
+ * `src/generated/admin-nav.gen.ts`, which the AdminCP shell loads. Browser-safe.
  *
  * @example
  * ```tsx
@@ -281,7 +281,7 @@ export interface ContentTypeFrontendRegistration {
  * A plugin's Content Engine AdminCP screens: custom cells, fields and form
  * layouts per content type. A plugin exports it as `adminContent` from its
  * `admin/content` module; the VitNode Vite plugin lists it in the app's
- * generated `src/content-registry.gen.ts`, which the app loads lazily before an
+ * generated `src/generated/content-registry.gen.ts`, which the app loads lazily before an
  * `/admin/content` route runs. Browser-safe, but heavy - it carries editor code.
  */
 export interface ContentFrontendPluginSource {

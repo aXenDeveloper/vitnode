@@ -365,7 +365,7 @@ const mountPluginSubtree = (
  * // src/router.tsx
  * import { pluginRouteSpecs, withVitNodeRoutes } from "@vitnode/core/tanstack/plugin-routes";
  *
- * import { pluginRouteSources } from "./plugin-routes.gen";
+ * import { pluginRouteSources } from "./generated/plugin-routes.gen";
  * import { Route as adminShellRoute } from "./routes/_admin";
  * import { Route as mainShellRoute } from "./routes/_main";
  * import { routeTree as fileRouteTree } from "./routeTree.gen";

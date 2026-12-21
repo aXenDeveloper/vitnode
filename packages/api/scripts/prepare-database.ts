@@ -61,6 +61,8 @@ export const runDrizzleKit = async (
     capture,
     command: process.execPath,
     cwd: root,
+    // `--output json` prints the whole plan as one line; cut, it cannot be read.
+    maxOutput: Number.POSITIVE_INFINITY,
   });
 
 /**

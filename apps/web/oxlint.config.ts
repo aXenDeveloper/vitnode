@@ -10,7 +10,7 @@ export default defineConfig({
     '.output/**',
     '.tanstack/**',
     'dist/**',
-    'src/*.gen.ts',
+    'src/**/*.gen.ts',
     'scripts/**',
   ],
   overrides: [

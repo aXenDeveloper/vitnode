@@ -131,7 +131,7 @@ export const yourPlugin = () =>
 | Option | Holds | Used by |
 | :--- | :--- | :--- |
 | `messages` | Your barrel, with `import('./en.json')` relative to your build output | Code running inside your package |
-| `localeFiles` | The same list as subpaths your `package.json` exports | The app build, which writes them as literal imports into `src/package-messages.gen.ts` |
+| `localeFiles` | The same list as subpaths your `package.json` exports | The app build, which writes them as literal imports into `src/generated/package-messages.gen.ts` |
 
 Ship both and keep them in step. Add the `api/` tree only when your plugin sends email:
 

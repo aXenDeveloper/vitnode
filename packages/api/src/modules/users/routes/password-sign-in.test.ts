@@ -5,9 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
+import { core_users } from "@/database/users";
 import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
+import { createMemoryDb } from "@/tests/memory-db";
 
 import { linkRoute } from "../sso/routes/link.route";
 import { changePasswordRoute } from "./change-password.route";
@@ -35,27 +37,13 @@ const authorization = (
 const STORED_PASSWORD = await new PasswordModel().encryptPassword("Test123!");
 
 const fakeDb = () => {
-  const selects = vi.fn();
-  const rows = [{ email: "test@test.com", id: 1, password: STORED_PASSWORD }];
-  const chain = {
-    from: () => chain,
-    limit: () => chain,
-    orderBy: () => chain,
-    then: async (onFulfilled: (value: typeof rows) => unknown) =>
-      await Promise.resolve(onFulfilled(rows)),
-    where: () => chain,
-  };
-
-  return {
-    db: {
-      select: () => {
-        selects();
-
-        return chain;
-      },
-    },
-    selects,
-  };
+  const { db } = createMemoryDb([
+    [
+      core_users,
+      [{ email: "test@test.com", id: 1, password: STORED_PASSWORD }],
+    ],
+  ]);
+  return { db, selects: vi.spyOn(db, "select") };
 };
 
 const appWithPassword = (enabled: boolean) => {

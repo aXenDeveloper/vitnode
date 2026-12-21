@@ -1,6 +1,7 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -63,7 +64,34 @@ const isOpenShortcut = (event: KeyboardEvent): boolean => {
   );
 };
 
-export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
+/**
+ * How the search trigger looks: `auto` is an icon button on phones and a
+ * field from `md` up, `field` is always the field, `button` always the icon.
+ */
+export type HeaderSearchVariant = "auto" | "button" | "field";
+
+const BUTTON_CLASS_NAMES: Record<HeaderSearchVariant, string | undefined> = {
+  auto: "md:hidden",
+  button: undefined,
+  field: "hidden",
+};
+
+const FIELD_CLASS_NAMES: Record<HeaderSearchVariant, string> = {
+  auto: "hidden w-48 md:flex lg:w-64",
+  button: "hidden",
+  field: "flex w-full",
+};
+
+export const HeaderSearch = ({
+  className,
+  firstSourceId,
+  variant = "auto",
+}: {
+  /** Classes for the field, e.g. its width. */
+  className?: string;
+  firstSourceId?: string;
+  variant?: HeaderSearchVariant;
+}) => {
   const t = useTranslations("core.global");
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -142,7 +170,7 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
         aria-haspopup="dialog"
         aria-keyshortcuts="Meta+K Control+K /"
         aria-label={t("search_dialog.open")}
-        className="md:hidden"
+        className={BUTTON_CLASS_NAMES[variant]}
         onClick={event => {
           returnFocusRef.current = event.currentTarget;
           changeOpen(true);
@@ -156,7 +184,11 @@ export const HeaderSearch = ({ firstSourceId }: { firstSourceId?: string }) => {
       </Button>
 
       <InputGroup
-        className="hidden w-48 cursor-text select-none md:flex lg:w-64"
+        className={cn(
+          "cursor-text select-none",
+          FIELD_CLASS_NAMES[variant],
+          className,
+        )}
         onClick={event => {
           returnFocusRef.current =
             event.currentTarget.querySelector<HTMLElement>("button");

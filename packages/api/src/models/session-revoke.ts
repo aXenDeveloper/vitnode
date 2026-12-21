@@ -104,12 +104,10 @@ export const invalidateSessionCacheForUser = async (
   await deleteSessionCacheKeys(c, { adminSessions, sessions });
 };
 
-export const revokeSessions = async (
-  c: Context,
+export const deleteSessionRows = async (
+  db: Omit<Context["var"]["db"], "$client">,
   scope: SessionScope,
-): Promise<void> => {
-  const db = c.get("db");
-
+) => {
   const [sessions, adminSessions, pushSubscriptions] = await Promise.all([
     db
       .delete(core_sessions)
@@ -136,6 +134,18 @@ export const revokeSessions = async (
       }),
   ]);
 
+  return { sessions, adminSessions, pushSubscriptions, scope };
+};
+
+export const finishSessionRevocation = async (
+  c: Context,
+  {
+    scope,
+    sessions,
+    adminSessions,
+    pushSubscriptions,
+  }: Awaited<ReturnType<typeof deleteSessionRows>>,
+): Promise<void> => {
   await deleteSessionCacheKeys(c, { adminSessions, sessions });
   realtime.closeUserConnections(scope.userId, scope.deviceId ?? null);
   await new UserPresenceModel(c).removeSessions({
@@ -148,4 +158,11 @@ export const revokeSessions = async (
     sessions: sessions.length + adminSessions.length,
     userId: scope.userId,
   });
+};
+
+export const revokeSessions = async (
+  c: Context,
+  scope: SessionScope,
+): Promise<void> => {
+  await finishSessionRevocation(c, await deleteSessionRows(c.get("db"), scope));
 };

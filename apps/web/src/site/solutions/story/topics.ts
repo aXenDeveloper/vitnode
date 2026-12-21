@@ -74,7 +74,7 @@ export const pages: Record<SolutionSlug, Page> = {
   members: {
     brief:
       'Plan a VitNode course plugin that reuses member accounts, adds a profile tab for completed lessons and sends a notification on a new reply. Check visibility and notification preferences before delivery.',
-    guide: '/docs/dev/working-with-users/profile-tabs',
+    guide: '/docs/ui/site/profile-tabs',
     next: 'membership-site',
   },
   'help-center': {

@@ -12,7 +12,7 @@ import navigationDropdown from './navigation-dropdown.webp'
 
 The site header and the phone bottom bar take their links from the
 `navigation` option of `src/vitnode.config.ts`. Admins can replace both menus by
-publishing their own in [**AdminCP → System → Navigation**](/docs/dev/navigation-admincp).
+publishing their own in [**AdminCP → Core → System → Navigation**](/docs/ui/site/navigation-admincp).
 
 ## Add a dropdown to the header
 
@@ -121,6 +121,28 @@ Dropdowns are one level deep: a child with `items` is a TypeScript error.
 </Step>
 </Steps>
 
+## Check the result
+
+Start the app and open the home page. The header lists your translated links
+in order, and hovering **Community** opens its dropdown. Below 640px wide, the
+bottom bar and the side drawer take over.
+
+<Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Start the app'>
+
+```bash tab="bun"
+bun dev
+```
+
+```bash tab="pnpm"
+pnpm dev
+```
+
+```bash tab="npm"
+npm run dev
+```
+
+</Tabs>
+
 ## Item options
 
 | Name             | Type                                     | Required | Default | Description                                                                                |
@@ -133,12 +155,12 @@ Dropdowns are one level deep: a child with `items` is a TypeScript error.
 | `items`          | item array                               | No       | -       | Header items only: the links of the dropdown                                               |
 
 The phone bottom bar takes the same items under `navigation.mobileBottomBar`,
-without `items`. See [Mobile navigation](/docs/dev/mobile-navigation).
+without `items`. See [Mobile navigation](/docs/ui/site/mobile-navigation).
 
 In place of a link, either menu can show an item a plugin offers, with
 `{ item: { pluginId, itemId } }`. Action items, such as core's **Search** and
 **Notifications** panels, show only in the bottom bar. See
-[Plugin nav items](/docs/dev/navigation-items#use-an-item-in-the-menu-from-config).
+[Plugin nav items](/docs/ui/site/navigation-items#use-an-item-in-the-menu-from-config).
 
 ## How the labels load
 
@@ -162,28 +184,6 @@ error when:
 - `mobileBottomBar` holds more than three links,
 - the menus use more than 16 namespaces.
 
-## Check the result
-
-Start the app and open the home page. The header lists your translated links
-in order, and hovering **Community** opens its dropdown. Below 640px wide, the
-bottom bar and the side drawer take over.
-
-<Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Start the app'>
-
-```bash tab="bun"
-bun dev
-```
-
-```bash tab="pnpm"
-pnpm dev
-```
-
-```bash tab="npm"
-npm run dev
-```
-
-</Tabs>
-
 ## Published menus
 
 The menu from config renders with the page, even on a
@@ -200,4 +200,10 @@ AdminCP editor starts from the config, so nothing changes until an admin saves.
 | Caching             | A save invalidates cached menus. Other server instances pick it up within 15 seconds                                                                                                                            |
 | Separate API origin | The browser applies the published menu after the built HTML loads                                                                                                                                               |
 
-A plugin can't add links to the menus itself. It can offer [nav items](/docs/dev/navigation-items) that admins pick, or show a config snippet in its README.
+A plugin can't add links to the menus itself. It can offer [nav items](/docs/ui/site/navigation-items) that admins pick, or show a config snippet in its README.
+
+## Related
+
+- [Edit the site menus](/docs/ui/site/navigation-admincp): publish menus from the AdminCP instead of config.
+- [Mobile navigation](/docs/ui/site/mobile-navigation): how the same menus show on phones.
+- [Site layout](/docs/ui/site/layout): move the menus, for example into a sidebar.

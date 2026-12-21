@@ -105,9 +105,9 @@ export type VitNodeApiPlugin = ApiPluginContract<
 
 `ApiPluginContract` keeps the plugin id, the module tree, and each route's method, path and schemas. Handlers, database code and secrets stay out.
 
-Every `vitnode dev` and `vitnode build` rewrites your app's `src/api-registry.gen.ts`, with one entry per configured plugin that has an API:
+Every `vitnode dev` and `vitnode build` rewrites your app's `src/generated/api-registry.gen.ts`, with one entry per configured plugin that has an API:
 
-```ts title="apps/web/src/api-registry.gen.ts"
+```ts title="apps/web/src/generated/api-registry.gen.ts"
 import type { VitNodeApiPlugin as ApiPlugin0 } from 'site-notes/config.api'
 
 declare module '@vitnode/api/lib/fetcher/registry' {

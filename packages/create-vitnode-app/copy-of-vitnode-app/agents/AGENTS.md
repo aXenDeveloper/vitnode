@@ -62,6 +62,7 @@ Check your work with:
 ## Front end
 
 - Routes are TanStack Router file routes in `src/routes/`: `_main/` for the public site, `_admin/` for the AdminCP. Plugin pages come from the plugin's `src/routes.ts`.
+- The public site's layout is yours: `src/routes/_main.tsx` sets the frame (header, breadcrumb, optional `sidebar`, page, footer) inside `MainShell`, and `src/components/site-header.tsx` arranges the parts `SiteLogo`, `SiteNav`, `SiteSearch`, `SiteActions` and `SiteUserBar` from `@vitnode/core/tanstack/layout`. Move, restyle or drop parts to change how the site looks; keep them inside `MainShell`. Recipes: `https://vitnode.com/docs/ui/site/layout.md`.
 - Call the API with `fetcher` from `@vitnode/core/tanstack/fetcher`. It runs during SSR and in the browser, and TypeScript checks the plugin, module, path, method and `args` against the API registry: `fetcher({ plugin: "<plugin id>", method: "get", module: "notes", path: "/" })`. Check `response.ok` before reading the body. Core's own routes use `plugin: "@vitnode/core"`.
 - Cache with TanStack Query and refresh with `queryClient.invalidateQueries`.
 - APIs return translation keys, never translated text. The app's own strings are in `src/locales/app/en.json`; `{{VITNODE}} i18n check` finds missing keys and `{{VITNODE}} i18n create <code> <name>` adds a language.

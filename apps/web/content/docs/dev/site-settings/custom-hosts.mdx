@@ -163,7 +163,7 @@ Other front ends read the settings from `GET /api/@vitnode/core/site/settings`. 
 
 ## Published navigation
 
-Menus published in [**AdminCP → Core → System → Navigation**](/docs/dev/navigation-admincp) load with the settings: `loadSiteSettings` requests `GET /site/settings?include=navigation`, still one request per server render. With nothing published, the header uses `navigation` from the config.
+Menus published in [**AdminCP → Core → System → Navigation**](/docs/ui/site/navigation-admincp) load with the settings: `loadSiteSettings` requests `GET /site/settings?include=navigation`, still one request per server render. With nothing published, the header uses `navigation` from the config.
 
 A root without `loadSiteSettings` must load the menus itself. Call `loadSiteNavigation` in the loader of the layout that renders the header:
 

@@ -54,11 +54,17 @@ export const sealSecret = async (
   c: Context,
   purpose: string,
   plain: string,
+): Promise<string> => await sealWithKey(await loadKey(c), purpose, plain);
+
+export const sealWithKey = async (
+  key: CryptoKey,
+  purpose: string,
+  plain: string,
 ): Promise<string> => {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const data = await crypto.subtle.encrypt(
     { additionalData: encoder.encode(purpose), iv, name: "AES-GCM" },
-    await loadKey(c),
+    key,
     encoder.encode(plain),
   );
 
@@ -79,13 +85,18 @@ export const openSecret = async (
   c: Context,
   purpose: string,
   sealed: string,
+): Promise<string> => await openWithKey(await loadKey(c), purpose, sealed);
+
+export const openWithKey = async (
+  key: CryptoKey,
+  purpose: string,
+  sealed: string,
 ): Promise<string> => {
   const [version, iv, data, extra] = sealed.split(".");
   if (version !== VERSION || !iv || !data || extra !== undefined) {
     throw new SecretBoxError();
   }
 
-  const key = await loadKey(c);
   try {
     const plain = await crypto.subtle.decrypt(
       {

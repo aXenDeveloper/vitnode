@@ -500,6 +500,8 @@ export const updateUserAdminRoute = buildRoute({
         );
       }
 
+      if (row && values.email !== undefined)
+        await revokeAccountRecoveryTokens(tx, user.id);
       return row ?? null;
     });
 
@@ -520,10 +522,6 @@ export const updateUserAdminRoute = buildRoute({
     }
 
     if (updated) {
-      if (values.email !== undefined) {
-        await revokeAccountRecoveryTokens(c, user.id);
-      }
-
       await new SsoConnectionModel(c).clearSourcesAfterManualEdit({
         fields: (["firstName", "lastName"] as const).filter(
           field => field in personalValues,

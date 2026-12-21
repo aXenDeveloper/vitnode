@@ -26,7 +26,7 @@ const EDITOR = { email: "editor@example.com", id: 1, roleId: 2 };
 const TARGET_ID = 7;
 const OTHER_ID = 8;
 const OLD_HASH = "old-salt:old-key";
-const NEW_PASSWORD = "Sup3rSecret!";
+const NEW_PASSWORD = "oakwaves";
 
 const permission = (name: string): PermissionsStaffArgs => ({
   module: "users",
@@ -64,7 +64,12 @@ const harness = async ({
       core_users,
       [
         EDITOR,
-        { id: TARGET_ID, password: OLD_HASH, roleId: 3 },
+        {
+          id: TARGET_ID,
+          email: "target@example.org",
+          password: OLD_HASH,
+          roleId: 3,
+        },
         { id: OTHER_ID, password: OLD_HASH, roleId: 3 },
       ],
     ],
@@ -231,7 +236,7 @@ describe("PUT /admin/users/{id}/password", () => {
   it("refuses a password shorter than eight characters", async () => {
     const h = await harness({ editor: [CAN_EDIT] });
 
-    const response = await h.put(TARGET_ID, "short");
+    const response = await h.put(TARGET_ID, "oakwave");
 
     expect(response.status).toBe(400);
     expect(h.storedHash(TARGET_ID)).toBe(OLD_HASH);

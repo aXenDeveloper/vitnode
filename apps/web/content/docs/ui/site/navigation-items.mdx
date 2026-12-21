@@ -10,7 +10,7 @@ import drawer from './navigation-items-drawer.webp'
 
 Navigation items are a plugin's pages and panels, such as an inbox, that admins
 add to the header or phone bottom bar in
-[**AdminCP → System → Navigation**](/docs/dev/navigation-admincp). Admins pick
+[**AdminCP → Core → System → Navigation**](/docs/ui/site/navigation-admincp). Admins pick
 an item by name, so the menu keeps working when the plugin changes its path,
 icon or label.
 
@@ -232,7 +232,7 @@ bottom bar, the header hides its copy on phones.
 
 1. Start the app and sign in. The header shows the messages button next to the
    bell, with a badge while `useStatus` returns a count above `0`.
-2. Open **AdminCP → System → Navigation** and select **Add shortcut** under
+2. Open **AdminCP → Core → System → Navigation** and select **Add shortcut** under
    **Mobile bottom bar**. A **Messages** group lists **Inbox** and **Messages**,
    the action marked **Opens a panel**.
 3. Add **Messages**, save, and open the site below 640px wide. The tab opens
@@ -281,3 +281,9 @@ and item named in the message, if:
 
 When a plugin is removed, menu rows that point at its items disappear from the
 site, and the AdminCP marks them **Unavailable** until an admin removes them.
+
+## Related
+
+- [Edit the site menus](/docs/ui/site/navigation-admincp): where admins pick your items.
+- [Header buttons](/docs/ui/site/header-buttons): a header button with a badge and panel on every page.
+- [Mobile navigation](/docs/ui/site/mobile-navigation): how action items show in the bottom bar.

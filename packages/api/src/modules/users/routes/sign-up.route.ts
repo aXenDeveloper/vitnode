@@ -20,11 +20,11 @@ import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
 import { UserModel } from "@/models/user";
 import { completeSignIn } from "@/models/user/complete-sign-in";
+import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
-  USER_PASSWORD_MAX_LENGTH,
 } from "../lib/credential-limits";
 
 const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
@@ -41,9 +41,7 @@ export const zodSignUpSchema = z.object({
     .refine(val => nameRegex.test(val), {
       message: "Invalid name",
     }),
-  password: z.string().min(8).max(USER_PASSWORD_MAX_LENGTH).openapi({
-    example: "Test123!",
-  }),
+  password: zodNewPassword,
   newsletter: z.boolean().default(false).optional(),
   /** The UI language the visitor signed up in; their emails use it. */
   language: z.string().max(32).optional().openapi({ example: "en" }),

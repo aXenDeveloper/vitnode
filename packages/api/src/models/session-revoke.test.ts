@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { core_mfa_challenges } from "@/database/mfa";
+import { core_users_passkey_challenges } from "@/database/passkeys";
 import { core_users_forgot_password } from "@/database/users";
 import { ForgotPasswordTokenModel } from "@/models/password";
 import { changePasswordRoute } from "@/modules/users/routes/change-password.route";
@@ -20,6 +22,20 @@ const RESET_TOKEN = "reset-token";
 const setup = async () => {
   const world = await createSessionWorld({
     extraTables: [
+      [
+        core_mfa_challenges,
+        [
+          { id: 1, userId: 7 },
+          { id: 2, userId: 8 },
+        ],
+      ],
+      [
+        core_users_passkey_challenges,
+        [
+          { id: 1, userId: 7 },
+          { id: 2, userId: 8 },
+        ],
+      ],
       [
         core_users_forgot_password,
         [
@@ -52,13 +68,28 @@ describe("completing a password reset", () => {
   const resetPassword = async (world: Awaited<ReturnType<typeof setup>>) =>
     await world.app.request("/change-password", {
       body: JSON.stringify({
-        password: "NewPassword1!",
+        password: "oakwaves",
         token: RESET_TOKEN,
         userId: 7,
       }),
       headers: { "content-type": "application/json" },
       method: "POST",
     });
+
+  it("consumes a reset link once and clears only this member's pending challenges", async () => {
+    const world = await setup();
+    const results = await Promise.all([
+      resetPassword(world),
+      resetPassword(world),
+    ]);
+    expect(
+      results.map(response => response.status).sort((a, b) => a - b),
+    ).toEqual([201, 400]);
+    expect(world.rows(core_users_forgot_password)).toHaveLength(0);
+    for (const table of [core_mfa_challenges, core_users_passkey_challenges]) {
+      expect(world.rows(table).map(row => row.userId)).toEqual([8]);
+    }
+  });
 
   it("ends every user and AdminCP session the user has, on every device", async () => {
     const world = await setup();

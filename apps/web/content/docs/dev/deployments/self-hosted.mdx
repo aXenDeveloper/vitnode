@@ -82,6 +82,9 @@ VITNODE_WEB_URL=https://example.com
 # Required if anything schedules cron. A long random string.
 CRON_SECRET=change_me_to_a_long_random_secret_string
 
+# Optional. Paste the output of openssl rand -hex 32 after the equals sign.
+VITNODE_EMAIL_QUEUE_KEY=
+
 # How many proxies sit in front of the app: 1 behind the Nginx config below,
 # 0 when the app is exposed directly. See the rate limiter docs.
 VITNODE_TRUSTED_PROXY_HOPS=1
@@ -90,6 +93,12 @@ VITNODE_TRUSTED_PROXY_HOPS=1
 REDIS_URL=redis://localhost:6379
 REDIS_PASSWORD=change_me_redis_password
 ```
+
+### Encrypted email retries
+
+Set `VITNODE_EMAIL_QUEUE_KEY` to enable [queued retries for sensitive email](/docs/dev/email/templates#queued-or-immediate), including password resets and email verification. Without the key, VitNode sends these messages directly and cannot retry failed deliveries.
+
+Generate a dedicated key once per environment with `openssl rand -hex 32`. Give every API instance and queue worker in that environment the same 64 hexadecimal characters. Keep the key outside PostgreSQL and out of client code. Drain pending email jobs before rotating it.
 
 ### Where the API lives
 

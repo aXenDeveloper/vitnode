@@ -20,13 +20,13 @@ describe.skipIf(!present)("the application's root router", () => {
   it("does not reach the generated block registry", () => {
     const eager = reachedFiles(ROUTER, { dynamic: false, srcRoot: APP_SRC });
 
-    expect(eager).not.toContain("blocks.gen.ts");
+    expect(eager).not.toContain("generated/blocks.gen.ts");
   });
 
   it("does not reach it lazily either, so no root chunk asks for it", () => {
     const everything = reachedFiles(ROUTER, { srcRoot: APP_SRC });
 
-    expect(everything).not.toContain("blocks.gen.ts");
+    expect(everything).not.toContain("generated/blocks.gen.ts");
   });
 
   it("reaches no plugin block module", () => {
@@ -40,7 +40,7 @@ describe.skipIf(!present)("the application's root router", () => {
 
 describe.skipIf(!present)("the generated block registry", () => {
   it("is what pulls every plugin's block components in", () => {
-    const entry = join(APP_SRC, "blocks.gen.ts");
+    const entry = join(APP_SRC, "generated", "blocks.gen.ts");
     const reached = reachedSpecifiers(entry, APP_SRC).filter(specifier =>
       BLOCK_MODULE.test(specifier),
     );

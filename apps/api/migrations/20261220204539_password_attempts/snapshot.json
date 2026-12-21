@@ -1,0 +1,161 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ec569797-9a2d-4369-85c3-669f7d888528",
+  "prevIds": [
+    "951e35f5-090f-4c45-98a1-3483a0e56387"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_password_attempts"
+      ],
+      "writes": [
+        "s|tbl|public.core_password_attempts",
+        "n|tbl|public.core_password_attempts",
+        "e|tbl|public.core_password_attempts",
+        "n|rel|public.core_password_attempts",
+        "n|type|public.core_password_attempts",
+        "n|rel|public.core_password_attempts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_password_attempts",
+        "core_password_attempts_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.core_password_attempts_expires_at_idx",
+        "n|idx|public.core_password_attempts_expires_at_idx",
+        "e|idx|public.core_password_attempts_expires_at_idx",
+        "n|rel|public.core_password_attempts_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.core_password_attempts",
+        "n|sch|public",
+        "n|col|public.core_password_attempts.expiresAt"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_password_attempts",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_password_attempts",
+        "name": "identifier",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_password_attempts",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_password_attempts",
+        "name": "retryAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_password_attempts",
+        "name": "expiresAt",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_password_attempts",
+        "name": "core_password_attempts_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expiresAt",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_password_attempts",
+        "name": "core_password_attempts_pkey",
+        "columns": [
+          "identifier"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

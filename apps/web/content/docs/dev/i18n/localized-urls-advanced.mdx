@@ -151,19 +151,19 @@ export const contentTypes = [blogPostContentType, blogCategoryContentType]
 
 The package's `exports` must resolve `@vitnode/<plugin>/content`; the `./*` wildcard in VitNode's own plugins covers it.
 
-- **The web build** imports each configured plugin's `./content` module, checks every URL against your page routes and writes the loaded modules to `src/content-modules.gen.ts`.
+- **The web build** imports each configured plugin's `./content` module, checks every URL against your page routes and writes the loaded modules to `contentModules` in `src/generated/api-config.gen.ts`.
 - **The API**, on boot, compares the same module with what the plugin registers. A missing module stops it with `content-module-missing`; a type left out or with a different URL stops it with `incomplete-content-types`.
 
 Where the API finds the module depends on the app:
 
 | Setup                                       | The API checks against                                                                     | Wiring                                                                |
 | :------------------------------------------ | :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
-| Single app (web and API in one)             | `src/content-modules.gen.ts`, exactly the modules this web build loaded and checked        | `buildApiConfig({ contentModules })`, already in `create-vitnode-app` |
+| Single app (web and API in one)             | `src/generated/api-config.gen.ts`, exactly the modules this web build loaded and checked        | `buildApiConfig({ contentModules })`, already in `create-vitnode-app` |
 | Separate API app (`apiMonorepo`, `onlyApi`) | `<plugin>/content` resolved from the API app's own `node_modules`, the same exports lookup | Nothing. Needs Node.js 22.12+ (synchronous `require` of an ES module) |
 
 ```ts title="src/vitnode.api.config.ts"
 // [!code ++]
-import { contentModules } from './content-modules.gen'
+import { contentModules } from './generated/api-config.gen'
 
 export const vitNodeApiConfig = buildApiConfig({
   plugins: [blogApiPlugin()],

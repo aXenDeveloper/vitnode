@@ -6,7 +6,7 @@ import { pageCacheConfigFromLoadedConfig } from "@vitnode/api/page-cache/config"
 import { createJiti } from "jiti";
 import { randomBytes } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { readFile, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import {
   dirname,
@@ -32,22 +32,20 @@ import type {
 } from "../plugin-routes";
 import type { RouteReportEntry, RouteReportInput } from "./route-report";
 
-import { generatePageCacheSource } from "../../page-cache/generate";
 import {
   pageCacheRouteTable,
   resolvePageCacheRoutes,
 } from "../../page-cache/resolve";
 import { generateAdminNavSource } from "../admin-nav";
+import { generateApiConfigSource } from "../api-config";
 import { generateApiRegistrySource } from "../api-registry";
 import { generateBlocksRegistrySource } from "../blocks-registry";
-import { generateContentModulesSource } from "../content-modules";
 import { generateContentRegistrySource } from "../content-registry";
 import {
   generatePackageMessagesSource,
   resolvePackageMessagesModules,
 } from "../package-messages";
 import {
-  generatePluginInventorySource,
   PLUGIN_MANIFEST_SUBPATH,
   pluginInventoryFromLoadedConfig,
 } from "../plugin-inventory";
@@ -63,10 +61,14 @@ import {
   pluginsFromLoadedConfig,
   routeDeclarationsFromRoutesModule,
 } from "../plugin-routes";
+import { generateServerRegistrySource } from "../server-registry";
+import { contentSitemapSourcesFrom } from "../sitemap-sources";
 import {
-  contentSitemapSourcesFrom,
-  generateSitemapSourcesSource,
-} from "../sitemap-sources";
+  assertNoLegacyGeneratedImports,
+  GENERATED_DIR,
+  GENERATED_FILES,
+  removeLegacyGeneratedFiles,
+} from "./generated-files";
 import { createGenerationQueue } from "./generation-queue";
 import { importFreshModule } from "./module-version";
 import { buildRouteReport } from "./route-report";
@@ -112,26 +114,35 @@ const pathsFor = (appRoot: string) => ({
   /** The configured plugin list, and the only place it is read from. */
   config: join(appRoot, "src", "vitnode.config.ts"),
 
-  adminNav: join(appRoot, "src", "admin-nav.gen.ts"),
+  /** Every generated registry lives here, one file per load boundary. */
+  generatedDir: join(appRoot, GENERATED_DIR),
 
-  blocksRegistry: join(appRoot, "src", "blocks.gen.ts"),
+  adminNav: join(appRoot, GENERATED_DIR, GENERATED_FILES.adminNav),
 
-  apiRegistry: join(appRoot, "src", "api-registry.gen.ts"),
+  /** `contentModules` and `frontendPlugins`, read by the API config. */
+  apiConfig: join(appRoot, GENERATED_DIR, GENERATED_FILES.apiConfig),
 
-  contentModules: join(appRoot, "src", "content-modules.gen.ts"),
-  contentRegistry: join(appRoot, "src", "content-registry.gen.ts"),
+  apiRegistry: join(appRoot, GENERATED_DIR, GENERATED_FILES.apiRegistry),
 
-  packageMessages: join(appRoot, "src", "package-messages.gen.ts"),
+  blocksRegistry: join(appRoot, GENERATED_DIR, GENERATED_FILES.blocksRegistry),
 
-  pageCache: join(appRoot, "src", "page-cache.gen.ts"),
+  contentRegistry: join(
+    appRoot,
+    GENERATED_DIR,
+    GENERATED_FILES.contentRegistry,
+  ),
 
-  pluginInventory: join(appRoot, "src", "plugin-inventory.gen.ts"),
+  packageMessages: join(
+    appRoot,
+    GENERATED_DIR,
+    GENERATED_FILES.packageMessages,
+  ),
 
-  registry: join(appRoot, "src", "plugin-routes.gen.ts"),
+  registry: join(appRoot, GENERATED_DIR, GENERATED_FILES.registry),
 
-  sitemapSources: join(appRoot, "src", "sitemap-sources.gen.ts"),
+  /** The page cache table and sitemap manifest, read by the server entry. */
+  server: join(appRoot, GENERATED_DIR, GENERATED_FILES.server),
 
-  staleManifest: join(appRoot, "src", "plugin-route-manifest.gen.ts"),
   /** The file-based router's config, read only for where the routes are. */
   routerConfig: join(appRoot, "tsr.config.json"),
 });
@@ -638,12 +649,6 @@ const writeIfChanged = async (path: string, source: string): Promise<void> => {
   if (current !== source) await writeFile(path, source, "utf8");
 };
 
-const removeIfPresent = async (path: string): Promise<void> => {
-  if (!existsSync(path)) return;
-
-  await unlink(path);
-};
-
 type DiscoveredRoutes = Omit<
   RouteReportInput,
   "htmlPaths" | "i18n" | "pageCacheRoutes"
@@ -653,7 +658,7 @@ type DiscoveredRoutes = Omit<
   pageCacheRoutes: ResolvedPageCacheRoute[];
 };
 
-/** All ten generated files, from one discovery pass. */
+/** All eight generated files, from one discovery pass. */
 const writeGenerated = async (
   appRoot: string,
   options: VitNodePluginRoutesOptions,
@@ -676,6 +681,7 @@ const writeGenerated = async (
     sitemapSources,
   } = await discover(appRoot, options, onLoaded);
 
+  await mkdir(paths.generatedDir, { recursive: true });
   await Promise.all([
     writeIfChanged(paths.registry, compiled.source),
     writeIfChanged(paths.adminNav, generateAdminNavSource(adminNav)),
@@ -685,8 +691,8 @@ const writeGenerated = async (
       generateBlocksRegistrySource(blocksRegistry),
     ),
     writeIfChanged(
-      paths.contentModules,
-      generateContentModulesSource(contentModules),
+      paths.apiConfig,
+      generateApiConfigSource({ contentModules, frontendPlugins: inventory }),
     ),
     writeIfChanged(
       paths.contentRegistry,
@@ -697,18 +703,13 @@ const writeGenerated = async (
       generatePackageMessagesSource(packageMessages),
     ),
     writeIfChanged(
-      paths.pageCache,
-      generatePageCacheSource(pageCacheRouteTable(pageCacheRoutes)),
+      paths.server,
+      generateServerRegistrySource({
+        pageCacheRoutes: pageCacheRouteTable(pageCacheRoutes),
+        sitemapSources,
+      }),
     ),
-    writeIfChanged(
-      paths.pluginInventory,
-      generatePluginInventorySource(inventory),
-    ),
-    writeIfChanged(
-      paths.sitemapSources,
-      generateSitemapSourcesSource(sitemapSources),
-    ),
-    removeIfPresent(paths.staleManifest),
+    removeLegacyGeneratedFiles(appRoot),
   ]);
 
   return {
@@ -718,6 +719,23 @@ const writeGenerated = async (
     pageCacheRoutes,
     pluginRoutes: compiled.manifest,
   };
+};
+
+/**
+ * Writes the app's `src/generated/*.gen.ts` registries once, outside Vite,
+ * with the default host routes folder. The `vitnode` CLI runs it before
+ * anything loads `src/vitnode.api.config.ts` - drizzle-kit included - because
+ * that config imports `src/generated/api-config.gen.ts`, which a fresh app
+ * does not have until Vite starts. Node only.
+ *
+ * @throws On the same configuration problems that fail `vite dev`, and when
+ * the app still imports a registry from its old `src/*.gen.ts` path.
+ */
+export const writeGeneratedRegistries = async (
+  appRoot: string,
+): Promise<void> => {
+  assertNoLegacyGeneratedImports(appRoot, ERROR_PREFIX);
+  await writeGenerated(appRoot, { appRoot });
 };
 
 export interface VitNodePluginRoutesApi {
@@ -767,7 +785,7 @@ const newBuildId = (): string =>
   `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
 
 /**
- * Generates the app's `src/*.gen.ts` registries from the plugins configured in
+ * Generates the app's `src/generated/*.gen.ts` registries from the plugins configured in
  * `src/vitnode.config.ts` - plugin routes, API registry, AdminCP navigation and
  * content registry, widgets, package messages, page cache, sitemap sources
  * and plugin inventory - and regenerates them in `vite dev` when a plugin changes.
@@ -808,6 +826,7 @@ export const vitNodePluginRoutes = (
     },
 
     config: async () => {
+      assertNoLegacyGeneratedImports(appRoot, ERROR_PREFIX);
       discovered = await writeGenerated(appRoot, options);
 
       return {

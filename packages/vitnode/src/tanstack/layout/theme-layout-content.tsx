@@ -5,12 +5,15 @@ import {
   SiteOfflineStaffBanner,
   useSiteOfflineView,
 } from "../site-status/gate";
+import { MainShellChrome, useOptionalMainShell } from "./main-shell";
 
 /**
  * The public site's page frame: `listeners`, then `header`, then `breadcrumb`,
  * then the page inside `<main>`. While the site is offline, visitors who may
  * not use it get the offline page instead (see `SiteOfflineGate`); pair it
- * with `loadMainShell` in the route's loader.
+ * with `loadMainShell` in the route's loader. Inside a `MainShell` it also
+ * renders `MainShellChrome` after the header: the phone bottom bar and the
+ * suspension and Terms gates.
  *
  * @example
  * ```tsx
@@ -27,9 +30,11 @@ import {
  */
 export const ThemeLayoutContent = ({
   breadcrumb,
+  header,
   ...props
 }: React.ComponentProps<typeof ThemeLayoutFrame>) => {
   const view = useSiteOfflineView();
+  const shell = useOptionalMainShell();
   if (view === "closed") return <SiteOfflineScreen />;
 
   return (
@@ -42,6 +47,16 @@ export const ThemeLayoutContent = ({
           </>
         ) : (
           breadcrumb
+        )
+      }
+      header={
+        shell ? (
+          <>
+            {header}
+            <MainShellChrome />
+          </>
+        ) : (
+          header
         )
       }
       {...props}

@@ -166,6 +166,7 @@ export class SsoEmailCompletionModel {
     const { default: SsoConfirmEmailTemplate } =
       await import("@/emails/sso-confirm-email");
     await this.c.get("email").send({
+      sensitive: true,
       content: props =>
         SsoConfirmEmailTemplate({
           ...props,

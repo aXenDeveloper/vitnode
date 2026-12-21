@@ -109,13 +109,13 @@ export type PageCacheRender = (
 export interface PageCacheHandlerOptions<
   AppLocales extends LocaleConfig[] = LocaleConfig[],
 > {
-  /** `pageCacheBuildId` from `src/page-cache.gen.ts`; a new build never serves an old build's pages. */
+  /** `pageCacheBuildId` from `src/generated/server.gen.ts`; a new build never serves an old build's pages. */
   buildId: string;
   /** The app's `vitNodeConfig`; `pageCache` and `i18n` are read from it. */
   config: VitNodeConfig<AppLocales>;
   /** Overrides the default (on outside development). For tests. */
   enabled?: boolean;
-  /** `pageCacheRoutes` from `src/page-cache.gen.ts`. */
+  /** `pageCacheRoutes` from `src/generated/server.gen.ts`. */
   routes: PageCacheRouteTable;
   /** Overrides the store `config.pageCache.storage` names. For tests. */
   store?: PageCacheStore;
@@ -569,7 +569,7 @@ export interface StartServerEntry {
  * import handler from '@tanstack/react-start/server-entry'
  * import { withPageCache } from '@vitnode/core/tanstack/page-cache/server'
  *
- * import { pageCacheBuildId, pageCacheRoutes } from './page-cache.gen'
+ * import { pageCacheBuildId, pageCacheRoutes } from './generated/server.gen'
  * import { vitNodeConfig } from './vitnode.config'
  *
  * export default withPageCache(handler, {

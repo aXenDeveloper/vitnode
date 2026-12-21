@@ -250,9 +250,10 @@ export const changelogPlugin = () =>
 ```
 
 `headerActions` shows the button on every public page, after core's bell and
-in the order of `plugins` in `vitnode.config.ts`. Every header action must also
+in the order of `plugins` in `vitnode.config.ts`. The header renders the
+buttons where it places `SiteActions`; see [Site layout](/docs/ui/site/layout). Every header action must also
 be in `items`, which lets admins add it to the phone bottom bar, where it opens
-as a drawer. See [Plugin nav items](/docs/dev/navigation-items).
+as a drawer. See [Plugin nav items](/docs/ui/site/navigation-items).
 
 </Step>
 </Steps>
@@ -271,3 +272,9 @@ as a drawer. See [Plugin nav items](/docs/dev/navigation-items).
 3. Reload the page. The badge stays gone, since this browser has read the notes.
 4. Shrink the window below 640px. The button stays in the header and opens the
    panel there.
+
+## Related
+
+- [Plugin nav items](/docs/ui/site/navigation-items): offer the same panel as a bottom bar tab.
+- [Site layout](/docs/ui/site/layout): choose where `SiteActions`, and so your button, appears.
+- [Profile tabs](/docs/ui/site/profile-tabs): add a plugin tab to member profiles.

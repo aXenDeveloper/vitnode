@@ -85,14 +85,14 @@ A loader such as `() => import('./de.json')` reads a package's build output, so 
 
 | File                          | Holds                                                | Written by |
 | :---------------------------- | :--------------------------------------------------- | :--------- |
-| `src/package-messages.gen.ts` | One loader per language each installed package ships | Your build |
+| `src/generated/package-messages.gen.ts` | One loader per language each installed package ships | Your build |
 | `src/locales/app.ts`          | Your own languages and rewordings, merged last       | You        |
 
 ```ts title="apps/web/src/vitnode.server.config.ts"
 export const vitNodeServerConfig = buildServerConfig({
   config: vitNodeConfig,
   messages: appMessages, // src/locales/app.ts
-  packageMessages, // src/package-messages.gen.ts
+  packageMessages, // src/generated/package-messages.gen.ts
 })
 ```
 
@@ -102,9 +102,9 @@ export const vitNodeServerConfig = buildServerConfig({
   the right file for you.
 </Callout>
 
-Every `dev` and `build` regenerates `src/package-messages.gen.ts` from the `localeFiles` of each plugin in `vitnode.config.ts`. It is git-ignored; don't edit it. Each loader is a literal dynamic import, so each language is its own chunk and the server loads only the requested locale.
+Every `dev` and `build` regenerates `src/generated/package-messages.gen.ts` from the `localeFiles` of each plugin in `vitnode.config.ts`. It is git-ignored; don't edit it. Each loader is a literal dynamic import, so each language is its own chunk and the server loads only the requested locale.
 
-```ts title="apps/web/src/package-messages.gen.ts"
+```ts title="apps/web/src/generated/package-messages.gen.ts"
 export const packageMessages: Record<string, LocaleMessagesMap> = {
   '@vitnode/core': {
     en: async () => await import('@vitnode/core/locales/en.json'),

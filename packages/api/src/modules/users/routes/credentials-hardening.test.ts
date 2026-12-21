@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { scryptSync } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
@@ -40,7 +41,10 @@ const MEMBER = {
   roleId: 2,
 };
 
-const harness = ({ withEmail = true }: { withEmail?: boolean } = {}) => {
+const harness = ({
+  withEmail = true,
+  hash = STORED_PASSWORD,
+}: { hash?: string; withEmail?: boolean } = {}) => {
   const memory = createMemoryDb([
     [
       core_roles,
@@ -49,9 +53,10 @@ const harness = ({ withEmail = true }: { withEmail?: boolean } = {}) => {
         { default: true, id: 2, root: false },
       ],
     ],
-    [core_users, [MEMBER]],
+    [core_users, [{ ...MEMBER, password: hash }]],
     [core_users_forgot_password, []],
   ]);
+  const background: Promise<unknown>[] = [];
   const send = vi.fn(async () => Promise.resolve());
   vi.spyOn(SessionModel.prototype, "createSessionByUserId").mockResolvedValue({
     token: "session-token",
@@ -68,7 +73,10 @@ const harness = ({ withEmail = true }: { withEmail?: boolean } = {}) => {
       email: withEmail ? { adapter: { sendEmail: vi.fn() } } : undefined,
     } as unknown as EnvVariablesVitNode["core"]);
     c.set("db", memory.db as unknown as Context["var"]["db"]);
-    c.set("email", { send } as unknown as Context["var"]["email"]);
+    c.set("email", {
+      send,
+      flushAfterResponse: vi.fn(),
+    } as unknown as Context["var"]["email"]);
     c.set("events", {
       emit: vi.fn(async () => Promise.resolve(undefined)),
     } as unknown as Context["var"]["events"]);
@@ -89,17 +97,42 @@ const harness = ({ withEmail = true }: { withEmail?: boolean } = {}) => {
   app.route("/sso", sso);
 
   const post = async (path: string, body: unknown) =>
-    await app.request(path, {
-      body: JSON.stringify(body),
-      headers: { "content-type": "application/json" },
-      method: "POST",
-    });
-
-  return { post, send };
+    await app.request(
+      path,
+      {
+        body: JSON.stringify(body),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      },
+      undefined,
+      {
+        waitUntil: task => {
+          background.push(task);
+        },
+        passThroughOnException: () => undefined,
+        props: {},
+      },
+    );
+  return { post, send, background, memory };
 };
 
 afterEach(() => {
   vi.restoreAllMocks();
+});
+
+it("upgrades a legacy hash only after correct proof and retains the old password", async () => {
+  const salt = "ab".repeat(16);
+  const hash = salt + ":" + scryptSync(PASSWORD, salt, 64).toString("hex");
+  const h = harness({ hash });
+  const signIn = async (password: string) =>
+    await h.post("/sign_in", { email: MEMBER.email, password });
+  expect((await signIn("wrong")).status).toBe(403);
+  expect(h.memory.rows(core_users)[0].password).toBe(hash);
+  expect((await signIn(PASSWORD)).status).toBe(201);
+  const updated = String(h.memory.rows(core_users)[0].password);
+  expect(new PasswordModel().needsUpgrade(updated)).toBe(false);
+  expect((await signIn(PASSWORD)).status).toBe(201);
+  expect(h.memory.rows(core_users)[0].password).toBe(updated);
 });
 
 describe("the session token stays in its HttpOnly cookie", () => {
@@ -166,6 +199,7 @@ describe("a password reset request says nothing about the address", () => {
 
     expect([known.status, unknown.status]).toEqual([201, 201]);
     expect(await known.text()).toBe(await unknown.text());
+    await Promise.all(h.background);
     expect(h.send).toHaveBeenCalledOnce();
   });
 });

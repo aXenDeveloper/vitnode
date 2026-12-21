@@ -67,11 +67,11 @@ The app's Vite plugin resolves a fixed subpath of every plugin in `vitnode.confi
 
 | Subpath                    | Generated file                | Used for                                              |
 | -------------------------- | ----------------------------- | ----------------------------------------------------- |
-| `<pluginId>/admin/nav`     | `src/admin-nav.gen.ts`        | The AdminCP sidebar                                   |
-| `<pluginId>/admin/content` | `src/content-registry.gen.ts` | The AdminCP content screens                           |
-| `<pluginId>/content`       | `src/content-modules.gen.ts`  | URL checks in the build and in the API                |
-| `<pluginId>/config.api`    | `src/api-registry.gen.ts`     | Types for `fetcher`, imported with `import type` only |
-| `<pluginId>/routes`        | `src/plugin-routes.gen.ts`    | Plugin pages                                          |
+| `<pluginId>/admin/nav`     | `src/generated/admin-nav.gen.ts`        | The AdminCP sidebar                                   |
+| `<pluginId>/admin/content` | `src/generated/content-registry.gen.ts` | The AdminCP content screens                           |
+| `<pluginId>/content`       | `src/generated/api-config.gen.ts` | URL checks in the build and in the API                |
+| `<pluginId>/config.api`    | `src/generated/api-registry.gen.ts`     | Types for `fetcher`, imported with `import type` only |
+| `<pluginId>/routes`        | `src/generated/plugin-routes.gen.ts`    | Plugin pages                                          |
 
 - This runs when `vite dev` or `vite build` starts, and the dev server regenerates the files when a resolved module changes.
 - A subpath that does not resolve is skipped without an error, because most plugins have no content types. So a missing screen usually means a wrong file path, a wrong export name, or a plugin that was not rebuilt.
