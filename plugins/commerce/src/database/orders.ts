@@ -70,3 +70,22 @@ export const commerce_fulfillments = camelCase.table.withRLS(
   }),
   t => [unique().on(t.orderId, t.position)],
 );
+import { core_payment_refunds } from "@vitnode/api/database/payments";
+export const commerce_refunds = camelCase.table.withRLS(
+  "commerce_refunds",
+  t => ({
+    refundId: t
+      .uuid()
+      .primaryKey()
+      .references(() => core_payment_refunds.id),
+    orderId: t
+      .uuid()
+      .notNull()
+      .references(() => commerce_orders.id),
+    correction: t
+      .text()
+      .$type<"pending" | "reversed" | "review">()
+      .notNull()
+      .default("pending"),
+  }),
+);

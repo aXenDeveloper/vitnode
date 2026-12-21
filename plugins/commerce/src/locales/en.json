@@ -1,6 +1,5 @@
 {
   "@vitnode/commerce": {
-    "title": "Commerce",
     "admin": {
       "nav": {
         "settings": "Store settings",
@@ -8,6 +7,7 @@
         "orders": "Orders"
       }
     },
+    "title": "Commerce",
     "role_settings": {
       "sales": {
         "title": "Sales",
@@ -37,7 +37,7 @@
       "state": "Status",
       "variants": "Variants",
       "days": "Days",
-      "price": "Price in minor units (empty means unavailable)",
+      "price": "Price in minor units",
       "variant": "Variant name",
       "add": "Add variant",
       "create": "New product",
@@ -61,12 +61,19 @@
       "review": "Needs attention",
       "reversed": "Reversed",
       "attempts": "Attempts",
-      "until": "Estimated expiration"
+      "until": "Estimated expiration",
+      "refund": "Issue refund",
+      "refunds": "Refunds",
+      "refundAmount": "Refund in minor units",
+      "impact": "A full refund can remove only the last unused renewal. Partial or used periods require review.",
+      "succeeded": "Refunded",
+      "external": "External refund"
     }
   },
   "@vitnode/commerce:store": "Commerce",
   "@vitnode/commerce:store:can_view": "View store settings",
   "@vitnode/commerce:store:can_edit": "Edit store settings",
   "@vitnode/commerce:store:can_catalog": "Manage catalog",
-  "@vitnode/commerce:store:can_orders": "View orders and retry fulfillment"
+  "@vitnode/commerce:store:can_orders": "View orders and retry fulfillment",
+  "@vitnode/commerce:store:can_refund": "Refund payments"
 }

@@ -1,6 +1,5 @@
 {
   "@vitnode/commerce": {
-    "title": "Commerce",
     "admin": {
       "nav": {
         "settings": "Ustawienia sklepu",
@@ -8,6 +7,7 @@
         "orders": "Zamówienia"
       }
     },
+    "title": "Commerce",
     "role_settings": {
       "sales": {
         "title": "Sprzedaż",
@@ -37,7 +37,7 @@
       "state": "Stan",
       "variants": "Warianty",
       "days": "Dni",
-      "price": "Cena w groszach lub centach (pusta wyłącza sprzedaż)",
+      "price": "Cena w groszach lub centach",
       "variant": "Nazwa wariantu",
       "add": "Dodaj wariant",
       "create": "Nowy produkt",
@@ -61,12 +61,19 @@
       "review": "Wymaga obsługi",
       "reversed": "Cofnięto",
       "attempts": "Próby",
-      "until": "Przewidywane wygaśnięcie"
+      "until": "Przewidywane wygaśnięcie",
+      "refund": "Zleć zwrot",
+      "refunds": "Zwroty",
+      "refundAmount": "Zwrot w groszach lub centach",
+      "impact": "Pełny zwrot może cofnąć tylko ostatnie niewykorzystane przedłużenie. Częściowy zwrot lub wykorzystany okres wymaga decyzji.",
+      "succeeded": "Zwrócono",
+      "external": "Zwrot zewnętrzny"
     }
   },
   "@vitnode/commerce:store": "Commerce",
   "@vitnode/commerce:store:can_view": "Wyświetlanie ustawień sklepu",
   "@vitnode/commerce:store:can_edit": "Edycja ustawień sklepu",
   "@vitnode/commerce:store:can_catalog": "Zarządzanie katalogiem",
-  "@vitnode/commerce:store:can_orders": "Podgląd zamówień i ponowienie realizacji"
+  "@vitnode/commerce:store:can_orders": "Podgląd zamówień i ponowienie realizacji",
+  "@vitnode/commerce:store:can_refund": "Zwracanie płatności"
 }

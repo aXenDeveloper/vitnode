@@ -13,6 +13,7 @@ import { admin } from "../staff-permissions";
 import { buildQueueTask, buildRoute } from "./builders";
 import { audit, body, changed, type Ctx, type Db, ok } from "./common";
 import { present } from "./orders";
+import { readRefunds, refundView } from "./refunds";
 import { executeAction, type Handler, registry } from "./registry";
 
 const status = z.enum([
@@ -60,6 +61,9 @@ export const fulfillment = (handlers: Handler[]) => {
         if (
           !row ||
           row.order.state === "waiting" ||
+          (await readRefunds(tx, [job.orderId])).some(
+            r => r.status !== "failed",
+          ) ||
           row.order.actions[job.position] !== job.action ||
           !row.userId ||
           !entries.has(job.action)
@@ -165,6 +169,7 @@ export const fulfillment = (handlers: Handler[]) => {
           z.object({
             orders: z.array(orderView.extend({ customerId: z.number() })),
             jobs: z.array(jobView),
+            refunds: z.array(refundView),
           }),
         ),
       },
@@ -182,6 +187,10 @@ export const fulfillment = (handlers: Handler[]) => {
               customerId: o.customerId,
             })),
             jobs: records.map(j => jobView.parse(j)),
+            refunds: await readRefunds(
+              db,
+              rows.map(o => o.id),
+            ),
           },
           200,
         );
@@ -216,5 +225,5 @@ export const fulfillment = (handlers: Handler[]) => {
       },
     }),
   ] as const;
-  return { plan, allowed, enqueue, task, repair, routes };
+  return { entries, plan, allowed, enqueue, task, repair, routes };
 };

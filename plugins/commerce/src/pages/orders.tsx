@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@vitnode/core/components/ui/button";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 
+import { Refund } from "./refund";
 import { check, plugin, useNav, useRefresh, useText, Waiting } from "./shared";
 const Orders = () => {
   const nav = useNav(),
@@ -33,7 +34,7 @@ const Orders = () => {
     onError: async () => refresh(false),
   });
   if (!query.data) return <Waiting query={query} />;
-  const { orders, jobs } = query.data;
+  const { orders, jobs, refunds } = query.data;
   return (
     <section className="max-w-4xl space-y-4 p-5">
       <h1 className="text-2xl font-semibold">{nav("orders")}</h1>
@@ -47,6 +48,26 @@ const Orders = () => {
           <small>
             {o.created} · {o.id}
           </small>
+          {refunds
+            .filter(r => r.orderId === o.id)
+            .map(r => (
+              <p key={r.id}>
+                {t(r.external ? "external" : "refunds")} · {r.amount / 100}{" "}
+                {o.item.currency} · {t(r.status)}{" "}
+                {r.status === "succeeded" && t(r.correction)}
+              </p>
+            ))}
+          {o.state === "paid" && (
+            <Refund
+              id={o.id}
+              remaining={
+                o.item.amount -
+                refunds
+                  .filter(r => r.orderId === o.id && r.status !== "failed")
+                  .reduce((n, r) => n + r.amount, 0)
+              }
+            />
+          )}
           {jobs
             .filter(j => j.orderId === o.id)
             .map(j => (

@@ -1,15 +1,16 @@
 import { core_role_settings as settings } from "@vitnode/api/database/role-settings";
 import { core_roles as roles } from "@vitnode/api/database/roles";
 import {
-  core_users as users,
   core_users_role_grants as grants,
   core_users_secondary_roles as secondary,
+  core_users as users,
 } from "@vitnode/api/database/users";
 import { defineRoleSettings } from "@vitnode/api/lib/role-settings";
 import {
-  RoleGrantsModel,
-  isStaffRoleCondition,
   extendedExpiry,
+  isStaffRoleCondition,
+  reverseRoleRenewal,
+  RoleGrantsModel,
 } from "@vitnode/api/models/role-grants";
 import { and, eq, isNull, sql } from "drizzle-orm";
 
@@ -86,6 +87,7 @@ export const roleHandler: Handler = {
   type: "role",
   version: 1,
   name: "grant",
+  reverse: async (c, { key, userId }) => reverseRoleRenewal(c, userId, key),
   schema: quoteSchema.refine(q => !!roleId(q.source)),
   check: async (db, id, item) => !!(await roleExpiry(db, id, item)),
   execute: async (c, { key, userId, item }) => {

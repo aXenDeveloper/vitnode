@@ -976,3 +976,69 @@ export class RoleGrantsModel {
     return this.c.get("db");
   }
 }
+
+export const unusedRenewal = (
+  previousEnd: Date | null,
+  endsAt: Date,
+  current: Date | null,
+  now: Date,
+) =>
+  !!previousEnd && previousEnd > now && endsAt.getTime() === current?.getTime();
+
+/** Undo only a still-unused tail. Shared lock order with the grant and expiry paths. */
+export const reverseRoleRenewal = async (
+  c: Context<EnvVitNode>,
+  userId: number,
+  key: string,
+) => {
+  const reversed = await c.get("db").transaction(async tx => {
+    await tx
+      .select({ id: core_users.id })
+      .from(core_users)
+      .where(eq(core_users.id, userId))
+      .for("update");
+    const [slice] = await tx
+      .select()
+      .from(slices)
+      .where(and(eq(slices.key, key), eq(slices.userId, userId)))
+      .for("update");
+    if (!slice) return false;
+    if (slice.reversedAt) return true;
+    const [current] = await tx
+      .select()
+      .from(core_users_role_grants)
+      .where(
+        and(
+          eq(core_users_role_grants.id, slice.grantId),
+          eq(core_users_role_grants.userId, userId),
+          eq(core_users_role_grants.roleId, slice.roleId),
+          eq(core_users_role_grants.slot, "secondary"),
+          isNull(core_users_role_grants.endedAt),
+        ),
+      )
+      .for("update");
+    const now = new Date();
+    if (
+      !current ||
+      !unusedRenewal(slice.previousEnd, slice.endsAt, current.expiresAt, now)
+    )
+      return false;
+    await tx
+      .update(core_users_role_grants)
+      .set({ expiresAt: slice.previousEnd, remindedAt: null })
+      .where(eq(core_users_role_grants.id, current.id));
+    await tx.update(slices).set({ reversedAt: now }).where(eq(slices.key, key));
+    await writeAuditLog(
+      c,
+      {
+        action: "user.role_renewal_reversed",
+        target: { id: userId, type: "user" },
+        metadata: { grantId: current.id, key },
+      },
+      tx,
+    );
+    return true;
+  });
+  if (reversed) await invalidateMemberRoles(c, userId);
+  return reversed;
+};

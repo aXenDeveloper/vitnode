@@ -1,0 +1,476 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bf5f4450-9002-459d-8041-8fb932ef2f23",
+  "prevIds": [
+    "a22144d8-e8b9-4105-bf56-dc6fc0d134a9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_payment_refunds"
+      ],
+      "writes": [
+        "s|tbl|public.core_payment_refunds",
+        "n|tbl|public.core_payment_refunds",
+        "e|tbl|public.core_payment_refunds",
+        "n|rel|public.core_payment_refunds",
+        "n|type|public.core_payment_refunds",
+        "n|rel|public.core_payment_refunds_pkey",
+        "n|rel|public.core_payment_refunds_key_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_refunds"
+      ],
+      "writes": [
+        "s|tbl|public.commerce_refunds",
+        "n|tbl|public.commerce_refunds",
+        "e|tbl|public.commerce_refunds",
+        "n|rel|public.commerce_refunds",
+        "n|type|public.commerce_refunds",
+        "n|rel|public.commerce_refunds_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "core_payment_refunds",
+        "core_refund_provider"
+      ],
+      "writes": [
+        "s|idx|public.core_refund_provider",
+        "n|idx|public.core_refund_provider",
+        "e|idx|public.core_refund_provider",
+        "n|rel|public.core_refund_provider"
+      ],
+      "reads": [
+        "n|tbl|public.core_payment_refunds",
+        "n|sch|public",
+        "n|col|public.core_payment_refunds.paymentId",
+        "n|col|public.core_payment_refunds.providerRefundId"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "core_payment_refunds"
+      ],
+      "writes": [
+        "s|fk|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey",
+        "n|fk|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey",
+        "e|fk|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey",
+        "n|con|public.core_payment_refunds.core_payment_refunds_paymentId_core_payments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.core_payment_refunds",
+        "n|sch|public",
+        "n|tbl|public.core_payments",
+        "n|sch|public",
+        "n|col|public.core_payment_refunds.paymentId",
+        "n|col|public.core_payments.id",
+        "e|uniqueness|public.core_payments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_refunds"
+      ],
+      "writes": [
+        "s|fk|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "n|fk|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "e|fk|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "n|con|public.commerce_refunds.commerce_refunds_refundId_core_payment_refunds_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_refunds",
+        "n|sch|public",
+        "n|tbl|public.core_payment_refunds",
+        "n|sch|public",
+        "n|col|public.commerce_refunds.refundId",
+        "n|col|public.core_payment_refunds.id",
+        "e|uniqueness|public.core_payment_refunds.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "commerce_refunds"
+      ],
+      "writes": [
+        "s|fk|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey",
+        "n|fk|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey",
+        "e|fk|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey",
+        "n|con|public.commerce_refunds.commerce_refunds_orderId_commerce_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_refunds",
+        "n|sch|public",
+        "n|tbl|public.commerce_orders",
+        "n|sch|public",
+        "n|col|public.commerce_refunds.orderId",
+        "n|col|public.commerce_orders.id",
+        "e|uniqueness|public.commerce_orders.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "core_payment_refunds",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "commerce_refunds",
+        "isRlsEnabled": true,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "paymentId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "providerRefundId",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "status",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "external",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "createdAt",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "refundId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "orderId",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "correction",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_refund_provider",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "paymentId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "providerRefundId",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_payment_refunds_paymentId_core_payments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "paymentId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_payments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "commerce_refunds_refundId_core_payment_refunds_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "refundId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "core_payment_refunds",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "commerce_refunds_orderId_commerce_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "orderId"
+        ],
+        "schemaTo": "public",
+        "tableTo": "commerce_orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_payment_refunds_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_refunds",
+        "name": "commerce_refunds_pkey",
+        "columns": [
+          "refundId"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_payment_refunds_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "core_payment_refunds",
+        "name": "core_refund_amount_positive",
+        "value": "\"amount\">0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
