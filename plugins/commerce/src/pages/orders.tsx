@@ -8,7 +8,15 @@ import { useState } from "react";
 
 import { balances } from "../balances";
 import { Refund } from "./refund";
-import { check, plugin, useNav, useRefresh, useText, Waiting } from "./shared";
+import {
+  check,
+  plugin,
+  RefreshWarning,
+  useNav,
+  useRefresh,
+  useText,
+  Waiting,
+} from "./shared";
 const Orders = ({ directory = false }: { directory?: boolean } = {}) => {
   const requested = useLocation({
     select: l => new URLSearchParams(l.searchStr).get("user"),
@@ -42,7 +50,8 @@ const Orders = ({ directory = false }: { directory?: boolean } = {}) => {
     onSuccess: async res => refresh(res.ok),
     onError: async () => refresh(false),
   });
-  if (!query.data) return <Waiting query={query} />;
+  if (!query.data || query.error?.message === "403")
+    return <Waiting query={query} />;
   const { orders: all, jobs, refunds, customers, settlements } = query.data;
   const customer = customers.find(c =>
     selected ? c.id === selected : requested && c.userId === Number(requested),
@@ -63,6 +72,7 @@ const Orders = ({ directory = false }: { directory?: boolean } = {}) => {
     : scoped;
   return (
     <section className="max-w-4xl space-y-4 p-5">
+      <RefreshWarning query={query} />
       <h1 className="text-2xl font-semibold">
         {nav(directory ? "customers" : "orders")}
       </h1>
@@ -112,6 +122,7 @@ const Orders = ({ directory = false }: { directory?: boolean } = {}) => {
           </Button>
         </>
       )}
+      <RefreshWarning query={query} />
       {!orders.length && <p>{t("empty")}</p>}
       {orders.map(o => (
         <article className="space-y-3 rounded-xl border p-4" key={o.id}>

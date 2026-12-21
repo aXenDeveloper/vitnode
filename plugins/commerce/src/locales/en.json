@@ -20,6 +20,11 @@
       }
     },
     "ui": {
+      "refresh_error": "Refresh failed. The information shown may be out of date.",
+      "load_error": {
+        "title": "Could not load store data",
+        "desc": "Check your connection and try again."
+      },
       "name": "Store name",
       "currency": "Default currency",
       "timezone": "Time zone",
