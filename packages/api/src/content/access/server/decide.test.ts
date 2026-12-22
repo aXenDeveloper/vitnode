@@ -95,6 +95,7 @@ describe("a record in several scopes", () => {
       canView: true,
       canRead: false,
       canComment: false,
+      canCreate: false,
       canDownloadAttachments: false,
     });
     expect(flags.get("3")?.canView).toBe(false);

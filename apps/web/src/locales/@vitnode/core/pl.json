@@ -8225,6 +8225,7 @@
         "errorCode": "Kod błędu",
         "access_view": "Dostęp do wyświetlania",
         "access_read": "Dostęp do czytania",
+        "access_create": "Dostęp do tworzenia",
         "access_comment": "Dostęp do komentowania",
         "access_downloadAttachments": "Dostęp do pobierania",
         "points": "Punkty",
@@ -8278,7 +8279,7 @@
           "everyone": "Wszyscy",
           "members": "Zalogowani członkowie",
           "roles": "Członkowie z rolami: {roles}",
-          "nobody": "Nikt (nie została żadna rola)"
+          "nobody": "Nikt"
         },
         "actions": {
           "view": {
@@ -8288,6 +8289,10 @@
           "read": {
             "label": "Czytanie",
             "desc": "Otwieranie i czytanie tego, co jest w nim umieszczone, oraz znajdowanie tego w wyszukiwarce i w sekcji Odkrywaj."
+          },
+          "create": {
+            "label": "Tworzenie",
+            "desc": "Rozpoczynanie w nim czegoś nowego, na przykład tematu na forum. Logowanie i wszystkie reguły moderacji nadal obowiązują."
           },
           "comment": {
             "label": "Komentowanie",
@@ -8299,11 +8304,12 @@
           }
         },
         "matrix": {
-          "caption": "Które grupy mogą wyświetlać, czytać, komentować i pobierać załączniki",
+          "caption": "Które grupy mogą wyświetlać, czytać, tworzyć, komentować i pobierać załączniki",
           "group": "Grupa",
           "columns": {
             "view": "Wyświetlanie",
             "read": "Czytanie",
+            "create": "Tworzenie",
             "comment": "Komentowanie",
             "downloadAttachments": "Pobieranie"
           },
@@ -8353,7 +8359,8 @@
           "loading": "Sprawdzamy, kto może to czytać"
         },
         "warnings": {
-          "nobody": "Nikt nie ma tu uprawnienia „{action}”. W regule na {scope} nie została żadna rola."
+          "nobody": "Nikt nie ma tu uprawnienia „{action}”. W regule na {scope} nie została żadna rola.",
+          "nobody_create": "Nikt nie może tu rozpocząć niczego nowego przez regułę na {scope}. To, co już tu jest, zostaje."
         },
         "descendants": "{count, plural, one {# zagnieżdżony element również podlega tym regułom.} few {# zagnieżdżone elementy również podlegają tym regułom.} many {# zagnieżdżonych elementów również podlega tym regułom.} other {# zagnieżdżonego elementu również podlega tym regułom.}}",
         "attachments": {

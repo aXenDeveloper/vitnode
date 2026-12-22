@@ -57,6 +57,7 @@ import {
   queryForum,
 } from "./forum-queries";
 import { ForumSidebar } from "./forum-sidebar";
+import { canStartTopic } from "./topic-destinations";
 import { FeedSortNav, TopicFeed, useTopicFeed } from "./topic-feed";
 
 const loadForum = async (
@@ -246,13 +247,15 @@ const ForumHeader = ({
         {canRead ? (
           <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-end">
             <ForumFollowButton forumId={container.id} />
-            <HrefLink
-              className={buttonVariants()}
-              href={topicNewHref(container.id)}
-            >
-              <NotePencilIcon aria-hidden="true" weight="duotone" />
-              {t("new_topic")}
-            </HrefLink>
+            {canStartTopic(container) ? (
+              <HrefLink
+                className={buttonVariants()}
+                href={topicNewHref(container.id)}
+              >
+                <NotePencilIcon aria-hidden="true" weight="duotone" />
+                {t("new_topic")}
+              </HrefLink>
+            ) : null}
           </div>
         ) : null}
       </div>

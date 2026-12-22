@@ -45,6 +45,7 @@ import {
 } from "./forum-queries";
 import { ForumTree } from "./forum-tree";
 import { ForumShell } from "./forum-ui";
+import { canStartTopic } from "./topic-destinations";
 import {
   FeedSortNav,
   MarkAllReadButton,
@@ -157,10 +158,12 @@ const ForumsPage = ({
             </h1>
             <div className="flex items-center gap-2">
               <MarkAllReadButton reads={feed.reads} />
-              <HrefLink className={buttonVariants()} href={topicNewHref()}>
-                <NotePencilIcon aria-hidden="true" weight="duotone" />
-                {t("new_topic")}
-              </HrefLink>
+              {forums.some(canStartTopic) ? (
+                <HrefLink className={buttonVariants()} href={topicNewHref()}>
+                  <NotePencilIcon aria-hidden="true" weight="duotone" />
+                  {t("new_topic")}
+                </HrefLink>
+              ) : null}
             </div>
           </header>
 

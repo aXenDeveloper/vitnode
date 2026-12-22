@@ -14,6 +14,8 @@ For one scope and one action, the server collects every requirement and lets the
 - the **View** rule of every ancestor, because a container inside a hidden one is hidden;
 - for **Read** and what needs it, the **Read** rule of every ancestor, because a child can be stricter than its parent but never more open.
 
+The **Create**, **Comment** and **Download attachments** rules of an ancestor are only inherited. A child with a rule of its own replaces them, so a forum closed to new topics can have a child that takes them.
+
 - A rule left on **Inherit** comes from the nearest ancestor that sets it, then the collection's `defaults`, then **Everyone**.
 - A record filed under several scopes, such as an article in two categories, needs every scope's requirements.
 - Comments and replies follow their parent record.
@@ -27,8 +29,10 @@ For one scope and one action, the server collects every requirement and lets the
 | Detail of a record in a hidden scope   | `404`, the same as a record that never existed                                                 |
 | Detail in a scope the reader may see   | `403` with `{ accessRequired: true, code: "CONTENT_ACCESS_REQUIRED" }` and nothing else         |
 | Container list and detail              | Hidden containers are left out, children included; every container carries `access` flags     |
-| Writes, edits, hide, delete, reports   | Checked again on the server: a reply needs **Comment**, anything else **Read**                 |
-| `GET /permissions`                     | Leaves out records the reader may not read; adds `canView`, `canRead`, `canComment`, `canDownloadAttachments` |
+| New records                            | Checked again on the server: a top-level record needs **Create** in every scope it is filed in, a reply needs **Comment** |
+| Edits, hide, delete, reports           | Checked again on the server: editing a reply needs **Comment**, anything else **Read**         |
+| A refused write                        | `404` when the writer may not see the scope, otherwise `403` with the `access_denied` issue. Nothing is stored |
+| `GET /permissions`                     | Leaves out records the reader may not read; adds `canView`, `canRead`, `canCreate`, `canComment`, `canDownloadAttachments` |
 | Sitemaps                               | Only what a guest may read, in every language                                                  |
 | Notifications and emails               | Each recipient must be able to read the record when it is sent and every time the inbox loads  |
 
@@ -67,5 +71,6 @@ External search engines may keep pages they crawled while they were public. Maki
 | Who changed a rule, and when?            | Open **AdminCP → Staff → Administrators → Logs** and filter by **Changed access rules**. Each entry names the forum or category and shows the rule before and after                            |
 | A member cannot see a forum they should. | Open the forum's **Access** dialog and find a role the member holds. An orange lock beside a ticked box means another rule, often on a parent forum, keeps that group out. Hover it to see which. A **Read** rule on a parent hides every child's topics, even when the child is open |
 | Nobody can open a forum.                 | A rule whose ticked roles were all deleted lets nobody in, and the **Access** dialog warns about it. Deleting a role removes it from every rule, so the scope stays restricted. Pick the roles again, or choose another audience |
+| A member cannot start a topic.           | **Create** in the forum's **Access** dialog does not include their roles, or the forum's [publishing rules](/docs/content-engine/container-policies) let only moderators start topics. Both have to allow it |
 | Attachments still download for everyone. | The files are probably still public. See [Protected attachments](/docs/content-engine/access-attachments#move-the-files-that-are-still-public)                                                 |
 | A custom route shows restricted content. | The route queries content tables directly, which ignores the rules. Read through the public service, or add `await createContentAccess(c).condition(model, "read")` to its `where`. See the [Access rules API](/docs/content-engine/access-api#createcontentaccess) |

@@ -19,9 +19,9 @@ implementation:
 import { ImgDocs } from "@/components/fumadocs/img";
 import categoryNotice from "./access-category-notice.webp";
 
-Category access makes each record of a content type, such as a blog category, an access scope with its own view, read, comment and download rules. Use it when the scopes are records you manage in the AdminCP rather than a [container tree](/docs/content-engine/access).
+Category access makes each record of a content type, such as a blog category, an access scope with its own view, read, create, comment and download rules. Use it when the scopes are records you manage in the AdminCP rather than a [container tree](/docs/content-engine/access).
 
-The actions and audiences are the same as for [containers](/docs/content-engine/access#the-four-actions).
+The actions and audiences are the same as for [containers](/docs/content-engine/access#actions-and-audiences). **Create** decides who may file a new record through the [public write routes](/docs/content-engine/public-write); a record filed under several categories needs it in every one. AdminCP editors keep using their staff permissions.
 
 ## Before you begin
 
@@ -82,7 +82,7 @@ Comments need nothing. A record that answers a parent through its thread root, l
 
 Open **AdminCP → Categories** (`/admin/blog/categories`). In a category's row, choose **Access** (the lock button beside **Edit**). Turn off **Inherit** under **Read**, untick **Guests** and **Signed-in members**, then open **Roles** and leave only the role you want ticked. Choose **Save access**.
 
-The article editor shows **Who can see this** under the categories field. It asks the server what the selected categories require together, so it is accurate before you save.
+The article editor shows **Who can see this** under the categories field. It asks the server what the selected categories require together, so it is accurate before you save. A rule on **Create** alone leaves the article **Public**, because it changes nothing for readers.
 
 <ImgDocs
   withoutBackground

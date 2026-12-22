@@ -4352,6 +4352,7 @@
         "errorCode": "Error code",
         "access_view": "View access",
         "access_read": "Read access",
+        "access_create": "Create access",
         "access_comment": "Comment access",
         "access_downloadAttachments": "Download access",
         "points": "Points",
@@ -4405,7 +4406,7 @@
           "everyone": "Everyone",
           "members": "Signed-in members",
           "roles": "Members with {roles}",
-          "nobody": "Nobody (no role left)"
+          "nobody": "Nobody"
         },
         "actions": {
           "view": {
@@ -4415,6 +4416,10 @@
           "read": {
             "label": "Read",
             "desc": "Open and read what is filed in it, find it in search and Discover."
+          },
+          "create": {
+            "label": "Create",
+            "desc": "Start something new in it, like a forum topic. Signing in and every moderation rule still apply."
           },
           "comment": {
             "label": "Comment",
@@ -4426,11 +4431,12 @@
           }
         },
         "matrix": {
-          "caption": "Which groups may view, read, comment and download attachments",
+          "caption": "Which groups may view, read, create, comment and download attachments",
           "group": "Group",
           "columns": {
             "view": "View",
             "read": "Read",
+            "create": "Create",
             "comment": "Comment",
             "downloadAttachments": "Download"
           },
@@ -4480,7 +4486,8 @@
           "loading": "Checking who can read this"
         },
         "warnings": {
-          "nobody": "Nobody can {action} here. The rule on {scope} has no roles left."
+          "nobody": "Nobody can {action} here. The rule on {scope} has no roles left.",
+          "nobody_create": "Nobody can start anything new here, because of the rule on {scope}. What is already here stays."
         },
         "descendants": "{count, plural, one {# nested item follows these rules too.} other {# nested items follow these rules too.}}",
         "attachments": {

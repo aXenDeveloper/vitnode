@@ -1,9 +1,9 @@
 ---
 title: Access rules
-description: Restrict who can see a VitNode forum, read its topics, reply and download attachments, with access rules set per forum in the AdminCP.
+description: Restrict who can see a VitNode forum, read its topics, start new ones, reply and download attachments, with access rules set per forum in the AdminCP.
 icon: Lock
 implementation:
-  objective: Let administrators restrict who can view, read, comment in and download attachments from the containers of a collection.
+  objective: Let administrators restrict who can view, read, create in, comment in and download attachments from the containers of a collection.
   decisions:
     - Which container collection gets access rules? Offer the collections defined with `defineContentContainer` in the project.
     - Should any action start restricted for every container, for example comments for signed-in members only?
@@ -26,16 +26,17 @@ import accessDialog from "./access-dialog.webp";
 import accessDialogVip from "./access-dialog-vip.webp";
 import signIn from "./access-sign-in.webp";
 
-Access rules decide who may see a container, read what is filed in it, reply there and download its attachments. Use them for a staff-only forum, a members-only board or a VIP section only some roles can open.
+Access rules decide who may see a container, read what is filed in it, start something new there, reply and download its attachments. Use them for a staff-only forum, a members-only board, an announcements forum only your team posts in or a VIP section only some roles can open.
 
-## The four actions
+## Actions and audiences
 
-Each container has one rule per action. An action needs the one above it, so a role allowed to comment but not to read still cannot comment.
+Each container has one rule per action. An action works only with the one it needs, so a role allowed to comment but not to read still cannot comment. **Create** and **Comment** do not depend on each other: a forum can take replies from everyone and new topics only from staff.
 
 | Action                   | What it allows                                                                                                      | Needs  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------ |
 | **View**                 | See that the forum exists: its name and description in lists and breadcrumbs                                       | -      |
 | **Read**                 | Open its topics, find them in search, Discover and profiles                                                         | View   |
+| **Create**               | Start a topic in it, with or without a poll                                                                         | Read   |
 | **Comment**              | Reply to its topics                                                                                                 | Read   |
 | **Download attachments** | Download protected files attached to what the reader can read. See [Protected attachments](/docs/content-engine/access-attachments) | Read   |
 
@@ -46,9 +47,10 @@ Each rule lets in one audience:
 | Everyone              | **Guests** and every member                                               |
 | **Signed-in members** | Every signed-in member                                                    |
 | **Roles**             | Members holding at least one ticked role, as a primary or secondary role |
+| **Nobody**            | Nobody, root roles included. Only for **Create**: untick every group      |
 
 - Root roles such as Administrator get no special pass. They are rows like any other, so untick them to keep them out.
-- Access rules only add restrictions. Replying still needs a signed-in member and the forum's [publishing rules](/docs/content-engine/container-policies), whatever **Comment** says.
+- Access rules only add restrictions. Posting and replying still need a signed-in member and the forum's [publishing rules](/docs/content-engine/container-policies), whatever **Create** and **Comment** say. If those rules let only moderators start topics, a moderator also has to pass **Create**.
 - To restrict blog posts by category instead of a container tree, see [Category access](/docs/content-engine/access-categories).
 
 ## Before you begin
@@ -108,7 +110,7 @@ Turn access on only when every custom route of the plugin that reads topics or c
 
 Open **AdminCP → Forums** (`/admin/forum/forums`). In a forum's row menu, choose **Access**.
 
-The **Access** dialog is a grid: groups down the side (**Guests**, **Signed-in members** and **Roles**, which opens into every role), the four actions across the top. For a forum called "Members", turn off **Inherit** under **View**, untick **Guests** and choose **Save access**.
+The **Access** dialog is a grid: groups down the side (**Guests**, **Signed-in members** and **Roles**, which opens into every role), the actions across the top. For a forum called "Members", turn off **Inherit** under **View**, untick **Guests** and choose **Save access**.
 
 - An action left on **Inherit** follows the nearest parent forum that sets it, then the collection's defaults. The caption under its switch shows the inherited audience and its source, such as **Everyone** and **no rule above**.
 - An orange lock beside a ticked box means another rule still keeps that group out. Hover or focus the lock to see which. In the screenshot, guests are ticked for **Read** but locked, because they cannot view the forum.
@@ -117,7 +119,7 @@ The **Access** dialog is a grid: groups down the side (**Guests**, **Signed-in m
   withoutBackground
   className="*:max-w-full"
   src={accessDialog}
-  alt="The Access dialog of the Announcements forum in the AdminCP: Inherit is off for View with Guests unticked and Signed-in members ticked, Read, Comment and Download inherit Everyone, and the Guests boxes under them carry orange locks"
+  alt="The Access dialog of the Announcements forum in the AdminCP: Inherit is off for View with Guests unticked and Signed-in members ticked, Read, Create, Comment and Download inherit Everyone, and the Guests boxes under them carry orange locks"
 />
 
 Saving needs the collection's `can_edit` admin permission. The rules apply from the next request, including to members signed in right now.
@@ -136,7 +138,7 @@ A child can be stricter than its parent, never more open: to reach "VIP", a memb
   withoutBackground
   className="*:max-w-full"
   src={accessDialogVip}
-  alt="The Access dialog of the Announcements forum with Roles open and filtered to Supporter: under View only Supporter is ticked (1 of 18), and a tooltip on a Guests lock reads Needs View first: without View here, Guests can't use this either"
+  alt="The Access dialog of the Announcements forum with Roles open and filtered to Moderator: under View only Moderator is ticked (1 of 3), and a tooltip on a Guests lock reads Needs View first: without View here, Guests can't use this either"
 />
 
 With "General" left on **Inherit** beside it:
@@ -149,6 +151,19 @@ With "General" left on **Inherit** beside it:
 
 </Step>
 
+<Step>
+
+### Let only your team start topics
+
+For an "Announcements" forum that members read and reply in, open its **Access** dialog and turn off **Inherit** under **Create**. Untick **Guests** and **Signed-in members**, open **Roles**, untick the **Roles** row to clear them and tick your team's role. Leave the other actions as they are.
+
+Members still read and reply, but **New topic** is gone from the forum and it is not offered in the composer. Topics that are already there stay, and their authors can still edit them.
+
+- To stop new topics from everyone, leave every group unticked. The dialog says that nobody can start anything new there. This is not the same as **Inherit**, which follows the parent.
+- A child forum inherits **Create** too. Give it a rule of its own to open it again: with **Create** set to **Signed-in members** on "Announcements / Ideas", members can start topics there but not in "Announcements". Only **View** and **Read** of a parent always apply to its children.
+
+</Step>
+
 </Steps>
 
 ## Check the result
@@ -156,6 +171,7 @@ With "General" left on **Inherit** beside it:
 1. Sign out and open `/forum`. "Members" and its children are gone from the forum list, and `/forum/members` answers **Forum not found**.
 2. Sign in as a member without the VIP role. "Members" and "General" appear, "VIP" does not.
 3. Search for a topic title from "VIP" as both visitors. Only a member with the role finds it.
+4. As a member outside your team, open "Announcements". You can reply to a topic, and there is no **New topic** button.
 
 To try a forum readers may see but not read, set **View** to **Everyone** and **Read** to **Signed-in members**. Guests then see the forum with a lock icon and no topic count:
 

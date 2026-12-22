@@ -8,6 +8,7 @@ import { useTranslations } from "use-intl";
 type FormApi = Parameters<typeof setFormFieldError>[0];
 
 const ISSUE_MESSAGE_KEYS = {
+  access_denied: "issues.access_denied",
   edit_window_closed: "issues.edit_window_closed",
   filtered_word: "issues.filtered_word",
   moderators_only: "issues.moderators_only",
@@ -40,6 +41,29 @@ const isPlacementField = (
   field !== null && field in FIELD_ISSUE_MESSAGE_KEYS;
 
 /**
+ * Whether a refused create means the forum no longer takes topics from this
+ * member: its access rules changed, or it is hidden from them now.
+ */
+export const isForumAccessLost = async (
+  response: Response,
+): Promise<boolean> => {
+  if (response.status === 404) return true;
+  if (response.status !== 403) return false;
+  const rejection = parseContentPublicWriteRejection(
+    await response
+      .clone()
+      .json()
+      .catch(() => null),
+  );
+
+  return (
+    rejection?.issues.some(
+      issue => issue.code === "access_denied" && issue.field === null,
+    ) ?? false
+  );
+};
+
+/**
  * Turns a refused public write into field errors where the form has the field,
  * and one toast for everything else - a closed edit window, a moderators-only
  * forum, a comment that can no longer be answered.
@@ -48,6 +72,9 @@ export const useForumRejection = (formFields: readonly string[]) => {
   const t = useTranslations("@vitnode/forum.forums.errors");
 
   const messageOf = (code: string, field: null | string, message = "") => {
+    // On a field it is about that value - a tag kept for other roles - and
+    // not about the forum.
+    if (code === "access_denied" && field !== null) return t("invalid");
     if (isKnownIssueCode(code) && code !== "unavailable") {
       // A filtered word's `message` is the words to remove.
       return t(ISSUE_MESSAGE_KEYS[code], { words: message });

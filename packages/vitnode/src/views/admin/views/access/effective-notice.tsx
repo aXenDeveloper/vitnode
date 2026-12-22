@@ -120,7 +120,10 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
 
     return { action, audiences };
   });
-  const restricted = rows.some(row => row.audiences.length > 0);
+  // Who may start something new does not change who sees this record.
+  const restricted = rows.some(
+    row => row.action !== "create" && row.audiences.length > 0,
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -221,7 +224,8 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
  * Who may read, comment on and download from a record filed under several
  * scopes (an article in its categories), as the server computes it for the
  * scopes the editor holds right now: a reader has to meet every scope's rule.
- * Renders a Public / Restricted badge that opens the per-action breakdown, and
+ * Renders a Public / Restricted badge that opens the per-action breakdown -
+ * a rule on creating alone leaves it Public - and
  * a warning when a selected scope no longer exists. Shown in an editor before
  * saving; the server decides again on every read.
  */

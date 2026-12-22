@@ -529,8 +529,9 @@ export const defineContentContainer = <
 }: {
   /**
    * Per-container access rules: who may see a container (`view`), read what is
-   * filed in it (`read`), reply to it (`comment`) and download its protected
-   * attachments (`downloadAttachments`). Containers inherit from their parent
+   * filed in it (`read`), file something new in it (`create`), reply there
+   * (`comment`) and download its protected attachments (`downloadAttachments`).
+   * Containers inherit from their parent
    * and never open up what a parent hides. `true` starts every action open to
    * everyone; `defaults` sets `{ mode: "members" }` for some. Omit it and the
    * collection has no access rules at all.

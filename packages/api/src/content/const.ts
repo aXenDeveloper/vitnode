@@ -280,7 +280,7 @@ export const CONTENT_PUBLIC_WRITABLE_KINDS = [
  * use, and `invalid_json` a body that is not JSON.
  */
 export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
-  /** The scope's access rules keep this member from reading or replying there. */
+  /** The scope's access rules keep this member from reading, creating or replying there. */
   accessDenied: "access_denied",
   /** The record the thread hangs off is closed to new comments and replies. */
   closed: "closed",

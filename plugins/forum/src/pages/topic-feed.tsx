@@ -92,6 +92,7 @@ import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
 import { feedInfiniteQueryOptions } from "./forum-queries";
 import { FeedCardSkeleton } from "./forum-skeletons";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
+import { canStartTopic } from "./topic-destinations";
 import { TopicPoints } from "./topic-points";
 
 const FunnelSimpleLineIcon = lineIcon(FunnelSimpleIcon);
@@ -1067,10 +1068,13 @@ const FeedEnd = ({
  * unsolved - with a way out of a filter, or to post the first topic.
  */
 const FeedEmpty = ({
+  canCreate,
   forumId,
   hrefFor,
   request,
 }: {
+  /** Whether the viewer may start a topic in the forum, or in any of them. */
+  canCreate: boolean;
   forumId?: number;
   hrefFor: FeedHref;
   request: FeedRequest;
@@ -1094,10 +1098,14 @@ const FeedEmpty = ({
           <EmptyIcon aria-hidden="true" weight="duotone" />
         </EmptyMedia>
         <EmptyTitle render={<h3 />}>{t(`${empty}.title`)}</EmptyTitle>
-        <EmptyDescription>{t(`${empty}.desc`)}</EmptyDescription>
+        <EmptyDescription>
+          {empty === "empty_forum" && !canCreate
+            ? t("empty_forum.desc_no_create")
+            : t(`${empty}.desc`)}
+        </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent>
-        {solution ? (
+      {solution ? (
+        <EmptyContent>
           <HrefLink
             className={buttonVariants({ variant: "outline" })}
             href={hrefFor({ sort: request.sort, t: request.t })}
@@ -1105,7 +1113,9 @@ const FeedEmpty = ({
             <RowsIcon aria-hidden="true" weight="duotone" />
             {t("feed.show_all")}
           </HrefLink>
-        ) : (
+        </EmptyContent>
+      ) : canCreate ? (
+        <EmptyContent>
           <HrefLink
             className={buttonVariants({ variant: "outline" })}
             href={topicNewHref(forumId)}
@@ -1113,8 +1123,8 @@ const FeedEmpty = ({
             <NotePencilIcon aria-hidden="true" weight="duotone" />
             {t("new_topic")}
           </HrefLink>
-        )}
-      </EmptyContent>
+        </EmptyContent>
+      ) : null}
     </Empty>
   );
 };
@@ -1138,7 +1148,10 @@ export const TopicFeed = ({
 }: {
   /** The forum the feed belongs to; its "new topic" link starts there. */
   forumId?: number;
-  /** Forums by id, to label each topic. Omit when the feed is one forum's. */
+  /**
+   * Forums by id, to label each topic and to offer **New topic** only where
+   * the viewer may start one.
+   */
   forums?: ReadonlyMap<number, Forum>;
   /** The same feed with another sort or filter, for the filtered empty state. */
   hrefFor: FeedHref;
@@ -1189,7 +1202,15 @@ export const TopicFeed = ({
     return (
       <div className="flex flex-col gap-3" ref={listRef}>
         {newTopicsButton}
-        <FeedEmpty forumId={forumId} hrefFor={hrefFor} request={request} />
+        <FeedEmpty
+          canCreate={(forumId === undefined
+            ? [...(forums?.values() ?? [])]
+            : [forums?.get(forumId)]
+          ).some(forum => forum !== undefined && canStartTopic(forum))}
+          forumId={forumId}
+          hrefFor={hrefFor}
+          request={request}
+        />
       </div>
     );
   }

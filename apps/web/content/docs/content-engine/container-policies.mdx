@@ -136,6 +136,7 @@ An absent key inherits. An explicit value is an override, even when it matches t
 | `create: "moderators"`     | Only moderators holding `can_edit` in that container may create. Everyone else gets `403` with the `moderators_only` issue  |
 
 - Moderators are never held back. A `can_edit` holder edits any record in the container at any age, and a `can_approve` holder skips approval for their own posts. Root roles pass every check.
+- [Access rules](/docs/content-engine/access) are checked first. With `create: "moderators"`, a moderator who does not pass the container's **Create** rule gets `403` with `access_denied`.
 - The issue codes come in the usual [rejection](/docs/content-engine/public-write-api#rejection) body; translate them like any other issue.
 - Changing a rule never touches submissions that are already pending.
 

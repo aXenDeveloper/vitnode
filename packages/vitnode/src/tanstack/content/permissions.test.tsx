@@ -38,6 +38,7 @@ const deferredFetch = () => {
             items: ids.map(id => ({
               canClose: false,
               canComment: false,
+              canCreate: false,
               canDelete: false,
               canEdit: id % 2 === 0,
               canHide: false,
@@ -137,6 +138,7 @@ describe("useContentPermissions", () => {
     expect(result.current.of(2)).toStrictEqual({
       canClose: false,
       canComment: false,
+      canCreate: false,
       canDelete: false,
       canEdit: false,
       canHide: false,
@@ -169,6 +171,7 @@ describe("useContentPermissions", () => {
       {
         canClose: false,
         canComment: false,
+        canCreate: false,
         canDelete: false,
         canEdit: true,
         canHide: false,
@@ -180,6 +183,7 @@ describe("useContentPermissions", () => {
       {
         canClose: false,
         canComment: false,
+        canCreate: false,
         canDelete: false,
         canEdit: false,
         canHide: false,
@@ -191,6 +195,7 @@ describe("useContentPermissions", () => {
       {
         canClose: false,
         canComment: false,
+        canCreate: false,
         canDelete: false,
         canEdit: true,
         canHide: false,
@@ -202,6 +207,7 @@ describe("useContentPermissions", () => {
       {
         canClose: false,
         canComment: false,
+        canCreate: false,
         canDelete: false,
         canEdit: false,
         canHide: false,
@@ -235,6 +241,7 @@ describe("useContentPermissions", () => {
     expect(result.current.of(failed)).toStrictEqual({
       canClose: false,
       canComment: false,
+      canCreate: false,
       canDelete: false,
       canEdit: false,
       canHide: false,
@@ -246,6 +253,7 @@ describe("useContentPermissions", () => {
     expect(result.current.of(answered)).toStrictEqual({
       canClose: false,
       canComment: false,
+      canCreate: false,
       canDelete: false,
       canEdit: true,
       canHide: false,

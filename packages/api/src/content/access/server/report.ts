@@ -94,13 +94,19 @@ export const contentAccessScopeReport = async (
     stack.push(...(children.get(next) ?? []));
   }
 
+  // Once per scope: its rule for the action and for a prerequisite may both
+  // let nobody in.
   const warnings = CONTENT_ACCESS_ACTIONS.flatMap(action =>
-    actions[action].requirements.flatMap(requirement =>
-      requirement.audience.mode === "roles" &&
-      requirement.audience.roleIds.length === 0
-        ? [{ action, kind: "nobody" as const, scopeId: requirement.scopeId }]
-        : [],
-    ),
+    [
+      ...new Set(
+        actions[action].requirements
+          .filter(
+            ({ audience }) =>
+              audience.mode === "roles" && audience.roleIds.length === 0,
+          )
+          .map(requirement => requirement.scopeId),
+      ),
+    ].map(id => ({ action, kind: "nobody" as const, scopeId: id })),
   );
 
   return {
