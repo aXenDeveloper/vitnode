@@ -81,7 +81,7 @@
         "points": {
           "core": "Members, roles, moderation and an admin panel",
           "agents": "Docs your AI agent can read, so it builds with you",
-          "license": "Open source under the MIT licence"
+          "license": "Open source under the MIT license"
         }
       },
       "hero": {
@@ -100,7 +100,7 @@
         "mobile": "VitNode blog on a phone",
         "enlarge": "Enlarge {screen}",
         "close": "Close preview",
-        "pan": "Scroll across to explore the admin panel",
+        "pan": "Scroll across to explore AdminCP",
         "see_app": "See the app",
         "made_by": "Made by <author>{name}</author>",
         "fewer_tokens": "Up to {percent}% fewer AI tokens"
@@ -115,28 +115,28 @@
           },
           "translate": {
             "label": "Translation",
-            "text": "Readers get each post in their own language. It is translated once and shared with everyone, so you pay for it once too.",
+            "text": "Readers get each post in their own language. It’s translated once and shared with everyone, so you pay for it once too.",
             "alt": "A forum topic read in Polish, with a note under the post saying it was automatically translated and a link to show the original."
           },
           "alt": {
             "label": "Alt text",
             "text": "Each uploaded image is described once and the description follows it into every language, so nobody types “photo of a cat” by hand. Text you wrote is never replaced.",
-            "alt": "The files screen of the admin panel with the ALT text sheet open for a photo of an iced latte."
+            "alt": "The files screen of AdminCP with the alt text sheet open for a photo of an iced latte."
           },
           "review": {
             "label": "Article review",
-            "text": "Before an article goes out, the blog reads it and says what is unclear or missing, like an editor who never sighs. Nothing changes until you apply a fix.",
-            "alt": "The article editor in the admin panel with the AI review sheet open, listing one thing worth fixing and two nice to have."
+            "text": "Before an article goes out, the blog reads it and says what’s unclear or missing, like an editor who never sighs. Nothing changes until you apply a fix.",
+            "alt": "The article editor in AdminCP with the AI review sheet open, listing 1 thing worth fixing and 2 nice to have."
           },
           "actions": {
             "label": "AI actions",
-            "text": "Every AI feature is a switch in the admin panel, with its own model and limits. Off is also a setting.",
-            "alt": "The AI actions screen of the admin panel, a list of AI features from the blog and core plugins, each with a switch."
+            "text": "Every AI feature is a switch in AdminCP, with its own model and limits. Off is also a setting.",
+            "alt": "The AI actions screen of AdminCP, a list of AI features from the blog and core plugins, each with a switch."
           },
           "more": {
             "label": "And more",
             "text": "Plugins add their own AI actions. All of them draw on the same budget and show up in one overview.",
-            "alt": "The AI overview of the admin panel with this month's spend, cost per run, runs and a chart of the running total."
+            "alt": "The AI overview of AdminCP with this month’s spend, cost per run, runs and a chart of the running total."
           }
         },
         "budget": {
@@ -174,7 +174,7 @@
       "agent": {
         "copy_prompt": "Copy agent prompt",
         "copied": "Prompt copied",
-        "fallback": "Select and copy the prompt instead:"
+        "fallback": "Couldn’t copy the prompt. Select and copy it below:"
       },
       "studio": {
         "title": "What can your AI agent skip?",
@@ -278,7 +278,7 @@
           "notifications": {
             "label": "Notifications",
             "title": "Catch up on mentions.",
-            "body": "Tap a reply or mention to mark it as read."
+            "body": "Select a reply or mention to mark it as read."
           },
           "search": {
             "label": "Search",
@@ -344,13 +344,13 @@
         },
         "settings": {
           "summary": "Edit costs and check sources",
-          "intro": "Monthly amounts in USD. On a free plan? Set it to zero. Both options keep the helpdesk.",
+          "intro": "Monthly amounts in USD. On a free plan? Set it to 0. Both options keep the helpdesk.",
           "support": "support",
           "month": "month",
           "reset": "Reset example",
           "copy": "Copy calculation",
           "copied": "Copied",
-          "clipboard_error": "Clipboard unavailable",
+          "clipboard_error": "Couldn’t copy. Allow clipboard access and try again.",
           "note": "Example only. VitNode: $0 MIT license, 0% platform fee. Includes hosting, database, upkeep and helpdesk. Excludes setup, migration, tax and payment processing.",
           "sources": "Starting example: Circle Business, Ghost Publisher and Zendesk Support Team at monthly equivalents, Weglot Pro estimated in USD, Auth0 Essentials for 500 active users and Patreon Standard. Ghost and Zendesk billed annually. These are sample tools, not required purchases or a feature-for-feature comparison."
         }
@@ -360,7 +360,7 @@
         "explore": "Explore {name}",
         "watch": "Play the {name} preview (9 seconds)",
         "close": "Close preview",
-        "fallback": "Video unavailable. Here’s the plugin screen instead.",
+        "fallback": "Couldn’t play the video. Here’s the plugin screen instead.",
         "plugins": {
           "forum": {
             "line": "Members can start topics, reply in threads and vote on posts.",
@@ -371,7 +371,7 @@
           },
           "blog": {
             "line": "Write a draft, translate it and schedule publication.",
-            "alt": "The blog index with a large featured article about cold brew, two smaller article cards and category labels on each cover photo.",
+            "alt": "The blog index with a large featured article about cold brew, 2 smaller article cards and category labels on each cover photo.",
             "title": "Blog",
             "summary": "Switch languages, check the draft and read the published article.",
             "description": "Switch languages, check the article draft, then read the published story."
@@ -450,25 +450,25 @@
     },
     "meta": {
       "home": {
-        "title": "Plugin-First App Framework for AI Coding Agents",
-        "imageTitle": "Plugin-First App Framework\nfor AI Coding Agents",
+        "title": "Plugin-first app framework for AI coding agents",
+        "imageTitle": "Plugin-first app framework\nfor AI coding agents",
         "description": "VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons."
       },
       "plugins": {
-        "title": "Plugins - Blog, Forum, AI and Features of Your Own",
+        "title": "Plugins - blog, forum, AI and features of your own",
         "description": "One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own."
       },
       "plugin_forum": {
-        "title": "Forum Plugin - Topics, Replies, Reactions and Points",
+        "title": "Forum plugin - topics, replies, reactions and points",
         "description": "The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens."
       },
       "plugin_blog": {
-        "title": "Blog Plugin - Drafts, Scheduling and Translations",
+        "title": "Blog plugin - drafts, scheduling and translations",
         "description": "The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens."
       },
       "solutions": {
-        "title": "Solutions for Business and Community Apps",
-        "description": "Explore VitNode with interactive demos and app recordings. See AI tools, security, moderation, deployment, member accounts and five ways to use them."
+        "title": "Solutions for business and community apps",
+        "description": "Explore VitNode with interactive demos and app recordings. See AI tools, security, moderation, deployment, member accounts and 5 ways to use them."
       }
     },
     "footer": {
@@ -482,7 +482,7 @@
           "solutions": "Solutions",
           "plugins": "Plugins",
           "content_engine": "Content Engine",
-          "admincp": "Admin Control Panel"
+          "admincp": "AdminCP"
         },
         "build": {
           "title": "Build",
@@ -500,7 +500,7 @@
           "ai_docs": "Docs for AI agents"
         }
       },
-      "license": "Open source · MIT licence",
+      "license": "Open source · MIT license",
       "social": "Social media",
       "love": "love",
       "made_with_love": "Made with <heart></heart> by <author>{name}</author>",
@@ -513,10 +513,10 @@
       "aiTranslation": "A forum topic translated into Polish with a link to read the original.",
       "aiUsage": "The AI overview with a monthly spending chart, run counts and costs.",
       "adminArticles": "The AdminCP article list for the blog plugin, with a search field, status and visibility filters, and rows showing authors, draft or published status and dates.",
-      "adminForums": "The AdminCP Forums screen: a tree of forums and subforums such as Community, Brewing and Gear, each with a drag handle and its address, and a Create Forum button.",
-      "blogIndex": "The blog index with a large featured article about cold brew, two smaller article cards and category labels on each cover photo.",
-      "blogPost": "A blog article titled Cold brew season is coming, with two category labels, the author, the date, a one minute reading time, a cover photo and a table of contents.",
-      "contentEditor": "The Create Article screen generated by the Content Engine, with title, friendly URL and rich text fields that each have a language selector, plus cover image and settings panels.",
+      "adminForums": "The AdminCP Forums screen: a tree of forums and subforums such as Community, Brewing and Gear, each with a drag handle and its address, and a Create forum button.",
+      "blogIndex": "The blog index with a large featured article about cold brew, 2 smaller article cards and category labels on each cover photo.",
+      "blogPost": "A blog article titled Cold brew season is coming, with 2 category labels, the author, the date, a 1-minute reading time, a cover photo and a table of contents.",
+      "contentEditor": "The Create article screen generated by the Content Engine, with title, friendly URL and rich text fields that each have a language selector, plus cover image and settings panels.",
       "dashboard": "The AdminCP dashboard with a sidebar listing Core, Blog and Example plugin sections, a private notes widget and a send-notification widget.",
       "forumFeed": "The forum topic feed sorted by top of the week, with a roasting topic that has photos and 10 points, next to the tree of forums and subforums.",
       "forumPage": "The Espresso forum with a cover photo, its description, 5 topics and 31 comments, Follow and New topic buttons, and the topic list sorted by hot.",
@@ -531,12 +531,12 @@
       "blog": {
         "add": {
           "title": "Add Blog. <mark>Write your first post.</mark>",
-          "caption": "Tap Tabby for a second opinion on that draft.",
+          "caption": "Ask Kiti for a second opinion on that draft.",
           "first_step": "In AdminCP, open Blog → Categories, then publish your first article.",
           "text": "Start with an AI agent or follow the steps yourself.",
           "faq": {
             "authors": {
-              "question": "Can two people share a byline?",
+              "question": "Can 2 people share a byline?",
               "answer": "Yes. Add your co-authors to the same article so everyone gets credit."
             },
             "drafts": {
@@ -619,13 +619,13 @@
           "link": "Explore Forum"
         },
         "pair": {
-          "eyebrow": "After you hit publish",
+          "eyebrow": "After you publish",
           "title": "One conversation. <mark>In more languages.</mark>",
           "text": "A guide can start a discussion in English, Polish and German without splitting your audience.",
           "cards": {
             "talk": {
               "eyebrow": "Under every article",
-              "title": "New comments. <mark>Same login.</mark>",
+              "title": "New comments. <mark>Same account.</mark>",
               "lead": "Readers can ask a follow-up right under the story with their existing account.",
               "features": {
                 "comments": {
@@ -690,14 +690,14 @@
           }
         },
         "cuts": {
-          "header": "The top of an article page: Guides and Community labels, the title Cold brew season is coming, the author, the date and a one minute reading time.",
-          "table": "Six rows of the article list in the admin panel: each with a cover, a title, its authors and a Draft or Published status.",
-          "card": "An article card from the blog page: a latte photo with a Community label, the title Meet the members, two authors and the date.",
+          "header": "The top of an article page: Guides and Community labels, the title Cold brew season is coming, the author, the date and a 1-minute reading time.",
+          "table": "6 rows of the article list in AdminCP: each with a cover, a title, its authors and a Draft or Published status.",
+          "card": "An article card from the blog page: a latte photo with a Community label, the title Meet the members, 2 authors and the date.",
           "form": "The article editor card with title, friendly URL and content fields. Each field has its own language selector set to English.",
           "toc": "The On this page list of an article, with the section being read marked.",
           "search": "The site search field with its keyboard shortcut.",
           "translated": "A line under a text that says it was automatically translated, with a Show original link.",
-          "reactions": "Two reaction counters under an article: six thumbs up and two surprised faces.",
+          "reactions": "2 reaction counters under an article: 6 thumbs up and 2 surprised faces.",
           "sort": "The comment order switch: Oldest, Newest and Most points.",
           "actions": "The article editor buttons: Back to Articles, Save as draft and Publish."
         },
@@ -759,8 +759,8 @@
       "forum": {
         "add": {
           "title": "Add Forum to <mark>your VitNode app</mark>",
-          "caption": "Give Tabby a reaction. He’s been answering questions all day.",
-          "first_step": "Open Forums in AdminCP and create your first board.",
+          "caption": "Give Kiti a reaction. She’s been answering questions all day.",
+          "first_step": "Open Forums in AdminCP and create your first forum.",
           "text": "Pick your starting point. Ask your AI agent or follow the steps yourself.",
           "faq": {
             "accounts": {
@@ -768,8 +768,8 @@
               "answer": "No. They can post with the VitNode account they already use in your app."
             },
             "private": {
-              "question": "Can I keep a board private?",
-              "answer": "Yes. Choose which roles can read or post in each board. Check access as a guest before sharing the link."
+              "question": "Can I keep a forum private?",
+              "answer": "Yes. Choose which roles can read or post in each forum. Check access as a guest before sharing the link."
             },
             "ai": {
               "question": "Do I need an AI provider?",
@@ -798,7 +798,7 @@
               "text": "Members can use passkeys or a sign-in provider you enable."
             },
             "vip": {
-              "title": "Private boards",
+              "title": "Private forums",
               "text": "Give customers or paid members access by role. Connect Stripe for checkout."
             },
             "live": {
@@ -829,11 +829,11 @@
             "1": {
               "criterion": "Visibility",
               "alternative": "A good answer in a private chat stays there.",
-              "vitnode": "Publish useful discussions on your domain and keep customer boards private."
+              "vitnode": "Publish useful discussions on your domain and keep customer forums private."
             },
             "2": {
               "criterion": "Member access",
-              "alternative": "New customers may need a second invite and login.",
+              "alternative": "New customers may need a second invite and account.",
               "vitnode": "Use the same account and roles as the rest of your app."
             },
             "3": {
@@ -855,7 +855,7 @@
             "moderation": {
               "eyebrow": "Moderation",
               "title": "Share the work. <mark>Keep the admin keys.</mark>",
-              "lead": "Let regulars look after their corner of the forum. You choose which boards they can manage.",
+              "lead": "Let regulars look after their corner of the community. You choose which forums they can manage.",
               "features": {
                 "scope": {
                   "title": "Scoped moderators",
@@ -867,7 +867,7 @@
                 },
                 "pin": {
                   "title": "Keep topics tidy",
-                  "text": "Require moderator approval on sensitive boards, pin announcements, close solved threads or move misplaced topics."
+                  "text": "Require moderator approval in sensitive forums, pin announcements, close solved threads or move misplaced topics."
                 }
               }
             },
@@ -904,7 +904,7 @@
               "caption": "Sort by recent activity, new posts or the most popular answers this week."
             },
             "tree": {
-              "label": "Boards",
+              "label": "Forums",
               "caption": "Group related forums so a question about espresso never gets lost in cold brew."
             },
             "points": {
@@ -923,8 +923,8 @@
           "forumTree": "The tree of forums beside the feed: Community, Brewing, Gear and Beans & roasting with their subforums and a count on each row.",
           "feedSort": "The feed sorting tabs Hot, New, Active and Top, with Top set to this week.",
           "forumHeader": "The header of the Espresso forum: a cover photo, an icon, the description, 5 topics and 31 comments, and Follow and New topic buttons.",
-          "roles": "The roles table of the admin panel: Moderator, Administrator, Member and Guest, with the number of users in each.",
-          "adminNav": "The core group of the admin panel menu: Dashboard, System, Users, Staff, Moderation and Artificial Intelligence."
+          "roles": "The roles table of AdminCP: Moderator, Administrator, Member and Guest, with the number of members in each.",
+          "adminNav": "The Core group of the AdminCP menu: Dashboard, System, Members, Staff, Moderation and AI."
         },
         "chapters": {
           "0": {
@@ -985,7 +985,7 @@
         "hero": {
           "line1": "VitNode plugins",
           "line2": "for your app.",
-          "lead": "Forum and Blog share your existing accounts and admin panel. Build the next plugin with your AI agent.",
+          "lead": "Forum and Blog share your existing accounts and AdminCP. Build the next plugin with your AI agent.",
           "browse": "Browse plugins",
           "build": "Build your own",
           "official": "Official plugins",
@@ -1034,7 +1034,7 @@
           "copy_prompt": "Copy prompt",
           "prompt_copied": "Prompt copied",
           "agent_docs": "Docs for agents",
-          "copy_manually": "Select the prompt above and copy it manually.",
+          "copy_manually": "Couldn’t copy the prompt. Select it above and copy it yourself.",
           "name": "Plugin name",
           "name_invalid": "Enter a name with letters or numbers.",
           "generator_note": "Run this from your VitNode workspace to create a starter plugin. You add the features.",
@@ -1068,19 +1068,19 @@
         "sidebar": {
           "dashboard": "Dashboard",
           "system": "System",
-          "users": "Users",
+          "users": "Members",
           "staff": "Staff",
           "moderation": "Moderation",
-          "ai": "Artificial Intelligence"
+          "ai": "AI"
         },
         "preview": {
           "label": "Preview",
           "views": {
             "public": "Public page",
-            "admin": "Admin panel"
+            "admin": "AdminCP"
           },
           "new": "New",
-          "admin_label": "Admin panel with the {name} plugin, as an example",
+          "admin_label": "AdminCP with the {name} plugin, as an example",
           "staff_only": "Staff see this screen only with the plugin’s permissions.",
           "status": {
             "approved": "Approved",
@@ -1092,7 +1092,7 @@
             "title": "Ideas",
             "sort": "Most votes first",
             "upvote": "Upvote {title}",
-            "note": "Upvote an idea above, then switch to Admin panel to see the live vote count sync.",
+            "note": "Upvote an idea above, then switch to AdminCP to see the vote count update live.",
             "status": {
               "planned": "Planned",
               "in_progress": "In progress",
@@ -1110,19 +1110,19 @@
             "place": "Café Główna, Kraków · 18:00",
             "seats": "{taken} of {seats} seats taken",
             "in": "You’re in",
-            "going": "Going",
+            "going": "Join meetup",
             "workshop": "Latte art workshop",
             "workshop_date": "Jun 2",
             "roasting": "Roasting night",
             "roasting_date": "Jun 19",
-            "note": "Click Going and flip to Admin panel — seats update live."
+            "note": "Select Join meetup, then switch to AdminCP. The seat count updates live."
           },
           "jobs": {
             "title": "Open roles",
             "approved_by": "Approved by moderators",
             "by": "posted by {name}",
             "save": "Save {title}",
-            "note": "A new role waits in the admin panel until a moderator approves it.",
+            "note": "A new role waits in AdminCP until a moderator approves it.",
             "head_roaster": "Head roaster",
             "approved_saved": "Approved · {count} saved",
             "items": {
@@ -1269,8 +1269,8 @@
               "solved": "Answered 3 weeks ago"
             },
             "sso": {
-              "title": "Enabling Microsoft, Slack and Discord SSO alongside Passkeys",
-              "forum": "SSO & Passkeys",
+              "title": "Enabling Microsoft, Slack and Discord SSO alongside passkeys",
+              "forum": "SSO & passkeys",
               "keywords": "sso microsoft slack discord passkey login",
               "solved": "Solved last week"
             },
@@ -1284,7 +1284,7 @@
         },
         "editor": {
           "title": "Review a draft before it goes live.",
-          "lead": "Try an AI rewrite or translate a paragraph in this sample article.",
+          "lead": "Try an AI rewrite or translate the title in this sample article.",
           "read_blog": "Read the blog",
           "tools": "Editorial tool",
           "tabs": {
@@ -1297,10 +1297,10 @@
             "applied": "Applied",
             "suggestion": "Suggestion",
             "before": "“In order to prepare cold brew, it is necessary to leave the coffee in the fridge for twelve hours.”",
-            "after": "“For cold brew, steep the coffee in the fridge for twelve hours.”",
+            "after": "“For cold brew, steep the coffee in the fridge for 12 hours.”",
             "note": "Your draft, your call.",
             "apply": "Apply rewrite",
-            "undo": "Undo fix"
+            "undo": "Undo rewrite"
           },
           "translate": {
             "title": "Cold brew season",
@@ -1313,7 +1313,7 @@
             "outdated": "Outdated",
             "note": "Readers see the saved translation.",
             "simulate": "Simulate edit",
-            "run": "Translate"
+            "run": "Translate titles"
           },
           "checks": {
             "title": "Before publishing",
@@ -1423,11 +1423,11 @@
             },
             "1": {
               "question": "How many tokens will I save?",
-              "answer": "The homepage illustrates a Content Engine task with 2,800 lines written from scratch or 35 lines of plugin configuration. At ten tokens per line plus 2,700 shared context tokens, that works out to 30,700 versus 3,050. This is a worked example, not a measured agent run. It excludes the public pages, retries and tool output."
+              "answer": "The homepage illustrates a Content Engine task with 2,800 lines written from scratch or 35 lines of plugin configuration. At 10 tokens per line plus 2,700 shared context tokens, that works out to 30,700 versus 3,050. This is a worked example, not a measured agent run. It excludes the public pages, retries and tool output."
             },
             "2": {
               "question": "Can I ship without an AI provider?",
-              "answer": "Yes. Accounts, content types and the admin panel work without a model. Connect a provider if you want to run AI actions in the app."
+              "answer": "Yes. Accounts, content types and AdminCP work without a model. Connect a provider if you want to run AI actions in the app."
             }
           },
           "chapters": {
@@ -1497,7 +1497,7 @@
               "answer": "End access for the missing device from the device list. The member can stay signed in on their phone."
             },
             "1": {
-              "question": "Can a social login open AdminCP?",
+              "question": "Can a social sign-in open AdminCP?",
               "answer": "No. A social sign-in creates a public member session. Opening AdminCP requires a separate administrator sign-in."
             },
             "2": {
@@ -1551,7 +1551,7 @@
               "label": "Devices",
               "headline": "Lost laptop. Still got your phone?",
               "body": "End the missing laptop’s sessions from another device. Leave the phone signed in so the member can keep working.",
-              "link": "Understand sessions",
+              "link": "See how sessions work",
               "recording": "Open the sign-out confirmation for a single device",
               "details": {
                 "0": {
@@ -1560,7 +1560,7 @@
                 },
                 "1": {
                   "title": "Separate sign-ins.",
-                  "text": "A social login opens the member site. Administrators sign in again to manage the app."
+                  "text": "A social sign-in opens the member site. Administrators sign in again to manage the app."
                 }
               }
             }
@@ -1650,7 +1650,7 @@
           "questions": {
             "0": {
               "question": "Can I use a VPS I already have?",
-              "answer": "Yes. Run a Node.js or Bun app on a compatible server, or use Docker. You will also need PostgreSQL, storage and a plan for backups."
+              "answer": "Yes. Run a Node.js or Bun app on a compatible server, or use Docker. You’ll also need PostgreSQL, storage and a plan for backups."
             },
             "1": {
               "question": "Do I need Redis?",
@@ -2063,7 +2063,7 @@
             "1": {
               "label": "Review",
               "headline": "See what changed since yesterday.",
-              "body": "Keep a draft while the current version stays public. Check revision history when a correction arrives five minutes before publication.",
+              "body": "Keep a draft while the current version stays public. Check revision history when a correction arrives 5 minutes before publication.",
               "link": "Review drafts and revisions"
             },
             "2": {
@@ -2144,7 +2144,7 @@
             "2": {
               "label": "Release notes",
               "headline": "Make every version easy to find.",
-              "body": "Give each release its own article. Lead with the change users will notice, include upgrade steps and link to the exact tag in your repository.",
+              "body": "Give each release its own article. Lead with the change people will notice, include upgrade steps and link to the exact tag in your repository.",
               "link": "Explore Blog"
             },
             "3": {
@@ -2191,7 +2191,7 @@
         "pause_walkthrough": "Pause {name} walkthrough",
         "enlarge_walkthrough": "Enlarge {name} walkthrough",
         "close_walkthrough": "Close walkthrough",
-        "unavailable": "Video unavailable"
+        "unavailable": "Couldn’t play the video. Here’s a screenshot instead."
       },
       "story": {
         "contents": "In this story",
@@ -2354,8 +2354,8 @@
         },
         "memberships": {
           "edit": "Edit access",
-          "reset": "Reset",
-          "reset_label": "Reset {role} access",
+          "reset": "Reset access",
+          "reset_label": "Reset access: {role}",
           "tier": "Membership tier",
           "access": "Access for {role}",
           "since": "Kiti · Member since 2026",
@@ -2386,10 +2386,10 @@
           "question": "Should this stay public?",
           "hidden": "Hidden.",
           "kept": "Kept.",
-          "hide": "Hide",
+          "hide": "Hide post",
           "undo": "Undo",
-          "keep": "Keep",
-          "replay": "Replay",
+          "keep": "Keep post",
+          "replay": "Start over",
           "next": "Next",
           "reports": {
             "42": {
@@ -2414,7 +2414,7 @@
               "reason": "Advertising",
               "title": "Free grinders",
               "source": "Forum · Gear reviews",
-              "quote": "“Free hand grinders for our first ten customers. Message me for the deal.”",
+              "quote": "“Free hand grinders for our first 10 customers. Message me for the deal.”",
               "note": "We don’t allow promotions in this group.",
               "keep": "The offer stays in Gear reviews.",
               "hide": "The offer is off the public feed."
@@ -2449,7 +2449,7 @@
               "note": "Review reports right on the public site."
             },
             "admin": {
-              "title": "Admin",
+              "title": "Administrator",
               "note": "Open AdminCP with a separate sign-in."
             }
           },

@@ -143,7 +143,9 @@ export const RenamePasskeyForm = ({
         await onSaved();
         setIsDirty?.(false);
         setOpen?.(false);
-        toast.success(t("passkeyRenamed"));
+        toast.success(t("passkeyRenamed"), {
+          description: t("passkeyRenamedDesc", { name: values.name }),
+        });
       }}
       submitButtonProps={{ children: t("passkeyRenameSubmit") }}
     />

@@ -93,7 +93,10 @@ export const EditUserFieldContent = ({
         return;
       }
 
-      toast.success(t("show.updateSuccess"));
+      toast.success(
+        t(field === "email" ? "show.emailSaved" : "show.nameSaved"),
+        { description: t("show.valueSavedDesc", { value: next }) },
+      );
       setIsEditing(false);
     });
   };

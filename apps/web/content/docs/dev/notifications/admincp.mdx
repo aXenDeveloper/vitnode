@@ -8,7 +8,7 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import typesScreen from './admincp-notification-types.webp'
 import settingsSheet from './admincp-notification-settings.webp'
 
-Open **AdminCP → Core → Users → Notifications** to set what members get by default and run site-wide actions. You need **View notification settings and delivery health** and **Edit notification settings**; site-wide actions also need **Test emails, cleanup and the danger zone**.
+Open **AdminCP → Core → Members → Notifications** to set what members get by default and run site-wide actions. You need **View notification settings and delivery health** and **Edit notification settings**; site-wide actions also need **Send test emails, run cleanup and use the danger zone**.
 
 ## Set what members get by default
 
@@ -21,11 +21,11 @@ Open a row such as **Messages from administrators**. Changes save immediately.
 | **Enabled by default** | Members receive notifications unless they opt out. |
 | **Not enabled by default** | Members must opt in. |
 | **Disabled** | The channel disappears from member settings and stops delivering. |
-| **Member can edit** | Turn this off to enforce the defaults even for members who changed their preferences. |
+| **Members can edit** | Turn this off to enforce the defaults even for members who changed their preferences. |
 
 For **Push**, choose **Available** or **Disabled**. For **Email**, select a frequency if the type supports email. Mandatory types always appear in the notification list.
 
-**Reset all members to defaults** permanently removes personal choices for all types. Members keep their time zone.
+**Reset all members** permanently removes personal choices for all types. Members keep their time zone.
 
 ## Use the Settings sheet
 
@@ -33,8 +33,8 @@ Choose **Settings**. Each action affects everyone and asks for confirmation.
 
 | Action | Result |
 | --- | --- |
-| **Pause all notifications** | New items wait until you choose **Resume**. |
-| **Cancel all queued emails** | Skips pending emails and digests. Inbox items stay. |
+| **Pause all notifications** | New items wait until you choose **Resume notifications**. |
+| **Discard all queued emails** | Skips pending emails and digests. Inbox items stay. |
 | **Mark everything as read for everyone** | Clears every unread badge. |
 | **Delete all notifications** | Permanently clears every inbox. Settings, preferences and email history stay. |
 

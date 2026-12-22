@@ -10,7 +10,7 @@ import { validateNpmName } from "./helpers/validate-pkg.js";
 export const validationProject = async (projectPath: string) => {
   if (!projectPath) {
     console.log(
-      "\nPlease specify the project directory:\n" +
+      "\nSpecify the project directory:\n" +
         `  ${color.cyan(program.name())} ${color.green("<project-directory>")}\n` +
         "For example:\n" +
         `  ${color.cyan(program.name())} ${color.green("my-vitnode-app")}\n\n` +
@@ -24,9 +24,9 @@ export const validationProject = async (projectPath: string) => {
   const validation = validateNpmName({ name: projectName });
   if (!validation.valid) {
     console.error(
-      `Could not create a project called ${color.red(
+      `Couldn’t create a project called ${color.red(
         `"${projectName}"`,
-      )} because of npm naming restrictions:`,
+      )} because npm doesn’t allow this name:`,
     );
 
     validation.problems.forEach(p => {
@@ -39,16 +39,15 @@ export const validationProject = async (projectPath: string) => {
   const appName = basename(root);
   const folderExists = existsSync(root);
   if (folderExists && !isFolderEmpty(root, appName)) {
-    console.error("The specified directory is not empty.");
+    console.error(
+      "This directory isn’t empty. Use another name, or empty it first.",
+    );
     process.exit(1);
   }
 
   if (!(await isWriteable(dirname(root)))) {
     console.error(
-      "The application path is not writable, please check folder permissions and try again.",
-    );
-    console.error(
-      "It is likely you do not have write permissions for this folder.",
+      "The application path isn’t writable. Check the folder permissions and try again.",
     );
     process.exit(1);
   }

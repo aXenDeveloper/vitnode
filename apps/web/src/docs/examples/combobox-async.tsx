@@ -33,7 +33,7 @@ export default function ComboboxAsyncExample() {
   const formSchema = z.object({
     moderators: z
       .array(z.object({ value: z.string(), label: z.string() }))
-      .min(1, 'Pick at least one moderator')
+      .min(1, 'Pick at least one moderator.')
       .default([]),
   })
 
@@ -60,7 +60,7 @@ export default function ComboboxAsyncExample() {
                   {item.label}
                 </span>
               )}
-              searchPlaceholder="Find a member..."
+              searchPlaceholder="Find a member…"
             />
           ),
         },

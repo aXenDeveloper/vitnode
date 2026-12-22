@@ -17,22 +17,22 @@
         "label": "Comment reviews",
         "description": "A moderator approves or rejects a comment you submitted.",
         "approved": "{kind, select, edit {Your edit to a comment in “{title}” was approved} other {Your comment in “{title}” was approved}}",
-        "rejected": "{kind, select, edit {Your edit to a comment in “{title}” was not approved} other {Your comment in “{title}” was not approved}}"
+        "rejected": "{kind, select, edit {Your edit to a comment in “{title}” wasn’t approved} other {Your comment in “{title}” wasn’t approved}}"
       },
       "topic_decision": {
         "label": "Topic reviews",
         "description": "A moderator approves or rejects a topic or edit you submitted.",
         "approved": "{kind, select, edit {Your edit to “{title}” was approved} other {Your topic “{title}” was approved}}",
-        "rejected": "{kind, select, edit {Your edit to “{title}” was not approved} other {Your topic “{title}” was not approved}}"
+        "rejected": "{kind, select, edit {Your edit to “{title}” wasn’t approved} other {Your topic “{title}” wasn’t approved}}"
       },
       "comment_pending": {
         "label": "Comments awaiting approval",
-        "description": "A new comment or a comment edit waits for your approval in a section you moderate.",
+        "description": "A new comment or a comment edit waits for your approval in a forum you moderate.",
         "pending": "{kind, select, edit {An edit to a comment is waiting for approval in {container}} other {A new comment is waiting for approval in {container}}}"
       },
       "topic_pending": {
         "label": "Topics awaiting approval",
-        "description": "A new topic or a topic edit waits for your approval in a section you moderate.",
+        "description": "A new topic or a topic edit waits for your approval in a forum you moderate.",
         "pending": "{kind, select, edit {An edit to a topic is waiting for approval in {container}} other {A new topic is waiting for approval in {container}}}"
       },
       "member_topic": {
@@ -42,9 +42,9 @@
       },
       "someone": "Someone",
       "comment_solution": {
-        "label": "Your reply marked as the solution",
-        "description": "A topic's starter or a moderator marks your reply as the answer.",
-        "selected": "{actor} marked your reply in “{title}” as the solution"
+        "label": "Your reply marked as the answer",
+        "description": "The member who started the topic, or a moderator, marks your reply as the answer.",
+        "selected": "{actor} marked your reply in “{title}” as the answer"
       }
     }
   }

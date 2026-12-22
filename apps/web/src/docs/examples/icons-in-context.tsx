@@ -78,7 +78,7 @@ export default function IconsInContext() {
           <InputGroup className="max-w-xs">
             <InputGroupInput
               aria-label="Search members"
-              placeholder="Search members..."
+              placeholder="Search members…"
             />
             <InputGroupAddon>
               <MagnifyingGlassIcon aria-hidden weight="duotone" />

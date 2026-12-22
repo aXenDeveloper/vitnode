@@ -17,10 +17,10 @@ A community forum for VitNode apps: nested forums, topics and threaded comments,
 
 ## What you get
 
-- Forums nested up to four levels deep, created and reordered in **AdminCP → Forums**.
+- Forums nested up to four levels deep, created and reordered in **AdminCP → Forum → Forums**.
 - `/forum`: one sortable feed of topics from every forum the visitor can read. `/forum/:slug` shows one forum and its subforums.
 - Threaded comments, with points that add up from reactions.
-- Pinned and closed topics, and unread markers for signed-in users.
+- Pinned and closed topics, and unread markers for signed-in members.
 - Feeds that update live while they are open.
 - Per-forum publishing rules (approval, edit time limits) and moderator permissions.
 
@@ -61,7 +61,7 @@ bun run db:migrate
 bun dev
 ```
 
-Then create your first forums in **AdminCP → Forums** and open `/forum`.
+Then create your first forums in **AdminCP → Forum → Forums** and open `/forum`.
 
 ## Documentation
 

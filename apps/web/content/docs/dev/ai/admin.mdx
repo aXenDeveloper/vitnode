@@ -14,7 +14,7 @@ Set AI budgets, actions and role access in the AdminCP. You need **View AI usage
 
 ## First-time setup
 
-1. Open **AdminCP → Artificial Intelligence (AI) → Overview → Settings**. Turn on **AI features**.
+1. Open **AdminCP → AI → Overview → AI settings**. Turn on **AI features**.
 2. Under **Budget**, set **Monthly site budget** in USD, such as `50`, and optionally **Background jobs budget**, such as `10`. Background jobs count toward both limits.
 3. Choose **Save settings**, then [give a role access](#ai-access). Members start with zero points unless you change the default.
 
@@ -28,15 +28,15 @@ A blank site budget allows unlimited spending. When the budget runs out, AI paus
 | Parallel runs | 2 per member and 2 background runs |
 | Keep history for | 365 days |
 
-**Write ALT text automatically** needs a site budget, a [priced vision model and scheduled jobs](/docs/dev/ai/automatic-alt).
+**Write alt text automatically** needs a site budget, a [priced vision model and scheduled jobs](/docs/dev/ai/automatic-alt).
 
 ## Actions
 
-On **Artificial Intelligence (AI) → Actions**, an action's switch takes effect immediately.
+On **AI → Actions**, an action's switch takes effect immediately.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={aiActions} alt="Blog and Core actions with individual switches and configuration buttons" />
 
-To change how Blog reviews a draft, choose **Configure** beside **Review article before publishing**:
+To change how Blog reviews a draft, choose **Configure action** beside **Review article before publishing**:
 
 1. Choose a **Model** and optional **Fallback model**. Only compatible models appear.
 2. Under **Editorial instructions**, enter a rule such as `Flag unexplained abbreviations.`
@@ -46,13 +46,13 @@ To change how Blog reviews a draft, choose **Configure** beside **Review article
 
 ## AI access
 
-Open **Users → Roles → Edit role → AI**. Under **Allowance**, clear **Use the site default** and set **Monthly points**. For example, 1,000 points cover $1 of usage.
+Open **Members → Roles → Edit role → AI**. Under **Allowance**, clear **Use the site default** and set **Monthly points**. For example, 1,000 points cover $1 of usage.
 
 Under **Actions**, allow **Review article before publishing** and choose **Save changes**. Members also need permission to edit the article.
 
 <ImgDocs withoutBackground className="*:max-w-full" src={aiRoleAccess} alt="AI settings for Regular showing monthly points and access by action" />
 
-Members with several roles get the largest allowance and daily limit. To block AI or set another allowance for one person, use their **AI access** card in **Users → User List**.
+Members with several roles get the largest allowance and daily limit. To block AI or set another allowance for one person, use their **AI access** card in **Members → Member list**.
 
 ## Overview
 

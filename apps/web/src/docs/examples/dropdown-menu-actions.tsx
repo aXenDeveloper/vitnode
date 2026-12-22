@@ -24,7 +24,7 @@ export default function DropdownMenuActionsExample() {
           Welcome to the community!
         </h3>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          Say hi, share what you&apos;re building and read the rules.
+          Say hi, share what you’re building and read the rules.
         </p>
       </div>
       <DropdownMenu>
@@ -38,7 +38,7 @@ export default function DropdownMenuActionsExample() {
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem>
             <PencilIcon aria-hidden weight="duotone" />
-            Edit
+            Edit post
           </DropdownMenuItem>
           <DropdownMenuItem>
             <PushPinIcon aria-hidden weight="duotone" />
@@ -50,12 +50,12 @@ export default function DropdownMenuActionsExample() {
           </DropdownMenuItem>
           <DropdownMenuItem disabled>
             <FlagIcon aria-hidden weight="duotone" />
-            Report
+            Report post
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive">
             <TrashIcon aria-hidden weight="duotone" />
-            Delete
+            Delete post
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

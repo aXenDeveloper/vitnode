@@ -138,7 +138,7 @@ export const createPluginVitNode = async ({
   );
   if (!existsSync(templatePath)) {
     log.error(
-      `${color.red("Error!")} Template path ${color.cyan(templatePath)} does not exist.`,
+      `${color.red("Error!")} Template path ${color.cyan(templatePath)} doesn’t exist.`,
     );
     process.exit(1);
   }
@@ -196,7 +196,7 @@ export const createPluginVitNode = async ({
       spinner.error(
         `${color.red("Error!")} Oxlint template path ${color.cyan(
           templateOxlintPath,
-        )} does not exist.`,
+        )} doesn’t exist.`,
       );
       process.exit(1);
     }
@@ -253,7 +253,7 @@ export const createPluginVitNode = async ({
       // `stop` below has a spinner to close with the success line.
       spinner.clear();
       log.warn(
-        `${color.yellow("Could not build")} ${color.cyan(pluginName)}. Run ${color.cyan(`${packageManager.split("@")[0]} run ${BUILD_SCRIPT}`)} in ${color.cyan(relative(rootPath, pluginPath))} and restart your dev server.`,
+        `${color.yellow("Couldn’t build")} ${color.cyan(pluginName)}. Run ${color.cyan(`${packageManager.split("@")[0]} run ${BUILD_SCRIPT}`)} in ${color.cyan(relative(rootPath, pluginPath))} and restart your dev server.`,
       );
       console.log(color.dim(build.output.trimEnd()));
       spinner.start("Finishing up...");

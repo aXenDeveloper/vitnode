@@ -213,7 +213,7 @@ export const blogPage = (t: Translator): PluginPageContent => {
                 code: 'en',
                 label: 'EN',
                 excerpt:
-                  'Twelve hours in the fridge and a coarse grind. Here is the recipe, and a challenge for the weekend.',
+                  '12 hours in the fridge and a coarse grind. Here is the recipe, and a challenge for the weekend.',
                 path: '/blog/article/cold-brew-season',
                 text: 'Cold brew season is coming',
               },
@@ -221,7 +221,7 @@ export const blogPage = (t: Translator): PluginPageContent => {
                 code: 'pl',
                 label: 'PL',
                 excerpt:
-                  'Dwanaście godzin w lodówce i grube mielenie. Oto przepis i wyzwanie na weekend.',
+                  '12 godzin w lodówce i grube mielenie. Oto przepis i wyzwanie na weekend.',
                 path: '/pl/blog/artykul/sezon-cold-brew',
                 text: 'Nadchodzi sezon na cold brew',
               },
@@ -229,7 +229,7 @@ export const blogPage = (t: Translator): PluginPageContent => {
                 code: 'de',
                 label: 'DE',
                 excerpt:
-                  'Zwölf Stunden im Kühlschrank und ein grober Mahlgrad. Hier ist das Rezept und eine Aufgabe fürs Wochenende.',
+                  '12 Stunden im Kühlschrank und ein grober Mahlgrad. Hier ist das Rezept und eine Aufgabe fürs Wochenende.',
                 path: '/de/blog/article/cold-brew-saison',
                 text: 'Die Cold-Brew-Saison beginnt',
               },

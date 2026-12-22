@@ -355,7 +355,9 @@ const UserRolesForm = ({
 
       setIsDirty?.(false);
       setOpen?.(false);
-      toast.success(tShow("updateSuccess"));
+      toast.success(tShow("rolesSaved"), {
+        description: tShow("rolesSavedDesc"),
+      });
     });
   };
 

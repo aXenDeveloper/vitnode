@@ -12,7 +12,7 @@ export const updateFileAltAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.files.canEditAlt,
   route: {
     method: "put",
-    description: "Set an image's ALT text in one language.",
+    description: "Set an image's alt text in one language.",
     path: "/{id}/alt",
     request: {
       params: z.object({ id: z.coerce.number().int() }),

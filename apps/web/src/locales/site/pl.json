@@ -17,7 +17,7 @@
             },
             "reaction": {
               "who": "Iga",
-              "action": "i 4 inne osoby zareagowały na Twój wpis",
+              "action": "i 4 inne osoby zareagowały na Twój post",
               "subject": ""
             }
           }
@@ -79,7 +79,7 @@
         "package_manager": "Menedżer pakietów",
         "title": "Czas na <mark>pierwszą wtyczkę?</mark>",
         "points": {
-          "core": "Użytkownicy, role, moderacja i panel administratora",
+          "core": "Użytkownicy, role, moderacja i panel administracyjny",
           "agents": "Dokumentacja czytelna dla agenta AI, który buduje razem z Tobą",
           "license": "Open source na licencji MIT"
         }
@@ -96,7 +96,7 @@
         "steal_code": "Ukradnij nasz kod",
         "sail": "Wyślij Kiti w rejs",
         "back": "Zawołaj Kiti z powrotem",
-        "admin": "Artykuły w panelu administracyjnym",
+        "admin": "Artykuły w AdminCP",
         "mobile": "Blog VitNode na telefonie",
         "enlarge": "Powiększ widok „{screen}”",
         "close": "Zamknij podgląd",
@@ -115,28 +115,28 @@
           },
           "translate": {
             "label": "Tłumaczenia",
-            "text": "Czytelnicy dostają każdy wpis w swoim języku. Tłumaczenie powstaje raz i służy wszystkim, więc płacisz za nie też raz.",
-            "alt": "Temat na forum czytany po polsku, z dopiskiem pod wpisem, że został automatycznie przetłumaczony, i linkiem do oryginału."
+            "text": "Czytelnicy dostają każdy post w swoim języku. Tłumaczenie powstaje raz i służy wszystkim, więc płacisz za nie też raz.",
+            "alt": "Temat na forum czytany po polsku, z dopiskiem pod postem, że został automatycznie przetłumaczony, i linkiem do oryginału."
           },
           "alt": {
             "label": "Opisy zdjęć",
             "text": "Każde wgrane zdjęcie jest opisywane raz, a opis idzie za nim do każdego języka, więc nikt nie wpisuje ręcznie „zdjęcie kota”. Tekst napisany przez Ciebie nigdy nie jest nadpisywany.",
-            "alt": "Ekran plików w panelu administratora z otwartym oknem tekstu ALT dla zdjęcia mrożonej latte."
+            "alt": "Ekran plików w AdminCP z otwartym oknem tekstu ALT dla zdjęcia mrożonej latte."
           },
           "review": {
             "label": "Recenzja artykułu",
             "text": "Zanim artykuł pójdzie w świat, blog go czyta i mówi, co jest niejasne albo czego brakuje, jak redaktor, który nigdy nie wzdycha. Nic się nie zmienia, dopóki nie zatwierdzisz poprawki.",
-            "alt": "Edytor artykułu w panelu administratora z otwartą recenzją AI: jedna rzecz warta poprawy i dwie mile widziane."
+            "alt": "Edytor artykułu w AdminCP z otwartą recenzją AI: 1 rzecz warta poprawy i 2 mile widziane."
           },
           "actions": {
             "label": "Akcje AI",
-            "text": "Każda funkcja AI to przełącznik w panelu administratora, z własnym modelem i limitami. Wyłączone to też ustawienie.",
-            "alt": "Ekran akcji AI w panelu administratora: lista funkcji AI z wtyczki bloga i z rdzenia, każda z przełącznikiem."
+            "text": "Każda funkcja AI to przełącznik w AdminCP, z własnym modelem i limitami. Wyłączone to też ustawienie.",
+            "alt": "Ekran akcji AI w AdminCP: lista funkcji AI z wtyczki bloga i z rdzenia, każda z przełącznikiem."
           },
           "more": {
             "label": "I więcej",
             "text": "Wtyczki dodają własne akcje AI. Wszystkie korzystają z tego samego budżetu i trafiają do jednego podsumowania.",
-            "alt": "Podsumowanie AI w panelu administratora: wydatki w tym miesiącu, koszt jednego uruchomienia, liczba uruchomień i wykres sumy narastającej."
+            "alt": "Podsumowanie AI w AdminCP: wydatki w tym miesiącu, koszt jednego uruchomienia, liczba uruchomień i wykres sumy narastającej."
           }
         },
         "budget": {
@@ -174,7 +174,7 @@
       "agent": {
         "copy_prompt": "Skopiuj prompt dla agenta",
         "copied": "Skopiowano prompt",
-        "fallback": "Zaznacz i skopiuj prompt ręcznie:"
+        "fallback": "Nie udało się skopiować promptu. Zaznacz go poniżej i skopiuj ręcznie:"
       },
       "studio": {
         "title": "Co może pominąć Twój agent AI?",
@@ -273,17 +273,17 @@
           "moderation": {
             "label": "Moderacja",
             "title": "Czy Kiti spamuje?",
-            "body": "Sprawdź zgłoszenie bezpośrednio na stronie. Kiti twierdzi, że jest niewinny."
+            "body": "Sprawdź zgłoszenie bezpośrednio na stronie. Kiti twierdzi, że jest niewinna."
           },
           "notifications": {
             "label": "Powiadomienia",
             "title": "Sprawdź, kto o Tobie wspomniał.",
-            "body": "Dotknij odpowiedzi lub wzmianki, by oznaczyć ją jako przeczytaną."
+            "body": "Wybierz odpowiedź lub wzmiankę, by oznaczyć ją jako przeczytaną."
           },
           "search": {
             "label": "Wyszukiwarka",
-            "title": "Znajdź ten jeden wpis.",
-            "body": "Wpisz „zdjęcia”, by przeszukać przykładowe wpisy."
+            "title": "Znajdź ten jeden post.",
+            "body": "Wpisz „zdjęcia”, by przeszukać przykładowe posty."
           }
         },
         "passkey": {
@@ -344,13 +344,13 @@
         },
         "settings": {
           "summary": "Zmień kwoty i sprawdź źródła",
-          "intro": "Kwoty miesięczne w USD. Masz darmowy plan? Ustaw zero. Helpdesk zostawiamy w obu opcjach.",
+          "intro": "Kwoty miesięczne w USD. Masz darmowy plan? Ustaw 0. Helpdesk zostawiamy w obu opcjach.",
           "support": "pomoc",
           "month": "miesiąc",
           "reset": "Przywróć przykład",
           "copy": "Kopiuj wyliczenie",
           "copied": "Skopiowano",
-          "clipboard_error": "Brak dostępu do schowka",
+          "clipboard_error": "Nie udało się skopiować. Zezwól na dostęp do schowka i spróbuj ponownie.",
           "note": "Symulacja. VitNode: licencja MIT $0, prowizja 0%. Wliczamy hosting, bazę, utrzymanie i helpdesk. Osobno: wdrożenie, migracja, podatki i opłaty operatora płatności.",
           "sources": "Punkt wyjścia: Circle Business, Ghost Publisher i Zendesk Support Team w przeliczeniu na miesiąc, Weglot Pro w przybliżeniu w USD, Auth0 Essentials dla 500 aktywnych użytkowników oraz Patreon Standard. Ghost i Zendesk przy płatności rocznej. To przykładowy zestaw, nie lista wymaganych usług ani porównanie wszystkich funkcji."
         }
@@ -360,7 +360,7 @@
         "explore": "Poznaj {name}",
         "watch": "Odtwórz podgląd wtyczki {name} (9 sekund)",
         "close": "Zamknij podgląd",
-        "fallback": "Film jest niedostępny. Zobacz zrzut ekranu wtyczki.",
+        "fallback": "Nie udało się odtworzyć filmu. Zobacz zrzut ekranu wtyczki.",
         "plugins": {
           "forum": {
             "line": "Użytkownicy mogą zakładać tematy, odpowiadać w wątkach i głosować na posty.",
@@ -371,10 +371,10 @@
           },
           "blog": {
             "line": "Przygotuj szkic artykułu, przetłumacz go i zaplanuj publikację.",
-            "alt": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, dwiema mniejszymi kartami artykułów i etykietami kategorii na każdym zdjęciu.",
+            "alt": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, 2 mniejszymi kartami artykułów i etykietami kategorii na każdym zdjęciu.",
             "title": "Blog",
             "summary": "Zmień język, sprawdź szkic i przeczytaj opublikowany artykuł.",
-            "description": "Zmień język, sprawdź wersję roboczą artykułu i przeczytaj opublikowany tekst."
+            "description": "Zmień język, sprawdź szkic artykułu i przeczytaj opublikowany tekst."
           }
         }
       },
@@ -391,7 +391,7 @@
           "ai_build": {
             "question": "Co mój agent AI może pominąć?",
             "answer": "VitNode obsługuje już konta, role, wyszukiwanie i powiadomienia. Poproś agenta, by z nich skorzystał i zbudował to, co wyróżnia Twoją aplikację.",
-            "link": "Przygotuj polecenie dla agenta"
+            "link": "Przygotuj prompt dla agenta"
           },
           "plugins": {
             "question": "Co mogę zainstalować już dziś?",
@@ -441,7 +441,7 @@
       "community": "Społeczność",
       "forum": "Forum",
       "discover": "Odkrywaj",
-      "discover_description": "Najnowsze wpisy z całej strony.",
+      "discover_description": "Najnowsze posty z całej strony.",
       "browse": "Przeglądaj",
       "browse_description": "Lista ze stronicowaniem z wtyczki newsroom.",
       "search": "Szukaj",
@@ -456,11 +456,11 @@
       },
       "plugins": {
         "title": "Wtyczki - blog, forum, AI i funkcje Twojego autorstwa",
-        "description": "Jedna wtyczka to cała funkcja. Blog i forum mają własne strony, ekrany w panelu administratora i funkcje AI. Możesz też zbudować własną wtyczkę."
+        "description": "Jedna wtyczka to cała funkcja. Blog i forum mają własne strony, ekrany w panelu administracyjnym i funkcje AI. Możesz też zbudować własną wtyczkę."
       },
       "plugin_forum": {
         "title": "Wtyczka forum - tematy, odpowiedzi, reakcje i punkty",
-        "description": "Wtyczka forum VitNode: lista tematów, odpowiedzi z reakcjami i punktami oraz drzewo forów, które układasz w panelu administratora. Zobacz jej prawdziwe ekrany."
+        "description": "Wtyczka forum VitNode: lista tematów, odpowiedzi z reakcjami i punktami oraz drzewo forów, które układasz w panelu administracyjnym. Zobacz jej prawdziwe ekrany."
       },
       "plugin_blog": {
         "title": "Wtyczka bloga - szkice, planowanie i tłumaczenia",
@@ -468,7 +468,7 @@
       },
       "solutions": {
         "title": "Rozwiązania dla firm i społeczności",
-        "description": "Poznaj VitNode dzięki interaktywnym demo i nagraniom aplikacji. Zobacz narzędzia AI, bezpieczeństwo, moderację, wdrożenie, konta użytkowników i pięć pomysłów na ich użycie."
+        "description": "Poznaj VitNode dzięki interaktywnym demo i nagraniom aplikacji. Zobacz narzędzia AI, bezpieczeństwo, moderację, wdrożenie, konta użytkowników i 5 pomysłów na ich użycie."
       }
     },
     "footer": {
@@ -482,7 +482,7 @@
           "solutions": "Rozwiązania",
           "plugins": "Wtyczki",
           "content_engine": "Content Engine",
-          "admincp": "Panel administracyjny"
+          "admincp": "AdminCP"
         },
         "build": {
           "title": "Twórz",
@@ -514,8 +514,8 @@
       "aiUsage": "Podsumowanie AI z wykresem miesięcznych wydatków, liczbą uruchomień i kosztami.",
       "adminArticles": "Lista artykułów wtyczki bloga w AdminCP: wyszukiwarka, filtry statusu i widoczności oraz wiersze z autorami, statusem i datami.",
       "adminForums": "Ekran Fora w AdminCP: drzewo forów i podforów, każde z uchwytem do przeciągania i adresem, oraz przycisk tworzenia forum.",
-      "blogIndex": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, dwiema mniejszymi kartami i etykietami kategorii na zdjęciach.",
-      "blogPost": "Artykuł na blogu o sezonie na cold brew: dwie kategorie, autor, data, minuta czytania, okładka i spis treści.",
+      "blogIndex": "Strona główna bloga z dużym wyróżnionym artykułem o cold brew, 2 mniejszymi kartami i etykietami kategorii na zdjęciach.",
+      "blogPost": "Artykuł na blogu o sezonie na cold brew: 2 kategorie, autor, data, 1 minuta czytania, okładka i spis treści.",
       "contentEditor": "Ekran tworzenia artykułu wygenerowany przez Content Engine: tytuł, przyjazny adres i treść z wyborem języka przy każdym polu oraz panele okładki i ustawień.",
       "dashboard": "Pulpit AdminCP z paskiem bocznym z sekcjami Core, Blog i Example plugin, widżetem prywatnych notatek i widżetem wysyłania powiadomień.",
       "forumFeed": "Lista tematów forum posortowana według najlepszych w tygodniu, z tematem o paleniu kawy ze zdjęciami i 10 punktami, obok drzewa forów i podforów.",
@@ -531,12 +531,12 @@
       "blog": {
         "add": {
           "title": "Dodaj Blog. <mark>Napisz pierwszy wpis.</mark>",
-          "caption": "Kliknij Kiti, a wyda drugą opinię o tym szkicu.",
+          "caption": "Poproś Kiti o drugą opinię o tym szkicu.",
           "first_step": "W AdminCP otwórz Blog → Kategorie, a potem opublikuj pierwszy artykuł.",
           "text": "Zacznij z agentem AI albo przejdź kroki samodzielnie.",
           "faq": {
             "authors": {
-              "question": "Czy dwie osoby mogą podpisać artykuł?",
+              "question": "Czy 2 osoby mogą podpisać artykuł?",
               "answer": "Tak. Dodaj współautorów do tego samego artykułu, żeby nikogo nie pominąć."
             },
             "drafts": {
@@ -619,7 +619,7 @@
           "link": "Poznaj Forum"
         },
         "pair": {
-          "eyebrow": "Po kliknięciu „Opublikuj”",
+          "eyebrow": "Po publikacji",
           "title": "Jedna rozmowa. <mark>W wielu językach.</mark>",
           "text": "Poradnik może rozpocząć dyskusję po angielsku, polsku i niemiecku bez dzielenia czytelników.",
           "cards": {
@@ -690,15 +690,15 @@
           }
         },
         "cuts": {
-          "header": "Góra strony artykułu: kategorie, tytuł o sezonie na cold brew, autor, data i minuta czytania.",
-          "table": "Sześć wierszy listy artykułów w panelu administracyjnym: okładka, tytuł, autorzy i status.",
-          "card": "Karta artykułu na blogu: zdjęcie latte, kategoria, tytuł, dwoje autorów i data.",
+          "header": "Góra strony artykułu: kategorie, tytuł o sezonie na cold brew, autor, data i 1 minuta czytania.",
+          "table": "6 wierszy listy artykułów w AdminCP: okładka, tytuł, autorzy i status.",
+          "card": "Karta artykułu na blogu: zdjęcie latte, kategoria, tytuł, 2 autorów i data.",
           "form": "Karta edytora artykułu z polami tytułu, przyjaznego adresu i treści. Każde pole ma własny wybór języka.",
           "toc": "Spis treści artykułu z zaznaczoną częścią, którą ktoś właśnie czyta.",
           "search": "Pole wyszukiwania na stronie ze skrótem klawiszowym.",
           "translated": "Dopisek pod tekstem o automatycznym tłumaczeniu, z linkiem do oryginału.",
-          "reactions": "Dwa liczniki reakcji pod artykułem: sześć kciuków w górę i dwie zaskoczone buźki.",
-          "sort": "Przełącznik kolejności komentarzy: najstarsze, najnowsze i najwyżej punktowane.",
+          "reactions": "2 liczniki reakcji pod artykułem: 6 kciuków w górę i 2 zaskoczone buźki.",
+          "sort": "Przełącznik kolejności komentarzy: najstarsze, najnowsze i najwięcej punktów.",
           "actions": "Przyciski edytora artykułu: powrót do artykułów, zapis szkicu i publikacja."
         },
         "chapters": {
@@ -833,7 +833,7 @@
             },
             "2": {
               "criterion": "Dostęp użytkowników",
-              "alternative": "Nowi klienci mogą potrzebować kolejnego zaproszenia i loginu.",
+              "alternative": "Nowi klienci mogą potrzebować kolejnego zaproszenia i konta.",
               "vitnode": "To samo konto i te same role co w reszcie aplikacji."
             },
             "3": {
@@ -855,15 +855,15 @@
             "moderation": {
               "eyebrow": "Moderacja",
               "title": "Podziel się pracą. <mark>Klucze zachowaj.</mark>",
-              "lead": "Niech stali bywalcy zadbają o swój kąt forum. Ty wybierasz, którymi forami mogą zarządzać.",
+              "lead": "Niech stali bywalcy zadbają o swój kąt społeczności. Ty wybierasz, którymi forami mogą zarządzać.",
               "features": {
                 "scope": {
                   "title": "Moderatorzy z zakresem",
                   "text": "Przypisz moderatora do jednego podforum albo całej gałęzi, bez oddawania kluczy do AdminCP."
                 },
                 "warnings": {
-                  "title": "Punkty ostrzeżeń i automatyczne blokady",
-                  "text": "Ustaw limit punktów ostrzeżeń i czas trwania blokady."
+                  "title": "Punkty ostrzeżeń i automatyczne zawieszenia",
+                  "text": "Ustaw limit punktów ostrzeżeń i czas trwania zawieszenia."
                 },
                 "pin": {
                   "title": "Porządek w tematach",
@@ -923,8 +923,8 @@
           "forumTree": "Drzewo forów obok listy: Community, Brewing, Gear oraz Beans & roasting z podforami i licznikiem w każdym wierszu.",
           "feedSort": "Karty sortowania listy: gorące, nowe, aktywne i najlepsze, z wybranym bieżącym tygodniem.",
           "forumHeader": "Nagłówek forum Espresso: zdjęcie w tle, ikona, opis, 5 tematów i 31 komentarzy oraz przyciski obserwowania i nowego tematu.",
-          "roles": "Tabela ról w panelu administracyjnym: moderator, administrator, użytkownik i gość, z liczbą osób w każdej.",
-          "adminNav": "Grupa Core w menu panelu administracyjnego: pulpit, system, użytkownicy, zespół, moderacja i sztuczna inteligencja."
+          "roles": "Tabela ról w AdminCP: moderator, administrator, użytkownik i gość, z liczbą osób w każdej.",
+          "adminNav": "Grupa Core w menu AdminCP: pulpit, system, użytkownicy, zespół, moderacja i AI."
         },
         "chapters": {
           "0": {
@@ -985,7 +985,7 @@
         "hero": {
           "line1": "Wtyczki VitNode",
           "line2": "do Twojej aplikacji.",
-          "lead": "Forum i Blog korzystają z Twoich kont i panelu administracyjnego. Kolejną wtyczkę zbudujesz z agentem AI.",
+          "lead": "Forum i Blog korzystają z Twoich kont i AdminCP. Kolejną wtyczkę zbudujesz z agentem AI.",
           "browse": "Przeglądaj wtyczki",
           "build": "Zbuduj własną",
           "official": "Oficjalne wtyczki",
@@ -1034,7 +1034,7 @@
           "copy_prompt": "Skopiuj prompt",
           "prompt_copied": "Skopiowano",
           "agent_docs": "Dokumentacja dla agentów",
-          "copy_manually": "Zaznacz prompt powyżej i skopiuj go ręcznie.",
+          "copy_manually": "Nie udało się skopiować promptu. Zaznacz go powyżej i skopiuj ręcznie.",
           "name": "Nazwa wtyczki",
           "name_invalid": "Wpisz nazwę z liter lub cyfr.",
           "generator_note": "Uruchom to w projekcie VitNode, żeby utworzyć startową wtyczkę. Funkcje dodajesz Ty.",
@@ -1071,16 +1071,16 @@
           "users": "Użytkownicy",
           "staff": "Zespół",
           "moderation": "Moderacja",
-          "ai": "Sztuczna inteligencja"
+          "ai": "AI"
         },
         "preview": {
           "label": "Podgląd",
           "views": {
             "public": "Strona publiczna",
-            "admin": "Panel"
+            "admin": "AdminCP"
           },
           "new": "Nowe",
-          "admin_label": "Przykładowy panel administracyjny z wtyczką „{name}”",
+          "admin_label": "Przykładowy AdminCP z wtyczką „{name}”",
           "staff_only": "Ten ekran widzą tylko osoby z uprawnieniami wtyczki.",
           "status": {
             "approved": "Zatwierdzone",
@@ -1092,7 +1092,7 @@
             "title": "Pomysły",
             "sort": "Najpierw popularne",
             "upvote": "Zagłosuj na: {title}",
-            "note": "Zagłosuj na pomysł, a potem przełącz na Panel i zobacz, jak zmienia się liczba głosów.",
+            "note": "Zagłosuj na pomysł, a potem przełącz na AdminCP i zobacz, jak zmienia się liczba głosów.",
             "status": {
               "planned": "W planach",
               "in_progress": "W toku",
@@ -1115,14 +1115,14 @@
             "workshop_date": "2 cze",
             "roasting": "Noc palenia kawy",
             "roasting_date": "19 cze",
-            "note": "Kliknij „Wezmę udział” i przełącz na Panel. Liczba miejsc zmieni się od razu."
+            "note": "Wybierz „Wezmę udział” i przełącz na AdminCP. Liczba miejsc zmieni się od razu."
           },
           "jobs": {
             "title": "Oferty pracy",
             "approved_by": "Sprawdzone przez moderatorów",
             "by": "dodaje {name}",
             "save": "Zapisz ofertę: {title}",
-            "note": "Nowa oferta czeka w panelu administracyjnym, aż zatwierdzi ją moderator.",
+            "note": "Nowa oferta czeka w AdminCP, aż zatwierdzi ją moderator.",
             "head_roaster": "Główny palacz kawy",
             "approved_saved": "Zatwierdzone · zapisy: {count}",
             "items": {
@@ -1206,7 +1206,7 @@
           "show_original": "Pokaż oryginał",
           "time": "2 godziny temu",
           "written": "Język oryginału: {language}",
-          "translated": "Przetłumaczono automatycznie, oryginał: {language}",
+          "translated": "Przetłumaczone automatycznie z języka: {language}",
           "original": "Oryginał, język: {language}",
           "default": "Język domyślny, x-default",
           "own_address": "Własny adres"
@@ -1297,7 +1297,7 @@
             "applied": "Zastosowano",
             "suggestion": "Sugestia",
             "before": "„W celu przygotowania cold brew konieczne jest pozostawienie kawy w lodówce na okres dwunastu godzin.”",
-            "after": "„Na cold brew zostaw kawę w lodówce na dwanaście godzin.”",
+            "after": "„Na cold brew zostaw kawę w lodówce na 12 godzin.”",
             "note": "Twój szkic, Twoja decyzja.",
             "apply": "Zastosuj poprawkę",
             "undo": "Cofnij poprawkę"
@@ -1313,7 +1313,7 @@
             "outdated": "Nieaktualne",
             "note": "Czytelnicy widzą zapisane tłumaczenie.",
             "simulate": "Zasymuluj zmianę",
-            "run": "Przetłumacz"
+            "run": "Przetłumacz tytuły"
           },
           "checks": {
             "title": "Przed publikacją",
@@ -1344,9 +1344,9 @@
       },
       "meta": {
         "descriptions": {
-          "ai": "Buduj wtyczki VitNode z agentem AI. Daj redaktorom narzędzia do pisania, tłumacz publiczne wpisy raz na język i ustaw miesięczne limity wydatków na modele.",
+          "ai": "Buduj wtyczki VitNode z agentem AI. Daj redaktorom narzędzia do pisania, tłumacz publiczne posty raz na język i ustaw miesięczne limity wydatków na modele.",
           "security": "Zobacz, jak VitNode rozdziela sesje użytkowników i administratorów, obsługuje klucze dostępu i logowanie dwuetapowe oraz daje zespołowi tylko potrzebne narzędzia.",
-          "moderation": "Filtruj niechciane wpisy przed publikacją, sprawdzaj zgłoszenia z oryginalną treścią i dawaj moderatorom dostęp do obszarów, którymi się zajmują.",
+          "moderation": "Filtruj niechciane posty przed publikacją, sprawdzaj zgłoszenia z oryginalną treścią i dawaj moderatorom dostęp do obszarów, którymi się zajmują.",
           "deployment": "Zaplanuj wdrożenie VitNode z Dockerem, Node.js, Bunem lub Cloudflare. Wybierz miejsce dla aplikacji i plików, a przed startem sprawdź usługi.",
           "members": "Połącz profile, wzmianki, obserwowanie i preferencje powiadomień we wszystkich wtyczkach VitNode za pomocą jednego konta.",
           "gaming-guild": "Zbuduj stronę gildii lub klanu na VitNode: logowanie Discordem, rangi jako role, ogłoszenia na żywo, wydarzenia jako wtyczka i wielojęzyczny skład. Open source.",
@@ -1423,11 +1423,11 @@
             },
             "1": {
               "question": "Ile tokenów zaoszczędzę?",
-              "answer": "Strona główna pokazuje przykład z Content Engine: 2800 linii pisanych od zera albo 35 linii konfiguracji wtyczki. Przy dziesięciu tokenach na linię i 2700 tokenach wspólnego kontekstu wychodzi 30 700 wobec 3050. To wyliczony przykład, a nie pomiar pracy agenta. Nie obejmuje stron publicznych, powtórzeń ani wyników narzędzi."
+              "answer": "Strona główna pokazuje przykład z Content Engine: 2800 linii pisanych od zera albo 35 linii konfiguracji wtyczki. Przy 10 tokenach na linię i 2700 tokenach wspólnego kontekstu wychodzi 30 700 wobec 3050. To wyliczony przykład, a nie pomiar pracy agenta. Nie obejmuje stron publicznych, powtórzeń ani wyników narzędzi."
             },
             "2": {
               "question": "Czy mogę wystartować bez dostawcy AI?",
-              "answer": "Tak. Konta, typy treści i panel administracyjny działają bez modelu. Dostawcę podłącz dopiero wtedy, gdy chcesz uruchamiać w aplikacji akcje AI."
+              "answer": "Tak. Konta, typy treści i AdminCP działają bez modelu. Dostawcę podłącz dopiero wtedy, gdy chcesz uruchamiać w aplikacji akcje AI."
             }
           },
           "chapters": {
@@ -1457,13 +1457,13 @@
             "2": {
               "label": "Tłumaczenia",
               "headline": "Jedno tłumaczenie, wielu czytelników.",
-              "body": "Gdy ktoś przetłumaczy publiczny wpis na polski, VitNode może zapisać wynik. Następna osoba dostanie ten sam przekład bez kolejnego zapytania do modelu, chyba że wpis się zmieni.",
+              "body": "Gdy ktoś przetłumaczy publiczny post na polski, VitNode może zapisać wynik. Następna osoba dostanie ten sam przekład bez kolejnego zapytania do modelu, chyba że post się zmieni.",
               "link": "Zobacz, jak działają tłumaczenia"
             },
             "3": {
               "label": "Zużycie",
               "headline": "Która funkcja zjadła budżet?",
-              "body": "Sprawdź, jakie akcje uruchamia Twoja aplikacja. Porównaj koszt recenzowania szkiców z tłumaczeniem wpisów, a potem znajdź w historii miejsca, w których wystarczy mniejszy model.",
+              "body": "Sprawdź, jakie akcje uruchamia Twoja aplikacja. Porównaj koszt recenzowania szkiców z tłumaczeniem postów, a potem znajdź w historii miejsca, w których wystarczy mniejszy model.",
               "link": "Poznaj raporty zużycia"
             },
             "4": {
@@ -1551,7 +1551,7 @@
               "label": "Urządzenia",
               "headline": "Laptop zginął. A telefon jest?",
               "body": "Zakończ sesje zgubionego laptopa z innego urządzenia. Telefon zostaje zalogowany, więc można dalej pracować.",
-              "link": "Zrozum, jak działają sesje",
+              "link": "Zobacz, jak działają sesje",
               "recording": "Potwierdzenie wylogowania jednego urządzenia",
               "details": {
                 "0": {
@@ -1569,16 +1569,16 @@
         "moderation": {
           "title1": "Zatrzymaj spam,",
           "title2": "zanim ktoś go zobaczy.",
-          "lead": "Podejrzane wpisy czekają na sprawdzenie. Moderator czyta oryginalne zgłoszenie obok dyskusji i decyduje, co opublikować.",
+          "lead": "Podejrzane posty czekają na sprawdzenie. Moderator czyta oryginalne zgłoszenie obok dyskusji i decyduje, co opublikować.",
           "action": "Sprawdź kolejkę",
           "lab": "Czy pozwolisz Kiti to opublikować?",
           "questions": {
             "0": {
-              "question": "Czy mogę sprawdzić wpis, zanim ktokolwiek go zobaczy?",
-              "answer": "Tak. Pasująca reguła filtra może wysłać wpis do kolejki zatwierdzania. Moderator decyduje, czy go przyjąć, czy odrzucić."
+              "question": "Czy mogę sprawdzić post, zanim ktokolwiek go zobaczy?",
+              "answer": "Tak. Pasująca reguła filtra może wysłać post do kolejki zatwierdzania. Moderator decyduje, czy go przyjąć, czy odrzucić."
             },
             "1": {
-              "question": "A jeśli autor zmieni wpis?",
+              "question": "A jeśli autor zmieni post?",
               "answer": "Zgłoszenie przechowuje na serwerze migawkę oryginalnej treści razem z powodem zgłoszenia."
             },
             "2": {
@@ -1590,13 +1590,13 @@
             "0": {
               "label": "Filtry",
               "headline": "„Rozdajemy krypto” może poczekać.",
-              "body": "Wklej przykładową odpowiedź do filtra słów. Zobaczysz, która fraza uruchamia regułę i czy wpis trafi do czytelników, czy do moderatora.",
+              "body": "Wklej przykładową odpowiedź do filtra słów. Zobaczysz, która fraza uruchamia regułę i czy post trafi do czytelników, czy do moderatora.",
               "link": "Ustaw zasady publikowania",
-              "recording": "Sprawdzanie przykładowego wpisu w filtrze słów",
+              "recording": "Sprawdzanie przykładowego posta w filtrze słów",
               "details": {
                 "0": {
                   "title": "Wybierz reakcję.",
-                  "text": "Zamaskuj frazę, zatrzymaj wpis do sprawdzenia albo odrzuć go od razu."
+                  "text": "Zamaskuj frazę, zatrzymaj post do sprawdzenia albo odrzuć go od razu."
                 },
                 "1": {
                   "title": "Nie strasz nowych.",
@@ -1606,8 +1606,8 @@
             },
             "1": {
               "label": "Zatwierdzanie",
-              "headline": "Dobre wpisy przepuść dalej.",
-              "body": "Otwórz oczekujący wpis i przeczytaj go w całości. Zatwierdź prawdziwe pytanie, żeby inni mogli odpowiedzieć, albo odrzuć je i napisz autorowi, co trzeba poprawić.",
+              "headline": "Dobre posty przepuść dalej.",
+              "body": "Otwórz oczekujący post i przeczytaj go w całości. Zatwierdź prawdziwe pytanie, żeby inni mogli odpowiedzieć, albo odrzuć je i napisz autorowi, co trzeba poprawić.",
               "link": "Przejdź przez kolejkę"
             },
             "2": {
@@ -1750,7 +1750,7 @@
                 },
                 "1": {
                   "title": "Prywatne zostaje prywatne.",
-                  "text": "Wzmianka powiadamia tylko osobę, która może przeczytać wpis."
+                  "text": "Wzmianka powiadamia tylko osobę, która może przeczytać post."
                 }
               }
             },
@@ -1971,7 +1971,7 @@
             "0": {
               "label": "Wspierający",
               "headline": "Daj wspierającym miesięczną pulę AI.",
-              "body": "Dodatkowa rola może otwierać coś więcej niż prywatne wpisy. Daj stałym bywalcom miesięczną pulę punktów na akcje AI, na przykład na drugą opinię o szkicu.",
+              "body": "Dodatkowa rola może otwierać coś więcej niż prywatne posty. Daj stałym bywalcom miesięczną pulę punktów na akcje AI, na przykład na drugą opinię o szkicu.",
               "link": "Zobacz, jak działają punkty AI",
               "recording": "Ustawianie miesięcznych punktów AI dla roli Supporter",
               "details": {
@@ -1989,7 +1989,7 @@
               "label": "Zaproszenia",
               "headline": "Pokaż, co jest za drzwiami.",
               "body": "Niech goście widzą kategorię, a rozmowa zostanie dla wspierających. Jeśli nawet tytuł ma być prywatny, ogranicz widoczność całej kategorii.",
-              "link": "Porównaj Widoczność i Odczyt"
+              "link": "Porównaj „Wyświetlanie” i „Czytanie”"
             },
             "2": {
               "label": "Prywatne miejsca",
@@ -2012,7 +2012,7 @@
               "details": {
                 "0": {
                   "title": "Ustaw lokalną regułę.",
-                  "text": "Wyłącz dziedziczenie odczytu i odznacz gości. Widoczności nie ruszaj."
+                  "text": "Wyłącz dziedziczenie dla „Czytanie” i odznacz gości. „Wyświetlanie” zostaw bez zmian."
                 },
                 "1": {
                   "title": "Sprawdź różnicę.",
@@ -2063,7 +2063,7 @@
             "1": {
               "label": "Recenzja",
               "headline": "Zobacz, co zmieniło się od wczoraj.",
-              "body": "Pracuj na szkicu, gdy obecna wersja pozostaje publiczna. Gdy poprawka wpada pięć minut przed publikacją, zajrzyj do historii wersji.",
+              "body": "Pracuj na szkicu, gdy obecna wersja pozostaje publiczna. Gdy poprawka wpada 5 minut przed publikacją, zajrzyj do historii wersji.",
               "link": "Przejrzyj szkice i wersje"
             },
             "2": {
@@ -2191,7 +2191,7 @@
         "pause_walkthrough": "Wstrzymaj prezentację: {name}",
         "enlarge_walkthrough": "Powiększ prezentację: {name}",
         "close_walkthrough": "Zamknij prezentację",
-        "unavailable": "Film jest niedostępny"
+        "unavailable": "Nie udało się odtworzyć filmu. Zobacz zrzut ekranu."
       },
       "story": {
         "contents": "Na tej stronie",
@@ -2245,7 +2245,7 @@
         },
         "help": {
           "title": "Praca supportu",
-          "reset": "Resetuj",
+          "reset": "Przywróć",
           "hours": "pracy supportu miesięcznie",
           "money": "szacowanego kosztu pracy",
           "note": "Przykładowy szacunek na podstawie Twoich danych. Nie obejmuje czasu na pisanie i aktualizowanie poradników.",
@@ -2354,7 +2354,7 @@
         },
         "memberships": {
           "edit": "Zmień dostęp",
-          "reset": "Resetuj",
+          "reset": "Przywróć",
           "reset_label": "Przywróć dostęp: {role}",
           "tier": "Poziom dostępu",
           "access": "Dostęp: {role}",
@@ -2386,9 +2386,9 @@
           "question": "Czy to powinno zostać na stronie?",
           "hidden": "Ukryto.",
           "kept": "Zostaje.",
-          "hide": "Ukryj",
+          "hide": "Ukryj post",
           "undo": "Cofnij",
-          "keep": "Zostaw",
+          "keep": "Zostaw post",
           "replay": "Od nowa",
           "next": "Dalej",
           "reports": {
@@ -2397,7 +2397,7 @@
               "title": "Praca zdalna z kartonu",
               "source": "Forum · Projekty po godzinach",
               "quote": "„Zarabiaj 10 000 przysmaków dziennie, nie wychodząc z kartonu. Zapytaj mnie jak!”",
-              "note": "To już trzeci taki wpis dzisiaj.",
+              "note": "To już trzeci taki post dzisiaj.",
               "keep": "Interes Kiti znów się kręci.",
               "hide": "Imperium przysmaków musi poczekać."
             },
@@ -2414,7 +2414,7 @@
               "reason": "Reklama",
               "title": "Darmowe młynki",
               "source": "Forum · Recenzje sprzętu",
-              "quote": "„Darmowe młynki ręczne dla pierwszych dziesięciu klientów. Napisz do mnie po szczegóły.”",
+              "quote": "„Darmowe młynki ręczne dla pierwszych 10 klientów. Napisz do mnie po szczegóły.”",
               "note": "W tej grupie nie ma miejsca na promocje.",
               "keep": "Oferta zostaje w Recenzjach sprzętu.",
               "hide": "Oferta zniknęła z publicznej listy."
@@ -2449,12 +2449,12 @@
               "note": "Sprawdza zgłoszenia prosto na stronie."
             },
             "admin": {
-              "title": "Admin",
+              "title": "Administrator",
               "note": "Otwiera AdminCP po osobnym logowaniu."
             }
           },
           "permissions": {
-            "read": "Czytanie publicznych wpisów",
+            "read": "Czytanie publicznych postów",
             "reply": "Odpowiadanie w temacie",
             "edit": "Edycja szkiców artykułów",
             "reports": "Sprawdzanie zgłoszeń",
@@ -2464,7 +2464,7 @@
       }
     },
     "scenes": {
-      "scan_post": "Sprawdź z Kiti zgłoszony wpis jeszcze raz",
+      "scan_post": "Sprawdź z Kiti zgłoszony post jeszcze raz",
       "unlock_castle": "Otwórz z Kiti bramę zamku",
       "sort_reports": "Posortuj z Kiti zgłoszenia",
       "launch_rocket": "Wystrzel rakietę Kiti",

@@ -27,7 +27,7 @@ icon: UserCircle
     searchPlaceholder: {
       description: 'Placeholder inside the search box.',
       type: 'string',
-      default: 'Search...',
+      default: 'Search…',
     },
     selected: {
       description: 'The person the field opens on.',
@@ -77,7 +77,7 @@ const formSchema = z.object({ authorId: z.number() })
 ```
 
 The value is the user id, a plain number. In the AdminCP,
-`searchAdminUsersInBrowser` reads the AdminCP users list, so it needs an
+`searchAdminUsersInBrowser` reads the AdminCP members list, so it needs an
 AdminCP session and returns only what that route allows. To show a member
 outside a form, use [User Format](/docs/ui/user-format). For string options, use
 [Combobox](/docs/ui/combobox).
@@ -131,7 +131,7 @@ without extra work.
 
 `search` can call any endpoint, such as a plugin's own members or fixtures in a
 test. It runs with `""` each time the picker opens, then debounced as the
-person types. Results are never cached, so deleted users don't linger.
+person types. Results are never cached, so deleted members don't linger.
 
 ```tsx
 <AutoFormUser

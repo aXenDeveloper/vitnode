@@ -24,7 +24,7 @@ Quick Ask is the rich text editor's AI popover: it writes the answer into the do
 
 ### Allow the editor.assist permission
 
-Open **Users → Roles**, edit the role and open the **Artificial intelligence (AI)** tab. Set the row with **Rewrite selected text** and **Quick Ask** to _Allow_. Both actions share the permission `@vitnode/core:editor.assist` (`defaultGranted: false`).
+Open **Members → Roles**, edit the role and open the **AI** section. Set the row with **Rewrite selected text** and **Quick Ask** to _Allow_. Both actions share the permission `@vitnode/core:editor.assist` (`defaultGranted: false`).
 
 </Step>
 
@@ -32,7 +32,7 @@ Open **Users → Roles**, edit the role and open the **Artificial intelligence (
 
 ### Give the role AI points
 
-On the same tab, give the role a monthly points allowance or **Unlimited points**, then save. The default allowance is `0`, so without points a member gets `AI_USER_LIMIT_REACHED`.
+In the same section, give the role a monthly points allowance or **Unlimited points**, then save. The default allowance is `0`, so without points a member gets `AI_USER_LIMIT_REACHED`.
 
 </Step>
 
@@ -78,7 +78,7 @@ Type to filter the list (`key` finds **Key points**). <kbd>Enter</kbd> runs a ma
 | Summarize above                    | At the cursor    | `editor.quick-ask`, `mode: "summarize"`                                           |
 | Free-text request                  | Both             | `editor.quick-ask`, `mode: "custom"`, `instruction` (max 500 characters)          |
 
-Both action keys start with `@vitnode/core:`. The API also accepts the `simplify` operation and the `confident` and `neutral` tones for your own tools. An admin can switch either action off, or give it its own model, on **Artificial Intelligence (AI) → Actions**.
+Both action keys start with `@vitnode/core:`. The API also accepts the `simplify` operation and the `confident` and `neutral` tones for your own tools. An admin can switch either action off, or give it its own model, on **AI → Actions**.
 
 ## Review the answer
 

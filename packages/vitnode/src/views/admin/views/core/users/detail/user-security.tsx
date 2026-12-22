@@ -163,10 +163,7 @@ const PasskeyRow = ({
           ) : (
             <Tooltip>
               <ConfirmActionAlertDialog
-                description={t("passkeyDeleteDesc", {
-                  name: user.name,
-                  passkey: passkey.name,
-                })}
+                description={t("passkeyDeleteDesc", { name: user.name })}
                 icon={<TrashIcon aria-hidden weight="duotone" />}
                 onSubmit={async ({ onClose }) => {
                   const result = await deleteAdminUserPasskey(
@@ -193,7 +190,7 @@ const PasskeyRow = ({
                   onClose();
                 }}
                 textSubmit={t("passkeyDeleteSubmit")}
-                title={t("passkeyDeleteTitle")}
+                title={t("passkeyDeleteTitle", { passkey: passkey.name })}
               >
                 <TooltipTrigger
                   render={

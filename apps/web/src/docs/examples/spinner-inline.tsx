@@ -31,7 +31,7 @@ export default function SpinnerInlineExample() {
       </InputGroup>
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
         <Spinner aria-hidden="true" />
-        Generating your report - hang tight.
+        Generating your report…
       </p>
     </div>
   )

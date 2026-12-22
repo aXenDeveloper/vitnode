@@ -105,7 +105,7 @@ Both handlers are optional. Plugins run in registration order and core runs last
 <Callout type="warn" title="A required foreign key blocks the erasure">
   A column that references `core_users` with `onDelete: "restrict"`, such as a
   required Content Engine `user` field, makes the delete fail. After retries
-  the request is marked **Failed** with the constraint name on the user's
+  the request is marked **Failed** with the constraint name on the member's
   AdminCP page. Delete or reassign those rows in your `erase`.
 </Callout>
 
@@ -114,5 +114,5 @@ Both handlers are optional. Plugins run in registration order and core runs last
 <ImgDocs withoutBackground className="*:max-w-full" src={data} alt="Download JSON in Privacy and data settings" />
 
 1. In a local app, sign in with a disposable test account that has rows in your plugin. Open **Settings → Privacy & data** and press **Download JSON**. The file's `plugins` object has a key named after your plugin id, such as `@vitnode/polls`, with what `export` returned.
-2. As an admin, open the member in **AdminCP → Users**, press **Delete account** with **Delete immediately** on, and confirm.
+2. As an admin, open the member in **AdminCP → Members**, press **Delete account** with **Delete immediately** on, and confirm.
 3. Query your table. The member's rows are deleted or anonymized as `erase` describes. If the erasure failed, the error is on the request in **Debug Panel → Diagnostics → Account deletions**.

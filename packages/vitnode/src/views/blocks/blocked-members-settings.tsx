@@ -71,7 +71,8 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
     try {
       const result = await saveUserBlock({ level: next, userId: user.id });
       if (!result.ok) {
-        toast.error(tErrors("title"), {
+        const isServerError = result.failure === "server_error";
+        toast.error(isServerError ? tErrors("title") : t("save_error"), {
           description:
             result.failure === "server_error"
               ? tErrors("internal_server_error")

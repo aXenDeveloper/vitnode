@@ -1,12 +1,12 @@
 ---
 title: Image alt text
-description: Let VitNode describe uploaded images in the background and translate their ALT text into every site language, within a budget.
+description: Let VitNode describe uploaded images in the background and translate their alt text into every site language, within a budget.
 icon: Image
 ---
 
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
-Automatic ALT text describes images in Core Files with a vision model, once per image, and translates the description into each site language. It is off by default, runs in the background as the system actor and never spends a member's AI points.
+Automatic alt text describes images in Core Files with a vision model, once per image, and translates the description into each site language. It is off by default, runs in the background as the system actor and never spends a member's AI points.
 
 ## Turn it on
 
@@ -34,7 +34,7 @@ At least one model needs `image-input` (for the description) and `text` (for the
 
 ### Set a site budget
 
-On **Artificial Intelligence (AI) → Overview**, click **Settings** and set **Monthly site budget** under **Budget**. Without one, the API answers `400` and the form shows _"Set a monthly site budget before turning on automatic ALT text."_
+On **AI → Overview**, click **AI settings** and set **Monthly site budget** under **Budget**. Without one, the API answers `400` and the form shows _"Set a monthly site budget before turning on automatic alt text."_
 
 **Background jobs budget** optionally caps system work separately. It counts inside the site budget.
 
@@ -44,14 +44,14 @@ On **Artificial Intelligence (AI) → Overview**, click **Settings** and set **M
 
 ### Switch it on
 
-In the same **Settings** sheet, under **ALT text**:
+In the same **AI settings** sheet, under **Alt text**:
 
 | Setting | Default | Does |
 | :-- | :-- | :-- |
-| **Write ALT text automatically** | Off | Turns the feature on |
+| **Write alt text automatically** | Off | Turns the feature on |
 | **Images queued per sweep** | `10` (max `100`) | How many images one hourly sweep queues |
 
-The job writes ALT text in every language in `core_languages`. Add a language and the next sweep fills it in.
+The job writes alt text in every language in `core_languages`. Add a language and the next sweep fills it in.
 
 </Step>
 
@@ -64,7 +64,7 @@ Nothing happens until the host calls VitNode's cron endpoint. `@vitnode/core` re
 | Job | Schedule | Does |
 | :-- | :-- | :-- |
 | `ai-queue` | `* * * * *` | Works the `ai` queue, 2 tasks per run |
-| `ai-alt-detect` | `0 * * * *` | The sweep: queues images missing ALT text |
+| `ai-alt-detect` | `0 * * * *` | The sweep: queues images missing alt text |
 | `ai-maintenance` | `*/10 * * * *` | Settles dead runs, reconciles costs, prunes history |
 
 <Tabs items={['Long-running server', 'Serverless']}>
@@ -109,9 +109,9 @@ Set a real `CRON_SECRET`. Each call runs every job that came due since its last 
 
 Upload a JPEG, PNG, GIF or WebP and wait for the next `ai-queue` run. **Debug Panel → Cron & queue** (`/admin/core/debug/cron`) shows each job's last run in the **Time** column. **Debug Panel → AI logs** lists the runs under **Background jobs**, as `@vitnode/core:media.alt.generate` and `@vitnode/core:media.alt.translate`, with what each image and translation cost.
 
-## Render the ALT text
+## Render the alt text
 
-Content Engine file descriptors carry the file's ALT text as `alts`, a map of language code to text, such as `{ en: 'A red bicycle', pl: 'Czerwony rower' }`. `resolveImageAlt()` picks the text for one place the image appears:
+Content Engine file descriptors carry the file's alt text as `alts`, a map of language code to text, such as `{ en: 'A red bicycle', pl: 'Czerwony rower' }`. `resolveImageAlt()` picks the text for one place the image appears:
 
 ```tsx title="plugins/blog/src/pages/post-page.tsx (excerpt)"
 import { resolveImageAlt } from '@vitnode/core/lib/files/resolve-alt'
@@ -119,10 +119,10 @@ import { resolveImageAlt } from '@vitnode/core/lib/files/resolve-alt'
 ;<img
   alt={
     resolveImageAlt({
-      alts: item.coverImage.alts, // the file's ALT per language
+      alts: item.coverImage.alts, // the file's alt text per language
       fallbackLocales: [defaultLocale],
       locale,
-      occurrence: { alt: item.coverImageAlt }, // this article's own ALT
+      occurrence: { alt: item.coverImageAlt }, // this article's own alt text
     }).alt
   }
   src={item.coverImage.url}
@@ -135,29 +135,29 @@ import { resolveImageAlt } from '@vitnode/core/lib/files/resolve-alt'
 | :-- | :-- | :-- |
 | 1 | `occurrence.decorative` | `""`, so screen readers skip the image. `source: "decorative"` |
 | 2 | `occurrence.alt` (non-empty) | That text. `source: "occurrence"` |
-| 3 | `alts[locale]` | The file's ALT, even an intentional `""`. `source: "file"` |
+| 3 | `alts[locale]` | The file's alt text, even an intentional `""`. `source: "file"` |
 | 4 | `alts[fallbackLocale]` | First match in `fallbackLocales`. `source: "fallback"` |
 | 5 | Nothing | `""` with `source: "missing"`. Flag it to editors |
 
-## Edit ALT text in the AdminCP
+## Edit alt text in the AdminCP
 
-Open **System → Files** (`/admin/core/system/files`) and choose **Edit ALT text** (the captions icon) on an image row. In the sheet, switch the language in the **Description** field's corner; the list marks languages that are **Missing** or **Outdated**. One **Save** writes every changed language and the image's policy.
+Open **System → Files** (`/admin/core/system/files`) and choose **Edit alt text** (the captions icon) on an image row. In the sheet, switch the language in the **Description** field's corner; the list marks languages that are **Missing** or **Outdated**. One **Save changes** writes every changed language and the image's policy.
 
 | Goal | Do |
 | :-- | :-- |
-| Mark the image decorative | Save the field empty. Automatic ALT then leaves it alone |
+| Mark the image decorative | Save the field empty. Automatic alt text then leaves it alone |
 | Hand a language back to AI | **Let AI rewrite** removes the saved text, so the next sweep writes it again |
-| Change the policy | **Automatic ALT for this image**: **Automatic**, **Manual only** or **Disabled** |
+| Change the policy | **Automatic alt text for this image**: **Automatic**, **Manual only** or **Disabled** |
 
-Editing needs the **Edit image ALT text** staff permission (`files:can_edit_alt`). Without it, the sheet is read-only.
+Editing needs the **Edit image alt text** staff permission (`files:can_edit_alt`). Without it, the sheet is read-only.
 
-## Edit ALT text through the API
+## Edit alt text through the API
 
 The routes live in Core's `admin/files` module:
 
 | Route | Permission | Purpose |
 | :-- | :-- | :-- |
-| `GET /admin/files/{id}/alt` | `files:can_view` | ALT per site language, with `origin` and `stale` |
+| `GET /admin/files/{id}/alt` | `files:can_view` | Alt text per site language, with `origin` and `stale` |
 | `PUT /admin/files/{id}/alt` | `files:can_edit_alt` | Set one language as human text (`""` allowed) |
 | `DELETE /admin/files/{id}/alt` | `files:can_edit_alt` | Remove one language (`?languageCode=`), so the job may write it again |
 | `PUT /admin/files/{id}/alt-policy` | `files:can_edit_alt` | Set `automatic`, `manual` or `disabled` |
@@ -175,9 +175,9 @@ await fetcher({
 })
 ```
 
-## React to new ALT text
+## React to new alt text
 
-`files.alt.updated` fires when the job (`origin: "ai"`) or a person (`origin: "human"`) writes a file's default ALT. See [AI events](/docs/dev/events/built-in-events/site#ai-events).
+`files.alt.updated` fires when the job (`origin: "ai"`) or a person (`origin: "human"`) writes a file's default alt text. See [AI events](/docs/dev/events/built-in-events/site#ai-events).
 
 ```ts title="plugins/gallery/src/api/lib/events.ts"
 import { filesAltUpdatedEvent } from '@vitnode/api/events/files'
@@ -197,7 +197,7 @@ export const altUpdatedListener = buildEventListener({
 ## How it works
 
 1. **Upload.** A new JPEG, PNG, GIF or WebP is queued right away while the feature is on. A failure to queue never fails the upload.
-2. **Sweep.** The hourly `ai-alt-detect` job queues images still missing ALT in a configured language.
+2. **Sweep.** The hourly `ai-alt-detect` job queues images still missing alt text in a configured language.
 3. **Describe once.** `ai-queue` takes up to 2 images per minute. Each gets one English base description per file fingerprint.
 4. **Translate.** Each missing language gets a translation of that description, two at a time. English uses it as-is.
 5. **Write.** Each language goes to `core_files_alt`, unless a person wrote it or the file changed since.
@@ -219,7 +219,7 @@ Each file's `altPolicy` decides whether the job may touch it. The job checks it 
 | Policy | Behavior |
 | :-- | :-- |
 | `automatic` | Default. The job may describe the image |
-| `manual` | The job skips it. People write ALT by hand |
+| `manual` | The job skips it. People write alt text by hand |
 | `disabled` | The job skips it, and the file is never sent to an AI provider |
 
 <Callout type="warn" title="No exactly-once promise">
@@ -232,4 +232,4 @@ Each file's `altPolicy` decides whether the job may touch it. The job checks it 
 
 - **Images only:** `image/jpeg`, `image/png`, `image/gif` and `image/webp`.
 - **English base:** other languages are translations of the English description.
-- **`metadata.alt` is ignored.** ALT stored in the free-form `core_files.metadata` column has no language, so the job treats the image as missing ALT. Copy such values with `PUT /admin/files/{id}/alt` if you know their language.
+- **`metadata.alt` is ignored.** Alt text stored in the free-form `core_files.metadata` column has no language, so the job treats the image as missing alt text. Copy such values with `PUT /admin/files/{id}/alt` if you know their language.

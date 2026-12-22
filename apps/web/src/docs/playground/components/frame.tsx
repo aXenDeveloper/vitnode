@@ -60,7 +60,7 @@ const ROWS = [
 ] as const
 
 interface Values extends Record<string, unknown> {
-  FrameAction: 'Learn more' | 'none'
+  FrameAction: 'Explore AI features' | 'none'
   FrameDescription: string
   FrameFooter: string
   FramePanel: '1 row' | '2 rows' | '3 rows'
@@ -81,7 +81,7 @@ export default definePlayground<Values>({
   controls: {
     FrameTitle: { kind: 'text' },
     FrameDescription: { kind: 'text' },
-    FrameAction: { kind: 'select', options: ['none', 'Learn more'] },
+    FrameAction: { kind: 'select', options: ['none', 'Explore AI features'] },
     FramePanel: { kind: 'select', options: ['1 row', '2 rows', '3 rows'] },
     FrameFooter: { kind: 'text' },
   },
@@ -99,7 +99,7 @@ export default definePlayground<Values>({
           <FrameAction>
             <Button size="sm" variant="ghost">
               <BookOpenIcon aria-hidden weight="duotone" />
-              Learn more
+              Explore AI features
             </Button>
           </FrameAction>
         )}
@@ -153,7 +153,7 @@ export default definePlayground<Values>({
                       name: 'BookOpenIcon',
                       props: { 'aria-hidden': true, weight: 'duotone' },
                     },
-                    'Learn more',
+                    'Explore AI features',
                   ],
                 },
               ],

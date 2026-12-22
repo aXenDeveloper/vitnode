@@ -42,7 +42,9 @@ export const ImportFieldsForm = ({
     const selected = supported.filter(field => values[importFieldId(field)]);
 
     if (selected.length === 0) {
-      toast.error(t("import.pick_one"));
+      toast.error(t("import.pick_one"), {
+        description: t("import.pick_one_desc", { provider: providerName }),
+      });
 
       return;
     }

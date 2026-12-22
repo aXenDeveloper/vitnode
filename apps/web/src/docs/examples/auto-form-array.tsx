@@ -9,8 +9,8 @@ export default function AutoFormArrayExample() {
     links: z
       .array(
         z.object({
-          title: z.string().min(1, 'Give the link a name'),
-          url: z.url('Links start with https://'),
+          title: z.string().min(1, 'Give the link a name.'),
+          url: z.url('Enter a link that starts with https://.'),
         }),
       )
       .max(3)
@@ -51,7 +51,7 @@ export default function AutoFormArrayExample() {
       formSchema={formSchema}
       onSubmit={(values) => {
         toast.success('Sidebar saved', {
-          description: `${values.links.length} links`,
+          description: `${values.links.length} ${values.links.length === 1 ? 'link' : 'links'}`,
         })
       }}
     />

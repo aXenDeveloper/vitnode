@@ -7,7 +7,7 @@
     "../../dev/moderation/manage-report-reasons",
     "../../dev/moderation/configure-warnings",
     "word-filter",
-    "---Moderator CP---",
+    "---ModCP---",
     "../../dev/moderation/process-reports",
     "../../dev/moderation/review-approvals",
     "../../dev/moderation/issue-warnings"

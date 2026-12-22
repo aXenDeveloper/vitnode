@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import {
   Empty,
   EmptyContent,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -65,6 +66,7 @@ const PromotionMembers = ({
             <UsersIcon aria-hidden="true" weight="duotone" />
           </EmptyMedia>
           <EmptyTitle>{t("error")}</EmptyTitle>
+          <EmptyDescription>{t("error_desc")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button

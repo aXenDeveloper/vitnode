@@ -8,6 +8,7 @@ import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-ac
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 
+import { contentNounArgs } from "../content-labels";
 import { useContentForm } from "./context";
 import { ContentFormButtonSkeleton } from "./skeleton";
 import { useContentFormHidden } from "./visibility";
@@ -122,13 +123,7 @@ export const ContentFormStatusSwitch = ({
       <ConfirmActionAlertDialog
         description={
           <>
-            {tContent.rich(`${action}.desc`, {
-              title: () => (
-                <span className="text-foreground font-bold">
-                  {title ?? singular}
-                </span>
-              ),
-            })}
+            {tContent(`${action}.desc`)}
             {hidden && action === "publish"
               ? ` ${tContent("visibility.publish_note")}`
               : null}
@@ -149,8 +144,8 @@ export const ContentFormStatusSwitch = ({
         }}
         open={pending !== null}
         submitVariant={action === "publish" ? "default" : "destructive"}
-        textSubmit={tContent(`${action}.confirm`)}
-        title={tContent(`${action}.title`, { name: singular })}
+        textSubmit={tContent(`${action}.confirm`, contentNounArgs(singular))}
+        title={tContent(`${action}.title`, { title: title ?? singular })}
       />
     </>
   );

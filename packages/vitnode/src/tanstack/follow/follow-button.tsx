@@ -199,6 +199,7 @@ export const useContentFollow = (
               },
             }
           : undefined,
+        description: t("panel.silent"),
       });
     },
   });

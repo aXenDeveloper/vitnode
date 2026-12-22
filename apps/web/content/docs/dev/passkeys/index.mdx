@@ -201,5 +201,5 @@ In development, the API console logs why a ceremony failed; the browser gets onl
 | No passkey button on `/login`                    | Passkeys disabled, or the derived config was invalid. Check the boot log                    |
 | "The RP ID is neither ... nor a parent domain"   | `rpId` doesn't match the hostname of an origin                                              |
 | Browser error "invalid domain" / `SecurityError` | The page's hostname isn't the RP ID or a subdomain of it, or the page isn't HTTPS/localhost |
-| "That took a little too long"                    | The five-minute challenge expired, or the cookie was blocked. Start again                   |
+| "Sign-in request expired"                        | The five-minute challenge expired, or the cookie was blocked. Start again                   |
 | "Passkey not recognized"                         | The passkey was removed on the site, or belongs to another RP ID                            |

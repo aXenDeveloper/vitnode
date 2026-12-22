@@ -38,7 +38,7 @@ Each topic has its first public comment in `replies.first` and its two latest in
 
 ## Pin a topic
 
-Call this from a moderator action with the selected topic ID. The moderator needs **Edit** on topics in that forum.
+Call this from a moderator action with the selected topic ID. The moderator needs **Edit topics** in that forum.
 
 ```ts
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -56,7 +56,7 @@ A moderator without access gets `403`. `GET` on the same path returns whether th
 
 ## Solutions
 
-A topic's starter, or a moderator with **Mark and unmark the answer of topics** for its forum, marks one reply as the answer. See [Mark a best answer](/docs/guides/forum/solutions) for the rules readers see.
+A topic's starter, or a moderator with **Mark and unmark topic answers** for its forum, marks one reply as the answer. See [Mark a best answer](/docs/guides/forum/solutions) for the rules readers see.
 
 | Route                                              | Who                    | What it does                                                          |
 | -------------------------------------------------- | ---------------------- | --------------------------------------------------------------------- |
@@ -135,7 +135,7 @@ const res = await fetcher({
 
 ### Notification
 
-`forum.comment_solution` tells the answer's author, once per reply and topic, however often it is chosen again. Nobody is told about their own reply, and members who block the person who chose it get nothing. Delivery and the inbox check again that the reply is still the answer and readable. Members turn it off under **Your reply marked as the solution** in their notification settings.
+`forum.comment_solution` tells the answer's author, once per reply and topic, however often it is chosen again. Nobody is told about their own reply, and members who block the person who chose it get nothing. Delivery and the inbox check again that the reply is still the answer and readable. Members turn it off under **Your reply marked as the answer** in their notification settings.
 
 ## Run a poll
 
@@ -217,17 +217,17 @@ const res = await fetcher({
 })
 ```
 
-| Route                             | Who                                                    | What it does                                                                                                      |
-| --------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `GET /topics/{id}/poll`           | Anyone who may read the topic                          | The question, choices and rules. Never a count, so topic pages can cache it                                       |
-| `GET /topics/{id}/poll/viewer`    | Anyone                                                 | The poll with the viewer's `ballot`, `canVote`, `voteBlock` and the `results` they may see. Private, never cached |
-| `PUT /topics/{id}/poll/vote`      | Members with **Vote**                                  | Casts or replaces the ballot                                                                                      |
-| `PATCH /topics/{id}/poll`         | Author or topic moderator                              | Changes the poll before the first ballot, with `expectedVersion`                                                  |
-| `DELETE /topics/{id}/poll`        | Author or topic moderator                              | Removes the poll before the first ballot                                                                          |
-| `POST /topics/{id}/poll/close`    | Poll moderator, or author allowed to close own content | Closes the poll for good                                                                                          |
-| `PUT /topics/{id}/poll/suppress`  | Poll moderator                                         | Hides the poll from readers, or shows it again                                                                    |
-| `POST /topics/{id}/poll/proposal` | Moderator with **Approve**                             | Applies or discards an author's change that waits for review                                                      |
-| `GET /polls/grants`               | Anyone                                                 | Whether the viewer's roles may start polls and vote                                                               |
+| Route                             | Who                                                            | What it does                                                                                                      |
+| --------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /topics/{id}/poll`           | Anyone who may read the topic                                  | The question, choices and rules. Never a count, so topic pages can cache it                                       |
+| `GET /topics/{id}/poll/viewer`    | Anyone                                                         | The poll with the viewer's `ballot`, `canVote`, `voteBlock` and the `results` they may see. Private, never cached |
+| `PUT /topics/{id}/poll/vote`      | Members with **Vote**                                          | Casts or replaces the ballot                                                                                      |
+| `PATCH /topics/{id}/poll`         | Author or topic moderator                                      | Changes the poll before the first ballot, with `expectedVersion`                                                  |
+| `DELETE /topics/{id}/poll`        | Author or topic moderator                                      | Removes the poll before the first ballot                                                                          |
+| `POST /topics/{id}/poll/close`    | Poll moderator, or author allowed to close own content         | Closes the poll for good                                                                                          |
+| `PUT /topics/{id}/poll/suppress`  | Poll moderator                                                 | Hides the poll from readers, or shows it again                                                                    |
+| `POST /topics/{id}/poll/proposal` | Moderator with **Approve or reject topics waiting for review** | Applies or discards an author's change that waits for review                                                      |
+| `GET /polls/grants`               | Anyone                                                         | Whether the viewer's roles may start polls and vote                                                               |
 
 A refused poll request answers `{ code, field }`. `voteBlock` and `code` use the same values:
 

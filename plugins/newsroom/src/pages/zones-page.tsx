@@ -36,7 +36,7 @@ import { widgets as newsroomWidgets } from "@/widgets";
 import type { ZonesSearch } from "./zones-search";
 
 const serverRefusal = async (response: Response): Promise<string> => {
-  const fallback = `Saving these widgets answered ${response.status}. Nothing was stored, and the editor keeps your changes.`;
+  const fallback = `Couldn’t save these widgets (HTTP ${response.status}). Nothing was stored, and the editor keeps your changes.`;
 
   try {
     const body: unknown = await response.json();
@@ -149,11 +149,11 @@ const ProfileForm = () => {
         formSchema={profileSchema}
         onSubmit={values => {
           toast.success("Profile saved", {
-            description: `Nothing was stored - "${values.displayName}" is only here to show application UI between two zones.`,
+            description: `Nothing was stored. “${values.displayName}” is only here to show application UI between two zones.`,
           });
         }}
       >
-        <AutoFormSubmitButton>Save</AutoFormSubmitButton>
+        <AutoFormSubmitButton>Save profile</AutoFormSubmitButton>
       </AutoForm>
     </section>
   );

@@ -112,9 +112,9 @@ Turn access on only when every custom route of the plugin that reads topics or c
 
 ### Restrict a forum in the AdminCP
 
-Open **AdminCP → Forums** (`/admin/forum/forums`). In a forum's row menu, choose **Access**.
+Open **AdminCP → Forum → Forums** (`/admin/forum/forums`). In a forum's row menu, choose **Edit access**.
 
-The **Access** dialog is a grid: groups down the side (**Guests**, **Signed-in members** and **Roles**, which opens into every role), the actions across the top. For a forum called "Members", turn off **Inherit** under **View**, untick **Guests** and choose **Save access**.
+The **Edit access** dialog is a grid: groups down the side (**Guests**, **Signed-in members** and **Roles**, which opens into every role), the actions across the top. For a forum called "Members", turn off **Inherit** under **View**, untick **Guests** and choose **Save access**.
 
 - An action left on **Inherit** follows the nearest parent forum that sets it, then the collection's defaults. The caption under its switch shows the inherited audience and its source, such as **Everyone** and **no rule above**.
 - An orange lock beside a ticked box means another rule still keeps that group out. Hover or focus the lock to see which. In the screenshot, guests are ticked for **Read** but locked, because they cannot view the forum.
@@ -123,7 +123,7 @@ The **Access** dialog is a grid: groups down the side (**Guests**, **Signed-in m
   withoutBackground
   className="*:max-w-full"
   src={accessDialog}
-  alt="The Access dialog of the Announcements forum in the AdminCP: Inherit is off for View with Guests unticked and Signed-in members ticked, Read, Create, Comment and Download inherit Everyone, and the Guests boxes under them carry orange locks"
+  alt="The Edit access dialog of the Announcements forum in the AdminCP: Inherit is off for View with Guests unticked and Signed-in members ticked, Read, Create, Comment and Download inherit Everyone, and the Guests boxes under them carry orange locks"
 />
 
 Saving needs the collection's `can_edit` admin permission. The rules apply from the next request, including to members signed in right now.
@@ -134,7 +134,7 @@ Saving needs the collection's `can_edit` admin permission. The rules apply from 
 
 ### Restrict a child forum to a role
 
-Under "Members", create a forum called "VIP". Open its **Access** dialog and turn off **Inherit** under **View**. Untick **Guests** and **Signed-in members**, which leaves every role ticked. Open **Roles**, untick the **Roles** row to clear them, tick **VIP** and save.
+Under "Members", create a forum called "VIP". Open its **Edit access** dialog and turn off **Inherit** under **View**. Untick **Guests** and **Signed-in members**, which leaves every role ticked. Open **Roles**, untick the **Roles** row to clear them, tick **VIP** and save.
 
 A child can be stricter than its parent, never more open: to reach "VIP", a member has to pass the rules of "Members" too. The locks show this:
 
@@ -142,7 +142,7 @@ A child can be stricter than its parent, never more open: to reach "VIP", a memb
   withoutBackground
   className="*:max-w-full"
   src={accessDialogVip}
-  alt="The Access dialog of the Announcements forum with Roles open and filtered to Moderator: under View only Moderator is ticked (1 of 3), and a tooltip on a Guests lock reads Needs View first: without View here, Guests can't use this either"
+  alt="The Edit access dialog of the Announcements forum with Roles open and filtered to Moderator: under View only Moderator is ticked (1 of 3), and a tooltip on a Guests lock reads Needs View first: Without View here, Guests can't use this either"
 />
 
 With "General" left on **Inherit** beside it:
@@ -159,7 +159,7 @@ With "General" left on **Inherit** beside it:
 
 ### Let only your team start topics
 
-For an "Announcements" forum that members read and reply in, open its **Access** dialog and turn off **Inherit** under **Create**. Untick **Guests** and **Signed-in members**, open **Roles**, untick the **Roles** row to clear them and tick your team's role. Leave the other actions as they are.
+For an "Announcements" forum that members read and reply in, open its **Edit access** dialog and turn off **Inherit** under **Create**. Untick **Guests** and **Signed-in members**, open **Roles**, untick the **Roles** row to clear them and tick your team's role. Leave the other actions as they are.
 
 Members still read and reply, but **New topic** is gone from the forum and it is not offered in the composer. Topics that are already there stay, and their authors can still edit them.
 

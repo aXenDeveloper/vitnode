@@ -73,14 +73,14 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ## Check the result
 
-{/* Image prompt: VitNode AdminCP Debug Panel at /admin/core/debug/cache with the "Cache" section open. Engine "Redis" with a green "Redis connected" status, "Realtime across instances: Yes", and a "Clear Cache" button. Dark theme, 1440x900. */}
+{/* Image prompt: VitNode AdminCP Debug Panel at /admin/core/debug/cache with the "Cache" section open. Engine "Redis" with a green "Redis connected" status, "Realtime across instances: Yes", and a "Clear cache" button. Dark theme, 1440x900. */}
 
 Open **Debug Panel → Cache** in the AdminCP (`/admin/core/debug/cache`):
 
 | State | The page shows |
 | --- | --- |
 | Connected | **Redis connected**, and whether realtime events reach every instance (**Realtime across instances**) |
-| Not configured | **Redis is not configured, so the cache lives in memory** |
+| Not configured | **Redis isn't configured, so the cache lives in memory** |
 | Unreachable | **Redis is unreachable**, also on the Debug Panel's **Overview** |
 
 ## Use the cache in an API route

@@ -9,7 +9,7 @@ const Verdict = ({ good }: { good: boolean }) => (
     ) : (
       <XIcon aria-hidden className="size-3.5" />
     )}
-    {good ? 'Do' : "Don't"}
+    {good ? 'Do' : 'Don’t'}
   </span>
 )
 

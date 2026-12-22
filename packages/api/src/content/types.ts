@@ -1298,7 +1298,7 @@ export interface ResolvedContentReportsConfig<
 
 export interface ContentDuplicationConfig {
   /**
-   * Append a translated "(Copy)" to the copy's title. Applied by default when
+   * Append a translated "(copy)" to the copy's title. Applied by default when
    * `admin.titleField` is a text field; `true` makes that a requirement and
    * `false` turns it off.
    */

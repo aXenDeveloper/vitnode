@@ -235,7 +235,6 @@ export const SiteStatusFrame = ({
   onSave: (values: SiteStatusUpdate) => Promise<AdminMutationResult<true>>;
 }) => {
   const t = useTranslations("admin.system.site_status");
-  const tError = useTranslations("core.global.errors");
   const defaultLanguage = getVitNodeConfig().i18n.defaultLocale;
 
   const formSchema = z
@@ -289,11 +288,11 @@ export const SiteStatusFrame = ({
       showCountdown: values.showCountdown,
     });
     if ("error" in result) {
-      toast.error(tError("title"), {
+      toast.error(t("errors.save_title"), {
         description:
-          result.error.status === 400 && result.error.message
-            ? result.error.message
-            : tError("internal_server_error"),
+          result.error.status === 400
+            ? t("errors.rejected")
+            : t("errors.save_desc"),
       });
 
       return;

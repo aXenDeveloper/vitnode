@@ -82,7 +82,7 @@ pnpm run dev
 
 Docker starts PostgreSQL and Redis. The dev server runs migrations automatically.
 
-1. [Register your first account](http://localhost:3000/register). **The first account becomes the administrator.**
+1. [Create your first account](http://localhost:3000/register). **The first account becomes the administrator.**
 2. [Sign in to AdminCP](http://localhost:3000/admin) with the same credentials. You should see the dashboard.
 
 Already running PostgreSQL? Follow the [manual setup guide](https://vitnode.com/docs/dev/setup).

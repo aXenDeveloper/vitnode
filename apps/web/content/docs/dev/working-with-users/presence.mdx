@@ -22,7 +22,7 @@ The public profile shows **Online now** or **Last seen 5 minutes ago** next to t
   alt="Public profile of Hana Sato with a gray status dot and Last seen 3 days ago"
 />
 
-The AdminCP user page (`/admin/core/users/[id]`) has a **Presence** card with the status, last activity and whether the member hides it.
+The AdminCP member page (`/admin/core/users/[id]`) has a **Presence** card with the status, last activity and whether the member hides it.
 
 <ImgDocs
   src={adminCardImg}
@@ -51,12 +51,12 @@ Under [Profile & privacy](/docs/guides/users/create-role#profile--privacy), **Al
 
 ## Staff permission
 
-`users:can_view_hidden_presence` (**See the online status and last activity of members who browse anonymously**) exists for both staff types. Each side of the site checks its own:
+`users:can_view_hidden_presence` (**See when members who browse anonymously are online or were last active**) exists for both staff types. Each side of the site checks its own:
 
 | Where                                       | Session              | Grant it in                                                              |
 | :------------------------------------------ | :------------------- | :----------------------------------------------------------------------- |
-| Public site (profiles, plugin pages, batch) | The member's session | **Staff → Moderators**, module **Users**                                 |
-| AdminCP (`/admin/core/users/[id]`)          | The AdminCP session  | **Staff → Administrators**, module **Users** (needs **View users list**) |
+| Public site (profiles, plugin pages, batch) | The member's session | **Staff → Moderators**, module **Members**                               |
+| AdminCP (`/admin/core/users/[id]`)          | The AdminCP session  | **Staff → Administrators**, module **Members** (needs **View members**)  |
 
 Root roles and **Unrestricted** staff have it automatically. See [Permissions](/docs/dev/working-with-users/staff-permissions) for how grants work.
 

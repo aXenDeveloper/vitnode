@@ -44,8 +44,8 @@ const PetCard = ({ name, state, use }: (typeof STATES)[number]) => {
     try {
       await downloadPetPng(petSvg(), fileName)
     } catch {
-      toast.error('Download failed', {
-        description: `Your browser could not turn ${name} into a PNG. Try the SVG instead.`,
+      toast.error('Couldn’t download the PNG', {
+        description: `Your browser couldn’t turn ${name} into a PNG. Try the SVG instead.`,
       })
     }
   }

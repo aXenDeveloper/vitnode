@@ -8,8 +8,8 @@ import { z } from 'zod'
 
 export default function AutoFormLayoutExample() {
   const formSchema = z.object({
-    firstName: z.string().min(1, 'Required').default(''),
-    lastName: z.string().min(1, 'Required').default(''),
+    firstName: z.string().min(1, 'Enter a first name.').default(''),
+    lastName: z.string().min(1, 'Enter a last name.').default(''),
     title: z.string().optional(),
   })
 

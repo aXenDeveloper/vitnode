@@ -8,16 +8,16 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import listImg from './profile-fields-list.webp'
 import editorImg from './profile-fields-editor.webp'
 
-Custom profile fields let members share extra details, such as a website, a favorite language or a support reference. You add them at **AdminCP → Core → Users → Profile fields**, members fill them in from **Edit profile**, and each answer shows only to the audience you pick. Changes apply right away, without a restart.
+Custom profile fields let members share extra details, such as a website, a favorite language or a support reference. You add them at **AdminCP → Core → Members → Profile fields**, members fill them in from **Edit profile**, and each answer shows only to the audience you pick. Changes apply right away, without a restart.
 
-You need **View profile field definitions** and **Manage profile fields and their categories**. Reading or changing a member's answers needs the separate **Read members' custom profile answers** and **Change members' custom profile answers** permissions.
+You need **View profile field definitions** and **Manage profile fields and their categories**. Reading or changing a member's answers needs the separate **Read members' custom profile answers, private and staff-only ones included** and **Change members' custom profile answers** permissions.
 
 <Steps>
 <Step>
 
 ### Create a category
 
-Open **AdminCP → Core → Users → Profile fields** and select **Add category**. Enter `Links` in **Category name**. Use the language menu beside the name to add translations, then select **Add category** to save.
+Open **AdminCP → Core → Members → Profile fields** and select **Add category**. Enter `Links` in **Category name**. Use the language menu beside the name to add translations, then select **Add category** to save.
 
 Existing fields start in **General**. To group the built-in **First name** and **Last name** separately, create a **Name** category. Select the pencil beside each name, choose **Name** in **Category** and save. You can drag either name between custom fields in the same category.
 
@@ -57,7 +57,7 @@ Choose **Everyone**. Scroll down to **Preview** and check that **Guest**, **Othe
 
 **Who fills it in** is the member by default; pick **Staff only** for fields like an account note. Leave **Roles** empty to give the field to everyone, or pick roles: members with any of them, as primary or secondary role, have the field. Members whose roles turn off **Allow editing personal information** see the field read-only.
 
-Turn on **Required** to make members answer before they can save their profile. Sign-in, registration and other account changes never ask for it.
+Turn on **Required** to make members answer before they can save their profile. Sign-in, sign-up and other account changes never ask for it.
 
 </Step>
 <Step>
@@ -79,7 +79,7 @@ For **Single choice** and **Multiple choice**, add choices under **Choices**, on
 
 Open **Settings → Overview** as a member and choose **Edit profile**. Under **Profile details**, check that **Portfolio** appears under **Links** with its audience beside the label. After saving, open the member's profile in a private window: the **About** section lists only the answers for **Everyone**.
 
-Admins with **Read members' custom profile answers** see every answer on the member's AdminCP page, in the **Profile fields** card.
+Admins with permission to read custom profile answers see every answer on the member's AdminCP page, in the **Profile fields** card.
 
 ## Manage categories
 

@@ -19,7 +19,7 @@ const readImageElement = (element: HTMLElement): HTMLImageElement | null =>
 const hidden = () => ({});
 
 /**
- * A block image with ALT text, a width in percent of the column and a text
+ * A block image with alt text, a width in percent of the column and a text
  * wrap. Always registered so stored images survive editing; new ones arrive
  * only through `EditorUploads`, which the editor's `uploads` prop turns on.
  */

@@ -379,7 +379,11 @@ export const AreaPropertiesPanelContent = ({
         }}
         open={confirming}
         submitVariant="destructive"
-        textSubmit={t("area.delete.confirm")}
+        textSubmit={t(
+          areaDeleteMode(area) === "empty"
+            ? "area.remove"
+            : "area.delete.confirm",
+        )}
         title={t("area.delete.title")}
       />
     </section>

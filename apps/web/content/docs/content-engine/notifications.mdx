@@ -86,7 +86,7 @@ npm run db:migrate
 
 </Tabs>
 
-Set an author in **AdminCP → Newsroom → Articles**: click **Create Article** or **Edit**, pick a member in **Author** and save. With [Create form](/docs/content-engine/public-write), `publicWrite.ownership` makes the member who writes an article its author.
+Set an author in **AdminCP → Newsroom → Articles**: click **Create article** or **Edit**, pick a member in **Author** and save. With [Create form](/docs/content-engine/public-write), `publicWrite.ownership` makes the member who writes an article its author.
 
 </Step>
 
@@ -327,7 +327,7 @@ Each decision notifies once, so a resubmitted comment rejected again notifies ag
 
 ## Tell moderators what waits for approval
 
-The `approvalPending` preset notifies the moderators who could decide a pending comment or edit, with a link to the Moderator CP. Add it next to the decisions rule:
+The `approvalPending` preset notifies the moderators who could decide a pending comment or edit, with a link to the ModCP. Add it next to the decisions rule:
 
 ```ts title="plugins/forum/src/api/lib/notifications.ts"
 pending: {

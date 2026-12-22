@@ -206,7 +206,7 @@ describe("StorageModel image optimization", () => {
       expect(error).toBeInstanceOf(HTTPException);
       const { message, status } = error as HTTPException;
       expect(status).toBe(400);
-      expect(message).toContain("Could not read this PNG file");
+      expect(message).toContain("Couldn’t read this PNG file");
     });
 
     it("says empty rather than corrupt for an empty upload", async () => {
@@ -407,7 +407,7 @@ describe("StorageModel image optimization", () => {
       expect(error).toBeInstanceOf(HTTPException);
       expect((error as HTTPException).status).toBe(400);
       expect((error as HTTPException).message).toContain(
-        "sent as PNG, but its contents are JPEG",
+        "sent as PNG, but it’s JPEG",
       );
       expect(upload).not.toHaveBeenCalled();
     });

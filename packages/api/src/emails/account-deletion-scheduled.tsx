@@ -46,14 +46,14 @@ AccountDeletionScheduledEmailTemplate.PreviewProps = {
             email: {
               scheduled: {
                 subject: "Your account is scheduled for deletion",
-                greeting: "Hello {name}!",
+                greeting: "Hello, {name}",
                 intro:
                   "We received a request to delete your account. It will be deleted for good on {date}.",
                 button: "Keep my account",
                 instructions:
-                  "Changed your mind? Sign in before that date and confirm that you want to keep your account. Until then you're signed out everywhere, and signing in always asks you to cancel the deletion first.",
+                  "Changed your mind? Sign in before that date and confirm that you want to keep your account. Until then you’re signed out everywhere, and signing in always asks you to cancel the deletion first.",
                 no_action:
-                  "If you didn't ask for this, sign in and cancel the deletion right away, then change your password.",
+                  "If you didn’t ask for this, sign in and cancel the deletion right away, then change your password.",
                 admin_note: "An administrator scheduled this deletion.",
               },
             },

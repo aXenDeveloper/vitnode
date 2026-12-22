@@ -27,7 +27,6 @@ export const useTopicActions = (
   { afterDelete }: { afterDelete: string },
 ) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
-  const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const user = useSessionQuery().data?.user;
   const router = useRouter();
@@ -52,8 +51,8 @@ export const useTopicActions = (
     },
     onError: (_error, pinned) => {
       setPinned(!pinned);
-      toast.error(tErrors("title"), {
-        description: tErrors("internal_server_error"),
+      toast.error(t("close_failed.title"), {
+        description: t("close_failed.desc"),
       });
     },
     onSuccess: async pinned => {

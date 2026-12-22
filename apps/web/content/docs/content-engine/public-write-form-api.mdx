@@ -50,11 +50,11 @@ The returned record is typed from the response, so `record.slug`, `record.values
 | `200` or `201` | Nothing; showing success is up to you | The record |
 | `400` or `422` with issues on fields in `fields` | Each message under its field | `null` |
 | `400` or `422` with any other issue, or none | One toast with the first message | `null` |
-| `401`, `403`, `404`, `429` | One toast: session ended, "You can't change this.", "This no longer exists.", "You're doing that too often." | `null` |
+| `401`, `403`, `404`, `429` | One toast: session ended, "You don't have permission to change this.", "This no longer exists. Reload the page.", "You're doing that too often. Wait a minute and try again." | `null` |
 | `403` with `edit_window_closed`, `moderators_only` or `closed` | One toast naming that reason | `null` |
 | `409 CONTENT_UNIQUE_CONFLICT` | "This is already taken" under `uniqueField`, or a toast | `null` |
 | `409 CONTENT_VERSION_CONFLICT` | The `conflict` alert; the form keeps every value | `null` |
-| A network error or any other status | "Something went wrong on our side." | `null` |
+| A network error or any other status | "The problem is on our side. Try again in a moment." | `null` |
 
 `not_writable`, `unavailable`, `edit_window_closed`, `moderators_only`, `closed`, `filtered_word` (with the words to remove) and `new_member_link` have their own messages. Every other code, such as Zod's `too_small`, shows "Check this value." [Write API](/docs/content-engine/public-write-api#codes) lists the codes.
 

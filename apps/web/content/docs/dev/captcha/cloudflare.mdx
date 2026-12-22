@@ -85,11 +85,11 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ## Check the result
 
-Open `/register`. The widget renders above **Register**, and the button stays disabled until the widget reports success.
+Open `/register`. The widget renders above **Create account**, and the button stays disabled until the widget reports success.
 
 <ImgDocs
   src={captchaPreview}
-  alt="A solved Cloudflare Turnstile widget showing a green tick and 'Success!' above the Register button on VitNode's sign-up form"
+  alt="A solved Cloudflare Turnstile widget showing a green tick and 'Success!' above the Create account button on VitNode's sign-up form"
 />
 
 With an [email adapter](/docs/dev/email), the widget also appears in the **Forgot password?** step on `/login`, which then asks for the email again beside it. **AdminCP → Debug Panel → Services** (`/admin/core/debug/services`) shows the **Captcha** row as _Active_, and the public middleware route returns the site key:

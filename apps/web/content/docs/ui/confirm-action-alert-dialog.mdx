@@ -22,14 +22,14 @@ locked Cancel, and a dialog that stays open when the action fails.
       type: 'ReactElement',
     },
     title: {
-      description: 'Dialog title.',
+      description: 'The question. Name the action and the thing.',
       type: 'ReactNode',
-      default: 'Are you sure?',
+      default: 'Continue with this action?',
     },
     description: {
       description: 'What happens on confirm.',
       type: 'ReactNode',
-      default: 'This action cannot be undone.',
+      default: 'You can’t undo this.',
     },
     icon: {
       description:
@@ -37,9 +37,10 @@ locked Cancel, and a dialog that stays open when the action fails.
       type: 'ReactNode',
     },
     textSubmit: {
-      description: 'Confirm button label. Plain text gets a check icon.',
+      description:
+        'Confirm button label. Repeat the verb from the title. Plain text gets a check icon.',
       type: 'ReactNode',
-      default: 'Yes, confirm',
+      default: 'Continue',
     },
     submitVariant: {
       description:
@@ -63,7 +64,18 @@ import { TrashIcon } from '@phosphor-icons/react/ssr'
 ```
 
 The child opens the dialog. It also takes every `AlertDialog` prop, such as
-`open` and `onOpenChange`. Default texts are translated.
+`open` and `onOpenChange`.
+
+Always pass `title`, `description` and `textSubmit`. The defaults are translated,
+but they can't say what is about to happen:
+
+```tsx
+<ConfirmActionAlertDialog
+  description="Its 12 comments go with it. You can’t undo this."
+  textSubmit="Delete post"
+  title={`Delete “${post.title}”?`}
+/>
+```
 
 ## Async and errors
 

@@ -16,7 +16,7 @@ export default function AlertDismissible() {
       <div className="not-prose flex justify-center">
         <Button onClick={() => setIsOpen(true)} size="sm" variant="outline">
           <ArrowCounterClockwiseIcon aria-hidden />
-          Bring it back
+          Show alert again
         </Button>
       </div>
     )

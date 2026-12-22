@@ -120,12 +120,15 @@ export const SetupVerification = ({
 
             return;
           }
-          toast.error(tErrors("title"), {
-            description:
-              result.error === "already_enabled"
+          const isEnabled = result.error === "already_enabled";
+          toast.error(
+            isEnabled ? t("already_enabled_title") : tErrors("title"),
+            {
+              description: isEnabled
                 ? t("already_enabled")
                 : tErrors("internal_server_error"),
-          });
+            },
+          );
         }}
       />
     </div>

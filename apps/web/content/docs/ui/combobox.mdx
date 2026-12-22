@@ -204,7 +204,7 @@ const formSchema = z.object({
   multiple
   queryKey={['forum', 'members']}
   renderItem={(item) => <UserRow name={item.label} />}
-  searchPlaceholder="Find a member..."
+  searchPlaceholder="Find a member…"
 />
 ```
 
@@ -218,8 +218,8 @@ messages.
 const formSchema = z.object({
   topics: z
     .array(z.enum(['news', 'guides', 'releases']))
-    .min(1, 'Pick at least one topic')
-    .max(3, 'Three topics is plenty'),
+    .min(1, 'Pick at least one topic.')
+    .max(3, 'Pick up to 3 topics.'),
 })
 ```
 

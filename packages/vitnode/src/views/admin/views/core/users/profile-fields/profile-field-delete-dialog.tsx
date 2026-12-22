@@ -117,7 +117,9 @@ export const ProfileFieldDeleteDialog = ({
           <AlertDialogMedia className="text-destructive">
             <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
-          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("title", { key: field?.key ?? "" })}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {impact.isPending ? (
               <Skeleton className="mx-auto h-5 w-64" />

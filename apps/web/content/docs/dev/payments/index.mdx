@@ -71,6 +71,6 @@ payments: {
 
 Core emits `payment.processing`, `payment.succeeded`, `payment.failed` and `payment.expired` after the status change commits; see [built-in events](/docs/dev/events/built-in-events/site#payment-events). The default events adapter runs listeners inside the request that changed the status and never retries them. Don't grant anything from a listener alone: read the stored payment instead.
 
-## Activity Logs
+## Activity logs
 
-Every attempt and status change is written to [Activity Logs](/docs/dev/audit-logs) under **Admin logs**, in the same transaction. Starting a checkout is credited to the customer, and a status change to the system. Each entry keeps the amount (in minor units), currency, provider, reference and the charging plugin. Card details never reach VitNode or the log.
+Every attempt and status change is written to [activity logs](/docs/dev/audit-logs) under **Administrator logs**, in the same transaction. Starting a checkout is credited to the customer, and a status change to the system. Each entry keeps the amount (in minor units), currency, provider, reference and the charging plugin. Card details never reach VitNode or the log.

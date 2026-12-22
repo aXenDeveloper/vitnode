@@ -52,6 +52,7 @@ import type {
   ContentContainerMutationResult,
 } from "./container-request";
 
+import { contentNounArgs } from "../content/content-labels";
 import { containerLabel } from "./container-display";
 import {
   contentContainerErrorKey,
@@ -163,7 +164,7 @@ const PoliciesForm = ({
     key: ContentContainerPolicyKey,
   ): string => {
     if (report.overrides[entry.contentTypeId]?.[key] !== undefined) {
-      return t("source.self", { name: singular });
+      return t("source.self", contentNounArgs(singular));
     }
 
     const source: AdminContentContainerPolicySource | undefined =

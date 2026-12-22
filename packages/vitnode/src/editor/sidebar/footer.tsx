@@ -112,7 +112,7 @@ export const EditorSidebarFooter = (): ReactElement => {
           }}
           submitVariant="destructive"
           textSubmit={t("discard")}
-          title={t("discard")}
+          title={t("discard_title")}
         >
           <Button
             className="-me-2.5"

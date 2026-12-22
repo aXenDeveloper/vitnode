@@ -31,7 +31,11 @@ export default function AutoFormServerErrorExample() {
       formSchema={formSchema}
       onSubmit={(values, form) => {
         if (TAKEN.has(values.username.toLowerCase())) {
-          setFormFieldError(form, 'username', 'That username is taken')
+          setFormFieldError(
+            form,
+            'username',
+            'That username is taken. Try another one.',
+          )
 
           return
         }

@@ -10,7 +10,8 @@ export const DeleteBulkAction = () => {
     <Button
       onClick={() => {
         toast.success(
-          `Deleted ${selected.length} row(s): ${selected.join(', ')}`,
+          `${selected.length} ${selected.length === 1 ? 'member' : 'members'} deleted`,
+          { description: `IDs: ${selected.join(', ')}` },
         )
         clear()
       }}
@@ -18,7 +19,7 @@ export const DeleteBulkAction = () => {
       variant="destructive"
     >
       <TrashIcon aria-hidden weight="duotone" />
-      Delete
+      Delete members
     </Button>
   )
 }

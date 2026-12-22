@@ -16,14 +16,14 @@ You need an AdminCP account with the **Tags** staff permissions. Each action has
 | Permission                     | Allows                            |
 | ------------------------------ | --------------------------------- |
 | View the tag vocabulary        | Open the page and see usage       |
-| Create tags                    | **New tag**, **Approve** and **Reject** suggestions |
-| Rename tags                    | **Edit**: label, **Recommended** and **Who can add it** |
-| Merge tags                     | **Merge into…**                   |
-| Archive and restore tags       | **Archive** and **Restore**       |
+| Create tags                    | **Create tag**, **Approve suggestion** and **Reject suggestion** |
+| Rename tags                    | **Edit tag**: label, **Recommended** and **Who can add it** |
+| Merge tags                     | **Merge tag…**                    |
+| Archive and restore tags       | **Archive tag** and **Restore tag** |
 
 ## Add a tag
 
-Choose **New tag**, enter a **Label** of up to 40 characters and choose **Create tag**. Spacing, letter case and full-width characters are normalized, so `PostgreSQL` and ` postgresql ` are one tag: adding the second shows **Tag already exists** instead of a duplicate. Punctuation counts, so `C`, `C++` and `C#` are three tags with the addresses `c`, `c-plus-plus` and `c-sharp`.
+Choose **Create tag**, enter a **Label** of up to 40 characters and choose **Create tag** again. Spacing, letter case and full-width characters are normalized, so `PostgreSQL` and ` postgresql ` are one tag: adding the second shows **Tag already exists** instead of a duplicate. Punctuation counts, so `C`, `C++` and `C#` are three tags with the addresses `c`, `c-plus-plus` and `c-sharp`.
 
 ## Review suggestions
 
@@ -31,38 +31,38 @@ Members can suggest a tag only if one of their roles has **Suggest new tags**, u
 
 When suggestions are waiting, the page shows **N tag suggestions are waiting**, and admins who can create tags get a **Tag suggestions** notification. Choose **Review suggestions**, or set **Status** to **Suggested**. Each row shows who suggested the tag and how many topics already carry it. For each one:
 
-- **Approve** adds it to the list. Its topics show it once they are re-indexed in the background.
-- **Edit** fixes the label first, for example `rust` to `Rust`. Then approve it.
-- **Merge into…** an existing tag when the suggestion duplicates it. Its topics move to that tag.
-- **Reject** deletes the suggestion and removes it from its topics. Readers never saw it.
+- **Approve suggestion** adds it to the list. Its topics show it once they are re-indexed in the background.
+- **Edit tag** fixes the label first, for example `rust` to `Rust`. Then approve it.
+- **Merge tag…** moves its topics to an existing tag when the suggestion duplicates it.
+- **Reject suggestion** deletes the suggestion and removes it from its topics. Readers never saw it.
 
 ## Recommend or restrict a tag
 
-Choose **Edit** on the row, or set these when you create a tag:
+Choose **Edit tag** on the row, or set these when you create a tag:
 
 - Turn on **Recommended** to show the tag at the top of the authors' list. The table marks it with a star.
 - Set **Who can add it** to **Only some roles** and pick the roles, for example `Announcement` for your team. Other authors don't see it in the list, and the site refuses it if they send it anyway. Everyone still sees the tag on topics and can search by it. A topic that already has the tag keeps it when someone else edits the topic.
 
 ## Rename a tag
 
-Choose **Edit** on the row and change the **Label**. If the address changes, the old one is kept as an alias and listed under the tag, so links people shared still open the right search. Tagged topics show the new label once they are re-indexed in the background.
+Choose **Edit tag** on the row and change the **Label**. If the address changes, the old one is kept as an alias and listed under the tag, so links people shared still open the right search. Tagged topics show the new label once they are re-indexed in the background.
 
 ## Merge duplicates
 
-When two tags mean the same thing, such as `Pourover` and `Pour-over`, choose **Merge into…** on the one to retire. Pick the **Destination** and read the preview before you confirm:
+When two tags mean the same thing, such as `Pourover` and `Pour-over`, choose **Merge tag…** on the one to retire. Pick the **Destination** and read the preview before you confirm:
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={merge}
-  alt="The Merge Pourover into another tag dialog: Pourover with 3 records merging into Pour-over with 5 records, 1 topic moving, 2 carrying both, Pour-over ending on 6 records, and links to pourover opening pour-over"
+  alt="The Merge #Pourover into another tag dialog: Pourover with 3 topics merging into Pour-over with 5 topics, 1 topic moving, 2 carrying both, Pour-over ending on 6 topics, and links to pourover opening pour-over"
 />
 
-Choose **Merge tags**. Links and filters for the old tag open the destination at once; its topics move in the background, and the row shows how many associations are still moving until it reads **All associations moved**. A topic that already had both tags keeps one. A merged tag cannot be merged again or be a destination.
+Choose **Merge tags**. Links and filters for the old tag open the destination at once; its topics move in the background, and the row shows how many topics are still moving until it reads **All topics moved**. A topic that already had both tags keeps one. A merged tag cannot be merged again or be a destination.
 
 ## Archive a tag
 
-Choose **Archive** to retire a tag without losing history. It disappears from the picker, from topic chips and from search suggestions, and links to it show that the tag is no longer available. Topics keep the association and their revision history, so **Restore** brings the tag back exactly where it was. Use the **Status** filter to find archived and merged tags.
+Choose **Archive tag** to retire a tag without losing history. It disappears from the picker, from topic chips and from search suggestions, and links to it show that the tag is no longer available. Topics keep the association and their revision history, so **Restore tag** brings the tag back exactly where it was. Use the **Status** filter to find archived and merged tags.
 
 ## Check the result
 

@@ -273,18 +273,18 @@ ALTER TABLE "newsroom_articles" ADD CONSTRAINT "newsroom_articles_category_newsr
 
 ## Check the result
 
-Open **AdminCP → Newsroom → Categories**, click **Create Category**, enter `Announcements` and click **Create**:
+Open **AdminCP → Newsroom → Categories**, click **Create category**, enter `Announcements` and click **Create category** again:
 
 <ImgDocs
   src={createCategory}
-  alt="Create Category dialog with the name Announcements and the optional Slug filled in automatically as announcements"
+  alt="Create category dialog with the name Announcements and the optional Slug filled in automatically as announcements"
 />
 
 In **Newsroom → Articles**, click the pencil on `Welcome to the newsroom`, choose **Announcements** in the new **Category** picker and click **Save changes**:
 
 <ImgDocs
   src={categoryField}
-  alt="The Edit Article dialog with Title, Slug, Body and Author, and an optional Category picker set to News above Cancel, Convert to draft and Save changes"
+  alt="The Edit article dialog with Title, Slug, Body and Author, and an optional Category picker set to News above Cancel, Unpublish and Save changes"
 />
 
 The list shows the category's name in the new column, and a dash for articles without one:
@@ -296,7 +296,7 @@ The list shows the category's name in the new column, and a dash for articles wi
   alt="Newsroom Articles list with Status, Title, Category and Updated columns, each article in a category such as News, Events or Insiders"
 />
 
-Now delete `Announcements` in **Newsroom → Categories** with the trash button and **Yes, delete it**. In **Newsroom → Articles**, `Welcome to the newsroom` shows a dash again: `onDelete: "set null"` kept the article and cleared its `category`.
+Now delete `Announcements` in **Newsroom → Categories** with the trash button and **Delete category**. In **Newsroom → Articles**, `Welcome to the newsroom` shows a dash again: `onDelete: "set null"` kept the article and cleared its `category`.
 
 ## Read the category through the public API
 

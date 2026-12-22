@@ -16,7 +16,7 @@ Every generated list joins its content type's room while it's on screen. When a 
 - forgets cached pages nobody is looking at, so they load fresh later;
 - keeps selected rows still on the page and drops the ones that left;
 - collects a burst of changes into one read, 0.4 seconds after the last change and at most 2 seconds after the first;
-- shows **Could not refresh this list** with **Try again** when the read fails, and keeps the rows.
+- shows **Couldn't refresh this list** with **Try again** when the read fails, and keeps the rows.
 
 When a delete pushes the current page past the end, the list route answers with the last page instead of an empty one.
 

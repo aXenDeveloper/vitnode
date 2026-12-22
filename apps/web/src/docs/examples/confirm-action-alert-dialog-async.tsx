@@ -13,14 +13,14 @@ export default function ConfirmActionAlertDialogAsyncExample() {
 
   return (
     <ConfirmActionAlertDialog
-      description="The first try fails on purpose, so you can see the dialog stay open. The second one works."
+      description="This permanently deletes 18 posts. The first try fails on purpose, so you can see the dialog stay open."
       onSubmit={async ({ onClose }) => {
         await wait(1500)
         attemptsRef.current += 1
 
         if (attemptsRef.current % 2 === 1) {
-          toast.error('Could not empty the trash', {
-            description: 'The server took a coffee break. Try again.',
+          toast.error('Couldn’t empty the trash', {
+            description: 'The server didn’t respond. Try again.',
           })
 
           return

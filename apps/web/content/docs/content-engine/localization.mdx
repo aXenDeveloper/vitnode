@@ -114,14 +114,14 @@ This is the blog plugin's category dialog, where `name` is `field.text({ localiz
   withoutBackground
   className="*:max-w-full"
   src={languageSelector}
-  alt="Create Category dialog: the Name input holds Breakfast and its language selector is open with English checked and Polski below"
+  alt="Create category dialog: the Name input holds Breakfast and its language selector is open with English checked and Polski below"
 />
 
 Saving sends the shared fields and every language you typed into in one transaction: `POST /localized` for a new record, `PUT /{id}/localized` for an existing one.
 
 - A new record must include its default language.
 - A Polish-only edit does not touch the shared row, so it does not bump the record's version or expire the English cache.
-- Typing into a language for the first time creates that translation, so it needs that language's required fields. If one is missing, the AdminCP saves everything else and warns "Polish was not saved: fill in Title in this language to save it." The default language is never skipped this way.
+- Typing into a language for the first time creates that translation, so it needs that language's required fields. If one is missing, the AdminCP saves everything else and warns "Polish wasn't saved: Fill in Title in this language to save it." The default language is never skipped this way.
 - With live editing on, an unfinished translation stays in the draft until you finish it.
 
 When the server refuses a value, nothing is saved. The save answers `400` with each field and its language, and the AdminCP shows "Fill in Title (Polish), then save again.":

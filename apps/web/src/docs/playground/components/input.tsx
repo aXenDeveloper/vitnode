@@ -21,7 +21,7 @@ const TYPES = {
   email: {
     autoComplete: 'email',
     description: 'We only use it for notifications.',
-    error: 'That does not look like an email address yet.',
+    error: 'Enter an email like name@example.com.',
     id: 'email',
     label: 'Email',
     placeholder: 'captain@example.com',
@@ -29,7 +29,7 @@ const TYPES = {
   password: {
     autoComplete: 'current-password',
     description: 'At least 8 characters.',
-    error: 'That password is too short.',
+    error: 'Use at least 8 characters.',
     id: 'password',
     label: 'Password',
     placeholder: '',
@@ -40,12 +40,12 @@ const TYPES = {
     error: 'Type at least 2 characters.',
     id: 'search',
     label: 'Search the forum',
-    placeholder: 'Search threads...',
+    placeholder: 'Search threads…',
   },
   url: {
     autoComplete: 'url',
     description: 'Linked from your profile.',
-    error: 'Links start with https://.',
+    error: 'Enter a link that starts with https://.',
     id: 'website',
     label: 'Website',
     placeholder: 'https://example.com',
@@ -53,7 +53,7 @@ const TYPES = {
   file: {
     autoComplete: undefined,
     description: 'PNG or JPG, up to 2 MB.',
-    error: 'That file is larger than 2 MB.',
+    error: 'That file is larger than 2 MB. Choose a smaller one.',
     id: 'avatar',
     label: 'Avatar',
     placeholder: '',

@@ -38,7 +38,7 @@ export const reservedPluginNameProblem = (name: string): null | string =>
 export const validationProjectForPlugin = async (projectPath: string) => {
   if (!projectPath) {
     console.log(
-      "\nPlease specify the plugin directory:\n" +
+      "\nSpecify the plugin directory:\n" +
         `  ${color.cyan(program.name())} ${color.green("<plugin-directory>")}\n` +
         "For example:\n" +
         `  ${color.cyan(program.name())} ${color.green("my-vitnode-plugin")}\n\n` +
@@ -54,23 +54,21 @@ export const validationProjectForPlugin = async (projectPath: string) => {
 
   if (!existsSync(turboJsonPath)) {
     console.error(
-      `${color.red("Error:")} Could not find ${color.cyan("turbo.json")} in the current directory.`,
+      `${color.red("Error:")} Couldn’t find ${color.cyan("turbo.json")} in the current directory.`,
     );
+    console.error(`You can create plugins only inside a VitNode monorepo.`);
     console.error(
-      `Plugins must be created inside a VitNode monorepo structure.`,
-    );
-    console.error(
-      `\nPlease run this command from the root of your VitNode monorepo project.`,
+      `\nRun this command from the root of your VitNode monorepo project.`,
     );
     process.exit(1);
   }
 
   if (!existsSync(packageJsonPath)) {
     console.error(
-      `${color.red("Error:")} Could not find ${color.cyan("package.json")} in the current directory.`,
+      `${color.red("Error:")} Couldn’t find ${color.cyan("package.json")} in the current directory.`,
     );
     console.error(
-      `\nPlease run this command from the root of your VitNode monorepo project.`,
+      `\nRun this command from the root of your VitNode monorepo project.`,
     );
     process.exit(1);
   }
@@ -84,10 +82,10 @@ export const validationProjectForPlugin = async (projectPath: string) => {
 
     if (!packageJson.packageManager) {
       console.error(
-        `${color.red("Error:")} The ${color.cyan("packageManager")} field is not defined in ${color.cyan("package.json")}.`,
+        `${color.red("Error:")} The ${color.cyan("packageManager")} field is missing in ${color.cyan("package.json")}.`,
       );
       console.error(
-        `\nPlease add a ${color.cyan('"packageManager"')} field to your ${color.cyan("package.json")} file.`,
+        `\nAdd a ${color.cyan('"packageManager"')} field to your ${color.cyan("package.json")} file.`,
       );
       console.error(
         `Example: ${color.green('"packageManager": "pnpm@10.18.3"')}`,
@@ -102,7 +100,7 @@ export const validationProjectForPlugin = async (projectPath: string) => {
     );
   } catch (error) {
     console.error(
-      `${color.red("Error:")} Failed to read or parse ${color.cyan("package.json")}.`,
+      `${color.red("Error:")} Couldn’t read ${color.cyan("package.json")}.`,
     );
     console.error(error);
     process.exit(1);
@@ -112,9 +110,9 @@ export const validationProjectForPlugin = async (projectPath: string) => {
   const validation = validateNpmName({ name: projectName });
   if (!validation.valid) {
     console.error(
-      `Could not create a plugin called ${color.red(
+      `Couldn’t create a plugin called ${color.red(
         `"${projectName}"`,
-      )} because of npm naming restrictions:`,
+      )} because npm doesn’t allow this name:`,
     );
 
     validation.problems.forEach(p => {
@@ -136,7 +134,7 @@ export const validationProjectForPlugin = async (projectPath: string) => {
   const folderExists = existsSync(pluginPath);
   if (folderExists && !isFolderEmpty(pluginPath, pluginName)) {
     console.error(
-      `The directory ${color.cyan(`plugins/${pluginName}`)} is not empty.`,
+      `The directory ${color.cyan(`plugins/${pluginName}`)} isn’t empty. Use another name, or empty it first.`,
     );
     process.exit(1);
   }
@@ -147,10 +145,7 @@ export const validationProjectForPlugin = async (projectPath: string) => {
 
   if (!(await isWriteable(pluginsDir))) {
     console.error(
-      `The plugins directory is not writable, please check folder permissions and try again.`,
-    );
-    console.error(
-      `It is likely you do not have write permissions for this folder.`,
+      `The plugins directory isn’t writable. Check the folder permissions and try again.`,
     );
     process.exit(1);
   }

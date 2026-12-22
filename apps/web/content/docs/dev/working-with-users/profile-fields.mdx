@@ -26,7 +26,7 @@ The `PATCH` body takes any subset of `{ firstName, lastName, phone, headline, sh
 
 ## Time zone
 
-`timeZone` sits under **Region** in the **Edit profile** sheet. It takes an IANA name such as `Europe/Warsaw`; **Use this device's time zone** fills it from the browser, still saved with **Save changes**. `null` follows the language, then UTC.
+`timeZone` sits under **Region** in the **Edit profile** sheet. It takes an IANA name such as `Europe/Warsaw`; **Use device time zone** fills it from the browser, still saved with **Save changes**. `null` follows the language, then UTC.
 
 Notification digests use this time zone. Read it as `c.get("user")?.timeZone` for anything else that needs local time.
 
@@ -78,7 +78,7 @@ The online status in **About** (**Online now**, **Last seen 5 minutes ago** or *
 
 ## Who may edit
 
-Each role has **Allow editing personal information** in its **Profile & privacy** section at **AdminCP → Core → Users → Roles** (`allowEditPersonalInfo`, default `true`). A user may edit only when **every** role they hold allows it.
+Each role has **Allow editing personal information** in its **Profile & privacy** section at **AdminCP → Core → Members → Roles** (`allowEditPersonalInfo`, default `true`). A member may edit only when **every** role they hold allows it.
 
 [Image allowances](/docs/dev/working-with-users/avatars#role-settings) work the other way: any one role grants them. Because this setting defaults to `true`, "any role grants" would let a member's other roles undo a lock set on one role.
 
@@ -107,7 +107,7 @@ With `showRealName` off, every profile shows the nickname. With every field off,
 
 ## Custom profile fields
 
-Administrators add custom fields at **AdminCP → Core → Users → Profile fields** ([guide](/docs/guides/users/profile-fields)). Each field is a row in `core_profile_fields` and each answer a JSONB row in `core_profile_field_values`, so adding a field needs no migration or restart. Custom answers never enter the session, user summaries, the search index, mentions, structured data or event payloads.
+Administrators add custom fields at **AdminCP → Core → Members → Profile fields** ([guide](/docs/guides/users/profile-fields)). Each field is a row in `core_profile_fields` and each answer a JSONB row in `core_profile_field_values`, so adding a field needs no migration or restart. Custom answers never enter the session, user summaries, the search index, mentions, structured data or event payloads.
 
 A field has an immutable key in the `custom.` namespace (`custom.website`), a label and help text per language, a type, a status, an audience, who edits it, role eligibility and per-type limits. Every change except reordering bumps its `version`.
 

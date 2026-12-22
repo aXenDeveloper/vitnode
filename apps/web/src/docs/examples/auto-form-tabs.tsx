@@ -8,10 +8,7 @@ export default function AutoFormTabsExample() {
   const formSchema = z.object({
     name: z.string().min(1).default('Night Owls'),
     slug: z.string().min(1).default('night-owls'),
-    metaTitle: z
-      .string()
-      .min(10, 'Search engines like at least 10 characters')
-      .default(''),
+    metaTitle: z.string().min(10, 'Use at least 10 characters.').default(''),
     metaDescription: z.string().max(160).optional(),
   })
 

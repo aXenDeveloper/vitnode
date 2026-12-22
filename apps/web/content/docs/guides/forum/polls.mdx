@@ -15,7 +15,7 @@ A forum poll asks readers one question inside a topic. A member adds it while st
 
 Every role except Guest can start and vote in polls by default. A member keeps each one while any of their roles has it, so to take polls away, turn them off on each of the member's roles.
 
-1. With **Edit roles**, open **AdminCP → Core → Users → Roles** and choose **Edit role** on a role, such as **Member**.
+1. With **Edit roles**, open **AdminCP → Core → Members → Roles** and choose **Edit role** on a role, such as **Member**.
 2. Select **Forum** in the sidebar. Under **Polls**, switch **Start polls** or **Vote in polls** off or on.
 3. Choose **Save changes**.
 
@@ -82,11 +82,11 @@ A poll with a deadline stops taking votes at that moment, checked by the server'
 
 ## Approval and editing
 
-In a forum that [requires approval](/docs/guides/forum/moderation#require-approval-for-new-topics), the poll waits with its topic. Moderators see its question, choices and rules in **Moderator CP → Approvals** beside the topic. Voting starts only once the topic is published.
+In a forum that [requires approval](/docs/guides/forum/moderation#require-approval-for-new-topics), the poll waits with its topic. Moderators see its question, choices and rules in **ModCP → Approvals** beside the topic. Voting starts only once the topic is published.
 
 If the deadline passes while the topic waits, the topic is still published but its poll is hidden. The author sees **The poll is hidden** and can set a new deadline with **Edit poll**, or choose **Remove poll**.
 
-Until the first vote, the author or a moderator who may edit the topic can change everything, or remove the poll: with **Manage poll → Edit poll** on the topic, or in the **Poll** panel of the topic's edit page, where **Save changes** saves the poll with the topic. In a forum that reviews edits, the author's change waits for a moderator, who chooses **Apply change** or **Discard**; readers keep seeing the current poll meanwhile. After the first vote, the question, choices, limit, deadline and result rules are frozen. The topic itself can still be edited.
+Until the first vote, the author or a moderator who may edit the topic can change everything, or remove the poll: with **Manage poll → Edit poll** on the topic, or in the **Poll** panel of the topic's edit page, where **Save changes** saves the poll with the topic. In a forum that reviews edits, the author's change waits for a moderator, who chooses **Apply change** or **Discard change**; readers keep seeing the current poll meanwhile. After the first vote, the question, choices, limit, deadline and result rules are frozen. The topic itself can still be edited.
 
 ## Moderate polls
 
@@ -108,9 +108,9 @@ A member's ballots are part of their [data download](/docs/guides/account/privac
 | You see | Do this |
 | --- | --- |
 | No **Add poll** button | Switch on **Start polls** under **Forum** when you edit one of the member's roles, and check the forum has **Polls** on |
-| **Your role cannot vote in polls.** | Switch on **Vote in polls** under **Forum** when you edit one of the member's roles |
+| **Your role can't vote in polls.** | Switch on **Vote in polls** under **Forum** when you edit one of the member's roles |
 | **Pick a deadline in the future.** | The deadline is in the past by the server's clock. Pick a later time |
-| **Someone already voted, so the poll can no longer be changed.** | Close the poll and start a new topic for a different question |
+| **Someone already voted, so the poll can't be changed anymore.** | Close the poll and start a new topic for a different question |
 | **The poll changed while you had it open.** | The author edited or closed it. Read the poll again and vote |
 
 ## Related

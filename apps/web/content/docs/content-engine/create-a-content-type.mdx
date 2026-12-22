@@ -193,7 +193,7 @@ Edit `src/locales/en.json`. The `home` keys came with the generated plugin. Add 
 {
   "newsroom": {
     "home": {
-      "api": "Your plugin's API answered:",
+      "api": "Your plugin’s API answered:",
       "desc": "This page ships inside the plugin and is served by the app that installed it.",
       "title": "Hello from your plugin"
     },
@@ -220,7 +220,7 @@ Edit `src/locales/en.json`. The `home` keys came with the generated plugin. Add 
 }
 ```
 
-- `newsroom.title` names the sidebar group. Under `content.article`, buttons such as **Create Article** use `label`, and `title` and `desc` head the list.
+- `newsroom.title` names the sidebar group. Under `content.article`, buttons such as **Create article** use `label`, and `title` and `desc` head the list.
 - The `newsroom:article:*` keys label the four generated staff permissions. A missing key shows the raw permission id.
 
 </Step>
@@ -272,14 +272,14 @@ The engine added the `id` and the timestamps to your three fields. Commit the mi
 
 ### Create an article
 
-Start the dev server and open **AdminCP → Newsroom → Articles**. Click **Create Article**, enter the title `Welcome to the newsroom`, leave **Slug** empty and write a sentence in **Body**:
+Start the dev server and open **AdminCP → Newsroom → Articles**. Click **Create article**, enter the title `Welcome to the newsroom`, leave **Slug** empty and write a sentence in **Body**:
 
 <ImgDocs
   src={createDialog}
-  alt="Create Article dialog with Title, an optional Slug, a Body editor, optional Author and Category pickers, and Save as draft and Publish buttons"
+  alt="Create article dialog with Title, an optional Slug, a Body editor, optional Author and Category pickers, and Save as draft and Publish buttons"
 />
 
-Click **Create**. A toast confirms it, and the list shows the new row with the slug `welcome-to-the-newsroom`. Create a second article, `Release notes for October`, for the next tutorials.
+Click **Create article** in the dialog. A toast confirms it, and the list shows the new row with the slug `welcome-to-the-newsroom`. Create a second article, `Release notes for October`, for the next tutorials.
 
 </Step>
 

@@ -29,7 +29,7 @@ This guide notifies a topic's author when someone replies. You declare a notific
 
 - A plugin with an API part (`src/config.api.ts`), see [Create a plugin](/docs/dev/plugins/create). The examples use a fictional `@acme/forum` plugin in `plugins/acme-forum`, not the bundled `@vitnode/forum`.
 - A route that writes to the database. Here a reply route inserts into the plugin's `forum_replies` table and has already loaded the `topic` (with `authorId` and `title`).
-- Two user accounts: one acts, the other receives the notification.
+- Two member accounts: one acts, the other receives the notification.
 
 <Steps>
 
@@ -199,7 +199,7 @@ A queue task or cron job has no signed-in user. Pass the real actor as `actorId`
 
 ## Check the result
 
-1. Sign in as a second user and reply to someone else's topic. Replying to your own topic notifies nobody, because the actor is skipped.
+1. Sign in as a second member and reply to someone else's topic. Replying to your own topic notifies nobody, because the actor is skipped.
 2. Sign in as the topic author. Within a few seconds the bell shows an unread count, and the new item links to `/forum/topics/{id}`.
 3. Open `/settings/notifications`. **Replies to your topics** is listed under **What you get notified about**, in the **Social** group once more than one category exists.
 

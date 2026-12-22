@@ -80,7 +80,7 @@ Change the element's `key` to replay it.
 state variants:
 
 ```tsx
-<p className="shimmer md:shimmer-none">Generating response...</p>
+<p className="shimmer md:shimmer-none">Generating response…</p>
 ```
 
 ## With a status line
@@ -92,7 +92,7 @@ Pair it with a `Spinner` and a [Marker](/docs/ui/marker):
   <MarkerIcon>
     <Spinner />
   </MarkerIcon>
-  <MarkerContent className="shimmer">Thinking...</MarkerContent>
+  <MarkerContent className="shimmer">Thinking…</MarkerContent>
 </Marker>
 ```
 
@@ -104,7 +104,7 @@ only where it works:
 
 ```tsx
 <p className="supports-[color:oklch(from_white_l_c_h)]:shimmer">
-  Generating response...
+  Generating response…
 </p>
 ```
 
@@ -114,7 +114,7 @@ only where it works:
   `shimmer` class. Behind a variant (`group-hover:shimmer`), add
   `motion-reduce:shimmer-none` yourself.
 - Shimmer is decoration, not a loading signal. Put real text inside
-  `role="status"`, like "Thinking...".
+  `role="status"`, like "Thinking…".
 - Keep it on short status text, not whole paragraphs.
 
 ## API Reference

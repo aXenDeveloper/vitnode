@@ -113,6 +113,7 @@ export const OtherDevicesTable = ({
       header: <span className="sr-only">{t("revoke.action")}</span>,
       cell: ({ row }) => (
         <RevokeDeviceButton
+          browser={row.browser}
           deviceNameId={prefix + row.id}
           onRevoke={onRevoke}
           os={row.os}

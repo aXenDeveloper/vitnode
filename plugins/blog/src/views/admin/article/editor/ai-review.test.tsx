@@ -92,7 +92,7 @@ describe("ArticleAiReview", () => {
     await runReview();
 
     fireEvent.click(screen.getByRole("button", { name: "Show fix" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply fix" }));
 
     expect(onContentChange).toHaveBeenCalledWith(article("Read this text."));
     expect(
@@ -115,7 +115,7 @@ describe("ArticleAiReview", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Show fix" }));
 
-    expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Apply fix" })).toBeNull();
     expect(screen.getByText(/changed after the review/)).toBeTruthy();
     expect(onContentChange).not.toHaveBeenCalled();
   });

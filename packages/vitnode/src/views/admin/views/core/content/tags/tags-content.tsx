@@ -21,6 +21,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { roleOptionName } from "@/components/form/fields/roles";
 import { ContentDataTable } from "@/components/table/content";
+import { useDataTableUrl } from "@/components/table/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -304,6 +305,13 @@ export const TagsContent = ({
   const [merging, setMerging] = React.useState<AdminTag | null>(null);
   const mergeSource = useLastPresent(merging);
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  const isSearching = Boolean(useDataTableUrl().searchParams.get("search"));
+  const emptyTexts =
+    isSearching || (status !== "active" && status !== "pending")
+      ? { description: t("empty.filtered"), title: t("empty.filtered_title") }
+      : status === "pending"
+        ? { description: t("empty.pending"), title: t("empty.pending_title") }
+        : { description: t("empty.desc"), title: t("empty.title") };
 
   const restore = async (tag: AdminTag) => {
     const result = await setAdminTagArchived(tag.id, false);
@@ -466,14 +474,8 @@ export const TagsContent = ({
           },
         ]}
         customNoResults={{
-          description:
-            status === "active"
-              ? t("empty.desc")
-              : status === "pending"
-                ? t("empty.pending")
-                : t("empty.filtered"),
           icon: <TagIcon aria-hidden weight="duotone" />,
-          title: t("empty.title"),
+          ...emptyTexts,
         }}
         edges={data.tags}
         filters={[

@@ -350,7 +350,7 @@ const BulkBar = ({
         variant="destructive"
       >
         <TrashIcon aria-hidden="true" weight="duotone" />
-        {t("actions.delete")}
+        {t("bulk.delete")}
       </Button>
     </>
   );

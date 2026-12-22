@@ -63,14 +63,14 @@ export default function CommandAsyncExample() {
     >
       <CommandInput
         onValueChange={handleSearch}
-        placeholder="Search members..."
+        placeholder="Search members…"
         value={search}
       />
       <CommandList aria-busy={isLoading}>
         {isLoading ? (
           <div className="flex items-center justify-center gap-2 py-6 text-sm">
             <Spinner />
-            Searching...
+            Searching…
           </div>
         ) : (
           <>

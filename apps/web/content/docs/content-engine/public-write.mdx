@@ -155,7 +155,7 @@ Creating needs a signed-in member. The server takes the owner from the session a
 | Who | May edit when |
 | --- | --- |
 | The owner | `update.own` is `true` (the default) and the record is not [hidden](/docs/content-engine/content-visibility). `update.own: false` leaves editing to moderators |
-| A moderator | They hold the content type's `can_edit` moderator permission. Grant it in **AdminCP → Staff → Moderators**: add a role or user, choose **Restricted**, and turn on **Edit articles** under Newsroom. Root roles and **Unrestricted** entries hold every moderator permission |
+| A moderator | They hold the content type's `can_edit` moderator permission. Grant it in **AdminCP → Staff → Moderators**: add a role or member, choose **Restricted**, and turn on **Edit articles** under Newsroom. Root roles and **Unrestricted** entries hold every moderator permission |
 
 The admin `can_edit` permission only opens the AdminCP routes. An AdminCP session adds no powers on the public site, so moderators use the same forms as members. [Permissions](/docs/content-engine/public-permissions) shows how a page asks who may edit.
 

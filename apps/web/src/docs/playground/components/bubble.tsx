@@ -26,7 +26,7 @@ const preset = (variant: Values['variant'], children: string) => ({
 export default definePlayground<Values>({
   initial: {
     align: 'start',
-    children: 'I removed the stale route. You are welcome.',
+    children: 'I removed the stale route. You’re welcome.',
     compact: false,
     variant: 'default',
   },

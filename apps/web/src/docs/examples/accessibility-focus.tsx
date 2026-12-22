@@ -89,7 +89,7 @@ export default function AccessibilityFocus() {
             </div>
           </div>
           <div data-demo-control="Button">
-            <Button variant="outline">Apply</Button>
+            <Button variant="outline">Apply filters</Button>
           </div>
         </div>
       </div>

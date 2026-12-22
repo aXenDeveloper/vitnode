@@ -21,7 +21,7 @@ export const ClearCacheAction = ({
         try {
           await onClearCache();
         } catch {
-          toast.error(tErrors("title"), {
+          toast.error(t("error"), {
             description: tErrors("internal_server_error"),
           });
 
@@ -29,7 +29,9 @@ export const ClearCacheAction = ({
         }
 
         onClose();
-        toast.success(t("success"));
+        toast.success(t("success.title"), {
+          description: t("success.desc"),
+        });
       }}
       textSubmit={t("confirm")}
       title={t("title")}

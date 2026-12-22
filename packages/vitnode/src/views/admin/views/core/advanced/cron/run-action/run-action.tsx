@@ -12,27 +12,30 @@ import type { RunCron } from "./run-cron";
 
 export const RunActionCronTable = ({
   id,
+  name,
   onRun,
 }: {
   id: number;
+  name: string;
   onRun: RunCron;
 }) => {
   const t = useTranslations("admin.advanced.cron.list.actions.runNow");
-  const tError = useTranslations("core.global.errors");
   const canRun = useAdminStaffPermission(
     coreStaffPermissions.admin.cron.canRun,
   );
   const [_, formAction, isPending] = useActionState(async () => {
     const mutation = await onRun(id);
     if (mutation?.error) {
-      toast.error(tError("title"), {
-        description: tError("internal_server_error"),
+      toast.error(t("error.title", { name }), {
+        description: t("error.desc"),
       });
 
       return;
     }
 
-    toast.success(t("success"));
+    toast.success(t("success.title"), {
+      description: t("success.desc", { name }),
+    });
   }, null);
 
   if (!canRun) {

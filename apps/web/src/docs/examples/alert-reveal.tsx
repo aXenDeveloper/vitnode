@@ -16,7 +16,7 @@ export default function AlertRevealExample() {
       <AlertReveal className="pb-4" shakeKey={attempts}>
         {attempts > 0 ? (
           <Alert variant="destructive">
-            <AlertTitle>That code didn&apos;t work</AlertTitle>
+            <AlertTitle>That code didn’t work</AlertTitle>
             <AlertDescription>Check the code and try again.</AlertDescription>
           </Alert>
         ) : null}
@@ -34,7 +34,7 @@ export default function AlertRevealExample() {
           variant="outline"
         >
           <ArrowCounterClockwiseIcon aria-hidden="true" />
-          Clear
+          Clear error
         </Button>
       </div>
     </div>

@@ -69,14 +69,15 @@ export const CreateStaffFormContent = ({
 
       // `409` is the one refusal with a cause worth naming: that role or user is
       // already in this staff group, and the fix is to edit the existing entry.
-      toast.error(
-        result.error.status === 409 ? t("already_exists") : t("error"),
-      );
+      const exists = result.error.status === 409;
+      toast.error(t(exists ? "already_exists" : "error"), {
+        description: t(exists ? "already_exists_desc" : "error_desc"),
+      });
 
       return;
     }
 
-    toast.success(t("success"));
+    toast.success(t("success"), { description: t("success_desc") });
     onCreated(result.data.id);
   };
 
@@ -171,7 +172,7 @@ export const CreateStaffFormContent = ({
                 </span>
               ) : (
                 <span className="text-muted-foreground">
-                  {t("search_user")}
+                  {t("select_user")}
                 </span>
               )
             }

@@ -119,7 +119,7 @@ Only top-level modules are read. A listener on a nested module, such as `admin/n
 
 ### Check the result
 
-1. Create an account. Use **AdminCP → Users → Add User**, or sign up on the public site in a private window.
+1. Create an account. Use **AdminCP → Members → Add member**, or sign up on the public site in a private window.
 2. Open **Debug Panel → Queue** (`/admin/core/debug/queue`). A `welcome-member` task from `site-notes` is **pending**.
 3. Run the processor. With a cron adapter, wait for the next minute. During development, trigger cron yourself with the `CRON_SECRET` from your `.env`:
 

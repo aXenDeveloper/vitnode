@@ -27,6 +27,7 @@ import {
   CONTENT_VISIBILITY_ICONS,
   ContentVisibilityDialog,
 } from "../actions/visibility-dialog";
+import { contentNounArgs } from "../content-labels";
 import { useContentForm } from "./context";
 import { ContentFormSubmit } from "./primitives";
 import { ContentFormButtonSkeleton } from "./skeleton";
@@ -54,11 +55,7 @@ const PublicationDialog = ({
   const t = useTranslations("core.content");
   const { publication, singular, title } = useContentForm();
   const hidden = useContentFormHidden();
-  const description = t.rich(`${action}.desc`, {
-    title: () => (
-      <span className="text-foreground font-bold">{title ?? singular}</span>
-    ),
-  });
+  const description = t(`${action}.desc`);
 
   return (
     <ConfirmActionAlertDialog
@@ -79,8 +76,8 @@ const PublicationDialog = ({
       }}
       open={open}
       submitVariant={action === "unpublish" ? "destructive" : "default"}
-      textSubmit={t(`${action}.confirm`)}
-      title={t(`${action}.title`, { name: singular })}
+      textSubmit={t(`${action}.confirm`, contentNounArgs(singular))}
+      title={t(`${action}.title`, { title: title ?? singular })}
     />
   );
 };

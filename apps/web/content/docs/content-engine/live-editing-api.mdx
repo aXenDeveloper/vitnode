@@ -42,7 +42,7 @@ The routes live under the content type's staff API module. Each needs an AdminCP
 
 - `action` is `acquire`, `renew` or `release`.
 - `locale` is `null` for a field that is not localized, and an enabled language code for a localized one. One draft write never mixes the two.
-- A draft write accepts only fields you hold a lock on, and validates each value with the field's rules. It never touches the record; **Save** does that.
+- A draft write accepts only fields you hold a lock on, and validates each value with the field's rules. It never touches the record; **Save changes** does that.
 
 Taking a lock on the excerpt:
 

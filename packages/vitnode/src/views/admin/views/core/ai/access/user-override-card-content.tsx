@@ -152,7 +152,7 @@ export const AiUserOverrideCardContent = ({
                   }}
                   open={removeOpen}
                   textSubmit={t("remove.confirm")}
-                  title={t("remove.title")}
+                  title={t("remove.question")}
                 />
               </>
             ) : null}

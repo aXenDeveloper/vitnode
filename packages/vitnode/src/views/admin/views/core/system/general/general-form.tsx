@@ -314,7 +314,6 @@ export const GeneralSettingsForm = ({
   title: string;
 }) => {
   const t = useTranslations("admin.system.general");
-  const tError = useTranslations("core.global.errors");
   const config = getVitNodeConfig();
   const defaults = React.useMemo(() => generalDefaultsOf(config), [config]);
   // What the draft was started from: refetches in the background do not
@@ -410,11 +409,11 @@ export const GeneralSettingsForm = ({
 
         return;
       }
-      toast.error(tError("title"), {
+      toast.error(t("errors.save_title"), {
         description:
           result.error.status === 403
             ? t("errors.forbidden")
-            : tError("internal_server_error"),
+            : t("errors.save_desc"),
       });
 
       return;

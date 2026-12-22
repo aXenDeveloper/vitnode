@@ -316,7 +316,6 @@ export const NavigationForm = ({
   title: string;
 }) => {
   const t = useTranslations("admin.system.navigation");
-  const tError = useTranslations("core.global.errors");
   const { defaultLocale } = getVitNodeConfig().i18n;
   // What the draft was started from: background refetches never replace it.
   const [base, setBase] = React.useState(data);
@@ -368,11 +367,11 @@ export const NavigationForm = ({
 
         return;
       }
-      toast.error(tError("title"), {
+      toast.error(t("errors.save_title"), {
         description:
           result.error.status === 403
             ? t("errors.forbidden")
-            : tError("internal_server_error"),
+            : t("errors.save_desc"),
       });
 
       return;

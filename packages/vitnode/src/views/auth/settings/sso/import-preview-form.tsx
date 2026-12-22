@@ -110,7 +110,9 @@ export const ImportPreviewForm = ({
       .filter(field => values[previewFieldId(field)]);
 
     if (fields.length === 0) {
-      toast.error(t("import.pick_one"));
+      toast.error(t("import.pick_one"), {
+        description: t("import.pick_one_desc", { provider: providerName }),
+      });
 
       return;
     }
@@ -126,11 +128,14 @@ export const ImportPreviewForm = ({
         return;
       }
 
-      toast.error(t(`errors.${result.failure}.title`), {
-        description: t(`errors.${result.failure}.desc`, {
-          provider: providerName,
-        }),
-      });
+      toast.error(
+        t(`errors.${result.failure}.title`, { provider: providerName }),
+        {
+          description: t(`errors.${result.failure}.desc`, {
+            provider: providerName,
+          }),
+        },
+      );
       onClose();
 
       return;
@@ -157,9 +162,13 @@ export const ImportPreviewForm = ({
         ].join(" "),
       });
     } else if (result.results.avatar === "failed") {
-      toast.error(t("preview.avatar_failed"));
+      toast.error(t("preview.avatar_failed_title"), {
+        description: t("preview.avatar_failed"),
+      });
     } else {
-      toast.info(t("preview.unchanged"));
+      toast.info(t("preview.unchanged"), {
+        description: t("preview.unchanged_desc", { provider: providerName }),
+      });
     }
 
     onClose();

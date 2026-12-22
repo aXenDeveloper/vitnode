@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 const formSchema = z.object({
-  url: z.url('That does not look like a link'),
+  url: z.url('Enter a link like https://example.com.'),
   text: z.string().optional(),
 })
 

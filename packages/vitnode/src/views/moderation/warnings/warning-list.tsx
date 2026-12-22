@@ -47,6 +47,7 @@ import {
 
 const RevokeDialog = ({
   description,
+  failed,
   onClose,
   onRevoke,
   open,
@@ -56,6 +57,7 @@ const RevokeDialog = ({
   title,
 }: {
   description: string;
+  failed: string;
   onClose: () => void;
   onRevoke: (reason: string) => Promise<WarningResult<unknown>>;
   open: boolean;
@@ -65,19 +67,26 @@ const RevokeDialog = ({
   title: string;
 }) => {
   const t = useTranslations("core.moderation.warn");
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const queryClient = useQueryClient();
   const formSchema = z.object({
     reason: z
-      .string()
+      .string({ error: tConfirm("reason_required") })
       .trim()
-      .min(WARNING_LIMITS.explanationMinLength)
-      .max(WARNING_LIMITS.noteMaxLength),
+      .min(WARNING_LIMITS.explanationMinLength, {
+        error: tConfirm("reason_min", {
+          count: WARNING_LIMITS.explanationMinLength,
+        }),
+      })
+      .max(WARNING_LIMITS.noteMaxLength, {
+        error: tConfirm("reason_max", { count: WARNING_LIMITS.noteMaxLength }),
+      }),
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const result = await onRevoke(values.reason);
     if (!result.ok) {
-      toast.error(t("errors.title"), {
+      toast.error(failed, {
         description: t(
           `errors.${result.failure === "conflict" ? "unknown" : result.failure}`,
         ),
@@ -294,6 +303,7 @@ export const RevokeWarningButton = ({
   warning: ModcpStaffWarning;
 }) => {
   const t = useTranslations("core.moderation.warn");
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const [revoking, setRevoking] = React.useState(false);
   if (warning.status === "revoked") return null;
 
@@ -311,6 +321,7 @@ export const RevokeWarningButton = ({
       </Button>
       <RevokeDialog
         description={t("revoke.desc")}
+        failed={tConfirm("revoke_failed")}
         onClose={() => {
           setRevoking(false);
         }}
@@ -333,6 +344,7 @@ export const LiftSanctionButton = ({
   sanction: ModcpSanction;
 }) => {
   const t = useTranslations("core.moderation.warn");
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const [lifting, setLifting] = React.useState(false);
 
   return (
@@ -349,6 +361,7 @@ export const LiftSanctionButton = ({
       </Button>
       <RevokeDialog
         description={t("sanctions.lift_desc")}
+        failed={tConfirm("lift_failed")}
         onClose={() => {
           setLifting(false);
         }}

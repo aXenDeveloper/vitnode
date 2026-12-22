@@ -123,7 +123,7 @@ export const TermsAcceptScreen = ({ returnTo }: { returnTo?: string }) => {
     try {
       const result = await signOut();
       if (!result.ok) {
-        toast.error(t("error_title"), { description: t("error_desc") });
+        toast.error(t("sign_out_error"), { description: t("error_desc") });
       }
     } finally {
       setPending(null);

@@ -36,12 +36,12 @@ export default function HoverCardMentionExample() {
       , that fixed it! For anyone else stuck, the full answer is in{' '}
       <HoverCard>
         <HoverCardTrigger className={linkClassName} href="#thread-1234">
-          Login fails after password reset
+          Sign-in fails after password reset
         </HoverCardTrigger>
         <HoverCardContent className="flex w-72 flex-col gap-2">
           <Badge variant="success">Solved</Badge>
           <p className="text-foreground text-sm font-medium text-balance">
-            Login fails after password reset
+            Sign-in fails after password reset
           </p>
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
             <ChatIcon aria-hidden className="size-3.5" weight="duotone" />

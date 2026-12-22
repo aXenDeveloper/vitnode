@@ -119,7 +119,7 @@ export default function AutoFormSplitExample() {
               {...props}
               description="Shown in the header and in emails."
               label="Community name"
-              tip="Changing it does not change your domain."
+              tip="Changing it doesn’t change your domain."
             />
           ),
         },

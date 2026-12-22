@@ -17,9 +17,9 @@ Members and staff upload avatar and cover images within limits set per role. Wit
 | **Settings → Overview** (`/settings`) | The owner | Avatar only |
 | AdminCP (`/admin/core/users/[id]`) | Staff with `users:can_edit`, plus `users:can_edit_admin` for a staff target | Avatar and cover |
 
-Each place shows a camera button that opens one dialog. With an image already set, radio buttons pick **Upload** or **Delete**; otherwise the dialog opens the file picker directly.
+Each place shows a camera button that opens one dialog. With an image already set, radio buttons pick **Change avatar** or **Remove avatar** (**Change cover image** or **Remove cover image** for a cover); otherwise the dialog opens the file picker directly.
 
-Staff can set an image even when the user's roles don't allow uploads, but the role's size cap still applies.
+Staff can set an image even when the member's roles don't allow uploads, but the role's size cap still applies.
 
 ## Role settings
 
@@ -34,7 +34,7 @@ Staff can set an image even when the user's roles don't allow uploads, but the r
 | Allow cover image upload | `allowUploadCover`  | `true`  |
 | Maximum cover size (kB)  | `maxCoverSize`      | `5120`  |
 
-One allowing role is enough, and the user gets the largest cap among the roles that allow it. The dialog shows the cap before the file is picked, and the server checks it again.
+One allowing role is enough, and the member gets the largest cap among the roles that allow it. The dialog shows the cap before the file is picked, and the server checks it again.
 
 ## API
 

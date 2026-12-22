@@ -39,7 +39,7 @@ export default function AvatarFallbackDemo() {
         variant="outline"
       >
         <ArrowCounterClockwiseIcon aria-hidden />
-        Reload
+        Reload avatars
       </Button>
     </div>
   )

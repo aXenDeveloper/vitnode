@@ -26,10 +26,10 @@ const reasons = ['Spam', 'Harassment', 'Off-topic', 'Something else']
 
 export default definePlayground<Values>({
   initial: {
-    description: "Moderators see your report. The author doesn't.",
+    description: 'Moderators see your report. The author doesn’t.',
     direction: 'bottom',
     'DrawerContent.handle': true,
-    title: "What's wrong with this post?",
+    title: 'What’s wrong with this post?',
   },
   controls: {
     direction: { kind: 'select' },
@@ -54,7 +54,7 @@ export default definePlayground<Values>({
         <div className="mx-auto flex w-full max-w-sm flex-col">
           <DrawerHeader>
             <DrawerTitle>
-              {values.title || "What's wrong with this post?"}
+              {values.title || 'What’s wrong with this post?'}
             </DrawerTitle>
             {values.description ? (
               <DrawerDescription>{values.description}</DrawerDescription>
@@ -125,7 +125,7 @@ export default definePlayground<Values>({
                 children: [
                   {
                     name: 'DrawerTitle',
-                    children: [values.title || "What's wrong with this post?"],
+                    children: [values.title || 'What’s wrong with this post?'],
                   },
                   values.description
                     ? {

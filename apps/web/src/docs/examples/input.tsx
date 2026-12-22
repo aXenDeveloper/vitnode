@@ -5,11 +5,8 @@ import { z } from 'zod'
 
 export default function InputExample() {
   const formSchema = z.object({
-    username: z
-      .string()
-      .min(3, 'Usernames need at least 3 characters')
-      .default(''),
-    email: z.email('That does not look like an email address').default(''),
+    username: z.string().min(3, 'Use at least 3 characters.').default(''),
+    email: z.email('Enter an email like name@example.com.').default(''),
   })
 
   return (

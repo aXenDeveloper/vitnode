@@ -38,7 +38,7 @@ export default function FieldChoiceCardExample() {
   return (
     <FieldSet className="not-prose w-full">
       <FieldLegend variant="label">Plan</FieldLegend>
-      <FieldDescription>You can switch plans at any time.</FieldDescription>
+      <FieldDescription>Switch plans at any time.</FieldDescription>
 
       <RadioGroup defaultValue="team">
         {plans.map((plan) => (

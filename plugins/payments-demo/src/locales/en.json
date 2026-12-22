@@ -4,16 +4,16 @@
     "items": {
       "sticker_pack": {
         "title": "Demo sticker pack",
-        "desc": "A pretend pack of stickers. Buying it in test mode moves no real money and proves the whole payment flow."
+        "desc": "A pretend pack of stickers. Buying it in test mode moves no real money and runs through the whole payment flow."
       }
     },
     "shop": {
       "title": "Payments demo",
-      "desc": "Buy one fixed-price item with a hosted checkout. The price is set on the server, and the purchase counts only once the provider confirms the payment.",
+      "desc": "Buy one fixed-price item with a hosted checkout. The server sets the price, and the purchase counts only once the provider confirms the payment.",
       "loading": "Loading the item",
       "provider": "Pay with",
-      "no_providers": "No payment provider is configured yet, so this item cannot be bought.",
-      "buy": "Buy now",
+      "no_providers": "No payment provider is set up yet, so you can’t buy this item.",
+      "buy": "Buy sticker pack",
       "owned": "You own this item",
       "view_purchase": "View purchase"
     },
@@ -30,15 +30,15 @@
         },
         "pending": {
           "title": "Waiting for payment",
-          "desc": "We have not received a confirmed payment yet. If you just paid, this page updates by itself in a few seconds."
+          "desc": "We haven’t received a confirmed payment yet. If you just paid, this page updates by itself in a few seconds."
         },
         "processing": {
           "title": "Payment processing",
           "desc": "Your payment method takes a while to settle. This page updates once the provider confirms it."
         },
         "failed": {
-          "title": "Payment failed",
-          "desc": "The provider could not complete the payment. Nothing was charged; you can try again."
+          "title": "Payment didn’t go through",
+          "desc": "The provider couldn’t complete the payment. Nothing was charged, so you can try again."
         },
         "expired": {
           "title": "Checkout expired",
@@ -52,12 +52,12 @@
     },
     "errors": {
       "already_owned": {
-        "title": "Already yours",
-        "desc": "You have already bought this item."
+        "title": "You already own this item",
+        "desc": "You bought it earlier, so there’s nothing to pay."
       },
       "already_paid": {
         "title": "Already paid",
-        "desc": "Your earlier payment for this item went through. It will show as yours in a moment."
+        "desc": "Your earlier payment for this item went through. It shows as yours in a moment."
       },
       "payment_in_progress": {
         "title": "A checkout is still open",
@@ -69,23 +69,23 @@
       },
       "provider_not_found": {
         "title": "Payment method unavailable",
-        "desc": "That payment provider is not available. Pick another one."
+        "desc": "This payment provider isn’t available. Choose another one."
       },
       "provider_rejected": {
-        "title": "Checkout refused",
-        "desc": "The payment provider refused to start the checkout. Try again later."
+        "title": "Couldn’t start the checkout",
+        "desc": "The payment provider refused to start it. Try again later."
       },
       "provider_unavailable": {
-        "title": "Provider unreachable",
-        "desc": "The payment provider did not answer. Nothing was charged; try again in a moment."
+        "title": "Couldn’t reach the payment provider",
+        "desc": "Nothing was charged. Try again in a moment."
       },
       "unauthorized": {
-        "title": "Sign in first",
-        "desc": "Sign in to buy this item."
+        "title": "Sign in to buy this item",
+        "desc": "You need an account to buy it."
       },
       "unknown": {
-        "title": "Something went wrong",
-        "desc": "We could not load or start the purchase. Try again in a moment."
+        "title": "Couldn’t load or start the purchase",
+        "desc": "Try again in a moment."
       }
     }
   }

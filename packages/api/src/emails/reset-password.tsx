@@ -29,18 +29,17 @@ ResetPasswordEmailTemplate.PreviewProps = {
           reset_password: {
             email: {
               subject: "Reset your password",
-              greeting: "Hello {name}!",
+              greeting: "Hello, {name}",
               intro:
-                "We received a request to reset your password for your account.",
-              button: "Reset Password",
+                "We received a request to reset the password for your account.",
+              button: "Reset password",
               instructions:
-                "Click the button above to reset your password. This link will expire in 30 minutes for security reasons.",
+                "Use the button above to choose a new password. For your security, the link works for 30 minutes.",
               no_action:
-                "If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.",
-              security_note:
-                "For your security, this request was made from IP address: {ip}",
-              help: "If you're having trouble with the button above, copy and paste the URL below into your web browser:",
-              expire_time: "This link will expire on {date}",
+                "If you didn’t ask for a password reset, ignore this email. Your password stays the same.",
+              security_note: "This request came from IP address {ip}.",
+              help: "Button not working? Copy this link into your browser:",
+              expire_time: "This link expires on {date}.",
             },
           },
         },

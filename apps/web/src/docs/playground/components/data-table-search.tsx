@@ -23,7 +23,7 @@ const columns: ColumnDef<DemoUser>[] = [
 const defaultOrder = { column: 'name', order: 'asc' } as const
 
 export default definePlayground<Values>({
-  initial: { search: true, searchPlaceholder: "Search users... try 'hopper'" },
+  initial: { search: true, searchPlaceholder: 'Search members… try “hopper”' },
   controls: {
     search: { kind: 'boolean' },
     searchPlaceholder: {

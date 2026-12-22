@@ -20,7 +20,7 @@ const Verdict = ({ good }: { good: boolean }) => (
     ) : (
       <XIcon aria-hidden className="size-3.5" />
     )}
-    {good ? 'Do' : "Don't"}
+    {good ? 'Do' : 'Don’t'}
   </span>
 )
 
@@ -48,7 +48,7 @@ export default function IconsDoDont() {
   return (
     <div className="not-prose grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
       <Example
-        caption='Give icon-only buttons an aria-label, like "Delete post".'
+        caption="Give icon-only buttons an aria-label, like “Delete post”."
         good
       >
         <Button aria-label="Delete post" size="icon" variant="outline">

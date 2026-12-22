@@ -25,12 +25,16 @@ export const ReindexCollectionAction = ({
       const result = await onRebuild(itemType);
 
       if (result.error) {
-        toast.error(t("admin.rebuildError"));
+        toast.error(t("admin.rebuildError"), {
+          description: t("admin.rebuildErrorDesc"),
+        });
 
         return;
       }
 
-      toast.success(t("admin.reindexQueued", { collection: label }));
+      toast.success(t("admin.reindexQueued", { collection: label }), {
+        description: t("admin.rebuildQueuedDesc"),
+      });
     });
   };
 

@@ -166,7 +166,9 @@ export const RecountReputationButton = ({
       onSubmit={async ({ onClose }) => {
         const result = await onRecount();
         if ("error" in result) {
-          toast.error(t("recount_error"));
+          toast.error(t("recount_error"), {
+            description: t("recount_error_desc"),
+          });
 
           return;
         }
@@ -365,9 +367,9 @@ export const ReactionsContent = ({
             },
           ]}
           customNoResults={{
-            description: t("desc"),
+            description: t("empty_desc"),
             icon: <SmileyIcon aria-hidden weight="duotone" />,
-            title: t("title"),
+            title: t("empty_title"),
           }}
           edges={reactions}
           id="reactions-table"

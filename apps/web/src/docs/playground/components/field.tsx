@@ -19,7 +19,7 @@ import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
 const CONTROLS = {
   Input: {
     description: 'Only used when your main inbox goes missing.',
-    error: 'That does not look like an email address yet.',
+    error: 'Enter an email like name@example.com.',
     id: 'backup-email',
     label: 'Backup email',
   },

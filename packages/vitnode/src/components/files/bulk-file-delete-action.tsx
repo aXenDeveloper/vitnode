@@ -21,7 +21,6 @@ export const BulkFileDeleteAction = ({
   }) => Promise<BulkDeleteFilesResult>;
 }) => {
   const t = useTranslations(namespace);
-  const tGlobal = useTranslations("core.global.errors");
   const { selected } = useDataTableSelection();
   const [heldByRevisions, setHeldByRevisions] = React.useState<number[]>([]);
   const isForcing = heldByRevisions.length > 0;
@@ -29,11 +28,13 @@ export const BulkFileDeleteAction = ({
 
   const report = (result: BulkDeleteFilesResult) => {
     if (result.deleted > 0) {
-      toast.success(t("bulk_delete.success", { count: result.deleted }));
+      toast.success(t("bulk_delete.success", { count: result.deleted }), {
+        description: t("bulk_delete.success_desc", { count: result.deleted }),
+      });
     }
 
     if (result.blockedByContent > 0) {
-      toast.error(tGlobal("title"), {
+      toast.error(t("bulk_delete.error", { count: result.blockedByContent }), {
         description: t("bulk_delete.in_use.content", {
           count: result.blockedByContent,
         }),
@@ -41,8 +42,8 @@ export const BulkFileDeleteAction = ({
     }
 
     if (result.failed > 0) {
-      toast.error(tGlobal("title"), {
-        description: tGlobal("internal_server_error"),
+      toast.error(t("bulk_delete.error", { count: result.failed }), {
+        description: t("bulk_delete.error_desc"),
       });
     }
   };
@@ -76,7 +77,7 @@ export const BulkFileDeleteAction = ({
       textSubmit={
         isForcing
           ? t("bulk_delete.in_use.revisions.confirm")
-          : t("bulk_delete.confirm")
+          : t("bulk_delete.confirm", { count: ids.length })
       }
       title={t("bulk_delete.title", { count: ids.length })}
     >

@@ -223,7 +223,9 @@ export const WarningThresholdsContent = ({
           if (!deleting) return;
           const result = await onDelete(deleting.id);
           if ("error" in result) {
-            toast.error(t("delete.error"));
+            toast.error(t("delete.error"), {
+              description: t("delete.error_desc"),
+            });
 
             return;
           }

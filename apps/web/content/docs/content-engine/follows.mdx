@@ -197,12 +197,12 @@ The migration adds `core_content_follows`, with an `anonymous` column for hidden
 2. Open the panel with the arrow. **A notification for every new comment** is checked under **In the app**, from Alex's account defaults.
 
 <ImgDocs
-  alt="The Following this content panel with 5 followers: In the app with A notification for every new comment checked, Follow anonymously, a Save button and a Notification settings link"
+  alt="The Following this content panel with 5 followers: In the app with A notification for every new comment checked, Follow anonymously, a Save changes button and a Notification settings link"
   src={menu}
   withoutBackground
 />
 
-With an [email adapter](/docs/dev/email), the panel also lists **By email**: **No emails**, an email for every new comment, a daily email or a weekly email. Changes apply when Alex clicks **Save**, or **Follow** before following. When in-app and email are both off, the panel says Alex won't be notified.
+With an [email adapter](/docs/dev/email), the panel also lists **By email**: **No emails**, an email for every new comment, a daily email or a weekly email. Changes apply when Alex clicks **Save changes**, or **Follow** before following. When in-app and email are both off, the panel says Alex won't be notified.
 
 3. In another browser, sign in as Sam and post a comment on the topic.
 4. Back as Alex, open the bell. "Sam commented on …, a topic you follow" is there. Click it: the comment permalink opens the topic at Sam's comment.
@@ -213,15 +213,15 @@ With an [email adapter](/docs/dev/email), the panel also lists **By email**: **N
   withoutBackground
 />
 
-5. Open the panel again, check **Follow anonymously** and click **Save**. Click the follower count: the list shows Alex marked **Anonymous**, and Sam does not see Alex in it. Anonymous followers still count. Members with **Browse anonymously** on find this box already checked on new follows.
+5. Open the panel again, check **Follow anonymously** and click **Save changes**. Click the follower count: the list shows Alex marked **Anonymous**, and Sam does not see Alex in it. Anonymous followers still count. Members with **Browse anonymously** on find this box already checked on new follows.
 6. Click **Following** to unfollow. The toast offers **Undo**, which restores the previous delivery. Leave it and post another comment as Sam: Alex gets no notification. A later **Follow** starts again with the account defaults.
 
 ## Choose account defaults
 
-Members set their defaults under **Following** on `/settings/notifications`:
+Members set their defaults under **Following topics and articles** on `/settings/notifications`:
 
-- **Follow what I reply to** follows the topic or article when they comment or reply. A submitted comment waiting for approval counts too. It never overrides an earlier unfollow.
-- **Notify me in the app** and **Email new follows** are what a new follow starts with.
+- **Follow when I reply or comment** follows the topic or article when they comment or reply. A submitted comment waiting for approval counts too. It never overrides an earlier unfollow.
+- **In-app notifications** and **Email notifications** are what a new follow starts with.
 
 <ImgDocs
   alt="The Following topics and articles section of the notification settings with Follow when I reply or comment off, In-app notifications on and Email notifications set to Off"

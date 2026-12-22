@@ -237,7 +237,7 @@ export const ReactionForm = ({
   const locale = useLocale();
   const formSchema = reactionFormSchema(
     reaction,
-    t("code_desc"),
+    t("code_invalid"),
     tErrors("field_required"),
   );
 

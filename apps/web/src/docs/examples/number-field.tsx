@@ -30,7 +30,7 @@ export default function NumberFieldExample() {
       </NumberField>
       <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
         {coffees === 8
-          ? 'That is the limit. Your heart says thanks.'
+          ? 'That’s the limit. Your heart says thanks.'
           : `Value: ${coffees ?? 'empty'}`}
       </p>
     </div>

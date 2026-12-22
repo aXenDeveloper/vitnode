@@ -63,7 +63,7 @@ const RevokeDeviceButton = ({
           onClose();
         }}
         textSubmit={t("signOutSubmit")}
-        title={t("signOutTitle")}
+        title={t("signOutTitle", { device: deviceName })}
       >
         <TooltipTrigger
           render={<Button aria-label={label} size="icon-sm" variant="ghost" />}

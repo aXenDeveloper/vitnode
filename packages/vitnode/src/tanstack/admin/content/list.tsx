@@ -25,7 +25,10 @@ import {
   contentEditHref,
 } from "@/content/index";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { contentLabelsFrom } from "@/views/admin/views/content/content-labels";
+import {
+  contentLabelsFrom,
+  contentNounArgs,
+} from "@/views/admin/views/content/content-labels";
 import { contentBulkActions } from "@/views/admin/views/content/table/bulk-actions-model";
 import {
   buildContentTableColumns,
@@ -259,7 +262,10 @@ const ContentListTable = ({
           customNoResults={
             isNarrowed
               ? undefined
-              : { description: t("empty.desc"), title: t("empty.title") }
+              : {
+                  description: t("empty.desc"),
+                  title: t("empty.title", contentNounArgs(labels.plural)),
+                }
           }
           edges={data.edges}
           filters={filters.length > 0 ? filters : undefined}

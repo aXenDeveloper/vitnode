@@ -39,7 +39,7 @@ export default function EmptySearchExample() {
         <InputGroupInput
           aria-label="Search integrations"
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search integrations..."
+          placeholder="Search integrations…"
           value={query}
         />
         <InputGroupAddon>
@@ -69,8 +69,8 @@ export default function EmptySearchExample() {
             </EmptyMedia>
             <EmptyTitle>No integrations found</EmptyTitle>
             <EmptyDescription>
-              Nothing matches &ldquo;{trimmed}&rdquo;. Check the spelling or try
-              a shorter search.
+              Nothing matches “{trimmed}”. Check the spelling or try a shorter
+              search.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>

@@ -145,7 +145,7 @@ excerpt: field.textarea({
 
 ### Give editors access
 
-A root role can use the button right away. Other roles need the action's permission and an AI points allowance: open **Users → Roles**, edit the role and use its **AI** section. `defaultGranted: true` turns the permission on, but the default monthly points are `0`. See [AI access](/docs/dev/ai/admin#ai-access).
+A root role can use the button right away. Other roles need the action's permission and an AI points allowance: open **Members → Roles**, edit the role and use its **AI** section. `defaultGranted: true` turns the permission on, but the default monthly points are `0`. See [AI access](/docs/dev/ai/admin#ai-access).
 
 </Step>
 
@@ -165,10 +165,10 @@ The panel warns before stale text replaces anything:
 
 | When                                      | The panel                                                                                              |
 | :---------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| The sources changed since the suggestion  | Says _"The text it was written from changed since. Try again for an up-to-date suggestion."_           |
+| The sources changed since the suggestion  | Says _"The text this was written from has changed. Try again for an up-to-date suggestion."_           |
 | The editor typed into the field after asking | Renames the accept button to **Replace my newer text**                                              |
 
-The **AI** button appears only when AI is on, the action is enabled, a configured model can run it, and the admin's roles grant its permission. Each run shows in **Debug Panel → AI logs**. Accept and discard are recorded for statistics and never change the charge. Each [error code](/docs/dev/ai/errors#error-codes) has its own message, such as _"The AI provider failed. Nothing was charged to you."_
+The **AI** button appears only when AI is on, the action is enabled, a configured model can run it, and the admin's roles grant its permission. Each run shows in **Debug Panel → AI logs**. Accept and discard are recorded for statistics and never change the charge. Each [error code](/docs/dev/ai/errors#error-codes) has its own message, such as _"The AI provider didn't answer, and you weren't charged. Try again in a moment."_
 
 ## The ai field option
 

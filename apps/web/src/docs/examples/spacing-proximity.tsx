@@ -70,7 +70,7 @@ const Example = ({ caption, good }: { caption: string; good: boolean }) => (
       ) : (
         <XIcon aria-hidden className="size-3.5" />
       )}
-      {good ? 'Do' : "Don't"}
+      {good ? 'Do' : 'Don’t'}
     </span>
     <SettingsForm good={good} />
     <figcaption className="text-muted-foreground text-xs leading-relaxed">

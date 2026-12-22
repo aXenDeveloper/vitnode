@@ -45,7 +45,7 @@ const plugins: DemoPlugin[] = [
   {
     id: 4,
     name: 'Shop',
-    description: 'Sell merch. The rubber ducks will not sell themselves.',
+    description: 'Sell merch. The rubber ducks won’t sell themselves.',
     enabled: true,
     Icon: ShoppingBagIcon,
   },

@@ -23,6 +23,20 @@ export type ContentRouteLabels = Pick<
   "desc" | "plural" | "singular" | "title"
 >;
 
+/**
+ * A content type's noun for a message, in both spellings: `name` as its label
+ * is written ("Article") and `noun` for the middle of a sentence ("article").
+ * Acronyms and mixed-case names ("FAQ", "YouTube video") keep their capitals.
+ */
+export const contentNounArgs = (
+  name: string,
+): { name: string; noun: string } => ({
+  name,
+  noun: /^\p{Lu}[^\p{Lu}\s]*(?:\s|$)/u.test(name)
+    ? name.charAt(0).toLocaleLowerCase() + name.slice(1)
+    : name,
+});
+
 /** {@link ContentLabels}, narrowed to what a loader may return. */
 export const contentRouteLabels = ({
   desc,

@@ -41,9 +41,7 @@ export const DeliveryPanel = ({
   if (!data?.data) {
     return (
       <p className="text-destructive text-sm leading-relaxed">
-        {data?.error !== undefined && data.error !== ""
-          ? data.error
-          : t("load_failed")}
+        {t("load_failed")}
       </p>
     );
   }

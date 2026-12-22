@@ -1,4 +1,4 @@
-export const HOME_TITLE = 'Plugin-First App Framework for AI Coding Agents'
+export const HOME_TITLE = 'Plugin-first app framework for AI coding agents'
 
 export const HOME_DESCRIPTION =
   'VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons.'

@@ -17,7 +17,7 @@ export default function SwitchExample() {
           component: (props) => (
             <AutoFormSwitch
               {...props}
-              description="Only staff can browse the community while it's on."
+              description="Only staff can browse the community while it’s on."
               label="Maintenance mode"
             />
           ),

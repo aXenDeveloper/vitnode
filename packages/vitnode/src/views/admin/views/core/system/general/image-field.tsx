@@ -108,7 +108,11 @@ export const useImageUpload = (kind: SiteSettingsImageKind) => {
         toast.error(t("upload_error.title"), {
           description:
             adminErrorBodyOf<SiteSettingsErrorBody>(result.error.message)
-              ?.message ?? t("upload_error.desc"),
+              ?.code === "INVALID_UPLOAD"
+              ? t("upload_error.rejected", {
+                  max: formatBytes(SITE_SETTINGS_UPLOAD_LIMITS.imageMaxBytes),
+                })
+              : t("upload_error.desc"),
         });
 
         return null;

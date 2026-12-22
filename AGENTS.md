@@ -93,8 +93,21 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - A button that stays on screen and switches state (Follow/Following, Pin/Unpin, Publish/Unpublish, Show/Hide) animates the change with `ActionSwapIcon` + `ActionSwapText` from `@vitnode/core/components/ui/action-swap` (keyed by a `value` naming the state), never a bare `{on ? <A /> : <B />}` swap; `ActionSwapButton` for local toggles. Not for buttons that close or leave, rotating chevrons, or `CopyButton`.
 - A number that changes on screen (counts, totals, prices, scores, live stats) rolls to its new value with `SlidingNumber` from `@vitnode/core/components/ui/sliding-number`; pass an `Intl.NumberFormat` as `formatter` for grouping, currency or units. Never hand-roll a count-up (`requestAnimationFrame`, timers, `textContent` writes, CSS counters) or swap the text bare. `Counter` already uses it.
 - Tailwind scale only (no `p-[16px]`); spacing with `gap-*`, never `space-*`, never mixing margin/padding with gap on one element; avoid floats/absolute positioning. Body text `leading-relaxed`, ≥14px; `text-balance`/`text-pretty` on headings.
+- Any screen, dialog or table must work from a 320px phone to a wide desktop, and in short windows. Use the `responsive-strategy` skill when you build or change layout: content decides the breakpoints, footer buttons of a dialog stay on one line when they fit, and nothing scrolls the page sideways.
 - After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
 - When an action makes content appear, disappear or reorder (mark an answer, change a sort, a block that opens), animate it with the `emil-animations` skill so nothing jumps: open and close its space (`grid-rows-[0fr]`→`[1fr]`) instead of popping it in, move reordered items from their old place (FLIP), and keep leaving content on screen until it has folded away. Use `transform` and `opacity`, 150–300 ms, ease-out to enter, ease-in-out to move, exits faster than enters. No motion on page load or for keyboard navigation, and an opacity-only path for reduced motion. Check it frame by frame, and make sure that content on screen never shows through the content passing over it.
+
+### UI writing
+
+- Use the `ux-writing` skill for every string people see: buttons, titles, errors, toasts, empty states, confirmations, emails. Terms and names live in `ux-writing.json`; follow them in every locale file.
+- Buttons are the verb and the thing ("Create role", "Save changes"), never "Submit", "OK" or "Yes". Sentence case everywhere, numerals, contractions, typographic ’ “ ” and …, no "please".
+- Every `ConfirmActionAlertDialog` gets a `title` that names the action and the thing ("Delete “{name}”?"), a `description` with what goes with it, and a `textSubmit` that repeats the verb. Never "Are you sure?".
+- Errors say what happened and how to fix it in at most two sentences. Never "Something went wrong", "Invalid …", a status code or `error.message` on screen.
+- Toasts lead with the thing and a past-tense verb ("Role deleted"), and the description says which one.
+- People with an account are members and the site is run by administrators and moderators. The panels are AdminCP and ModCP.
+- Change the English and the Polish text together when the meaning changes. Update docs that quote a label you renamed.
+
+Both skills are pinned in `skills-lock.json`. If they're missing from `.agents/skills`, restore them with `npx skills@latest install`, then check your copy with `node .agents/skills/ux-writing/scripts/check-ux-writing.mjs <dir>`.
 
 ### Docs and JSDoc
 

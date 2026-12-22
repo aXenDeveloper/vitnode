@@ -97,16 +97,19 @@ export const SsoFieldsGroup = ({
     }
 
     const fieldName = t(`fields.${field}`);
-    toast.success(
-      providerId
-        ? t("source.saved_from", {
-            field: fieldName,
-            provider:
-              data.providers.find(one => one.id === providerId)?.name ??
-              providerId,
-          })
-        : t("source.saved_manual", { field: fieldName }),
-    );
+    if (!providerId) {
+      toast.success(t("source.saved_manual", { field: fieldName }), {
+        description: t("source.saved_manual_desc"),
+      });
+
+      return;
+    }
+
+    const provider =
+      data.providers.find(one => one.id === providerId)?.name ?? providerId;
+    toast.success(t("source.saved_from", { field: fieldName, provider }), {
+      description: t("source.saved_from_desc", { provider }),
+    });
   };
 
   const rows = SSO_PROFILE_FIELDS.map(field => ({

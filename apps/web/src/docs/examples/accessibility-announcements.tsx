@@ -79,9 +79,9 @@ export default function AccessibilityAnnouncements() {
 
       {hasError && (
         <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t delete the post</AlertTitle>
+          <AlertTitle>Couldn’t delete the post</AlertTitle>
           <AlertDescription>
-            You&apos;re offline. We&apos;ll keep it right where it is.
+            You’re offline. Reconnect and try again.
           </AlertDescription>
         </Alert>
       )}

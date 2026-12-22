@@ -19,7 +19,7 @@ interface Values extends Record<string, unknown> {
 
 const LABEL = 'I have read the community rules'
 const DESCRIPTION = 'Be kind, stay on topic, no spam.'
-const ERROR = 'Tick this one to post.'
+const ERROR = 'Accept the rules to post.'
 
 const CheckboxPreview = ({ values }: { values: Values }) => {
   const id = React.useId()

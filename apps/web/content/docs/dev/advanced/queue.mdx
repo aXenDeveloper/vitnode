@@ -291,6 +291,6 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ### Clean up right now
 
-Open **Debug Panel → Queue**, press **Clean up**, and choose **Failed tasks** (tasks that ran out of attempts) or **All finished tasks** (completed and failed). The tasks are deleted for good, whatever their age. Pending and running tasks stay.
+Open **Debug Panel → Queue**, press **Clean up queue**, and choose **Failed tasks** (tasks that ran out of attempts) or **All finished tasks** (completed and failed). The tasks are deleted for good, whatever their age. Pending and running tasks stay.
 
-The button needs the `queue → can_clean` staff permission on top of `queue → can_view`. Each clean-up records a **Cleaned up the queue** entry with the count in the [Activity Logs](/docs/dev/audit-logs), and emits [`queue.cleaned`](/docs/dev/events/built-in-events/site#queue-events). Every option, type and error is in the [queue reference](/docs/dev/advanced/queue-reference).
+The button needs the `queue → can_clean` staff permission on top of `queue → can_view`. Each clean-up records a **Cleaned up the queue** entry with the count in the [activity logs](/docs/dev/audit-logs), and emits [`queue.cleaned`](/docs/dev/events/built-in-events/site#queue-events). Every option, type and error is in the [queue reference](/docs/dev/advanced/queue-reference).

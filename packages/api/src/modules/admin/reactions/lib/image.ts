@@ -43,7 +43,7 @@ export const storeReactionImage = async (
 ): Promise<StoredReactionImage> => {
   if (file.size > REACTIONS_LIMITS.imageMaxBytes) {
     throw new HTTPException(400, {
-      message: `The image is larger than ${REACTIONS_LIMITS.imageMaxBytes / 1024} KB.`,
+      message: `This image is larger than ${REACTIONS_LIMITS.imageMaxBytes / 1024} KB. Choose a smaller one.`,
     });
   }
 
@@ -54,7 +54,7 @@ export const storeReactionImage = async (
     .catch(() => null);
   if (!metadata || !isFormat(metadata.format)) {
     throw new HTTPException(400, {
-      message: "Upload a PNG, JPEG, WebP or GIF image.",
+      message: "Choose a PNG, JPEG, WebP or GIF image.",
     });
   }
 

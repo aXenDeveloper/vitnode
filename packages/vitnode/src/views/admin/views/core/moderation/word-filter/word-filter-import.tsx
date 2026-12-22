@@ -131,8 +131,8 @@ export const WordFilterImport = ({
                 description: t("import.undone_desc"),
               });
             } else {
-              toast.error(t("import.error"), {
-                description: t("import.error_desc"),
+              toast.error(t("import.undo_error"), {
+                description: t("import.undo_error_desc"),
               });
             }
           });

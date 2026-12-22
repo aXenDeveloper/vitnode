@@ -28,14 +28,14 @@ AccountDeletedEmailTemplate.PreviewProps = {
           account_deletion: {
             email: {
               deleted: {
-                subject: "Your account has been deleted",
+                subject: "Your account was deleted",
                 greeting: "Goodbye, {name}",
                 intro:
                   "Your account and the personal data tied to it have been deleted, as you asked.",
                 details:
                   "Posts other members replied to may stay on the site, no longer linked to you. Records the law makes us keep, such as invoices, are kept only for as long as required.",
                 outro:
-                  "Thanks for being part of the community. You're always welcome back with a new account.",
+                  "Thanks for being part of the community. You’re always welcome back with a new account.",
               },
             },
           },

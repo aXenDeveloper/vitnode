@@ -118,7 +118,7 @@ Each [AI action](/docs/dev/ai/actions) declares the capabilities it needs. A run
 
 <Callout type="warn" title="Vision is not image generation">
   `image-input` means the model can _read_ images, which features such as image
-  ALT text need. Add it only when the provider docs say the model accepts
+  alt text need. Add it only when the provider docs say the model accepts
   images; otherwise VitNode keeps images away from it. Image generation models
   go under `imageModels` and resolve with `c.get("ai").imageModel()`.
 </Callout>

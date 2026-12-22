@@ -90,7 +90,7 @@ export const RevisionHistory = ({
           <ClockCounterClockwiseIcon aria-hidden className="size-5" />
         </span>
         <p className="text-muted-foreground max-w-xs text-sm text-balance">
-          {error !== null && error !== "" ? error : t("empty")}
+          {error === null ? t("empty") : t("list_load_failed")}
         </p>
       </HistoryNotice>
     );

@@ -135,10 +135,10 @@ export const AiSettingsFormContent = ({
     });
 
     if ("error" in result) {
-      toast.error(tError("title"), {
+      toast.error(t("save_error.title"), {
         description:
-          result.error.status === 400 && result.error.message
-            ? result.error.message
+          result.error.status === 400
+            ? t("save_error.rejected")
             : tError("internal_server_error"),
       });
 

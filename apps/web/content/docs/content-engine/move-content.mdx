@@ -62,7 +62,7 @@ Moving has its own staff permission, because the new container's access rules ap
 
 ### Move a record in the AdminCP
 
-In **AdminCP → Blog → Articles**, open an article's **More actions** menu and choose **Move**. Pick the category and click **Move**. To move several, select them and choose **Move** in the selection bar.
+In **AdminCP → Blog → Articles**, open an article's **More actions** menu and choose **Move**. Pick the category and click **Move to categories**. To move several, select them and choose **Move** in the selection bar.
 
 For a container field the picker shows the tree, starting at the record's container. For a relation it searches like the edit form.
 
@@ -72,7 +72,7 @@ For a container field the picker shows the tree, starting at the record's contai
 
 ### Move a topic from the site
 
-Moderators with `can_move` see **Move** under a topic, next to **Edit** and **Report**. The topic page reads `canMove` from `useContentPermissions` and posts the move:
+Moderators with `can_move` see **Move topic** under a topic, next to **Edit** and **Report topic**. The topic page reads `canMove` from `useContentPermissions` and posts the move:
 
 ```tsx title="plugins/forum/src/pages/topic-move-dialog.tsx (excerpt)"
 const res = await fetcher({

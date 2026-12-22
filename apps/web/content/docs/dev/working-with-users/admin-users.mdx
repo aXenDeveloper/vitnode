@@ -7,7 +7,7 @@ icon: UserGear
 import { ImgDocs } from '@/components/fumadocs/img'
 import form from '../../guides/users/add-user.webp'
 
-The `admin/users` routes let an AdminCP plugin create and edit accounts with an AdminCP session. For the dashboard workflow, see [Add a user](/docs/guides/users/add-user).
+The `admin/users` routes let an AdminCP plugin create and edit accounts with an AdminCP session. For the dashboard workflow, see [Add a member](/docs/guides/users/add-user).
 
 ## Create a user
 
@@ -29,7 +29,7 @@ export const createUser = async (name: string, email: string, password: string) 
 }
 ```
 
-<ImgDocs className="*:max-w-md" src={form} alt="The built-in Add User dialog supplies a username, email and password" />
+<ImgDocs className="*:max-w-md" src={form} alt="The built-in Add member dialog supplies a username, email and password" />
 
 ## Who may do it
 
@@ -49,9 +49,9 @@ All routes are under `/api/@vitnode/core/admin/users` and need an AdminCP sessio
 
 | Method   | Path                                     | Permission     | Does                                                 |
 | :------- | :--------------------------------------- | :------------- | :--------------------------------------------------- |
-| `GET`    | `/list`                                  | `can_view`     | The user list, with search and role filter           |
+| `GET`    | `/list`                                  | `can_view`     | The member list, with search and role filter         |
 | `POST`   | `/create`                                | `can_create`   | Creates an account from `{ email, name, password }`  |
-| `GET`    | `/{id}`                                  | `can_view`     | One user                                             |
+| `GET`    | `/{id}`                                  | `can_view`     | One member                                           |
 | `PATCH`  | `/{id}`                                  | `can_edit`     | Account, personal information and preferences        |
 | `GET`    | `/{id}/timeline`                         | `can_view`     | The activity timeline                                |
 | `POST`   | `/{id}/verify-email`                     | `can_edit`     | Marks the email as verified                          |

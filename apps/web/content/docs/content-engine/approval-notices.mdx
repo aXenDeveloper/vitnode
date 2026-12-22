@@ -3,7 +3,7 @@ title: Approval notices
 description: Show authors their pending or rejected Content Engine submission on the edit page, with the form opened on their proposal and an honest save toast.
 icon: Hourglass
 implementation:
-  objective: Show authors on an edit page whether their change waits for a moderator or was declined.
+  objective: Show authors on an edit page whether their change waits for a moderator or was rejected.
   decisions:
     - Which edit page? Offer edit pages of content types filed in a container whose definition has `policies`; without one, nothing ever waits and this guide does not apply.
   constraints:
@@ -23,7 +23,7 @@ import { ImgDocs } from "@/components/fumadocs/img";
 import pending from "./public-write-edit-pending.webp";
 import rejected from "./approval-notices-rejected.webp";
 
-When [publishing rules](/docs/content-engine/container-policies) hold edits for a moderator, a successful save is not yet live. This guide makes the edit page say so: the form opens on the pending proposal, a notice explains what waits or why it was declined, and the save toast is accurate.
+When [publishing rules](/docs/content-engine/container-policies) hold edits for a moderator, a successful save is not yet live. This guide makes the edit page say so: the form opens on the pending proposal, a notice explains what waits or why it was rejected, and the save toast is accurate.
 
 The code is excerpted from the Forum plugin's `plugins/forum/src/pages/topic-edit-page.tsx`.
 
@@ -229,17 +229,17 @@ Add the notice labels under `topics.approval` and the toasts under `topics.edit`
     "topics": {
       "approval": {
         "rejected": {
-          "title": "A moderator declined this",
-          "desc": "Your submission was not approved. You can edit it and send it again.",
+          "title": "A moderator rejected this",
+          "desc": "It wasn’t approved. You can edit it and send it again.",
           "reason": "Reason: {reason}"
         },
         "pending_edit": {
           "title": "Your changes are waiting for approval",
-          "desc": "Readers still see the published version. You are looking at your proposed changes."
+          "desc": "Readers still see the published version. You’re looking at your proposed changes."
         },
         "pending_create": {
           "title": "Waiting for a moderator",
-          "desc": "Your topic goes live as soon as a moderator approves it. You can still polish it here.",
+          "desc": "Your topic goes live as soon as a moderator approves it. You can still edit it here.",
           "link": "See all your posts awaiting approval."
         }
       },
@@ -248,7 +248,7 @@ Add the notice labels under `topics.approval` and the toasts under `topics.edit`
           "title": "Sent for approval",
           "desc": "A moderator will review your changes. Readers see the published version until then."
         },
-        "success": { "title": "Topic saved", "desc": "\"{title}\" is up to date." }
+        "success": { "title": "Topic saved", "desc": "“{title}” is up to date." }
       }
     }
   }
@@ -279,7 +279,7 @@ Sign in as a member who wrote a published topic in the forum that waits for edit
   withoutBackground
   className="*:max-w-full"
   src={rejected}
-  alt="The Forum plugin's Edit topic page with the notice A moderator declined this and the reason above the title and message fields"
+  alt="The Forum plugin's Edit topic page with the notice A moderator rejected this and the reason above the title and message fields"
 />
 
 4. Save another change and approve it. After a reload the notice is gone, and the form and public page show the new title.

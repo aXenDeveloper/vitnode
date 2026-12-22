@@ -22,7 +22,6 @@ type Status = "done" | "error" | "form" | "streaming";
 
 export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
   const t = useTranslations("admin.system.integrations.ai.test");
-  const tError = useTranslations("core.global.errors");
   const [model, setModel] = React.useState(models[0]?.id ?? "");
   const [prompt, setPrompt] = React.useState("");
   const [status, setStatus] = React.useState<Status>("form");
@@ -63,7 +62,7 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
       });
 
       if (!res.ok || !res.body) {
-        setError((await res.text()) || tError("internal_server_error"));
+        setError((await res.text()) || null);
         setStatus("error");
 
         return;
@@ -108,7 +107,6 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
       }
 
       if (!received.trim()) {
-        setError(tError("internal_server_error"));
         setStatus("error");
 
         return;
@@ -132,8 +130,15 @@ export const ContentTestAI = ({ models }: { models: TestAIModel[] }) => {
     return (
       <div className="flex flex-col gap-4">
         <Alert variant="destructive">
-          <AlertTitle>{tError("title")}</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertTitle>{t("error.title")}</AlertTitle>
+          <AlertDescription>
+            <p>{t("error.desc")}</p>
+            {error ? (
+              <p className="text-muted-foreground text-xs break-words">
+                {error}
+              </p>
+            ) : null}
+          </AlertDescription>
         </Alert>
         <Button onClick={reset} variant="outline">
           {t("try_again")}

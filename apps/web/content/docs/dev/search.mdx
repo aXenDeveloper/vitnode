@@ -140,14 +140,14 @@ Without a search term (timelines, `/discover`, the API without `search`), the Po
 
 ## Member timelines
 
-Every member has a timeline of everything credited to them, newest first. It shows on their profile (`/users/{nameCode}`) and on the **Timeline** tab of their AdminCP user page.
+Every member has a timeline of everything credited to them, newest first. It shows on their profile (`/users/{nameCode}`) and on the **Timeline** tab of their AdminCP member page.
 
 | Viewer                               | Published | Hidden                                             | Drafts                |
 | ------------------------------------ | --------- | -------------------------------------------------- | --------------------- |
 | Anyone, on `/search` and `/discover` | Yes       | Only its authors and editors, with an eye-off icon | No                    |
 | Anyone, on a member's profile        | Yes       | Only its authors and editors, with an eye-off icon | No                    |
 | The member, on their own profile     | Yes       | Yes, with an eye-off icon                          | Yes, marked **Draft** |
-| Staff, on the AdminCP user page      | Yes       | Yes, with an eye-off icon                          | Yes, marked **Draft** |
+| Staff, on the AdminCP member page      | Yes       | Yes, with an eye-off icon                          | Yes, marked **Draft** |
 
 The **Hidden** column follows [Who can still see it](/docs/content-engine/content-visibility#who-can-still-see-it). An editor is staff with `can_edit` on the content type. A draft's title is not a link, because it has no public page yet.
 

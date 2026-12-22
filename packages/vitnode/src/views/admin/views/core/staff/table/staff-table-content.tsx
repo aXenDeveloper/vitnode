@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type {
@@ -19,6 +19,7 @@ import type {
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
 import { RoleFormat } from "@/components/role-format";
+import { resolveRoleName } from "@/components/role-name";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
@@ -57,6 +58,7 @@ const StaffRowActions = ({
 }) => {
   const t = useTranslations("admin.staff");
   const tGlobal = useTranslations("core.global");
+  const locale = useLocale();
   const permissions = adminStaffPermissions(type);
   const canEdit = useAdminStaffPermission(permissions.edit);
   const canDelete = useAdminStaffPermission(permissions.delete);
@@ -74,6 +76,10 @@ const StaffRowActions = ({
   }
 
   if (!canEdit && !canDelete) return null;
+
+  const name = row.role
+    ? resolveRoleName(row.role, locale)
+    : (row.user?.name ?? "");
 
   return (
     <div className="flex items-center justify-end gap-1">
@@ -103,15 +109,17 @@ const StaffRowActions = ({
               return;
             }
 
-            toast.success(t("delete.success"));
+            toast.success(t("delete.success"), {
+              description: t("delete.success_desc", { name }),
+            });
             onClose();
             onDeleted?.();
           }}
           textSubmit={t("delete.confirm")}
-          title={t("delete.title")}
+          title={t("delete.title", { name })}
         >
           <Button
-            aria-label={t("delete.title")}
+            aria-label={t("delete.title", { name })}
             size="icon-sm"
             variant="destructive"
           >

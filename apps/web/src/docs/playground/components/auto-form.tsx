@@ -20,18 +20,15 @@ interface Values extends Record<string, unknown> {
 }
 
 const formSchema = z.object({
-  username: z
-    .string()
-    .min(3, 'Usernames need at least 3 characters')
-    .default(''),
+  username: z.string().min(3, 'Use at least 3 characters.').default(''),
   email: z
-    .email('That does not look like an email address')
+    .email('Enter an email like name@example.com.')
     .default('')
     .describe('Only used for notifications. Never shown publicly.'),
   role: z.enum(['member', 'moderator', 'admin']),
   bio: z.string().max(160).optional(),
   acceptRules: z.boolean().refine((value) => value, {
-    message: 'Members must accept the community rules',
+    message: 'Accept the community rules to continue.',
   }),
 })
 
@@ -65,7 +62,7 @@ export default definePlayground<Values>({
             className="w-56"
             id={id}
             onChange={(submitLabel) => set({ submitLabel })}
-            placeholder="Submit"
+            placeholder="Save"
             value={values.submitLabel}
           />
           <div className="w-40">
@@ -123,7 +120,7 @@ export default definePlayground<Values>({
           component: (props) => (
             <AutoFormTextarea
               {...props}
-              description="Shown on the member's profile card."
+              description="Shown on the member’s profile card."
               label="Bio"
             />
           ),

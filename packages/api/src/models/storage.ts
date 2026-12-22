@@ -265,7 +265,7 @@ const tooManyPixels = ({
     : "larger than allowed";
 
   return new StorageImageUnprocessableError(
-    `This image is ${size}. The maximum is ${maxPixels.toLocaleString("en-US")} pixels in total - resize it and upload it again.`,
+    `This image is ${size}. The maximum is ${maxPixels.toLocaleString("en-US")} pixels in total. Resize it and upload it again.`,
   );
 };
 
@@ -275,7 +275,7 @@ const assertDeclaredImageType = (body: Buffer, mimeType: string): void => {
   const declared = imageFormatName(mimeType);
   if (body.length === 0) {
     throw new HTTPException(400, {
-      message: `This ${declared} file is empty.`,
+      message: `This ${declared} file is empty. Choose another file.`,
     });
   }
 
@@ -284,8 +284,8 @@ const assertDeclaredImageType = (body: Buffer, mimeType: string): void => {
 
   throw new HTTPException(400, {
     message: detected
-      ? `This file was sent as ${declared}, but its contents are ${imageFormatName(detected)}. Save it as ${declared} or give it the right extension, then upload it again.`
-      : `This file was sent as ${declared}, but its contents are not a ${declared} image. It may be truncated, or another format saved under the wrong extension.`,
+      ? `This file was sent as ${declared}, but it’s ${imageFormatName(detected)}. Save it as ${declared} or give it the right extension, then upload it again.`
+      : `This file was sent as ${declared}, but it’s not a ${declared} image. It may be truncated or saved with the wrong extension.`,
   });
 };
 
@@ -345,7 +345,7 @@ const imageEncodeFailure = ({
   }
 
   return new HTTPException(400, {
-    message: `This ${imageFormatName(mimeType)} file is damaged${reasonSuffix(error)}. Its header reads as ${size}, but the image data could not be decoded - the file is most likely truncated or was cut short in transfer.`,
+    message: `This ${imageFormatName(mimeType)} file is damaged${reasonSuffix(error)}. It should be ${size}, but part of the image is missing or unreadable. Save it again, then upload the new copy.`,
   });
 };
 
@@ -512,7 +512,7 @@ export class StorageModel {
       }
 
       throw new HTTPException(400, {
-        message: `Could not read this ${imageFormatName(mimeType)} file${reasonSuffix(error)}. It may be truncated, or another format saved under the wrong extension.`,
+        message: `Couldn’t read this ${imageFormatName(mimeType)} file${reasonSuffix(error)}. It may be truncated or saved with the wrong extension.`,
       });
     }
 
@@ -851,7 +851,7 @@ export class StorageModel {
     }
     if (allowedMimeTypes && !allowedMimeTypes.includes(file.type)) {
       throw new HTTPException(400, {
-        message: `"${file.type || "unknown"}" is not an accepted file type here. Accepted: ${allowedMimeTypes.join(", ")}.`,
+        message: `“${file.type || "unknown"}” isn’t an accepted file type here. Accepted: ${allowedMimeTypes.join(", ")}.`,
       });
     }
 
@@ -985,7 +985,7 @@ export class StorageModel {
       await removeStored();
       throw new HTTPException(500, {
         message:
-          "The file was stored but could not be recorded in the database, so it cannot be referenced. Nothing was kept - try again.",
+          "The file couldn’t be recorded in the database, so nothing was kept. Try again in a moment.",
       });
     }
 

@@ -334,7 +334,7 @@ const Menu = ({
           }}
           open={deleteOpen}
           textSubmit={t("delete.confirm")}
-          title={t("delete.title")}
+          title={t("delete.title", { title })}
         />
       ) : null}
     </>

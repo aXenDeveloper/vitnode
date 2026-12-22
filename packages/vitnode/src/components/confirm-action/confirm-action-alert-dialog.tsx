@@ -19,18 +19,23 @@ import { ContentConfirmAction } from "./content";
  * `onOpenChange`.
  *
  * `onSubmit` runs as a form action, with the confirm button spinning until it
- * settles; call its `onClose` to close the dialog after success. `title` and
- * `description` default to a generic "Are you sure?" text.
+ * settles; call its `onClose` to close the dialog after success.
+ *
+ * Always pass `title`, naming the action and the thing, and a `textSubmit` that
+ * repeats its verb. Without them the dialog falls back to generic text.
  *
  * @example
  * ```tsx
  * <ConfirmActionAlertDialog
+ *   description="Its comments go with it. You can’t undo this."
  *   onSubmit={async ({ onClose }) => {
- *     await deletePost(id);
+ *     await deletePost(post.id);
  *     onClose();
  *   }}
+ *   textSubmit="Delete post"
+ *   title={`Delete “${post.title}”?`}
  * >
- *   <Button variant="destructive">Delete</Button>
+ *   <Button variant="destructive">Delete post</Button>
  * </ConfirmActionAlertDialog>
  * ```
  */

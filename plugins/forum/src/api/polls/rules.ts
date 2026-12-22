@@ -195,7 +195,7 @@ export const planOptionEdit = (
 };
 
 /**
- * The poll as a moderator reviewing its topic reads it in the ModeratorCP
+ * The poll as a moderator reviewing its topic reads it in the ModCP
  * approval queue: the member's question and choices as written, then the
  * rules as identifiers (the same values the API takes), never translated
  * prose.

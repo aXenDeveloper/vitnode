@@ -10,11 +10,11 @@ export default function SpinnerButtonsExample() {
       <div className="flex flex-wrap justify-center gap-3">
         <Button disabled>
           <Spinner aria-hidden="true" />
-          Uploading...
+          Uploading…
         </Button>
         <Button disabled variant="outline">
           <Spinner aria-hidden="true" />
-          Please wait
+          Saving changes…
         </Button>
         <Button aria-label="Refreshing" disabled size="icon" variant="ghost">
           <Spinner aria-hidden="true" />

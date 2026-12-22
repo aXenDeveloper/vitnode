@@ -50,7 +50,9 @@ export default definePlayground<Values>({
   },
   render: (values) => (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline">Open</Button>} />
+      <DropdownMenuTrigger
+        render={<Button variant="outline">Open menu</Button>}
+      />
       <DropdownMenuContent
         align={values.align}
         alignOffset={values.alignOffset}
@@ -72,7 +74,7 @@ export default definePlayground<Values>({
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem inset={values.inset} variant={values.variant}>
-          Log out
+          Sign out
           <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -84,7 +86,9 @@ export default definePlayground<Values>({
       {
         name: 'DropdownMenuTrigger',
         props: {
-          render: { expression: '<Button variant="outline">Open</Button>' },
+          render: {
+            expression: '<Button variant="outline">Open menu</Button>',
+          },
         },
       },
       {
@@ -124,7 +128,7 @@ export default definePlayground<Values>({
               inset: values.inset,
               variant: unlessDefault(values.variant, 'default'),
             },
-            children: ['Log out', shortcut('⇧⌘Q')],
+            children: ['Sign out', shortcut('⇧⌘Q')],
           },
         ],
       },

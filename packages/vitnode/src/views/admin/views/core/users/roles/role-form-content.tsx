@@ -531,7 +531,9 @@ export const AdminRoleFormContent = ({
       return;
     }
 
-    toast.success(t(data ? "edit.success" : "create.success"));
+    toast.success(t(data ? "edit.success" : "create.success"), {
+      description: t(data ? "edit.success_desc" : "create.success_desc"),
+    });
     setIsDirty?.(false);
     setOpen?.(false);
     onSaved?.();

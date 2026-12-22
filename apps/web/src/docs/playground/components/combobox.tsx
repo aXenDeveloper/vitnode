@@ -34,7 +34,7 @@ const single = z.object({ category: z.enum(VALUES) })
 const multiple = z.object({
   category: z
     .array(z.enum(VALUES))
-    .min(1, 'Pick at least one category')
+    .min(1, 'Pick at least one category.')
     .default(['general', 'support', 'plugins', 'showcase']),
 })
 
@@ -43,7 +43,7 @@ const SINGLE = {
   label: 'Category',
   maxVisibleChips: 0,
   multiple: false,
-  placeholder: 'Search categories...',
+  placeholder: 'Search categories…',
 } satisfies Partial<Values>
 
 export default definePlayground<Values>({
@@ -58,11 +58,11 @@ export default definePlayground<Values>({
     {
       label: 'multiple',
       values: {
-        description: 'Only the first three show up.',
+        description: 'Only the first 3 show up.',
         label: 'Cross-post to',
         maxVisibleChips: 3,
         multiple: true,
-        placeholder: 'Add a category...',
+        placeholder: 'Add a category…',
       },
     },
   ],
