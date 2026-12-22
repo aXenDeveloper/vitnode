@@ -21,6 +21,8 @@ import {
   userDeletionRequestedEvent,
   userEmailVerifiedEvent,
   userFollowedEvent,
+  userHoldPlacedEvent,
+  userHoldReleasedEvent,
   userMfaAppChangedEvent,
   userMfaDisabledEvent,
   userMfaEnabledEvent,
@@ -51,6 +53,8 @@ import { fileEditorUploadedEvent } from '@vitnode/api/events/files'
 | `user.email.verified`                 | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification): by its link, a completed reset or staff                 |
 | `user.password.updated`               | `{ userId }`                              | A password is set: by a member completing a reset, or by staff on the AdminCP user page                                             |
 | `user.sessions.revoked`               | `{ userId, deviceId, sessions }`          | A user is signed out remotely: one device or all, by the member or staff, or after a password change                                |
+| `user.hold.placed`                    | `{ userId, holdId, placedAt, expiresAt, actorId }` | An account is put on [hold](/docs/dev/working-with-users/account-holds)                                                             |
+| `user.hold.released`                  | `{ userId, holdId, releasedAt, actorId }` | Somebody releases one hold of an account                                                                                            |
 | `user.sso.linked`                     | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account, at login with its password or from **Settings → Connected accounts**              |
 | `user.sso.unlinked`                   | `{ userId, providerId }`                  | A provider is disconnected by the member or by staff                                                                                |
 | `user.sso.preferences_updated`        | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved by the member or by staff                                               |
@@ -176,6 +180,14 @@ Core already sends the owner a [security alert](/docs/dev/notifications/security
 | `sessions` | `number`         | Sessions deleted, site and AdminCP together. Can be `0` when nothing was left to end. |
 
 Use it to write a security audit entry, or warn the member when staff signed them out.
+
+### `user.hold.placed` and `user.hold.released`
+
+`user.hold.placed` fires after staff or server code put an account on [hold](/docs/dev/working-with-users/account-holds) and its sessions ended. `user.hold.released` fires for each hold somebody releases; the account may still have others, so check before treating it as open. `actorId` is `null` when the system acted, and `expiresAt` is `null` for a hold without an end. The dates are ISO strings.
+
+A hold that ends by its date emits nothing. The payload never carries the reason or the staff note.
+
+Use them to pause API keys or integrations of the account in another system.
 
 ### `user.deletion.requested` and `user.deletion.cancelled`
 

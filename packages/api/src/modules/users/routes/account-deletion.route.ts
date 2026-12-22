@@ -216,7 +216,7 @@ export const cancelAccountDeletionRoute = buildRoute({
   handler: async c => {
     const user = requireUser(c.get("user"));
 
-    if (!(await cancelAccountDeletion(c, user.id))) {
+    if (!(await cancelAccountDeletion(c, user.id, { byMember: true }))) {
       return c.json({ error: "No deletion is pending" }, 404);
     }
 

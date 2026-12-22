@@ -92,6 +92,12 @@ export const core_users = camelCase.table.withRLS(
     // Active rows of `core_user_follows`, kept in the follow's transaction.
     followersCount: t.integer().notNull().default(0),
     followingCount: t.integer().notNull().default(0),
+    /**
+     * Goes up when an account hold is placed or released, so a sign-in or a
+     * link that began before cannot finish after. Server-only: never select it
+     * into anything a client gets.
+     */
+    authRevision: t.integer().notNull().default(0),
   }),
   t => [
     index("core_users_avatar_id_idx").on(t.avatarId),
@@ -306,6 +312,8 @@ export const core_users_sso_operations = camelCase.table.withRLS(
     }>(),
     codeVerifier: t.varchar({ length: 128 }),
     nonce: t.varchar({ length: 128 }),
+    /** `core_users.authRevision` when the round trip began. */
+    authRevision: t.integer().notNull().default(0),
     createdAt: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
   }),
@@ -368,6 +376,7 @@ export const core_sso_pending = camelCase.table.withRLS(
     confirmExpiresAt: t.timestamp(),
     confirmSends: t.integer().notNull().default(0),
     confirmSentAt: t.timestamp(),
+    /** When the provider round trip began, not when this row was written. */
     createdAt: t.timestamp().notNull().defaultNow(),
     expiresAt: t.timestamp().notNull(),
   }),

@@ -10,6 +10,7 @@ import type { VitNodeWSMessage } from "@/ws/types";
 
 import { DeviceModel } from "@/models/device";
 import { getNotificationState } from "@/models/notifications/inbox";
+import { SessionModel } from "@/models/session";
 import { withConnectionIdentity } from "@/ws/handshake";
 import { notificationsStateChannel } from "@/ws/notifications";
 import { markWebSocketEnabled } from "@/ws/registry";
@@ -67,6 +68,20 @@ const sendNotificationState = async (
       id: notificationsStateChannel.id,
     } satisfies VitNodeWSMessage<NotificationStateMessage>),
   );
+};
+
+/**
+ * The session may have been revoked between the handshake and the connection
+ * being registered, when nothing could close it yet. From here on a revocation
+ * finds it.
+ */
+const closeIfSignedOut = async (
+  c: Context<EnvVitNode>,
+  ws: WSContext,
+  userId: number,
+): Promise<void> => {
+  if (await new SessionModel(c).isLiveFor(userId)) return;
+  ws.close(1008, "Signed out");
 };
 
 /**
@@ -149,6 +164,10 @@ export function handleVitNodeWebSocket(
           // Track the connection so the server can push messages to it.
           registry.add(ws, userId, deviceId);
           if (userId !== null) {
+            track(
+              closeIfSignedOut(c, ws, userId),
+              "WebSocket session check error:",
+            );
             track(
               sendNotificationState(c, ws, userId),
               "WebSocket notification state error:",

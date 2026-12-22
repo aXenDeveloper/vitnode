@@ -8,11 +8,11 @@ icon: Link
 
 {/* Image prompt: A settings page titled "Connected accounts" with three grouped lists - "Sign-in accounts" (Google with an email and "Connected Mar 14", Discord, Facebook with a Connect button), "Profile" (Avatar, First name, Last name rows, each with its current value and a "From Google" / "Manual" dropdown) and "Sync" (Google · First name, an "On sign-in" switch and a "Sync now" button), light theme, blue accents. */}
 
-| Group            | Shown when                                    | Contains                                                                                                                     |
-| ---------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in accounts | Always                                        | Every configured provider with the connected account and date. **Connect**, **Import avatar and name** and **Disconnect**     |
-| Profile          | A connected account can supply a field        | One row per field: the current value and a dropdown choosing its source (**Manual** or a connected account). Saves immediately |
-| Sync             | A field follows an account                    | One row per account with its fields, an **On sign-in** switch and **Sync now**                                               |
+| Group            | Shown when                             | Contains                                                                                                                       |
+| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Sign-in accounts | Always                                 | Every configured provider with the connected account and date. **Connect**, **Import avatar and name** and **Disconnect**      |
+| Profile          | A connected account can supply a field | One row per field: the current value and a dropdown choosing its source (**Manual** or a connected account). Saves immediately |
+| Sync             | A field follows an account             | One row per account with its fields, an **On sign-in** switch and **Sync now**                                                 |
 
 Only the avatar, first name and last name are ever imported. Email, username, display name, language, birthday, phone and headline are never touched; a provider's email is shown as connection info only.
 
@@ -24,10 +24,10 @@ Only the avatar, first name and last name are ever imported. Email, username, di
 4. The state is spent on lookup, even by a failed attempt. It must be under ten minutes old and match the provider, intent and **currently signed-in member**, or the callback answers `400 invalid_state`.
 5. The provider account is linked by its stable account ID, never merged by email, so providers without a verified email connect too. The member lands on `/settings/sso` with a toast.
 
-| Error                              | When                                                |
-| ---------------------------------- | --------------------------------------------------- |
-| `409 account_taken`                | The provider account is linked to someone else      |
-| `409 provider_already_connected`   | The member already has an account for this provider |
+| Error                            | When                                                |
+| -------------------------------- | --------------------------------------------------- |
+| `409 account_taken`              | The provider account is linked to someone else      |
+| `409 provider_already_connected` | The member already has an account for this provider |
 
 Both are unique constraints on `core_users_sso`, so racing requests can't get past them. Connecting never creates a session or changes the profile. The recent sign-in rule means a stolen session cookie alone can't add a sign-in method the thief controls. Import and sync aren't affected, since they only read from an account already connected.
 
@@ -46,6 +46,15 @@ The request answers `409 last_sign_in_method` when nothing else could sign the m
 | Other SSO accounts | The provider is still configured in `ssoAdapters`             |
 
 The check and the delete run in one transaction that locks the member's row, so parallel requests can't remove the last two methods. Passkey removal takes the same lock.
+
+### While the account is on hold
+
+An [account hold](/docs/dev/working-with-users/account-holds) keeps the provider account reserved for its member:
+
+- Signing in through it answers `403 { "error": "account_on_hold" }`, whatever email the provider sends, and the member sees that the account is on hold. Nothing on the account changes, and no new account is created.
+- A new provider account with the same verified email gets a bare `403` and no offer to connect.
+- Staff cannot disconnect it or change its sync settings (`409 account_held`).
+- A connection, import or sync started before the hold cannot finish, not even after the hold is over.
 
 ## Import now
 
@@ -100,13 +109,13 @@ All routes live under `users/sso/connections`, need a signed-in member and use t
 | `DELETE` | `/{providerId}`           | Disconnects                                      |
 
 ```ts title="Calling it from your own UI"
-import { fetcher } from "@vitnode/core/tanstack/fetcher"
+import { fetcher } from '@vitnode/core/tanstack/fetcher'
 
 const res = await fetcher({
-  plugin: "@vitnode/core",
-  method: "get",
-  module: "users/sso/connections",
-  path: "/",
+  plugin: '@vitnode/core',
+  method: 'get',
+  module: 'users/sso/connections',
+  path: '/',
 })
 ```
 
@@ -114,12 +123,12 @@ Mutations take JSON bodies, which browsers can't send cross-site without a CORS 
 
 ## Events
 
-| Event                                                                                                      | Fires when                                                    |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [`user.sso.linked`](/docs/dev/events/built-in-events/users-and-roles#userssolinked)                        | A provider is connected                                       |
-| [`user.sso.unlinked`](/docs/dev/events/built-in-events/users-and-roles#userssounlinked)                    | A provider is disconnected                                    |
-| [`user.sso.profile_synced`](/docs/dev/events/built-in-events/users-and-roles#userssoprofile_synced)        | A provider changes profile fields                             |
-| [`user.sso.preferences_updated`](/docs/dev/events/built-in-events/users-and-roles#userssopreferences_updated) | The member or staff save field sources or sync settings    |
+| Event                                                                                                         | Fires when                                              |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [`user.sso.linked`](/docs/dev/events/built-in-events/users-and-roles#userssolinked)                           | A provider is connected                                 |
+| [`user.sso.unlinked`](/docs/dev/events/built-in-events/users-and-roles#userssounlinked)                       | A provider is disconnected                              |
+| [`user.sso.profile_synced`](/docs/dev/events/built-in-events/users-and-roles#userssoprofile_synced)           | A provider changes profile fields                       |
+| [`user.sso.preferences_updated`](/docs/dev/events/built-in-events/users-and-roles#userssopreferences_updated) | The member or staff save field sources or sync settings |
 
 ## Adapter support
 

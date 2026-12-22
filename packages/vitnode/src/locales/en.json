@@ -13,6 +13,7 @@
   "@vitnode/core:users:can_view_hidden_presence": "See the online status and last activity of members who browse anonymously",
   "@vitnode/core:users:can_delete": "Delete user accounts",
   "@vitnode/core:users:can_reset_mfa": "Reset two-factor sign-in",
+  "@vitnode/core:users:can_manage_holds": "Place and release account holds",
   "@vitnode/core:roles": "Roles",
   "@vitnode/core:roles:can_view": "View roles list",
   "@vitnode/core:roles:can_create": "Create roles",
@@ -1427,6 +1428,24 @@
           "desc": "This site has no sign-in method switched on right now. Please check back later."
         },
         "last_used": "Last used",
+        "account_hold": {
+          "title": "Your account is on hold",
+          "desc": "You can't sign in for now. Here is what that means.",
+          "signed_out": {
+            "title": "You're signed out",
+            "desc": "On every device, until the hold ends."
+          },
+          "nothing_lost": {
+            "title": "Nothing is lost",
+            "desc": "Your posts, role and settings stay as you left them."
+          },
+          "still_read": {
+            "title": "You can still read",
+            "desc": "Public pages are open to you as a guest."
+          },
+          "guest": "Browse as a guest",
+          "back": "Use another account"
+        },
         "deletion_hold": {
           "title": "Keep your account?",
           "desc": "Signing in cancels the deletion. Nothing has been deleted yet.",
@@ -4224,7 +4243,9 @@
           "role_granted": "Gave a temporary role",
           "role_grant_extended": "Extended a temporary role",
           "role_grant_ended": "Ended a temporary role",
-          "profile_fields_updated": "Changed profile field answers"
+          "profile_fields_updated": "Changed profile field answers",
+          "hold_placed": "Put an account on hold",
+          "hold_released": "Released an account hold"
         },
         "settings": {
           "updated": "Updated settings"
@@ -5549,7 +5570,8 @@
         "deletionScheduledDesc": "This account will be erased on {date}.",
         "deletionFailed": "Deletion failed",
         "deletionFailedDesc": "Erasing this account failed. Open the member to see why and retry.",
-        "deletionFilter": "Deletion"
+        "deletionFilter": "Deletion",
+        "onHold": "On hold"
       },
       "show": {
         "title": "User Profile",
@@ -5616,7 +5638,8 @@
         "badges": {
           "staff": "Staff",
           "verified": "Verified",
-          "unverified": "Unverified"
+          "unverified": "Unverified",
+          "held": "On hold"
         },
         "tabs": {
           "profileLabel": "Member profile",
@@ -5687,7 +5710,8 @@
             "title": "Connected accounts didn't load",
             "desc": "Something went wrong while fetching this member's connected accounts. Give it another go."
           },
-          "empty": "No connected accounts. This member signs in with their password or a passkey."
+          "empty": "No connected accounts. This member signs in with their password or a passkey.",
+          "held": "This account is on hold. Release it first, so nobody else can take this connection."
         },
         "devices": {
           "title": "Devices",
@@ -5783,6 +5807,70 @@
             "reset_submit": "Reset",
             "reset_done": "Two-factor sign-in reset",
             "reset_done_desc": "{name} can sign in without a code now."
+          },
+          "holds": {
+            "title": "Account holds",
+            "on_hold": "On hold",
+            "none": "No holds",
+            "load_error": {
+              "title": "Couldn't load account holds",
+              "desc": "The holds of this account can't be shown right now. Try again."
+            },
+            "place": "Place hold",
+            "place_label": "Place hold: {reason}",
+            "place_desc": "{name} is signed out of every device and can't sign in with a password, passkey or connected account. Their content, role and settings stay.",
+            "placed": "Account on hold",
+            "placed_desc": "{name} was signed out everywhere and can't sign in.",
+            "place_failed": "The hold was not placed",
+            "placed_by": "Placed by {name}, {date}",
+            "by_system": "the system",
+            "by_former_staff": "a former staff member",
+            "until": "Until {date}",
+            "until_released": "Until released",
+            "expired": "Expired {date}",
+            "released_by": "Released by {name}, {date}",
+            "release": "Release",
+            "release_label": "Release hold: {reason}",
+            "release_title": "Release this hold?",
+            "release_desc": "{name} can sign in again with their own password, passkeys, connected accounts and two-factor app. They stay signed out until they do, and links sent before the hold no longer work. A suspension, a scheduled deletion or an unconfirmed email still applies.",
+            "release_desc_others": "{count, plural, one {Another hold stays} other {# other holds stay}} active, so {name} still can't sign in.",
+            "released": "Hold released",
+            "released_desc": "{name} can sign in again.",
+            "released_desc_others": "{name} still can't sign in: {count, plural, one {another hold is} other {# other holds are}} active.",
+            "release_failed": "The hold was not released",
+            "history": "{count, plural, one {# ended hold} other {# ended holds}}",
+            "email_locked": "This account is on hold. Release it before changing the email, so nobody else can take the address.",
+            "reasons": {
+              "identity_review": {
+                "label": "Identity review",
+                "desc": "Until staff confirm who owns the account. Always released by hand.",
+                "place_title": "Place an identity review hold"
+              },
+              "security": {
+                "label": "Security",
+                "desc": "The account may be in someone else's hands.",
+                "place_title": "Place a security hold"
+              },
+              "administrative": {
+                "label": "Administrative",
+                "desc": "Any other reason to keep the account closed for now.",
+                "place_title": "Place an administrative hold"
+              }
+            },
+            "form": {
+              "expires": "Ends on",
+              "expires_tip": "Leave it empty to keep the hold until someone releases it.",
+              "note": "Note for staff",
+              "note_tip": "Only staff who manage holds can read it. It is never shown or sent to the member."
+            },
+            "errors": {
+              "already_held": "There is already an active hold with this reason.",
+              "invalid_expiry": "Pick a date in the future.",
+              "last_root": "This is the last root administrator who can still sign in.",
+              "not_active": "This hold is already released or over.",
+              "self": "You can't put your own account on hold.",
+              "generic": "Something went wrong. Try again in a moment."
+            }
           }
         },
         "notifications": {

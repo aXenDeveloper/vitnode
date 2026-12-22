@@ -305,6 +305,9 @@ const SsoSignInSteps = ({
   state: SSOCallbackState;
 }) => {
   const { data: config } = useMiddlewareConfigQuery();
+  const router = useRouter();
+  // The link form learns of a hold after the callback already answered.
+  const [isLinkOnHold, setIsLinkOnHold] = React.useState(false);
   const deletionHold = useSsoDeletionHold({ onSignedIn, providerId, state });
   const mfa = useSsoMfa({
     onDeletionHold: deletionHold.onDeletionHold,
@@ -313,6 +316,9 @@ const SsoSignInSteps = ({
     state,
   });
   const linkSso = useLinkSsoAction({
+    onAccountHold: () => {
+      setIsLinkOnHold(true);
+    },
     onDeletionHold: deletionHold.onDeletionHold,
     onMfaRequired: mfa.onMfaRequired,
     onSignedIn,
@@ -327,12 +333,18 @@ const SsoSignInSteps = ({
           emailCompletion={ssoEmailCompletionActions(providerId)}
           errorActions={errorActions}
           mfaStep={mfa.step}
+          onLeaveHold={() => {
+            void router.navigate({
+              ...parseInternalDestination(AUTH_HREF.signIn),
+              replace: true,
+            });
+          }}
           onLink={linkSso}
           onRequestReset={requestPasswordResetAction}
           providerId={providerId}
           providers={ssoProvidersOf(config)}
           showResetPassword={authMethodsOf(config).resetPassword}
-          state={state}
+          state={isLinkOnHold ? { kind: "account_on_hold" } : state}
         />
       )}
     </RouteMessages>

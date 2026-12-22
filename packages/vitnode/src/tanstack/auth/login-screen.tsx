@@ -9,6 +9,7 @@ import {
   ssoProviderOfMethod,
   useLastSignInMethod,
 } from "@/views/auth/last-sign-in-method";
+import { AccountHoldStep } from "@/views/auth/sign-in/account-hold/account-hold-step";
 import { AccountDeletionHoldStep } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-step";
 import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { PasskeySignInButton } from "@/views/auth/sign-in/passkey/passkey-sign-in-button";
@@ -47,8 +48,13 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   const queryClient = useQueryClient();
   const [hold, setHold] = React.useState<HeldSignIn | null>(null);
   const [mfa, setMfa] = React.useState<MfaChallenge | null>(null);
+  const [isOnHold, setIsOnHold] = React.useState(false);
+  const onAccountHold = () => {
+    setIsOnHold(true);
+  };
   const signIn = useSignInAction({
     destination: () => postAuthDestination(returnTo),
+    onAccountHold,
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
@@ -70,6 +76,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   });
   const passkeySignIn = usePasskeySignInAction({
     destination: () => postAuthDestination(returnTo),
+    onAccountHold,
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
@@ -99,6 +106,15 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
         />
       ) : (
         <SignInContent
+          accountHold={
+            isOnHold ? (
+              <AccountHoldStep
+                onBack={() => {
+                  setIsOnHold(false);
+                }}
+              />
+            ) : undefined
+          }
           captcha={config.captcha}
           isUnavailable={!hasSignInMethod(methods)}
           mfa={

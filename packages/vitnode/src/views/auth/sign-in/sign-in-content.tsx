@@ -24,6 +24,7 @@ import {
 const SignInLineIcon = lineIcon(SignInIcon);
 
 export const SignInContent = ({
+  accountHold,
   captcha,
   mfa,
   onSignIn,
@@ -34,6 +35,8 @@ export const SignInContent = ({
   signUpHref = AUTH_HREF.signUp,
   sso,
 }: {
+  /** Replaces the form for a member on hold, like `mfa` for a second factor. */
+  accountHold?: React.ReactNode;
   captcha?: z.infer<typeof routeMiddlewareSchema>["captcha"];
   isUnavailable?: boolean;
   mfa?: React.ReactNode;
@@ -48,12 +51,13 @@ export const SignInContent = ({
   const tGlobal = useTranslations("core.global");
 
   const reset = usePasswordReset({ captcha, onRequestReset });
-  const step = mfa ? "mfa" : reset.step.kind;
+  const step = accountHold ? "account_hold" : mfa ? "mfa" : reset.step.kind;
 
   return (
     <AuthFrame>
       <StepSwap direction={step === "idle" ? "back" : "forward"} step={step}>
-        {mfa ??
+        {accountHold ??
+          mfa ??
           (reset.step.kind !== "idle" ? (
             <PasswordResetSteps captcha={captcha} reset={reset} />
           ) : (

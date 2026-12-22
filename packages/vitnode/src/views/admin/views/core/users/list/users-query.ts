@@ -89,6 +89,8 @@ export interface AdminUserRow {
   email: string;
   emailVerified: boolean;
   id: number;
+  /** An account hold keeps the user from signing in. */
+  isHeld: boolean;
   language: string;
   name: string;
   nameCode: string;

@@ -31,7 +31,7 @@ const OTHER_DEVICE = "device-b";
 const harness = async () => {
   const secret = generateTotpSecret();
   const memory = createMemoryDb([
-    [core_users, [{ id: USER_ID, password: "stored" }]],
+    [core_users, [{ authRevision: 0, id: USER_ID, password: "stored" }]],
     [
       core_sessions_known_devices,
       [DEVICE, OTHER_DEVICE].map((publicId, index) => ({

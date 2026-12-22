@@ -1,6 +1,7 @@
 import {
   ArrowSquareOutIcon,
   EnvelopeSimpleIcon,
+  LockKeyIcon,
   SealCheckIcon,
   ShieldIcon,
 } from "@phosphor-icons/react/ssr";
@@ -160,6 +161,12 @@ export const UserIdentityCard = ({
                 {t("badges.staff")}
               </Badge>
             )}
+            {user.isHeld ? (
+              <Badge variant="warning">
+                <LockKeyIcon aria-hidden weight="duotone" />
+                {t("badges.held")}
+              </Badge>
+            ) : null}
             {user.emailVerified ? (
               <Badge variant="success">
                 <SealCheckIcon aria-hidden weight="duotone" />

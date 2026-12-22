@@ -13,6 +13,7 @@ export type SSOCallbackState =
   | {
       kind:
         | "access_denied"
+        | "account_on_hold"
         | "confirm_invalid"
         | "confirm_other_browser"
         | "email_unavailable"
@@ -52,6 +53,7 @@ export const useSSOCallback = ({
   if (data?.failure === "deletion_pending" && data.hold) {
     return { hold: data.hold, kind: "deletion_pending" };
   }
+  if (data?.failure === "account_on_hold") return { kind: "account_on_hold" };
   if (data?.failure === "mfa_required" && data.mfa) {
     return { challenge: data.mfa, kind: "mfa_required" };
   }

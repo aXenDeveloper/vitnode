@@ -51,7 +51,9 @@ export const updateUserSsoPreferencesAdminRoute = buildRoute({
         description: "Access Denied",
       },
       404: userNotFoundResponse,
-      409: ssoErrorResponse("A connection was removed while saving"),
+      409: ssoErrorResponse(
+        "A connection was removed while saving, or `account_held`: the user is on hold",
+      ),
     },
   },
   handler: async c => {

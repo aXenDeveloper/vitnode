@@ -57,7 +57,7 @@ export const passkeyAuthenticationVerifyRoute = buildRoute({
           },
         },
         description:
-          "The passkey could not be verified or the email is not confirmed yet. For an account scheduled for deletion: `{ error: 'account_deletion_pending', scheduledAt, token }`, and no session starts until `POST /sign_in/cancel-deletion` confirms with that token",
+          "The passkey could not be verified or the email is not confirmed yet. `{ error: 'account_on_hold' }` when the passkey is right and the account is on hold. For an account scheduled for deletion: `{ error: 'account_deletion_pending', scheduledAt, token }`, and no session starts until `POST /sign_in/cancel-deletion` confirms with that token",
       },
     },
   },

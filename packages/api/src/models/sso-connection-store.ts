@@ -44,6 +44,8 @@ export interface SsoProfileValues {
 }
 
 export interface SsoOperationRecord {
+  /** The account's auth revision when the operation began. */
+  authRevision: number;
   /** The PKCE verifier of the provider round trip this operation started. */
   codeVerifier?: null | string;
   expiresAt: Date;
@@ -90,6 +92,14 @@ export interface SsoPreferencesChange {
   userId: number;
 }
 
+/**
+ * Runs first in the transaction of a write to a member's connections or
+ * profile, and throws to stop it - for an account on hold.
+ */
+export type SsoWriteGuard = (
+  tx: Omit<Context["var"]["db"], "$client">,
+) => Promise<unknown>;
+
 export interface SsoConnectionStore {
   clearSources: (args: {
     fields: SsoProfileField[];
@@ -97,11 +107,14 @@ export interface SsoConnectionStore {
   }) => Promise<SsoProfileField[]>;
   consumeOperation: (tokenHash: string) => Promise<null | SsoOperationRecord>;
   deleteExpiredOperations: (now: Date) => Promise<void>;
-  disconnect: (args: {
-    canDisconnect: (facts: SsoSignInFacts) => boolean;
-    providerId: string;
-    userId: number;
-  }) => Promise<SsoDisconnectOutcome>;
+  disconnect: (
+    args: {
+      canDisconnect: (facts: SsoSignInFacts) => boolean;
+      providerId: string;
+      userId: number;
+    },
+    guard?: SsoWriteGuard,
+  ) => Promise<SsoDisconnectOutcome>;
   findConnection: (args: {
     providerId: string;
     userId: number;
@@ -111,34 +124,50 @@ export interface SsoConnectionStore {
     providerId: string;
     userId: number;
   }) => Promise<null | SsoOperationRecord>;
-  link: (values: {
-    providerAccountId: string;
-    providerEmail: null | string;
-    providerId: string;
-    providerUsername: null | string;
-    userId: number;
-  }) => Promise<SsoLinkOutcome>;
+  link: (
+    values: {
+      providerAccountId: string;
+      providerEmail: null | string;
+      providerId: string;
+      providerUsername: null | string;
+      userId: number;
+    },
+    guard?: SsoWriteGuard,
+  ) => Promise<SsoLinkOutcome>;
   listConnections: (userId: number) => Promise<SsoConnectionRecord[]>;
   listSources: (userId: number) => Promise<SsoProfileSourceRecord[]>;
   readAccount: (userId: number) => Promise<null | SsoAccountProfile>;
-  recordAvatar: (args: {
-    fileId: number;
-    providerId: string;
-    sha256: string;
-    sourceUrl: string;
-    userId: number;
-  }) => Promise<void>;
-  recordSignIn: (args: {
-    providerEmail: null | string;
-    providerId: string;
-    providerUsername: null | string;
-    userId: number;
-  }) => Promise<void>;
-  saveOperation: (values: SsoOperationRecord) => Promise<void>;
+  recordAvatar: (
+    args: {
+      fileId: number;
+      providerId: string;
+      sha256: string;
+      sourceUrl: string;
+      userId: number;
+    },
+    guard?: SsoWriteGuard,
+  ) => Promise<void>;
+  recordSignIn: (
+    args: {
+      providerEmail: null | string;
+      providerId: string;
+      providerUsername: null | string;
+      userId: number;
+    },
+    guard?: SsoWriteGuard,
+  ) => Promise<void>;
+  saveOperation: (
+    values: SsoOperationRecord,
+    guard?: SsoWriteGuard,
+  ) => Promise<void>;
   savePreferences: (
     change: SsoPreferencesChange,
+    guard?: SsoWriteGuard,
   ) => Promise<SsoPreferencesOutcome>;
-  savePreview: (values: SsoOperationRecord) => Promise<void>;
+  savePreview: (
+    values: SsoOperationRecord,
+    guard?: SsoWriteGuard,
+  ) => Promise<void>;
   signInFacts: (
     userId: number,
   ) => Promise<Omit<SsoSignInFacts, "otherSsoProviderIds">>;
@@ -147,15 +176,19 @@ export interface SsoConnectionStore {
     providerId: string;
     userId: number;
   }) => Promise<null | SsoOperationRecord>;
-  writeNames: (args: {
-    userId: number;
-    values: Partial<Pick<SsoProfileValues, "firstName" | "lastName">>;
-  }) => Promise<void>;
+  writeNames: (
+    args: {
+      userId: number;
+      values: Partial<Pick<SsoProfileValues, "firstName" | "lastName">>;
+    },
+    guard?: SsoWriteGuard,
+  ) => Promise<void>;
 }
 
 type Db = Context["var"]["db"];
 
 const operationColumns = {
+  authRevision: core_users_sso_operations.authRevision,
   codeVerifier: core_users_sso_operations.codeVerifier,
   expiresAt: core_users_sso_operations.expiresAt,
   fields: core_users_sso_operations.fields,
@@ -272,8 +305,9 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
       .where(lte(core_users_sso_operations.expiresAt, now));
   },
 
-  disconnect: async ({ canDisconnect, providerId, userId }) =>
+  disconnect: async ({ canDisconnect, providerId, userId }, guard) =>
     await db.transaction(async tx => {
+      await guard?.(tx);
       const [user] = await tx
         .select({ password: core_users.password })
         .from(core_users)
@@ -324,9 +358,10 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     return row ?? null;
   },
 
-  link: async values => {
+  link: async (values, guard) => {
     try {
       return await db.transaction(async tx => {
+        await guard?.(tx);
         const ownerId = await accountOwner(tx, values);
         if (ownerId !== null) return ownershipOutcome(ownerId, values.userId);
 
@@ -387,38 +422,46 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     return row ?? null;
   },
 
-  recordAvatar: async ({ fileId, providerId, sha256, sourceUrl, userId }) => {
-    await db
-      .update(core_users_sso)
-      .set({
-        avatarFileId: fileId,
-        avatarSha256: sha256,
-        avatarSourceUrl: sourceUrl,
-      })
-      .where(connectionOf(userId, providerId));
+  recordAvatar: async (
+    { fileId, providerId, sha256, sourceUrl, userId },
+    guard,
+  ) => {
+    await db.transaction(async tx => {
+      await guard?.(tx);
+      await tx
+        .update(core_users_sso)
+        .set({
+          avatarFileId: fileId,
+          avatarSha256: sha256,
+          avatarSourceUrl: sourceUrl,
+        })
+        .where(connectionOf(userId, providerId));
+    });
   },
 
-  recordSignIn: async ({
-    providerEmail,
-    providerId,
-    providerUsername,
-    userId,
-  }) => {
+  recordSignIn: async (
+    { providerEmail, providerId, providerUsername, userId },
+    guard,
+  ) => {
     const changes = {
       ...(providerEmail === null ? {} : { providerEmail }),
       ...(providerUsername === null ? {} : { providerUsername }),
     };
     if (Object.keys(changes).length === 0) return;
 
-    await db
-      .update(core_users_sso)
-      .set(changes)
-      .where(connectionOf(userId, providerId));
+    await db.transaction(async tx => {
+      await guard?.(tx);
+      await tx
+        .update(core_users_sso)
+        .set(changes)
+        .where(connectionOf(userId, providerId));
+    });
   },
 
-  savePreferences: async ({ sources, sync, userId }) => {
+  savePreferences: async ({ sources, sync, userId }, guard) => {
     try {
       await db.transaction(async tx => {
+        await guard?.(tx);
         await forEachSqlBatch(Object.keys(sync), 2, async ids => {
           const enabled = ids.filter(id => sync[id]);
           await tx
@@ -462,12 +505,16 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     return "saved";
   },
 
-  saveOperation: async values => {
-    await db.insert(core_users_sso_operations).values(values);
+  saveOperation: async (values, guard) => {
+    await db.transaction(async tx => {
+      await guard?.(tx);
+      await tx.insert(core_users_sso_operations).values(values);
+    });
   },
 
-  savePreview: async values => {
+  savePreview: async (values, guard) => {
     await db.transaction(async tx => {
+      await guard?.(tx);
       await tx
         .delete(core_users_sso_operations)
         .where(previewOf(values.userId, values.providerId));
@@ -500,7 +547,10 @@ export const drizzleSsoConnectionStore = (db: Db): SsoConnectionStore => ({
     return row ?? null;
   },
 
-  writeNames: async ({ userId, values }) => {
-    await db.update(core_users).set(values).where(eq(core_users.id, userId));
+  writeNames: async ({ userId, values }, guard) => {
+    await db.transaction(async tx => {
+      await guard?.(tx);
+      await tx.update(core_users).set(values).where(eq(core_users.id, userId));
+    });
   },
 });

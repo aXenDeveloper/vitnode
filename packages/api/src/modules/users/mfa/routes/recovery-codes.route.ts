@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { userMfaRecoveryCodesRegeneratedEvent } from "@/events/users";
+import { lockEligibleAccount } from "@/lib/account-holds/auth-state";
 import { acceptMfaCode, hasTotp, replaceRecoveryCodes } from "@/models/mfa";
 
 import { requireSignedInUser } from "../../passkeys/lib/failure";
@@ -66,9 +67,11 @@ export const mfaRecoveryCodesRoute = buildRoute({
       return c.json({ error: MFA_INVALID }, 400);
     }
 
-    const recoveryCodes = await c
-      .get("db")
-      .transaction(async tx => await replaceRecoveryCodes(tx, user.id));
+    const recoveryCodes = await c.get("db").transaction(async tx => {
+      await lockEligibleAccount(c, tx, user.id);
+
+      return await replaceRecoveryCodes(tx, user.id);
+    });
     await c
       .get("events")
       .emit(userMfaRecoveryCodesRegeneratedEvent, { userId: user.id });

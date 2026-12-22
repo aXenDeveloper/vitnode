@@ -11,6 +11,7 @@ import {
 } from "@/database/users";
 import { roleGrantEndedEvent } from "@/events/roles";
 import { userUpdatedEvent } from "@/events/users";
+import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { canonicalizeEmail } from "@/lib/email-canonical";
@@ -179,7 +180,7 @@ export const updateUserAdminRoute = buildRoute({
           },
         },
         description:
-          "Email or name already exists, or `temporaryPrimaryRole` is needed",
+          "Email or name already exists, `temporaryPrimaryRole` is needed, or `account_held`: the email of an account on hold cannot change, because that would free the address",
       },
     },
   },
@@ -412,6 +413,16 @@ export const updateUserAdminRoute = buildRoute({
     // The role writes, the profile write and their audit entry commit together:
     // a role change is exactly what an audit trail is for.
     const updated = await db.transaction(async tx => {
+      if (values.email !== undefined && values.email !== user.email) {
+        // The same lock a hold takes, so neither slips past the other.
+        await tx
+          .select({ id: core_users.id })
+          .from(core_users)
+          .where(eq(core_users.id, user.id))
+          .for("update");
+        if (await isAccountHeld(tx, user.id)) return "account_held";
+      }
+
       if (secondaryRoleIds !== undefined) {
         await tx
           .delete(core_users_secondary_roles)
@@ -504,6 +515,7 @@ export const updateUserAdminRoute = buildRoute({
         await revokeAccountRecoveryTokens(tx, user.id);
       return row ?? null;
     });
+    if (updated === "account_held") return c.json({ error: updated }, 409);
 
     // A role change moves which staff entries apply to this user, so their
     // cached permission set has to go. Only this user's - the roles themselves

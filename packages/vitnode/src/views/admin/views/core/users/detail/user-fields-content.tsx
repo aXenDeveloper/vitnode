@@ -17,7 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { TooltipWithContent } from "@/components/ui/tooltip";
-import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
+import {
+  adminErrorCodeOf,
+  isAdminConfirmationCancelled,
+} from "@/views/admin/views/core/shared/admin-mutation";
 
 import { EditSheetContent } from "./edit-sheet-content";
 
@@ -76,13 +79,15 @@ export const EditUserFieldContent = ({
 
         toast.error(tError("title"), {
           description:
-            result.error.status === 409
-              ? t(
-                  field === "email"
-                    ? "create.email.exists"
-                    : "create.name.exists",
-                )
-              : tError("internal_server_error"),
+            adminErrorCodeOf(result.error.message) === "account_held"
+              ? t("show.security.holds.email_locked")
+              : result.error.status === 409
+                ? t(
+                    field === "email"
+                      ? "create.email.exists"
+                      : "create.name.exists",
+                  )
+                : tError("internal_server_error"),
         });
 
         return;

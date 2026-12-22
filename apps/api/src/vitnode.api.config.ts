@@ -142,7 +142,7 @@ export const vitNodeApiConfig = buildApiConfig({
   },
   authorization: {
     passkeys: true,
-    twoFactor: { requireForAdmins: true },
+    twoFactor: { requireForAdmins: false },
     ssoAdapters: [
       DiscordSSOApiPlugin({
         clientId: process.env.DISCORD_CLIENT_ID,

@@ -39,6 +39,8 @@ export const createUser = async (name: string, email: string, password: string) 
 | Create an account | `users:can_create` |
 | Edit | `users:can_edit`, plus `users:can_edit_admin` when the target is staff |
 
+Changing the email or disconnecting a provider answers `409 { "error": "account_held" }` while the member is on an [account hold](/docs/dev/working-with-users/account-holds).
+
 To edit a staff account, you also need every admin and moderator permission it holds. Only a root administrator can edit a root or unrestricted account. [Permissions](/docs/dev/working-with-users/staff-permissions) shows how admins grant these.
 
 ## API

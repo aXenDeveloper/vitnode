@@ -8,6 +8,7 @@ import {
   userEmailVerifiedEvent,
   userPasswordUpdatedEvent,
 } from "@/events/users";
+import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { passwordChangedNotification } from "@/lib/notifications/core-types";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { sendSecurityAlert } from "@/lib/security-alerts";
@@ -92,7 +93,8 @@ export const changePasswordRoute = buildRoute({
         .delete(core_users_forgot_password)
         .where(validToken())
         .returning({ id: core_users_forgot_password.id });
-      if (!owner || !spent)
+      // Placing a hold deletes the link; checked again for one that got through.
+      if (!owner || !spent || (await isAccountHeld(tx, userId)))
         throw new HTTPException(400, { message: "Invalid token" });
       await tx
         .update(core_users)

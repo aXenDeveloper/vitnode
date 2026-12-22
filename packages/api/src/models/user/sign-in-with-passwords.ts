@@ -4,6 +4,11 @@ import { and, eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
 import { core_users } from "@/database/users";
+import {
+  AccountOnHoldError,
+  bindAuthProof,
+  isAccountHeld,
+} from "@/lib/account-holds/auth-state";
 import { matchesEmail, pickAccountForEmail } from "@/lib/user-email-lookup";
 
 import { PasswordModel } from "../password";
@@ -12,6 +17,12 @@ import {
   reservePasswordAttempt,
 } from "./password-attempts";
 
+/**
+ * Checks an email and password.
+ *
+ * @throws {AccountOnHoldError} The password is right and the account is on hold.
+ * @throws {HTTPException} 403 for anything else that does not match.
+ */
 export const signInWithPassword = async ({
   email,
   password,
@@ -25,6 +36,7 @@ export const signInWithPassword = async ({
   await reservePasswordAttempt(db, email);
   const candidates = await db
     .select({
+      authRevision: core_users.authRevision,
       id: core_users.id,
       email: core_users.email,
       emailVerified: core_users.emailVerified,
@@ -35,6 +47,10 @@ export const signInWithPassword = async ({
     .limit(2);
   const user = pickAccountForEmail(candidates, email);
 
+  // The password is checked against the account as it is now: a hold placed
+  // and released while the key is derived makes this sign-in stale.
+  if (user) bindAuthProof(c, user.id, { revision: user.authRevision });
+
   const passwords = new PasswordModel();
 
   // Both branches derive a key before answering. Returning early here - which is
@@ -43,14 +59,22 @@ export const signInWithPassword = async ({
   // are registered simply by timing the 403s.
   if (!user?.password) {
     await passwords.verifyDummyPassword(password);
+    await isAccountHeld(db, user?.id ?? 0);
 
     throw new HTTPException(403);
   }
 
   const validPassword = await passwords.verifyPassword(password, user.password);
 
-  if (!validPassword) {
-    throw new HTTPException(403);
+  // Looked up for a wrong password too: without the right one, neither the
+  // answer nor the time it took may give a hold away.
+  const held = await isAccountHeld(db, user.id);
+
+  if (!validPassword) throw new HTTPException(403);
+  if (held) {
+    // The password is right, so coming back to look is not guessing.
+    await clearPasswordAttempts(db, email);
+    throw new AccountOnHoldError();
   }
 
   let passwordHash = user.password;

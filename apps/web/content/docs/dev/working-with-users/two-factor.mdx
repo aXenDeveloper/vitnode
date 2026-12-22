@@ -39,9 +39,10 @@ The session matches the first step: an AdminCP session for an AdminCP sign-in, a
 
 <Callout type="warn" title="Add new sign-in routes through completeSignIn">
   Never create a session directly. Call `completeSignIn` from
-  `@vitnode/api/models/user/complete-sign-in`: it runs the second-factor check
-  and the account deletion hold, then creates the session. Otherwise members
-  skip their second factor.
+  `@vitnode/api/models/user/complete-sign-in`: it checks for
+  [account holds](/docs/dev/working-with-users/account-holds), runs the
+  second-factor check and the account deletion hold, then creates the session.
+  Otherwise members skip their second factor.
 </Callout>
 
 ## The rules

@@ -24,6 +24,12 @@ import {
 } from "@/database/mfa";
 import { core_sessions } from "@/database/sessions";
 import { userMfaRecoveryCodeUsedEvent } from "@/events/users";
+import {
+  AccountHeldError,
+  assertCanAuthenticate,
+  bindAuthProof,
+  lockEligibleAccount,
+} from "@/lib/account-holds/auth-state";
 import { openSecret } from "@/lib/crypto/secret-box";
 import {
   mfaLockedNotification,
@@ -356,7 +362,9 @@ export const acceptMfaCode = async (
 /**
  * Starts the second step of a sign-in whose first factor was accepted. The
  * token is bound to this browser's device cookie, works once, for 5 minutes
- * and 5 wrong codes.
+ * and 5 wrong codes. Placing an account hold deletes it.
+ *
+ * @throws {AccountHeldError} 403 when the account was put on hold meanwhile.
  */
 export const createMfaChallenge = async (
   c: Context,
@@ -375,13 +383,17 @@ export const createMfaChallenge = async (
   const device = await new DeviceModel(c).getOrCreateDeviceId();
   const challengeToken = createRandomToken();
 
-  await db.insert(core_mfa_challenges).values({
+  const values = {
     admin,
     deviceBindingHash: await deviceBindingHash(device.publicId),
     expiresAt: new Date(now.getTime() + MFA_CHALLENGE_TTL_MS),
     method,
     tokenHash: await hashSessionToken(challengeToken),
     userId,
+  };
+  await db.transaction(async tx => {
+    const authRevision = await lockEligibleAccount(c, tx, userId);
+    await tx.insert(core_mfa_challenges).values({ ...values, authRevision });
   });
 
   return { challengeToken, methods: ["totp", "recovery"] };
@@ -411,7 +423,8 @@ const countFailedAttempt = async (c: Context, id: number): Promise<void> => {
 
 /**
  * Finishes a challenge from {@link createMfaChallenge} with a code. Wrong
- * code, another browser, expired, spent or unknown token all answer `null`.
+ * code, another browser, expired, spent or unknown token, and an account on
+ * hold, all answer `null`.
  */
 export const consumeMfaChallenge = async (
   c: Context,
@@ -433,6 +446,20 @@ export const consumeMfaChallenge = async (
     (await deviceBindingHash(device.publicId)) !== challenge.deviceBindingHash
   ) {
     await countFailedAttempt(c, challenge.id);
+
+    return null;
+  }
+
+  // Before a code is looked at, so a stale challenge never spends a recovery
+  // code. Same answer as for an expired one.
+  bindAuthProof(c, challenge.userId, { revision: challenge.authRevision });
+  try {
+    await assertCanAuthenticate(c, challenge.userId);
+  } catch (error) {
+    if (!(error instanceof AccountHeldError)) throw error;
+    await db
+      .delete(core_mfa_challenges)
+      .where(eq(core_mfa_challenges.id, challenge.id));
 
     return null;
   }

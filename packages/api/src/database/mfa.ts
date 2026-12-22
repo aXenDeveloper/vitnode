@@ -62,6 +62,8 @@ export const core_mfa_challenges = camelCase.table.withRLS(
     /** Bound to the device cookie: a token stolen into another browser is useless. */
     deviceBindingHash: t.varchar({ length: 64 }).notNull(),
     attempts: t.integer().notNull().default(0),
+    /** `core_users.authRevision` when the first factor was accepted. */
+    authRevision: t.integer().notNull().default(0),
     expiresAt: t.timestamp().notNull(),
     createdAt: t.timestamp().notNull().defaultNow(),
   }),

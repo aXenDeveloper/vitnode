@@ -16,6 +16,7 @@ import {
   RECOVERY_TOKEN_MIN_LENGTH,
   RECOVERY_TOKEN_PATTERN,
 } from "@/views/auth/password-reset/recovery-link";
+import { isAccountOnHoldBody } from "@/views/auth/sign-in/account-hold/schema";
 import { accountDeletionHoldOf } from "@/views/auth/sign-in/deletion-hold/schema";
 import { signUpConflictReason } from "@/views/auth/sign-up/form/schema";
 
@@ -67,8 +68,15 @@ export interface AccountDeletionHeld {
   reason: "account_deletion_pending";
 }
 
+/** The visitor proved the account is theirs, and staff put it on hold. */
+export interface AccountOnHold {
+  ok: false;
+  reason: "account_on_hold";
+}
+
 export type SignInResult =
   | AccountDeletionHeld
+  | AccountOnHold
   | MfaRequired
   | {
       ok: false;
@@ -103,6 +111,14 @@ const accountDeletionHeldOf = (body: unknown): AccountDeletionHeld | null => {
   return hold ? { hold, ok: false, reason: "account_deletion_pending" } : null;
 };
 
+/** Either way a proven member is kept out: staff's hold, or their own deletion. */
+const heldSignInOf = (
+  body: unknown,
+): AccountDeletionHeld | AccountOnHold | null =>
+  isAccountOnHoldBody(body)
+    ? { ok: false, reason: "account_on_hold" }
+    : accountDeletionHeldOf(body);
+
 export type PasskeySignInOptions = z.infer<
   typeof zodPasskeyAuthenticationOptionsSchema
 >;
@@ -121,6 +137,7 @@ export type PasskeySignInStartResult =
 
 export type PasskeySignInResult =
   | AccountDeletionHeld
+  | AccountOnHold
   | MfaRequired
   | {
       ok: false;
@@ -158,6 +175,7 @@ export type SsoLinkOffer = z.infer<typeof ssoLinkOfferSchema>;
 
 export type CompleteSsoResult =
   | AccountDeletionHeld
+  | AccountOnHold
   | MfaRequired
   | { email: null | string; ok: false; reason: "email_required" }
   | { offer?: SsoLinkOffer; ok: false; reason: "email_exists" }
@@ -186,6 +204,7 @@ export type SsoLinkInput = z.infer<typeof ssoLinkInputSchema>;
 
 export type SsoLinkResult =
   | AccountDeletionHeld
+  | AccountOnHold
   | MfaRequired
   | {
       ok: false;
@@ -220,7 +239,7 @@ export const signInResultFromStatus = (
   const mfa = mfaRequiredOf(status, body);
   if (mfa) return mfa;
   if (status === 403) {
-    const held = accountDeletionHeldOf(body);
+    const held = heldSignInOf(body);
     if (held) return held;
 
     return isEmailNotVerifiedBody(body)
@@ -265,7 +284,7 @@ export const passkeySignInResultFromStatus = (
   if (mfa) return mfa;
   if (status !== 403) return passkeyCeremonyResultFromStatus(status);
 
-  const held = accountDeletionHeldOf(body);
+  const held = heldSignInOf(body);
   if (held) return held;
 
   return isEmailNotVerifiedBody(body)
@@ -335,7 +354,7 @@ export const completeSsoResultFromStatus = (
   }
   if (status === 400) return { ok: false, reason: "invalid_state" };
   if (status === 403) {
-    return accountDeletionHeldOf(body) ?? { ok: false, reason: "server_error" };
+    return heldSignInOf(body) ?? { ok: false, reason: "server_error" };
   }
   if (status === 404) return { ok: false, reason: "unknown_provider" };
   if (status === 422) return { ok: false, reason: "email_unavailable" };
@@ -359,9 +378,7 @@ export const ssoLinkResultFromStatus = (
   if (mfa) return mfa;
   if (status === 400) return { ok: false, reason: "invalid_token" };
   if (status === 403) {
-    return (
-      accountDeletionHeldOf(body) ?? { ok: false, reason: "access_denied" }
-    );
+    return heldSignInOf(body) ?? { ok: false, reason: "access_denied" };
   }
   if (status === 404) return { ok: false, reason: "unknown_provider" };
   if (status === 409) return { ok: false, reason: "already_linked" };

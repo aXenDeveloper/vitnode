@@ -42,6 +42,8 @@ export interface AdminUserDetail {
   headline: null | string;
   id: number;
   imagePolicy: UserImagePolicy;
+  /** An account hold keeps the user from signing in. */
+  isHeld: boolean;
   isStaff: boolean;
   language: string;
   lastName: null | string;

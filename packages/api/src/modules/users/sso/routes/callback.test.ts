@@ -49,6 +49,7 @@ const fakeDb = (accounts: Account[]) => {
   const select = () => {
     let table: unknown;
     const chain = {
+      for: () => chain,
       from: (from: unknown) => {
         table = from;
 

@@ -4,6 +4,7 @@ import { and, eq, isNotNull, isNull } from "drizzle-orm";
 
 import { core_users_mfa } from "@/database/mfa";
 import { userMfaAppChangedEvent, userMfaEnabledEvent } from "@/events/users";
+import { lockEligibleAccount } from "@/lib/account-holds/auth-state";
 import { openSecret, sealSecret } from "@/lib/crypto/secret-box";
 import { acceptTotpCode, generateTotpSecret, totpUri } from "@/lib/mfa/totp";
 import {
@@ -64,16 +65,20 @@ export const startTotpSetup = async (
   const totpSecret = await sealSecret(c, mfaSecretPurpose(user.id), secret);
   // Only a pending row is ever replaced: an enabled secret stays, even when
   // two requests race past the check above.
-  const [saved] = await c
-    .get("db")
-    .insert(core_users_mfa)
-    .values({ totpSecret, userId: user.id })
-    .onConflictDoUpdate({
-      set: { createdAt: new Date(), lastUsedStep: null, totpSecret },
-      setWhere: isNull(core_users_mfa.enabledAt),
-      target: core_users_mfa.userId,
-    })
-    .returning({ userId: core_users_mfa.userId });
+  const saved = await c.get("db").transaction(async tx => {
+    await lockEligibleAccount(c, tx, user.id);
+    const [row] = await tx
+      .insert(core_users_mfa)
+      .values({ totpSecret, userId: user.id })
+      .onConflictDoUpdate({
+        set: { createdAt: new Date(), lastUsedStep: null, totpSecret },
+        setWhere: isNull(core_users_mfa.enabledAt),
+        target: core_users_mfa.userId,
+      })
+      .returning({ userId: core_users_mfa.userId });
+
+    return row;
+  });
   if (!saved) return { error: "already_enabled" };
 
   return await describeSecret(c, { email: user.email, secret });
@@ -104,6 +109,7 @@ export const enableTotp = async (
   if (step === null) return { error: MFA_INVALID };
 
   const recoveryCodes = await c.get("db").transaction(async tx => {
+    await lockEligibleAccount(c, tx, userId);
     const [enabled] = await tx
       .update(core_users_mfa)
       .set({ enabledAt: new Date(), lastUsedStep: step })
@@ -147,19 +153,26 @@ export const startTotpChange = async (
   user: { email: string; id: number },
 ): Promise<null | TotpSecret> => {
   const secret = generateTotpSecret();
-  const [saved] = await c
-    .get("db")
-    .update(core_users_mfa)
-    .set({
-      pendingTotpSecret: await sealSecret(c, mfaSecretPurpose(user.id), secret),
-    })
-    .where(
-      and(
-        eq(core_users_mfa.userId, user.id),
-        isNotNull(core_users_mfa.enabledAt),
-      ),
-    )
-    .returning({ userId: core_users_mfa.userId });
+  const pendingTotpSecret = await sealSecret(
+    c,
+    mfaSecretPurpose(user.id),
+    secret,
+  );
+  const saved = await c.get("db").transaction(async tx => {
+    await lockEligibleAccount(c, tx, user.id);
+    const [row] = await tx
+      .update(core_users_mfa)
+      .set({ pendingTotpSecret })
+      .where(
+        and(
+          eq(core_users_mfa.userId, user.id),
+          isNotNull(core_users_mfa.enabledAt),
+        ),
+      )
+      .returning({ userId: core_users_mfa.userId });
+
+    return row;
+  });
 
   return saved ? await describeSecret(c, { email: user.email, secret }) : null;
 };
@@ -184,6 +197,7 @@ export const confirmTotpChange = async (
   if (step === null) return MFA_INVALID;
 
   const changed = await c.get("db").transaction(async tx => {
+    await lockEligibleAccount(c, tx, userId);
     const [updated] = await tx
       .update(core_users_mfa)
       .set({

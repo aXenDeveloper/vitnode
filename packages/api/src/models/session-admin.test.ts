@@ -62,7 +62,7 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
         ];
       if (op.table === core_admin_sessions) {
         return sessionExpiresAt
-          ? [{ expiresAt: sessionExpiresAt, userId: 7 }]
+          ? [{ expiresAt: sessionExpiresAt, revision: 0, userId: 7 }]
           : [];
       }
       if (op.table === core_users) {
@@ -87,6 +87,7 @@ const fakeDb = ({ sessionExpiresAt }: { sessionExpiresAt: Date | null }) => {
 
         return self;
       },
+      innerJoin: () => self,
       leftJoin: () => self,
       limit: () => self,
       set: (values: unknown) => {

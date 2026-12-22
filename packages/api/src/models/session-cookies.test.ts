@@ -65,6 +65,7 @@ const fakeDb = () => {
     };
 
     const self = {
+      for: () => self,
       from: (table: unknown) => {
         op.table = table;
 
@@ -83,12 +84,16 @@ const fakeDb = () => {
     return self;
   };
 
-  return {
+  const db = {
     delete: (table: unknown) => chain("delete", table),
     insert: (table: unknown) => chain("insert", table),
     select: () => chain("select", undefined),
+    transaction: async (run: (tx: unknown) => Promise<unknown>) =>
+      await run(db),
     update: (table: unknown) => chain("update", table),
   };
+
+  return db;
 };
 
 const fakeCache = () => ({

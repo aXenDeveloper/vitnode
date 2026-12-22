@@ -13,6 +13,7 @@ import {
   userDeletionCancelledEvent,
   userDeletionRequestedEvent,
 } from "@/events/users";
+import { lockEligibleAccount } from "@/lib/account-holds/auth-state";
 import { PG_ERROR_CODES, pgErrorCode } from "@/lib/api/pg-error";
 import { getUserRoleIds } from "@/lib/check-staff-permission";
 import { CONFIG } from "@/lib/config";
@@ -197,22 +198,35 @@ export const scheduleAccountDeletion = async (
 /**
  * Cancels the member's open deletion request, pending or failed. Returns
  * `false` when there was none to cancel.
+ *
+ * `byMember` marks a cancellation the member asked for themselves, which an
+ * account on hold may not do. Staff may still cancel one.
+ *
+ * @throws {AccountHeldError} 403 with `byMember`, for an account on hold.
  */
 export const cancelAccountDeletion = async (
   c: Context<EnvVitNode>,
   userId: number,
+  { byMember = false }: { byMember?: boolean } = {},
 ): Promise<boolean> => {
-  const rows = await c
-    .get("db")
-    .update(core_users_deletions)
-    .set({ cancelledAt: new Date(), status: "cancelled" })
-    .where(
-      and(
-        eq(core_users_deletions.userId, userId),
-        inArray(core_users_deletions.status, OPEN_ACCOUNT_DELETION_STATUSES),
-      ),
-    )
-    .returning({ id: core_users_deletions.id });
+  const cancel = async (db: Omit<Context["var"]["db"], "$client">) =>
+    await db
+      .update(core_users_deletions)
+      .set({ cancelledAt: new Date(), status: "cancelled" })
+      .where(
+        and(
+          eq(core_users_deletions.userId, userId),
+          inArray(core_users_deletions.status, OPEN_ACCOUNT_DELETION_STATUSES),
+        ),
+      )
+      .returning({ id: core_users_deletions.id });
+  const rows = byMember
+    ? await c.get("db").transaction(async tx => {
+        await lockEligibleAccount(c, tx, userId);
+
+        return await cancel(tx);
+      })
+    : await cancel(c.get("db"));
 
   if (rows.length === 0) return false;
 

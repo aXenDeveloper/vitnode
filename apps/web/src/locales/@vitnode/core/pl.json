@@ -2742,7 +2742,8 @@
         "deletionScheduledDesc": "To konto zostanie usunięte {date}.",
         "deletionFailed": "Usunięcie nieudane",
         "deletionFailedDesc": "Usuwanie tego konta nie powiodło się. Otwórz użytkownika, aby zobaczyć powód i ponowić.",
-        "deletionFilter": "Usunięcie"
+        "deletionFilter": "Usunięcie",
+        "onHold": "Zablokowane"
       },
       "show": {
         "addSecondaryRole": "Dodaj rolę",
@@ -2813,7 +2814,8 @@
         "badges": {
           "staff": "Zespół",
           "verified": "Zweryfikowany",
-          "unverified": "Niezweryfikowany"
+          "unverified": "Niezweryfikowany",
+          "held": "Zablokowane"
         },
         "tabs": {
           "profileLabel": "Profil członka",
@@ -2884,7 +2886,8 @@
             "title": "Nie udało się wczytać połączonych kont",
             "desc": "Coś poszło nie tak podczas pobierania połączonych kont tego użytkownika. Spróbuj ponownie."
           },
-          "empty": "Brak połączonych kont. Ten członek loguje się hasłem lub kluczem dostępu."
+          "empty": "Brak połączonych kont. Ten członek loguje się hasłem lub kluczem dostępu.",
+          "held": "To konto jest zablokowane. Najpierw zdejmij blokadę, żeby nikt inny nie mógł przejąć tego połączenia."
         },
         "devices": {
           "title": "Urządzenia",
@@ -2980,6 +2983,70 @@
             "reset_submit": "Zresetuj",
             "reset_done": "Zresetowano logowanie dwuetapowe",
             "reset_done_desc": "{name} może teraz logować się bez kodu."
+          },
+          "holds": {
+            "title": "Blokady konta",
+            "on_hold": "Zablokowane",
+            "none": "Brak blokad",
+            "load_error": {
+              "title": "Nie udało się wczytać blokad konta",
+              "desc": "Nie możemy teraz pokazać blokad tego konta. Spróbuj ponownie."
+            },
+            "place": "Zablokuj",
+            "place_label": "Zablokuj: {reason}",
+            "place_desc": "{name} straci wszystkie aktywne sesje i nie zaloguje się hasłem, kluczem dostępu ani połączonym kontem. Treści, rola i ustawienia zostają.",
+            "placed": "Konto zablokowane",
+            "placed_desc": "{name} nie ma już aktywnych sesji i nie może się zalogować.",
+            "place_failed": "Nie nałożono blokady",
+            "placed_by": "Nałożona przez: {name}, {date}",
+            "by_system": "system",
+            "by_former_staff": "dawny członek ekipy",
+            "until": "Do {date}",
+            "until_released": "Do odwołania",
+            "expired": "Wygasła {date}",
+            "released_by": "Zdjęta przez: {name}, {date}",
+            "release": "Zdejmij",
+            "release_label": "Zdejmij blokadę: {reason}",
+            "release_title": "Zdjąć tę blokadę?",
+            "release_desc": "{name} znów może się zalogować swoim hasłem, kluczami dostępu, połączonymi kontami i aplikacją uwierzytelniającą. Do tego czasu pozostaje poza kontem, a linki wysłane przed blokadą już nie działają. Zawieszenie, zaplanowane usunięcie konta i niepotwierdzony e-mail nadal obowiązują.",
+            "release_desc_others": "{count, plural, one {Zostaje jeszcze # blokada} few {Zostają jeszcze # blokady} many {Zostaje jeszcze # blokad} other {Zostaje jeszcze # blokady}}, więc {name} nadal się nie zaloguje.",
+            "released": "Blokada zdjęta",
+            "released_desc": "{name} znów może się zalogować.",
+            "released_desc_others": "{name} nadal nie może się zalogować. Pozostałe blokady: {count}.",
+            "release_failed": "Nie zdjęto blokady",
+            "history": "{count, plural, one {# zakończona blokada} few {# zakończone blokady} many {# zakończonych blokad} other {# zakończonej blokady}}",
+            "email_locked": "To konto jest zablokowane. Zdejmij blokadę przed zmianą adresu, żeby nikt inny nie mógł go zająć.",
+            "reasons": {
+              "identity_review": {
+                "label": "Weryfikacja tożsamości",
+                "desc": "Do czasu, aż ekipa potwierdzi, do kogo należy konto. Zawsze zdejmowana ręcznie.",
+                "place_title": "Zablokuj do weryfikacji tożsamości"
+              },
+              "security": {
+                "label": "Bezpieczeństwo",
+                "desc": "Konto mogło trafić w cudze ręce.",
+                "place_title": "Zablokuj ze względów bezpieczeństwa"
+              },
+              "administrative": {
+                "label": "Administracyjna",
+                "desc": "Każdy inny powód, by na razie zamknąć konto.",
+                "place_title": "Zablokuj administracyjnie"
+              }
+            },
+            "form": {
+              "expires": "Koniec blokady",
+              "expires_tip": "Zostaw puste, aby blokada trwała, dopóki ktoś jej nie zdejmie.",
+              "note": "Notatka dla ekipy",
+              "note_tip": "Widzą ją tylko osoby zarządzające blokadami. Nigdy nie trafia do właściciela konta."
+            },
+            "errors": {
+              "already_held": "Istnieje już aktywna blokada z tym powodem.",
+              "invalid_expiry": "Wybierz datę w przyszłości.",
+              "last_root": "To ostatni główny administrator, który może się jeszcze zalogować.",
+              "not_active": "Ta blokada jest już zdjęta albo wygasła.",
+              "self": "Nie możesz zablokować własnego konta.",
+              "generic": "Coś poszło nie tak. Spróbuj ponownie za chwilę."
+            }
           }
         },
         "notifications": {
@@ -4915,6 +4982,24 @@
             "title": "Użyto kodu odzyskiwania",
             "desc": "{count, plural, =0 {Nie masz już kodów odzyskiwania. Utwórz nowe w ustawieniach bezpieczeństwa.} one {Został Ci # kod odzyskiwania.} few {Zostały Ci # kody odzyskiwania.} many {Zostało Ci # kodów odzyskiwania.} other {Pozostało Ci # kodu odzyskiwania.}}"
           }
+        },
+        "account_hold": {
+          "title": "Twoje konto jest zablokowane",
+          "desc": "Na razie nie możesz się zalogować. Oto, co to oznacza.",
+          "signed_out": {
+            "title": "Nie masz aktywnych sesji",
+            "desc": "Na żadnym urządzeniu, do końca blokady."
+          },
+          "nothing_lost": {
+            "title": "Nic nie zginęło",
+            "desc": "Twoje wpisy, rola i ustawienia zostają bez zmian."
+          },
+          "still_read": {
+            "title": "Nadal możesz czytać",
+            "desc": "Publiczne strony są dostępne dla Ciebie jako gościa."
+          },
+          "guest": "Przeglądaj jako gość",
+          "back": "Użyj innego konta"
         },
         "deletion_hold": {
           "title": "Zachować konto?",
@@ -8103,7 +8188,9 @@
           "deleted": "Usunięto konto",
           "deletion_scheduled": "Zaplanowano usunięcie konta",
           "deletion_cancelled": "Anulowano usunięcie konta",
-          "profile_fields_updated": "Zmieniono odpowiedzi w polach profilu"
+          "profile_fields_updated": "Zmieniono odpowiedzi w polach profilu",
+          "hold_placed": "Zablokowano konto",
+          "hold_released": "Zdjęto blokadę konta"
         },
         "settings": {
           "updated": "Zaktualizowano ustawienia"
@@ -8903,6 +8990,7 @@
   "@vitnode/core:users:can_view_hidden_presence": "Wyświetlanie statusu online i ostatniej aktywności użytkowników przeglądających anonimowo",
   "@vitnode/core:users:can_delete": "Usuwanie kont użytkowników",
   "@vitnode/core:users:can_reset_mfa": "Resetowanie logowania dwuetapowego użytkownika",
+  "@vitnode/core:users:can_manage_holds": "Nakładanie i zdejmowanie blokad kont",
   "@vitnode/core:activity_logs": "Dziennik aktywności",
   "@vitnode/core:activity_logs:can_view": "Wyświetlanie dziennika aktywności",
   "@vitnode/core:activity_logs:can_view_sensitive": "Wyświetlanie adresów IP i szczegółów technicznych",

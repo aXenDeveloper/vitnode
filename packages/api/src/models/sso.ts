@@ -9,6 +9,12 @@ import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { core_users, core_users_sso } from "@/database/users";
 import { userSsoLinkedEvent } from "@/events/users";
+import {
+  assertCanAuthenticate,
+  assertProvenMemberCanAuthenticate,
+  bindAuthProof,
+  lockEligibleAccount,
+} from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
@@ -203,6 +209,29 @@ export class SSOModel {
   private readonly c: Context<EnvVitNode>;
   private readonly plugins: SSOApiPlugin[];
 
+  /**
+   * Stops before anything is written, offered or said about an account that is
+   * on hold, or was at any time since this visitor set off for the provider.
+   *
+   * `isConnected` when the provider account already belongs to the member. A
+   * matching email address alone proves less, so it never names the hold.
+   *
+   * @returns the account's auth revision, for a token minted from here on.
+   * @throws {AccountOnHoldError} With `isConnected`, while the account is on hold.
+   * @throws {AccountHeldError} A `403` with no body.
+   */
+  private async assertOwnerMaySignIn(
+    userId: number,
+    startedAt: Date,
+    { isConnected = false }: { isConnected?: boolean } = {},
+  ): Promise<number> {
+    bindAuthProof(this.c, userId, { issuedAt: startedAt });
+
+    return isConnected
+      ? await assertProvenMemberCanAuthenticate(this.c, userId)
+      : await assertCanAuthenticate(this.c, userId);
+  }
+
   private cookieName(suffix: "binding" | "pending"): string {
     return `${this.c.get("core").authorization.cookieName}--sso-${suffix}`;
   }
@@ -232,15 +261,23 @@ export class SSOModel {
    * Signs up a new member for a provider identity, linked to it. The name is
    * the provider's username, or "{Provider} user", with a short suffix when
    * another member already holds it.
+   *
+   * The account and its link commit together. When another request claimed the
+   * provider account or the address first, nothing is left behind and the
+   * visitor continues as whoever owns the provider account by now.
+   *
+   * @throws `HTTPException(409)` when only the address was taken.
    */
   private async signUpLinked({
     email,
     identity,
     provider,
+    startedAt,
   }: {
     email: string;
     identity: SsoProviderIdentity;
     provider: SSOApiPlugin;
+    startedAt: Date;
   }): Promise<number> {
     const base = removeSpecialCharacters(
       identity.username ?? `${provider.name} user`,
@@ -257,17 +294,34 @@ export class SSOModel {
           : `${fallback.slice(0, NAME_MAX_LENGTH - 5).trim()} ${randomDigits(4)}`;
 
       try {
-        const userId = await this.createAccount({ email, name });
-        await this.c.get("db").insert(core_users_sso).values({
-          providerAccountId: identity.id,
-          providerEmail: identity.email,
-          providerId: provider.id,
-          providerUsername: identity.username,
-          userId,
+        return await this.createAccount({
+          email,
+          inTransaction: async (tx, user) => {
+            await tx.insert(core_users_sso).values({
+              providerAccountId: identity.id,
+              providerEmail: identity.email,
+              providerId: provider.id,
+              providerUsername: identity.username,
+              userId: user.id,
+            });
+          },
+          name,
         });
-
-        return userId;
       } catch (error) {
+        if (isUniqueViolation(error)) {
+          const owner = await this.findLinkedUser(provider.id, identity.id);
+          if (!owner) {
+            // A name or the address was taken in between: the next attempt
+            // picks another name, and answers 409 for the address.
+            if (attempt < 3) continue;
+            throw error;
+          }
+          await this.assertOwnerMaySignIn(owner.userId, startedAt, {
+            isConnected: true,
+          });
+
+          return owner.userId;
+        }
         const nameTaken =
           error instanceof HTTPException &&
           error.status === 409 &&
@@ -290,6 +344,7 @@ export class SSOModel {
   }): Promise<{
     identity: SsoProviderIdentity;
     provider: SSOApiPlugin;
+    startedAt: Date;
     trustedEmail: null | string;
     untrustedEmail: null | string;
   }> {
@@ -312,6 +367,7 @@ export class SSOModel {
     return {
       identity,
       provider,
+      startedAt: attempt.createdAt,
       trustedEmail: identity.email,
       untrustedEmail: identity.email ?? user.email?.slice(0, 255) ?? null,
     };
@@ -333,11 +389,15 @@ export class SSOModel {
     providerId: string;
     state: string;
   }): Promise<SSOCallbackOutcome> {
-    const { identity, provider, trustedEmail, untrustedEmail } =
+    const { identity, provider, startedAt, trustedEmail, untrustedEmail } =
       await this.verifyIdentity({ code, params, providerId, state });
 
     const linked = await this.findLinkedUser(providerId, identity.id);
     if (linked) {
+      await this.assertOwnerMaySignIn(linked.userId, startedAt, {
+        isConnected: true,
+      });
+
       if (
         trustedEmail &&
         ssoConfirmsEmail({
@@ -346,11 +406,13 @@ export class SSOModel {
           providerEmail: trustedEmail,
         })
       ) {
-        await this.c
-          .get("db")
-          .update(core_users)
-          .set({ emailVerified: true })
-          .where(eq(core_users.id, linked.userId));
+        await this.c.get("db").transaction(async tx => {
+          await lockEligibleAccount(this.c, tx, linked.userId);
+          await tx
+            .update(core_users)
+            .set({ emailVerified: true })
+            .where(eq(core_users.id, linked.userId));
+        });
       }
 
       await new SsoConnectionModel(this.c).afterSignIn({
@@ -367,6 +429,7 @@ export class SSOModel {
         email: trustedEmail,
         identity,
         provider,
+        startedAt,
       });
     }
 
@@ -379,6 +442,7 @@ export class SSOModel {
     const expiresAt = new Date(now.getTime() + SSO_PENDING_TTL_MS);
     await this.flowStore.savePending(
       {
+        createdAt: startedAt,
         expiresAt,
         profile: identity.profile,
         providerAccountId: identity.id,
@@ -411,7 +475,7 @@ export class SSOModel {
   }: {
     providerId: string;
     state: string;
-  }): Promise<{ codeVerifier: string; nonce: string }> {
+  }): Promise<{ codeVerifier: string; createdAt: Date; nonce: string }> {
     const invalid = () => new HTTPException(400, { message: "Invalid state" });
     const binding = this.readCookieSecret("binding");
     if (!binding || state.length > 256) throw invalid();
@@ -426,17 +490,24 @@ export class SSOModel {
       throw invalid();
     }
 
-    return { codeVerifier: attempt.codeVerifier, nonce: attempt.nonce };
+    return {
+      codeVerifier: attempt.codeVerifier,
+      createdAt: attempt.createdAt,
+      nonce: attempt.nonce,
+    };
   }
 
   /**
    * Creates a member whose email is already proven - by the provider, or by
    * the emailed link. `409` when the name or the address is taken.
+   * `inTransaction` runs in the account's own transaction; a throw there leaves
+   * no account behind.
    */
   async createAccount({
     email,
+    inTransaction,
     name,
-  }: {
+  }: Pick<Parameters<UserModel["signUp"]>[0], "inTransaction"> & {
     email: string;
     name: string;
   }): Promise<number> {
@@ -445,6 +516,7 @@ export class SSOModel {
         email,
         emailVerified: true,
         hashedPassword: undefined,
+        inTransaction,
         name,
         newsletter: false,
       },
@@ -497,6 +569,7 @@ export class SSOModel {
       {
         bindingHash: hashSsoSecret(binding),
         codeVerifier,
+        createdAt: now,
         expiresAt,
         nonce,
         providerId,
@@ -538,6 +611,9 @@ export class SSOModel {
       throw new HTTPException(400, { message: "Invalid link token" });
     }
 
+    bindAuthProof(this.c, offer.userId, {
+      revision: offer.authRevision ?? 0,
+    });
     await reservePasswordAttempt(this.c.get("db"), offer.email);
     const [user] = await this.c
       .get("db")
@@ -558,14 +634,23 @@ export class SSOModel {
       throw new HTTPException(403);
     }
 
-    if (!(await passwords.verifyPassword(password, user.password))) {
+    const validPassword = await passwords.verifyPassword(
+      password,
+      user.password,
+    );
+    // Looked up for a wrong password too, so its answer takes as long and says
+    // as little whether or not there is a hold.
+    if (!validPassword) {
+      await assertCanAuthenticate(this.c, user.id);
       throw new HTTPException(403);
     }
+    await assertProvenMemberCanAuthenticate(this.c, user.id);
 
     await clearPasswordAttempts(this.c.get("db"), offer.email);
     await this.c
       .get("db")
       .transaction(async tx => {
+        await lockEligibleAccount(this.c, tx, user.id);
         const [current] = await tx
           .select({ password: core_users.password, email: core_users.email })
           .from(core_users)
@@ -677,18 +762,24 @@ export class SSOModel {
    * The new identity's next step once core holds an email it trusts - from
    * the provider, or confirmed by email link: a fresh account, or the existing
    * account's password before linking.
+   *
+   * @throws {AccountHeldError} A `403` with no body when the address belongs to
+   * an account on hold: no offer, no second account.
    */
   async signUpOrOfferLink({
     email,
     identity,
     provider,
     providerEmail = email,
+    startedAt,
   }: {
     email: string;
     identity: SsoProviderIdentity;
     provider: SSOApiPlugin;
     /** The address to record as the provider's own; `null` when the provider shared none. */
     providerEmail?: null | string;
+    /** When the provider round trip began, to refuse one older than a hold. */
+    startedAt: Date;
   }): Promise<
     Extract<SSOCallbackOutcome, { kind: "link_required" | "signed_in" }>
   > {
@@ -709,10 +800,16 @@ export class SSOModel {
         email,
         identity: { ...identity, email: providerEmail },
         provider,
+        startedAt,
       });
 
       return { kind: "signed_in", userId };
     }
+
+    const authRevision = await this.assertOwnerMaySignIn(
+      existing.id,
+      startedAt,
+    );
 
     return {
       email: existing.email,
@@ -720,6 +817,7 @@ export class SSOModel {
         isPasswordSignInEnabled(this.c) && existing.password !== null,
       kind: "link_required",
       linkToken: await this.mintLinkToken({
+        authRevision,
         email,
         providerAccountId: identity.id,
         providerEmail,

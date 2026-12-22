@@ -20,6 +20,7 @@
     "presence-in-plugins",
     "blocks",
     "account-deletion",
+    "account-holds",
     "personal-data",
     "!promotions",
     "..."

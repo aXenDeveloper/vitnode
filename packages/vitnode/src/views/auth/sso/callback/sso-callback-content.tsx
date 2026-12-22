@@ -15,6 +15,7 @@ import type { SSOCallbackState } from "./use-sso-callback";
 import { AuthFrame, AuthMarkContext } from "../../auth-card";
 import { AUTH_HREF } from "../../auth-link";
 import { SsoProviderMark } from "../../settings/sso/sso-provider-badge";
+import { AccountHoldStep } from "../../sign-in/account-hold/account-hold-step";
 import { SSOEmailCompletion } from "../email/sso-email-completion";
 import { SSOLinkFormContent } from "../link/sso-link-form-content";
 import { SsoNotice, SsoPending } from "./sso-status";
@@ -23,6 +24,8 @@ interface CallbackProps {
   captcha?: z.infer<typeof routeMiddlewareSchema>["captcha"];
   emailCompletion?: SSOEmailCompletionActions;
   errorActions?: React.ReactNode;
+  /** Leaves the account hold screen for the sign-in page. */
+  onLeaveHold: () => void;
   onLink: SSOLinkSubmit;
   onRequestReset?: PasswordResetSubmit;
   providerId: string;
@@ -57,6 +60,7 @@ const CallbackStep = ({
   captcha,
   emailCompletion,
   errorActions,
+  onLeaveHold,
   onLink,
   onRequestReset,
   provider,
@@ -84,6 +88,10 @@ const CallbackStep = ({
       </Link>
     ),
   });
+
+  if (state.kind === "account_on_hold") {
+    return <AccountHoldStep onBack={onLeaveHold} />;
+  }
 
   if (state.kind === "email_exists" && state.offer) {
     return (

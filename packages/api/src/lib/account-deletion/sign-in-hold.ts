@@ -6,6 +6,11 @@ import { z } from "zod";
 
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
+import {
+  AccountHeldError,
+  assertCanAuthenticate,
+  bindAuthProof,
+} from "@/lib/account-holds/auth-state";
 import { signPayload, verifySignedPayload } from "@/lib/api/signed-token";
 import { ensureServerSecret } from "@/lib/server-secret";
 import { readPasswordState } from "@/models/user/password-guard";
@@ -31,6 +36,8 @@ const zodHoldTokenPayload = z.object({
   aud: z.literal("account-deletion-hold"),
   d: z.number().int().positive(),
   exp: z.number().int().positive(),
+  /** The account's auth revision. A token minted before it existed has none. */
+  r: z.number().int().nonnegative().optional(),
   u: z.number().int().positive(),
 });
 
@@ -50,9 +57,10 @@ export const holdSignInForAccountDeletion = async (
   const deletion = await findOpenAccountDeletion(c, userId);
   if (!deletion) return null;
 
-  const [state, secret] = await Promise.all([
+  const [state, secret, revision] = await Promise.all([
     readPasswordState(c, userId),
     holdSecret(c),
+    assertCanAuthenticate(c, userId),
   ]);
   const expiresAt = Date.now() + ACCOUNT_DELETION_HOLD_TTL_MS;
 
@@ -64,6 +72,7 @@ export const holdSignInForAccountDeletion = async (
       aud: "account-deletion-hold",
       d: deletion.id,
       exp: Math.floor(expiresAt / 1000),
+      r: revision,
       u: userId,
     }),
   };
@@ -92,7 +101,18 @@ export const releaseAccountDeletionHold = async (
   const deletion = await findOpenAccountDeletion(c, payload.u);
   if (deletion?.id !== payload.d) return null;
 
-  if (!(await cancelAccountDeletion(c, payload.u))) return null;
+  // The token proves a sign-in, not a release: a hold placed since it was
+  // minted leaves the deletion as scheduled, even once that hold is over.
+  bindAuthProof(c, payload.u, { revision: payload.r ?? 0 });
+  try {
+    if (!(await cancelAccountDeletion(c, payload.u, { byMember: true }))) {
+      return null;
+    }
+  } catch (error) {
+    if (error instanceof AccountHeldError) return null;
+
+    throw error;
+  }
 
   return state;
 };

@@ -1,0 +1,122 @@
+---
+title: Account holds
+description: Stop a VitNode member from signing in by any method while their account, content and connected accounts stay, and release the hold later.
+icon: LockKey
+---
+
+An account hold keeps a member from signing in with a password, a passkey or a connected account until staff release it or it ends. Use it while you find out who owns an account, or when it may be in someone else's hands. The account, its content, role, second factors and connected accounts stay as they are, and the person can still read public pages as a guest.
+
+A hold is not a punishment and not a deletion. [Suspensions](/docs/dev/moderation/warnings), a [scheduled deletion](/docs/dev/working-with-users/account-deletion) and [email confirmation](/docs/dev/working-with-users/email-verification) keep working beside it, and releasing a hold changes none of them.
+
+## Place and release a hold
+
+Both need the `users:can_manage_holds` staff permission, plus `users:can_edit_admin` when the account belongs to staff.
+
+1. Open **AdminCP → Users**, pick the member and open the **Password & passkeys** tab.
+2. Under **Account holds**, choose **Place hold** beside a reason: **Identity review**, **Security** or **Administrative**.
+3. **Ends on** is optional: without it the hold lasts until somebody releases it. **Identity review** has no end date and is always released by hand.
+4. Add a **Note for staff** if it helps the next person. Only staff who manage holds can read it.
+
+The member is signed out of every device at once. They are not notified; they learn of the hold [when they next sign in](#what-the-member-sees). **AdminCP → Users** marks the account with an **On hold** badge.
+
+To end a hold early, choose **Release** beside it. An account can carry one active hold per reason, and any of them blocks sign-in, so the member gets back in only after the last one is over.
+
+You cannot hold your own account, or the last root administrator who could still sign in.
+
+## What a hold does
+
+| Situation                                                           | Result                                                                     |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Open site and AdminCP sessions                                      | Deleted with the hold, on every device. WebSocket connections close        |
+| Password sign-in, right password                                    | `403 { "error": "account_on_hold" }`                                       |
+| Password sign-in, wrong password                                    | `403` with no body, the same as without a hold                             |
+| Passkey sign-in                                                     | `403 { "error": "account_on_hold" }` once the passkey is verified          |
+| Sign-in with a connected account                                    | `403 { "error": "account_on_hold" }`. No profile sync                      |
+| Sign-in with a provider account that only shares the member's email | `403` with no body. No link offer and no second account                    |
+| AdminCP sign-in                                                     | `403`, the same as a wrong password or an unknown passkey                  |
+| A two-factor code for a sign-in begun before                        | `400 mfa_invalid`. A recovery code is not used up                          |
+| Password reset, confirmation link, SSO email link                   | The usual answer, and no email is sent                                     |
+| Links and sign-ins from before the hold                             | Stay invalid, even after the hold is over                                  |
+| Changing the email or disconnecting SSO                             | Refused for staff too (`409 account_held`), so nobody else can take either |
+
+The reason, note, dates and staff names appear only in the AdminCP, never in a sign-in answer.
+
+After the last hold is over the member signs in afresh. Old cookies do not come back to life.
+
+## What the member sees
+
+After the right password, a verified passkey or a connected account, the sign-in page shows **Your account is on hold**: they are signed out, nothing was deleted, and public pages stay open to them as a guest. A member with two-factor sign-in sees it before the code.
+
+Nobody else learns that there is a hold. A wrong password gets the usual answer, so the page cannot be used to find out which accounts are on hold.
+
+A custom sign-in form tells the two apart by the body of the `403`: `{ "error": "account_on_hold" }` means the credentials were right, an empty body means they did not match.
+
+## Use holds from a plugin
+
+`placeAccountHold` and `releaseAccountHold` from `@vitnode/api/lib/account-holds/holds` do the same from server code. Decide the actor yourself; never take it from a request.
+
+```ts title="plugins/site-notes/src/api/lib/lock-account.ts"
+import type { Context } from 'hono'
+
+import {
+  AccountHoldError,
+  placeAccountHold,
+} from '@vitnode/api/lib/account-holds/holds'
+
+export const lockAccount = async (c: Context, userId: number) => {
+  try {
+    await placeAccountHold(c, {
+      actor: { type: 'system' },
+      note: 'Reported as stolen',
+      reason: 'security',
+      userId,
+    })
+  } catch (error) {
+    // The account already has an active hold with this reason.
+    if (error instanceof AccountHoldError && error.code === 'already_held') {
+      return
+    }
+    throw error
+  }
+}
+```
+
+| `AccountHoldError` code | When                                                         |
+| ----------------------- | ------------------------------------------------------------ |
+| `already_held`          | An active hold with this reason exists                       |
+| `invalid_expiry`        | `expiresAt` has passed, or the reason needs a manual release |
+| `last_root`             | No other root administrator could still sign in              |
+| `self`                  | The staff member and the account are the same                |
+| `actor_held`            | The staff member was put on hold meanwhile                   |
+| `not_found`             | The hold belongs to another account, or does not exist       |
+| `not_active`            | The hold was released or ended already                       |
+| `user_not_found`        | No such account                                              |
+
+`insertAccountHold(tx, input)` does the database part inside a transaction you already have, for an offline import. It writes no Activity Logs entry and emits no event.
+
+A route that signs a member in must go through [`completeSignIn`](/docs/dev/working-with-users/two-factor), which checks for holds.
+
+## AdminCP routes
+
+The routes are in the `admin/users` module and need an AdminCP session with `users:can_manage_holds`. The two that change something may also ask the administrator to [confirm it's them](/docs/dev/working-with-users/confirm-identity).
+
+| Route                               | Body                            | Answers                                                            |
+| ----------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
+| `GET /{id}/holds`                   | -                               | `200 { active, history }`. `history` has the 20 latest ended holds |
+| `POST /{id}/holds`                  | `{ reason, note?, expiresAt? }` | `201` with the same shape. `400`, `404` or `409` with `{ error }`  |
+| `POST /{id}/holds/{holdId}/release` | -                               | `200` with the same shape. `400`, `404` or `409` with `{ error }`  |
+
+`reason` is `identity_review`, `security` or `administrative`. The user list and `GET /{id}` carry `isHeld`.
+
+## Activity Logs and events
+
+Placing and releasing write `user.hold_placed` and `user.hold_released` to [Activity Logs](/docs/dev/audit-logs), with the reason and without the note. They also emit [`user.hold.placed` and `user.hold.released`](/docs/dev/events/built-in-events/users-and-roles#userholdplaced-and-userholdreleased). A hold that ends by its date emits nothing.
+
+## Upgrade
+
+Apply the migration before you deploy the new API, and place the first hold only once every API instance runs it. An older version does not know about holds, so do not roll back to one while an account is held.
+
+## Related
+
+- [Two-factor sign-in](/docs/dev/working-with-users/two-factor)
+- [Connected accounts](/docs/dev/sso/connected-accounts)

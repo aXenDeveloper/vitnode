@@ -40,6 +40,7 @@ const BCRYPT_HASH =
 const MEMBER = {
   avatarColor: "aaaaaa",
   email: "test@test.com",
+  authRevision: 0,
   emailVerified: true,
   id: 1,
   ipAddress: "203.0.113.7",

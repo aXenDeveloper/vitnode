@@ -40,7 +40,14 @@ const fakeDb = () => {
   const { db } = createMemoryDb([
     [
       core_users,
-      [{ email: "test@test.com", id: 1, password: STORED_PASSWORD }],
+      [
+        {
+          authRevision: 0,
+          email: "test@test.com",
+          id: 1,
+          password: STORED_PASSWORD,
+        },
+      ],
     ],
   ]);
   return { db, selects: vi.spyOn(db, "select") };

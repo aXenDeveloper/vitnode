@@ -4,7 +4,14 @@ import { and, eq, gt } from "drizzle-orm";
 import { getCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 
+import { core_user_account_holds } from "@/database/account-holds";
 import { core_admin_sessions } from "@/database/admins";
+import { core_users } from "@/database/users";
+import {
+  bindAuthProof,
+  holdInForceSince,
+  lockEligibleAccount,
+} from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
 import { isStaff } from "@/lib/check-staff-permission";
@@ -55,39 +62,48 @@ export class SessionAdminModel {
     return { expiresAt, user };
   }
 
-  private async findActiveSession(
-    hashedToken: string,
-    deviceId: number,
-  ): Promise<AdminSession | null> {
+  /**
+   * The session as the database has it now, or `null` once it expired, was
+   * revoked or its account is on hold. Read on every AdminCP request, so a
+   * cached admin can never outlive the session.
+   */
+  private async findLiveSession(hashedToken: string, deviceId: number) {
+    const now = new Date();
     const [session] = await this.c
       .get("db")
       .select({
-        userId: core_admin_sessions.userId,
         expiresAt: core_admin_sessions.expiresAt,
+        holdId: core_user_account_holds.id,
+        revision: core_users.authRevision,
+        userId: core_admin_sessions.userId,
       })
       .from(core_admin_sessions)
+      .innerJoin(core_users, eq(core_users.id, core_admin_sessions.userId))
+      .leftJoin(
+        core_user_account_holds,
+        and(
+          eq(core_user_account_holds.userId, core_admin_sessions.userId),
+          holdInForceSince(now),
+        ),
+      )
       .where(
         and(
           eq(core_admin_sessions.token, hashedToken),
           eq(core_admin_sessions.deviceId, deviceId),
-          gt(core_admin_sessions.expiresAt, new Date()),
+          gt(core_admin_sessions.expiresAt, now),
         ),
       )
       .limit(1);
 
-    if (!session) return null;
-
-    const user = await new UserModel().getUserById({
-      id: session.userId,
-      c: this.c,
-    });
-
-    return user ? { expiresAt: session.expiresAt, user } : null;
+    return session && !session.holdId ? session : null;
   }
 
   /**
    * @param options.identityConfirmed The sign-in used a second factor, so
    * actions behind "confirm it's you" need no new code for a while.
+   *
+   * @throws {HTTPException} 403 without admin access, while the account is on
+   * hold, or when the sign-in began before a hold. No cookie is set.
    */
   async createSessionByUserId(
     userId: number,
@@ -108,10 +124,9 @@ export class SessionAdminModel {
     const hashedToken = await hashSessionToken(token);
     const device = await new DeviceModel(this.c).getOrCreateDeviceId();
 
-    await this.c
-      .get("db")
-      .insert(core_admin_sessions)
-      .values({
+    await this.c.get("db").transaction(async tx => {
+      await lockEligibleAccount(this.c, tx, userId);
+      await tx.insert(core_admin_sessions).values({
         token: hashedToken,
         userId,
         expiresAt: new Date(
@@ -120,6 +135,7 @@ export class SessionAdminModel {
         deviceId: device.id,
         identityConfirmedAt: identityConfirmed ? new Date() : null,
       });
+    });
 
     setAuthCookie(
       this.c,
@@ -202,13 +218,24 @@ export class SessionAdminModel {
     const cache = cacheStore(this.c);
     const cacheKey = adminSessionCacheKey(hashedToken, device.id);
 
-    // Fast path: skip the session + user lookups for a session resolved on a
-    // recent request. Admin status is still re-checked live below so a revoked
-    // admin loses access immediately, not when the cache expires.
-    const cached = await cache.getSystem<AdminSession>(cacheKey);
+    // The session itself is read live, and so is admin status below: a revoked
+    // session or admin loses access at once, not when the cache expires. Only
+    // the user's own record comes from the cache.
+    const live = await this.findLiveSession(hashedToken, device.id);
+    const stored = live && (await cache.getSystem<AdminSession>(cacheKey));
+    const cached = stored?.user.id === live?.userId ? stored : null;
+    const user =
+      live && !cached
+        ? await new UserModel().getUserById({ id: live.userId, c: this.c })
+        : null;
     const session = cached
       ? reviveAdminSession(cached)
-      : await this.findActiveSession(hashedToken, device.id);
+      : live && user
+        ? { expiresAt: live.expiresAt, user }
+        : null;
+    if (live) {
+      bindAuthProof(this.c, live.userId, { revision: live.revision });
+    }
 
     if (!session) {
       deleteAuthCookie(this.c, authorization.adminCookieName);
