@@ -290,6 +290,7 @@ const ForumTopics = ({ page }: { page: ForumPageData }) => {
               {selectAll}
             </div>
             <TopicFeed
+              canCreate={canStartTopic(container)}
               forumId={container.id}
               forums={indexBy([container, ...children], item => item.id)}
               hrefFor={hrefFor}

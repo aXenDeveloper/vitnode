@@ -224,10 +224,10 @@ const Notice = (props: ContentAccessEffectiveNoticeProps) => {
  * Who may read, comment on and download from a record filed under several
  * scopes (an article in its categories), as the server computes it for the
  * scopes the editor holds right now: a reader has to meet every scope's rule.
- * Renders a Public / Restricted badge that opens the per-action breakdown -
- * a rule on creating alone leaves it Public - and
- * a warning when a selected scope no longer exists. Shown in an editor before
- * saving; the server decides again on every read.
+ * Renders a Public / Restricted badge that opens the per-action breakdown - a
+ * rule on creating alone leaves it Public - and a warning when a selected scope
+ * no longer exists. Shown in an editor before saving; the server decides again
+ * on every read.
  */
 export const ContentAccessEffectiveNotice = (
   props: ContentAccessEffectiveNoticeProps,

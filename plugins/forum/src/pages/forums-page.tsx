@@ -97,6 +97,7 @@ const ForumsPage = ({
   const tree = React.useMemo(() => contentContainerTree(forums), [forums]);
   const stats = indexBy(loaderData.stats, item => item.forumId);
   const forumsById = indexBy(forums, item => item.id);
+  const canCreate = forums.some(canStartTopic);
   const feed = useTopicFeed(search);
   const router = useRouter();
   // Keep the mobile view on Back without changing the feed query or its cache key.
@@ -158,7 +159,7 @@ const ForumsPage = ({
             </h1>
             <div className="flex items-center gap-2">
               <MarkAllReadButton reads={feed.reads} />
-              {forums.some(canStartTopic) ? (
+              {canCreate ? (
                 <HrefLink className={buttonVariants()} href={topicNewHref()}>
                   <NotePencilIcon aria-hidden="true" weight="duotone" />
                   {t("new_topic")}
@@ -206,6 +207,7 @@ const ForumsPage = ({
             {/* A hidden virtual list must not adjust the directory's scroll position. */}
             <React.Activity mode={narrow && browse ? "hidden" : "visible"}>
               <TopicFeed
+                canCreate={canCreate}
                 forums={forumsById}
                 hrefFor={feedHref}
                 request={search}

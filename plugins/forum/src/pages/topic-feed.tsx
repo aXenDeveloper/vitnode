@@ -92,7 +92,6 @@ import { forumHref, loginHref, topicHref, topicNewHref } from "./forum-links";
 import { feedInfiniteQueryOptions } from "./forum-queries";
 import { FeedCardSkeleton } from "./forum-skeletons";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
-import { canStartTopic } from "./topic-destinations";
 import { TopicPoints } from "./topic-points";
 
 const FunnelSimpleLineIcon = lineIcon(FunnelSimpleIcon);
@@ -1073,7 +1072,6 @@ const FeedEmpty = ({
   hrefFor,
   request,
 }: {
-  /** Whether the viewer may start a topic in the forum, or in any of them. */
   canCreate: boolean;
   forumId?: number;
   hrefFor: FeedHref;
@@ -1139,6 +1137,7 @@ const FeedEmpty = ({
  * title quiets.
  */
 export const TopicFeed = ({
+  canCreate,
   forumId,
   forums,
   hrefFor,
@@ -1146,12 +1145,11 @@ export const TopicFeed = ({
   request,
   state,
 }: {
+  /** Whether the viewer may start a topic in the forum, or in any of them. */
+  canCreate: boolean;
   /** The forum the feed belongs to; its "new topic" link starts there. */
   forumId?: number;
-  /**
-   * Forums by id, to label each topic and to offer **New topic** only where
-   * the viewer may start one.
-   */
+  /** Forums by id, to label each topic. Omit when the feed is one forum's. */
   forums?: ReadonlyMap<number, Forum>;
   /** The same feed with another sort or filter, for the filtered empty state. */
   hrefFor: FeedHref;
@@ -1203,10 +1201,7 @@ export const TopicFeed = ({
       <div className="flex flex-col gap-3" ref={listRef}>
         {newTopicsButton}
         <FeedEmpty
-          canCreate={(forumId === undefined
-            ? [...(forums?.values() ?? [])]
-            : [forums?.get(forumId)]
-          ).some(forum => forum !== undefined && canStartTopic(forum))}
+          canCreate={canCreate}
           forumId={forumId}
           hrefFor={hrefFor}
           request={request}

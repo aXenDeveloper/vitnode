@@ -531,10 +531,10 @@ export const defineContentContainer = <
    * Per-container access rules: who may see a container (`view`), read what is
    * filed in it (`read`), file something new in it (`create`), reply there
    * (`comment`) and download its protected attachments (`downloadAttachments`).
-   * Containers inherit from their parent
-   * and never open up what a parent hides. `true` starts every action open to
-   * everyone; `defaults` sets `{ mode: "members" }` for some. Omit it and the
-   * collection has no access rules at all.
+   * Containers inherit from their parent and never open up what a parent hides.
+   * `true` starts every action open to everyone; `defaults` sets
+   * `{ mode: "members" }` for some. Omit it and the collection has no access
+   * rules at all.
    *
    * Only turn it on when every custom route of the plugin that reads content
    * filed here goes through the Content Engine's public services or

@@ -357,9 +357,9 @@ export const defineContentType = <
 }: {
   /**
    * Role-based access rules. `{ scope: true }` makes every record of this type
-   * an access scope with its own view, read, create, comment and download rules (a
-   * blog category); `{ from: "categoryId" }` files records under the scopes a
-   * relation points at, and a record is readable only when every one of them
+   * an access scope with its own view, read, create, comment and download rules
+   * (a blog category); `{ from: "categoryId" }` files records under the scopes
+   * a relation points at, and a record is readable only when every one of them
    * allows it. Records that answer a parent (thread replies, comments) inherit
    * their parent's access without any option. Omit it and nothing changes.
    */

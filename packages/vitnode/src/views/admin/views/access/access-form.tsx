@@ -565,9 +565,9 @@ const AccessForm = ({
 
 /**
  * The access editor of one scope - a container, a blog category, any scope a
- * plugin declares: who may view, read, create, comment and download, as a matrix of
- * guests, signed-in members and roles by action. Each action inherits or is
- * set here; a lock marks a ticked group a parent or a prerequisite still
+ * plugin declares: who may view, read, create, comment and download, as a
+ * matrix of guests, signed-in members and roles by action. Each action inherits
+ * or is set here; a lock marks a ticked group a parent or a prerequisite still
  * keeps out. Rendered in {@link ContentAccessDialog}.
  */
 export const ContentAccessFormContent = (props: ContentAccessFormProps) => {

@@ -383,7 +383,7 @@ const TopicNewPage = ({
         destinations.map(forum => String(forum.id)),
         search.forum === undefined ? undefined : String(search.forum),
       ),
-    // The forum list and the link's forum decide the schema; `tForm` is stable.
+    // The destinations and the link's forum decide the schema; `tForm` is stable.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [destinations, search.forum],
   );
