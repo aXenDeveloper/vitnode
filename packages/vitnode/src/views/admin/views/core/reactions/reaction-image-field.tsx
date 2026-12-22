@@ -72,7 +72,13 @@ export const ReactionImageField = (props: ItemAutoFormComponentProps) => {
       onUpload={async file => {
         const result = await uploadAdminReactionImage(file);
         if ("error" in result) {
-          throw new Error(result.error.message ?? t("image_error"));
+          throw new Error(
+            result.error.status === 400
+              ? t("image_rejected", {
+                  max: REACTIONS_LIMITS.imageMaxBytes / 1024,
+                })
+              : t("image_error"),
+          );
         }
         uploads.current.set(result.data.fileId, result.data);
 

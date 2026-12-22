@@ -16,9 +16,9 @@ const publishArticle = async (shouldFail: boolean) =>
 export default function ToastPromiseExample() {
   const run = (shouldFail: boolean) =>
     toast.promise(publishArticle(shouldFail), {
-      loading: 'Publishing your article...',
+      loading: 'Publishing your article…',
       success: 'Article published',
-      error: 'Could not publish the article',
+      error: 'Couldn’t publish the article. Try again.',
     })
 
   return (

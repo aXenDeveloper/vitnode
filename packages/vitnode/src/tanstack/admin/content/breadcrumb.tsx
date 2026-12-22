@@ -3,6 +3,7 @@ import { useTranslations } from "use-intl";
 import type { ContentBreadcrumbModel } from "./breadcrumb-model";
 import type { ContentAdminRouteData } from "./route";
 
+import { contentNounArgs } from "../../../views/admin/views/content/content-labels";
 import { RouteMessages } from "../../i18n/route-messages";
 import { AdminBreadcrumb } from "../breadcrumb";
 import { contentBreadcrumbModel } from "./breadcrumb-model";
@@ -47,7 +48,7 @@ const ContentFormCrumb = ({
       labels={{ [model.listHref]: model.title }}
       overrideLastLabel={t(
         model.action === "create" ? "create.title" : "edit.title",
-        { name: model.singular },
+        contentNounArgs(model.singular),
       )}
       segments={model.segments}
     />

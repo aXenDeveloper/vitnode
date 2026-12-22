@@ -104,7 +104,7 @@ export const ContentTranslationForm = ({
       userHourlyLimit: values.userHourlyLimit,
     });
     if ("error" in result) {
-      toast.error(tError("title"), {
+      toast.error(t("save_error"), {
         description: tError("internal_server_error"),
       });
 

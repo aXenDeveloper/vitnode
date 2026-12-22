@@ -48,8 +48,8 @@ HTTP/1.1 403
 | `AI_NOT_CONFIGURED`      | 400    | No `ai.models` are configured.                                          | Add a model in [AI setup](/docs/dev/ai).                            |
 | `AI_INVALID_INPUT`       | 400    | The input failed `inputSchema`, or an object action was streamed.       | Send the shape the action's `inputSchema` expects.                  |
 | `AI_INPUT_TOO_LARGE`     | 413    | The input exceeds `maxInputCharacters` or `maxImages`.                  | Send less, or raise the limit on the action.                        |
-| `AI_DISABLED`            | 503    | An admin switched AI off for the whole site.                            | Switch it on in the AI **Settings** sheet.                          |
-| `AI_ACTION_DISABLED`     | 403    | An admin switched this action off.                                      | Switch it on in **Artificial Intelligence (AI) → Actions**.         |
+| `AI_DISABLED`            | 503    | An admin switched AI off for the whole site.                            | Switch it on in the **AI settings** sheet.                          |
+| `AI_ACTION_DISABLED`     | 403    | An admin switched this action off.                                      | Switch it on in **AI → Actions**.         |
 | `AI_ACTION_UNKNOWN`      | 404    | No installed plugin registers this key.                                 | Check the canonical key and the plugin's `aiActions`.               |
 | `AI_UNAUTHORIZED`        | 403    | Not signed in, no AI permission, `authorize()` refused, or wrong actor. | Sign in, grant the permission on the role, or check `authorize()`. |
 | `AI_MODEL_INCOMPATIBLE`  | 409    | No model has the required capabilities.                                 | Declare the capability on a model, e.g. `streaming` for streams.    |
@@ -73,10 +73,10 @@ These codes come from limits admins set. Core checks them before calling a provi
 
 | Limit          | Set in                                                     | Code                     |
 | :------------- | :--------------------------------------------------------- | :----------------------- |
-| Monthly points | Role form → **Artificial intelligence (AI)** tab           | `AI_USER_LIMIT_REACHED`  |
+| Monthly points | Role form → **AI** section           | `AI_USER_LIMIT_REACHED`  |
 | Daily count    | Role form, the action's settings or `defaults.dailyLimit`  | `AI_DAILY_LIMIT_REACHED` |
-| Rate and concurrency | AI **Settings** sheet (10 runs a minute and 2 at once per user by default) | `AI_RATE_LIMITED`, `AI_CONCURRENCY_LIMITED` |
-| Site budget    | AI **Settings** sheet → **Monthly site budget**            | `AI_BUDGET_EXHAUSTED`    |
+| Rate and concurrency | **AI settings** sheet (10 runs a minute and 2 at once per user by default) | `AI_RATE_LIMITED`, `AI_CONCURRENCY_LIMITED` |
+| Site budget    | **AI settings** sheet → **Monthly site budget**            | `AI_BUDGET_EXHAUSTED`    |
 
 [AI in the AdminCP](/docs/dev/ai/admin#ai-access) shows where each lives, and [Costs and budgets](/docs/dev/ai/costs-and-limits) how points and budgets are counted.
 
@@ -93,7 +93,7 @@ const tError = useTranslations('core.global.ai_assist.error')
 try {
   // requestAiAssist(...) or streamAiAction(...)
 } catch (caught) {
-  setError(tError(aiErrorCodeOf(caught))) // "You reached today's limit for this AI feature."
+  setError(tError(aiErrorCodeOf(caught))) // "You reached today's limit for this AI feature. Try again tomorrow."
 }
 ```
 

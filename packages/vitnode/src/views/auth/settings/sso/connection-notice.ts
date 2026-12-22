@@ -35,9 +35,13 @@ export const useSsoConnectionNotice = (providerName: string) => {
           ].join(" "),
         });
       } else if (avatarFailed) {
-        toast.error(t("preview.avatar_failed"));
+        toast.error(t("preview.avatar_failed_title"), {
+          description: t("preview.avatar_failed"),
+        });
       } else {
-        toast.info(t("sync.up_to_date", { provider: providerName }));
+        toast.info(t("preview.unchanged"), {
+          description: t("sync.up_to_date", { provider: providerName }),
+        });
       }
 
       return;

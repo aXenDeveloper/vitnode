@@ -244,7 +244,7 @@ export default definePlayground<Values>({
     rowOpens: false,
     rows: '4',
     search: false,
-    searchPlaceholder: 'Search users...',
+    searchPlaceholder: 'Search members…',
     sortable: false,
   },
   controls: {
@@ -266,7 +266,7 @@ export default definePlayground<Values>({
         </div>
       ),
     },
-    order: toggle('sortable', 'Sort by clicking the Name and Email headers'),
+    order: toggle('sortable', 'Sort by the Name and Email headers'),
     rowOpens: toggle('rowOpens', 'Open a row on click', (v) => v.bulkActions),
     header: toggle('header', 'Title and an Invite button'),
     customNoResults: toggle('customNoResults', 'Own empty state'),

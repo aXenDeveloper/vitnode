@@ -46,19 +46,19 @@ import { fileEditorUploadedEvent } from '@vitnode/api/events/files'
 | Event                                 | Payload                                   | Fires when                                                                                                                          |
 | ------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `user.created`                        | `{ userId, email, name, emailVerified }`  | A user row is inserted: public sign-up, AdminCP creation or SSO sign-up                                                             |
-| `user.updated`                        | `{ userId, email, name }`                 | Staff edit a user in the AdminCP, or a member saves their profile, time zone, **Browse anonymously** or follower settings           |
+| `user.updated`                        | `{ userId, email, name }`                 | Staff edit a member in the AdminCP, or a member saves their profile, time zone, **Browse anonymously** or follower settings           |
 | `user.deletion.requested`             | `{ userId, scheduledAt, source }`         | An [account deletion](/docs/dev/working-with-users/account-deletion) is scheduled by the member or by staff                         |
 | `user.deletion.cancelled`             | `{ userId }`                              | The member or staff cancel a pending deletion                                                                                       |
 | `user.deleted`                        | `{ userId, email }`                       | An account was erased                                                                                                               |
 | `user.email.verified`                 | `{ userId, email }`                       | An address is [confirmed](/docs/dev/working-with-users/email-verification): by its link, a completed reset or staff                 |
-| `user.password.updated`               | `{ userId }`                              | A password is set: by a member completing a reset, or by staff on the AdminCP user page                                             |
+| `user.password.updated`               | `{ userId }`                              | A password is set: by a member completing a reset, or by staff on the AdminCP member page                                             |
 | `user.sessions.revoked`               | `{ userId, deviceId, sessions }`          | A user is signed out remotely: one device or all, by the member or staff, or after a password change                                |
 | `user.hold.placed`                    | `{ userId, holdId, placedAt, expiresAt, actorId }` | An account is put on [hold](/docs/dev/working-with-users/account-holds)                                                             |
 | `user.hold.released`                  | `{ userId, holdId, releasedAt, actorId }` | Somebody releases one hold of an account                                                                                            |
 | `user.sso.linked`                     | `{ userId, email, providerId }`           | An SSO identity is linked to an existing account, at login with its password or from **Settings → Connected accounts**              |
 | `user.sso.unlinked`                   | `{ userId, providerId }`                  | A provider is disconnected by the member or by staff                                                                                |
 | `user.sso.preferences_updated`        | `{ userId, sources, sync }`               | Profile-field sources or sync-on-sign-in settings are saved by the member or by staff                                               |
-| `user.sso.profile_synced`             | `{ userId, providerId, fields, trigger }` | A provider changed profile fields: **Sync now**, **Import** or an opted-in sign-in                                                  |
+| `user.sso.profile_synced`             | `{ userId, providerId, fields, trigger }` | A provider changed profile fields: **Sync now**, **Import selected** or an opted-in sign-in                                                  |
 | `user.passkey.created`                | `{ userId, passkeyId }`                   | A member adds a [passkey](/docs/dev/passkeys) in **Settings → Security**                                                            |
 | `user.passkey.updated`                | `{ userId, passkeyId, name }`             | A passkey is renamed by its owner or by staff                                                                                       |
 | `user.passkey.deleted`                | `{ userId, passkeyId }`                   | A passkey is removed by its owner or by staff                                                                                       |
@@ -67,8 +67,8 @@ import { fileEditorUploadedEvent } from '@vitnode/api/events/files'
 | `user.mfa.recovery_codes.regenerated` | `{ userId }`                              | A member replaces their recovery codes. The old ones stop working                                                                   |
 | `user.mfa.recovery_code.used`         | `{ userId, remaining }`                   | A recovery code is spent at sign-in, to confirm it's you or to turn two-factor sign-in off                                          |
 | `user.mfa.app_changed`                | `{ userId }`                              | A member moves two-factor sign-in to another authenticator app with **Change app**                                                  |
-| `user.avatar.updated`                 | `{ userId, fileId }`                      | An avatar is uploaded or removed, by the user on their profile or by staff in the AdminCP                                           |
-| `user.cover.updated`                  | `{ userId, fileId }`                      | A profile cover is uploaded or removed, by the user on their profile or by staff in the AdminCP                                     |
+| `user.avatar.updated`                 | `{ userId, fileId }`                      | An avatar is uploaded or removed, by the member on their profile or by staff in the AdminCP                                         |
+| `user.cover.updated`                  | `{ userId, fileId }`                      | A profile cover is uploaded or removed, by the member on their profile or by staff in the AdminCP                                   |
 | `user.followed`                       | `{ followerId, followingId }`             | A member starts [following another member](/docs/content-engine/member-follows): a first follow or a refollow                       |
 | `user.unfollowed`                     | `{ followerId, followingId }`             | A member stops following another member                                                                                             |
 | `file.editor.uploaded`                | `{ fileId, userId, kind }`                | An image, video or attachment is dropped, pasted or inserted into an [editor that allows uploads](/docs/ui/editor#images-and-files) |
@@ -141,13 +141,13 @@ Emitted when at least one profile field actually changed because of a provider. 
 | `userId`     | `number`                                    | The account that was updated.                                                                    |
 | `providerId` | `string`                                    | The provider the values came from.                                                               |
 | `fields`     | `("avatar" \| "firstName" \| "lastName")[]` | The fields that changed.                                                                         |
-| `trigger`    | `"import" \| "sign_in" \| "sync"`           | `sync` for **Sync now** in settings, `import` for **Import**, `sign_in` for an opted-in sign-in. |
+| `trigger`    | `"import" \| "sign_in" \| "sync"`           | `sync` for **Sync now** in settings, `import` for **Import selected**, `sign_in` for an opted-in sign-in. |
 
 Use it to refresh a search index or a cached member card.
 
 ### `user.sso.preferences_updated`
 
-`SsoConnectionModel.savePreferences` emits it on every successful save from **Settings → Connected accounts** or the AdminCP user page, even when nothing changed.
+`SsoConnectionModel.savePreferences` emits it on every successful save from **Settings → Connected accounts** or the AdminCP member page, even when nothing changed.
 
 | Field     | Type                                                                     | Description                                                                                                           |
 | --------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -159,13 +159,13 @@ Use it to audit-log who changed where an account's profile comes from.
 
 ### `user.email.verified`
 
-Emitted once an unconfirmed address becomes confirmed: the member clicks the link from their sign-up email, completes a password reset (the link went to the same mailbox), or staff press **Verify Email** on the AdminCP user page. A reset on an already confirmed account emits nothing. `email` is the address in its stored canonical form.
+Emitted once an unconfirmed address becomes confirmed: the member clicks the link from their sign-up email, completes a password reset (the link went to the same mailbox), or staff press **Mark email as verified** on the AdminCP member page. A reset on an already confirmed account emits nothing. `email` is the address in its stored canonical form.
 
 Use it to send a welcome email or unlock a "verified member" badge.
 
 ### `user.password.updated`
 
-Emitted after a new password hash is stored: a member completes a reset, or staff set one on the AdminCP user page. The staff route answers `403` while password sign-in is off, so it never fires for a password nobody could use. Both paths then sign the account out everywhere, so `user.sessions.revoked` follows.
+Emitted after a new password hash is stored: a member completes a reset, or staff set one on the AdminCP member page. The staff route answers `403` while password sign-in is off, so it never fires for a password nobody could use. Both paths then sign the account out everywhere, so `user.sessions.revoked` follows.
 
 Core already sends the owner a [security alert](/docs/dev/notifications/security-alerts). Use it to write a security log entry, with the envelope's `actor` saying whether the owner or an administrator did it.
 

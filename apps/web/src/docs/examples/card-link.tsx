@@ -17,7 +17,7 @@ export default function CardLinkExample() {
       </CardHeader>
       <CardContent>
         <p className="leading-relaxed">
-          Build your first VitNode plugin in about ten minutes, coffee included.
+          Build your first VitNode plugin in about 10 minutes, coffee included.
         </p>
       </CardContent>
       <CardFooter className="py-2">

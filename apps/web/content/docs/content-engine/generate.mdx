@@ -124,7 +124,7 @@ Review the migration before you apply it. The root `pnpm db:migrate` script of a
 
 ## Check the result
 
-Run `pnpm vitnode plugin validate` in the plugin: **AdminCP navigation** and **Database schema** pass. Then open **AdminCP → Site notes → Articles**, choose **Create Article**, and save one.
+Run `pnpm vitnode plugin validate` in the plugin: **AdminCP navigation** and **Database schema** pass. Then open **AdminCP → Site notes → Articles**, choose **Create article**, and save one.
 
 `pnpm vitnode inspect routes` lists the generated staff routes, such as `POST /site-notes/admin/content/articles` guarded by `admin articles.can_create`. When you edit an administrator's permissions, the four permissions appear under **Site notes → Articles**.
 

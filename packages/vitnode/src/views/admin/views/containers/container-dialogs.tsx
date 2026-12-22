@@ -39,6 +39,7 @@ import type {
 } from "./container-request";
 import type { ContainerSelectOption } from "./container-select";
 
+import { contentNounArgs } from "../content/content-labels";
 import { containerLabel } from "./container-display";
 import {
   contentContainerErrorKey,
@@ -81,14 +82,15 @@ export const ContentContainerSheet = ({
       >
         <SheetHeader className="border-b pe-12">
           <SheetTitle className="text-balance">
-            {t(isEdit ? "edit.title" : "create.title", {
-              name: form.labels.singular,
-            })}
+            {t(
+              isEdit ? "edit.title" : "create.title",
+              contentNounArgs(form.labels.singular),
+            )}
           </SheetTitle>
           <SheetDescription className="truncate">
             {isEdit && container
               ? containerLabel(container)
-              : t("create.desc", { name: form.labels.singular })}
+              : t("create.desc", contentNounArgs(form.labels.singular))}
           </SheetDescription>
         </SheetHeader>
 
@@ -331,12 +333,12 @@ const DeleteBody = ({
     <>
       <AlertDialogHeader>
         <AlertDialogTitle className="text-balance">
-          {t("delete.title", { name: singular })}
+          {t("delete.title", { name })}
         </AlertDialogTitle>
         <AlertDialogDescription className="text-pretty">
           {holdsContent
             ? t("delete.content.intro", { name })
-            : t("delete.desc", { name })}
+            : t("delete.desc", contentNounArgs(singular))}
         </AlertDialogDescription>
       </AlertDialogHeader>
 
@@ -354,7 +356,7 @@ const DeleteBody = ({
             variant="destructive"
           >
             <TrashIcon aria-hidden="true" weight="duotone" />
-            {t("delete.confirm")}
+            {t("delete.confirm", contentNounArgs(singular))}
           </Button>
         </AlertDialogFooter>
       )}

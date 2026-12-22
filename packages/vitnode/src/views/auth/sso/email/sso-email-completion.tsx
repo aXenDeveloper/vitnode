@@ -104,7 +104,13 @@ export const SSOEmailCompletion = ({
                   onClick={async () => {
                     setIsResending(true);
                     try {
-                      if (await send(address)) toast.success(t("sent.resent"));
+                      if (await send(address)) {
+                        toast.success(t("sent.resent"), {
+                          description: t("sent.resent_desc", {
+                            email: address,
+                          }),
+                        });
+                      }
                     } finally {
                       setIsResending(false);
                     }

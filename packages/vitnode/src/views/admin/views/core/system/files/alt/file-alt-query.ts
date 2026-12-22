@@ -42,7 +42,7 @@ export const fetchFileAlt: FileAltFetcher = async id => {
   if (!response.ok) {
     throw new AdminRequestError(
       response.status,
-      "a file's ALT text",
+      "a file's alt text",
       `id=${id}`,
     );
   }

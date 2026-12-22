@@ -143,7 +143,7 @@ export default function MessageExample() {
 
       <Marker role="status">
         <MarkerContent className="shimmer">
-          <span className="font-medium">Ava</span> is typing...
+          <span className="font-medium">Ava</span> is typing…
         </MarkerContent>
       </Marker>
     </Card>

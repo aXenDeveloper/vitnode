@@ -31,7 +31,7 @@ export const DeletePasskeyButton = ({
     <TooltipProvider>
       <Tooltip>
         <ConfirmActionAlertDialog
-          description={t("delete.desc", { name })}
+          description={t("delete.desc")}
           icon={<KeyIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onDelete({ id });
@@ -65,7 +65,7 @@ export const DeletePasskeyButton = ({
             onClose();
           }}
           textSubmit={t("delete.confirm")}
-          title={t("delete.title")}
+          title={t("delete.title", { name })}
         >
           <TooltipTrigger
             render={

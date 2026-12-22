@@ -69,7 +69,7 @@ export const AccountDeletionActions = ({
         textSubmit={
           <>
             <EraseIcon aria-hidden="true" weight="duotone" />
-            {t(failed ? "retry.action" : "retry.now")}
+            {t("retry.confirm")}
           </>
         }
         title={t("retry.title")}

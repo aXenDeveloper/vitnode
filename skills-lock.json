@@ -12,6 +12,13 @@
       "skillPath": "skills/responsive-strategy/SKILL.md",
       "source": "batuhankarasakal/Skills",
       "sourceType": "github"
+    },
+    "ux-writing": {
+      "commit": "63f63a8ae0d8cafcf26c31509aab0cf95c485395",
+      "computedHash": "850d593273f692a98289384b115e07adb898ae2b38cd5a3478efaa0fc999c6d7",
+      "skillPath": "skills/ux-writing/SKILL.md",
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github"
     }
   },
   "version": 2

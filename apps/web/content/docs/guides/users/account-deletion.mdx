@@ -10,11 +10,11 @@ import list from '../../dev/working-with-users/account-deletion-admincp.webp'
 import overview from '../../dev/working-with-users/account-deletion-overview.webp'
 import requests from '../../dev/working-with-users/account-deletion-debug.webp'
 
-You need **Edit users** and **Delete user accounts**. Members can also [request deletion themselves](/docs/guides/account/privacy#delete-your-account) if all their roles allow it.
+You need **Edit members** and **Delete member accounts**. Members can also [request deletion themselves](/docs/guides/account/privacy#delete-your-account) if all their roles allow it.
 
 ## Schedule a deletion
 
-1. Open **AdminCP → Core → Users → User List**. Find the member and check their identity.
+1. Open **AdminCP → Core → Members → Member list**. Find the member and check their identity.
 2. In **Danger zone**, choose **Delete account**. Leave **Delete immediately** off to give the member time to cancel. **Immediate deletion is permanent.**
 3. Check the name in the confirmation, tick the acknowledgement and choose **Delete account**. A scheduled deletion signs the member out and sends cancellation instructions.
 
@@ -22,9 +22,9 @@ You need **Edit users** and **Delete user accounts**. Members can also [request 
 
 ## Cancel or retry a request
 
-Filter **User List** by **Deletion**. Open the account and choose **Cancel deletion** to keep a scheduled account. For **Deletion failed**, read the error and fix its cause before choosing **Retry erasure**.
+Filter **Member list** by **Deletion**. Open the account and choose **Cancel deletion** to keep a scheduled account. For **Deletion failed**, read the error and fix its cause before choosing **Retry erasure**.
 
-<ImgDocs withoutBackground className="*:max-w-full" src={list} alt="User List filtered by scheduled and failed deletions" />
+<ImgDocs withoutBackground className="*:max-w-full" src={list} alt="Member list filtered by scheduled and failed deletions" />
 
 ## Monitor requests
 

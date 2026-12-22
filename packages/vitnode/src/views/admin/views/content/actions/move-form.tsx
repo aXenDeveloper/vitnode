@@ -16,6 +16,7 @@ import {
   projectFormField,
   referenceOptionSchema,
 } from "@/content/admin/spec";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import { loadContentOptionsInBrowser } from "@/views/admin/views/content/form/mutations-api";
 import { ContentField } from "@/views/admin/views/content/lib/field-component";
 
@@ -122,7 +123,7 @@ export const ContentMoveForm = ({
             />
             <AutoFormSubmitButton>
               <FolderOpenIcon aria-hidden="true" weight="duotone" />
-              {t("confirm")}
+              {t("confirm", { field: contentNounArgs(fieldLabel).noun })}
             </AutoFormSubmitButton>
           </DialogFooter>
         </div>

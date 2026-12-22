@@ -64,7 +64,6 @@ const TopicMoveForm = ({
   onMoved: () => void;
 } & MoveTarget) => {
   const t = useTranslations("@vitnode/forum.topics.move");
-  const tErrors = useTranslations("core.global.errors");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -130,7 +129,7 @@ const TopicMoveForm = ({
             />
             <AutoFormSubmitButton>
               <FolderOpenIcon aria-hidden="true" weight="duotone" />
-              {bulk ? t("bulk_submit") : t("submit")}
+              {bulk ? t("bulk_title", { count: bulk.count }) : t("submit")}
             </AutoFormSubmitButton>
           </DialogFooter>
         </div>
@@ -144,7 +143,7 @@ const TopicMoveForm = ({
         const res = await moveTopic(topicId, Number(forum));
 
         if (res.status !== 200) {
-          toast.error(tErrors("title"), {
+          toast.error(t("failed_title"), {
             description: res.status === 403 ? t("forbidden") : t("failed"),
           });
 
@@ -153,7 +152,7 @@ const TopicMoveForm = ({
 
         const { changed } = res;
         if (!changed) {
-          toast.info(t("unchanged"));
+          toast.info(t("unchanged"), { description: t("unchanged_desc") });
           onMoved();
 
           return;

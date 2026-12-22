@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Word filter and anti-spam contracts shared by the API, the AdminCP and the
- * Moderator CP. Browser-safe: constants, Zod schemas and types only.
+ * ModCP. Browser-safe: constants, Zod schemas and types only.
  */
 
 /** `word` matches whole words only; `contains` matches anywhere in the text. */

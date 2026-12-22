@@ -10,7 +10,7 @@ export const deleteFileAltAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.files.canEditAlt,
   route: {
     method: "delete",
-    description: "Remove an image's ALT text in one language.",
+    description: "Remove an image's alt text in one language.",
     path: "/{id}/alt",
     request: {
       params: z.object({ id: z.coerce.number().int() }),

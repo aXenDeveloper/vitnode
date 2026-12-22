@@ -78,6 +78,7 @@ import type {
 } from "./container-request";
 import type { ContainerDropProjection } from "./container-tree";
 
+import { contentNounArgs } from "../content/content-labels";
 import {
   ContentContainerDeleteDialog,
   ContentContainerPoliciesSheet,
@@ -193,7 +194,7 @@ const ContainerListError = ({
         <EmptyMedia variant="icon">
           <TreeStructureIcon aria-hidden weight="duotone" />
         </EmptyMedia>
-        <EmptyTitle>{t("title", { name: plural })}</EmptyTitle>
+        <EmptyTitle>{t("title", contentNounArgs(plural))}</EmptyTitle>
         <EmptyDescription>
           {t(forbidden ? "forbidden" : "desc")}
         </EmptyDescription>
@@ -401,8 +402,8 @@ export const ContentContainerManager = ({
         return;
       }
 
-      toast.success(t("list.moveSuccess"), {
-        description: t("list.moveSuccessDesc", { name }),
+      toast.success(t("list.moveSuccess", { name }), {
+        description: t("list.moveSuccessDesc"),
       });
     });
   };
@@ -556,7 +557,7 @@ export const ContentContainerManager = ({
   const createButton = canCreate ? (
     <Button onClick={openCreate}>
       <PlusIcon aria-hidden />
-      {t("create.title", { name: labels.singular })}
+      {t("create.title", contentNounArgs(labels.singular))}
     </Button>
   ) : null;
 
@@ -570,7 +571,7 @@ export const ContentContainerManager = ({
       target="_blank"
     >
       <ArrowSquareOutIcon aria-hidden="true" />
-      {t("list.viewIndex", { name: labels.plural })}
+      {t("list.viewIndex", contentNounArgs(labels.plural))}
       <span className="sr-only">{tGlobal("opens_in_new_tab")}</span>
     </a>
   ) : null;
@@ -596,7 +597,7 @@ export const ContentContainerManager = ({
               <TreeStructureIcon aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle className="text-balance">
-              {t("empty.title", { name: labels.plural })}
+              {t("empty.title", contentNounArgs(labels.plural))}
             </EmptyTitle>
             <EmptyDescription className="text-pretty">
               {t("empty.desc")}

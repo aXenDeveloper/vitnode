@@ -10,8 +10,8 @@ export default function InputOTPExample() {
   const formSchema = z.object({
     code: z
       .string()
-      .length(6, 'Enter all 6 digits')
-      .regex(/^\d+$/, 'Only digits, please'),
+      .length(6, 'Enter all 6 digits.')
+      .regex(/^\d+$/, 'Use digits only.'),
   })
 
   return (
@@ -34,7 +34,7 @@ export default function InputOTPExample() {
           setFormFieldError(
             form,
             'code',
-            "That code doesn't match. Give it another go.",
+            'That code doesn’t match. Check it and try again.',
           )
 
           return
@@ -44,7 +44,7 @@ export default function InputOTPExample() {
           description: 'Welcome aboard! Your account is now verified.',
         })
       }}
-      submitButtonProps={{ children: 'Verify' }}
+      submitButtonProps={{ children: 'Verify account' }}
     />
   )
 }

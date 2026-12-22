@@ -41,7 +41,7 @@ const Lane = ({
       ) : (
         <XIcon aria-hidden className="size-3.5" />
       )}
-      {good ? 'Do' : "Don't"}
+      {good ? 'Do' : 'Don’t'}
     </span>
     <Popover>
       <PopoverTrigger render={<Button variant="outline">{trigger}</Button>} />

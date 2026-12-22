@@ -14,7 +14,7 @@ const formSchema = z.object({
   welcome: z
     .string()
     .max(500)
-    .default('Say hi in the introductions board before you post.'),
+    .default('Say hi in the introductions forum before you post.'),
   rules: z
     .string()
     .max(1000)

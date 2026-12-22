@@ -25,7 +25,7 @@ Signing in first shows **Confirm your email first** with **Send a new confirmati
 | AdminCP sign-in at `/admin` | Not blocked, so adding an adapter can't lock admins out |
 | SSO sign-up | Confirmed already; the provider vouches for the address |
 | Completed password reset | Confirms the address, since the link went to that mailbox |
-| Staff | Confirm anyone with **Verify Email** in the AdminCP user list or **Mark email as verified** on the user's page ([Manage users](/docs/guides/users/add-user)) |
+| Staff | Confirm anyone with **Mark email as verified**, in the AdminCP member list or on the member's page ([Add a member](/docs/guides/users/add-user)) |
 
 The "not confirmed" error appears only after the password is checked. Unknown addresses and wrong passwords get the same `403` whether or not the account is confirmed, so sign-in can't reveal registered addresses.
 

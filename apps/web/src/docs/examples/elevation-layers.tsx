@@ -104,7 +104,7 @@ export default function ElevationLayers() {
               <div className="flex flex-col gap-1">
                 <span className="text-sm font-medium">Delete post?</span>
                 <span className="text-muted-foreground text-xs">
-                  This can&apos;t be undone.
+                  You can’t undo this.
                 </span>
               </div>
               <div className="flex justify-end gap-2">
@@ -119,7 +119,7 @@ export default function ElevationLayers() {
                     variant: 'destructive',
                   })}
                 >
-                  Delete
+                  Delete post
                 </span>
               </div>
             </div>

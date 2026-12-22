@@ -31,7 +31,7 @@ interface Values extends Record<string, unknown> {
 }
 
 const LABEL = 'Verification code'
-const ERROR = "That code doesn't match. Give it another go."
+const ERROR = 'That code doesn’t match. Check it and try again.'
 
 const lengthOf = (values: Values) =>
   Math.min(Math.max(Math.round(values.maxLength), 1), 8)

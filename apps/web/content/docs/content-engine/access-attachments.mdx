@@ -17,12 +17,12 @@ Every content type with access rules gets a download route, `GET /api/{plugin}/c
 2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it;
 3. for anything but an image, the reader may also **download attachments**.
 
-With **Download attachments** set to **Nobody**, readers still see that an attachment exists, and nobody downloads it. Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **An attachment is available. You do not have permission to download it.**, with no name, size or link:
+With **Download attachments** set to **Nobody**, readers still see that an attachment exists, and nobody downloads it. Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **Attachment available** and **You don't have permission to download it.**, with no name, size or link:
 
 <ImgDocs
   withoutBackground
   src={attachmentRestricted}
-  alt="A topic for a member without the download rule: the paragraph above the attachment, then a dashed box with a locked file icon, An attachment is available. and You do not have permission to download it."
+  alt="A topic for a member without the download rule: the paragraph above the attachment, then a dashed box with a locked file icon, Attachment available and You don't have permission to download it."
 />
 
 - File fields work the same way, with `restricted: true` on the descriptor.
@@ -83,7 +83,7 @@ Once a content type has access rules and the adapter has a private store, its up
 
 ### Move the files that are still public
 
-Files uploaded before you set this up keep their public addresses. Open the **Access** dialog of any forum or category in the collection. When some of the collection's files are still public, the dialog says how many. Choose **Make N private** to move up to 100 of them into the private store, and repeat until the notice is gone.
+Files uploaded before you set this up keep their public addresses. Open the **Edit access** dialog of any forum or category in the collection. When some of the collection's files are still public, the dialog says how many. Choose **Make N files private** to move up to 100 of them into the private store, and repeat until the notice is gone.
 
 - Moving a file deletes its public object, so its old address stops working.
 - A file that content outside the collection also uses stays public and is counted as **used elsewhere**. Upload it again where it should be private.

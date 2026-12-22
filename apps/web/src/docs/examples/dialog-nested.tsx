@@ -77,7 +77,9 @@ export default function DialogNestedDemo() {
                 <AlertDialogContent
                   footer={
                     <AlertDialogFooter>
-                      <AlertDialogCancel variant="link">Keep</AlertDialogCancel>
+                      <AlertDialogCancel variant="link">
+                        Cancel
+                      </AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => {
                           setModerators((current) =>
@@ -90,7 +92,7 @@ export default function DialogNestedDemo() {
                         variant="destructive"
                       >
                         <UserMinusIcon aria-hidden weight="duotone" />
-                        Remove
+                        Remove moderator
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   }
@@ -113,7 +115,7 @@ export default function DialogNestedDemo() {
           ))}
           {moderators.length === 0 && (
             <li className="text-muted-foreground text-sm">
-              Nobody left. The trolls are celebrating.
+              No moderators left. Reset the list to start again.
             </li>
           )}
         </ul>

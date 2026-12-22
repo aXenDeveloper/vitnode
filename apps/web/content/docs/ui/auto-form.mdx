@@ -86,10 +86,7 @@ import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
 import { z } from 'zod'
 
 const formSchema = z.object({
-  username: z
-    .string()
-    .min(3, 'Usernames need at least 3 characters')
-    .default(''),
+  username: z.string().min(3, 'Use at least 3 characters.').default(''),
   email: z.email().describe('Only used for notifications.').default(''),
 })
 ```
@@ -266,7 +263,7 @@ Send `captchaToken` with your request.
 
 <Callout>
   Inside a [Dialog](/docs/ui/dialog), AutoForm renders a footer with Cancel and
-  Submit, and the dialog asks before closing with unsaved changes. Closing or
+  Save, and the dialog asks before closing with unsaved changes. Closing or
   reloading the browser tab with unsaved changes asks too. In-app navigation is
   not blocked.
 </Callout>
@@ -395,7 +392,7 @@ import { setFormFieldError } from "@vitnode/core/components/form/auto-form";
 onSubmit={async (values, form) => {
   const res = await updateUsername(values);
   if (res.status === 409) {
-    setFormFieldError(form, "username", "That username is taken");
+    setFormFieldError(form, "username", "That username is taken. Try another one.");
   }
 }}
 ```

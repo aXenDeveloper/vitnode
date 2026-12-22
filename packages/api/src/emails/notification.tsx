@@ -71,7 +71,7 @@ export default function NotificationEmailTemplate({
 
 NotificationEmailTemplate.PreviewProps = {
   ...DefaultTemplateEmail.PreviewProps,
-  actionLabel: "View",
+  actionLabel: "View details",
   entries: [
     {
       body: "A new article was published in a category you follow.",

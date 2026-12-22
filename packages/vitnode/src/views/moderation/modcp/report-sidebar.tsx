@@ -164,7 +164,11 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
       expectedVersion: report.version,
       id: report.id,
     });
-    if (!fail(result)) toast.success(t("modcp.detail.assignment.assigned"));
+    if (!fail(result)) {
+      toast.success(t("modcp.reports.board.unassigned"), {
+        description: t("modcp.reports.board.unassigned_desc"),
+      });
+    }
     await onDone();
   };
 
@@ -324,9 +328,13 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
                       : "actions.unhidden",
                   )
                 : t("actions.unchanged"),
-              result.data.changed
-                ? { description: t("actions.recorded") }
-                : undefined,
+              {
+                description: t(
+                  result.data.changed
+                    ? "actions.recorded"
+                    : "actions.unchanged_desc",
+                ),
+              },
             );
           }
           onClose();
@@ -335,7 +343,7 @@ const ActionsMenu = ({ data, onDone }: ReportContext) => {
         }}
         open={openConfirming !== null}
         submitVariant={confirming === "hide" ? "destructive" : "default"}
-        textSubmit={t("actions.confirm")}
+        textSubmit={confirming ? t(`actions.${confirming}`) : undefined}
         title={confirming ? t(`actions.confirm_${confirming}`) : undefined}
       />
     </>

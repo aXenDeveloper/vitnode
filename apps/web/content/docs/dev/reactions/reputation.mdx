@@ -16,7 +16,7 @@ Reputation is the sum of the points of every reaction a member's posts and comme
 | The author collects the points | For a Content Engine type, the author is the `search.authorField` or the `publicWrite.ownership` field. A custom target returns `authorId` from `access` |
 | Self reactions never count | Even where a role's **Can react to own content** allows them |
 | Targets can opt out | `reactions: { reputation: false }` on a content type, or `reputation: false` on a custom target, keeps reactions without moving reputation. A content type without an author field never moves it |
-| Point changes are retroactive | Saving new points in **AdminCP → Users → Reactions** recounts everyone who received that reaction, in the background. **Recount reputation** on the same page recounts everyone |
+| Point changes are retroactive | Saving new points in **AdminCP → Members → Reactions** recounts everyone who received that reaction, in the background. **Recount reputation** on the same page recounts everyone |
 | Deletes take points back | Removing a reaction, the reacted item or the catalog reaction subtracts its points |
 
 Reputation is stored in `core_users.reputation` and updated in the same transaction as the reaction, so showing it needs no extra query.

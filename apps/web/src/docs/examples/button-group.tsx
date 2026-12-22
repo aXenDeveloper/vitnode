@@ -126,7 +126,7 @@ export default function ButtonGroupExample() {
       </ButtonGroup>
 
       <ButtonGroup aria-label="Search members" className="w-full max-w-sm">
-        <Input aria-label="Search members" placeholder="Search members..." />
+        <Input aria-label="Search members" placeholder="Search members…" />
         <Button aria-label="Search" size="icon" variant="outline">
           <Search aria-hidden weight="duotone" />
         </Button>

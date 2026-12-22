@@ -203,7 +203,7 @@ A stale save then answers `409`, and the editor shows **Someone else saved in th
       }),
 ```
 
-**Delete** asks for confirmation. A comment without replies is removed. One with replies becomes a placeholder without text or author ("Comment deleted by user" or "Comment removed by a moderator"), so its replies keep their place. Deleting the last reply under a placeholder removes the placeholder too. Deleting can't be undone.
+**Delete** asks for confirmation. A comment without replies is removed. One with replies becomes a placeholder without text or author ("Comment deleted by its author" or "Comment removed by a moderator"), so its replies keep their place. Deleting the last reply under a placeholder removes the placeholder too. Deleting can't be undone.
 
 </Step>
 
@@ -474,13 +474,13 @@ npm run build:plugins
 
 Open an article with two comments by **Ada**, a member:
 
-1. **As Ada**, open **More actions** on a comment. It offers only **Edit**. Change the text and click **Save**. **Comment saved** appears, and the comment is marked **edited** when changed more than a minute after posting.
+1. **As Ada**, open **More actions** on a comment. It offers only **Edit**. Change the text and click **Save changes**. **Comment saved** appears, and the comment is marked **edited** when changed more than a minute after posting.
 
    <ImgDocs
      withoutBackground
      className="*:max-w-full"
      src={editing}
-     alt="A reply open in the inline editor with Save and Cancel buttons, below a comment by Priya Raman"
+     alt="A reply open in the inline editor with Save changes and Cancel buttons, below a comment by Priya Raman"
    />
 
 2. **As Grace**, another member, the menu on Ada's comment offers **Report**. Pick **Spam** and click **Send report**.
@@ -509,7 +509,7 @@ Open an article with two comments by **Ada**, a member:
      withoutBackground
      className="*:max-w-full"
      src={deleted}
-     alt="The Delete this comment? confirmation, saying it is removed for everyone and that replies to it stay, with Cancel and Delete comment buttons"
+     alt="The Delete this comment? confirmation, saying it's deleted for everyone and can't be restored, and that replies to it stay, with Cancel and Delete comment buttons"
    />
 
 7. In ModCP, open **Reports** and the report from step 2. Its title is the comment's first line. **Open current content** opens `/news/comments/{slug}`, which lands on the reported comment:
@@ -521,7 +521,7 @@ Open an article with two comments by **Ada**, a member:
      alt="A ModCP Spam report for a comment, with the snapshot of its text, a View full snapshot link and the Details panel"
    />
 
-To let members delete or hide their own comments, turn on **Allow deleting own content** or **Allow hiding own content** in their role (**AdminCP → Core → Users → Roles**).
+To let members delete or hide their own comments, turn on **Allow deleting own content** or **Allow hiding own content** in their role (**AdminCP → Core → Members → Roles**).
 
 ## Edit history
 

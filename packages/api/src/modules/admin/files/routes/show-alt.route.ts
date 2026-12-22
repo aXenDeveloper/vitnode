@@ -13,7 +13,7 @@ export const getFileAltAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.files.canView,
   route: {
     method: "get",
-    description: "An image's default ALT text in every site language.",
+    description: "An image's default alt text in every site language.",
     path: "/{id}/alt",
     request: { params: z.object({ id: z.coerce.number().int() }) },
     responses: {
@@ -35,7 +35,7 @@ export const getFileAltAdminRoute = buildRoute({
             }),
           },
         },
-        description: "ALT texts",
+        description: "Alt texts",
       },
       404: { description: "No such file" },
     },

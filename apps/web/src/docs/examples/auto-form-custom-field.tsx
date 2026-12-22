@@ -60,7 +60,7 @@ export default function AutoFormCustomFieldExample() {
               {...props}
               description="Seconds a member waits between posts in this thread."
               label="Slow mode"
-              tip="Moderators skip the wait. Existing posts are not affected."
+              tip="Moderators skip the wait. Existing posts aren’t affected."
             />
           ),
         },

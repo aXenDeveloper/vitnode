@@ -163,7 +163,7 @@ export const UserTwoFactorSection = ({
               onClose();
             }}
             textSubmit={t("reset_submit")}
-            title={t("reset_title")}
+            title={t("reset_title", { name: user.name })}
           >
             <Button size="xs" variant="outline">
               <ShieldSlashIcon aria-hidden="true" weight="duotone" />

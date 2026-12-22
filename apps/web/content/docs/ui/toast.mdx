@@ -57,7 +57,7 @@ VitNode mounts the toaster for you. Call `toast` from
 import { toast } from 'sonner'
 
 toast.success('Post published', {
-  description: 'Your reply is live in "Login fails after reset".',
+  description: 'Your reply is live in “Sign-in fails after reset”.',
 })
 ```
 
@@ -70,7 +70,7 @@ toast('Thread moved')
 toast.info('Maintenance tonight')
 toast.success('Post published')
 toast.warning('Running low on storage')
-toast.error('Could not save the post')
+toast.error('Couldn’t save the post')
 ```
 
 | Variant   | Use for                                             |
@@ -158,9 +158,9 @@ toast.custom((id) => (
 
 ```ts
 toast.promise(publishArticle(), {
-  loading: 'Publishing your article...',
+  loading: 'Publishing your article…',
   success: 'Article published',
-  error: 'Could not publish the article',
+  error: 'Couldn’t publish the article. Try again.',
 })
 ```
 

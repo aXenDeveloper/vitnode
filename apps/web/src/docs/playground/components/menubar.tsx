@@ -41,7 +41,7 @@ const MENUS: { className: string; rows: Row[]; trigger: string }[] = [
       { label: 'New tab', shortcut: '⌘T' },
       { label: 'New window', shortcut: '⌘N' },
       { kind: 'separator' },
-      { label: 'Print...', shortcut: '⌘P' },
+      { label: 'Print…', shortcut: '⌘P' },
     ],
   },
   {

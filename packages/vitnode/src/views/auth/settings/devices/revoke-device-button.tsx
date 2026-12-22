@@ -14,11 +14,13 @@ import {
 import type { RevokeDevice } from "./devices-revoke";
 
 export const RevokeDeviceButton = ({
+  browser,
   deviceNameId,
   onRevoke,
   os,
   publicId,
 }: {
+  browser: string;
   /** Id of the element naming the device, so each button says which one it signs out. */
   deviceNameId: string;
   onRevoke: RevokeDevice;
@@ -32,7 +34,7 @@ export const RevokeDeviceButton = ({
     <TooltipProvider>
       <Tooltip>
         <ConfirmActionAlertDialog
-          description={t("desc", { os })}
+          description={t("desc")}
           icon={<MonitorIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onRevoke({ publicId });
@@ -45,11 +47,13 @@ export const RevokeDeviceButton = ({
               return;
             }
 
-            toast.success(t("success"));
+            toast.success(t("success"), {
+              description: t("success_desc", { browser, os }),
+            });
             onClose();
           }}
           textSubmit={t("confirm")}
-          title={t("title")}
+          title={t("title", { browser, os })}
         >
           <TooltipTrigger
             render={

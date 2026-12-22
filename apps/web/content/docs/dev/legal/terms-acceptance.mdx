@@ -192,7 +192,7 @@ While a Terms version is effective, the password sign-up form shows its acceptan
   withoutBackground
   className="*:max-w-full"
   src={registerVersionedTerms}
-  alt="Register form with Username, Email and Password fields, a checked I agree to the Terms of Service checkbox reading You agree to our Terms of Service and have read our Privacy Policy, an optional Newsletter checkbox and a Register button"
+  alt="Sign-up form with Username, Email and Password fields, a checked I agree to the Terms of Service checkbox reading You agree to our Terms of Service and have read our Privacy Policy, an optional Newsletter checkbox and a Create account button"
 />
 
 `POST /users/sign_up` then takes `terms: { accepted: true, languageCode, version }`. Under a lock, the API checks the version is still effective and writes the acceptance in the same transaction as the account:

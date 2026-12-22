@@ -53,7 +53,7 @@ import { AutoFormInputOTP } from '@vitnode/core/components/form/fields/input-otp
 
 ```tsx
 const formSchema = z.object({
-  code: z.string().length(6, 'Enter all 6 digits').regex(/^\d+$/, 'Only digits, please'),
+  code: z.string().length(6, 'Enter all 6 digits.').regex(/^\d+$/, 'Use digits only.'),
 })
 
 <AutoForm
@@ -155,7 +155,7 @@ import { setFormFieldError } from '@vitnode/core/components/ui/form'
   formSchema={formSchema}
   onSubmit={async (values, form) => {
     const res = await verifyCode(values.code)
-    if (!res.ok) setFormFieldError(form, 'code', "That code doesn't match.")
+    if (!res.ok) setFormFieldError(form, 'code', 'That code doesn’t match. Check it and try again.')
   }}
   fields={[...]}
 />

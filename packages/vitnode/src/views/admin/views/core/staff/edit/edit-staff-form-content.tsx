@@ -546,7 +546,7 @@ export const EditStaffFormContent = ({
       return;
     }
 
-    toast.success(t("success"));
+    toast.success(t("success"), { description: t("success_desc") });
     await onSaved();
   };
 
@@ -754,7 +754,7 @@ export const EditStaffFormContent = ({
                 </>
               ) : (
                 <p className="text-muted-foreground py-8 text-center text-sm">
-                  {t("search_empty")}
+                  {t("search_empty", { query: query.trim() })}
                 </p>
               )}
             </div>

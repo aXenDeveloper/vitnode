@@ -21,7 +21,9 @@ export default function ColorsStatus() {
       </Alert>
       <Alert variant="warning">
         <AlertTitle>Storage almost full</AlertTitle>
-        <AlertDescription>92% of 10 GB used.</AlertDescription>
+        <AlertDescription>
+          92% of 10 GB used. Delete files you don’t need.
+        </AlertDescription>
       </Alert>
       <div className="flex flex-wrap gap-2">
         <Button>Publish</Button>

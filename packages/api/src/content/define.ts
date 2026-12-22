@@ -415,7 +415,7 @@ export const defineContentType = <
   /**
    * Adds a "Duplicate" action that copies a record as a new draft. With
    * `titleSuffix` (on by default when `admin.titleField` is a text field), the
-   * copy's title gets a translated "(Copy)" suffix.
+   * copy's title gets a translated "(copy)" suffix.
    */
   duplication?: TDuplication;
 

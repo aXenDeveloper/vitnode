@@ -116,10 +116,10 @@ export const AiActionFormContent = ({
     });
 
     if ("error" in result) {
-      toast.error(tError("title"), {
+      toast.error(t("save_error.title", { title: action.title }), {
         description:
-          result.error.status === 400 && result.error.message
-            ? result.error.message
+          result.error.status === 400
+            ? t("save_error.model")
             : tError("internal_server_error"),
       });
 

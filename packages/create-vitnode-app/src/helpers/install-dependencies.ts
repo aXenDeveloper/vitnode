@@ -14,7 +14,7 @@ function printInstallErrorSuggestions(
   if (stderr.includes("ENOTFOUND") || stderr.includes("network")) {
     console.error(
       color.yellow(
-        "💡 Network error detected. Please check your internet connection.",
+        "💡 Couldn’t reach the network. Check your internet connection and try again.",
       ),
     );
   } else if (
@@ -23,19 +23,17 @@ function printInstallErrorSuggestions(
   ) {
     console.error(
       color.yellow(
-        "💡 Permission error detected. Try running with elevated privileges or check file permissions.",
+        "💡 You don’t have permission to write here. Check the folder permissions and try again.",
       ),
     );
   } else if (stderr.includes("ENOSPC")) {
     console.error(
-      color.yellow(
-        "💡 Disk space error detected. Please free up some disk space.",
-      ),
+      color.yellow("💡 The disk is full. Free up some space and try again."),
     );
   } else if (stderr.includes("ERR_PNPM_PEER_DEP_ISSUES")) {
     console.error(
       color.yellow(
-        "💡 Peer dependency issues detected. Consider using --force flag or resolve conflicts manually.",
+        "💡 Some peer dependencies conflict. Fix their versions in package.json, or install with --force.",
       ),
     );
   }
@@ -69,7 +67,7 @@ export const installDependencies = async ({
     spinner.clear();
     console.log(
       consoleColor.yellow(
-        "You appear to be offline.\nFalling back to the local cache.",
+        "You’re offline, so packages come from the local cache.",
       ),
     );
     spinner.start(INSTALL_MESSAGE);
@@ -113,7 +111,9 @@ export const installDependencies = async ({
       if (code !== 0) {
         spinner.clear();
         console.error(
-          consoleColor.red(`\n❌ Installation failed with exit code: ${code}`),
+          consoleColor.red(
+            `\n❌ Couldn’t install the dependencies (exit code ${code})`,
+          ),
         );
 
         if (stderr) {
@@ -130,7 +130,7 @@ export const installDependencies = async ({
 
         reject(
           new Error(
-            `Failed to install dependencies using ${packageManager}. Exit code: ${code}\n${stderr || stdout}`,
+            `Couldn’t install the dependencies with ${packageManager} (exit code ${code})\n${stderr || stdout}`,
           ),
         );
 
@@ -143,10 +143,10 @@ export const installDependencies = async ({
     child.on("error", error => {
       spinner.clear();
       console.error(
-        consoleColor.red(`❌ Failed to start ${packageManager}:`),
+        consoleColor.red(`❌ Couldn’t start ${packageManager}:`),
         error.message,
       );
-      reject(new Error(`Failed to start ${packageManager}: ${error.message}`));
+      reject(new Error(`Couldn’t start ${packageManager}: ${error.message}`));
     });
   });
 };

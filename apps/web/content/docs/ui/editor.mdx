@@ -327,7 +327,7 @@ A dropped or pasted video shows a local preview with a spinner while it uploads,
 
 ### Choose what members may upload
 
-Member editors (`session: 'member'`, the default) offer only what the member's roles allow. Set this in **AdminCP → Users → Roles**, on a role's **Content** tab:
+Member editors (`session: 'member'`, the default) offer only what the member's roles allow. Set this in **AdminCP → Members → Roles**, on a role's **Content** tab:
 
 | Switch                          | Upload kind  | Default |
 | ------------------------------- | ------------ | ------- |
@@ -358,7 +358,7 @@ body: field.richText({ uploads: { files: true, videos: true } }),
 Click an image in the editor. A settings button appears in its corner:
 
 <ImgDocs
-  alt="A full-width image under two paragraphs, with the Image settings popover open: image wrap (Default, Left wrap, Right wrap), width slider at 100%, ALT text, Replace and Remove"
+  alt="A full-width image under two paragraphs, with the Image settings popover open: image wrap (Default, Left wrap, Right wrap), width slider at 100%, Alt text, Replace and Remove"
   src={imageSettings}
   withoutBackground
 />
@@ -367,8 +367,8 @@ Click an image in the editor. A settings button appears in its corner:
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | **Image wrap** | `Default` puts the image on its own line, aligned like the text. `Left wrap` and `Right wrap` let the text flow around it |
 | **Width**      | 10–100% of the text column. Dragging the handle on the image's edge does the same                                         |
-| **ALT text**   | Describe your image: screen readers say this instead of the picture. Up to 500 characters                                 |
-| **Replace**    | Uploads a new file and keeps the width, wrap and ALT text                                                                 |
+| **Alt text**   | Describe your image: screen readers say this instead of the picture. Up to 500 characters                                 |
+| **Replace**    | Uploads a new file and keeps the width, wrap and alt text                                                                 |
 | **Remove**     | Deletes the image from the document. The file stays in `core_files` until it is deleted there                             |
 
 `Left wrap` or `Right wrap` on a full-width image shrinks it to 50% to leave room for the text. On phones, wrapped images stack above the text.
@@ -389,7 +389,7 @@ The bar appears in `AutoFormEditor` with `multiLang` and `uploads`. A plain `Edi
 
 ### When a file is deleted
 
-Deleting an uploaded file, from **Settings → Files** or **AdminCP → Files**, removes it from every document that showed it. A placeholder saying **Image deleted**, **Video deleted** or **File deleted** takes its place, with the old ALT text or file name crossed out and no link to the file.
+Deleting an uploaded file, from **Settings → Files** or **AdminCP → Files**, removes it from every document that showed it. A placeholder saying **Image deleted**, **Video deleted** or **File deleted** takes its place, with the old alt text or file name crossed out and no link to the file.
 
 This runs once, right after the delete, across Content Engine rich text: records, translations, repeatable rows, revision history, live-editing drafts, and editors open at that moment. Cached public pages of the affected content types expire. The author can remove the placeholder like any other block.
 

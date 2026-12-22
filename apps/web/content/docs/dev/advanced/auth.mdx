@@ -199,8 +199,8 @@ export const vitNodeApiConfig = buildApiConfig({
 
 | Where | With `password: false` |
 | :--- | :--- |
-| `/login` | Hides the email + password form and **Forgot password?**. Keeps [SSO](/docs/dev/sso) buttons and **Sign in with a passkey**. With neither configured, shows a "Signing in is unavailable" notice. |
-| `/register` | Hides the sign-up form. New accounts can still come through SSO. With no SSO provider, the page says registration is unavailable and `/login` drops its "Sign up" link. |
+| `/login` | Hides the email + password form and **Forgot password?**. Keeps [SSO](/docs/dev/sso) buttons and **Sign in with a passkey**. With neither configured, shows a "Sign-in is unavailable" notice. |
+| `/register` | Hides the sign-up form. New accounts can still come through SSO. With no SSO provider, the page says sign-up is unavailable and `/login` drops its "Sign up" link. |
 | `/login/reset-password` | Answers "not found". |
 | API | `POST /users/sign_in` (for members), `/users/sign_up`, `/users/reset-password`, `/users/change-password` and password-based SSO linking return `403`. |
 | [Passkeys](/docs/dev/passkeys) | A stored password no longer counts as a way in, so members can't remove their last passkey without another passkey or a linked SSO provider. |

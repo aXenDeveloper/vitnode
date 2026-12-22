@@ -1,6 +1,6 @@
 {
   "title": "Moderation",
-  "description": "Reports, warnings, the Moderator CP and scoped moderator permissions",
+  "description": "Reports, warnings, the ModCP and scoped moderator permissions",
   "icon": "ShieldWarning",
   "pages": [
     "index",

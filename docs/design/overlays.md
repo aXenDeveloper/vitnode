@@ -34,7 +34,7 @@ Use `sm:max-w-md` for forms and `sm:max-w-sm` for detail panels. `AutoFormSheetF
 ## Dialog and confirm
 
 - `Dialog` already asks before closing with unsaved form changes, so don't build your own prompt.
-- Every delete or revoke goes through `ConfirmActionAlertDialog` wrapping the trigger. Call `onClose()` in `onSubmit` after success. Never build a confirm from raw `AlertDialog` parts.
+- Every delete or revoke goes through `ConfirmActionAlertDialog` wrapping the trigger. Call `onClose()` in `onSubmit` after success. Always pass `title` ("Delete “{name}”?"), `description` (what goes with it) and `textSubmit` (the title's verb, "Delete role"). Never build a confirm from raw `AlertDialog` parts.
 - An icon trigger that needs both a tooltip and a confirm: nest them as `Tooltip` > `ConfirmActionAlertDialog` > `TooltipTrigger render={<Button … />}`, with `TooltipContent` after it (`views/auth/settings/passkeys/delete-passkey-button.tsx`). `TooltipWithContent` can't wrap the confirm's trigger.
 
 ## Floating content

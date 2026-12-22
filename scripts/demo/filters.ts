@@ -49,7 +49,7 @@ export const DEMO_WORD_FILTERS: readonly DemoWordFilter[] = [
     action: "replace",
     replacement: "friend",
   },
-  // Saved, but wait in Moderator CP → Approvals.
+  // Saved, but wait in ModCP → Approvals.
   { pattern: "casino*", match: "word", action: "moderate" },
   { pattern: "crypto giveaway", match: "word", action: "moderate" },
   {

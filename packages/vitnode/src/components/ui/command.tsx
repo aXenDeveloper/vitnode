@@ -35,8 +35,8 @@ function Command({
  * pass translated ones; `showCloseButton` defaults to `false`.
  */
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title = "Command palette",
+  description = "Search for a command to run…",
   children,
   className,
   showCloseButton = false,

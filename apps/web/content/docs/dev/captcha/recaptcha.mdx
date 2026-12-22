@@ -81,7 +81,7 @@ export const vitNodeApiConfig = buildApiConfig({
 
 ## Check the result
 
-Open `/register`. There's no widget: Google's badge appears in a bottom corner, **Register** is enabled once the script loads, and a completed registration means the score cleared `0.5`.
+Open `/register`. There's no widget: Google's badge appears in a bottom corner, **Create account** is enabled once the script loads, and a completed registration means the score cleared `0.5`.
 
 **AdminCP → Debug Panel → Services** (`/admin/core/debug/services`) shows the **Captcha** row as _Active_, and the registration's analytics in Google's console show each request with its score. The public middleware route returns the site key:
 

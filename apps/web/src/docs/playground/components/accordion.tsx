@@ -18,7 +18,7 @@ const FAQ = [
     value: 'register',
     question: 'How do I create an account?',
     answer:
-      'Click Sign up in the top bar, fill in your email and pick a password. A confirmation link lands in your inbox within a minute.',
+      'Select Sign up in the top bar, enter your email and pick a password. A confirmation link lands in your inbox within a minute.',
   },
   {
     value: 'moderator',
@@ -30,7 +30,7 @@ const FAQ = [
     value: 'delete',
     question: 'How do I delete my account?',
     answer:
-      'Go to Settings, then Account, then Delete account. Your posts stay, but your name is replaced with "Guest".',
+      'Go to Settings, then Account, then Delete account. Your posts stay, but your name is replaced with “Guest”.',
   },
 ]
 

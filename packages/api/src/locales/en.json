@@ -4,59 +4,62 @@
       "reset_password": {
         "email": {
           "subject": "Reset your password",
-          "greeting": "Hello {name}!",
-          "intro": "We received a request to reset your password for your account.",
-          "button": "Reset Password",
-          "instructions": "Click the button above to reset your password. This link will expire in 30 minutes for security reasons.",
-          "no_action": "If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.",
-          "security_note": "For your security, this request was made from IP address: {ip}",
-          "help": "If you're having trouble with the button above, copy and paste the URL below into your web browser:",
-          "expire_time": "This link will expire on {date}"
+          "greeting": "Hello, {name}",
+          "intro": "We received a request to reset the password for your account.",
+          "button": "Reset password",
+          "instructions": "Use the button above to choose a new password. For your security, the link works for 30 minutes.",
+          "no_action": "If you didn’t ask for a password reset, ignore this email. Your password stays the same.",
+          "security_note": "This request came from IP address {ip}.",
+          "help": "Button not working? Copy this link into your browser:",
+          "expire_time": "This link expires on {date}.",
+          "greeting_no_name": "Hello there"
         }
       },
       "verify_email": {
         "email": {
           "subject": "Confirm your email address",
-          "greeting": "Hello {name}!",
-          "intro": "Thanks for signing up! Confirm that this is your email address to finish creating your account.",
+          "greeting": "Hello, {name}",
+          "intro": "Thanks for signing up! Confirm your email address to finish creating your account.",
           "button": "Confirm email address",
-          "instructions": "Click the button above to confirm your email address. You can sign in as soon as it's confirmed.",
-          "no_action": "If you didn't create an account, you can safely ignore this email - nobody can sign in with this address until it's confirmed.",
-          "security_note": "For your security, this request was made from IP address: {ip}",
-          "help": "If you're having trouble with the button above, copy and paste the URL below into your web browser:",
-          "expire_time": "This link will expire on {date}"
+          "instructions": "You can sign in as soon as your email address is confirmed.",
+          "no_action": "If you didn’t create an account, ignore this email. Nobody can sign in with this address until it’s confirmed.",
+          "security_note": "This request came from IP address {ip}.",
+          "help": "Button not working? Copy this link into your browser:",
+          "expire_time": "This link expires on {date}.",
+          "greeting_no_name": "Hello there"
         }
       },
       "sso_confirm_email": {
         "email": {
           "subject": "Confirm your email to finish signing in",
-          "greeting": "Hello {name}!",
-          "intro": "Someone signed in with an account that didn't share a verified email address, and asked to use this one. Confirm it's yours to finish signing in.",
+          "greeting": "Hello, {name}",
+          "intro": "Someone signed in with an account that didn’t share a verified email address, and asked to use this one. Confirm it’s yours to finish signing in.",
           "button": "Confirm email and sign in",
-          "instructions": "Open the link in the same browser where you started signing in. It won't work anywhere else.",
-          "no_action": "If this wasn't you, ignore this email. Nobody can use your address without this link.",
-          "security_note": "For your security, this request was made from IP address: {ip}",
-          "help": "If you're having trouble with the button above, copy and paste the URL below into the same browser:",
-          "expire_time": "This link will expire on {date}"
+          "instructions": "Open the link in the same browser where you started signing in. It won’t work anywhere else.",
+          "no_action": "If this wasn’t you, ignore this email. Nobody can use your address without this link.",
+          "security_note": "This request came from IP address {ip}.",
+          "help": "Button not working? Copy this link into the same browser:",
+          "expire_time": "This link expires on {date}.",
+          "greeting_no_name": "Hello there"
         }
       },
       "account_deletion": {
         "email": {
           "scheduled": {
             "subject": "Your account is scheduled for deletion",
-            "greeting": "Hello {name}!",
+            "greeting": "Hello, {name}",
             "intro": "We received a request to delete your account. It will be deleted for good on {date}.",
             "button": "Keep my account",
-            "instructions": "Changed your mind? Sign in before that date and confirm that you want to keep your account. Until then you're signed out everywhere, and signing in always asks you to cancel the deletion first.",
-            "no_action": "If you didn't ask for this, sign in and cancel the deletion right away, then change your password.",
+            "instructions": "Changed your mind? Sign in before that date and confirm that you want to keep your account. Until then you’re signed out everywhere, and signing in always asks you to cancel the deletion first.",
+            "no_action": "If you didn’t ask for this, sign in and cancel the deletion right away, then change your password.",
             "admin_note": "An administrator scheduled this deletion."
           },
           "deleted": {
-            "subject": "Your account has been deleted",
+            "subject": "Your account was deleted",
             "greeting": "Goodbye, {name}",
             "intro": "Your account and the personal data tied to it have been deleted, as you asked.",
             "details": "Posts other members replied to may stay on the site, no longer linked to you. Records the law makes us keep, such as invoices, are kept only for as long as required.",
-            "outro": "Thanks for being part of the community. You're always welcome back with a new account."
+            "outro": "Thanks for being part of the community. You’re always welcome back with a new account."
           }
         }
       }
@@ -65,8 +68,8 @@
       "someone": "Someone",
       "push": {
         "private_title": "New notification on {site}",
-        "test_title": "Push works on this device",
-        "test_body": "You'll get your notifications here, even when the site isn't open."
+        "test_title": "Push notifications work on this device",
+        "test_body": "You’ll get your notifications here, even when the site isn’t open."
       },
       "categories": {
         "account": "Account",
@@ -98,7 +101,7 @@
           "description": "When your account is suspended after reaching a warning limit.",
           "title": "Your account is suspended",
           "body_until": "You can use your account again after {endsAt} (UTC).",
-          "body_indefinite": "Your account is suspended until a moderator lifts it."
+          "body_indefinite": "Your account stays suspended until a moderator lifts the suspension."
         },
         "suspension_revoked": {
           "label": "Lifted suspensions",
@@ -116,7 +119,7 @@
           "label": "Mentions",
           "description": "When someone mentions you with @.",
           "title": "{count, plural, offset:1 =1 {{name} mentioned you} =2 {{name} and 1 other person mentioned you} other {{name} and # others mentioned you}}",
-          "title_in": "{count, plural, offset:1 =1 {{name} mentioned you in \"{title}\"} =2 {{name} and 1 other person mentioned you in \"{title}\"} other {{name} and # others mentioned you in \"{title}\"}}"
+          "title_in": "{count, plural, offset:1 =1 {{name} mentioned you in “{title}”} =2 {{name} and 1 other person mentioned you in “{title}”} other {{name} and # others mentioned you in “{title}”}}"
         },
         "new_follower": {
           "label": "New followers",
@@ -127,13 +130,13 @@
           "label": "Two-factor sign-in turned on",
           "description": "When an authenticator app is added to your account.",
           "title": "Two-factor sign-in is on",
-          "body": "Signing in now asks for a code from your authenticator app. If this wasn't you, reset your password and contact the site's staff."
+          "body": "Signing in now asks for a code from your authenticator app. If this wasn’t you, reset your password and contact the site’s staff."
         },
         "mfa_disabled": {
           "label": "Two-factor sign-in turned off",
           "description": "When the authenticator app is removed from your account.",
           "title": "Two-factor sign-in is off",
-          "body": "Your account no longer asks for an authenticator code when you sign in. If this wasn't you, reset your password right away.",
+          "body": "Your account no longer asks for an authenticator code when you sign in. If this wasn’t you, reset your password right away.",
           "body_admin": "A staff member turned off two-factor sign-in for your account. You can set up an authenticator app again in your security settings."
         },
         "mfa_recovery_code_used": {
@@ -146,49 +149,49 @@
           "label": "Authenticator app changed",
           "description": "When another authenticator app replaces the one on your account.",
           "title": "Your authenticator app was changed",
-          "body": "Sign-in codes now come from another authenticator app, and the old one no longer works. If this wasn't you, reset your password and contact the site's staff."
+          "body": "Sign-in codes now come from another authenticator app, and the old one no longer works. If this wasn’t you, reset your password and contact the site’s staff."
         },
         "mfa_locked": {
           "label": "Too many wrong authenticator codes",
           "description": "When authenticator codes are paused after too many wrong ones.",
           "title": "Too many wrong authenticator codes",
-          "body": "We paused authenticator codes for your account for 15 minutes. Recovery codes and passkeys still work. If this wasn't you, someone may know your password, so reset it."
+          "body": "We paused authenticator codes for your account for 15 minutes. Recovery codes and passkeys still work. If this wasn’t you, someone may know your password, so reset it."
         },
         "passkey_added": {
           "label": "Passkey added",
           "description": "When a passkey is added to your account.",
           "title": "A passkey was added",
-          "body": "The passkey \"{name}\" can now sign in to your account. If this wasn't you, delete it in your security settings and reset your password."
+          "body": "The passkey “{name}” can now sign in to your account. If this wasn’t you, delete it in your security settings and reset your password."
         },
         "passkey_removed": {
           "label": "Passkey removed",
           "description": "When a passkey is removed from your account.",
           "title": "A passkey was removed",
-          "body": "One of your passkeys can no longer sign in to your account. If this wasn't you, reset your password and check your security settings."
+          "body": "One of your passkeys can no longer sign in to your account. If this wasn’t you, reset your password and check your security settings."
         },
         "sso_connected": {
           "label": "Sign-in account connected",
           "description": "When an account like Google or Discord is connected as a way to sign in.",
           "title": "{provider} was connected",
-          "body": "You can now sign in with {provider}. If this wasn't you, disconnect it in your settings and reset your password."
+          "body": "You can now sign in with {provider}. If this wasn’t you, disconnect it in your settings and reset your password."
         },
         "sso_disconnected": {
           "label": "Sign-in account disconnected",
           "description": "When a connected account can no longer sign in to yours.",
           "title": "{provider} was disconnected",
-          "body": "You can no longer sign in with {provider}. If this wasn't you, reset your password and check your settings."
+          "body": "You can no longer sign in with {provider}. If this wasn’t you, reset your password and check your settings."
         },
         "password_changed": {
           "label": "Password changed",
           "description": "When the password of your account changes.",
           "title": "Your password was changed",
-          "body": "Use your new password the next time you sign in. If this wasn't you, reset your password right away and contact the site's staff."
+          "body": "Use your new password the next time you sign in. If this wasn’t you, reset your password right away and contact the site’s staff."
         },
         "new_device_sign_in": {
           "label": "Sign-in on a new device",
-          "description": "When someone signs in to your account on a device you haven't used before.",
+          "description": "When someone signs in to your account on a device you haven’t used before.",
           "title": "New sign-in to your account",
-          "body": "Someone signed in on a new device: {device}, IP address {ipAddress}. If this wasn't you, sign that device out in your settings and reset your password."
+          "body": "Someone signed in on a new device: {device}, IP address {ipAddress}. If this wasn’t you, sign that device out in your settings and reset your password."
         },
         "role_granted": {
           "label": "New roles",
@@ -223,34 +226,34 @@
         }
       },
       "email": {
-        "action": "View",
+        "action": "View details",
         "preferences": "Manage notification preferences",
         "digest_subject_daily": "Your daily summary: {count, plural, one {# notification} other {# notifications}}",
         "digest_subject_weekly": "Your weekly summary: {count, plural, one {# notification} other {# notifications}}",
-        "digest_heading_daily": "Here's what happened today",
-        "digest_heading_weekly": "Here's what happened this week",
-        "digest_more": "And {count, plural, one {# more notification} other {# more notifications}} waiting for you."
+        "digest_heading_daily": "Here’s what happened today",
+        "digest_heading_weekly": "Here’s what happened this week",
+        "digest_more": "{count, plural, one {# more notification is} other {# more notifications are}} waiting for you."
       }
     },
     "content": {
       "duplicate": {
-        "title_suffix": "(Copy)"
+        "title_suffix": "(copy)"
       }
     },
     "legal": {
       "email": {
-        "subject_terms": "We're updating our Terms of Service",
-        "subject_privacy": "We're updating our Privacy Policy",
+        "subject_terms": "We’re updating our Terms of Service",
+        "subject_privacy": "We’re updating our Privacy Policy",
         "heading": "{title} - version {version}",
         "effective_future": "These changes take effect on {date}.",
         "effective_now": "These changes took effect on {date}.",
-        "summary_heading": "What's changing",
-        "action_required": "You'll be asked to accept this version the next time you use member features on or after that date.",
-        "action_none": "There's nothing you need to do. Continuing to use the site after that date means these terms apply to you.",
-        "action_privacy": "There's nothing you need to do. Please read the updated policy to understand how we handle your data.",
+        "summary_heading": "What’s changing",
+        "action_required": "You’ll be asked to accept this version the next time you use member features on or after that date.",
+        "action_none": "You don’t need to do anything. Continuing to use the site after that date means these terms apply to you.",
+        "action_privacy": "You don’t need to do anything. Read the updated policy to understand how we handle your data.",
         "read_full": "Read the full text",
         "see_changes": "See what changed",
-        "footer": "You're receiving this email because you have an account. Notices about our legal documents are sent to every member and can't be turned off."
+        "footer": "You’re receiving this email because you have an account. Notices about our legal documents are sent to every member and can’t be turned off."
       }
     }
   }

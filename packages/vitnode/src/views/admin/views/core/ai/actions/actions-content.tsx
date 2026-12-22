@@ -127,8 +127,11 @@ const AiActionEnabledSwitch = ({
     setPending(null);
 
     if ("error" in result) {
-      toast.error(tError("title"), {
-        description: tError("internal_server_error"),
+      toast.error(t("form.save_error.title", { title: action.title }), {
+        description:
+          result.error.status === 400
+            ? t("form.save_error.model")
+            : tError("internal_server_error"),
       });
 
       return;
@@ -307,7 +310,7 @@ export const AiActionsContent = ({
                     {t("no_results.clear")}
                   </Button>
                 ),
-                title: t("no_results.title"),
+                title: t("no_results.title", { query: search }),
               }
         }
         edges={pageRows}

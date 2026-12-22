@@ -43,7 +43,7 @@ export default function HookUseLocalStorageDemo() {
           size="sm"
           variant="outline"
         >
-          Reset
+          Reset settings
         </Button>
       </div>
     </div>

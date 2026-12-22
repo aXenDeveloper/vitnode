@@ -125,7 +125,7 @@ Two plugins may both have a `topic.summarize`; the same canonical key twice thro
 
 ## Title, description and icon
 
-Every action appears on **Artificial Intelligence (AI) → Actions**, on the role form's **Artificial intelligence (AI)** tab and on the member's AI usage page.
+Every action appears on **AI → Actions**, on the role form's **AI** section and on the member's AI usage page.
 
 - `title` and `description` are message keys such as `ai_actions.@vitnode/forum.topic_summarize.title`, kept in `src/locales/en.json` under `ai_actions` → your plugin id. Each page translates them, falling back to the default language. See [plugin messages](/docs/dev/i18n/messages).
 - A value that is not a message key is shown as written, which is handy while prototyping.
@@ -209,7 +209,7 @@ buildPrompt: (input) => ({
 
 ## Permissions and authorize()
 
-Every action names a **permission**, which admins grant per role on the role form's **Artificial intelligence (AI)** tab:
+Every action names a **permission**, which admins grant per role on the role form's **AI** section:
 
 ```ts
 permission: 'summarize' // same as { key: 'summarize', defaultGranted: false }
@@ -237,7 +237,7 @@ permission: { key: 'summarize', defaultGranted: true }
 
 ## Defaults and limits
 
-`defaults` sets an action's limits. Admins can override all but `maxImages` per action on **Artificial Intelligence (AI) → Actions**, where they can also switch it off, assign a model and a fallback, and add `instructions`. A value outside its range throws at boot.
+`defaults` sets an action's limits. Admins can override all but `maxImages` per action on **AI → Actions**, where they can also switch it off, assign a model and a fallback, and add `instructions`. A value outside its range throws at boot.
 
 | Field                | Required | Default                          | Range           | Meaning                                                                 |
 | :------------------- | :------- | :------------------------------- | :-------------- | :---------------------------------------------------------------------- |

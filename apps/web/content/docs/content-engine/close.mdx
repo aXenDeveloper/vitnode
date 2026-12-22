@@ -31,7 +31,7 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 | Moderator with **Comment in closed** (`can_comment_closed`) | Keep commenting and replying under a closed record |
 | Everyone else | Read the thread; new comments and replies are refused |
 
-Both moderator permissions appear for the content type in **AdminCP → Staff → Moderators**, scoped like its other permissions. The role switch is on the **Posting** tab of **AdminCP → Core → Users → Roles**; see [Roles](/docs/dev/working-with-users/roles#editing-own-content).
+Both moderator permissions appear for the content type in **AdminCP → Staff → Moderators**, scoped like its other permissions. The role switch is on the **Posting** tab of **AdminCP → Core → Members → Roles**; see [Roles](/docs/dev/working-with-users/roles#editing-own-content).
 
 <Steps>
 
@@ -169,9 +169,9 @@ The composer becomes a **Comments are closed** note and **Reply** disappears. On
 
 ## Check the result
 
-1. Sign in as the seeded admin, open a topic and choose **Close** in its **More actions** menu. A **Closed** badge appears in the header. As a root admin you keep the comment box and **Reply**, each with a closed-discussion line.
+1. Sign in as the seeded admin, open a topic and choose **Close topic** in its **More actions** menu. A **Closed** badge appears in the header. As a root admin you keep the comment box and **Reply**, each with a closed-discussion line.
 2. Open the same topic as a member. The comment box reads **Comments are closed** and no comment has **Reply**.
 3. Send a reply anyway, for example with `POST /api/@vitnode/forum/content/comments`. The server answers `403` with the issue `closed`.
-4. Choose **Reopen** as the admin. Members can comment again.
+4. Choose **Reopen topic** as the admin. Members can comment again.
 
 The forum feed marks closed topics with a lock and replaces their reply box with **Closed to new replies**.

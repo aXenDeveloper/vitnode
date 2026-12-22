@@ -44,7 +44,7 @@ const columns: ColumnDef<BacklogItem>[] = [
     align: 'right',
     cell: ({ row }) => (
       <Button
-        onClick={() => toast.info(`Editing "${row.title}"`)}
+        onClick={() => toast.info(`Editing “${row.title}”`)}
         size="sm"
         variant="outline"
       >
@@ -57,7 +57,7 @@ const columns: ColumnDef<BacklogItem>[] = [
 const edges: BacklogItem[] = [
   {
     id: 1,
-    title: 'Fix the login redirect loop',
+    title: 'Fix the sign-in redirect loop',
     priority: 'High',
     estimate: 3,
     notes: 'Happens only after a password reset. Reproduced on Safari 18.',
@@ -71,10 +71,10 @@ const edges: BacklogItem[] = [
   },
   {
     id: 3,
-    title: 'Rename "Misc" to something useful',
+    title: 'Rename “Misc” to something useful',
     priority: 'Low',
     estimate: 1,
-    notes: 'Ideas so far: "Other", "Everything else", "The drawer".',
+    notes: 'Ideas so far: “Other”, “Everything else”, “The drawer”.',
   },
   {
     id: 4,

@@ -181,7 +181,7 @@ export const NotificationsSettingsSheetBody = ({
                 }}
                 submitVariant="default"
                 textSubmit={tDanger("resume.submit")}
-                title={`${tDanger("resume.title")}?`}
+                title={tDanger("resume.confirm_title")}
               >
                 {trigger}
               </ConfirmActionAlertDialog>
@@ -213,7 +213,7 @@ export const NotificationsSettingsSheetBody = ({
                   });
                 }}
                 textSubmit={tDanger("pause.submit")}
-                title={`${tDanger("pause.title")}?`}
+                title={tDanger("pause.confirm_title")}
               >
                 {trigger}
               </ConfirmActionAlertDialog>
@@ -245,7 +245,7 @@ export const NotificationsSettingsSheetBody = ({
                 });
               }}
               textSubmit={tDanger("cancel_emails.submit")}
-              title={`${tDanger("cancel_emails.title")}?`}
+              title={tDanger("cancel_emails.confirm_title")}
             >
               {trigger}
             </ConfirmActionAlertDialog>
@@ -276,7 +276,7 @@ export const NotificationsSettingsSheetBody = ({
                 });
               }}
               textSubmit={tDanger("read_all.submit")}
-              title={`${tDanger("read_all.title")}?`}
+              title={tDanger("read_all.confirm_title")}
             >
               {trigger}
             </ConfirmActionAlertDialog>

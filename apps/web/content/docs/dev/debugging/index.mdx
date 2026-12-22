@@ -44,15 +44,15 @@ Each section has its own URL under `/admin/core/debug`, so you can bookmark it o
 | **Cron & queue** (`/cron`)                 | The scheduler status and the cron jobs. See [Cron jobs](/docs/dev/cron#manage-cron-jobs-in-the-debug-panel).                        | `cron → can_view`    |
 | **Cache** (`/cache`)                       | Whether Redis is connected, unreachable or not configured (in memory), and whether realtime works across instances.                 | `system → can_view`  |
 | **Search** (`/search`)                     | Index status, engine, recent sync errors and every collection with **Reindex**. See [Search](/docs/dev/search#manage-the-search-index-in-the-debug-panel). | `system → can_view`  |
-| **Services** (`/services`)                 | Email, file storage, AI models, captcha and WebSocket. Active ones have a test button, inactive ones a **Set up** link to the docs.  | `system → can_view`  |
+| **Services** (`/services`)                 | Email, file storage, AI models, captcha and WebSocket. Active ones have a test button, inactive ones a **Setup guide** link to the docs.  | `system → can_view`  |
 | **Log explorer** (`/logs`)                 | Every [log line](/docs/dev/debugging/logging), newest first, sortable by type, plugin or date.                                      | `debug → can_view`   |
 | **Queue** (`/queue`)                       | Background tasks with status, attempts and last error. See [Queue tasks](/docs/dev/advanced/queue).                                 | `queue → can_view`   |
 | **Account deletions** (`/deletions`)       | Every request to delete an account and what happened to it. See [Account deletion](/docs/dev/working-with-users/account-deletion). | `users → can_view`   |
 | **AI logs** (`/ai`)                        | Every AI request: action, status, origin, model, cost and points.                                                                   | `ai → can_view`      |
 
-**Clear Cache** on Overview and Cache needs `debug → can_clear_cache`. It marks every cached query in the AdminCP stale and re-runs the route loaders. It never touches the API's [Redis cache](/docs/dev/advanced/redis), which expires when a mutation changes the data.
+**Clear cache** on Overview and Cache needs `debug → can_clear_cache`. It marks every cached query in the AdminCP stale and re-runs the route loaders. It never touches the API's [Redis cache](/docs/dev/advanced/redis), which expires when a mutation changes the data.
 
-Click a row in **Log explorer** for the full record: request method and path, status code, IP address, user agent, the user who caused it (linked to their AdminCP profile) and the full message.
+Click a row in **Log explorer** for the full record: request method and path, status code, IP address, user agent, the member who caused it (linked to their AdminCP profile) and the full message.
 
 <Callout type="warn" title="In production, the log is the only copy of the error">
   An unhandled error in an API route answers the browser with a bare

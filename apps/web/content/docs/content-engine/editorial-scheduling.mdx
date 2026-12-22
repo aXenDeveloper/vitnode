@@ -23,13 +23,13 @@ editorial: {
 
 ## Book a schedule
 
-Open **More actions**, choose **Schedule**, pick **Publish** or **Unpublish** and a time, then press **Schedule it**. Booking or cancelling needs `can_publish`.
+Open **More actions**, choose **Schedule**, pick **Publish** or **Unpublish** and a time, then press **Add schedule**. Booking or cancelling needs `can_publish`.
 
 <ImgDocs
   withoutBackground
   className="*:max-w-full"
   src={schedule}
-  alt="Schedule this Story dialog with a No scheduler is running warning, Nothing scheduled yet, and the form with What should happen and When"
+  alt="Schedule story dialog with a No scheduler is running warning, Nothing scheduled yet, and the form with What should happen and When"
 />
 
 A schedule is a queued task. The `process-queue` cron job drains the queue once a minute, so without a triggered cron endpoint schedules save but never fire. With no cron adapter at all, the dialog shows **No scheduler is running**.

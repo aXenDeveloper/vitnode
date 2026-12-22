@@ -116,7 +116,7 @@ export const UserDeletionNotice = ({
       <div className="flex flex-wrap gap-2 pt-2">
         {failed ? (
           <ConfirmActionAlertDialog
-            description={t("retry.desc", { name: user.name })}
+            description={t("retry.desc")}
             icon={<ArrowClockwiseIcon aria-hidden />}
             onSubmit={async ({ onClose }) => {
               const result = await onRetry(pending.id);
@@ -142,7 +142,7 @@ export const UserDeletionNotice = ({
                 {t("retry.confirm")}
               </>
             }
-            title={t("retry.title")}
+            title={t("retry.title", { name: user.name })}
           >
             <Button size="sm" variant="destructive">
               <ArrowClockwiseIcon aria-hidden="true" />
@@ -151,7 +151,7 @@ export const UserDeletionNotice = ({
           </ConfirmActionAlertDialog>
         ) : null}
         <ConfirmActionAlertDialog
-          description={t("cancel.desc", { name: user.name })}
+          description={t("cancel.desc")}
           icon={<ProhibitIcon aria-hidden weight="duotone" />}
           onSubmit={async ({ onClose }) => {
             const result = await onCancel(pending.id);
@@ -172,7 +172,7 @@ export const UserDeletionNotice = ({
               {t("cancel.confirm")}
             </>
           }
-          title={t("cancel.title")}
+          title={t("cancel.title", { name: user.name })}
         >
           <Button size="sm" variant="outline">
             <ProhibitIcon aria-hidden="true" weight="duotone" />

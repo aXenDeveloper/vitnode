@@ -79,7 +79,7 @@ export const DisconnectSsoButton = ({
         });
       }}
       submitVariant="destructive"
-      textSubmit={t("disconnect.confirm")}
+      textSubmit={t("disconnect.confirm", { provider: providerName })}
       title={t("disconnect.title", { provider: providerName })}
     >
       <Button size="sm" variant="destructive">

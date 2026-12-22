@@ -62,7 +62,7 @@ const ShimmerStage = ({ values }: { values: Values }) => {
         // A new class list or a replay restarts the sweep.
         key={`${className}-${replays}`}
       >
-        Generating response...
+        Generating response…
       </p>
       {values['shimmer-once'] ? (
         <Button
@@ -107,6 +107,6 @@ export default definePlayground<Values>({
   code: (values) => ({
     name: 'p',
     props: { className: classNameOf(values) },
-    children: ['Generating response...'],
+    children: ['Generating response…'],
   }),
 })

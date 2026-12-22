@@ -110,7 +110,7 @@ On a type whose records have [access rules](/docs/content-engine/access-categori
   withoutBackground
   className="*:max-w-full"
   src={rowActions}
-  alt="Blog Articles list with Status and Visibility filters and the More actions menu of the first article open, listing Preview, Schedule, History, Activity, Delivery, Duplicate, Move, Hide and Delete"
+  alt="Blog Articles list with Status and Visibility filters and the More actions menu of the first article open, listing Preview, Schedule, History, Activity, Public URLs, Duplicate, Move, Hide and Delete"
 />
 
 Each action asks for confirmation, refreshes the list and shows a toast. On the edit page, `ContentFormActions` adds a **Hide** or **Unhide** button next to **Save changes**, and `ContentFormStatus` shows the same **Hidden** badge with a short explanation.
@@ -120,7 +120,7 @@ Each action asks for confirmation, refreshes the list and shows a toast. On the 
 Every generated list stays current while open, with no configuration. When a record of the same type changes elsewhere, such as another admin's edit, a member's post or a scheduled publish, the list reads again with its filters, search, sort and page.
 
 - Selected rows still on the page stay ticked, and a burst of changes costs one read.
-- If the read fails, the list keeps its rows and shows **Could not refresh this list** with **Try again**.
+- If the read fails, the list keeps its rows and shows **Couldn't refresh this list** with **Try again**.
 - Live updates need the app to serve the [WebSocket](/docs/dev/websocket/setup). [Live refresh](/docs/content-engine/live-refresh) explains who receives what.
 
 ## Group form fields into sections
@@ -131,7 +131,7 @@ By default the form shows every field except `field.blocks()`, one after another
   withoutBackground
   className="*:max-w-full"
   src={createDialog}
-  alt="The Create Story dialog with Title, Slug, Reference code, Excerpt and Views fields"
+  alt="The Create story dialog with Title, Slug, Reference code, Excerpt and Views fields"
 />
 
 To pick and order fields, set `admin.form.fields`. To group them into titled cards, use `admin.form.sections` instead:

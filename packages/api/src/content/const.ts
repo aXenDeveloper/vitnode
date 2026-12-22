@@ -533,7 +533,7 @@ export const CONTENT_DUPLICATE_SLUG_ATTEMPTS = 3;
 
 export const CONTENT_DUPLICATE_SLUG_SUFFIX = "copy";
 
-export const CONTENT_DUPLICATE_TITLE_SUFFIX = "(Copy)";
+export const CONTENT_DUPLICATE_TITLE_SUFFIX = "(copy)";
 
 export const CONTENT_DUPLICATE_TITLE_SUFFIX_KEY =
   "core.content.duplicate.title_suffix";

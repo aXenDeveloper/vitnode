@@ -279,7 +279,7 @@ const finish = async (
         {
           cause: error,
           details: [errorMessage(error)],
-          hint: "Please report this with the file's original contents. Run with --dry-run to see the planned diff.",
+          hint: "Report this with the file's original contents. Run with --dry-run to see the planned diff.",
         },
       );
     }

@@ -8,7 +8,7 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import queue from './approvals-queue.webp'
 import detail from './approval-detail.webp'
 
-Open **Moderator CP → Approvals → Pending** from your account menu. You need [approval permission](/docs/dev/moderation/configure-moderators) for the content type and location.
+Open **ModCP → Approvals → Pending** from your account menu. You need [approval permission](/docs/dev/moderation/configure-moderators) for the content type and location.
 
 ## Find a submission
 
@@ -19,14 +19,14 @@ Filter by **Type** or **Location**. A **Filtered word** label shows which [word 
 ## Read the submission
 
 - For a **New** post, read **Proposed content**.
-- For an **Edit**, compare **Live now** and **Proposed** under **Changes**. **View live** opens the current post.
+- For an **Edit**, compare **Live now** and **Proposed** under **Changes**. **View live version** opens the current post.
 - Check **History** for earlier submissions and decisions.
 
-<ImgDocs withoutBackground className="*:max-w-full" src={detail} alt="Pending comment with the proposed message, location, history and Approve and Reject buttons" />
+<ImgDocs withoutBackground className="*:max-w-full" src={detail} alt="Pending comment with the proposed message, location, history and Approve submission and Reject submission buttons" />
 
 ## Decide
 
-**Approve** publishes a new post or applies the edit. **Reject** leaves the site unchanged. Enter a **Reason** to tell the author what to fix. Check the **Approved** or **Rejected** tab for your decision.
+**Approve submission** publishes a new post or applies the edit. **Reject submission** leaves the site unchanged. Enter a **Reason** to tell the author what to fix. Check the **Approved** or **Rejected** tab for your decision.
 
 **Replaced** means the author submitted a newer version. **Cancelled** means the content was deleted.
 
@@ -39,7 +39,7 @@ Enable pending submission alerts under **Settings → Notifications → Moderati
 | Message | What to do |
 | --- | --- |
 | **Already decided** | Check the decision in **History**. |
-| **The record changed** | Reject the old proposal and ask the author to resubmit. |
-| **The content is gone** | Check **Cancelled**. |
-| **Out of your reach** | The post moved. Ask a moderator for the new location to review it. |
+| **The content changed** | Reject the old proposal and ask the author to resubmit. |
+| **The content was deleted** | Check **Cancelled**. |
+| **You can't decide on this submission** | The post moved. Ask a moderator for the new location to review it. |
 | **Submission not found** | Check that the submission still exists and is in your area. |

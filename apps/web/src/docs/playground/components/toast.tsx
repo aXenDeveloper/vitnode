@@ -100,7 +100,7 @@ export default definePlayground<Values>({
     actionLabel: 'Undo',
     cancel: false,
     cancelLabel: 'Dismiss',
-    description: 'Your reply is live in "Login fails after reset".',
+    description: 'Your reply is live in “Sign-in fails after reset”.',
     duration: DEFAULT_DURATION,
     title: 'Post published',
     variant: 'success',

@@ -97,13 +97,16 @@ export const TwoFactorContent = ({
     }
     if (result.error === "cancelled") return;
 
-    toast.error(tErrors("title"), {
-      description:
-        result.error === "not_enabled"
+    const isNotEnabled = result.error === "not_enabled";
+    toast.error(
+      isNotEnabled ? t("change.not_enabled_title") : tErrors("title"),
+      {
+        description: isNotEnabled
           ? t("change.not_enabled")
           : tErrors("internal_server_error"),
-    });
-    if (result.error === "not_enabled") await onChanged();
+      },
+    );
+    if (isNotEnabled) await onChanged();
   };
 
   return (

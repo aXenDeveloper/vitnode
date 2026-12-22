@@ -40,7 +40,7 @@ import { AutoFormTextarea } from '@vitnode/core/components/form/fields/textarea'
 import { z } from 'zod'
 
 const formSchema = z.object({
-  about: z.string().min(10, 'At least 10 characters').max(500).default(''),
+  about: z.string().min(10, 'Use at least 10 characters.').max(500).default(''),
 })
 ```
 
@@ -54,7 +54,7 @@ const formSchema = z.object({
         <AutoFormTextarea
           {...props}
           label="About"
-          description="Shown on your community's home page."
+          description="Shown at the top of your community’s home page."
         />
       ),
     },

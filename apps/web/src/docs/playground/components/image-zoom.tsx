@@ -123,7 +123,7 @@ export default definePlayground<Values>({
         )
       })}
       <figcaption className="text-muted-foreground text-center text-sm leading-relaxed">
-        Click the screenshot to take a closer look.
+        Select the screenshot to take a closer look.
       </figcaption>
     </figure>
   ),

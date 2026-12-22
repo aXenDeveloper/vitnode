@@ -200,6 +200,11 @@ const EditSsoDialog = ({
                         checked
                           ? t("syncOn", { provider: provider.name })
                           : t("syncOff", { provider: provider.name }),
+                        {
+                          description: checked
+                            ? t("syncOnDesc", { name: user.name })
+                            : t("syncOffDesc"),
+                        },
                       );
                     }}
                     provider={provider}
@@ -252,7 +257,7 @@ const DisconnectButton = ({
           await onDisconnect();
           onClose();
         }}
-        textSubmit={t("disconnectSubmit")}
+        textSubmit={label}
         title={t("disconnectTitle", { provider: provider.name })}
       >
         <TooltipTrigger

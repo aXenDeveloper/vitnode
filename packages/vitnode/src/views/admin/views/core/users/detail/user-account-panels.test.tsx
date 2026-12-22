@@ -277,7 +277,7 @@ describe("UserConnectedAccountsCard", () => {
     fireEvent.click(button);
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "admin.user.show.sso.disconnectSubmit",
+        name: "admin.user.show.sso.disconnect",
       }),
     );
 

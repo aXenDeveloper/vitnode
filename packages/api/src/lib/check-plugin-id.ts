@@ -67,14 +67,14 @@ export const checkPluginId = (pluginName: string): null | PackageJSON => {
 
   if (!path) {
     throw new Error(
-      `package.json file not found for plugin "${pluginName}". Please ensure you are using the correct plugin name as specified in its package.json.`,
+      `Couldn’t find package.json for the plugin "${pluginName}". Use the plugin name from its package.json.`,
     );
   }
 
   const content: PackageJSON = JSON.parse(readFileSync(path, "utf-8"));
   if (content.name !== packageName) {
     throw new Error(
-      `The plugin name in package.json (${content.name}) does not match the requested plugin name (${pluginName}). Please check the plugin name.`,
+      `The plugin name in package.json (${content.name}) doesn’t match the requested plugin name (${pluginName}). Use the same name in both places.`,
     );
   }
 

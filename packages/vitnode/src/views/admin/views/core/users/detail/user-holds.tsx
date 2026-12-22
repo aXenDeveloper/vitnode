@@ -160,8 +160,8 @@ const ReleaseHoldDialog = ({
       }}
       open={open}
       submitVariant="default"
-      textSubmit={t("release")}
-      title={t("release_title")}
+      textSubmit={t("release_submit")}
+      title={t(`reasons.${hold.reason}.release_title`)}
     />
   );
 };

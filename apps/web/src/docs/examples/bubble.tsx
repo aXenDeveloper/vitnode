@@ -26,8 +26,8 @@ export default function BubbleExample() {
         </Bubble>
         <Bubble variant="muted">
           <BubbleContent>
-            Seven variants, both sides of the conversation, and reactions that
-            hang off the edge like a sticky note.
+            7 variants, both sides of the conversation, and reactions that hang
+            off the edge like a sticky note.
           </BubbleContent>
           <BubbleReactions
             aria-label="Reactions: party popper, fire"
@@ -40,7 +40,7 @@ export default function BubbleExample() {
       </BubbleGroup>
 
       <Bubble align="end" variant="tinted">
-        <BubbleContent>Okay, I am impressed. What else?</BubbleContent>
+        <BubbleContent>Okay, I’m impressed. What else?</BubbleContent>
       </Bubble>
 
       <BubbleGroup>
@@ -66,7 +66,7 @@ export default function BubbleExample() {
 
       <Bubble variant="destructive">
         <BubbleContent>
-          Could not load the joke of the day. The joke was too good to send.
+          Couldn’t load the joke of the day. Try again in a moment.
         </BubbleContent>
       </Bubble>
     </Card>

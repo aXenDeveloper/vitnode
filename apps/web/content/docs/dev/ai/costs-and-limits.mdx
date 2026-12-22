@@ -216,7 +216,7 @@ Every run holds room in each budget that applies to it:
 | User          | Points | User runs   | Role policies and user overrides      | `AI_USER_LIMIT_REACHED`  |
 | Daily         | Runs   | User runs   | Daily limit per permission            | `AI_DAILY_LIMIT_REACHED` |
 
-The system budget caps background work, such as automatic image ALT text. System runs never touch a member's points or daily counts, but they count against the site budget.
+The system budget caps background work, such as automatic image alt text. System runs never touch a member's points or daily counts, but they count against the site budget.
 
 Budgets follow the site's time zone (the default language's). A monthly budget resets at local midnight on the 1st, and limit errors include `resetsAt`.
 
@@ -257,9 +257,9 @@ A dead process's run stays `running` until its lease expires: `timeoutMs` per po
 
 | Control | Where | Sets |
 | :-- | :-- | :-- |
-| AI permissions per role | Role form, **Artificial intelligence (AI)** tab | Grant or deny each action permission, with an optional daily limit |
-| Monthly points per role | Same tab | An allowance in points, or unlimited |
-| Default monthly points | **Artificial Intelligence (AI) → Overview → Settings** | The site-wide allowance when no role gives more |
+| AI permissions per role | Role form, **AI** section | Grant or deny each action permission, with an optional daily limit |
+| Monthly points per role | Same section | An allowance in points, or unlimited |
+| Default monthly points | **AI → Overview → AI settings** | The site-wide allowance when no role gives more |
 | User override | **AI access** card on a member's AdminCP page | Block, unlimited, or an own allowance |
 
 How several roles combine:

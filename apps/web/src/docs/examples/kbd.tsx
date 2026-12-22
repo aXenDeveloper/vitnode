@@ -70,7 +70,7 @@ export default function KbdExample() {
 
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Button size="sm" variant="outline">
-          Accept
+          Accept invite
           <Kbd>Enter</Kbd>
         </Button>
         <TooltipWithContent
@@ -91,7 +91,7 @@ export default function KbdExample() {
       </div>
 
       <InputGroup>
-        <InputGroupInput aria-label="Search" placeholder="Search..." />
+        <InputGroupInput aria-label="Search" placeholder="Search…" />
         <InputGroupAddon>
           <MagnifyingGlassIcon aria-hidden weight="duotone" />
         </InputGroupAddon>

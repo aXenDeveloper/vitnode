@@ -99,12 +99,15 @@ export const ChangeAppDialogContent = ({
               if (result.error === "mfa_invalid") return result.error;
 
               if (result.error === "setup_required") onClose();
-              toast.error(tErrors("title"), {
-                description:
-                  result.error === "setup_required"
+              const isExpired = result.error === "setup_required";
+              toast.error(
+                isExpired ? t("start_again_title") : tErrors("title"),
+                {
+                  description: isExpired
                     ? t("start_again")
                     : tErrors("internal_server_error"),
-              });
+                },
+              );
             }}
             submitLabel={
               <>

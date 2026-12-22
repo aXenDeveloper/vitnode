@@ -1,7 +1,7 @@
 {
   "newsroom": {
     "home": {
-      "api": "Your plugin's API answered:",
+      "api": "Your plugin’s API answered:",
       "desc": "This page ships inside the plugin and is served by the app that installed it.",
       "title": "Hello from your plugin"
     },
@@ -119,10 +119,10 @@
       "desc": "The latest articles from our team.",
       "empty": {
         "title": "No articles yet",
-        "desc": "Check back soon."
+        "desc": "Articles show up here once they’re published."
       },
       "error": {
-        "title": "Couldn't load articles",
+        "title": "Couldn’t load articles",
         "desc": "Check your connection and try again.",
         "retry": "Try again"
       },
@@ -140,7 +140,7 @@
         },
         "draft": {
           "title": "Draft saved",
-          "desc": "It is not public yet, so only you and the site's staff can see it."
+          "desc": "It isn’t public yet, so only you and the site’s staff can see it."
         },
         "pending": {
           "title": "Sent for approval",
@@ -162,12 +162,12 @@
           "action": "Sign in"
         },
         "forbidden": {
-          "title": "You can't edit this article",
+          "title": "You can’t edit this article",
           "desc": "Only its author and moderators can edit it."
         },
         "not_found": {
           "title": "Article not found",
-          "desc": "It does not exist, or you cannot see it."
+          "desc": "It doesn’t exist, or you can’t see it."
         }
       },
       "edit_link": "Edit",
@@ -181,15 +181,15 @@
       },
       "no_results": {
         "title": "No articles match",
-        "desc": "Try another search term.",
+        "desc": "Try another search term, or clear the search.",
         "clear": "Clear search"
       },
       "latest": {
         "title": "Latest articles",
         "all": "All news",
         "empty": "No other articles yet.",
-        "error": "The latest articles could not be loaded.",
-        "loading": "Loading the latest articles"
+        "error": "Couldn’t load the latest articles.",
+        "loading": "Loading the latest articles…"
       }
     },
     "admin": {
@@ -200,7 +200,7 @@
         "title": "Newsroom",
         "desc": "A plugin page inside the AdminCP, shipped by the newsroom plugin and served by the app that installed it.",
         "points": {
-          "shell": "The sidebar, the breadcrumb and the admin session guard around this page are the AdminCP's - the route declared area: \"admin\" and nothing else.",
+          "shell": "The sidebar, the breadcrumb and the admin session guard around this page are the AdminCP’s - the route declared area: \"admin\" and nothing else.",
           "path": "The URL is the one the route spells out in full. An area chooses the frame; it never adds a prefix.",
           "nav": "The sidebar entry that led here is a separate declaration. A plugin page may have no entry, and an entry may point anywhere."
         },
@@ -248,15 +248,15 @@
       "title": "Plugin routing guide",
       "desc": "A nested route shipped by the newsroom plugin, served by the app that installed it.",
       "index": {
-        "intro": "This page and the frame around it are two routes declared in one plugin's routes.ts. Neither was copied into the application - both are lazily imported from the plugin's own build output.",
+        "intro": "This page and the frame around it are two routes declared in one plugin’s routes.ts. Neither was copied into the application - both are lazily imported from the plugin’s own build output.",
         "points": {
-          "nested": "A layout claims no URL; this index page claims the layout's.",
+          "nested": "A layout claims no URL; this index page claims the layout’s.",
           "messages": "The layout declares the messages both pages render in, so they are warmed alongside the code.",
           "breadcrumb": "The breadcrumb above comes from the layout, next to the component that needs it."
         }
       },
       "topic": {
-        "from_index": "You arrived here from the guide index - the route's search contract recognised it, and everything else in the query string was dropped."
+        "from_index": "You arrived here from the guide index - the route’s search contract recognized it, and everything else in the query string was dropped."
       }
     },
     "browse": {
@@ -278,7 +278,7 @@
     },
     "desks": {
       "title": "Desks",
-      "desc": "Pick the desk that fits your letter, or write a new one.",
+      "desc": "Choose the desk that fits your letter, or write a new one.",
       "tree": "All desks",
       "children": "Desks inside",
       "letters": "Letters",
@@ -288,24 +288,24 @@
       "older": "Older letters",
       "empty": {
         "title": "No desks yet",
-        "desc": "An admin has not created any desks. Once they do, they show up here.",
+        "desc": "Desks show up here once an administrator creates them.",
         "home": "Back to home"
       },
       "empty_desk": {
-        "title": "Nothing here yet",
-        "desc": "Be the first to write to this desk."
+        "title": "No letters yet",
+        "desc": "Letters to this desk show up here. Write the first one."
       },
       "not_found": {
         "title": "Desk not found",
-        "desc": "It may have been removed, or the link is wrong.",
+        "desc": "It may have been deleted, or the link is wrong.",
         "back": "See all desks"
       },
       "latest": {
         "title": "Latest letters",
         "all": "All letters",
-        "empty": "Nothing posted yet.",
-        "error": "Couldn't load the latest letters.",
-        "loading": "Loading letters…"
+        "empty": "No letters yet.",
+        "error": "Couldn’t load the latest letters.",
+        "loading": "Loading the latest letters…"
       }
     },
     "letters": {
@@ -315,7 +315,7 @@
         "submit": "Send letter",
         "no_desks": {
           "title": "No desks yet",
-          "desc": "Letters go to a desk, and an admin has not created one yet. Check back soon.",
+          "desc": "Letters go to a desk. You can write one once an administrator creates a desk.",
           "action": "Browse desks"
         }
       },
@@ -325,7 +325,7 @@
         "submit": "Save changes",
         "view": "View letter",
         "success": {
-          "title": "Changes saved",
+          "title": "Letter saved",
           "desc": "“{title}” now shows your latest edits."
         }
       },
@@ -335,7 +335,7 @@
         "new": "Write a letter",
         "created": {
           "title": "Letter sent",
-          "desc": "It is live. Use Edit whenever you want to change it."
+          "desc": "It’s live. You can edit it whenever you want to change it."
         },
         "desk": "Desk",
         "desks": "Desks",
@@ -344,15 +344,15 @@
         "report_type": "letter",
         "hidden": {
           "title": "This letter is hidden",
-          "desc": "A moderator hid it, so readers can't see it. You can, because you wrote it or moderate this desk."
+          "desc": "A moderator hid it, so readers can’t see it. You can, because you wrote it or moderate this desk."
         }
       },
       "form": {
         "desk": {
           "label": "Desk",
-          "desc": "Pick where the letter belongs. You can't move it later.",
+          "desc": "Choose where the letter belongs. You can’t move it later.",
           "placeholder": "Choose a desk",
-          "required": "Pick a desk"
+          "required": "Choose a desk"
         },
         "title": {
           "label": "Title",
@@ -372,12 +372,12 @@
           "action": "Sign in"
         },
         "forbidden": {
-          "title": "You can't edit this letter",
+          "title": "You can’t edit this letter",
           "desc": "Only its author or a moderator can change it."
         },
         "not_found": {
           "title": "Letter not found",
-          "desc": "It may have been removed, or the link is wrong."
+          "desc": "It may have been deleted, or the link is wrong."
         },
         "back": "Write a new letter"
       },
@@ -393,7 +393,7 @@
         "sort": {
           "newest": "Newest",
           "oldest": "Oldest",
-          "title": "Title (A-Z)"
+          "title": "Title A–Z"
         },
         "pagination": "Letter pages",
         "deleted_user": "Deleted user",
@@ -403,11 +403,11 @@
         },
         "no_results": {
           "title": "No letters match",
-          "desc": "Try another search term or desk.",
+          "desc": "Try another search term or desk, or clear the filters.",
           "clear": "Clear filters"
         },
         "error": {
-          "title": "Couldn't load letters",
+          "title": "Couldn’t load letters",
           "desc": "Check your connection and try again.",
           "retry": "Try again"
         }

@@ -78,8 +78,8 @@ const GROUPS: { heading: string; items: Item[] }[] = [
   },
 ]
 
-const PLACEHOLDER = 'Type a command or search...'
-const EMPTY = 'No results found.'
+const PLACEHOLDER = 'Type a command or search…'
+const EMPTY = 'No commands match. Try fewer letters.'
 
 export default definePlayground<Values>({
   initial: {

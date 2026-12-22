@@ -18,10 +18,13 @@ export const useStartFailureToast = (providerName: string) => {
       return;
     }
 
-    toast.error(t(`errors.${result.failure}.title`), {
-      description: t(`errors.${result.failure}.desc`, {
-        provider: providerName,
-      }),
-    });
+    toast.error(
+      t(`errors.${result.failure}.title`, { provider: providerName }),
+      {
+        description: t(`errors.${result.failure}.desc`, {
+          provider: providerName,
+        }),
+      },
+    );
   };
 };

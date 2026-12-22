@@ -18,7 +18,7 @@ import { z } from 'zod'
 const formSchema = z.object({
   name: z
     .string()
-    .min(3, 'Give it at least 3 characters')
+    .min(3, 'Use at least 3 characters.')
     .default('Announcements'),
   description: z.string().max(160).default('News and updates from the team.'),
 })

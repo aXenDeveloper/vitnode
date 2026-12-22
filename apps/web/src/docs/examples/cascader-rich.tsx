@@ -84,7 +84,7 @@ const categories: CascaderOption[] = [
 
 export default function CascaderRichExample() {
   const formSchema = z.object({
-    category: z.string({ error: 'Choose where your topic belongs' }),
+    category: z.string({ error: 'Choose where your topic belongs.' }),
   })
 
   return (

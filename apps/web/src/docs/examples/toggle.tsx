@@ -21,7 +21,7 @@ export default function ToggleDemo() {
       </Toggle>
       <p className="text-muted-foreground text-sm leading-relaxed">
         {isWatching
-          ? 'You will hear about every new reply.'
+          ? 'You’ll hear about every new reply.'
           : 'Replies will stay quiet.'}
       </p>
     </div>

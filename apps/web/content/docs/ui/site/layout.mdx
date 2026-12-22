@@ -56,7 +56,7 @@ Import them from `@vitnode/core/tanstack/layout`. Each must render inside
 | `SiteNav`     | `orientation`: `horizontal` (default) or `vertical` | The menus from [AdminCP → Core → System → Navigation](/docs/ui/site/navigation-admincp); horizontal folds overflow into **More** |
 | `SiteSearch`  | `variant`: `auto` (default), `field` or `button`    | The search trigger. `auto` is an icon on phones and a field from `md` up                                                         |
 | `SiteActions` | -                                                   | [Plugin header buttons](/docs/ui/site/header-buttons), such as notifications                                                     |
-| `SiteUserBar` | `mobile` (default `true`)                           | The member's menu, or **Login** and **Register**; on phones one button that opens a drawer                                       |
+| `SiteUserBar` | `mobile` (default `true`)                           | The member's menu, or **Sign in** and **Sign up**; on phones one button that opens a drawer                                       |
 
 `ThemeLayoutContent` takes `header`, `breadcrumb`, `sidebar` and `listeners`
 slots. `MainBreadcrumb` takes a `className` that replaces its own container
@@ -69,7 +69,7 @@ Logo and menus on the left, search in the middle, user bar on the right.
 <ImgDocs
   withoutBackground
   src={split}
-  alt="A header with the logo, Docs and a More menu on the left, a search field in the middle, and Login and Register on the right"
+  alt="A header with the logo, Docs and a More menu on the left, a search field in the middle, and Sign in and Sign up on the right"
 />
 
 ```tsx title="src/components/site-header.tsx"
@@ -101,7 +101,7 @@ The logo in the middle, menus on a second row.
 <ImgDocs
   withoutBackground
   src={centered}
-  alt="A header with search on the left, the logo centered and Login and Register on the right, above a centered row of menus"
+  alt="A header with search on the left, the logo centered and Sign in and Sign up on the right, above a centered row of menus"
 />
 
 ```tsx title="src/components/site-header.tsx"
@@ -132,7 +132,7 @@ Menus in a full-height sidebar, a slim top bar beside it. Pass the sidebar to
 <ImgDocs
   withoutBackground
   src={sidebar}
-  alt="A sidebar with the logo and a vertical menu, Community highlighted with its two child links, next to a top bar with search, Login and Register"
+  alt="A sidebar with the logo and a vertical menu, Community highlighted with its two child links, next to a top bar with search, Sign in and Sign up"
 />
 
 ```tsx title="src/routes/_main.tsx"
@@ -174,7 +174,7 @@ search field on a second row.
 <ImgDocs
   withoutBackground
   src={community}
-  alt="A tinted header with the logo, menus, Login and Register on the first row and a search field on the right of the second row"
+  alt="A tinted header with the logo, menus, Sign in and Sign up on the first row and a search field on the right of the second row"
 />
 
 ```tsx title="src/components/site-header.tsx"

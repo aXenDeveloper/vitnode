@@ -26,7 +26,7 @@ export default function SpinnerStatesExample() {
       <Card aria-busy="true" className="relative gap-2 overflow-hidden p-6">
         <p className="font-medium">Monthly revenue</p>
         <p className="text-muted-foreground text-sm leading-relaxed">
-          Crunching this month&apos;s numbers...
+          Crunching this month’s numbers…
         </p>
         <div className="bg-background/70 absolute inset-0 flex items-center justify-center backdrop-blur-xs">
           <Spinner className="text-primary" size="lg" />

@@ -67,7 +67,7 @@ The token lasts 10 minutes and works once. An expired or reused token returns `4
 2. Each file the member uploaded is deleted from storage. A file that live content still shows is kept and counted as **files kept** on the request.
 3. In one database transaction:
    - each plugin's `personalData.erase` runs,
-   - core removes the member's name and IP from Activity Logs and deletes their debug logs,
+   - core removes the member's name and IP from activity logs and deletes their debug logs,
    - the `core_users` row is deleted. Tables with `onDelete: "cascade"` (sessions, passkeys, notifications, warnings) go with it, and `set null` columns (authors, reporters, payments) lose the link.
 4. The request is marked **Erased**, the [`user.deleted`](/docs/dev/events/built-in-events/users-and-roles#userdeleted) event is emitted and a goodbye email is sent.
 

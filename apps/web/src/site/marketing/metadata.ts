@@ -96,7 +96,7 @@ export const MARKETING_PAGES = {
     description:
       'The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens.',
     path: '/plugins/blog',
-    title: 'Blog Plugin - Drafts, Scheduling and Translations',
+    title: 'Blog plugin - drafts, scheduling and translations',
   },
   plugin_forum: {
     breadcrumbs: ['/plugins', '/plugins/forum'],
@@ -104,7 +104,7 @@ export const MARKETING_PAGES = {
     description:
       'The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens.',
     path: '/plugins/forum',
-    title: 'Forum Plugin - Topics, Replies, Reactions and Points',
+    title: 'Forum plugin - topics, replies, reactions and points',
   },
   plugins: {
     breadcrumbs: ['/plugins'],
@@ -112,14 +112,14 @@ export const MARKETING_PAGES = {
     description:
       'One plugin adds one whole feature. The blog and the forum each bring their own pages, admin screens and AI features. Or build a plugin of your own.',
     path: '/plugins',
-    title: 'Plugins - Blog, Forum, AI and Features of Your Own',
+    title: 'Plugins - blog, forum, AI and features of your own',
   },
   solutions: {
     breadcrumbs: ['/solutions'],
     description:
-      'Explore VitNode with interactive demos and app recordings. See AI tools, security, moderation, deployment, member accounts and five ways to use them.',
+      'Explore VitNode with interactive demos and app recordings. See AI tools, security, moderation, deployment, member accounts and 5 ways to use them.',
     path: '/solutions',
-    title: 'Solutions for Business and Community Apps',
+    title: 'Solutions for business and community apps',
   },
 } satisfies Record<string, MarketingPageMeta>
 

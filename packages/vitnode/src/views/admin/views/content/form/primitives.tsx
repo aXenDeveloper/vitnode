@@ -14,6 +14,7 @@ import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 
+import { contentNounArgs } from "../content-labels";
 import { useContentForm } from "./context";
 import { ContentFormPublication } from "./publication-status";
 import {
@@ -73,7 +74,7 @@ export const ContentFormSubmit = ({
   withVisibilityToggle?: boolean;
 }) => {
   const tContent = useTranslations("core.content");
-  const { mode, publication, skeleton } = useContentForm();
+  const { mode, publication, singular, skeleton } = useContentForm();
 
   if (skeleton) {
     return (
@@ -103,7 +104,11 @@ export const ContentFormSubmit = ({
       ) : null}
       <AutoFormSubmitButton>
         <FloppyDiskIcon aria-hidden weight="duotone" />
-        {label ?? tContent(mode === "create" ? "create.submit" : "edit.submit")}
+        {label ??
+          tContent(
+            mode === "create" ? "create.submit" : "edit.submit",
+            contentNounArgs(singular),
+          )}
       </AutoFormSubmitButton>
     </>
   );
@@ -120,11 +125,7 @@ const ContentFormPublicationToggle = () => {
   const { action, destructive: published } =
     contentPublicationTransition(status);
   const Icon = published ? EyeSlashIcon : PaperPlaneTiltIcon;
-  const description = tContent.rich(`${action}.desc`, {
-    title: () => (
-      <span className="text-foreground font-bold">{title ?? singular}</span>
-    ),
-  });
+  const description = tContent(`${action}.desc`);
 
   return (
     <ConfirmActionAlertDialog
@@ -142,8 +143,8 @@ const ContentFormPublicationToggle = () => {
         if (await transition(action)) onClose();
       }}
       submitVariant={published ? "destructive" : "default"}
-      textSubmit={tContent(`${action}.confirm`)}
-      title={tContent(`${action}.title`, { name: singular })}
+      textSubmit={tContent(`${action}.confirm`, contentNounArgs(singular))}
+      title={tContent(`${action}.title`, { title: title ?? singular })}
     >
       <Button type="button" variant="outline">
         <ActionSwapIcon value={action}>

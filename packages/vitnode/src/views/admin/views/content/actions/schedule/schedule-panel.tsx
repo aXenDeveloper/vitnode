@@ -67,7 +67,10 @@ const ScheduleRow = ({
 
       {schedule.lastError ? (
         <span className="text-destructive w-full text-xs wrap-break-word">
-          {schedule.lastError}
+          {t("run_failed")}
+          <span className="text-muted-foreground block">
+            {schedule.lastError}
+          </span>
         </span>
       ) : null}
 

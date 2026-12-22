@@ -7,7 +7,7 @@ const today = new Date()
 
 export default function DatePickerAutoFormExample() {
   const formSchema = z.object({
-    birthday: z.iso.date('Pick your birthday'),
+    birthday: z.iso.date('Pick your birthday.'),
     anniversary: z.iso.date().optional(),
   })
 
@@ -26,7 +26,7 @@ export default function DatePickerAutoFormExample() {
                 endMonth: today,
                 startMonth: new Date(today.getFullYear() - 100, 0),
               }}
-              description="We'll send cake. Digitally."
+              description="We’ll send cake. Digitally."
               label="Birthday"
             />
           ),

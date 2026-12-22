@@ -509,7 +509,9 @@ export const RolePromotionsContent = ({
             return;
           }
           toast.success(t("delete.success"), {
-            description: t("delete.success_desc"),
+            description: t("delete.success_desc", {
+              rule: textOf(shown.rule),
+            }),
           });
           onClose();
         }}
@@ -521,7 +523,9 @@ export const RolePromotionsContent = ({
             {t("delete.button")}
           </>
         }
-        title={t("delete.title")}
+        title={t("delete.title", {
+          rule: shown?.rule ? textOf(shown.rule) : "",
+        })}
       />
     </div>
   );

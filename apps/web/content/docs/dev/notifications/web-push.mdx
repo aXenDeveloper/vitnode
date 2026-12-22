@@ -70,15 +70,15 @@ Setting only one fails on the first push request, and VitNode checks that the tw
 
 ### Turn on push in a browser
 
-Restart the API, sign in and open `/settings/notifications`. Under **How you get notified**, click **Turn on** in the **Push notifications** row. The browser asks for permission only after that click.
+Restart the API, sign in and open `/settings/notifications`. Under **How you get notified**, click **Turn on push** in the **Push notifications** row. The browser asks for permission only after that click.
 
 <ImgDocs
   src={turnOnRow}
-  alt="The How you get notified section of the notification settings page, with a Turn on button in the Push notifications row"
+  alt="The How you get notified section of the notification settings page, with a Turn on push button in the Push notifications row"
   withoutBackground
 />
 
-Each notification type then shows a **Push** switch, on by default. Administrators can disable push per type in [AdminCP → Users → Notifications](/docs/dev/notifications/admincp#set-what-members-get-by-default).
+Each notification type then shows a **Push** switch, on by default. Administrators can disable push per type in [AdminCP → Members → Notifications](/docs/dev/notifications/admincp#set-what-members-get-by-default).
 
 </Step>
 
@@ -90,10 +90,10 @@ The **Push notifications** row works per browser: turning push on in one browser
 
 | Control                    | What it does                                                                                                                           |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Turn on** / **Turn off** | Subscribes or unsubscribes this browser                                                                                                |
-| **Send test**              | Sends "Push works on this device" to this browser right away                                                                           |
+| **Turn on push** / **Turn off push** | Subscribes or unsubscribes this browser                                                                                                |
+| **Send test**              | Sends "Push notifications work on this device" to this browser right away                                                                           |
 | **Show content in push**   | Off sends only "New notification on" and your site's name, with no text, for shared screens and lock screens. Applies to every browser |
-| **Remove**                 | Stops push to one of the member's other browsers                                                                                       |
+| **Remove device**          | Stops push to one of the member's other browsers                                                                                       |
 
 The row explains why push cannot be turned on: no Push API in the browser, notifications blocked in the site settings, or iPhone or iPad Safari before the site is added to the Home Screen.
 

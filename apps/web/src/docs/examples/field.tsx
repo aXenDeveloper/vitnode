@@ -79,7 +79,7 @@ export default function FieldExample() {
           </FieldDescription>
           {isEmailInvalid && (
             <FieldError id={`${id}-backup-email-error`}>
-              That does not look like an email address yet.
+              Enter an email like name@example.com.
             </FieldError>
           )}
         </Field>

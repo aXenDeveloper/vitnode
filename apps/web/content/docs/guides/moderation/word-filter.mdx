@@ -39,7 +39,7 @@ Enter `best casinos online` in **Test text**. The preview should mark the match 
 Search the table, narrow it by **Action**, **Match** and **Status**, and sort by word or hits. The search and filters stay in the URL, so you can bookmark or share a filtered view.
 
 - The switch in each row turns a filter on or off.
-- Tick rows to get the bulk bar: **Turn on**, **Turn off**, **Action** (one action for all), **Export** and **Delete**. Moving filters off **Replace** clears their replacement.
+- Tick rows to get the bulk bar: **Turn on**, **Turn off**, **Action** (one action for all), **Export** and **Delete filters**. Moving filters off **Replace** clears their replacement.
 - Deleting asks for confirmation. Posts saved earlier stay as they are.
 
 ## Import and export
@@ -48,7 +48,7 @@ Both are in **Import / export** at the top of the page.
 
 **Export** downloads the rows the table currently shows, as CSV or JSON. You can also export selected rows from the bulk bar.
 
-**Import** takes pasted text or a dropped file in one of three shapes:
+**Import filters…** takes pasted text or a dropped file in one of three shapes:
 
 | Shape      | Example                                                                   |
 | ---------- | ------------------------------------------------------------------------- |
@@ -71,10 +71,10 @@ Filters with the same word and match are skipped, or take the imported settings 
 
 A member is trusted once their account is 24 hours old and has 3 published posts. Staff are always trusted.
 
-Until then, each role decides what happens to their posts with links in **AdminCP → Core → Users → Roles → Edit role → Posting → Links from new members**:
+Until then, each role decides what happens to their posts with links in **AdminCP → Core → Members → Roles → Edit role → Posting → Links from new members**:
 
 - **Allow**: links are fine.
-- **Send to approval** (the default): the post waits in the queue with **New member link**.
+- **Send for approval** (the default): the post waits in the queue with **Link from a new member**.
 - **Reject**: the save is refused.
 
 The most generous of a member's roles wins. A link is a URL in the text (`https://` or `www.`) or a link in rich text.

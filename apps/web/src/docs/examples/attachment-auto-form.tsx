@@ -78,7 +78,7 @@ export default function AttachmentAutoFormExample() {
       formSchema={formSchema}
       onSubmit={(values) => {
         toast.success('Files saved', {
-          description: `Avatar #${values.avatar ?? 'none'}, gallery: ${values.gallery.length} file(s).`,
+          description: `Avatar #${values.avatar ?? 'none'}, gallery: ${values.gallery.length} ${values.gallery.length === 1 ? 'file' : 'files'}.`,
         })
       }}
     />

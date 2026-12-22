@@ -84,7 +84,7 @@ export default function MarkerExample() {
         <MarkerIcon>
           <Spinner />
         </MarkerIcon>
-        <MarkerContent className="shimmer">Thinking...</MarkerContent>
+        <MarkerContent className="shimmer">Thinking…</MarkerContent>
       </Marker>
     </Card>
   )

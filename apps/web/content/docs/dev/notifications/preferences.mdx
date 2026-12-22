@@ -26,7 +26,7 @@ Members choose, per notification type, whether it shows in their notification li
 
 Every change saves at once and confirms with a toast.
 
-The **Push notifications** row turns push on per browser once the site sends [web push](/docs/dev/notifications/web-push). Until then its **Turn on** button is disabled, with a tooltip that says why. The per-type **Push** switches show once push is on in at least one browser.
+The **Push notifications** row turns push on per browser once the site sends [web push](/docs/dev/notifications/web-push). Until then its **Turn on push** button is disabled, with a tooltip that says why. The per-type **Push** switches show once push is on in at least one browser.
 
 Without `notifications.push` in the API config, the API refuses `push: true` with `400`. Stored push choices are kept and apply once push is turned on.
 
@@ -36,7 +36,7 @@ Core resolves the notification list, push and email separately, so a member can 
 
 1. **Disabled by the installation.** The member gets nothing. Mandatory types skip this check.
 2. **Mandatory type.** Always in the notification list. Email follows the installation default.
-3. **The member's own choice**, unless an administrator turned off **Member can edit** for the type in the [AdminCP](/docs/dev/notifications/admincp#set-what-members-get-by-default).
+3. **The member's own choice**, unless an administrator turned off **Members can edit** for the type in the [AdminCP](/docs/dev/notifications/admincp#set-what-members-get-by-default).
 4. **The installation default** set in the AdminCP.
 5. **The type's own `defaults`.**
 

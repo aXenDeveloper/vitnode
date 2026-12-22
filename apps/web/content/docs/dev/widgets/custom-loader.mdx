@@ -136,7 +136,7 @@ const adapter = useMemo(
 
 | Rule | Why |
 | --- | --- |
-| Throw `EditablePageSaveRefused`, not a plain `Error` | The editor shows its message, or **Somebody else saved this page first** with `conflict: true`. Every change stays in the editor |
+| Throw `EditablePageSaveRefused`, not a plain `Error` | The editor shows its message, or **Someone else saved this page first** with `conflict: true`. Every change stays in the editor |
 | Merge the answer into state | `PUT` answers with the saved zones only, plus the new `updatedAt` |
 | Return what was stored | The editor rebases onto the server's copy |
 

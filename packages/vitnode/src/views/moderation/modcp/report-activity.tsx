@@ -285,7 +285,7 @@ const NoteEditForm = ({
 
       return;
     }
-    toast.success(t("notes.updated"));
+    toast.success(t("notes.updated"), { description: t("notes.updated_desc") });
     onCancel();
     await onDone();
   };
@@ -383,7 +383,9 @@ const NoteActions = ({
             id: reportId,
             noteId: event.id,
           });
-          if (!fail(result)) toast.success(t("deleted"));
+          if (!fail(result)) {
+            toast.success(t("deleted"), { description: t("deleted_desc") });
+          }
           onClose();
           await onDone();
         }}

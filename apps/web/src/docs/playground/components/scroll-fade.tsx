@@ -59,14 +59,14 @@ const TOPICS = [
 const NOTIFICATIONS = [
   { title: 'New sign-up from Warsaw', time: '2 min ago' },
   { title: 'Blog post published', time: '14 min ago' },
-  { title: 'Plugin "search" updated', time: '1 h ago' },
+  { title: 'Plugin “search” updated', time: '1 h ago' },
   { title: 'Backup finished', time: '2 h ago' },
   { title: 'Staff role edited', time: '3 h ago' },
-  { title: 'Cron job "cleanup" ran', time: '5 h ago' },
-  { title: 'Theme "midnight" enabled', time: 'Yesterday' },
+  { title: 'Cron job “cleanup” ran', time: '5 h ago' },
+  { title: 'Theme “midnight” enabled', time: 'Yesterday' },
   { title: 'Passkey added', time: 'Yesterday' },
   { title: 'Navigation reordered', time: '2 days ago' },
-  { title: 'Language "pl" installed', time: '3 days ago' },
+  { title: 'Language “pl” installed', time: '3 days ago' },
 ]
 
 const isHorizontal = (edges: Values['edges']) => HORIZONTAL.has(edges)

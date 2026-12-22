@@ -18,12 +18,6 @@ import type { ModerationResult, ReportState } from "../moderation-mutations";
 
 import { reopenReport, resolveReport } from "../moderation-mutations";
 
-const noteField = z
-  .string()
-  .trim()
-  .min(MODERATION_LIMITS.explanationMinLength)
-  .max(MODERATION_LIMITS.noteMaxLength);
-
 export const useReportFailure = () => {
   const t = useTranslations("core.moderation.modcp.detail.errors");
 
@@ -42,7 +36,7 @@ export const useReportFailure = () => {
     const key = (known as readonly string[]).includes(result.failure)
       ? (result.failure as (typeof known)[number])
       : "unknown";
-    toast.error(t(key));
+    toast.error(t("title"), { description: t(key) });
 
     return true;
   };
@@ -140,8 +134,23 @@ export const ReopenReportForm = ({
   onReopened?: (state: ReportState) => Promise<void>;
 }) => {
   const t = useTranslations("core.moderation.modcp.detail.reopen");
+  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const fail = useReportFailure();
-  const formSchema = z.object({ reason: noteField });
+  const formSchema = z.object({
+    reason: z
+      .string({ error: tConfirm("reason_required") })
+      .trim()
+      .min(MODERATION_LIMITS.explanationMinLength, {
+        error: tConfirm("reason_min", {
+          count: MODERATION_LIMITS.explanationMinLength,
+        }),
+      })
+      .max(MODERATION_LIMITS.noteMaxLength, {
+        error: tConfirm("reason_max", {
+          count: MODERATION_LIMITS.noteMaxLength,
+        }),
+      }),
+  });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const result = await reopenReport({
@@ -150,7 +159,7 @@ export const ReopenReportForm = ({
       reason: values.reason,
     });
     if (!fail(result)) {
-      toast.success(t("success"));
+      toast.success(t("success"), { description: t("success_desc") });
       if (result.ok) await onReopened?.(result.data);
     }
     await onDone();

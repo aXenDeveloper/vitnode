@@ -7,7 +7,7 @@ icon: SlidersHorizontal
 import { ImgDocs } from '@/components/fumadocs/img'
 import roleSettingsForum from './role-settings-forum.webp'
 
-A role setting is an option your plugin adds to **AdminCP → Core → Users → Roles → Edit role**. You declare it once. Core then stores each role's value, shows the control under your plugin's name and saves it with the role.
+A role setting is an option your plugin adds to **AdminCP → Core → Members → Roles → Edit role**. You declare it once. Core then stores each role's value, shows the control under your plugin's name and saves it with the role.
 
 In this lesson, the Site Notes list route only answers roles with **View notes**, and returns at most **Notes per request**.
 
@@ -128,7 +128,7 @@ handler: async c => {
 
 ## Check the result
 
-Open **AdminCP → Core → Users → Roles**, choose **Edit role** on **Guest** and select **Site Notes** in the sidebar. Turn off **View notes** and choose **Save changes**. The Forum plugin adds its poll settings the same way:
+Open **AdminCP → Core → Members → Roles**, choose **Edit role** on **Guest** and select **Site Notes** in the sidebar. Turn off **View notes** and choose **Save changes**. The Forum plugin adds its poll settings the same way:
 
 <ImgDocs withoutBackground className="*:max-w-full" src={roleSettingsForum} alt="Edit role for Member with the Forum category selected: a Polls section with Start polls and Vote in polls switched on" />
 

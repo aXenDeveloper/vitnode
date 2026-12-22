@@ -29,7 +29,7 @@ const rules = [
   },
   {
     title: 'Use clear titles',
-    body: '"Help!!!" tells nobody anything. "Login fails after password reset" gets answers.',
+    body: '“Help!!!” tells nobody anything. “Sign-in fails after password reset” gets answers.',
   },
   {
     title: 'Mark solutions',
@@ -55,7 +55,7 @@ export default function DialogScrollDemo() {
         <DialogHeader>
           <DialogTitle>Community rules</DialogTitle>
           <DialogDescription>
-            Eight short rules that keep the forum a nice place to hang out.
+            8 short rules that keep the forum a nice place to hang out.
           </DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-4">
@@ -74,7 +74,7 @@ export default function DialogScrollDemo() {
           ))}
         </ol>
         <DialogFooter>
-          <DialogClose render={<Button>I agree</Button>} />
+          <DialogClose render={<Button>Accept rules</Button>} />
         </DialogFooter>
       </DialogContent>
     </Dialog>

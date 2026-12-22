@@ -66,7 +66,6 @@ const DownloadDataGroup = ({
   onDownload,
 }: Pick<PrivacySettingsContentProps, "onDownload">) => {
   const t = useTranslations("core.auth.settings.privacy.export");
-  const tErrors = useTranslations("core.global.errors");
   const [isPending, setIsPending] = React.useState(false);
 
   return (
@@ -88,7 +87,7 @@ const DownloadDataGroup = ({
                   description: t("success_desc"),
                 });
               } else if (result === "failed") {
-                toast.error(tErrors("title"), {
+                toast.error(t("error_title"), {
                   description: t("error_desc"),
                 });
               }

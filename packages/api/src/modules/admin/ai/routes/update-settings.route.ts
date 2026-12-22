@@ -38,7 +38,7 @@ export const updateAiSettingsAdminRoute = buildRoute({
     if (body.altEnabled && body.monthlyBudgetUsd === null) {
       throw new HTTPException(400, {
         message:
-          "Set a monthly site budget before turning on automatic ALT text.",
+          "Set a monthly site budget before turning on automatic alt text.",
       });
     }
 

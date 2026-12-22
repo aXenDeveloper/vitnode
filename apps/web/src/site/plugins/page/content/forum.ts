@@ -209,12 +209,12 @@ export const forumPage = (t: Translator): PluginPageContent => {
               {
                 code: 'en',
                 label: 'English',
-                text: 'Cold brew wins for me. Coarse grind, twelve hours in the fridge, and it tastes like chocolate instead of regret.',
+                text: 'Cold brew wins for me. Coarse grind, 12 hours in the fridge, and it tastes like chocolate instead of regret.',
               },
               {
                 code: 'pl',
                 label: 'Polski',
-                text: 'U mnie wygrywa cold brew. Grube mielenie, dwanaście godzin w lodówce i smakuje jak czekolada, a nie jak żal.',
+                text: 'U mnie wygrywa cold brew. Grube mielenie, 12 godzin w lodówce i smakuje jak czekolada, a nie jak żal.',
               },
               {
                 code: 'ja',

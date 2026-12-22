@@ -58,7 +58,7 @@ The session matches the first step: an AdminCP session for an AdminCP sign-in, a
 
 ### Too many wrong codes
 
-After **10 wrong authenticator codes in a row**, VitNode refuses the account's codes for **15 minutes** and notifies the member. Sign-ins, **Confirm it's you**, **Turn off** and **New recovery codes** share the count; a correct code resets it. Until then they answer `423`:
+After **10 wrong authenticator codes in a row**, VitNode refuses the account's codes for **15 minutes** and notifies the member. Sign-ins, **Confirm it's you**, **Turn off two-factor** and **Create new codes** share the count; a correct code resets it. Until then they answer `423`:
 
 ```json
 { "error": "mfa_locked", "retryAt": "2026-12-16T18:30:00.000Z" }
@@ -68,7 +68,7 @@ Recovery codes and passkeys keep working, so someone guessing codes can't lock t
 
 <Callout type="info" title="Locked out">
   A member who lost both the app and the recovery codes can ask staff to use
-  **Security → Two-factor sign-in → Reset 2FA** on the AdminCP user page. It
+  **Security → Two-factor sign-in → Reset 2FA** on the AdminCP member page. It
   needs `admin.users.can_reset_mfa` (plus `can_edit_admin` for a staff account),
   is written to the [activity log](/docs/dev/audit-logs) and notifies the member.
 </Callout>

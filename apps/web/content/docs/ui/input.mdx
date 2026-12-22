@@ -45,10 +45,7 @@ import { AutoFormInput } from '@vitnode/core/components/form/fields/input'
 import { z } from 'zod'
 
 const formSchema = z.object({
-  username: z
-    .string()
-    .min(3, 'Usernames need at least 3 characters')
-    .default(''),
+  username: z.string().min(3, 'Use at least 3 characters.').default(''),
 })
 ```
 

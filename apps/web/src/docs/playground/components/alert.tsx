@@ -41,7 +41,7 @@ const preset = (variant: Values['variant'], title: string) => ({
 
 export default definePlayground<Values>({
   initial: {
-    description: "Scheduled jobs won't run until you configure one.",
+    description: 'Scheduled jobs won’t run until you configure one.',
     icon: 'variant',
     title: 'Cron adapter missing',
     variant: 'warning',

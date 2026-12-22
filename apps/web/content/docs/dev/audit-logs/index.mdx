@@ -1,5 +1,5 @@
 ---
-title: Activity Logs
+title: Activity logs
 description: VitNode's audit log records who changed what, when and on which resource, across the AdminCP, moderators, plugins and content.
 icon: ClockCounterClockwise
 ---
@@ -9,7 +9,7 @@ import { ImgDocs } from '@/components/fumadocs/img'
 import adminList from './activity-logs-admin-list.webp'
 import entryDetails from './activity-logs-entry-details.webp'
 
-Activity Logs (audit logs) record administrative, moderation, plugin and content operations in one place. Each entry says who acted, from which area, which plugin and action it was, which resource it touched and what changed.
+Activity logs (audit logs) record administrative, moderation, plugin and content operations in one place. Each entry says who acted, from which area, which plugin and action it was, which resource it touched and what changed.
 
 ## Where to read them
 
@@ -17,12 +17,12 @@ Each staff list in the AdminCP has a **Logs** button that opens its log:
 
 | Log | Path | Shows |
 | --- | --- | --- |
-| **Admin logs** | **AdminCP → Staff → Administrators → Logs** (`/admin/core/staff/admins/logs`) | AdminCP changes, plus what members, plugins and scheduled jobs did |
+| **Administrator logs** | **AdminCP → Staff → Administrators → Logs** (`/admin/core/staff/admins/logs`) | AdminCP changes, plus what members, plugins and scheduled jobs did |
 | **Moderator logs** | **AdminCP → Staff → Moderators → Logs** (`/admin/core/staff/moderators/logs`) | What moderators did: reports, approvals and hidden content |
 
 <ImgDocs
   src={adminList}
-  alt="Admin logs page in AdminCP Staff with an Export CSV button next to the title, a search box, a Filters button and an Any time date picker above the table, and the filters panel open with Plugin, Area, Action and Actor selects, Clear all and Show results"
+  alt="Administrator logs page in AdminCP Staff with an Export CSV button next to the title, a search box, a Filters button and an Any time date picker above the table, and the filters panel open with Plugin, Area, Action and Actor selects, Clear filters and Show results"
   withoutBackground
 />
 
@@ -36,7 +36,7 @@ Each staff list in the AdminCP has a **Logs** button that opens its log:
 
 The admin log shows an **Area** column only when the entries on screen come from more than one area.
 
-Click an entry to open its details under its row, one entry at a time. Details show each changed field before and after, other recorded facts (such as a warning's points and expiry), an **Open** link to the target, **Show this person's activity**, and the date, plugin, IP address and request id. Click the entry again or press Escape to close it. The URL keeps the open entry, so you can share a link to it.
+Click an entry to open its details under its row, one entry at a time. Details show each changed field before and after, other recorded facts (such as a warning's points and expiry), an **Open item** link to the target, **Show this person's activity**, and the date, plugin, IP address and request id. Click the entry again or press Escape to close it. The URL keeps the open entry, so you can share a link to it.
 
 <ImgDocs
   src={entryDetails}
@@ -50,7 +50,7 @@ Click an entry to open its details under its row, one entry at a time. Details s
 | --------------- | ---------------------- |
 | Content Engine  | Create, edit, delete, duplicate, publish, unpublish, hide, unhide, restore, schedule and every translation change of every content type; access rule changes and protected files |
 | Roles and staff | Roles created, edited and deleted; administrator and moderator permissions added, changed and removed |
-| Users           | Profile and role changes made in the AdminCP, password resets, email verification, signed-out devices |
+| Members         | Profile and role changes made in the AdminCP, password resets, email verification, signed-out devices |
 | Settings        | AI settings and access, notification types and danger-zone actions, report reasons, warning reasons and thresholds, and log exports |
 | Moderation      | Taking, assigning, resolving and reopening reports, report notes, acting on reported content, approving and rejecting submissions, [warnings and suspensions](/docs/dev/moderation/warnings) |
 | Background work | Scheduled publishing, cron jobs and queue tasks, attributed to the system; manual cron runs, attributed to the admin who started them |
@@ -62,7 +62,7 @@ To record your plugin's own operations, such as creating a note, see [Record plu
 
 | History                                             | Answers                                           | Stored in                |
 | --------------------------------------------------- | ------------------------------------------------- | ------------------------ |
-| Activity Logs                                       | Who did what, when, to which resource             | `core_audit_logs`        |
+| Activity logs                                       | Who did what, when, to which resource             | `core_audit_logs`        |
 | [Content revisions](/docs/content-engine/editorial) | What a record's content used to be, restorable    | `core_content_revisions` |
 | [Technical logs](/docs/dev/debugging/logging)       | Warnings and errors for whoever debugs the server | `core_logs`              |
 

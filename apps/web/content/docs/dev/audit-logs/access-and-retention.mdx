@@ -4,11 +4,11 @@ description: Who may read the VitNode admin and moderator logs, how long entries
 icon: ShieldCheck
 ---
 
-Reading the Activity Logs takes an admin permission of its own, and entries expire after a retention period set in your API config. The API enforces every rule on this page; the UI only hides what you could not open anyway.
+Reading the activity logs takes an admin permission of its own, and entries expire after a retention period set in your API config. The API enforces every rule on this page; the UI only hides what you could not open anyway.
 
 ## Permissions
 
-Grant them in **AdminCP → Staff → Administrators**, in the **Activity Logs** module, like any other [staff permission](/docs/dev/working-with-users/staff-permissions). The other permissions depend on `can_view`.
+Grant them in **AdminCP → Staff → Administrators**, in the **Activity logs** module, like any other [staff permission](/docs/dev/working-with-users/staff-permissions). The other permissions depend on `can_view`.
 
 | Permission (module `activity_logs`) | Label in the editor                     | Allows                                                                                                       |
 | ----------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -24,10 +24,10 @@ Both staff logs read the same entries, split by area:
 
 | Page                                           | Shows                                                                                                          |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Admin logs** (Staff → Administrators → Logs) | The `admin`, `public` and `system` areas: AdminCP changes, member writes, scheduled jobs, cron and queue work  |
+| **Administrator logs** (Staff → Administrators → Logs) | The `admin`, `public` and `system` areas: AdminCP changes, member writes, scheduled jobs, cron and queue work  |
 | **Moderator logs** (Staff → Moderators → Logs) | The `moderator` area: report workflow steps, approved and rejected submissions, content acted on from a report |
 
-Only the admin log has an **Area** filter and, when the entries on screen span more than one area, an **Area** column. Moderators have no log in the ModeratorCP: what staff did is for the admins who manage them.
+Only the admin log has an **Area** filter and, when the entries on screen span more than one area, an **Area** column. Moderators have no log in the ModCP: what staff did is for the admins who manage them.
 
 ## Retention
 

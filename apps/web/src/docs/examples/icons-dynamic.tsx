@@ -55,7 +55,7 @@ export default function IconsDynamic() {
         aria-live="polite"
         className="text-muted-foreground min-h-5 text-center font-mono text-xs"
       >
-        {exists === false ? `No icon called "${name}"` : `name="${name}"`}
+        {exists === false ? `No icon called “${name}”` : `name="${name}"`}
       </p>
       <InputGroup>
         <InputGroupInput

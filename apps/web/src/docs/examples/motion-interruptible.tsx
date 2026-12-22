@@ -74,7 +74,7 @@ export default function MotionInterruptible() {
           {isOpen ? 'Close' : 'Open'}
         </Button>
         <span className="text-muted-foreground text-xs">
-          Click twice, fast. Slowed to 700ms.
+          Press it twice, fast. Slowed to 700ms.
         </span>
       </div>
     </div>

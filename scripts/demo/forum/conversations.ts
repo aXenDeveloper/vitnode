@@ -46,7 +46,7 @@ export interface DemoForum {
  */
 export interface DemoFiltered {
   /**
-   * Held for approval and left in Moderator CP → Approvals. Unset: staff
+   * Held for approval and left in ModCP → Approvals. Unset: staff
    * approve a held post at once, like any post the link rules hold.
    */
   keepInQueue?: boolean;

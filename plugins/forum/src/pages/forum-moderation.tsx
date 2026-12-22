@@ -238,8 +238,8 @@ const TopicActions = ({
           description: t("failure_desc", { count: done.length }),
         });
       else
-        toast.success(t("success"), {
-          description: t(`done.${action}`, { count: done.length }),
+        toast.success(t(`done.${action}`, { count: done.length }), {
+          description: t(`desc.${action}`),
         });
       await invalidateForumTopics(queryClient);
       onRefresh();
@@ -283,7 +283,7 @@ const TopicActions = ({
           onClose();
         }}
         submitVariant="default"
-        textSubmit={label}
+        textSubmit={t(`submit.${action}`, { count: topics.length })}
         title={t(`confirm.${action}`, { count: topics.length })}
       >
         {trigger}

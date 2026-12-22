@@ -43,14 +43,14 @@ export default definePlayground<Values>({
     description: 'Its 12 threads move to Uncategorized.',
     icon: 'TrashIcon',
     submitVariant: 'destructive',
-    textSubmit: 'Delete',
-    title: 'Delete General discussion?',
+    textSubmit: 'Delete category',
+    title: 'Delete “General discussion”?',
   },
   controls: {
-    title: { kind: 'text', placeholder: 'Are you sure?' },
+    title: { kind: 'text', placeholder: 'Continue with this action?' },
     description: {
       kind: 'text',
-      placeholder: 'This action cannot be undone.',
+      placeholder: 'You can’t undo this.',
     },
     icon: {
       kind: 'custom',
@@ -63,7 +63,7 @@ export default definePlayground<Values>({
         />
       ),
     },
-    textSubmit: { kind: 'text', placeholder: 'Yes, confirm' },
+    textSubmit: { kind: 'text', placeholder: 'Continue' },
     submitVariant: { kind: 'select' },
   },
   render: (values) => {

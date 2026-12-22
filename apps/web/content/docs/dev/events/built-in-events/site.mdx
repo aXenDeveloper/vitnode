@@ -122,9 +122,9 @@ Use it to sync the acceptance to a CRM that keeps consent records.
 import { queueCleanedEvent } from '@vitnode/api/events/queue'
 ```
 
-| Event           | Payload                           | Fires when                                                         |
-| --------------- | --------------------------------- | ------------------------------------------------------------------ |
-| `queue.cleaned` | `{ scope, deleted, cleanedById }` | An admin presses **Clean up** on **AdminCP → Debug Panel → Queue** |
+| Event           | Payload                           | Fires when                                                               |
+| --------------- | --------------------------------- | ------------------------------------------------------------------------ |
+| `queue.cleaned` | `{ scope, deleted, cleanedById }` | An admin presses **Clean up queue** on **AdminCP → Debug Panel → Queue** |
 
 `POST /admin/advanced/queue/clean` emits it after the tasks are deleted. The hourly retention sweep (`queue.retentionDays`) deletes quietly and emits nothing. See [Clean up old tasks](/docs/dev/advanced/queue#clean-up-old-tasks).
 
@@ -185,13 +185,13 @@ import { filesAltUpdatedEvent } from '@vitnode/api/events/files'
 | ------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `ai.run.completed`  | `{ actionKey, actorType, runId, userId }`            | A managed AI run delivered a valid result                                                                |
 | `ai.run.failed`     | `{ actionKey, actorType, errorCode, runId, userId }` | A run ended without a valid result: provider failure, cancel or bad output                               |
-| `files.alt.updated` | `{ fileId, languageCodes, origin }`                  | An image's default ALT text was written, by [automatic ALT text](/docs/dev/ai/automatic-alt) or a person |
+| `files.alt.updated` | `{ fileId, languageCodes, origin }`                  | An image's default alt text was written, by [automatic alt text](/docs/dev/ai/automatic-alt) or a person |
 
-`userId` is `null` for system work such as automatic ALT text. Prompts and outputs are never in the payload.
+`userId` is `null` for system work such as automatic alt text. Prompts and outputs are never in the payload.
 
-`files.alt.updated` fires after the `core_files_alt` rows are written. `languageCodes` lists only the languages that changed. `origin` is `"ai"` for the background job or `"human"` for `PUT /admin/files/{id}/alt`. Removing a language's ALT text emits nothing.
+`files.alt.updated` fires after the `core_files_alt` rows are written. `languageCodes` lists only the languages that changed. `origin` is `"ai"` for the background job or `"human"` for `PUT /admin/files/{id}/alt`. Removing a language's alt text emits nothing.
 
-Use them to post a notice when an AI suggestion fails, count AI usage per plugin, or purge cached pages that render an image whose ALT text changed.
+Use them to post a notice when an AI suggestion fails, count AI usage per plugin, or purge cached pages that render an image whose alt text changed.
 
 ## Content translation events
 

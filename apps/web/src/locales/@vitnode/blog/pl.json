@@ -43,8 +43,8 @@
           "ai": {
             "translating": "Tłumaczenie…",
             "done": "Gotowe. Przeczytaj przed zapisaniem.",
-            "error": "Zapytanie do AI nie zakończyło się. Spróbuj ponownie za chwilę.",
-            "not_configured": "Ta strona nie ma skonfigurowanego modelu AI."
+            "error": "Zapytanie do AI nie zostało ukończone. Spróbuj ponownie za chwilę.",
+            "not_configured": "Ta strona nie ma jeszcze modelu AI. Poproś administratora o jego skonfigurowanie."
           },
           "publish": {
             "title": "Gotowe do publikacji",
@@ -52,7 +52,7 @@
               "title": "Tytuł mieści się w wynikach wyszukiwania",
               "title_detail": "{languages}: dłuższy niż {max} znaków.",
               "cover": "Obraz wyróżniający",
-              "cover_detail": "Widoczny na liście wpisów i przy udostępnianiu artykułu.",
+              "cover_detail": "Widoczny na liście artykułów i przy udostępnianiu artykułu.",
               "alt": "Tekst alternatywny w każdym języku",
               "alt_detail": "Brakuje w: {languages}.",
               "translations": "Tłumaczenia kompletne",
@@ -66,7 +66,7 @@
             "title": "Recenzja AI",
             "run": "Sprawdź z AI",
             "again": "Sprawdź ponownie",
-            "nothing": "Brak sugestii - dobra robota.",
+            "nothing": "Brak sugestii. Dobra robota.",
             "high": "Warto poprawić",
             "areas": {
               "clarity": "Przejrzystość",
@@ -75,18 +75,18 @@
               "tone": "Ton"
             },
             "open": "Recenzja AI",
-            "intro": "AI czyta artykuł, wskazuje, co zmienić, i przygotowuje poprawki sformułowań. Nie sprawdza faktów i nic się nie zmieni, dopóki nie klikniesz Zastosuj.",
+            "intro": "AI czyta artykuł, wskazuje, co zmienić, i przygotowuje poprawki sformułowań. Nie sprawdza faktów. Nic się nie zmieni, dopóki nie wybierzesz „Zastosuj poprawkę”.",
             "verdict": "Warto poprawić: {high}, opcjonalnie: {low}",
             "fix": {
               "show": "Pokaż poprawkę",
-              "apply": "Zastosuj",
+              "apply": "Zastosuj poprawkę",
               "dismiss": "Odrzuć",
               "undo": "Cofnij",
               "applied": "Zastosowano",
               "dismissed": "Odrzucono",
               "before": "Obecny tekst",
               "after": "Proponowany tekst",
-              "removes": "Ten fragment zostanie usunięty.",
+              "removes": "Poprawka usuwa ten fragment.",
               "stale": "Ten fragment zmienił się po recenzji, więc poprawki nie da się zastosować. Uruchom recenzję ponownie."
             }
           },
@@ -113,7 +113,7 @@
             "desc": "Napisany w języku {language}.",
             "translating": "Edytujesz wersję {language}. Postęp jest w panelu bocznym."
           },
-          "cover": "Obraz okładki",
+          "cover": "Obraz wyróżniający",
           "organisation": {
             "title": "Organizacja"
           },
@@ -156,11 +156,11 @@
     },
     "content": {
       "category": {
-        "desc": "Grupuj artykuły razem.",
+        "desc": "Grupuj artykuły według tematu.",
         "fields": {
           "color": "Kolor",
           "name": "Nazwa",
-          "friendlyUrl": "Przyjazny URL",
+          "friendlyUrl": "Przyjazny adres URL",
           "updatedAt": "Zaktualizowano"
         },
         "label": "{count, plural, one {Kategoria} few {Kategorie} many {Kategorii} other {Kategorii}}",
@@ -169,8 +169,8 @@
       "post": {
         "desc": "Pisz artykuły na blogu i zarządzaj nimi.",
         "fields": {
-          "authorId": "Autor",
-          "categoryId": "Kategoria",
+          "authorId": "Autorzy",
+          "categoryId": "Kategorie",
           "content": "Treść",
           "coverImage": "Obraz wyróżniający",
           "coverImageAlt": "Tekst alternatywny obrazu",
@@ -205,7 +205,7 @@
       "hidden": {
         "label": "Artykuł ukryty",
         "title": "Ten artykuł jest ukryty",
-        "desc": "Widzą go tylko jego autorzy i redaktorzy. Pozostali zobaczą stronę „nie znaleziono”, a artykuł nie pojawia się w wyszukiwarce ani w mapie strony."
+        "desc": "Widzą go tylko jego autorzy, redaktorzy i moderatorzy. Pozostali zobaczą stronę „nie znaleziono”, a artykuł nie pojawia się w wyszukiwarce ani w mapie strony."
       },
       "back": "Wróć do artykułów",
       "categories": "Kategorie",
@@ -217,7 +217,7 @@
         "title": "Podgląd: {title}"
       },
       "report_type": "artykuł",
-      "access_required": "Tylko dla członków"
+      "access_required": "Tylko dla użytkowników"
     },
     "list": {
       "title": "Blog",
@@ -241,16 +241,16 @@
       "pagination": "Strony bloga",
       "empty": {
         "title": "Brak artykułów",
-        "desc": "Nic tu jeszcze nie opublikowano. Zajrzyj wkrótce - czajnik już się grzeje."
+        "desc": "Artykuły pojawią się tutaj po opublikowaniu."
       },
       "no_results": {
-        "title": "W tej kategorii nic jeszcze nie ma",
+        "title": "Brak artykułów w tej kategorii",
         "desc": "Wybierz inną kategorię albo zobacz wszystkie artykuły.",
         "action": "Zobacz wszystkie artykuły"
       },
       "error": {
         "title": "Nie udało się wczytać artykułów",
-        "desc": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie za chwilę.",
+        "desc": "Spróbuj ponownie za chwilę.",
         "retry": "Spróbuj ponownie"
       }
     },
@@ -265,8 +265,8 @@
     },
     "notifications": {
       "comment_reply": {
-        "label": "Odpowiedzi na Twoje komentarze",
-        "description": "Ktoś odpowiada na Twój komentarz pod artykułem.",
+        "label": "Komentarze i odpowiedzi",
+        "description": "Ktoś odpowiada na Twój komentarz albo komentuje artykuł, który obserwujesz.",
         "comment": "{actor} komentuje artykuł",
         "reply": "{actor} odpowiada na Twój komentarz"
       }

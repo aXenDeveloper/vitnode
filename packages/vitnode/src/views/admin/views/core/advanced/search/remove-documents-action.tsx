@@ -26,7 +26,9 @@ export const RemoveCollectionDocumentsAction = ({
         const result = await onClear(itemType);
 
         if (result.error) {
-          toast.error(t("removeError"), { description: label });
+          toast.error(t("removeError"), {
+            description: t("removeErrorDesc", { collection: label }),
+          });
 
           return;
         }

@@ -41,7 +41,9 @@ export const CreateUserForm = ({ onCreate }: { onCreate: CreateAdminUser }) => {
     if ("data" in result) {
       setIsDirty?.(false);
       setOpen?.(false);
-      toast.success(t("success", { name: result.data.name }));
+      toast.success(t("success"), {
+        description: t("success_desc", { name: result.data.name }),
+      });
 
       return;
     }

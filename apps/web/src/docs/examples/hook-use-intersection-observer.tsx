@@ -58,7 +58,7 @@ export default function HookUseIntersectionObserverDemo() {
           ) : (
             <ArrowDownIcon aria-hidden className="size-4" />
           )}
-          You have read everything. Go touch some grass.
+          You’ve read everything. Go touch some grass.
         </div>
       </div>
     </div>

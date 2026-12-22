@@ -431,7 +431,9 @@ export const SearchFeedList = ({
 
   if (!(items ?? entries).length) {
     return (
-      <p className="text-muted-foreground py-10 text-center">{t("empty")}</p>
+      <p className="text-muted-foreground py-10 text-center text-pretty">
+        {highlight ? t("empty_search", { term: highlight }) : t("empty")}
+      </p>
     );
   }
 

@@ -52,7 +52,7 @@ export const DeleteAllDialog = ({
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20">
             <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
-          <AlertDialogTitle>{`${t("title")}?`}</AlertDialogTitle>
+          <AlertDialogTitle>{t("confirm_title")}</AlertDialogTitle>
           <AlertDialogDescription className="leading-relaxed text-pretty">
             {t("confirm_desc", { count })}
           </AlertDialogDescription>

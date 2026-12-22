@@ -16,7 +16,7 @@ import {
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
-import { useFormatter, useNow, useTranslations } from "use-intl";
+import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import type { RoleSearch } from "@/components/form/fields/input-roles";
 import type { UserOption } from "@/components/form/fields/input-users";
@@ -25,7 +25,9 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { RoleFormat } from "@/components/role-format";
+import { resolveRoleName } from "@/components/role-name";
 import { ContentDataTable } from "@/components/table/content";
+import { useDataTableUrl } from "@/components/table/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
@@ -162,6 +164,11 @@ export const useRoleGrantActions = ({
     keep: boolean;
   }>(null);
   const shownEnding = useLastPresent(ending);
+  const locale = useLocale();
+  const endingNames = {
+    name: shownEnding?.grant.user.name ?? "",
+    role: shownEnding ? resolveRoleName(shownEnding.grant.role, locale) : "",
+  };
 
   const dialogs = (
     <>
@@ -196,11 +203,16 @@ export const useRoleGrantActions = ({
 
       <ConfirmActionAlertDialog
         description={
-          shownEnding?.keep
-            ? t("keep.desc")
-            : shownEnding?.grant.slot === "primary"
-              ? t("end.desc_primary")
-              : t("end.desc_secondary")
+          shownEnding?.grant.slot === "primary"
+            ? t(shownEnding.keep ? "keep.desc_primary" : "end.desc_primary", {
+                name: endingNames.name,
+              })
+            : t(
+                shownEnding?.keep
+                  ? "keep.desc_secondary"
+                  : "end.desc_secondary",
+                { name: endingNames.name },
+              )
         }
         icon={
           shownEnding?.keep ? (
@@ -216,7 +228,9 @@ export const useRoleGrantActions = ({
           if (!ending) return;
           const result = await onEnd(ending.grant.id, ending.keep);
           if ("error" in result) {
-            toast.error(t("end.error"), { description: t("end.error_desc") });
+            toast.error(ending.keep ? t("keep.error") : t("end.error"), {
+              description: t("end.error_desc"),
+            });
 
             return;
           }
@@ -242,7 +256,7 @@ export const useRoleGrantActions = ({
             </>
           )
         }
-        title={shownEnding?.keep ? t("keep.title") : t("end.title")}
+        title={t(shownEnding?.keep ? "keep.title" : "end.title", endingNames)}
       />
     </>
   );
@@ -384,6 +398,9 @@ export const RoleGrantsContent = ({
 }: RoleGrantsContentProps) => {
   const t = useTranslations("admin.role_automation.grants");
   const { dialogs, rowActions } = useRoleGrantActions({ onEnd, onExtend });
+  const { searchParams } = useDataTableUrl();
+  const isFiltered =
+    Boolean(searchParams.get("search")) || searchParams.has("status");
 
   const filters: FilterDataTable[] = [
     {
@@ -465,11 +482,15 @@ export const RoleGrantsContent = ({
             id: "actions",
           },
         ]}
-        customNoResults={{
-          description: t("empty_desc"),
-          icon: <HourglassIcon aria-hidden weight="duotone" />,
-          title: t("empty_title"),
-        }}
+        customNoResults={
+          isFiltered
+            ? undefined
+            : {
+                description: t("empty_desc"),
+                icon: <HourglassIcon aria-hidden weight="duotone" />,
+                title: t("empty_title"),
+              }
+        }
         edges={data.edges}
         filters={filters}
         id="role-grants-table"

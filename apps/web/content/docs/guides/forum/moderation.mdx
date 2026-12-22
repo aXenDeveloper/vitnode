@@ -10,11 +10,11 @@ import actions from './forum-actions.webp'
 
 ## Require approval for new topics
 
-With **Edit, move and set policies of forums**, open **AdminCP → Forum → Forums**.
+With **Edit and move forums, and set their policies**, open **AdminCP → Forum → Forums**.
 
 1. Find **Announcements** and choose **More actions → Publishing**.
 2. Under **Topics**, set **New posts** to **Wait for approval**. Leave **Comments** unchanged to keep the current reply policy.
-3. Choose **Save rules**. Moderators can [review submissions](/docs/dev/moderation/review-approvals) in **Moderator CP → Approvals**.
+3. Choose **Save rules**. Moderators can [review submissions](/docs/dev/moderation/review-approvals) in **ModCP → Approvals**.
 
 <ImgDocs
   className="*:max-w-full sm:max-w-sm"
@@ -26,7 +26,7 @@ With **Edit, move and set policies of forums**, open **AdminCP → Forum → For
 
 ## Grant moderators a forum
 
-In **AdminCP → Staff → Moderators**, [choose a moderator](/docs/dev/moderation/configure-moderators). Set permissions for **Topics** and **Comments** separately. Give **Approve** to review posts and **Edit** to edit them. Limit each permission to one forum or include its subforums.
+In **AdminCP → Staff → Moderators**, [choose a moderator](/docs/dev/moderation/configure-moderators). Set permissions for **Topics** and **Comments** separately. For topics, give **Approve or reject topics waiting for review** to review them and **Edit topics** to edit them. **Comments** has the same two permissions for comments. Limit each permission to one forum or include its subforums.
 
 ## Pin or close a topic
 
@@ -36,18 +36,18 @@ Open the topic and choose **More topic actions** beside the title.
   withoutBackground
   className="*:max-w-full"
   src={actions}
-  alt="More topic actions with Pin, Close, Move, Edit and Report"
+  alt="More topic actions with Pin topic, Close topic, Move topic, Edit and Report topic"
 />
 
-- **Pin** keeps the topic first in its own forum. It requires **Edit** and leaves the combined feed unchanged. Choose **Unpin** to restore normal sorting.
-- **Close** stops replies. Moderators need **Close and reopen topics**. Those with **Comment in closed topics** can still reply.
-- **Reopen** allows replies again. Authors with **Allow closing own content** can reopen only topics they closed themselves.
+- **Pin topic** keeps the topic first in its own forum. It requires **Edit topics** and leaves the combined feed unchanged. Choose **Unpin topic** to restore normal sorting.
+- **Close topic** stops replies. Moderators need **Close and reopen topics**. Those with **Comment in closed topics** can still reply.
+- **Reopen topic** allows replies again. Authors with **Allow closing own content** can reopen only topics they closed themselves.
 
 ## Correct a topic's answer
 
 Moderators correct an answer the starter chose by mistake, or choose one for an abandoned question. [Turn on best answers](/docs/guides/forum/solutions#turn-on-best-answers-for-a-forum) for the forum first.
 
-1. In **AdminCP → Staff → Moderators**, give the moderator **Answers → Mark and unmark the answer of topics**. Limit it to one forum or include its subforums.
+1. In **AdminCP → Staff → Moderators**, give the moderator **Answers → Mark and unmark topic answers**. Limit it to one forum or include its subforums.
 2. On the topic, choose **Mark as answer** or **Unmark as answer** on a reply, then confirm. To move the answer to another reply, unmark it first.
 
 Moderators can do this in closed topics too, where the starter no longer can. Each change goes to the moderator log in **AdminCP → Staff → Moderators → Logs**, scoped to the forum, and the new answer's author is notified. A moderator out of the grant's forums sees no buttons and gets `403` from the API.

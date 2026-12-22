@@ -11,7 +11,7 @@ export default function AutoFormTipExample() {
       .string()
       .regex(
         /^[a-z\d]+(?:-[a-z\d]+)*$/,
-        'Use lowercase letters, numbers and dashes',
+        'Use lowercase letters, numbers and dashes.',
       )
       .default('general-chat'),
     slowMode: z.boolean().default(false),
@@ -26,10 +26,10 @@ export default function AutoFormTipExample() {
           component: (props) => (
             <AutoFormInput
               {...props}
-              description="Shown in the forum's address."
+              description="Shown in the forum’s address."
               label="Slug"
               labelRight={<Badge variant="secondary">Public</Badge>}
-              tip="Changing the slug later breaks every link already shared, so pick one you can live with. Old bookmarks will not follow along."
+              tip="Changing the slug later breaks every link already shared, so pick one you can live with. Old bookmarks won’t follow along."
             />
           ),
         },
@@ -40,7 +40,7 @@ export default function AutoFormTipExample() {
               {...props}
               description="Members wait 30 seconds between posts."
               label="Slow mode"
-              tip="Handy when a thread catches fire. Moderators and admins are never slowed down."
+              tip="Handy when a thread catches fire. Moderators and administrators are never slowed down."
             />
           ),
         },

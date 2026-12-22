@@ -213,6 +213,7 @@ describe("ContentFollowButton", () => {
       "core.follow.toast.unfollowed",
       {
         action: { label: "core.follow.undo", onClick: expect.any(Function) },
+        description: "core.follow.panel.silent",
       },
     );
 

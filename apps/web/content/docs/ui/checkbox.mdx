@@ -56,7 +56,7 @@ import { z } from 'zod'
 
 const formSchema = z.object({
   acceptRules: z.boolean().refine((value) => value, {
-    message: 'You need to accept the rules to join',
+    message: 'Accept the rules to join.',
   }),
 })
 ```
@@ -104,7 +104,7 @@ parent [Field](/docs/ui/field). For an error, set `aria-invalid` and point
   <Checkbox aria-describedby="rules-error" aria-invalid id="rules" />
   <FieldContent>
     <FieldLabel htmlFor="rules">I have read the community rules</FieldLabel>
-    <FieldError id="rules-error">Tick this one to post.</FieldError>
+    <FieldError id="rules-error">Accept the rules to post.</FieldError>
   </FieldContent>
 </Field>
 ```

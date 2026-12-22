@@ -1,39 +1,39 @@
 ---
-title: Add a user
-description: Create a member account in AdminCP and find it in the user list.
+title: Add a member
+description: Create a member account in AdminCP and find it in the member list.
 icon: UserPlus
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import addUser from './add-user.webp'
 
-Use **Add User** to create an account for someone who hasn't registered. You need **View users list** and **Create users**.
+Use **Add member** to create an account for someone who hasn't signed up. You need **View members** and **Create members**.
 
 <Steps>
 <Step>
 
-### Open the user list
+### Open the member list
 
-Go to **AdminCP → Core → Users → User List** (`/admin/core/users`). Search by email to check whether the account already exists.
+Go to **AdminCP → Core → Members → Member list** (`/admin/core/users`). Search by email to check whether the account already exists.
 
 </Step>
 <Step>
 
 ### Enter the account details
 
-Choose **Add User**. Enter a **Username** (at least 3 characters), **Email** and **Password** (at least 8 characters), then select **Create User**.
+Choose **Add member**. Enter a **Username** (at least 3 characters), **Email** and **Password** (at least 8 characters), then select **Add member**.
 
-<ImgDocs className="*:max-w-full sm:max-w-md" src={addUser} alt="Add User dialog with Username, Email, Password and Create User" />
+<ImgDocs className="*:max-w-full sm:max-w-md" src={addUser} alt="Add member dialog with Username, Email, Password and Add member" />
 
 </Step>
 </Steps>
 
 ## Check the result
 
-Search for the new email in **User List**. Check the username and role. To change the role, follow [Assign a role](/docs/guides/users/assign-role).
+Search for the new email in **Member list**. Check the username and role. To change the role, follow [Assign a role](/docs/guides/users/assign-role).
 
-## Edit a user
+## Edit a member
 
-Choose **Edit profile** to update a member's personal information, preferences, connected accounts or notifications. You need **Edit users**. Staff accounts require additional permissions.
+Choose **Edit profile** to update a member's personal information, preferences, connected accounts or notifications. You need **Edit members**. Staff accounts require additional permissions.
 
 Changing a password signs the member out on all devices, including AdminCP. You can't disconnect their last sign-in method.

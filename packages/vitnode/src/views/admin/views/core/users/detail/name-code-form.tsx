@@ -47,7 +47,9 @@ export const NameCodeForm = ({
     if ("data" in result) {
       setIsDirty?.(false);
       setOpen?.(false);
-      toast.success(t("updateSuccess"));
+      toast.success(t("nameCodeSaved"), {
+        description: t("valueSavedDesc", { value: `@${values.newNameCode}` }),
+      });
 
       return;
     }

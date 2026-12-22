@@ -5,6 +5,7 @@ import type { ContentRouteLabels } from "@/views/admin/views/content/content-lab
 
 import { contentAdminHref } from "@/content/index";
 import { resolveContentFormLayout } from "@/lib/plugin";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import {
   contentFieldSkeletonOverrides,
   ContentFormSkeleton,
@@ -34,10 +35,11 @@ export const ContentFormPageSkeleton = ({
       header={{
         back: {
           href: contentAdminHref(entry.definition),
-          label: tPage("back", { name: labels.plural }),
+          label: tPage("back", contentNounArgs(labels.plural)),
         },
-        desc: mode === "create" ? t("desc", { name: singular }) : formTitle,
-        title: t("title", { name: singular }),
+        desc:
+          mode === "create" ? t("desc", contentNounArgs(singular)) : formTitle,
+        title: t("title", contentNounArgs(singular)),
       }}
       layout={resolveContentFormLayout(entry.registration.forms, mode)}
       mode={mode}

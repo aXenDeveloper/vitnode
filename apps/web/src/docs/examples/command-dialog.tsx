@@ -95,7 +95,7 @@ export default function CommandDialogExample() {
         <Command>
           <CommandInput placeholder="What do you need?" />
           <CommandList>
-            <CommandEmpty>Nothing here. Try fewer letters?</CommandEmpty>
+            <CommandEmpty>No commands match. Try fewer letters.</CommandEmpty>
             {actions.map(({ group, items }, index) => (
               <React.Fragment key={group}>
                 {index > 0 && <CommandSeparator />}

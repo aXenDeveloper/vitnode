@@ -5,7 +5,7 @@
       "forums": {
         "label": "{count, plural, one {Forum} other {Forums}}",
         "title": "Forums",
-        "desc": "The forum tree members post their topics into. Drag to reorder or nest forums, and set who publishes straight away.",
+        "desc": "The forums members post their topics in. Drag to reorder or nest them, and set who can post without approval.",
         "fields": {
           "description": "Description",
           "icon": "Icon",
@@ -43,7 +43,7 @@
       "comment": {
         "label": "{count, plural, one {Comment} other {Comments}}",
         "title": "Comments",
-        "desc": "Comments on topics and replies to them, nested up to six levels deep.",
+        "desc": "Comments on topics and replies to them, nested up to 6 levels deep.",
         "fields": {
           "slug": "Permalink",
           "body": "Message",
@@ -58,12 +58,12 @@
     },
     "forums": {
       "title": "Forum",
-      "desc": "Pull up a chair. Ask questions, share what you built and help each other out.",
+      "desc": "Ask questions, share what you built and help each other out.",
       "tree": "Forums",
       "new_topic": "New topic",
       "empty": {
         "title": "No forums yet",
-        "desc": "An administrator has not opened any forums. The chairs are stacked, the coffee is brewing - check back soon.",
+        "desc": "Forums show up here once an administrator creates them.",
         "home": "Back to home"
       },
       "stats": {
@@ -71,21 +71,21 @@
         "comments": "Comments"
       },
       "latest": "Latest topic",
-      "no_topics_yet": "No topics yet - be the first!",
+      "no_topics_yet": "No topics yet. Start the first one.",
       "no_topics": "No topics yet.",
       "deleted_user": "Deleted user",
       "not_found": {
         "title": "Forum not found",
-        "desc": "This forum does not exist, or it moved somewhere else.",
-        "back": "All forums"
+        "desc": "This forum doesn’t exist, or you can’t see it. Choose another one from the list.",
+        "back": "See all forums"
       },
       "forum_desc_fallback": "Topics and comments in {name}.",
       "subforums": "Subforums",
       "topics": "Topics",
       "empty_forum": {
-        "title": "Quiet in here",
-        "desc": "Nobody has started a topic in this forum yet. Break the ice!",
-        "desc_no_create": "Nobody has started a topic in this forum yet."
+        "title": "No topics yet",
+        "desc": "Topics in this forum show up here. Start the first one.",
+        "desc_no_create": "Topics in this forum show up here once someone starts one."
       },
       "comment_count": "{count, plural, =0 {No comments} one {# comment} other {# comments}}",
       "media": {
@@ -93,27 +93,27 @@
         "video_title": "YouTube video in “{title}”"
       },
       "errors": {
-        "title": "That did not go through",
-        "unknown": "Something went wrong. Please try again in a moment.",
-        "forbidden": "You are not allowed to do that here.",
-        "invalid": "Some of what you sent is not valid. Check the form and try again.",
-        "not_found": "This no longer exists, or you cannot see it.",
-        "unauthenticated": "Your session ended. Sign in and try again.",
+        "title": "Couldn’t post your topic",
+        "unknown": "Check your connection and try again in a moment.",
+        "forbidden": "You don’t have permission to do that in this forum.",
+        "invalid": "Some fields need a change. Check the form and try again.",
+        "not_found": "This no longer exists, or you can’t see it.",
+        "unauthenticated": "You’re signed out. Sign in and try again.",
         "unique": "A topic with this title already exists. Try a slightly different title.",
         "issues": {
-          "access_denied": "Your access to this forum has changed, so this was not saved.",
-          "forum_no_new_topics": "You can't start topics in this forum any more. Choose another one.",
+          "access_denied": "Your access to this forum changed, so this wasn’t saved.",
+          "forum_no_new_topics": "You can’t start topics in this forum anymore. Choose another one.",
           "edit_window_closed": "The time to edit this has run out. Ask a moderator if something needs fixing.",
           "moderators_only": "Only moderators can post in this forum.",
-          "not_writable": "This field cannot be changed.",
-          "unavailable": "This is not available.",
-          "forum_unavailable": "This forum is not available. Pick another one.",
-          "parent_unavailable": "That comment can no longer be answered. Reply higher up in the thread.",
-          "topic_unavailable": "This topic no longer accepts comments.",
+          "not_writable": "This field can’t be changed.",
+          "unavailable": "This isn’t available. Choose something else.",
+          "forum_unavailable": "This forum isn’t available. Choose another one.",
+          "parent_unavailable": "You can’t reply to that comment anymore. Reply higher up in the thread.",
+          "topic_unavailable": "This topic no longer takes comments.",
           "filtered_word": "Remove: {words}",
-          "new_member_link": "New members can't post links yet. Remove the link, or post again once you have been here a little longer."
+          "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer."
         },
-        "filtered": "Some of what you wrote is not allowed here."
+        "filtered": "Some of what you wrote isn’t allowed here. Change it and try again."
       },
       "access_required": "Members only",
       "members_only": "Restricted",
@@ -137,21 +137,21 @@
           "all": "All time"
         },
         "empty_top": {
-          "title": "Nothing at the top yet",
-          "desc": "No topics were posted in this time range. Pick a longer one, or post something worth climbing the charts."
+          "title": "No topics in this time range",
+          "desc": "Choose a longer time range to see older topics."
         },
         "mark_read": "Mark as read",
         "mark_all_read": {
-          "button": "Mark all read",
-          "title": "Mark everything as read?",
-          "desc": "Every topic and reply posted until now will count as read, in every forum. Anything posted after this shows up as unread again.",
-          "submit": "Mark all read",
-          "done_title": "Everything is marked read",
+          "button": "Mark all as read",
+          "title": "Mark all topics as read?",
+          "desc": "Every topic and reply posted until now counts as read, in every forum. Anything posted later still shows up as unread.",
+          "submit": "Mark all as read",
+          "done_title": "All topics marked as read",
           "done_desc": "New topics and replies will show up as unread."
         },
         "load_more": "Load more topics",
         "loaded": "{count, plural, one {# topic loaded} other {# topics loaded}}",
-        "end": "That is every topic.",
+        "end": "No more topics.",
         "back_to_top": "Back to top",
         "show_new": "{count, plural, one {Show # new topic} other {Show # new topics}}",
         "earlier": "Earlier topics",
@@ -166,12 +166,12 @@
         "solved": "Solved",
         "poll": "Poll",
         "empty_solved": {
-          "title": "No solved topics here yet",
-          "desc": "When a topic starter marks the reply that answered their question, the topic shows up here."
+          "title": "No solved topics yet",
+          "desc": "Topics show up here when their starter marks the reply that answered the question."
         },
         "empty_unsolved": {
-          "title": "Every question has an answer",
-          "desc": "No open questions in forums that take answers. Show all topics, or ask something new."
+          "title": "No unsolved topics",
+          "desc": "Forums that take answers have no open questions. Show all topics, or ask something new."
         },
         "show_all": "Show all topics"
       },
@@ -180,8 +180,8 @@
         "new_since": "{count, plural, one {# new reply since you read it} other {# new replies since you read it}}",
         "jump": "Jump to new replies",
         "write": "Write a reply…",
-        "log_in": "Log in to reply…",
-        "be_first": "No replies yet. Be the first to answer…",
+        "log_in": "Sign in to reply…",
+        "be_first": "Be the first to reply…",
         "closed": "Closed to new replies"
       },
       "card": {
@@ -196,8 +196,8 @@
         "select": "Select “{title}”",
         "all": "Select all loaded topics you can moderate",
         "select_all": "Select all",
-        "mixed": "Select topics with a shared action.",
-        "load_error": "Could not load moderation controls.",
+        "mixed": "No action fits all selected topics.",
+        "load_error": "Couldn’t load the moderation tools.",
         "retry": "Try again",
         "action": {
           "pin": "Pin",
@@ -213,64 +213,70 @@
           "reopen": "Reopen {count, plural, one {# topic} other {# topics}}?"
         },
         "desc": {
-          "pin": "Keep these topics at the top of their forum feeds.",
-          "unpin": "Return the selection to the normal feed order.",
-          "close": "Members will no longer be able to reply to these topics.",
-          "reopen": "Members can reply again where forum permissions allow."
+          "pin": "Pinned topics stay at the top of their forum.",
+          "unpin": "Unpinned topics go back to their usual place in the feed.",
+          "close": "Members can’t reply to closed topics.",
+          "reopen": "Members can reply again where the forum allows it.",
+          "move": "The new forum decides who can read what you moved."
         },
-        "success": "Selection updated",
         "done": {
-          "pin": "{count, plural, one {# topic} other {# topics}} pinned.",
-          "unpin": "{count, plural, one {# topic} other {# topics}} unpinned.",
-          "close": "{count, plural, one {# topic} other {# topics}} closed.",
-          "reopen": "{count, plural, one {# topic} other {# topics}} reopened.",
-          "move": "{count, plural, one {# topic} other {# topics}} in the destination forum."
+          "pin": "{count, plural, one {# topic} other {# topics}} pinned",
+          "unpin": "{count, plural, one {# topic} other {# topics}} unpinned",
+          "close": "{count, plural, one {# topic} other {# topics}} closed",
+          "reopen": "{count, plural, one {# topic} other {# topics}} reopened",
+          "move": "{count, plural, one {# topic} other {# topics}} moved"
         },
-        "failed": "{count, plural, one {# topic could not be updated} other {# topics could not be updated}}",
-        "failure_desc": "{count, plural, =0 {No changes confirmed.} one {# topic updated.} other {# topics updated.}} Check your permissions and retry the remaining selection."
+        "failed": "{count, plural, one {# topic couldn’t be updated} other {# topics couldn’t be updated}}",
+        "failure_desc": "{count, plural, =0 {No topics were updated.} one {# topic was updated.} other {# topics were updated.}} Check your permissions, then try again with the topics still selected.",
+        "submit": {
+          "pin": "{count, plural, one {Pin topic} other {Pin topics}}",
+          "unpin": "{count, plural, one {Unpin topic} other {Unpin topics}}",
+          "close": "{count, plural, one {Close topic} other {Close topics}}",
+          "reopen": "{count, plural, one {Reopen topic} other {Reopen topics}}"
+        }
       }
     },
     "topics": {
       "form": {
         "title": {
           "label": "Title",
-          "desc": "A short summary people will want to click.",
+          "desc": "Sum up your topic in a few words.",
           "min": "Use at least 3 characters.",
           "max": "Keep it under 200 characters.",
-          "placeholder": "What is it about?"
+          "placeholder": "What’s it about?"
         },
         "body": {
           "label": "Message",
-          "desc": "Say what is on your mind. Formatting, links and images are welcome.",
-          "required": "Write a message first."
+          "desc": "You can add formatting, links and images.",
+          "required": "Write a message."
         },
         "forum": {
           "label": "Forum",
-          "desc": "Where your topic will live.",
+          "desc": "The forum your topic goes in.",
           "placeholder": "Choose a forum",
           "required": "Choose a forum.",
-          "suggested": "Where similar topics live",
-          "suggested_idle": "Type a title to see them.",
+          "suggested": "Forums with similar topics",
+          "suggested_idle": "Add a title to see suggestions.",
           "suggested_none": "No similar topics yet.",
           "post_in": "Post in {forum}"
         },
         "tags": {
-          "max": "A topic can have at most 5 tags."
+          "max": "Use up to 5 tags."
         }
       },
       "new": {
         "title": "Start a topic",
-        "desc": "Ask a question, share an idea or start a friendly argument.",
+        "desc": "Ask a question, share an idea or start a discussion.",
         "submit": "Post topic",
         "no_forums": {
           "title": "No forums yet",
-          "desc": "There is nowhere to post a topic until an administrator opens a forum.",
+          "desc": "You can post a topic once an administrator creates a forum.",
           "action": "Back to the forum"
         },
         "no_access": {
-          "title": "No forum for you to post in",
-          "desc": "Right now your account can't start topics in any forum. You can still read and reply where the forums let you.",
-          "draft": "Your account can't start topics in any forum right now. Your draft stays here as long as you keep this page open."
+          "title": "You can’t start topics right now",
+          "desc": "No forum lets your account start topics. You can still read and reply where the forums let you.",
+          "draft": "Your account can’t start topics in any forum right now. Your draft stays here as long as you keep this page open."
         },
         "back": "Back to the forum",
         "posting_as": "Posting as {name}.",
@@ -285,7 +291,7 @@
           "body": "Message written",
           "done": "done",
           "todo": "to do",
-          "poll": "Poll with a question and two or more choices"
+          "poll": "Poll with a question and 2 or more choices"
         },
         "similar": {
           "label": "Similar topics",
@@ -303,7 +309,7 @@
       },
       "edit": {
         "title": "Edit topic",
-        "desc": "Fix a typo or add what you forgot. We all do it.",
+        "desc": "Fix a typo or add what you forgot.",
         "submit": "Save changes",
         "back": "Back to the topic",
         "frames": {
@@ -327,31 +333,31 @@
           "action": "Sign in"
         },
         "forbidden": {
-          "title": "Not your topic",
-          "desc": "Only the author and moderators can edit this topic."
+          "title": "You can’t edit this topic",
+          "desc": "Only the author and moderators can edit it."
         },
         "not_found": {
           "title": "Topic not found",
-          "desc": "This topic does not exist, or you cannot see it."
+          "desc": "This topic doesn’t exist, or you can’t see it."
         },
         "window_closed": {
-          "title": "Editing has closed",
-          "desc": "The time to edit this topic has run out. Ask a moderator if something needs fixing."
+          "title": "You can’t edit this topic anymore",
+          "desc": "The time to edit it has run out. Ask a moderator if something needs fixing."
         }
       },
       "approval": {
         "rejected": {
-          "title": "A moderator declined this",
-          "desc": "Your submission was not approved. You can edit it and send it again.",
+          "title": "A moderator rejected this",
+          "desc": "It wasn’t approved. You can edit it and send it again.",
           "reason": "Reason: {reason}"
         },
         "pending_edit": {
           "title": "Your changes are waiting for approval",
-          "desc": "Readers still see the published version. You are looking at your proposed changes."
+          "desc": "Readers still see the published version. You’re looking at your proposed changes."
         },
         "pending_create": {
           "title": "Waiting for a moderator",
-          "desc": "Your topic goes live as soon as a moderator approves it. You can still polish it here.",
+          "desc": "Your topic goes live as soon as a moderator approves it. You can still edit it here.",
           "link": "See all your posts awaiting approval."
         }
       },
@@ -359,19 +365,19 @@
         "edit": "Edit",
         "actions": "Topic actions",
         "more_actions": "More topic actions",
-        "move": "Move",
+        "move": "Move topic",
         "replies": "{count, plural, one {# reply} other {# replies}}",
         "edited": "edited",
-        "report": "Report",
+        "report": "Report topic",
         "report_type": "topic",
         "pinned_label": "Pinned:",
         "created": {
           "title": "Topic posted",
-          "desc": "Your topic is live. Now we wait for the comments to roll in."
+          "desc": "Your topic is live. Everyone who can read this forum can see it."
         },
         "pin": {
-          "pin": "Pin",
-          "unpin": "Unpin",
+          "pin": "Pin topic",
+          "unpin": "Unpin topic",
           "pinned": {
             "title": "Topic pinned",
             "desc": "It now stays at the top of its forum."
@@ -382,24 +388,24 @@
           }
         },
         "closed_badge": "Closed",
-        "close": "Close",
-        "reopen": "Reopen",
+        "close": "Close topic",
+        "reopen": "Reopen topic",
         "closed": {
           "title": "Topic closed",
-          "desc": "Members can no longer comment on it."
+          "desc": "Members can’t comment on it anymore."
         },
         "reopened": {
           "title": "Topic reopened",
           "desc": "Members can comment on it again."
         },
         "close_failed": {
-          "title": "Couldn't change the topic",
-          "desc": "Nothing changed. Please try again."
+          "title": "Couldn’t change the topic",
+          "desc": "Nothing changed. Try again in a moment."
         },
-        "hide": "Hide",
-        "unhide": "Unhide",
+        "hide": "Hide topic",
+        "unhide": "Unhide topic",
         "hide_prompt": {
-          "title": "Hide topic?",
+          "title": "Hide this topic?",
           "desc": "Moderators and the author still see it."
         },
         "hidden": {
@@ -412,20 +418,20 @@
         },
         "hidden_notice": {
           "title": "This topic is hidden",
-          "desc": "Readers can't see it. Only moderators and its author can."
+          "desc": "Readers can’t see it. Only moderators and its author can."
         },
         "delete": {
-          "action": "Delete",
-          "title": "Delete this topic?",
-          "desc": "It is removed for everyone, with all its replies, and cannot be restored.",
+          "action": "Delete topic",
+          "title": "Delete “{title}”?",
+          "desc": "This deletes the topic and all its replies for everyone. You can’t undo this.",
           "confirm": "Delete topic",
           "done": {
             "title": "Topic deleted",
-            "desc": "It is gone from the forum."
+            "desc": "It’s gone from the forum, with all its replies."
           },
           "failed": {
-            "title": "Couldn't delete the topic",
-            "desc": "It is still there. Please try again."
+            "title": "Couldn’t delete the topic",
+            "desc": "The topic is still there. Try again in a moment."
           }
         },
         "pinned_badge": "Pinned",
@@ -443,27 +449,28 @@
       },
       "move": {
         "title": "Move topic",
-        "desc": "Choose the forum <title></title> belongs in. Its address stays the same, and who can read it follows the new forum.",
+        "desc": "Choose a new forum for <title></title>. Its address stays the same, and the new forum decides who can read it.",
         "move_to": "Move to {forum}",
         "submit": "Move topic",
         "cancel": "Cancel",
         "success": "Topic moved",
-        "unchanged": "The topic is already in that forum.",
-        "forbidden": "You cannot move topics into that forum.",
-        "failed": "The topic could not be moved. Try again.",
-        "load_error": "The forums could not be loaded.",
+        "unchanged": "Topic not moved",
+        "forbidden": "You don’t have permission to move topics to that forum. Choose another one.",
+        "failed": "Nothing changed. Try again in a moment.",
+        "load_error": "Couldn’t load the forums.",
         "retry": "Try again",
-        "bulk_submit": "Move selection",
         "bulk_title": "Move {count, plural, one {# topic} other {# topics}}",
-        "bulk_desc": "Choose a destination. Its reading permissions will apply to the selected topics."
+        "bulk_desc": "Choose a new forum. Its reading permissions will apply to the selected topics.",
+        "unchanged_desc": "It’s already in that forum.",
+        "failed_title": "Couldn’t move the topic"
       },
       "activity": {
         "pinned": "pinned this",
         "unpinned": "unpinned this",
         "answer_marked": "marked a reply as the answer",
         "answer_unmarked": "unmarked the answer",
-        "answer_marked_reply": "marked <link>{name}'s reply</link> as the answer",
-        "answer_unmarked_reply": "unmarked <link>{name}'s reply</link> as the answer",
+        "answer_marked_reply": "marked <link>{name}’s reply</link> as the answer",
+        "answer_unmarked_reply": "unmarked <link>{name}’s reply</link> as the answer",
         "deleted_user": "a deleted user"
       },
       "solution": {
@@ -482,29 +489,29 @@
             "remove": "Unmark this reply as the answer?"
           },
           "moderator_desc": {
-            "mark": "You are choosing the answer as a moderator. The change goes to the moderator log, and the reply's author is notified.",
-            "remove": "You are unmarking the answer as a moderator. The reply stays in the thread, and the change goes to the moderator log."
+            "mark": "You’re choosing the answer as a moderator. The change goes to the moderator log, and the reply’s author is notified.",
+            "remove": "You’re unmarking the answer as a moderator. The reply stays in the thread, and the change goes to the moderator log."
           }
         },
         "done": {
           "mark": {
-            "title": "Marked as the answer",
+            "title": "Reply marked as the answer",
             "desc": "Readers see it under the question, and the topic shows as solved."
           },
           "remove": {
-            "title": "Unmarked as the answer",
+            "title": "Reply unmarked as the answer",
             "desc": "The topic shows as unsolved. The reply stays in the thread."
           }
         },
         "conflict": {
-          "title": "The answer changed meanwhile",
-          "desc": "Someone else changed it a moment ago. The page shows their choice now - check it, then try again if needed."
+          "title": "Someone else changed the answer",
+          "desc": "The page now shows their choice. Check it, then try again if needed."
         },
         "errors": {
-          "title": "The answer was not changed",
-          "ineligible": "This reply cannot be the answer: it, or a reply above it, is hidden, pending or no longer in this topic.",
-          "forbidden": "You can no longer change this topic's answer. It may have been closed, or answers were turned off in this forum.",
-          "unknown": "Something went wrong. Try again in a moment."
+          "title": "Couldn’t change the answer",
+          "ineligible": "This reply can’t be the answer. It, or a reply above it, is hidden, pending or no longer in this topic.",
+          "forbidden": "You can’t change this topic’s answer anymore. The topic may be closed, or answers may be off in this forum.",
+          "unknown": "Nothing changed. Try again in a moment."
         }
       }
     },
@@ -513,13 +520,13 @@
     },
     "pending": {
       "title": "My posts awaiting approval",
-      "desc": "Everything you posted that a moderator has reviewed or is about to.",
+      "desc": "Your posts that a moderator reviewed or still needs to review.",
       "untitled_comment": "A comment",
       "untitled_topic": "A topic",
       "status": {
         "pending": "Waiting",
         "approved": "Approved",
-        "rejected": "Declined"
+        "rejected": "Rejected"
       },
       "type": {
         "topic": "Topic",
@@ -531,10 +538,10 @@
       },
       "submitted": "Submitted",
       "reason": "Reason: {reason}",
-      "no_reason": "The moderator did not leave a reason.",
+      "no_reason": "The moderator didn’t leave a reason.",
       "empty": {
-        "title": "Nothing waiting",
-        "desc": "None of your posts need a moderator. Lovely.",
+        "title": "No posts awaiting approval",
+        "desc": "Posts that need a moderator’s approval show up here.",
         "action": "Back to the forum"
       },
       "pagination": "Submission pages",
@@ -553,15 +560,15 @@
     "audit": {
       "actions": {
         "solution": {
-          "selected": "Marked a topic's answer",
-          "replaced": "Replaced a topic's answer",
-          "cleared": "Unmarked a topic's answer"
+          "selected": "Marked a topic’s answer",
+          "replaced": "Replaced a topic’s answer",
+          "cleared": "Unmarked a topic’s answer"
         }
       }
     },
     "polls": {
       "title": "Poll",
-      "refresh_error": "Poll updates paused. Reload the results to see the latest votes.",
+      "refresh_error": "Poll updates paused. Try again to see the latest votes.",
       "rules": {
         "single": "Choose one",
         "multiple": "Choose up to {count}",
@@ -589,7 +596,7 @@
         "saved": "Vote saved",
         "saved_desc": "The results below include your vote.",
         "saved_hidden": "The results stay hidden until the poll allows them.",
-        "failed": "Your vote was not saved"
+        "failed": "Your vote wasn’t saved"
       },
       "results": {
         "label": "Results",
@@ -607,34 +614,34 @@
       "state": {
         "sign_in": "Sign in to vote.",
         "sign_in_action": "Sign in",
-        "no_permission": "Your role cannot vote in polls.",
+        "no_permission": "Your role can’t vote in polls.",
         "closed": "This poll is closed.",
         "topic_closed": "Voting is paused while the topic is closed.",
         "not_published": "Voting opens when the topic is published.",
         "already_voted": "You voted. Votes in this poll are final."
       },
       "load_error": {
-        "title": "The poll did not load",
-        "desc": "Your vote and the results could not be read. Try again.",
+        "title": "Couldn’t load the poll",
+        "desc": "Your vote and the results are missing for now. Try again in a moment.",
         "retry": "Try again"
       },
       "errors": {
-        "unknown": "Something went wrong. Try again.",
-        "invalid": "Check this value.",
+        "unknown": "Check your connection and try again in a moment.",
+        "invalid": "Change this value and try again.",
         "not_found": "This poll is no longer available.",
-        "not_allowed": "You are not allowed to do this.",
-        "locked": "Someone already voted, so the poll can no longer be changed.",
-        "version_conflict": "The poll changed while you had it open. It was reloaded.",
-        "ballot_stale": "Your vote changed in another tab. It was reloaded.",
-        "ballot_duplicate": "A choice was picked twice.",
+        "not_allowed": "You don’t have permission to do this.",
+        "locked": "Someone already voted, so the poll can’t be changed anymore.",
+        "version_conflict": "The poll changed while you had it open. It’s reloaded now, so check it and try again.",
+        "ballot_stale": "Your vote changed in another tab. It’s reloaded now, so check it and try again.",
+        "ballot_duplicate": "Pick each choice only once.",
         "ballot_size": "Pick the number of choices the poll allows.",
-        "ballot_unknown_option": "A choice is no longer part of the poll.",
-        "unknown_option": "A choice is no longer part of the poll.",
+        "ballot_unknown_option": "A choice is no longer part of the poll. Reload the page and vote again.",
+        "unknown_option": "A choice is no longer part of the poll. Reload the page and try again.",
         "closes_at_past": "Pick a deadline in the future.",
         "proposal_pending": "A change is already waiting for review.",
         "no_proposal": "No change is waiting for review.",
         "sign_in": "Sign in to vote.",
-        "no_permission": "Your role cannot vote in polls.",
+        "no_permission": "Your role can’t vote in polls.",
         "closed": "This poll is closed.",
         "topic_closed": "Voting is paused while the topic is closed.",
         "not_published": "Voting opens when the topic is published.",
@@ -643,12 +650,12 @@
         "question_too_long": "Keep the question to 200 characters.",
         "option_empty": "Write this choice, or remove it.",
         "option_too_long": "Keep each choice to 100 characters.",
-        "options_min": "Add at least two choices.",
-        "options_max": "A poll has at most ten choices.",
+        "options_min": "Add at least 2 choices.",
+        "options_max": "Use up to 10 choices.",
         "duplicate_option": "This choice is the same as another one.",
         "max_choices": "Pick a limit from 2 to the number of choices.",
-        "filtered_word": "Remove the words the site does not allow.",
-        "polls_disabled": "This forum does not take polls.",
+        "filtered_word": "Remove the words this site doesn’t allow.",
+        "polls_disabled": "This forum doesn’t take polls.",
         "results_not_allowed": "This forum shows results only after voting."
       },
       "composer": {
@@ -656,7 +663,7 @@
         "remove": "Remove poll",
         "title": "Poll",
         "desc": "Readers vote right in the topic.",
-        "forum_off": "This forum does not take polls. Pick another forum, or remove the poll."
+        "forum_off": "This forum doesn’t take polls. Choose another forum, or remove the poll."
       },
       "editor": {
         "question": {
@@ -673,11 +680,11 @@
           "down": "Move “{label}” down",
           "remove": "Remove “{label}”",
           "move": "Move “{label}”",
-          "hint": "Drag to reorder or tap to move",
+          "hint": "Drag to reorder, or select to move",
           "up_short": "Up",
           "down_short": "Down",
           "done": "Done",
-          "instructions": "Press Space to pick up a choice, use the arrow keys to move it, then press Space to drop or Escape to cancel.",
+          "instructions": "Press Space to pick up a choice, use the arrow keys to move it, then press Space to drop it or Escape to cancel.",
           "picked": "Picked up choice {index}.",
           "position": "Position {position} of {count}.",
           "moved": "Moved “{label}” to position {position} of {count}.",
@@ -712,9 +719,9 @@
         "preview": {
           "test": "Test vote",
           "retry": "Try again",
-          "note": "Preview only. No vote will be sent.",
+          "note": "This is a preview, so no vote is sent.",
           "voted": "Showing your test vote.",
-          "hidden": "Test vote complete. Results stay hidden until closing."
+          "hidden": "Test vote done. Results stay hidden until the poll closes."
         },
         "settings": "Voting settings",
         "summary": {
@@ -725,24 +732,24 @@
       },
       "manage": {
         "cancel": "Cancel",
-        "failed": "The poll was not changed",
+        "failed": "Couldn’t change the poll",
         "title": "Manage poll",
-        "locked": "Voting has started. The question, choices and rules can no longer be edited.",
+        "locked": "Voting has started, so the question, choices and rules can’t be edited anymore.",
         "edit": {
           "action": "Edit poll",
           "title": "Edit poll",
-          "desc": "Change the poll until the first vote. After that it is frozen.",
+          "desc": "You can edit the poll until someone votes. After that, it’s locked.",
           "submit": "Save poll",
           "saved": "Poll saved",
           "saved_desc": "Readers see the new version.",
           "proposed": "Change sent for review",
           "proposed_desc": "Readers see the current poll until a moderator applies your change.",
-          "failed": "The poll was not saved"
+          "failed": "Couldn’t save the poll"
         },
         "close": {
           "action": "Close poll",
           "title": "Close this poll?",
-          "desc": "Nobody can vote after this, and everyone who can read the topic sees the results. This cannot be undone.",
+          "desc": "Nobody can vote after this, and everyone who can read the topic sees the results. You can’t undo this.",
           "confirm": "Close poll",
           "done": "Poll closed",
           "done_desc": "The final results are visible to readers."
@@ -750,7 +757,7 @@
         "remove": {
           "action": "Remove poll",
           "title": "Remove this poll?",
-          "desc": "The topic stays; only the poll is removed. Nobody has voted yet.",
+          "desc": "This deletes the poll and keeps the topic. Nobody has voted yet. You can’t undo this.",
           "confirm": "Remove poll",
           "done": "Poll removed",
           "done_desc": "The topic no longer has a poll."
@@ -771,7 +778,7 @@
           "title": "A poll change is waiting for review",
           "desc": "Proposed question: “{question}”. Readers see the current poll until it is applied.",
           "apply": "Apply change",
-          "discard": "Discard",
+          "discard": "Discard change",
           "applied": "Change applied",
           "applied_desc": "Readers see the new poll.",
           "discarded": "Change discarded",
@@ -779,7 +786,7 @@
         }
       },
       "edit_form": {
-        "desc": "Change it until the first vote. It saves with the topic.",
+        "desc": "You can edit it until someone votes. It saves with the topic.",
         "removed": "The poll will be removed when you save the topic.",
         "undo": "Keep poll"
       }
@@ -787,7 +794,7 @@
     "role_settings": {
       "polls": {
         "title": "Polls",
-        "desc": "Members also need access to the topic's forum.",
+        "desc": "Members also need access to the topic’s forum.",
         "start": {
           "label": "Start polls",
           "desc": "Add a poll to a new topic, and change or remove it until the first vote."
@@ -808,7 +815,7 @@
   "@vitnode/forum:topic:can_hide": "Hide and unhide topics",
   "@vitnode/forum:topic:can_move": "Move topics between forums",
   "@vitnode/forum:topic:can_restore": "Restore an earlier version of a topic",
-  "@vitnode/forum:topic:can_approve": "Approve or decline topics waiting for review",
+  "@vitnode/forum:topic:can_approve": "Approve or reject topics waiting for review",
   "@vitnode/forum:topic:can_view_reports": "View topic reports",
   "@vitnode/forum:topic:can_manage_reports": "Claim, assign and resolve topic reports",
   "@vitnode/forum:topic:can_view_hidden": "Open hidden topics",
@@ -822,19 +829,19 @@
   "@vitnode/forum:comment:can_publish": "Publish and unpublish comments",
   "@vitnode/forum:comment:can_hide": "Hide and unhide comments",
   "@vitnode/forum:comment:can_restore": "Restore an earlier version of a comment",
-  "@vitnode/forum:comment:can_approve": "Approve or decline comments waiting for review",
+  "@vitnode/forum:comment:can_approve": "Approve or reject comments waiting for review",
   "@vitnode/forum:comment:can_view_reports": "View comment reports",
   "@vitnode/forum:comment:can_manage_reports": "Claim, assign and resolve comment reports",
   "@vitnode/forum:comment:can_view_hidden": "Open hidden comments",
   "@vitnode/forum:forum_forums": "Forums",
   "@vitnode/forum:forum_forums:can_view": "View forums",
   "@vitnode/forum:forum_forums:can_create": "Create forums",
-  "@vitnode/forum:forum_forums:can_edit": "Edit, move and set policies of forums",
+  "@vitnode/forum:forum_forums:can_edit": "Edit and move forums, and set their policies",
   "@vitnode/forum:forum_forums:can_delete": "Delete forums",
   "@vitnode/forum:widgets": "Widgets",
   "@vitnode/forum:widgets:can_edit": "Edit forum page widgets",
   "@vitnode/forum:solutions": "Answers",
-  "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark the answer of topics",
+  "@vitnode/forum:solutions:can_manage_solutions": "Mark and unmark topic answers",
   "@vitnode/forum:polls": "Polls",
   "@vitnode/forum:polls:can_manage": "Close and hide polls"
 }

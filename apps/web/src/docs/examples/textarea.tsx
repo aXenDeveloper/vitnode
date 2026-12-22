@@ -7,7 +7,7 @@ export default function TextareaExample() {
   const formSchema = z.object({
     about: z
       .string()
-      .min(10, 'Tell people a bit more. At least 10 characters.')
+      .min(10, 'Use at least 10 characters.')
       .max(500)
       .default(''),
   })
@@ -21,7 +21,7 @@ export default function TextareaExample() {
           component: (props) => (
             <AutoFormTextarea
               {...props}
-              description="Shown at the top of your community's home page."
+              description="Shown at the top of your community’s home page."
               label="About"
               placeholder="A cozy corner for night owls who build things."
             />

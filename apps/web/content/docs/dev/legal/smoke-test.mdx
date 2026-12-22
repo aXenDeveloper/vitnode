@@ -27,7 +27,7 @@ bun run db:migrate
 bun run dev
 ```
 
-Sign in at `/admin` with the seeded admin account, `test@test.com` / `Test123!`. **AdminCP → Core → System → Legal documents** shows both documents with **No version is in effect** and no **No email adapter configured** warning.
+Sign in at `/admin` with the seeded admin account, `test@test.com` / `Test123!`. **AdminCP → Core → System → Legal documents** shows both documents with **No version is in effect** and no **No email adapter set up** warning.
 
 </Step>
 <Step>
@@ -36,7 +36,7 @@ Sign in at `/admin` with the seeded admin account, `test@test.com` / `Test123!`.
 
 Write and announce Terms v1 and Privacy Policy v1 as in [Legal documents](/docs/guides/legal-documents), with an empty effective date so they take effect at once.
 
-Expect both as **Effective** on the overview, Terms v1 marked **Requires acceptance** even if you chose **Members are only informed**, and the email column at **Preparing recipients**.
+Expect both as **Active** on the overview. The Terms v1 sheet says **Members must accept it** even if you chose **Members are only informed**, and the email column shows **Preparing recipients**.
 
 </Step>
 <Step>
@@ -56,7 +56,7 @@ curl -X POST http://localhost:3000/api/@vitnode/core/cron \
 Cron jobs processed. Executed N jobs.
 ```
 
-Reload the overview. The campaign moves to **Finished** with one email **delivered to the provider** per account. The SMTP catcher holds one message per member in their language, linking to `/terms/versions/1`. **View → Emails** lists each member with **Delivered to provider** and **1 attempt**.
+Reload the overview. The email column shows **N delivered**, one email per account. The SMTP catcher holds one message per member in their language, linking to `/terms/versions/1`. In the version's sheet, **Emails** counts them under **Delivered**.
 
 </Step>
 <Step>
@@ -99,7 +99,7 @@ As the admin, announce Privacy Policy v2 and tick the cron endpoint. As the memb
 
 Stop the SMTP catcher, then announce a new version of either document. Tick the cron endpoint about once a minute: each delivery backs off (10, 20, 40 and 80 seconds) and turns **Failed** after its fifth attempt.
 
-Start the catcher again. On the version's **Emails** tab, press **Retry N failed emails**, then tick the cron endpoint. The deliveries move to **Delivered to provider**, the campaign to **Finished**, and the audit log gets a `legal.deliveries_retried` entry.
+Start the catcher again. Under **Emails** in the version's sheet, press **Retry N failed emails**, then tick the cron endpoint. The deliveries move to **Delivered**, and the audit log gets a `legal.deliveries_retried` entry.
 
 </Step>
 </Steps>

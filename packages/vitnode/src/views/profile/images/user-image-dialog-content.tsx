@@ -29,6 +29,8 @@ export interface UserImageDialogLabels {
   confirmRemove: string;
   confirmUpload: string;
   desc: string;
+  /** Shown when saving fails. Without it, the failure's own message is. */
+  error?: string;
   remove: string;
   removeDesc: string;
   title: string;
@@ -114,7 +116,7 @@ export const UserImageDialogContent = ({
       await onUpload(await crop.toFile());
     },
     onError: error => {
-      crop.setError(messageOf(error, labels.desc));
+      crop.setError(labels.error ?? messageOf(error, labels.desc));
     },
     onSuccess: () => {
       setIsDirty?.(false);

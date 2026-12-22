@@ -396,7 +396,6 @@ const AccessBody = ({
  */
 const FilesPanel = ({ target }: { target: ContentAccessApiTarget }) => {
   const t = useTranslations("core.access.admin.files");
-  const tError = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
   const query = useQuery(contentAccessFilesQuery(target));
   const [isPending, startTransition] = React.useTransition();
@@ -422,7 +421,7 @@ const FilesPanel = ({ target }: { target: ContentAccessApiTarget }) => {
     startTransition(async () => {
       const result = await protectContentAccessFiles(target);
       if (!result) {
-        toast.error(tError("title"), { description: t("failed") });
+        toast.error(t("failed_title"), { description: t("failed") });
 
         return;
       }
@@ -512,7 +511,6 @@ const AccessForm = ({
   scopeId: string;
 }) => {
   const t = useTranslations("core.access.admin");
-  const tError = useTranslations("core.global.errors");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { setIsDirty, setOpen } = useDialog();
@@ -525,7 +523,7 @@ const AccessForm = ({
       : { error: { code: "invalidAccess" as const, status: 400 } };
 
     if ("error" in result) {
-      toast.error(tError("title"), {
+      toast.error(t("save_error"), {
         description: t(`errors.${result.error.code ?? "unknown"}`),
       });
 

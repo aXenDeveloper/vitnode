@@ -55,7 +55,7 @@ Clicking into a plain field, such as a title, slug or category, locks that field
   withoutBackground
   className="*:max-w-full"
   src={fieldLock}
-  alt="Edit Story dialog as a second editor sees it while aXen edits the title: a gray outline with an aXen name tag around the dimmed Title field"
+  alt="Edit story dialog as a second editor sees it while aXen edits the title: a gray outline with an aXen name tag around the dimmed Title field"
 />
 
 A lock lasts 60 seconds and renews every 20 seconds while the editor stays in the field. Leaving the field or closing the record releases it. A lock nobody renews, for example from a laptop that went to sleep, expires on its own.
@@ -71,7 +71,7 @@ About 1.5 seconds after you stop typing in a field you hold, the value is saved 
 | Amber dot | The draft holds changes the record doesn't have yet, until someone clicks **Save changes** |
 | **Discard** | After you confirm, throws the draft away for everyone and returns the form to the last saved version. Other editors get a short note |
 
-**Save** commits the draft through the usual [version check](/docs/content-engine/editorial#safe-concurrent-edits) and creates one revision. Autosave never creates revisions, emits no events and leaves search and caches alone. [Preview links](/docs/content-engine/editorial-previews) ignore the draft until someone saves.
+**Save changes** commits the draft through the usual [version check](/docs/content-engine/editorial#safe-concurrent-edits) and creates one revision. Autosave never creates revisions, emits no events and leaves search and caches alone. [Preview links](/docs/content-engine/editorial-previews) ignore the draft until someone saves.
 
 ### Rich text co-editing
 
@@ -86,7 +86,7 @@ Rich text fields are not locked and get no outline. Everyone in the same field a
 
 - Each language has its own shared document. The first person to open a field fills it from the record.
 - If the connection drops, the editor keeps what you type and sends it when the connection returns.
-- The server stores the document about two seconds after the last change. **Save** writes its current content, everyone's edits included, to the record.
+- The server stores the document about two seconds after the last change. **Save changes** writes its current content, everyone's edits included, to the record.
 
 ### Restores and deletes
 

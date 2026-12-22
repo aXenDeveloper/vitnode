@@ -140,7 +140,7 @@ export default definePlayground<Values>({
             id={id}
             onCheckedChange={(footer) => set({ footer })}
           />
-          <Label htmlFor={id}>Show each image&apos;s alt text</Label>
+          <Label htmlFor={id}>Show each image’s alt text</Label>
         </div>
       ),
     },

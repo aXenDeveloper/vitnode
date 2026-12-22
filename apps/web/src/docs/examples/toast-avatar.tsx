@@ -8,11 +8,11 @@ export default function ToastAvatarExample() {
       <Button
         onClick={() =>
           toast('VitNode Team invited you', {
-            description: 'Join the "Docs writers" group to start editing.',
+            description: 'Join the “Docs writers” group to start editing.',
             icon: (
               <ToastAvatar alt="VitNode Team" src="/logo_vitnode_icon.svg" />
             ),
-            action: { label: 'Accept', onClick: () => {} },
+            action: { label: 'Accept invite', onClick: () => {} },
           })
         }
         variant="outline"

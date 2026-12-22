@@ -30,9 +30,9 @@ const GIT_WARNINGS: Record<Exclude<InitGitResult, "created">, string> = {
   "already-in-repository":
     "Skipped git setup - the project already lives inside a git repository.",
   failed:
-    'Could not initialize a git repository. Run "git init" in the project yourself once git is configured.',
+    'Couldn’t initialize a git repository. Run "git init" in the project yourself once git is configured.',
   "git-unavailable":
-    'Git is not installed, so no repository was created. Run "git init" in the project after installing git.',
+    'Git isn’t installed, so no repository was created. Run "git init" in the project after installing git.',
 };
 
 /**
@@ -245,7 +245,7 @@ export const createVitNode = async ({
     );
     if (withBunPreset === viteConfig) {
       throw new Error(
-        `Could not set Nitro's bun preset in ${viteConfigPath}: the template's nitro() call changed.`,
+        `Couldn’t set Nitro's bun preset in ${viteConfigPath}: the template's nitro() call changed.`,
       );
     }
     await writeFile(viteConfigPath, withBunPreset);
@@ -480,7 +480,7 @@ See [Docker](https://vitnode.com/docs/dev/deployments/docker) in the docs.
   if (migrationFailure !== null) {
     console.log(
       color.yellow(
-        "Could not generate the first database migration - the dev script generates it when it first runs.",
+        "Couldn’t generate the first database migration - the dev script generates it when it first runs.",
       ),
     );
     console.log(

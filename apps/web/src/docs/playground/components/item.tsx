@@ -124,8 +124,8 @@ export default definePlayground<Values>({
   },
   presetValues: { action: false, compact: true, description: '' },
   presets: [
-    preset('default', 'Login alerts'),
-    preset('outline', 'Two-factor login'),
+    preset('default', 'Sign-in alerts'),
+    preset('outline', 'Two-factor sign-in'),
     preset('muted', 'Passkeys'),
   ],
   controls: {

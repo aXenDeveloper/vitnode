@@ -11,7 +11,7 @@ A cron job is a named handler with a cron expression, declared by a plugin. VitN
 ## Before you begin
 
 - The `site-notes` plugin with its `notes` module and `site_notes` table, from the beginner path up to [Database](/docs/dev/database). Any plugin with a top-level API module works the same way.
-- Something that ticks the cron endpoint once a minute: the [node-cron adapter](/docs/dev/cron/node-cron) on a long-lived server, or an [external scheduler](/docs/dev/cron/rest-api). Without one, jobs only run from **Run Job Now** in the Debug Panel.
+- Something that ticks the cron endpoint once a minute: the [node-cron adapter](/docs/dev/cron/node-cron) on a long-lived server, or an [external scheduler](/docs/dev/cron/rest-api). Without one, jobs only run from **Run job now** in the Debug Panel.
 
 ## Add a cron job
 
@@ -81,7 +81,7 @@ The API collects cron jobs at startup and writes new ones to `core_cron`, so res
 ## Check the result
 
 1. Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`). The table has a `count-notes` row with plugin `site-notes` and the status **Waiting for first run**.
-2. Press the play button on that row (**Run Job Now**).
+2. Press the play button on that row (**Run job now**).
 3. Open **Debug Panel → Log explorer** (`/admin/core/debug/logs`). A new **debug** entry reads `site-notes holds 3 notes` (or however many you have). Its plugin is `@vitnode/core`, as the next section explains.
 
 ## What a job's context gives you
@@ -123,7 +123,7 @@ Pick one. Two tickers do no harm, since each due run is claimed once, but they d
 Open **Debug Panel → Cron & queue** (`/admin/core/debug/cron`), or type "Cron jobs" into the ⌘K admin search. Viewing needs the `cron → can_view` staff permission.
 
 - The table lists every job with its **Name**, **Plugin** and **Time** (schedule, status badge, last and next run), sorted by next run, with a search box.
-- The play button on a row (**Run Job Now**) runs that job on demand. It needs `cron → can_run`.
+- The play button on a row (**Run job now**) runs that job on demand. It needs `cron → can_run`.
 
 ### Health warnings
 

@@ -75,7 +75,7 @@ export default definePlayground<Values>({
   initial: {
     actionVariant: 'destructive',
     cancelVariant: 'link',
-    description: "All 42 replies go with it. This can't be undone.",
+    description: 'All 42 replies go with it. You can’t undo this.',
     media: true,
     size: 'default',
     title: 'Delete this thread?',

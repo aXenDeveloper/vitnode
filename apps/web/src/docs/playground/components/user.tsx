@@ -65,7 +65,7 @@ export default definePlayground<Values>({
     label: { kind: 'text' },
     description: { kind: 'text' },
     placeholder: { kind: 'text', placeholder: 'Select an option' },
-    searchPlaceholder: { kind: 'text', placeholder: 'Search...' },
+    searchPlaceholder: { kind: 'text', placeholder: 'Search…' },
     selected: {
       kind: 'custom',
       render: ({ id, set, values }) => (

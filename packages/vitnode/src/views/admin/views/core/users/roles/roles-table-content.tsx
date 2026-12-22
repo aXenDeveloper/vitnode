@@ -260,7 +260,7 @@ const DeleteRoleAction = ({
                 count: role.usersCount,
                 name: resolveRoleName(target, locale),
               })
-            : t("successDesc"),
+            : t("successDesc", { name: roleName }),
       });
       setOpen(false);
       onSaved?.();
@@ -303,11 +303,13 @@ const DeleteRoleAction = ({
           <AlertDialogMedia aria-hidden className="text-destructive">
             <TrashIcon aria-hidden weight="duotone" />
           </AlertDialogMedia>
-          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("question", { name: roleName })}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {hasUsers
-              ? t("descWithUsers", { count: role.usersCount, name: roleName })
-              : t("desc", { name: roleName })}
+              ? t("descWithUsers", { count: role.usersCount })
+              : t("desc")}
           </AlertDialogDescription>
         </AlertDialogHeader>
 

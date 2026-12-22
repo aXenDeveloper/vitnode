@@ -19,14 +19,14 @@ import { validationProject } from "./validation.js";
 if (!isSupportedNodeVersion(process.versions.node)) {
   console.error(
     color.red(
-      `\nError: VitNode requires Node.js ${supportedNodeRangeLabel}.\nYou are currently using Node.js ${process.versions.node}\n`,
+      `\nError: VitNode requires Node.js ${supportedNodeRangeLabel}.\nYou’re using Node.js ${process.versions.node}\n`,
     ),
   );
   process.exit(1);
 }
 
 process.on("uncaughtException", (error: Error) => {
-  console.error(color.red("An unexpected error occurred:"));
+  console.error(color.red("create-vitnode-app stopped because of an error:"));
   console.error(color.red(error.stack ?? error.message));
   process.exit(1);
 });

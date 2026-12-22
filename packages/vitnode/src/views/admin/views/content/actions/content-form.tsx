@@ -605,7 +605,11 @@ const ContentFormFields = ({
 
     if (mutation.unchanged) {
       if (incomplete.length > 0) warnIncomplete(incomplete);
-      else toast.info(t("edit.unchanged"));
+      else {
+        toast.info(t("edit.unchanged"), {
+          description: t("edit.unchanged_desc"),
+        });
+      }
 
       return;
     }
@@ -618,7 +622,7 @@ const ContentFormFields = ({
     const toastTitle =
       contentTitleFromValues(spec, submitted, locale) ??
       title ??
-      t("create.desc", { name: singular });
+      t("saved_desc");
 
     const published =
       !data &&

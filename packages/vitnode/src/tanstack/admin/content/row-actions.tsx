@@ -69,6 +69,7 @@ import {
   CONTENT_VISIBILITY_ICONS,
   ContentVisibilityDialog,
 } from "@/views/admin/views/content/actions/visibility-dialog";
+import { contentNounArgs } from "@/views/admin/views/content/content-labels";
 import { contentDuplicateErrorMessage } from "@/views/admin/views/content/lib/duplicate-feedback";
 import { contentErrorKey } from "@/views/admin/views/content/lib/mutation-feedback";
 import { contentRowTitle } from "@/views/admin/views/content/table/columns";
@@ -166,9 +167,7 @@ const PublishRowAction = ({
   const t = published ? tUnpublish : tPublish;
   const label = tActions(action);
   const Icon = published ? FileIcon : PaperPlaneTiltIcon;
-  const description = t.rich("desc", {
-    title: () => <span className="text-foreground font-bold">{title}</span>,
-  });
+  const description = t("desc");
 
   return (
     <ConfirmActionAlertDialog
@@ -202,8 +201,8 @@ const PublishRowAction = ({
         onClose();
       }}
       submitVariant={published ? "destructive" : "default"}
-      textSubmit={t("confirm")}
-      title={t("title", { name: singular })}
+      textSubmit={t("confirm", contentNounArgs(singular))}
+      title={t("title", { title })}
     >
       <TooltipGroupTrigger
         content={label}
@@ -474,9 +473,10 @@ const MoveRowPanel = ({
   const queryClient = useQueryClient();
   const showError = useMutationToast();
   const target = contentApiTarget(definition, pluginId);
-  const field = definition.move.field ?? "";
-  const fieldLabel = labelField(field);
-  const current = row[field];
+  const fieldName = definition.move.field ?? "";
+  const fieldLabel = labelField(fieldName);
+  const field = contentNounArgs(fieldLabel).noun;
+  const current = row[fieldName];
 
   const move = async (to: ContentId): Promise<boolean> => {
     const result = await moveContentRow(queryClient, {
@@ -505,7 +505,7 @@ const MoveRowPanel = ({
     }
 
     if (result.changed === false) {
-      toast.info(tMove("unchanged", { field: fieldLabel }), {
+      toast.info(tMove("unchanged", { field }), {
         description: title,
       });
 
@@ -522,10 +522,7 @@ const MoveRowPanel = ({
   return (
     <ContentMoveDialog
       definition={definition}
-      description={tMove.rich("desc", {
-        field: fieldLabel,
-        title: () => <span className="text-foreground font-bold">{title}</span>,
-      })}
+      description={tMove("desc", { field })}
       fieldLabel={fieldLabel}
       finalFocus={finalFocus}
       {...(typeof current === "number" || typeof current === "string"
@@ -535,7 +532,7 @@ const MoveRowPanel = ({
       onOpenChange={onOpenChange}
       open={open}
       target={target}
-      title={tMove("title", { name: singular })}
+      title={tMove("title", { title })}
     />
   );
 };
@@ -573,9 +570,7 @@ const DeleteRowPanel = ({
 
   return (
     <ConfirmActionAlertDialog
-      description={tDelete.rich("desc", {
-        title: () => <span className="text-foreground font-bold">{title}</span>,
-      })}
+      description={tDelete("desc", contentNounArgs(singular))}
       finalFocus={finalFocus}
       icon={<TrashIcon aria-hidden weight="duotone" />}
       onOpenChange={onOpenChange}
@@ -608,8 +603,8 @@ const DeleteRowPanel = ({
         onClose();
       }}
       open={open}
-      textSubmit={tDelete("confirm")}
-      title={tDelete("title", { name: singular })}
+      textSubmit={tDelete("confirm", contentNounArgs(singular))}
+      title={tDelete("title", { title })}
     />
   );
 };
