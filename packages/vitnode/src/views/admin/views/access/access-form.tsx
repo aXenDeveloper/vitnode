@@ -12,6 +12,7 @@ import {
   ArrowClockwiseIcon,
   FloppyDiskIcon,
   PaperclipIcon,
+  ProhibitIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
   TreeStructureIcon,
@@ -23,8 +24,12 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
+import {
+  CONTENT_ACCESS_ACTIONS,
+  CONTENT_ACCESS_NOBODY_ACTIONS,
+} from "@vitnode/api/content/access/const";
 import { zodContentAccessOverrides } from "@vitnode/api/content/access/policy";
+import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -92,6 +97,10 @@ export interface ContentAccessFormProps {
 const modeKey = (action: ContentAccessAction) => `${action}Mode`;
 const rolesKey = (action: ContentAccessAction) => `${action}Roles`;
 
+/** Whether no group ticked is a rule of its own - nobody - for `action`. */
+const allowsNobody = (action: ContentAccessAction) =>
+  CONTENT_ACCESS_NOBODY_ACTIONS.includes(action);
+
 const buildFormSchema = (response: ContentAccessAdminResponse) => {
   const shape: Record<string, z.ZodType> = {};
   const knownRoleIds = new Set(response.roles.map(role => role.id));
@@ -118,6 +127,7 @@ const buildFormSchema = (response: ContentAccessAdminResponse) => {
       const roles = values[rolesKey(action)];
       if (
         values[modeKey(action)] === "roles" &&
+        !allowsNobody(action) &&
         (!Array.isArray(roles) || roles.length === 0)
       ) {
         ctx.addIssue({
@@ -130,7 +140,10 @@ const buildFormSchema = (response: ContentAccessAdminResponse) => {
   });
 };
 
-/** The overrides the form's values describe. `roles` with none picked is left out. */
+/**
+ * The overrides the form's values describe. `roles` with none picked is left
+ * out, except where it means nobody.
+ */
 const overridesOf = (
   values: Record<string, unknown>,
 ): ContentAccessOverrides => {
@@ -140,7 +153,11 @@ const overridesOf = (
     const roles = values[rolesKey(action)];
     if (mode === "everyone" || mode === "members") {
       overrides[action] = { mode };
-    } else if (mode === "roles" && Array.isArray(roles) && roles.length > 0) {
+    } else if (
+      mode === "roles" &&
+      Array.isArray(roles) &&
+      (roles.length > 0 || allowsNobody(action))
+    ) {
       overrides[action] = {
         mode: "roles",
         roleIds: roles.filter((id): id is number => typeof id === "number"),
@@ -270,7 +287,8 @@ const AccessBody = ({
           return (
             rule !== "inherit" &&
             rule.mode === "roles" &&
-            rule.roleIds.length === 0
+            rule.roleIds.length === 0 &&
+            !allowsNobody(action)
           );
         })
       : [];
@@ -311,22 +329,37 @@ const AccessBody = ({
       <div className="flex flex-col gap-3 px-4 py-4 sm:px-6">
         {data.report.warnings.length > 0 ? (
           <ul className="flex flex-col gap-2">
-            {data.report.warnings.map(warning => (
-              <li
-                className="bg-destructive/10 text-destructive flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty"
-                key={`${warning.action}-${warning.scopeId}`}
-              >
-                <WarningIcon
-                  aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0"
-                  weight="duotone"
-                />
-                {t("warnings.nobody", {
-                  action: t(`actions.${warning.action}.label`),
-                  scope: nameOf(warning.scopeId),
-                })}
-              </li>
-            ))}
+            {data.report.warnings.map(warning => {
+              // Nobody is a choice here, not a rule that lost its roles.
+              const isChoice = allowsNobody(warning.action);
+              const NoteIcon = isChoice ? ProhibitIcon : WarningIcon;
+
+              return (
+                <li
+                  className={cn(
+                    "flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty",
+                    isChoice
+                      ? "bg-muted text-foreground"
+                      : "bg-destructive/10 text-destructive",
+                  )}
+                  key={`${warning.action}-${warning.scopeId}`}
+                >
+                  <NoteIcon
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                    weight="duotone"
+                  />
+                  {isChoice
+                    ? t("warnings.nobody_create", {
+                        scope: nameOf(warning.scopeId),
+                      })
+                    : t("warnings.nobody", {
+                        action: t(`actions.${warning.action}.label`),
+                        scope: nameOf(warning.scopeId),
+                      })}
+                </li>
+              );
+            })}
           </ul>
         ) : null}
 
@@ -532,9 +565,9 @@ const AccessForm = ({
 
 /**
  * The access editor of one scope - a container, a blog category, any scope a
- * plugin declares: who may view, read, comment and download, as a matrix of
- * guests, signed-in members and roles by action. Each action inherits or is
- * set here; a lock marks a ticked group a parent or a prerequisite still
+ * plugin declares: who may view, read, create, comment and download, as a
+ * matrix of guests, signed-in members and roles by action. Each action inherits
+ * or is set here; a lock marks a ticked group a parent or a prerequisite still
  * keeps out. Rendered in {@link ContentAccessDialog}.
  */
 export const ContentAccessFormContent = (props: ContentAccessFormProps) => {

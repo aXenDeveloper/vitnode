@@ -9,6 +9,7 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { Forum } from "./forum-data";
+import type { TopicDestination } from "./topic-destinations";
 
 import { ForumIcon } from "./forum-ui";
 import { useSimilarTopics } from "./topic-similar";
@@ -29,7 +30,7 @@ export const ForumLabel = ({ forum }: { forum: Forum }) => (
  * The forums as cascader options, siblings in their manual order: each with
  * its icon, its color for the row's tint and its description.
  */
-const forumOptions = (forums: Forum[]) => {
+const forumOptions = (forums: TopicDestination[]) => {
   const byParent = Map.groupBy(forums, forum => forum.parentId);
   const options = (parentId: null | number): CascaderOption[] =>
     (byParent.get(parentId) ?? [])
@@ -48,7 +49,7 @@ const forumOptions = (forums: Forum[]) => {
               icon={forum.metadata.icon}
             />
           ),
-          label: forum.name,
+          label: forum.label ?? forum.name,
           value: String(forum.id),
         };
       });
@@ -67,7 +68,7 @@ export const ForumCascader = ({
 }: ItemAutoFormComponentProps & {
   /** The row that picks a forum with subforums; "Post in {forum}" by default. */
   branchLabel?: (forum: string) => string;
-  forums: Forum[];
+  forums: TopicDestination[];
 }) => {
   const t = useTranslations("@vitnode/forum.topics.form.forum");
   const options = React.useMemo(() => forumOptions(forums), [forums]);
@@ -141,7 +142,11 @@ export const TopicForumField = ({
   forums,
   title,
   ...props
-}: ItemAutoFormComponentProps & { forums: Forum[]; title: string }) => {
+}: ItemAutoFormComponentProps & {
+  /** The forums the viewer may start a topic in. */
+  forums: TopicDestination[];
+  title: string;
+}) => {
   const t = useTranslations("@vitnode/forum.topics.form.forum");
   const { items: similar, searched } = useSimilarTopics(title);
   const value =

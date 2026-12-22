@@ -1,11 +1,13 @@
 /**
- * What an access policy decides, in prerequisite order: each action needs the
- * one before it (`read` needs `view`, `comment` and `downloadAttachments` need
- * `read`).
+ * What an access policy decides, in prerequisite order: `read` needs `view`,
+ * and `create`, `comment` and `downloadAttachments` each need `read` but not
+ * one another. `create` is starting a new top-level record in the scope, such
+ * as a forum topic; `comment` is replying to one.
  */
 export const CONTENT_ACCESS_ACTIONS = [
   "view",
   "read",
+  "create",
   "comment",
   "downloadAttachments",
 ] as const;
@@ -16,9 +18,17 @@ export const CONTENT_ACCESS_MODES = ["everyone", "members", "roles"] as const;
 export const CONTENT_ACCESS_PREREQUISITES = {
   view: null,
   read: "view",
+  create: "read",
   comment: "read",
   downloadAttachments: "read",
 } as const;
+
+/**
+ * The actions an administrator may close to everybody with an empty role list.
+ * For any other action an empty list only appears once its roles are deleted.
+ */
+export const CONTENT_ACCESS_NOBODY_ACTIONS: readonly (typeof CONTENT_ACCESS_ACTIONS)[number][] =
+  ["create"];
 
 /** The most roles one audience may list. */
 export const CONTENT_ACCESS_MAX_ROLES = 100;

@@ -298,7 +298,7 @@ Issue codes:
 | `invalid_json`                                          | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.invalidJson` | The body is not JSON                                                                    |
 | `edit_window_closed`                                    | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed` | On `403`: the container's `authorEdit` no longer lets the owner edit               |
 | `moderators_only`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.moderatorsOnly` | On `403`: the container has `create: "moderators"` and you hold no `can_edit` there  |
-| `access_denied`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied` | On `403`: the [access rules](/docs/content-engine/access) of the record's scope keep you from writing there |
+| `access_denied`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied` | On `403`: the [access rules](/docs/content-engine/access) of the record's scope keep you from writing there: **Create** for a new top-level record, **Comment** for a reply, **Read** for an edit |
 | `closed`                                                | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed`      | On `403`: a reply under a [closed](/docs/content-engine/close) thread root                |
 | `filtered_word`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.filteredWord` | On `422`: a word filter refused the field. `message` lists the words to remove          |
 | `new_member_link`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.newMemberLink` | On `422`: members below the trust threshold may not post links yet                     |

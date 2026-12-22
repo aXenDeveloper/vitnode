@@ -338,12 +338,16 @@ export const createContentPublicWriteService = <
   };
 
   const accessModel = model as unknown as AnyContentModel;
-  // A reply is written under its parent's `comment` rule; anything else needs
-  // to read the scope it is written into.
-  const writeAction = (): ContentAccessAction =>
-    contentAccessSourceOf(c, accessModel)?.kind === "parent"
-      ? "comment"
-      : "read";
+  // A reply is written - and edited - under its parent's `comment` rule. A
+  // top-level record needs its scopes' `create` rule to start and only their
+  // `read` rule to edit, so closing a forum to new topics leaves old ones alone.
+  const writeAction = (operation: "create" | "update"): ContentAccessAction => {
+    if (contentAccessSourceOf(c, accessModel)?.kind === "parent") {
+      return "comment";
+    }
+
+    return operation === "create" ? "create" : "read";
+  };
 
   /**
    * The access rules of the scopes a write lands in, decided from the
@@ -352,13 +356,16 @@ export const createContentPublicWriteService = <
    * see is a 404, like a record that does not exist.
    */
   const assertWriteAccess = async (
+    operation: "create" | "update",
     scopes: ContentAccessScopeRef[] | null | undefined,
   ): Promise<void> => {
     if (!scopes) throw deny("notFound");
     if (scopes.length === 0) return;
 
-    const action = writeAction();
-    const decision = await decideContentAccessForScopes(c, { action, scopes });
+    const decision = await decideContentAccessForScopes(c, {
+      action: writeAction(operation),
+      scopes,
+    });
     if (decision.allowed) return;
 
     const visible = await decideContentAccessForScopes(c, {
@@ -721,6 +728,7 @@ export const createContentPublicWriteService = <
     if (!row) throw deny("notFound");
 
     await assertWriteAccess(
+      "update",
       (
         await contentRecordAccessScopes(c, accessModel, [row.id as ContentId])
       ).get(contentIdKey(row.id as ContentId)),
@@ -864,6 +872,7 @@ export const createContentPublicWriteService = <
         await assertTagChoices(tx, parsed, null);
         await assertRichTextFileOrigins(tx, parsed, { userId: actor.userId });
         await assertWriteAccess(
+          "create",
           await contentAccessScopesForValues(c, accessModel, parsed),
         );
         await assertThreadRootOpen(parsed);
@@ -1113,6 +1122,7 @@ export const createContentPublicWriteService = <
           userId: actor.userId,
         });
         await assertWriteAccess(
+          "update",
           await contentAccessScopesForValues(c, accessModel, values),
         );
 

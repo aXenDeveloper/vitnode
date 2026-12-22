@@ -135,8 +135,9 @@ export const resolveContentViewerPermissions = async (
   const accessModel = model as unknown as Parameters<
     typeof contentRecordAccessFlags
   >[1];
-  // Replies are written under their parent's `comment` rule, everything else
-  // under the scope's `read` rule.
+  // Replies are edited under their parent's `comment` rule, everything else
+  // under the scope's `read` rule - never `create`, which only decides who
+  // starts a new record.
   const writeFlag: keyof ContentAccessFlags =
     contentAccessSourceOf(c, accessModel)?.kind === "parent"
       ? "canComment"
@@ -314,7 +315,7 @@ export const contentPermissionsRoute = <
     route: {
       method: "get",
       path: "/permissions",
-      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, edit, delete, hide, close, move, report it or warn its author`,
+      description: `What the current visitor may do with each listed ${name}: read, comment on, download from, start another in the same place, edit, delete, hide, close, move, report it or warn its author`,
       request: {
         query: z.object({
           ids: z
@@ -332,6 +333,7 @@ export const contentPermissionsRoute = <
                   z.object({
                     canClose: z.boolean(),
                     canComment: z.boolean(),
+                    canCreate: z.boolean(),
                     canDelete: z.boolean(),
                     canDownloadAttachments: z.boolean(),
                     canEdit: z.boolean(),

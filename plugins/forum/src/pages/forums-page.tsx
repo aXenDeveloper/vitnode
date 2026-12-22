@@ -45,6 +45,7 @@ import {
 } from "./forum-queries";
 import { ForumTree } from "./forum-tree";
 import { ForumShell } from "./forum-ui";
+import { canStartTopic } from "./topic-destinations";
 import {
   FeedSortNav,
   MarkAllReadButton,
@@ -96,6 +97,7 @@ const ForumsPage = ({
   const tree = React.useMemo(() => contentContainerTree(forums), [forums]);
   const stats = indexBy(loaderData.stats, item => item.forumId);
   const forumsById = indexBy(forums, item => item.id);
+  const canCreate = forums.some(canStartTopic);
   const feed = useTopicFeed(search);
   const router = useRouter();
   // Keep the mobile view on Back without changing the feed query or its cache key.
@@ -157,10 +159,12 @@ const ForumsPage = ({
             </h1>
             <div className="flex items-center gap-2">
               <MarkAllReadButton reads={feed.reads} />
-              <HrefLink className={buttonVariants()} href={topicNewHref()}>
-                <NotePencilIcon aria-hidden="true" weight="duotone" />
-                {t("new_topic")}
-              </HrefLink>
+              {canCreate ? (
+                <HrefLink className={buttonVariants()} href={topicNewHref()}>
+                  <NotePencilIcon aria-hidden="true" weight="duotone" />
+                  {t("new_topic")}
+                </HrefLink>
+              ) : null}
             </div>
           </header>
 
@@ -203,6 +207,7 @@ const ForumsPage = ({
             {/* A hidden virtual list must not adjust the directory's scroll position. */}
             <React.Activity mode={narrow && browse ? "hidden" : "visible"}>
               <TopicFeed
+                canCreate={canCreate}
                 forums={forumsById}
                 hrefFor={feedHref}
                 request={search}

@@ -51,6 +51,9 @@ import {
 
 export type ContentAccessRuleValue = "inherit" | ContentAccessAudience;
 
+const isNobody = (audience: ContentAccessAudience) =>
+  audience.mode === "roles" && audience.roleIds.length === 0;
+
 const IMPLIED_CHECKBOX =
   "data-checked:border-primary/40 data-checked:bg-primary/40 dark:data-checked:bg-primary/40";
 
@@ -60,7 +63,7 @@ const BlockedLock = ({ desc, title }: { desc: string; title: string }) => (
       render={
         <button
           aria-label={`${title}. ${desc}`}
-          className="text-warn hover:bg-warn/10 focus-visible:ring-ring/50 relative flex size-6 items-center justify-center rounded-md transition-colors duration-150 outline-none after:absolute after:-inset-1 focus-visible:ring-3"
+          className="text-warn hover:bg-warn/10 focus-visible:ring-ring/50 relative flex h-6 w-4 items-center justify-center rounded-md transition-colors duration-150 outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-3 sm:w-6 sm:after:-inset-x-1"
           type="button"
         >
           <LockIcon aria-hidden="true" className="size-3.5" weight="duotone" />
@@ -75,8 +78,8 @@ const BlockedLock = ({ desc, title }: { desc: string; title: string }) => (
 );
 
 /**
- * Who may view, read, comment on and download from one scope, as a matrix of
- * groups by action. Roles fold into one row until expanded. A ticked group
+ * Who may view, read, create, comment and download in one scope, as a matrix
+ * of groups by action. Roles fold into one row until expanded. A ticked group
  * that a parent or a prerequisite still keeps out gets a lock explaining why,
  * from the server's preview of the unsaved rules.
  */
@@ -201,7 +204,7 @@ export const ContentAccessMatrix = ({
             }}
           />
           {blocker ? (
-            <span className="absolute start-full ms-1">
+            <span className="absolute start-full sm:ms-1">
               <BlockedLock desc={blocker.desc} title={blocker.title} />
             </span>
           ) : null}
@@ -273,9 +276,16 @@ export const ContentAccessMatrix = ({
                           </span>
                         </>
                       ) : (
-                        <span className="text-muted-foreground truncate">
-                          {tMatrix("inherit.set_here")}
-                        </span>
+                        <>
+                          {isNobody(audienceOf(action)) ? (
+                            <span className="truncate font-medium">
+                              {shortAudience(audienceOf(action))}
+                            </span>
+                          ) : null}
+                          <span className="text-muted-foreground truncate">
+                            {tMatrix("inherit.set_here")}
+                          </span>
+                        </>
                       )}
                     </span>
                   </span>

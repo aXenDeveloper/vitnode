@@ -5,6 +5,7 @@ import type { CONTENT_ACCESS_MODES } from "./const";
 import {
   CONTENT_ACCESS_ACTIONS,
   CONTENT_ACCESS_MAX_ROLES,
+  CONTENT_ACCESS_NOBODY_ACTIONS,
   CONTENT_ACCESS_PREREQUISITES,
 } from "./const";
 
@@ -119,25 +120,38 @@ export const CONTENT_ACCESS_DENY_ALL: ContentAccessAudience = {
   roleIds: [],
 };
 
-const zodRoleIds = z
-  .array(z.number().int().positive())
-  .min(1)
-  .max(CONTENT_ACCESS_MAX_ROLES)
-  .transform(ids => [...new Set(ids)].sort((a, b) => a - b));
+const savedAudience = (minRoles: 0 | 1) =>
+  z.discriminatedUnion("mode", [
+    z.strictObject({ mode: z.literal("everyone") }),
+    z.strictObject({ mode: z.literal("members") }),
+    z.strictObject({
+      mode: z.literal("roles"),
+      roleIds: z
+        .array(z.number().int().positive())
+        .min(minRoles)
+        .max(CONTENT_ACCESS_MAX_ROLES)
+        .transform(ids => [...new Set(ids)].sort((a, b) => a - b)),
+    }),
+  ]);
 
 /** An audience as an administrator saves it: a `roles` audience names a role. */
-export const zodContentAccessAudience = z.discriminatedUnion("mode", [
-  z.strictObject({ mode: z.literal("everyone") }),
-  z.strictObject({ mode: z.literal("members") }),
-  z.strictObject({ mode: z.literal("roles"), roleIds: zodRoleIds }),
-]);
+export const zodContentAccessAudience = savedAudience(1);
 
-/** What a scope saves: one audience per action it overrides. */
+/** The same, where an empty role list is allowed and means nobody. */
+const zodAudienceOrNobody = savedAudience(0);
+
+/**
+ * What a scope saves: one audience per action it overrides. Only
+ * `CONTENT_ACCESS_NOBODY_ACTIONS` accept a `roles` audience without a role.
+ */
 export const zodContentAccessOverrides = z.strictObject(
   Object.fromEntries(
     CONTENT_ACCESS_ACTIONS.map(action => [
       action,
-      zodContentAccessAudience.optional(),
+      (CONTENT_ACCESS_NOBODY_ACTIONS.includes(action)
+        ? zodAudienceOrNobody
+        : zodContentAccessAudience
+      ).optional(),
     ]),
   ) as Record<
     ContentAccessAction,
@@ -384,9 +398,15 @@ export const decideContentAccess = (
     : { allowed: true, reason: "granted" };
 };
 
-/** The four yes/no answers a frontend reads for one scope or record. */
+/** The yes/no answers a frontend reads for one scope or record. */
 export interface ContentAccessFlags {
   canComment: boolean;
+  /**
+   * The access rules let the viewer start a new top-level record in the scope.
+   * It says nothing about signing in, publishing rules or approval: a guest
+   * reads `true` where creating is open to everyone, and still has to sign in.
+   */
+  canCreate: boolean;
   canDownloadAttachments: boolean;
   canRead: boolean;
   canView: boolean;
@@ -394,6 +414,7 @@ export interface ContentAccessFlags {
 
 export const contentAccessFlagKey = {
   comment: "canComment",
+  create: "canCreate",
   downloadAttachments: "canDownloadAttachments",
   read: "canRead",
   view: "canView",
@@ -401,6 +422,7 @@ export const contentAccessFlagKey = {
 
 export const CONTENT_ACCESS_OPEN_FLAGS: ContentAccessFlags = {
   canComment: true,
+  canCreate: true,
   canDownloadAttachments: true,
   canRead: true,
   canView: true,
@@ -408,6 +430,7 @@ export const CONTENT_ACCESS_OPEN_FLAGS: ContentAccessFlags = {
 
 export const zodContentAccessFlags = z.object({
   canComment: z.boolean(),
+  canCreate: z.boolean(),
   canDownloadAttachments: z.boolean(),
   canRead: z.boolean(),
   canView: z.boolean(),

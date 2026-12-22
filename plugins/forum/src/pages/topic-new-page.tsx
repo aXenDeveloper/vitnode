@@ -4,12 +4,14 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 import {
   ArrowLeftIcon,
   ChartBarHorizontalIcon,
+  LockIcon,
   PaperPlaneTiltIcon,
   PencilLineIcon,
   TrashIcon,
   TreeStructureIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import {
   AutoForm,
   type AutoFormOnSubmit,
@@ -40,7 +42,7 @@ import {
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React, { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import {
   FORUM_NEW_TOPIC_ZONE_IDS,
@@ -56,10 +58,15 @@ import {
 import type { Forum } from "./forum-data";
 import type { TopicNewSearch } from "./forum-links";
 import type { PollDraft, PollDraftErrors } from "./poll/poll-draft";
+import type { TopicDestination } from "./topic-destinations";
 
-import { useForumRejection } from "./forum-errors";
+import { isForumAccessLost, useForumRejection } from "./forum-errors";
 import { FORUM_HREF, topicEditHref, topicHref } from "./forum-links";
-import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
+import {
+  forumsQueryOptions,
+  invalidateForumTopics,
+  refetchForums,
+} from "./forum-queries";
 import { forumPageCrumbs } from "./forum-ui";
 import {
   emptyPollDraft,
@@ -81,6 +88,7 @@ import {
   useDraft,
 } from "./topic-composer";
 import { ComposerFrame } from "./topic-composer-ui";
+import { canStartTopic, topicDestinations } from "./topic-destinations";
 import {
   createTopicCreateFormSchema,
   TOPIC_FORM_FIELDS,
@@ -295,28 +303,46 @@ const NewTopicReadyFrame = ({ poll }: { poll: null | PollDraft }) => {
 };
 
 const LiveForumField = (
-  props: ItemAutoFormComponentProps & { forums: Forum[] },
-) => <TopicForumField {...props} title={useDraft().title ?? ""} />;
+  props: ItemAutoFormComponentProps & { forums: TopicDestination[] },
+) => {
+  const t = useTranslations("@vitnode/forum.topics.new.no_access");
 
-const NoForums = () => {
-  const t = useTranslations("@vitnode/forum.topics.new.no_forums");
+  return (
+    <>
+      {props.forums.length === 0 ? (
+        <Alert role="alert" variant="warning">
+          <AlertDescription>{t("draft")}</AlertDescription>
+        </Alert>
+      ) : null}
+      <TopicForumField {...props} title={useDraft().title ?? ""} />
+    </>
+  );
+};
+
+/** No forum exists yet, or none takes topics from this member. */
+const NoForums = ({ reason }: { reason: "no_access" | "no_forums" }) => {
+  const t = useTranslations("@vitnode/forum.topics.new");
 
   return (
     <div className="container mx-auto flex max-w-3xl px-4 py-8 md:py-12">
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <TreeStructureIcon aria-hidden="true" weight="duotone" />
+            {reason === "no_access" ? (
+              <LockIcon aria-hidden="true" weight="duotone" />
+            ) : (
+              <TreeStructureIcon aria-hidden="true" weight="duotone" />
+            )}
           </EmptyMedia>
-          <EmptyTitle render={<h1 />}>{t("title")}</EmptyTitle>
-          <EmptyDescription>{t("desc")}</EmptyDescription>
+          <EmptyTitle render={<h1 />}>{t(`${reason}.title`)}</EmptyTitle>
+          <EmptyDescription>{t(`${reason}.desc`)}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <HrefLink
             className={buttonVariants({ variant: "outline" })}
             href={FORUM_HREF}
           >
-            {t("action")}
+            {t("no_forums.action")}
           </HrefLink>
         </EmptyContent>
       </Empty>
@@ -327,7 +353,8 @@ const NoForums = () => {
 /**
  * Start a topic, laid out like the AdminCP article editor: the topic in the
  * main frame, with similar topics in a panel under the title while it has
- * focus, and where it goes plus a readiness checklist in the side column.
+ * focus, and where it goes plus a readiness checklist in the side column. Only
+ * forums that take topics from the member can be chosen.
  */
 const TopicNewPage = ({
   loaderData: forums,
@@ -346,22 +373,28 @@ const TopicNewPage = ({
   const [pollErrors, setPollErrors] = useState<PollDraftErrors>({});
   const grants = useQuery(pollGrantsQueryOptions(user?.id ?? null));
   const pollFrameRef = React.useRef<HTMLDivElement>(null);
-  const [first, ...rest] = forums.map(forum => String(forum.id));
+  const router = useRouter();
+  const locale = useLocale();
+  const destinations = React.useMemo(() => topicDestinations(forums), [forums]);
   const formSchema = React.useMemo(
     () =>
-      first === undefined
-        ? null
-        : createTopicCreateFormSchema(
-            tForm,
-            [first, ...rest],
-            search.forum === undefined ? undefined : String(search.forum),
-          ),
-    // The forum list and the link's forum decide the schema; `tForm` is stable.
+      createTopicCreateFormSchema(
+        tForm,
+        destinations.map(forum => String(forum.id)),
+        search.forum === undefined ? undefined : String(search.forum),
+      ),
+    // The destinations and the link's forum decide the schema; `tForm` is stable.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-    [forums, search.forum],
+    [destinations, search.forum],
   );
+  // Once the composer is up it stays up: losing the last forum mid-draft must
+  // not throw the draft away.
+  const [composing, setComposing] = useState(destinations.length > 0);
+  if (!composing && destinations.length > 0) setComposing(true);
 
-  if (!formSchema) return <NoForums />;
+  if (!composing) {
+    return <NoForums reason={forums.length > 0 ? "no_access" : "no_forums"} />;
+  }
 
   const onSubmit: AutoFormOnSubmit<TopicCreateFormSchema> = async (
     { forum, tags, ...values },
@@ -463,7 +496,24 @@ const TopicNewPage = ({
       }
     }
 
+    const accessLost = await isForumAccessLost(res);
     await rejectTopic(res, form);
+    if (!accessLost) return;
+
+    // The forum closed to this member while they wrote. Offer what is open
+    // now and let them choose again; the draft and the poll stay.
+    const latest = await refetchForums(queryClient, locale).catch(() => null);
+    if (!latest) return;
+    await router.invalidate();
+    if (latest.some(item => String(item.id) === forum && canStartTopic(item))) {
+      return;
+    }
+    // Not validated here, or "Choose a forum" would double the reason below.
+    form.setFieldValue("forum", undefined, { dontValidate: true });
+    // With none left the notice above the picker says so instead.
+    if (latest.some(canStartTopic)) {
+      setFormFieldError(form, "forum", tErrors("issues.forum_no_new_topics"));
+    }
   };
 
   const pollFrame = (
@@ -493,7 +543,9 @@ const TopicNewPage = ({
             { id: "title", component: props => <TitleField {...props} /> },
             {
               id: "forum",
-              component: props => <LiveForumField {...props} forums={forums} />,
+              component: props => (
+                <LiveForumField {...props} forums={destinations} />
+              ),
             },
             { id: "body", component: props => <BodyField {...props} /> },
             { id: "tags", component: props => <TagsField {...props} /> },

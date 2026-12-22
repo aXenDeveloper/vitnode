@@ -22,6 +22,7 @@ Cookie: vitnode_auth=<session>
       "id": 15,
       "canClose": false,
       "canComment": true,
+      "canCreate": true,
       "canDelete": false,
       "canDownloadAttachments": true,
       "canEdit": true,
@@ -50,6 +51,7 @@ Cookie: vitnode_auth=<session>
 | --- | --- | --- |
 | `canClose` | The type has `close`, the record is published, and `POST /{id}/close` (or `/reopen`) would accept the visitor: a moderator with `can_close` in the record's container, or the author when a role has **Allow closing own content**. Authors reopen only what they closed. See [Close records to comments](/docs/content-engine/close) | `false` |
 | `canComment` | The access rules allow a reply, and the record (or a reply's thread root) is not [closed](/docs/content-engine/close), unless the visitor is a moderator with `can_comment_closed` | Follows the access rules |
+| `canCreate` | The access rules let the visitor start another top-level record where this one is filed. Independent of `canEdit`, and it does not cover signing in, publishing rules or approval | Follows the access rules |
 | `canDelete` | `POST /{id}/delete` would accept the visitor: a moderator with `can_delete`, or the author when a role allows deleting own content | `false` |
 | `canEdit` | `GET /{id}/edit` and `PATCH /{id}` would accept the visitor: a moderator with `can_edit` in the record's container, or the owner while the record is not hidden, `update.own` is on and the container's `authorEdit` policy allows it | `false` |
 | `canHide` | The type has `visibility`, the record is published, and `POST /{id}/hide` (or `/unhide`) would accept the visitor: a moderator with `can_hide`, or the author when a role allows hiding own content. Authors unhide only what they hid | `false` |
@@ -81,7 +83,7 @@ const permissions = useContentPermissions({ fetch, ids, queryKey });
 
 | Returns | Type | Behavior |
 | --- | --- | --- |
-| `of(id)` | `(id) => ContentPermissions` | `{ canClose, canComment, canDelete, canEdit, canHide, canMove, canReact, canReport, canWarn }`. All `false` until known, for a record left out of `items` and for a record in a failed batch. Stable until an answer changes, so memoized rows can receive it |
+| `of(id)` | `(id) => ContentPermissions` | `{ canClose, canComment, canCreate, canDelete, canEdit, canHide, canMove, canReact, canReport, canWarn }`. All `false` until known, for a record left out of `items` and for a record in a failed batch. Stable until an answer changes, so memoized rows can receive it |
 | `isPending` | `boolean` | `true` while the session or any batch waits for its first answer. `false` for an empty `ids` list |
 | `isError` | `boolean` | `true` when at least one batch failed. Its records read as all `false`; the others keep their answers |
 

@@ -155,6 +155,7 @@ const mountLoaded = async (
 const NONE = {
   canClose: false,
   canComment: false,
+  canCreate: false,
   canDelete: false,
   canEdit: false,
   canHide: false,

@@ -72,6 +72,7 @@
       },
       "latest": "Latest topic",
       "no_topics_yet": "No topics yet - be the first!",
+      "no_topics": "No topics yet.",
       "deleted_user": "Deleted user",
       "not_found": {
         "title": "Forum not found",
@@ -83,7 +84,8 @@
       "topics": "Topics",
       "empty_forum": {
         "title": "Quiet in here",
-        "desc": "Nobody has started a topic in this forum yet. Break the ice!"
+        "desc": "Nobody has started a topic in this forum yet. Break the ice!",
+        "desc_no_create": "Nobody has started a topic in this forum yet."
       },
       "comment_count": "{count, plural, =0 {No comments} one {# comment} other {# comments}}",
       "media": {
@@ -99,6 +101,8 @@
         "unauthenticated": "Your session ended. Sign in and try again.",
         "unique": "A topic with this title already exists. Try a slightly different title.",
         "issues": {
+          "access_denied": "Your access to this forum has changed, so this was not saved.",
+          "forum_no_new_topics": "You can't start topics in this forum any more. Choose another one.",
           "edit_window_closed": "The time to edit this has run out. Ask a moderator if something needs fixing.",
           "moderators_only": "Only moderators can post in this forum.",
           "not_writable": "This field cannot be changed.",
@@ -262,6 +266,11 @@
           "title": "No forums yet",
           "desc": "There is nowhere to post a topic until an administrator opens a forum.",
           "action": "Back to the forum"
+        },
+        "no_access": {
+          "title": "No forum for you to post in",
+          "desc": "Right now your account can't start topics in any forum. You can still read and reply where the forums let you.",
+          "draft": "Your account can't start topics in any forum right now. Your draft stays here as long as you keep this page open."
         },
         "back": "Back to the forum",
         "posting_as": "Posting as {name}.",

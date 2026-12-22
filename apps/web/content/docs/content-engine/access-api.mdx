@@ -40,6 +40,7 @@ Content filed with a `field.container()` into the collection, and records under 
 | --------------------- | ------ | ------------------------------------------------------------------ |
 | `view`                | -      | Containers in lists, trees and breadcrumbs; the scope's own page   |
 | `read`                | `view` | Records: lists, detail, search, Discover, profiles, notifications  |
+| `create`              | `read` | New top-level records on the public write routes. In several scopes, every one must allow it |
 | `comment`             | `read` | Replies in a thread                                                |
 | `downloadAttachments` | `read` | Files other than images through the download route                 |
 
@@ -51,12 +52,14 @@ Content filed with a `field.container()` into the collection, and records under 
 
 - Root roles follow the rules like any other role: a roles audience lets one in only when its id is in `roleIds`.
 - A rule whose roles were all deleted, or that cannot be read, lets nobody in.
+- `create` may be saved with `roleIds: []`, which means nobody. Every other action needs at least one role.
+- `create` never authorizes a write alone. The writer must be signed in and pass the container's [publishing rules](/docs/content-engine/container-policies). Edits need `read`, not `create`. Moves and AdminCP writes use staff permissions.
 - Rules are stored per scope and action. An action without one inherits from the nearest ancestor, then the defaults, then `everyone`.
 - [How access is enforced](/docs/content-engine/access-behavior) lists every path that applies the rules.
 
 | Constant from `@vitnode/core/content` | Value                                 |
 | ------------------------------------- | ------------------------------------- |
-| `CONTENT_ACCESS_ACTIONS`              | The four actions                      |
+| `CONTENT_ACCESS_ACTIONS`              | Every action, in the order above      |
 | `CONTENT_ACCESS_MODES`                | `everyone`, `members`, `roles`        |
 | `CONTENT_ACCESS_PREREQUISITES`        | The action each action needs          |
 | `CONTENT_ACCESS_MAX_ROLES`            | `100`                                 |
@@ -94,7 +97,7 @@ if (!(await access.isOpen(topicContent))) {
 | `condition(model, action)`               | `SQL \| undefined`                       | A `WHERE` condition keeping only rows the viewer may act on. `undefined` when nothing is restricted |
 | `canRecord(model, id, action)`           | `boolean`                                | One record, from its current scopes. A missing record is `false`                             |
 | `canScope(familyId, scopeId, action)`    | `boolean`                                | One container or scope record. An unknown scope is `false`                                    |
-| `flags(model, ids)`                      | `Map<idKey, ContentAccessFlags>`         | The four flags per record                                                                    |
+| `flags(model, ids)`                      | `Map<idKey, ContentAccessFlags>`         | Every flag per record                                                                        |
 | `allowedScopes(familyId, action)`        | `{ all: boolean; ids: string[] }`        | The scopes of a family that allow the action. `all` when every scope does                    |
 | `isOpen(model)`                          | `boolean`                                | `true` when nothing in the model's family is restricted, so the response may be shared       |
 | `scopesFor(model, values)`               | `ContentAccessScopeRef[] \| null`        | The scopes a record would be in with these values, before it is saved                        |
@@ -114,7 +117,7 @@ For your own scope checks, the same path exports lower-level helpers that take `
 | `isContentAccessOpen`                | `isOpen()`                                 |
 | `contentRecordAccessScopes`          | Current scopes of saved records            |
 | `decideContentAccessForScopes`       | One action's decision for a list of scopes |
-| `contentAccessFlagsForScopes`        | The four flags for a list of scopes        |
+| `contentAccessFlagsForScopes`        | Every flag for a list of scopes            |
 | `contentAccessRequirementsForScopes` | Every requirement of a list of scopes      |
 | `expireContentAccessFamily`          | Expires a scope family's caches            |
 
@@ -126,13 +129,15 @@ For your own scope checks, the same path exports lower-level helpers that take `
 interface ContentAccessFlags {
   canView: boolean;
   canRead: boolean;
+  canCreate: boolean;
   canComment: boolean;
   canDownloadAttachments: boolean;
 }
 ```
 
 - Every record of the public container routes carries `access: ContentAccessFlags`. Collections without access answer every flag `true`.
-- `GET /permissions` of a content type adds the four flags to each record it returns, and leaves out records the viewer may not read.
+- `GET /permissions` of a content type adds the flags to each record it returns, and leaves out records the viewer may not read.
+- `canCreate` is the answer of the access rules only. A guest gets `true` where creating is open to everyone, so a **New topic** link can lead to sign-in, but an anonymous `POST` is still `401`.
 - Flags tell the UI what to offer. The server checks again on every request.
 
 ### Access required
@@ -171,7 +176,7 @@ The routes are mounted under the scope family's admin module, `/api/{pluginId}/a
 
 A content type filed under scopes gets `POST /access/effective` in its own module, such as `/api/@vitnode/blog/admin/content/posts/access/effective`. It takes `{ scopeIds }` (up to 50) and answers what readers need for each action across all of them, plus `missing` scope ids. `ContentAccessEffectiveNotice` from `@vitnode/core/views/admin/views/access/effective-notice` renders the answer in an editor as a **Public** or **Restricted** badge that opens the details.
 
-`overrides` is a partial `Record<action, audience>`. An action left out inherits. Call these routes with `rawFetcher`:
+`overrides` is a partial `Record<action, audience>`. `PUT` replaces all of them: an action left out inherits, so send back the ones you want to keep. Call these routes with `rawFetcher`:
 
 ```ts
 import { rawFetcher } from "@vitnode/core/tanstack/fetcher";
@@ -182,9 +187,16 @@ await rawFetcher({
   prefixPath: "/admin",
   module: "content/forum_forums",
   path: "/3/access",
-  body: { overrides: { read: { mode: "roles", roleIds: [4] } } },
+  body: {
+    overrides: {
+      create: { mode: "roles", roleIds: [7, 12] },
+      comment: { mode: "members" },
+    },
+  },
 });
 ```
+
+In this forum members can reply, and only holders of role 7 or 12 can start a topic.
 
 ### Errors
 
@@ -192,7 +204,7 @@ The routes answer `{ code, message }`:
 
 | Status | `code`               | When                                                                    |
 | ------ | -------------------- | ----------------------------------------------------------------------- |
-| `400`  | `invalidAccess`      | The body does not match the schema, such as `roles` with no `roleIds`   |
+| `400`  | `invalidAccess`      | The body does not match the schema, such as `roles` with empty `roleIds` on any action but `create` |
 | `400`  | `unknownRole`        | A role does not exist, or is the guest role                             |
 | `400`  | `unsupportedStorage` | A `downloadAttachments` rule other than `everyone`, or protecting files, without a private store |
 | `404`  | `notFound`           | No such scope, or the type has no access rules                          |

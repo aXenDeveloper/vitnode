@@ -17,6 +17,7 @@ import {
   topicNewHref,
 } from "./forum-links";
 import { ForumIcon, TimeAgo } from "./forum-ui";
+import { canStartTopic } from "./topic-destinations";
 
 type Stats = ReadonlyMap<number, ForumTreeStats>;
 
@@ -93,7 +94,7 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
 /**
  * The hover card of a forum in the sidebar tree: a cover (the newest topic's
  * picture, or the forum's color), the forum, its counts, the last post,
- * subforums and New topic.
+ * subforums and, where the viewer may start one, New topic.
  */
 export const ForumTreeCard = ({
   color,
@@ -153,7 +154,7 @@ export const ForumTreeCard = ({
                 <LastPostCard post={summary.lastPost} />
               ) : (
                 <p className="text-muted-foreground px-2 text-sm leading-relaxed">
-                  {t("no_topics_yet")}
+                  {t(canStartTopic(node) ? "no_topics_yet" : "no_topics")}
                 </p>
               )}
             </div>
@@ -202,13 +203,15 @@ export const ForumTreeCard = ({
               </div>
             ) : null}
 
-            <HrefLink
-              className={buttonVariants({ className: "w-full", size: "sm" })}
-              href={topicNewHref(node.id)}
-            >
-              <NotePencilIcon aria-hidden="true" weight="duotone" />
-              {t("new_topic")}
-            </HrefLink>
+            {canStartTopic(node) ? (
+              <HrefLink
+                className={buttonVariants({ className: "w-full", size: "sm" })}
+                href={topicNewHref(node.id)}
+              >
+                <NotePencilIcon aria-hidden="true" weight="duotone" />
+                {t("new_topic")}
+              </HrefLink>
+            ) : null}
           </>
         ) : (
           <span className="text-muted-foreground flex items-center gap-1.5 text-sm">

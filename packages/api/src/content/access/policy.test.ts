@@ -185,12 +185,14 @@ describe("resolveContentAccessRules", () => {
 
     expect(policy).toEqual({
       comment: MEMBERS,
+      create: { mode: "everyone" },
       downloadAttachments: { mode: "everyone" },
       read: MEMBERS,
       view: ROLES_4_5,
     });
     expect(sources).toEqual({
       comment: { kind: "default" },
+      create: { kind: "fallback" },
       downloadAttachments: { kind: "fallback" },
       read: { kind: "scope", scopeId: "parent" },
       view: { kind: "scope", scopeId: "child" },

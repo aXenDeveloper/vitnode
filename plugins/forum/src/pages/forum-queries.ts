@@ -335,6 +335,23 @@ export const forumsQueryOptions = (locale: string) =>
     staleTime: FORUM_TREE_STALE_TIME,
   });
 
+/**
+ * The forums read again now, after the server refused one the page still
+ * offered. Expires every forum's own page too.
+ */
+export const refetchForums = async (
+  queryClient: QueryClient,
+  locale: string,
+) => {
+  await queryClient.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      queryKey[0] === manifest.id &&
+      (queryKey[1] === "forum" || queryKey[1] === "forums"),
+  });
+
+  return await queryClient.query(forumsQueryOptions(locale));
+};
+
 export const forumStatsQueryOptions = (read = fetcher) =>
   queryOptions({
     meta: LOADER_DATA_QUERY_META,

@@ -11,8 +11,8 @@ import { ContentEngineError } from "./errors";
  * The `access` option of a content type, in one of two shapes:
  *
  * - `{ scope: true | { defaults } }` - the content type's records are access
- *   scopes themselves (a blog category): each gets its own view, read, comment
- *   and download rules in the AdminCP.
+ *   scopes themselves (a blog category): each gets its own view, read, create,
+ *   comment and download rules in the AdminCP.
  * - `{ from: "categoryId" }` - a relation field pointing at a scope content
  *   type. A record is readable only when **every** scope it points at allows
  *   the action.

@@ -3,6 +3,8 @@ import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
 import {
+  CONTENT_PUBLIC_WRITE_ISSUE_CODES,
+  ContentPublicWriteDenied,
   ContentPublicWriteInputError,
   zodContentConflict,
   zodContentPublicWriteRejection,
@@ -10,6 +12,7 @@ import {
 import {
   authorizeContentPublicWrite,
   ContentFilteredError,
+  createContentAccess,
   createContentPublicWriteService,
   effectiveContentPolicy,
   resolveContentPublicWriteActor,
@@ -62,6 +65,7 @@ import {
   toPollDescriptor,
   writeBallot,
 } from "@/api/polls/service";
+import { forumRef } from "@/content/refs";
 import { forum_poll_options, forum_polls } from "@/database/polls";
 import { topicContent } from "@/database/topics";
 import { manifest } from "@/manifest.gen";
@@ -176,6 +180,26 @@ const requireUser = (c: Context) => {
 };
 
 /**
+ * Refuses a member who may not start topics in the forum, before anything
+ * about that forum's polls is answered: a forum they may not see is a `404`,
+ * like one that never existed. The writer checks the same rule again.
+ */
+const assertMayStartTopicIn = async (c: Context, forumId: number) => {
+  const access = createContentAccess(c);
+  if (await access.canScope(forumRef.id, forumId, "create")) return;
+
+  const visible = await access.canScope(forumRef.id, forumId, "view");
+  throwContentPublicWriteError(
+    new ContentPublicWriteDenied({
+      contentTypeId,
+      issue: visible ? CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied : null,
+      reason: visible ? "forbidden" : "notFound",
+    }),
+    { action: "create", contentTypeId },
+  );
+};
+
+/**
  * Starts a topic with a poll, in one transaction: the topic goes through the
  * same public writer as `POST /content/topics` - ownership, the forum's
  * access and policies, approvals, the word filter for the poll's text too,
@@ -223,8 +247,13 @@ export const createTopicWithPollRoute = buildRoute({
         content: {
           "application/json": { schema: zodContentPublicWriteRejection },
         },
-        description:
-          "No role allowed to start polls, or no access to the forum",
+        description: "No role allowed to start polls or topics in the forum",
+      },
+      404: {
+        content: {
+          "application/json": { schema: zodContentPublicWriteRejection },
+        },
+        description: "No such forum, or one the member may not see",
       },
       409: {
         content: { "application/json": { schema: zodContentConflict } },
@@ -270,6 +299,7 @@ export const createTopicWithPollRoute = buildRoute({
         message: "None of your roles may start polls.",
       });
     }
+    await assertMayStartTopicIn(c, topic.values.forum);
     const forumSettings = await loadForumPollSettings(c, topic.values.forum);
     if (!forumSettings.polls) {
       throw rejection(403, "CONTENT_FORBIDDEN", {

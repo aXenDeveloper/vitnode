@@ -75,7 +75,7 @@ The AdminCP access routes emit it after the rules are saved and every cache they
 | `family`         | `string`         | The scope family: a container collection such as `forum.forums`, or a scope content type such as `blog.category`.        |
 | `scopeId`        | `string`         | The scope whose rules changed, as text: `"12"`.                                                                          |
 | `pluginId`       | `string`         | The plugin that registered the family.                                                                                   |
-| `changedActions` | `string[]`       | Actions whose rule this scope now sets differently or stopped setting: `view`, `read`, `comment`, `downloadAttachments`. |
+| `changedActions` | `string[]`       | Actions whose rule this scope now sets differently or stopped setting: `view`, `read`, `create`, `comment`, `downloadAttachments`. |
 | `userId`         | `number \| null` | The administrator who saved them.                                                                                        |
 
 ```ts title="plugins/forum/src/api/lib/events.ts"

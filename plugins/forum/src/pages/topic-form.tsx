@@ -46,12 +46,13 @@ export type TopicFormSchema = ReturnType<typeof createTopicFormSchema>;
 
 /**
  * The create form's schema: the topic fields plus the forum it goes in, one of
- * `ids`. `selected` (a forum named by the link) is the default when it is one
- * of them.
+ * `ids` - the forums the member may start a topic in. `selected` (a forum named
+ * by the link) is the default when it is one of them; otherwise the member has
+ * to choose one.
  */
 export const createTopicCreateFormSchema = (
   t: (key: "forum.required" | TopicFormKey) => string,
-  ids: [string, ...string[]],
+  ids: string[],
   selected: string | undefined,
 ) => {
   const forum = z.enum(ids, { error: t("forum.required") });

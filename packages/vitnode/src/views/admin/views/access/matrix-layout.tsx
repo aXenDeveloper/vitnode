@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   ChatIcon,
   EyeIcon,
+  NotePencilIcon,
   PaperclipIcon,
 } from "@phosphor-icons/react/ssr";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
@@ -13,14 +14,16 @@ import { useTranslations } from "use-intl";
 
 import { lineIcon } from "@/lib/line-icon";
 
+// The end padding on phones leaves room for a lock beside the last column.
 export const MATRIX_ROW =
-  "grid grid-cols-7 items-center border-b sm:grid-cols-6";
+  "grid grid-cols-8 items-center border-b pe-2 sm:grid-cols-7 sm:pe-0";
 export const MATRIX_GROUP_CELL =
   "col-span-3 min-w-0 px-4 py-2.5 text-start sm:col-span-2 sm:px-6";
 export const MATRIX_ACTION_CELL = "flex justify-center px-1 py-2.5";
 
 const ACTION_ICONS: Record<ContentAccessAction, React.ElementType> = {
   comment: ChatIcon,
+  create: NotePencilIcon,
   downloadAttachments: lineIcon(PaperclipIcon),
   read: BookOpenIcon,
   view: EyeIcon,
