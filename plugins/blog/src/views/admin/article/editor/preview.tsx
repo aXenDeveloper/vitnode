@@ -191,8 +191,10 @@ const DEVICE_SIZE: Record<Exclude<Device, "desktop">, Size> = {
 
 const MIN: Size = { h: 320, w: 320 };
 const MAX: Size = { h: 2400, w: 2560 };
-/** Room around the frame for the resize handles. */
-const STAGE_PADDING = 48;
+/** Below this stage width there is no room to resize, so the handles hide. */
+const RESIZABLE_FROM = 640;
+/** Room around the frame, wide enough for the resize handles where they show. */
+const stagePadding = (stage: Size) => (stage.w < RESIZABLE_FROM ? 16 : 48);
 
 const clampSize = (size: Size): Size => ({
   h: Math.round(Math.min(MAX.h, Math.max(MIN.h, size.h))),
@@ -354,18 +356,14 @@ const PreviewPane = ({
   const [frozenScale, setFrozenScale] = React.useState<null | number>(null);
   const stageRef = React.useRef<HTMLDivElement>(null);
   const stage = useElementSize(stageRef);
+  const padding = stagePadding(stage);
+  const resizable = stage.w >= RESIZABLE_FROM;
 
   const view: null | Size =
     size ??
-    (stage.w > STAGE_PADDING
-      ? { h: stage.h - STAGE_PADDING, w: stage.w - STAGE_PADDING }
-      : null);
+    (stage.w > padding ? { h: stage.h - padding, w: stage.w - padding } : null);
   const fitScale = view
-    ? Math.min(
-        1,
-        (stage.w - STAGE_PADDING) / view.w,
-        (stage.h - STAGE_PADDING) / view.h,
-      )
+    ? Math.min(1, (stage.w - padding) / view.w, (stage.h - padding) / view.h)
     : 1;
   // While dragging, the scale holds still so the handle tracks the pointer.
   const scale = frozenScale ?? Math.max(0.1, fitScale);
@@ -513,22 +511,24 @@ const PreviewPane = ({
                 <PreviewArticle editor={editor} />
               </PreviewFrame>
             </div>
-            {(["x", "y", "both"] as const).map(edge => (
-              <ResizeHandle
-                edge={edge}
-                key={edge}
-                onResize={next => {
-                  setDevice("custom");
-                  setSize(next);
-                }}
-                onResizeEnd={() => {
-                  setFrozenScale(null);
-                }}
-                onResizeStart={startResize}
-                scale={scale}
-                size={view}
-              />
-            ))}
+            {resizable
+              ? (["x", "y", "both"] as const).map(edge => (
+                  <ResizeHandle
+                    edge={edge}
+                    key={edge}
+                    onResize={next => {
+                      setDevice("custom");
+                      setSize(next);
+                    }}
+                    onResizeEnd={() => {
+                      setFrozenScale(null);
+                    }}
+                    onResizeStart={startResize}
+                    scale={scale}
+                    size={view}
+                  />
+                ))
+              : null}
           </div>
         ) : null}
       </div>
@@ -569,7 +569,7 @@ export const ArticlePreview = ({
       </TooltipWithContent>
       <Sheet onOpenChange={setOpen} open={open}>
         <SheetContent
-          className="w-full gap-0 p-0 data-[side=right]:sm:max-w-[min(72rem,calc(100vw-1.5rem))]"
+          className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(72rem,calc(100vw-1.5rem))]"
           showCloseButton={false}
         >
           <PreviewPane

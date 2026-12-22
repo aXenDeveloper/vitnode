@@ -264,7 +264,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
       <div className="from-fd-primary/1 bg-card/50 overflow-hidden rounded-xl border bg-linear-to-br">
         <div
           className={cn(
-            'flex min-h-72 items-center justify-center p-6 *:max-w-full',
+            'flex min-h-72 items-center justify-center-safe overflow-x-auto p-6 *:max-w-full',
             definition.stageClassName,
           )}
         >

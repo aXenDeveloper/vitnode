@@ -89,12 +89,11 @@ export const ModcpWarningsContent = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageTitle className="mb-0" desc={description} h1={title} />
+      <PageTitle className="mb-0" desc={description} h1={title}>
         {data.permissions.warn && userId === undefined ? (
           <WarnMemberButton />
         ) : null}
-      </div>
+      </PageTitle>
       <ModcpWarningsTable
         data={data}
         header={

@@ -221,10 +221,10 @@ export const FormFieldsPendingSkeleton = ({
       ) : (
         <div
           aria-hidden="true"
-          className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+          className="flex flex-wrap-reverse gap-2 max-sm:*:grow sm:justify-end"
         >
-          <Skeleton className="h-9 w-full sm:w-24" />
-          <Skeleton className="h-9 w-full sm:w-32" />
+          <Skeleton className="h-9 w-24" />
+          <Skeleton className="h-9 w-32" />
         </div>
       )}
     </PendingFrame>

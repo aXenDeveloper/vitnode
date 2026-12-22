@@ -51,8 +51,11 @@ const ListItem = ({ item }: { item: FeatureItem }) => (
 
 const CompactItem = ({ item }: { item: FeatureItem }) => (
   <li className="flex items-center gap-2">
-    <span aria-hidden="true" className="bg-primary size-1.5 rounded-full" />
-    <span className="text-sm font-medium">{item.title}</span>
+    <span
+      aria-hidden="true"
+      className="bg-primary size-1.5 shrink-0 rounded-full"
+    />
+    <span className="min-w-0 text-sm font-medium">{item.title}</span>
   </li>
 );
 
@@ -64,7 +67,7 @@ const Features = ({
   const compact = variant === "compact";
 
   return (
-    <section className="flex flex-col gap-6 py-4">
+    <section className="@container/features flex flex-col gap-6 py-4">
       <div className="flex flex-col gap-2">
         <h2
           className={
@@ -97,7 +100,7 @@ const Features = ({
       ) : null}
 
       {variant === "list" || compact ? null : (
-        <ul className="grid gap-4 md:grid-cols-3">
+        <ul className="grid gap-4 @xl/features:grid-cols-3">
           {items.map(({ item, slot }) => (
             <GridItem item={item} key={slot} />
           ))}

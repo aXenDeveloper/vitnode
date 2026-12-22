@@ -485,7 +485,7 @@ const WarnForm = ({
                 canOverridePoints={permissions.overridePoints}
                 initial={initial}
               />
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <div className="flex flex-wrap-reverse gap-2 max-sm:*:grow">
                 <DialogClose render={<Button type="button" variant="link" />}>
                   {t("cancel")}
                 </DialogClose>

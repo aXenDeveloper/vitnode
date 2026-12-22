@@ -45,7 +45,7 @@
 }
 .vn-opening > p {
   max-width: 48ch;
-  font-size: clamp(1.0625rem, 1.48vw, 1.3125rem);
+  font-size: clamp(1.0625rem, 0.676rem + 0.72vw, 1.3125rem);
   line-height: 1.55;
   letter-spacing: -0.018em;
   color: color-mix(in oklch, var(--foreground) 78%, var(--background));
@@ -157,7 +157,7 @@
     height: max(33rem, 100svh);
   }
   .vn-hero h1 {
-    font-size: clamp(3.75rem, min(6.6vw, 9.5svh), 6.25rem);
+    font-size: clamp(3.75rem, min(1.705rem + 4.8vw, 9.5svh), 6.25rem);
   }
   .vn-coastline {
     aspect-ratio: 1600/490;

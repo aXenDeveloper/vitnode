@@ -556,7 +556,7 @@ export const ReportSidebar = ({
   const author = data.authors.at(0);
 
   return (
-    <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+    <div className="flex flex-col gap-4 @3xl/modcp-detail:sticky @3xl/modcp-detail:top-24">
       <div className="flex gap-2">
         <div className="min-w-0 flex-1">
           <StatusButton data={data} onDone={onDone} userId={userId} />
@@ -623,7 +623,11 @@ export const ReportSidebar = ({
             </FieldRow>
           ) : null}
           <FieldRow label={t("modcp.detail.details.reason")}>
-            <Chip icon={FlagIcon} tone={REASON_TONE}>
+            <Chip
+              className="h-auto min-h-6 rounded-xl py-1 break-words whitespace-normal"
+              icon={FlagIcon}
+              tone={REASON_TONE}
+            >
               <ReportReasonLabel code={report.reason} />
             </Chip>
           </FieldRow>

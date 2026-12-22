@@ -180,11 +180,11 @@ export const LegalStartFromButton = ({
             <DialogTitle>{t("start_title")}</DialogTitle>
             <DialogDescription>{t("start_desc")}</DialogDescription>
           </DialogHeader>
-          <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[16rem_minmax(0,1fr)]">
+          <div className="grid flex-1 gap-4 max-md:shrink-0 md:min-h-0 md:grid-cols-[16rem_minmax(0,1fr)]">
             <MotionFeatures withLayoutAndDrag>
               <ul
                 aria-label={t("versions")}
-                className="flex flex-col gap-1 overflow-y-auto"
+                className="flex flex-col gap-1 overflow-y-auto overscroll-contain max-md:max-h-48"
                 role="listbox"
               >
                 {document.versions.map(item => (
@@ -230,7 +230,7 @@ export const LegalStartFromButton = ({
                 </li>
               </ul>
             </MotionFeatures>
-            <div className="bg-muted/30 min-h-64 overflow-y-auto rounded-lg border p-4">
+            <div className="bg-muted/30 overflow-y-auto overscroll-contain rounded-lg border p-4 max-md:max-h-[40dvh] md:min-h-64">
               {selected === null ? (
                 <p
                   className={cn(
@@ -253,7 +253,7 @@ export const LegalStartFromButton = ({
           <DialogFooter className="items-center sm:justify-between">
             <p
               className={cn(
-                "flex items-center gap-1.5 text-sm",
+                "flex items-center gap-1.5 text-sm max-sm:justify-center",
                 isDirty ? "text-warn" : "text-muted-foreground",
               )}
             >
@@ -266,7 +266,7 @@ export const LegalStartFromButton = ({
               ) : null}
               {isDirty ? t("start_replaces") : t("start_nothing_saved")}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap-reverse gap-2 max-sm:*:grow">
               <DialogClose render={<Button variant="ghost" />}>
                 {t("cancel")}
               </DialogClose>

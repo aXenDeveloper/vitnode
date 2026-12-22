@@ -75,7 +75,7 @@ export const SearchIndexContent = ({
     <div className="flex flex-col gap-6">
       {!data.hasCronAdapter && <CronWarning />}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 @md/debug-panel:grid-cols-2 @4xl/debug-panel:grid-cols-4">
         <StatCard
           accent={
             data.healthy
@@ -152,7 +152,7 @@ export const SearchIndexContent = ({
 
 export const SearchAdminViewSkeleton = () => (
   <div className="flex flex-col gap-6">
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 @md/debug-panel:grid-cols-2 @4xl/debug-panel:grid-cols-4">
       {["status", "engine", "indexed", "last-indexed"].map(key => (
         <Skeleton className="h-32 w-full rounded-xl" key={key} />
       ))}

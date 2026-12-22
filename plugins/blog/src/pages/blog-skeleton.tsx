@@ -72,9 +72,9 @@ const BlogSkeleton = ({ isCategory }: { isCategory: boolean }) => (
             <TileSkeleton />
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <TileSkeleton />
-            <TileSkeleton />
-            <TileSkeleton />
+            <TileSkeleton className="sm:max-lg:aspect-square" />
+            <TileSkeleton className="sm:max-lg:aspect-square" />
+            <TileSkeleton className="sm:max-lg:aspect-square" />
           </div>
         </div>
       )}

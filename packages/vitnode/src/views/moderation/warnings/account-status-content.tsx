@@ -218,10 +218,18 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
   );
 };
 
+const StatusCell = ({ row }: { row: HistoryRow }) =>
+  row.kind === "warning" ? (
+    <WarningStatusBadge status={row.warning.status} />
+  ) : (
+    <SuspensionStatusBadge suspension={row.suspension} />
+  );
+
 const ItemCell = ({ row }: { row: HistoryRow }) => {
   const t = useTranslations("core.moderation.account_status.history");
   const tWarn = useTranslations("core.moderation.warn");
   const locale = useLocale();
+  const format = useFormatter();
 
   return (
     <span className="flex min-w-0 items-center gap-3">
@@ -251,6 +259,18 @@ const ItemCell = ({ row }: { row: HistoryRow }) => {
           ) : (
             <SuspensionLength suspension={row.suspension} />
           )}
+        </span>
+        {/* Phones hide the Date, Points and Status columns: their facts. */}
+        <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs sm:hidden">
+          <StatusCell row={row} />
+          {row.kind === "warning" ? (
+            <span className="tabular-nums">
+              {t("points")}: {row.points}
+            </span>
+          ) : null}
+          <span className="tabular-nums">
+            {format.dateTime(row.at, { dateStyle: "medium" })}
+          </span>
         </span>
       </span>
     </span>
@@ -312,6 +332,7 @@ const HistoryTable = ({
   const columns: ColumnDef<HistoryRow>[] = [
     {
       cell: ({ row }) => <ItemCell row={row} />,
+      className: "w-full max-w-0 min-w-40",
       header: t("item"),
       id: "item",
     },
@@ -322,7 +343,7 @@ const HistoryTable = ({
           {format.dateTime(row.at, { dateStyle: "medium" })}
         </span>
       ),
-      className: "w-36",
+      className: "w-36 max-sm:hidden",
       header: t("date"),
     },
     {
@@ -336,17 +357,12 @@ const HistoryTable = ({
             -
           </span>
         ),
-      className: "w-20",
+      className: "w-20 max-sm:hidden",
       header: t("points"),
     },
     {
-      cell: ({ row }) =>
-        row.kind === "warning" ? (
-          <WarningStatusBadge status={row.warning.status} />
-        ) : (
-          <SuspensionStatusBadge suspension={row.suspension} />
-        ),
-      className: "w-28",
+      cell: ({ row }) => <StatusCell row={row} />,
+      className: "w-28 max-sm:hidden",
       header: t("status"),
       id: "status",
     },
@@ -438,7 +454,7 @@ const DetailSheet = ({
       }}
       open={target !== null}
     >
-      <SheetContent className="gap-0 sm:max-w-md">
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         {shown ? (
           <React.Suspense
             fallback={

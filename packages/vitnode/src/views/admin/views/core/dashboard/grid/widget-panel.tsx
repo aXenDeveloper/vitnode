@@ -92,7 +92,7 @@ const PanelItem = ({
         <WidgetOptionCardBody widget={widget} />
         <DotsSixVerticalIcon
           aria-hidden="true"
-          className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover/option:opacity-100 group-focus-visible/option:opacity-100"
+          className="text-muted-foreground size-4 shrink-0 transition-opacity duration-150 group-hover/option:opacity-100 group-focus-visible/option:opacity-100 [@media(hover:hover)]:opacity-0"
         />
       </button>
     </li>
@@ -132,15 +132,15 @@ export const WidgetPanel = ({
       className={cn(
         "mt-4 flex w-full",
         !isOpen && "hidden",
-        "motion-reduce:transition-none md:fixed md:inset-e-2 md:top-2 md:bottom-2 md:z-10 md:mt-0 md:flex md:w-(--admin-aside-width) md:transition-transform md:duration-200 md:ease-[cubic-bezier(0.32,0.72,0,1)]",
+        "motion-reduce:transition-none lg:fixed lg:inset-e-2 lg:top-2 lg:bottom-2 lg:z-10 lg:mt-0 lg:flex lg:w-(--admin-aside-width) lg:transition-transform lg:duration-200 lg:ease-[cubic-bezier(0.32,0.72,0,1)]",
         !isOpen &&
-          "md:translate-x-[calc(100%+0.5rem)] md:rtl:-translate-x-[calc(100%+0.5rem)]",
+          "lg:translate-x-[calc(100%+0.5rem)] lg:rtl:-translate-x-[calc(100%+0.5rem)]",
       )}
       data-admin-aside={isOpen ? "open" : "closed"}
       inert={!isOpen}
     >
       <Sidebar
-        className="bg-background h-auto w-full overflow-hidden rounded-xl border md:h-full md:border-0 md:shadow-sm"
+        className="bg-background h-auto w-full overflow-hidden rounded-xl border lg:h-full lg:border-0 lg:shadow-sm"
         collapsible="none"
       >
         <React.Activity mode={properties ? "hidden" : "visible"}>

@@ -724,7 +724,7 @@ const ReplyPrompt = ({ topic }: { topic: FeedTopic }) => {
 
   return (
     <HrefLink
-      className="bg-card text-muted-foreground hover:border-foreground/20 flex min-h-10 flex-1 items-center gap-3 rounded-full border px-3 text-sm transition-colors duration-150 ease-out"
+      className="bg-card text-muted-foreground hover:border-foreground/20 flex min-h-10 flex-1 basis-48 items-center gap-3 rounded-full border px-3 text-sm transition-colors duration-150 ease-out"
       href={user ? comments : loginHref(comments)}
     >
       {user ? (
@@ -1179,7 +1179,7 @@ export const TopicFeed = ({
   });
   const newTopicsButton =
     pending.length > 0 ? (
-      <div className="pointer-events-none sticky top-20 z-10 flex justify-center">
+      <div className="pointer-events-none sticky top-30 z-10 flex justify-center sm:top-32">
         <Button
           className="pointer-events-auto rounded-full shadow-lg"
           onClick={() => {

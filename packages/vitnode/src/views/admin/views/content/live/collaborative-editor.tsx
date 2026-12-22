@@ -113,6 +113,7 @@ export const ContentLiveRichTextEditor = ({
   live,
   locale,
   onChange,
+  onEditor,
   value,
   ...props
 }: CollaborativeEditorProps & {
@@ -244,7 +245,10 @@ export const ContentLiveRichTextEditor = ({
       format="json"
       key={binding.ydoc.guid}
       onChange={onChange}
-      onEditor={setEditor}
+      onEditor={next => {
+        setEditor(next);
+        onEditor?.(next);
+      }}
       undoRedo={false}
       {...props}
     />

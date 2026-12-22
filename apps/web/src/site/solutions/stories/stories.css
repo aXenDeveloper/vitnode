@@ -69,11 +69,11 @@
   gap: 1rem;
 }
 .sx-page .sx-copy h2 {
-  font-size: clamp(2rem, 3.7vw, 3.5rem);
+  font-size: clamp(2rem, 0.875rem + 2.78vw, 3.5rem);
   max-width: 18ch;
 }
 .sx-page .sx-copy p {
-  font-size: clamp(1rem, 1.35vw, 1.1875rem);
+  font-size: clamp(1rem, 0.679rem + 0.58vw, 1.1875rem);
   max-width: 45ch;
 }
 @media (width >= 56rem) {

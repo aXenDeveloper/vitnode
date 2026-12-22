@@ -68,7 +68,7 @@
   container-type: inline-size;
 }
 .trust-pass strong {
-  font-size: clamp(1.5rem, 11cqi, 2.25rem);
+  font-size: clamp(1.5rem, 0.75rem + 7.33cqi, 2.25rem);
   line-height: 1;
   letter-spacing: -0.05em;
   font-weight: 620;
@@ -111,7 +111,7 @@
   padding: clamp(0.875rem, 3cqi, 1.625rem);
 }
 .trust-list strong {
-  font-size: clamp(0.9rem, 2.2cqi, 1.125rem);
+  font-size: clamp(0.9rem, 0.562rem + 1.1cqi, 1.125rem);
   font-weight: 580;
   letter-spacing: -0.03em;
 }

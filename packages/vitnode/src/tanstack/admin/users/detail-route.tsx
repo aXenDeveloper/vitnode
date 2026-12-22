@@ -13,7 +13,7 @@ import { normalizeAdminUserId } from "@/views/admin/views/core/users/detail/user
 import type { AdminScreenContext } from "../screen";
 
 import { adminIdentityOf } from "../identity";
-import { requireAdminPermission } from "../screen";
+import { missingAdminRecord, requireAdminPermission } from "../screen";
 import { adminUserQuery } from "./query";
 
 export { ADMIN_USER_NAMESPACES } from "../namespaces";
@@ -50,10 +50,12 @@ export const loadAdminUserRoute = async ({
 
   const userId = Number(id);
   const [user] = await Promise.all([
-    queryClient.query({
-      ...adminUserQuery({ adminUserId, id }),
-      staleTime: "static",
-    }),
+    queryClient
+      .query({
+        ...adminUserQuery({ adminUserId, id }),
+        staleTime: "static",
+      })
+      .catch(missingAdminRecord),
     queryClient
       .query({
         ...adminUserDevicesQueryOptions({ adminUserId, userId }),

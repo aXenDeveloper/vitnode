@@ -31,8 +31,10 @@ export type PageTitleProps = PageTitleBaseProps &
 
 /**
  * A page heading row: optional back link and subtitle, an `h1` (or `h2`),
- * an optional `desc`, and action buttons (`children`) on the right, stacked
- * on mobile. Pass exactly one of `h1` or `h2`.
+ * an optional `desc`, and action buttons (`children`) on the right. The row
+ * measures its own width, not the screen's: actions that would squeeze the
+ * title move to a line below it, and stack full width when the row is narrow.
+ * Pass exactly one of `h1` or `h2`.
  */
 export const PageTitle = ({
   back,
@@ -47,43 +49,45 @@ export const PageTitle = ({
   return (
     <div
       className={cn(
-        "mb-6 flex min-h-9 flex-col items-start gap-2 text-sm in-data-[admin-shell]:text-base sm:flex-row sm:gap-4",
+        "@container/page-title mb-6 min-h-9 w-full text-sm in-data-[admin-shell]:text-base",
         className,
       )}
       ref={ref}
     >
-      <div className="flex h-full flex-1 flex-col gap-1 text-start sm:self-center">
-        {back ? (
-          <Link
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium transition-colors outline-none focus-visible:ring-3 [&_svg]:size-4"
-            to={back.href}
-          >
-            <ArrowLeftIcon aria-hidden="true" />
-            {back.label}
-          </Link>
-        ) : null}
-        {!!subtitle && (
-          <p className="text-muted-foreground text-sm font-medium">
-            {subtitle}
-          </p>
-        )}
-        {h1 ? (
-          <h1 className="text-foreground text-xl font-semibold text-balance in-data-[admin-shell]:text-2xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-3xl">
-            {h1}
-          </h1>
-        ) : (
-          <h2 className="text-foreground text-lg font-semibold text-balance in-data-[admin-shell]:text-xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-2xl">
-            {h2}
-          </h2>
-        )}
-        {!!desc && <div className="text-muted-foreground">{desc}</div>}
-      </div>
-
-      {children ? (
-        <div className="flex w-full flex-col flex-wrap items-center justify-center gap-2 sm:w-auto sm:flex-row [&>*]:w-full [&>*]:sm:w-auto">
-          {children}
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 self-center text-start">
+          {back ? (
+            <Link
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium transition-colors outline-none focus-visible:ring-3 [&_svg]:size-4"
+              to={back.href}
+            >
+              <ArrowLeftIcon aria-hidden="true" />
+              {back.label}
+            </Link>
+          ) : null}
+          {!!subtitle && (
+            <p className="text-muted-foreground text-sm font-medium">
+              {subtitle}
+            </p>
+          )}
+          {h1 ? (
+            <h1 className="text-foreground text-xl font-semibold text-balance in-data-[admin-shell]:text-2xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-3xl">
+              {h1}
+            </h1>
+          ) : (
+            <h2 className="text-foreground text-lg font-semibold text-balance in-data-[admin-shell]:text-xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-2xl">
+              {h2}
+            </h2>
+          )}
+          {!!desc && <div className="text-muted-foreground">{desc}</div>}
         </div>
-      ) : null}
+
+        {children ? (
+          <div className="flex w-full max-w-full flex-col flex-wrap items-center justify-center gap-2 @md/page-title:w-auto @md/page-title:flex-row @md/page-title:justify-start [&>*]:w-full [&>*]:@max-md/page-title:h-auto [&>*]:@max-md/page-title:min-h-9 [&>*]:@max-md/page-title:whitespace-normal [&>*]:@md/page-title:w-auto">
+            {children}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 };

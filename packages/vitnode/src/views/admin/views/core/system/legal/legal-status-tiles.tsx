@@ -248,119 +248,124 @@ export const LegalStatusTiles = ({
   );
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-      {effective ? (
-        <Tile
-          action={viewButton(effective)}
-          footer={
-            kind === "terms" && effective.action === "require" ? (
-              <Metric
-                indicatorClassName="bg-success"
-                info={t(`desc_${kind}`)}
-                label={t("tiles.accepted_of", {
-                  count: effective.acceptances,
-                  total: recipientsOf(effective),
-                })}
-                share={shareOf(effective.acceptances, recipientsOf(effective))}
-              />
-            ) : (
-              emailsMetric(effective, t(`desc_${kind}`))
-            )
-          }
-          label={t("tiles.effective")}
-          subtitle={t("version_number", { version: effective.version })}
-          surface="primary"
-          tone="effective"
-        >
-          <VersionTitle size="lg" version={effective} />
-          <Meta icon={CalendarIcon}>
-            {t("tiles.since", {
-              date: formatLegalDay(effective.effectiveAt, locale),
-            })}
-          </Meta>
-        </Tile>
-      ) : (
-        <Tile label={t("tiles.effective")} surface="empty" tone="effective">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {t("no_effective")}
-          </p>
-        </Tile>
-      )}
-
-      {upcoming ? (
-        <Tile
-          action={viewButton(upcoming)}
-          footer={emailsMetric(upcoming)}
-          label={t("tiles.upcoming")}
-          subtitle={t("version_number", { version: upcoming.version })}
-          tone="upcoming"
-        >
-          <VersionTitle version={upcoming} />
-          <Meta icon={CalendarIcon}>
-            {t("tiles.takes_effect", {
-              date: formatLegalDay(upcoming.effectiveAt, locale),
-              days: Math.max(
-                1,
-                Math.ceil(
-                  (Date.parse(upcoming.effectiveAt) - Date.parse(serverNow)) /
-                    DAY_MS,
-                ),
-              ),
-            })}
-          </Meta>
-        </Tile>
-      ) : (
-        <Tile label={t("tiles.upcoming")} surface="empty" tone="upcoming">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {t("tiles.no_upcoming")}
-          </p>
-        </Tile>
-      )}
-
-      {draft.revision > 0 && !draft.announcedVersion ? (
-        <Tile
-          footer={
-            draft.updatedAt ? (
-              <span className="flex items-center gap-2">
-                <Avatar size="sm">
-                  <AvatarFallback>
-                    {initialsOf(draft.updatedBy?.name ?? "-")}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="text-muted-foreground min-w-0 truncate text-xs">
-                  {t("draft_updated", {
-                    date: formatLegalDay(draft.updatedAt, locale),
-                    name: draft.updatedBy?.name ?? "-",
+    <div className="@container/legal-tiles">
+      <div className="grid grid-cols-1 gap-3 @lg/legal-tiles:grid-cols-2 @3xl/legal-tiles:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] @max-3xl/legal-tiles:@lg/legal-tiles:[&>*:first-child]:col-span-2">
+        {effective ? (
+          <Tile
+            action={viewButton(effective)}
+            footer={
+              kind === "terms" && effective.action === "require" ? (
+                <Metric
+                  indicatorClassName="bg-success"
+                  info={t(`desc_${kind}`)}
+                  label={t("tiles.accepted_of", {
+                    count: effective.acceptances,
+                    total: recipientsOf(effective),
                   })}
+                  share={shareOf(
+                    effective.acceptances,
+                    recipientsOf(effective),
+                  )}
+                />
+              ) : (
+                emailsMetric(effective, t(`desc_${kind}`))
+              )
+            }
+            label={t("tiles.effective")}
+            subtitle={t("version_number", { version: effective.version })}
+            surface="primary"
+            tone="effective"
+          >
+            <VersionTitle size="lg" version={effective} />
+            <Meta icon={CalendarIcon}>
+              {t("tiles.since", {
+                date: formatLegalDay(effective.effectiveAt, locale),
+              })}
+            </Meta>
+          </Tile>
+        ) : (
+          <Tile label={t("tiles.effective")} surface="empty" tone="effective">
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t("no_effective")}
+            </p>
+          </Tile>
+        )}
+
+        {upcoming ? (
+          <Tile
+            action={viewButton(upcoming)}
+            footer={emailsMetric(upcoming)}
+            label={t("tiles.upcoming")}
+            subtitle={t("version_number", { version: upcoming.version })}
+            tone="upcoming"
+          >
+            <VersionTitle version={upcoming} />
+            <Meta icon={CalendarIcon}>
+              {t("tiles.takes_effect", {
+                date: formatLegalDay(upcoming.effectiveAt, locale),
+                days: Math.max(
+                  1,
+                  Math.ceil(
+                    (Date.parse(upcoming.effectiveAt) - Date.parse(serverNow)) /
+                      DAY_MS,
+                  ),
+                ),
+              })}
+            </Meta>
+          </Tile>
+        ) : (
+          <Tile label={t("tiles.upcoming")} surface="empty" tone="upcoming">
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {t("tiles.no_upcoming")}
+            </p>
+          </Tile>
+        )}
+
+        {draft.revision > 0 && !draft.announcedVersion ? (
+          <Tile
+            footer={
+              draft.updatedAt ? (
+                <span className="flex items-center gap-2">
+                  <Avatar size="sm">
+                    <AvatarFallback>
+                      {initialsOf(draft.updatedBy?.name ?? "-")}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-muted-foreground min-w-0 truncate text-xs">
+                    {t("draft_updated", {
+                      date: formatLegalDay(draft.updatedAt, locale),
+                      name: draft.updatedBy?.name ?? "-",
+                    })}
+                  </span>
                 </span>
-              </span>
-            ) : null
-          }
-          label={t("draft")}
-          subtitle={t("draft_revision", { revision: draft.revision })}
-          surface="quiet"
-          tone="draft"
-        >
-          <p className="text-base leading-snug font-semibold">
-            {t("tiles.not_announced")}
-          </p>
-          <span className="flex flex-wrap gap-1.5 pt-1">
-            {draft.languages.map(code => (
-              <Badge key={code} variant="outline">
-                {languageName(code, locale)}
-              </Badge>
-            ))}
-          </span>
-        </Tile>
-      ) : (
-        <Tile label={t("draft")} surface="empty" tone="draft">
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {draft.announcedVersion
-              ? t("draft_announced", { version: draft.announcedVersion })
-              : t("tiles.no_draft")}
-          </p>
-        </Tile>
-      )}
+              ) : null
+            }
+            label={t("draft")}
+            subtitle={t("draft_revision", { revision: draft.revision })}
+            surface="quiet"
+            tone="draft"
+          >
+            <p className="text-base leading-snug font-semibold">
+              {t("tiles.not_announced")}
+            </p>
+            <span className="flex flex-wrap gap-1.5 pt-1">
+              {draft.languages.map(code => (
+                <Badge key={code} variant="outline">
+                  {languageName(code, locale)}
+                </Badge>
+              ))}
+            </span>
+          </Tile>
+        ) : (
+          <Tile label={t("draft")} surface="empty" tone="draft">
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {draft.announcedVersion
+                ? t("draft_announced", { version: draft.announcedVersion })
+                : t("tiles.no_draft")}
+            </p>
+          </Tile>
+        )}
+      </div>
     </div>
   );
 };

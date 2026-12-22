@@ -195,7 +195,7 @@ const QuickAskMorph = ({
       data-morphing={morphing ? "" : undefined}
       style={size ?? undefined}
     >
-      <div className="w-max" ref={innerRef}>
+      <div className="w-max max-w-(--available-width)" ref={innerRef}>
         <div
           className={cn(
             morphing &&
@@ -458,7 +458,7 @@ const QuickAskPanel = ({
       <PopoverContent
         align="start"
         anchor={anchor}
-        className="w-auto gap-0 overflow-hidden p-0 transition-[opacity,scale,translate] duration-200 data-ending-style:scale-96 data-ending-style:duration-150 data-starting-style:scale-96 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=top]:data-starting-style:translate-y-1 motion-reduce:transition-[opacity]"
+        className="w-auto gap-0 overflow-x-hidden p-0 transition-[opacity,scale,translate] duration-200 data-ending-style:scale-96 data-ending-style:duration-150 data-starting-style:scale-96 data-[side=bottom]:data-ending-style:-translate-y-1 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=top]:data-ending-style:translate-y-1 data-[side=top]:data-starting-style:translate-y-1 motion-reduce:transition-[opacity]"
         finalFocus={false}
         initialFocus={false}
         sideOffset={6}

@@ -126,16 +126,16 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         render={
           <Button
             aria-busy={isPending}
-            className="border-dashed"
+            className="max-w-full border-dashed"
             variant="outline"
           />
         }
       >
         <PlusCircleIcon aria-hidden weight="duotone" />
         {filter.label}
-        <ValueSwap className="-ms-1.5" swapKey={selected.join(",")}>
+        <ValueSwap className="-ms-1.5 min-w-0" swapKey={selected.join(",")}>
           {selected.length > 0 && (
-            <span className="flex items-center gap-2 ps-2">
+            <span className="flex min-w-0 items-center gap-2 ps-2">
               <Separator
                 className="data-[orientation=vertical]:h-4"
                 orientation="vertical"
@@ -149,14 +149,19 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
                 </Badge>
               ) : (
                 selectedStaticOptions.map(option => (
-                  <Badge key={option.value}>{option.label}</Badge>
+                  <Badge className="min-w-0 shrink" key={option.value}>
+                    <span className="truncate">{option.label}</span>
+                  </Badge>
                 ))
               )}
             </span>
           )}
         </ValueSwap>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-max max-w-sm min-w-56 p-0">
+      <PopoverContent
+        align="start"
+        className="w-max max-w-[min(--spacing(96),var(--available-width))] min-w-56 p-0"
+      >
         <Command shouldFilter={!isAsync}>
           <CommandInput
             onValueChange={isAsync ? debouncedSearch : undefined}

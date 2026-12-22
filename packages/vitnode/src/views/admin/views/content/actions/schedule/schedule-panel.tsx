@@ -242,6 +242,15 @@ export const SchedulePanel = ({
         <p className="text-muted-foreground text-sm">{t("empty")}</p>
       )}
 
+      <p className="text-muted-foreground flex items-start gap-2 text-xs leading-relaxed">
+        <CalendarDotsIcon
+          aria-hidden
+          className="mt-0.5 size-3.5 shrink-0"
+          weight="duotone"
+        />
+        {t("precision")}
+      </p>
+
       <AutoForm
         fields={[
           {
@@ -276,15 +285,6 @@ export const SchedulePanel = ({
         onSubmit={onSubmit}
         submitButtonProps={{ children: t("submit") }}
       />
-
-      <p className="text-muted-foreground flex items-start gap-2 text-xs leading-relaxed">
-        <CalendarDotsIcon
-          aria-hidden
-          className="mt-0.5 size-3.5 shrink-0"
-          weight="duotone"
-        />
-        {t("precision")}
-      </p>
     </div>
   );
 };

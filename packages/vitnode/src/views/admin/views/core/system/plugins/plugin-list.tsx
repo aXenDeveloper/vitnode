@@ -140,7 +140,7 @@ const Facts = ({ className, row }: { className?: string; row: PluginRow }) => {
   return (
     <dl
       className={cn(
-        "grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3",
+        "grid grid-cols-1 gap-x-8 gap-y-4 @xl/plugin:grid-cols-2 @3xl/plugin:grid-cols-3",
         className,
       )}
     >
@@ -220,11 +220,11 @@ const PluginListRow = ({
 
   return (
     <Collapsible
-      className="has-[[data-slot=collapsible-trigger]:hover]:bg-muted/40 transition-[background-color] duration-150 ease-out motion-reduce:transition-none"
+      className="has-[[data-slot=collapsible-trigger]:hover]:bg-muted/40 @container/plugin transition-[background-color] duration-150 ease-out motion-reduce:transition-none"
       defaultOpen={row.tone === "security" || row.tone === "error"}
       render={<li />}
     >
-      <CollapsibleTrigger className="group/trigger focus-visible:ring-ring/50 flex w-full cursor-pointer flex-col gap-3 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset sm:flex-row sm:items-start">
+      <CollapsibleTrigger className="group/trigger focus-visible:ring-ring/50 flex w-full cursor-pointer flex-col gap-3 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset @xl/plugin:flex-row @xl/plugin:items-start">
         <span className="flex min-w-0 flex-1 items-start gap-3">
           <RowIcon row={row} />
           <span className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -248,17 +248,17 @@ const PluginListRow = ({
             )}
           </span>
         </span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 ps-13 sm:flex-col sm:flex-nowrap sm:items-end sm:gap-1.5 sm:ps-0">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 ps-13 @xl/plugin:flex-col @xl/plugin:flex-nowrap @xl/plugin:items-end @xl/plugin:gap-1.5 @xl/plugin:ps-0">
           <PluginVersion className="text-sm" version={row.version} />
           {row.tone === null ? null : <StatusBadge tone={row.tone} />}
         </span>
         <CaretDownIcon
           aria-hidden
-          className="text-muted-foreground mt-3 hidden size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none sm:block"
+          className="text-muted-foreground mt-3 hidden size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none @xl/plugin:block"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
-        <div className="px-4 pb-5 sm:ps-17 sm:pe-11">
+        <div className="px-4 pb-5 @xl/plugin:ps-17 @xl/plugin:pe-11">
           <Panel coreVersion={coreVersion} enabled={enabled} row={row} />
         </div>
       </CollapsibleContent>

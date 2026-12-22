@@ -14,6 +14,7 @@ import {
   dialogScrimClassName,
   dialogStackClassName,
   framedPopupClassName,
+  modalActionsClassName,
 } from "@/components/ui/modal-scrim";
 
 const AlertDialogContext = React.createContext<{
@@ -178,7 +179,8 @@ function AlertDialogFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
+        modalActionsClassName,
+        "gap-3 sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
         className,
       )}
       data-slot="alert-dialog-footer"

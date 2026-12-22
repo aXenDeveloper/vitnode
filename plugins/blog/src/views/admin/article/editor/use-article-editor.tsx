@@ -291,7 +291,10 @@ export const useArticleEditor = ({
         }}
         open={sheet === "seo"}
       >
-        <SheetContent className="w-full sm:max-w-md" keepMounted>
+        <SheetContent
+          className="data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+          keepMounted
+        >
           <SheetHeader>
             <SheetTitle>{t("seo.title")}</SheetTitle>
             <SheetDescription>{t("seo.desc")}</SheetDescription>
@@ -318,7 +321,10 @@ export const useArticleEditor = ({
           }}
           open={sheet === "review"}
         >
-          <SheetContent className="w-full sm:max-w-md" keepMounted>
+          <SheetContent
+            className="data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+            keepMounted
+          >
             <SheetHeader>
               <SheetTitle>{t("review.title")}</SheetTitle>
             </SheetHeader>

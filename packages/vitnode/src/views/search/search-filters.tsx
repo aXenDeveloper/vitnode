@@ -21,6 +21,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { isCoarsePointer } from "@/lib/coarse-pointer";
 
 import type { SearchDateRange, SearchDayRange } from "./search-params";
 import type { SearchResultAuthor } from "./types";
@@ -55,9 +56,6 @@ const ROW =
 
 const middayOf = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-
-const isTouchDevice = () =>
-  typeof window !== "undefined" && "ontouchstart" in window;
 
 const LinkButton = ({
   children,
@@ -443,7 +441,7 @@ const AuthorGroup = ({
                 />
                 <input
                   autoComplete="off"
-                  autoFocus={!isTouchDevice()}
+                  autoFocus={!isCoarsePointer()}
                   className="h-11 w-full bg-transparent ps-9 pe-3 text-base outline-none"
                   data-1p-ignore
                   onChange={e => setTerm(e.target.value)}

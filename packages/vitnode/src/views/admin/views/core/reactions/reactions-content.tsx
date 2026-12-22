@@ -382,13 +382,13 @@ export const ReactionsContent = ({
 
       <Dialog onOpenChange={onDialogOpenChange} open={dialogOpen}>
         <DialogContent className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">
-          <DialogHeader className="border-b p-4 pe-14">
+          <DialogHeader className="border-b p-4 pe-14 [@media(max-height:32rem)]:py-3">
             <DialogTitle className="text-balance">
               {dialog.mode === "edit"
                 ? t("form.edit_title")
                 : t("form.create_title")}
             </DialogTitle>
-            <DialogDescription className="leading-relaxed text-pretty">
+            <DialogDescription className="leading-relaxed text-pretty [@media(max-height:32rem)]:sr-only">
               {t("form.dialog_desc")}
             </DialogDescription>
           </DialogHeader>

@@ -22,7 +22,7 @@ export default function CalendarPricingExample() {
 
   return (
     <Calendar
-      className="rounded-xl border shadow-xs [--cell-size:--spacing(11)]"
+      className="rounded-xl border shadow-xs [--cell-size:--spacing(9)] sm:[--cell-size:--spacing(11)]"
       components={{ DayButton: PricedDayButton }}
       disabled={{ before: today }}
       mode="single"

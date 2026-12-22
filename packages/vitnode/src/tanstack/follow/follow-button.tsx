@@ -404,7 +404,7 @@ const FollowPanel = ({
         </p>
       )}
 
-      <Separator className="mx-4 my-1 w-auto" />
+      <Separator className="mx-4 my-1 data-[orientation=horizontal]:w-auto" />
 
       <label
         className="hover:bg-muted/60 mx-2 my-2 flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 leading-relaxed"

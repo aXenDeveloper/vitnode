@@ -68,6 +68,8 @@ export const listUserBlocksRoute = buildRoute({
             ...cursorSelection,
             avatarColor: core_users.avatarColor,
             avatarKey: core_files.key,
+            // The page cursor is built from this column.
+            blockedUserId: core_user_blocks.blockedUserId,
             createdAt: core_user_blocks.createdAt,
             id: core_users.id,
             level: core_user_blocks.level,

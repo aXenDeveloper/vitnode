@@ -4,11 +4,7 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-} from "@vitnode/core/components/ui/alert";
+import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -187,8 +183,10 @@ export const useTopicEditPoll = ({
     </React.Suspense>
   ) : removed ? (
     <Alert variant="warning">
-      <AlertDescription>{t("edit_form.removed")}</AlertDescription>
-      <AlertAction>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <AlertDescription className="min-w-0 flex-1 basis-64">
+          {t("edit_form.removed")}
+        </AlertDescription>
         <Button
           onClick={() => {
             setRemoved(false);
@@ -200,7 +198,7 @@ export const useTopicEditPoll = ({
           <ArrowCounterClockwiseIcon aria-hidden />
           {t("edit_form.undo")}
         </Button>
-      </AlertAction>
+      </div>
     </Alert>
   ) : draft ? (
     <div className="scroll-mt-24" ref={frameRef}>

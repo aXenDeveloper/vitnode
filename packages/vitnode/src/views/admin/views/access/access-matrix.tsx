@@ -245,7 +245,11 @@ export const ContentAccessMatrix = ({
               const inherits = values[action] === "inherit";
 
               return (
-                <div className="self-start px-1 py-3" key={action} role="cell">
+                <div
+                  className="self-start py-3 sm:px-1"
+                  key={action}
+                  role="cell"
+                >
                   <span className="flex flex-col items-center gap-1 text-center">
                     <Switch
                       aria-label={tMatrix("inherit.toggle", {
@@ -378,6 +382,9 @@ export const ContentAccessMatrix = ({
                         className={cn(
                           "text-xs tabular-nums",
                           blocked ? "text-warn" : "text-muted-foreground",
+                          // The checkbox already says all or none; the word
+                          // does not fit a phone's column in every language.
+                          (all || ticked.length === 0) && "max-sm:sr-only",
                         )}
                       >
                         {all
@@ -449,7 +456,7 @@ export const ContentAccessMatrix = ({
                     >
                       <RoleFormat
                         className={cn(
-                          "max-w-full",
+                          "max-w-full max-sm:*:whitespace-normal",
                           !role.color && "text-foreground",
                         )}
                         role={role}

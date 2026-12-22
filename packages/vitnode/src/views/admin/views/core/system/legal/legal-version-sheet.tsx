@@ -379,7 +379,7 @@ export const LegalVersionSheet = ({
       open={open}
     >
       <SheetContent
-        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-5xl"
+        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(64rem,calc(100%-1.5rem))]"
         side="right"
       >
         <SheetHeader className="gap-1.5 border-b px-6 pe-12 pt-5 pb-4">
@@ -412,6 +412,7 @@ export const LegalVersionSheet = ({
                   {detail.translations.length > 1 ? (
                     <ToggleGroup
                       aria-label={t("language")}
+                      className="max-w-full flex-wrap"
                       onValueChange={next => {
                         const code = next[0];
                         if (code) setLanguage(code);

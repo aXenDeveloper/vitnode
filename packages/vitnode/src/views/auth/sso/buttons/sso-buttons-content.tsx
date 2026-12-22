@@ -84,25 +84,32 @@ export const SSOButtonsContent = ({
           const isLastUsed = provider === lastUsed;
 
           return (
-            <Button
-              aria-describedby={isLastUsed ? lastUsedBadgeId : undefined}
-              aria-label={t("continue_with", { provider: provider.name })}
+            <div
               className={cn(
-                "h-10 min-w-0 grow basis-28 [&_img]:size-4.5 [&_svg]:size-4.5 [&>span[aria-hidden]]:size-4.5",
-                isLastUsed && "h-11 basis-full",
-                provider.brandColor && BRAND_FILL,
+                "relative flex min-w-0 grow basis-28",
+                isLastUsed && "basis-full",
               )}
-              disabled={pendingId !== null && pendingId !== provider.id}
-              isLoading={pendingId === provider.id}
               key={provider.id}
-              onClick={async () => selectProvider(provider.id)}
-              style={brandStyle(provider.brandColor)}
-              variant={provider.brandColor ? "default" : "outline"}
             >
-              <SSOProviderIcon provider={provider} />
-              <span className="truncate">{provider.name}</span>
+              <Button
+                aria-describedby={isLastUsed ? lastUsedBadgeId : undefined}
+                aria-label={t("continue_with", { provider: provider.name })}
+                className={cn(
+                  "h-10 min-w-0 flex-1 [&_img]:size-4.5 [&_svg]:size-4.5 [&>span[aria-hidden]]:size-4.5",
+                  isLastUsed && "h-11",
+                  provider.brandColor && BRAND_FILL,
+                )}
+                disabled={pendingId !== null && pendingId !== provider.id}
+                isLoading={pendingId === provider.id}
+                onClick={async () => selectProvider(provider.id)}
+                style={brandStyle(provider.brandColor)}
+                variant={provider.brandColor ? "default" : "outline"}
+              >
+                <SSOProviderIcon provider={provider} />
+                <span className="truncate">{provider.name}</span>
+              </Button>
               {isLastUsed ? <LastUsedBadge id={lastUsedBadgeId} /> : null}
-            </Button>
+            </div>
           );
         })}
       </div>

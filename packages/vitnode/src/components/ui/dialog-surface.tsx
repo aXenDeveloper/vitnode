@@ -13,6 +13,7 @@ import {
   dialogScrimClassName,
   dialogStackClassName,
   framedPopupClassName,
+  modalActionsClassName,
 } from "./modal-scrim";
 
 /** Shared dialog options with VitNode's boolean open handler. */
@@ -72,6 +73,9 @@ function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
+
+/** Whether the dialog draws its own close button over the header's corner. */
+const DialogCloseButtonContext = React.createContext(false);
 
 /** A translated Cancel link for the footer of a framed dialog. */
 function DialogCancel() {
@@ -138,7 +142,7 @@ function DialogContent({
             ? framedPopupClassName
             : cn(
                 dialogFrameClassName,
-                "max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] gap-4 overflow-y-auto overscroll-contain p-6 sm:max-h-[calc(100dvh-6rem)] sm:max-w-lg",
+                "max-h-[calc(100dvh-3rem)] w-[calc(100%-3rem)] gap-4 overflow-y-auto overscroll-contain p-6 sm:max-h-[calc(100dvh-min(6rem,12dvh))] sm:max-w-lg",
               ),
           className,
         )}
@@ -151,7 +155,11 @@ function DialogContent({
         })}
         {...props}
       >
-        <DialogStackContext value={reportNested}>{children}</DialogStackContext>
+        <DialogCloseButtonContext value={showCloseButton}>
+          <DialogStackContext value={reportNested}>
+            {children}
+          </DialogStackContext>
+        </DialogCloseButtonContext>
         {showCloseButton && (
           <DialogPrimitive.Close
             className="absolute end-4 top-4"
@@ -173,11 +181,17 @@ function DialogContent({
   );
 }
 
-/** Holds the title and description. */
+/** Holds the title and description, clear of the dialog's close button. */
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+  const hasCloseButton = React.use(DialogCloseButtonContext);
+
   return (
     <div
-      className={cn("flex flex-col gap-2", className)}
+      className={cn(
+        "flex flex-col gap-2",
+        hasCloseButton && "pe-10",
+        className,
+      )}
       data-slot="dialog-header"
       {...props}
     />
@@ -202,7 +216,7 @@ function DialogFooter({
     <div
       className={cn(
         dialogFooterFrameClassName,
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        modalActionsClassName,
         className,
       )}
       data-slot="dialog-footer"

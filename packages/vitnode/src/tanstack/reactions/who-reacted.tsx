@@ -71,7 +71,7 @@ const WhoReactedSheet = ({
       onOpenChangeComplete={onOpenChangeComplete}
       open={open}
     >
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-sm">
+      <SheetContent className="flex flex-col gap-0 p-0 data-[side=right]:w-full">
         <SheetHeader className="border-b p-4">
           <SheetTitle>{t("who.title")}</SheetTitle>
           <SheetDescription>{t("who.desc", { count: total })}</SheetDescription>

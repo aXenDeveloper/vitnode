@@ -53,7 +53,7 @@ export const ProfileCategorySheet = ({
       open={open}
     >
       <SheetContent
-        className="gap-0"
+        className="gap-0 data-[side=right]:w-full"
         finalFocus={() => {
           if (createdId.current === null) return true;
           const heading = document.getElementById(

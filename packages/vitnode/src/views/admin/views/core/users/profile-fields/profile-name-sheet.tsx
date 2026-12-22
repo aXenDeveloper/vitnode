@@ -44,7 +44,7 @@ export const ProfileNameSheet = ({
       }}
       open={open}
     >
-      <SheetContent className="gap-0">
+      <SheetContent className="gap-0 data-[side=right]:w-full">
         <SheetHeader className="border-b pe-14">
           <SheetTitle>{t(`built_in.${field.key}`)}</SheetTitle>
           <SheetDescription>{t("built_in.desc")}</SheetDescription>

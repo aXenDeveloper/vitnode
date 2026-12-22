@@ -91,7 +91,7 @@ export const EmojiIconPicker = ({
           </span>
         </PopoverTrigger>
 
-        <PopoverContent className="w-76 gap-0 p-0">
+        <PopoverContent className="w-76 gap-0 overflow-x-hidden p-0">
           <React.Suspense
             fallback={
               <div

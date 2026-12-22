@@ -95,15 +95,15 @@ const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
       className="flex flex-wrap justify-center gap-1.5"
     >
       {categories.map(category => (
-        <li key={category.id}>
+        <li className="max-w-full" key={category.id}>
           <HrefLink
-            className="text-foreground hover:bg-accent focus-visible:ring-ring/50 inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3"
+            className="text-foreground hover:bg-accent focus-visible:ring-ring/50 inline-flex h-7 max-w-full items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3"
             href={blogCategoryHref(category.slug)}
             preload="intent"
             style={{ ...categoryStyle(category), borderColor: categoryBorder }}
           >
             <BlogCategorySwatch category={category} />
-            {category.name}
+            <span className="truncate">{category.name}</span>
           </HrefLink>
         </li>
       ))}
@@ -220,15 +220,22 @@ const PostDates = ({
 
 /** "On this page" as a collapsible card above the body, below `lg`. */
 const PostTocCollapsible = ({
+  className,
   headings,
 }: {
+  className?: string;
   headings: PostOutline["headings"];
 }) => {
   const t = useTranslations("@vitnode/blog.post");
   if (headings.length === 0) return null;
 
   return (
-    <Collapsible className="bg-card text-card-foreground rounded-lg border lg:hidden">
+    <Collapsible
+      className={cn(
+        "bg-card text-card-foreground rounded-lg border",
+        className,
+      )}
+    >
       <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-4 text-sm font-medium">
         <span className="flex items-center gap-2">
           <TextAlignLeftIcon
@@ -285,9 +292,9 @@ const PostCover = ({
 };
 
 /**
- * The column beside the article from `lg`: "On this page" and the sidebar
- * widgets. With widgets it sits right of the article, otherwise in the right
- * gutter of the centred layout.
+ * The column beside the article: "On this page" and the sidebar widgets. With
+ * widgets it sits right of the article from `lg`, otherwise in the right
+ * gutter of the centred layout from `xl`, where the gutter has room for it.
  */
 const PostSidebar = ({
   bottom,
@@ -306,8 +313,8 @@ const PostSidebar = ({
   return (
     <aside
       className={cn(
-        "hidden min-w-0 lg:row-start-1 lg:flex lg:flex-col lg:gap-10",
-        hasWidgets ? "lg:col-start-2" : "lg:col-start-3",
+        "hidden min-w-0 lg:row-start-1 lg:flex-col lg:gap-10",
+        hasWidgets ? "lg:col-start-2 lg:flex" : "xl:col-start-3 xl:flex",
       )}
     >
       {/* The top widgets scroll away; the list and the widgets under it
@@ -448,13 +455,13 @@ export const BlogArticle = ({
           "grid grid-cols-1 gap-10",
           hasSidebar
             ? SIDEBAR_COLUMNS
-            : "lg:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]",
+            : "lg:grid-cols-[minmax(0,48rem)] lg:justify-center xl:grid-cols-[minmax(0,1fr)_minmax(0,48rem)_minmax(0,1fr)]",
         )}
       >
         <div
           className={cn(
             "flex min-w-0 flex-col gap-10 lg:row-start-1",
-            hasSidebar ? "lg:col-start-1" : "lg:col-start-2",
+            hasSidebar ? "lg:col-start-1" : "xl:col-start-2",
           )}
         >
           {hidden ? (
@@ -467,7 +474,10 @@ export const BlogArticle = ({
             </Alert>
           ) : null}
 
-          <PostTocCollapsible headings={outline.headings} />
+          <PostTocCollapsible
+            className={hasSidebar ? "lg:hidden" : "xl:hidden"}
+            headings={outline.headings}
+          />
 
           {/* The cover and the article's images open as one gallery. */}
           <LightboxGroup>
@@ -500,7 +510,7 @@ export const BlogArticle = ({
           <div
             className={cn(
               "min-w-0 lg:row-start-2",
-              hasSidebar ? "lg:col-start-1" : "lg:col-start-2",
+              hasSidebar ? "lg:col-start-1" : "xl:col-start-2",
             )}
           >
             {children}

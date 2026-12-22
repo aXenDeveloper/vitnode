@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 export type ContentEditorShellMode = "editing" | "preview";
 
 export const EDITOR_SHELL_STYLE = {
-  "--editor-sheet-height": "24rem",
+  "--editor-sheet-height": "min(24rem, 55dvh)",
   "--editor-sidebar-width": "clamp(20rem, 24vw, 22.5rem)",
 } as CSSProperties;
 

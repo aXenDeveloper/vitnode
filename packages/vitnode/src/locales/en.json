@@ -7266,7 +7266,7 @@
         },
         "inspector": {
           "empty_title": "Pick a link",
-          "empty_desc": "Select a link on the left to edit its label, destination and icon.",
+          "empty_desc": "Select a link to edit its label, destination and icon.",
           "header": "Header link",
           "dropdown": "Header dropdown",
           "child": "Link in {name}",

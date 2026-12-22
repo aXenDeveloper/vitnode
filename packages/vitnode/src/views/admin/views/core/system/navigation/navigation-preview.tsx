@@ -277,7 +277,7 @@ export const NavigationPreview = ({
     <NavPreviewContext value>
       <section
         aria-label={t("title")}
-        className="flex min-w-0 flex-col gap-3"
+        className="@container/nav-preview flex min-w-0 flex-col gap-3"
         data-navigation-preview={scope}
       >
         {litId ? (
@@ -285,7 +285,7 @@ export const NavigationPreview = ({
 [data-navigation-preview="${scope}"] [data-nav-id="${litId}"]{opacity:1;outline:2px solid var(--primary);outline-offset:-2px;border-radius:var(--radius-md)}
 @media (prefers-reduced-motion:reduce){[data-navigation-preview="${scope}"] [data-nav-id]{transition:none}}`}</style>
         ) : null}
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid min-w-0 items-start gap-4 @4xl/nav-preview:grid-cols-[minmax(0,1fr)_20rem]">
           <Frame icon={MonitorIcon} title={t("desktop")}>
             <DesktopPreview header={model.header} />
           </Frame>

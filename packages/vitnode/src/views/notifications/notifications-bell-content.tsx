@@ -88,8 +88,16 @@ export const NotificationsPanelContent = ({
             className="**:data-[slot=tabs-indicator]:bg-popover! w-full bg-transparent ring-0"
           >
             {NOTIFICATIONS_FEED_FILTERS.map(value => (
-              <TabsTrigger key={value} value={value}>
-                {t(`filter.${value}`)}
+              <TabsTrigger
+                className={cn(
+                  "min-w-0 max-sm:basis-auto max-sm:px-1.5",
+                  // Only the longest label shortens on the narrowest phones.
+                  value !== "unread" && "max-sm:shrink-0",
+                )}
+                key={value}
+                value={value}
+              >
+                <span className="truncate">{t(`filter.${value}`)}</span>
                 {value === "unread" ? (
                   <UnreadCountBadge
                     className="bg-foreground/10 text-foreground h-5 min-w-5 rounded-full px-1.5 text-xs tabular-nums"

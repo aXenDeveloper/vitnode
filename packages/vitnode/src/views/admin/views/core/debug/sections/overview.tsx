@@ -127,16 +127,18 @@ export const DebugOverview = ({
                     className="text-muted-foreground size-4 shrink-0"
                     weight="duotone"
                   />
-                  <span className="w-32 shrink-0 text-sm font-medium sm:w-40">
-                    {t(`nav.${area.id}`)}
-                  </span>
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <span className="text-muted-foreground min-w-0 truncate text-sm tabular-nums">
-                      {tHealth(area.subtitle.key, area.subtitle.values)}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
+                    <span className="shrink-0 text-sm font-medium sm:w-40">
+                      {t(`nav.${area.id}`)}
                     </span>
-                    {area.id === "vitnode" && version ? (
-                      <UnstableChannelTag version={version} />
-                    ) : null}
+                    <span className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="text-muted-foreground min-w-0 text-sm tabular-nums sm:truncate">
+                        {tHealth(area.subtitle.key, area.subtitle.values)}
+                      </span>
+                      {area.id === "vitnode" && version ? (
+                        <UnstableChannelTag version={version} />
+                      ) : null}
+                    </span>
                   </span>
                   <ToneIcon tone={area.tone} />
                 </Link>

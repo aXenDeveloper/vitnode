@@ -156,7 +156,7 @@ const SectionHeaderPending = ({
 );
 
 const CronSchedulerPending = () => (
-  <div className="bg-card ring-foreground/10 flex flex-col gap-5 rounded-xl p-5 shadow-xs ring-1 md:flex-row md:items-center md:justify-between">
+  <div className="bg-card ring-foreground/10 flex flex-col gap-5 rounded-xl p-5 shadow-xs ring-1 @3xl/debug-panel:flex-row @3xl/debug-panel:items-center @3xl/debug-panel:justify-between">
     <div className="flex items-start gap-4">
       <Skeleton className="size-10 shrink-0 rounded-full" />
       <div className="flex flex-col gap-2 pt-1">
@@ -164,7 +164,7 @@ const CronSchedulerPending = () => (
         <Skeleton className="h-3.5 w-64 max-w-full" />
       </div>
     </div>
-    <div className="grid shrink-0 grid-cols-3 gap-4 md:gap-6">
+    <div className="grid shrink-0 grid-cols-3 gap-4 @3xl/debug-panel:gap-6">
       {pendingRowKeys(3).map(key => (
         <div className="flex flex-col gap-2" key={key}>
           <Skeleton className="h-3.5 w-16" />
@@ -176,7 +176,7 @@ const CronSchedulerPending = () => (
 );
 
 const SearchStatsPending = () => (
-  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <div className="grid grid-cols-1 gap-4 @md/debug-panel:grid-cols-2 @4xl/debug-panel:grid-cols-4">
     {pendingRowKeys(4).map(key => (
       <div
         className="bg-card ring-foreground/10 flex flex-col gap-4 rounded-xl p-6 shadow-xs ring-1"
@@ -318,8 +318,8 @@ const NAV_PENDING_GROUPS = [
 
 const NavPending = ({ active }: { active: DebugTab }) => (
   <>
-    <Skeleton className="h-9 w-full rounded-md md:hidden" />
-    <div className="flex flex-col gap-6 self-start max-md:hidden">
+    <Skeleton className="h-9 w-full rounded-md @2xl/debug:hidden" />
+    <div className="flex flex-col gap-6 self-start @max-2xl/debug:hidden">
       {NAV_PENDING_GROUPS.map(group => (
         <div className="flex flex-col gap-1.5" key={group.id}>
           {group.withTitle ? (
@@ -355,7 +355,7 @@ export const DebugLayoutPending = () => {
   });
 
   return (
-    <PendingFrame className="sm:p-6">
+    <PendingFrame className="@container/debug sm:p-6">
       <div aria-hidden="true" className="flex flex-col gap-1">
         <span className="flex h-8 items-center sm:h-9">
           <Skeleton className="h-7 w-48 sm:h-8" />
@@ -367,10 +367,12 @@ export const DebugLayoutPending = () => {
 
       <div
         aria-hidden="true"
-        className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] lg:grid-cols-[16rem_minmax(0,1fr)]"
+        className="grid gap-6 @2xl/debug:grid-cols-[14rem_minmax(0,1fr)] @4xl/debug:grid-cols-[16rem_minmax(0,1fr)]"
       >
         <NavPending active={tab} />
-        <DebugTabContentPending tab={tab} />
+        <div className="@container/debug-panel min-w-0">
+          <DebugTabContentPending tab={tab} />
+        </div>
       </div>
     </PendingFrame>
   );

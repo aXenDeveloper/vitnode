@@ -70,10 +70,18 @@ export const NameCodeForm = ({
           component: props => (
             <AutoFormInput
               autoComplete="off"
-              label={t.rich("confirmNameCode", {
-                bold: chunks => <span className="font-semibold">{chunks}</span>,
-                nameCode: () => <code className="font-mono">{nameCode}</code>,
-              })}
+              label={
+                <span className="min-w-0">
+                  {t.rich("confirmNameCode", {
+                    bold: chunks => (
+                      <span className="font-semibold">{chunks}</span>
+                    ),
+                    nameCode: () => (
+                      <code className="font-mono">{nameCode}</code>
+                    ),
+                  })}
+                </span>
+              }
               {...props}
             />
           ),

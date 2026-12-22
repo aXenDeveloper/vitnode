@@ -46,20 +46,20 @@
   text-wrap: balance;
 }
 .sp-h1 {
-  font-size: clamp(2.375rem, min(6.1vw, 9.5svh), 5.75rem);
+  font-size: clamp(2.375rem, min(0.86rem + 5.19vw, 9.5svh), 5.75rem);
 }
 .sp-h1 span {
   display: block;
   color: var(--sp-tone);
 }
 .sp-h2 {
-  font-size: clamp(2rem, 4.35vw, 4rem);
+  font-size: clamp(2rem, 0.8rem + 3.48vw, 4rem);
   max-width: 22ch;
 }
 .sp-lead,
 .sp-fold p,
 .sp-brief p {
-  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-size: clamp(1rem, 0.625rem + 0.7vw, 1.25rem);
   max-width: 53ch;
   line-height: 1.58;
   color: var(--muted-foreground);
@@ -272,7 +272,7 @@
   font-weight: 550;
   line-height: 1.4;
   text-wrap: pretty;
-  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  font-size: clamp(1rem, 0.625rem + 0.7vw, 1.25rem);
   letter-spacing: -0.02em;
   list-style: none;
 }
@@ -331,7 +331,7 @@
   font-variant-numeric: tabular-nums;
 }
 .sh-total {
-  font-size: clamp(2rem, 7cqi, 4.25rem);
+  font-size: clamp(2rem, 0.773rem + 5.73cqi, 4.25rem);
   letter-spacing: -0.05em;
   line-height: 1;
   font-weight: 625;
@@ -397,7 +397,7 @@
     padding-top: clamp(2.5rem, 7svh, 4rem);
   }
   .sp-story .sp-h1 {
-    font-size: clamp(1.875rem, 9.5vw, 3rem);
+    font-size: clamp(1.875rem, 0.25rem + 8.25vw, 3rem);
   }
 }
 @media (width < 40rem) and (height < 43rem) {
@@ -408,7 +408,7 @@
     gap: 0.75rem;
   }
   .sp-story .sp-h1 {
-    font-size: clamp(1.75rem, 8.75vw, 2.25rem);
+    font-size: clamp(1.75rem, 0.25rem + 7.5vw, 2.25rem);
   }
   .sp-story .sp-lead {
     font-size: clamp(0.875rem, 2.4svh, 0.9375rem);
@@ -476,7 +476,7 @@
   color: var(--sp-tone);
   font-weight: 610;
   letter-spacing: -0.02em;
-  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  font-size: clamp(1rem, 0.625rem + 0.68vw, 1.25rem);
 }
 .sp-chapter {
   display: grid;
@@ -485,7 +485,7 @@
   min-width: 0;
 }
 .sp-chapter .sp-h2 {
-  font-size: clamp(2rem, 3.8vw, 3.625rem);
+  font-size: clamp(2rem, 0.853rem + 2.91vw, 3.625rem);
   letter-spacing: -0.05em;
   line-height: 1.07;
 }
@@ -621,7 +621,7 @@
     align-items: center;
   }
   .sp-chapter[data-layout='wide'] .sp-h2 {
-    font-size: clamp(2.625rem, 4.4vw, 4.25rem);
+    font-size: clamp(2.625rem, 1.223rem + 3.13vw, 4.25rem);
   }
 }
 @media (width < 56rem) {

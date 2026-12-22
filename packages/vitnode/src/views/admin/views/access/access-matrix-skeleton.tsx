@@ -62,7 +62,7 @@ export const ContentAccessMatrixSkeleton = () => {
             </span>
           </div>
           {CONTENT_ACCESS_ACTIONS.map(action => (
-            <div className="self-start px-1 py-3" key={action}>
+            <div className="self-start py-3 sm:px-1" key={action}>
               <span className="flex flex-col items-center gap-1">
                 <Skeleton className="h-3.5 w-6 rounded-full" />
                 <span className="hidden h-8 flex-col items-center justify-center gap-1.5 sm:flex">

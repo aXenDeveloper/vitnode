@@ -533,42 +533,47 @@ export const ModcpReportsBoard = ({
         onDragStart={onDragStart}
         sensors={sensors}
       >
-        <div className="grid items-start gap-3 md:grid-cols-3" ref={boardRef}>
-          {MODCP_BOARD_STATUSES.map(status => {
-            const query = queries[status];
-            const rows = columns[status];
+        <div className="@container/board">
+          <div
+            className="grid items-start gap-3 @2xl/board:grid-cols-3"
+            ref={boardRef}
+          >
+            {MODCP_BOARD_STATUSES.map(status => {
+              const query = queries[status];
+              const rows = columns[status];
 
-            return (
-              <BoardColumn
-                count={columnCount({
-                  loaded,
-                  overrides,
-                  status,
-                  total: query.data.pages[0]?.total ?? 0,
-                })}
-                hasMore={query.hasNextPage}
-                isLoadingMore={query.isFetchingNextPage}
-                key={status}
-                onLoadMore={() => {
-                  void query.fetchNextPage();
-                }}
-                onMove={(row, to) => {
-                  void move(row, to);
-                }}
-                rows={rows}
-                slot={
-                  showsSlot && overStatus === status
-                    ? {
-                        height: dragHeight,
-                        hint: hintFor(active.status, status),
-                        index: slotIndex(rows, active),
-                      }
-                    : null
-                }
-                status={status}
-              />
-            );
-          })}
+              return (
+                <BoardColumn
+                  count={columnCount({
+                    loaded,
+                    overrides,
+                    status,
+                    total: query.data.pages[0]?.total ?? 0,
+                  })}
+                  hasMore={query.hasNextPage}
+                  isLoadingMore={query.isFetchingNextPage}
+                  key={status}
+                  onLoadMore={() => {
+                    void query.fetchNextPage();
+                  }}
+                  onMove={(row, to) => {
+                    void move(row, to);
+                  }}
+                  rows={rows}
+                  slot={
+                    showsSlot && overStatus === status
+                      ? {
+                          height: dragHeight,
+                          hint: hintFor(active.status, status),
+                          index: slotIndex(rows, active),
+                        }
+                      : null
+                  }
+                  status={status}
+                />
+              );
+            })}
+          </div>
         </div>
 
         <DragOverlay

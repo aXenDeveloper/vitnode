@@ -315,7 +315,7 @@ export const StaffScopeDialogContent = ({
         </label>
       ) : null}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-wrap-reverse gap-2 max-sm:*:grow sm:justify-end">
         <Button onClick={onCancel} variant="outline">
           {t("cancel")}
         </Button>

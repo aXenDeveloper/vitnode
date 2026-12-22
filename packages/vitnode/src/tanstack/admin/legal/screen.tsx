@@ -98,7 +98,10 @@ const LegalLayout = ({
           ) : null}
         </PageTitle>
 
-        <Tabs className="min-w-0" value={kind}>
+        <Tabs
+          className="no-scrollbar scroll-fade-x -mb-px min-w-0 overflow-x-auto overscroll-x-contain pb-0.5"
+          value={kind}
+        >
           <TabsList className="h-11" variant="line">
             {LEGAL_DOCUMENT_KINDS.map(item => (
               <TabsTrigger

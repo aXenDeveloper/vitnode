@@ -40,7 +40,7 @@ export const AdminStaffEditRouteContent = ({
 
   return (
     <RouteMessages namespaces={ADMIN_STAFF_EDIT_NAMESPACES}>
-      <div className="mx-auto max-w-4xl p-4">
+      <div className="mx-auto w-full max-w-4xl p-4">
         <StaffEditHeader
           backHref={backHref}
           backLabel={backLabel}

@@ -152,107 +152,111 @@ export const AiBudgetRow = ({
   const barTone = tone === "normal" && forecastOver ? "warning" : tone;
 
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-center gap-1">
-          <Button
-            aria-label={t("show_month", {
-              month: formatter.month(previousMonth),
-            })}
-            disabled={previousMonth < firstMonth}
-            onClick={() => {
-              onMonthChange(previousMonth);
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretLeftIcon aria-hidden />
-          </Button>
-          <p aria-live="polite" className="text-muted-foreground text-xs">
-            <span className="text-foreground font-medium">
-              {t("title", { month: formatter.month(budget.month) })}
-            </span>
-          </p>
-          <Button
-            aria-label={t("show_month", { month: formatter.month(nextMonth) })}
-            disabled={nextMonth > aiMonthOf(data.today)}
-            onClick={() => {
-              onMonthChange(nextMonth);
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretRightIcon aria-hidden />
-          </Button>
-        </div>
-        <p className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3 text-sm tabular-nums">
-          <span>
-            <span className="text-foreground text-2xl font-semibold tracking-tight">
-              <SlidingNumber
-                formatter={formatter.numberFormat("usd", spent)}
-                value={spent}
-              />
-            </span>
-            {limit === null
-              ? null
-              : ` ${t("of_limit", { limit: formatter.usd(limit) })}`}
-            {limit === null ? null : (
-              <span
-                className={cn(
-                  "ms-2 font-medium",
-                  barTone === "critical" && "text-destructive",
-                )}
-              >
-                {formatter.percent(share, 0)}
-              </span>
-            )}
-          </span>
-          <span>
-            {budget.live
-              ? t("day_of", { day: budget.days.length, days: monthDays })
-              : t("month_closed")}
-          </span>
-        </p>
-        {limit === null ? (
-          <p className="text-muted-foreground text-sm">
-            {t("no_limit")}{" "}
-            <Link
-              className="text-foreground underline underline-offset-3"
-              search={openAiSettings}
-              to="/admin/core/ai"
+    <div className="@container/budget">
+      <div className="flex flex-col gap-3 @3xl/budget:flex-row @3xl/budget:items-center @3xl/budget:gap-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex items-center gap-1">
+            <Button
+              aria-label={t("show_month", {
+                month: formatter.month(previousMonth),
+              })}
+              disabled={previousMonth < firstMonth}
+              onClick={() => {
+                onMonthChange(previousMonth);
+              }}
+              size="icon-sm"
+              variant="ghost"
             >
-              {t("set_limit")}
-            </Link>
-          </p>
-        ) : (
-          <div
-            aria-label={t("meter", {
-              limit: formatter.usd(limit),
-              spent: formatter.usd(spent),
-            })}
-            className="relative"
-            role="img"
-          >
-            <div className="bg-muted h-2 overflow-hidden rounded-full">
-              <div
-                className={cn(
-                  "h-full rounded-full",
-                  AI_USAGE_TONE_BAR[barTone],
-                )}
-                style={{ width: `${Math.min(spent / limit, 1) * 100}%` }}
-              />
-            </div>
-            {budget.live ? (
-              <span
-                aria-hidden
-                className="bg-foreground absolute -top-1 -bottom-1 w-0.5 rounded-full"
-                style={{ left: `${(budget.days.length / monthDays) * 100}%` }}
-              />
-            ) : null}
+              <CaretLeftIcon aria-hidden />
+            </Button>
+            <p aria-live="polite" className="text-muted-foreground text-xs">
+              <span className="text-foreground font-medium">
+                {t("title", { month: formatter.month(budget.month) })}
+              </span>
+            </p>
+            <Button
+              aria-label={t("show_month", {
+                month: formatter.month(nextMonth),
+              })}
+              disabled={nextMonth > aiMonthOf(data.today)}
+              onClick={() => {
+                onMonthChange(nextMonth);
+              }}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <CaretRightIcon aria-hidden />
+            </Button>
           </div>
-        )}
+          <p className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3 text-sm tabular-nums">
+            <span>
+              <span className="text-foreground text-2xl font-semibold tracking-tight">
+                <SlidingNumber
+                  formatter={formatter.numberFormat("usd", spent)}
+                  value={spent}
+                />
+              </span>
+              {limit === null
+                ? null
+                : ` ${t("of_limit", { limit: formatter.usd(limit) })}`}
+              {limit === null ? null : (
+                <span
+                  className={cn(
+                    "ms-2 font-medium",
+                    barTone === "critical" && "text-destructive",
+                  )}
+                >
+                  {formatter.percent(share, 0)}
+                </span>
+              )}
+            </span>
+            <span>
+              {budget.live
+                ? t("day_of", { day: budget.days.length, days: monthDays })
+                : t("month_closed")}
+            </span>
+          </p>
+          {limit === null ? (
+            <p className="text-muted-foreground text-sm">
+              {t("no_limit")}{" "}
+              <Link
+                className="text-foreground underline underline-offset-3"
+                search={openAiSettings}
+                to="/admin/core/ai"
+              >
+                {t("set_limit")}
+              </Link>
+            </p>
+          ) : (
+            <div
+              aria-label={t("meter", {
+                limit: formatter.usd(limit),
+                spent: formatter.usd(spent),
+              })}
+              className="relative"
+              role="img"
+            >
+              <div className="bg-muted h-2 overflow-hidden rounded-full">
+                <div
+                  className={cn(
+                    "h-full rounded-full",
+                    AI_USAGE_TONE_BAR[barTone],
+                  )}
+                  style={{ width: `${Math.min(spent / limit, 1) * 100}%` }}
+                />
+              </div>
+              {budget.live ? (
+                <span
+                  aria-hidden
+                  className="bg-foreground absolute -top-1 -bottom-1 w-0.5 rounded-full"
+                  style={{ left: `${(budget.days.length / monthDays) * 100}%` }}
+                />
+              ) : null}
+            </div>
+          )}
+        </div>
+        <BudgetAlert data={data} />
       </div>
-      <BudgetAlert data={data} />
     </div>
   );
 };

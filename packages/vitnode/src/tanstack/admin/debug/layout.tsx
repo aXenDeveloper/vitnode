@@ -39,7 +39,7 @@ export const AdminDebugLayoutContent = ({
 
         <div className="grid gap-6 @2xl/debug:grid-cols-[14rem_minmax(0,1fr)] @4xl/debug:grid-cols-[16rem_minmax(0,1fr)]">
           <DebugNav active={tab} health={health} tabs={tabs} />
-          <div className="min-w-0">{children}</div>
+          <div className="@container/debug-panel min-w-0">{children}</div>
         </div>
       </div>
     </RouteMessages>

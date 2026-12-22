@@ -270,7 +270,7 @@ export const MobileUserMenuDrawer = ({
     <Drawer direction="right" onOpenChange={onOpenChange} open={open}>
       <DrawerContent
         aria-describedby={undefined}
-        className="w-5/6"
+        className="data-[swipe-direction=right]:w-5/6"
         finalFocus={triggerRef}
         id={id}
       >

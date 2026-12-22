@@ -21,12 +21,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { roleOptionName } from "@/components/form/fields/roles";
 import { ContentDataTable } from "@/components/table/content";
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -262,14 +257,16 @@ export const PendingTagsAlert = ({
 
   return (
     <Alert icon={<ClockIcon aria-hidden weight="duotone" />} variant="info">
-      <AlertTitle>{t("title", { count })}</AlertTitle>
-      <AlertDescription>{t("desc")}</AlertDescription>
-      <AlertAction>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+          <AlertTitle>{t("title", { count })}</AlertTitle>
+          <AlertDescription>{t("desc")}</AlertDescription>
+        </div>
         <Button onClick={onReview} size="sm" variant="outline">
           <TagIcon aria-hidden weight="duotone" />
           {t("review")}
         </Button>
-      </AlertAction>
+      </div>
     </Alert>
   );
 };

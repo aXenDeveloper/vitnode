@@ -148,7 +148,7 @@ export const PrivacyRequestsFrame = ({
         </FrameAction>
       </FrameHeader>
       <FramePanel>
-        <dl className="[&>*]:border-border m-0 grid grid-cols-2 lg:grid-cols-4 lg:[&>*:not(:last-child)]:border-r max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-r">
+        <dl className="[&>*]:border-border m-0 grid grid-cols-2 @2xl/debug-panel:grid-cols-4 @2xl/debug-panel:[&>*:not(:last-child)]:border-r @max-2xl/debug-panel:[&>*:nth-child(-n+2)]:border-b @max-2xl/debug-panel:[&>*:nth-child(odd)]:border-r">
           <OldestRequestStat
             deadlineDays={summary.deadlineDays}
             oldest={

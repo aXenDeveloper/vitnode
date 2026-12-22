@@ -48,7 +48,7 @@
   line-height: 1.04;
 }
 .vn-page .vn-section h2 {
-  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  font-size: clamp(2.25rem, 0.933rem + 3.9vw, 4.25rem);
   font-weight: 625;
   max-width: 20ch;
 }
@@ -64,7 +64,7 @@
   text-wrap: pretty;
 }
 .vn-page .vn-copy > p {
-  font-size: clamp(1.0625rem, 1.55vw, 1.25rem);
+  font-size: clamp(1.0625rem, 0.733rem + 0.64vw, 1.25rem);
   max-width: 47ch;
 }
 .vn-page .vn-action {

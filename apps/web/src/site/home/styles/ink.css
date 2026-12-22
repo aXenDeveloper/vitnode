@@ -153,7 +153,7 @@
     padding: 3rem;
   }
   .vn-page .vn-ink .vn-ink-payments h3 {
-    font-size: clamp(2rem, 4vw, 3.8rem);
+    font-size: clamp(2rem, 0.826rem + 3.13vw, 3.8rem);
   }
   .vn-ink-payments .vn-ink-demo {
     justify-self: end;

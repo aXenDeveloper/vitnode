@@ -14,7 +14,7 @@
   gap: 1rem;
 }
 .vn-plugins h2 {
-  font-size: clamp(2.125rem, 4.7vw, 4rem);
+  font-size: clamp(2.125rem, 0.883rem + 3.66vw, 4rem);
   font-weight: 625;
   line-height: 1.055;
   letter-spacing: -0.05em;
@@ -24,7 +24,7 @@
   line-height: 1.625;
   max-width: 67ch;
   text-wrap: pretty;
-  font-size: clamp(1.0625rem, 1.35vw, 1.25rem);
+  font-size: clamp(1.0625rem, 0.733rem + 0.56vw, 1.25rem);
   color: var(--muted-foreground);
 }
 .vn-flow-prompt {

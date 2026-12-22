@@ -21,7 +21,7 @@
   letter-spacing: -0.045em;
   line-height: 1.075;
   font-weight: 625;
-  font-size: clamp(2.375rem, 4.7vw, 4.25rem);
+  font-size: clamp(2.375rem, 1.022rem + 3.57vw, 4.25rem);
 }
 .vn-faq p {
   color: var(--vn-muted);
@@ -63,7 +63,7 @@
   min-height: 4rem;
   padding-block: 1rem;
   font-weight: 540;
-  font-size: clamp(1rem, 1.45vw, 1.25rem);
+  font-size: clamp(1rem, 0.625rem + 0.73vw, 1.25rem);
   line-height: 1.4;
   letter-spacing: -0.02em;
 }

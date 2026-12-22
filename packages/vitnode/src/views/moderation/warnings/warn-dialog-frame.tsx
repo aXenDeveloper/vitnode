@@ -69,7 +69,7 @@ export const WarnDialogSkeleton = ({ withAlert }: { withAlert: boolean }) => {
             <Skeleton className="bg-muted-foreground/15 h-5 w-24" />
             <Skeleton className="bg-muted-foreground/15 h-4 w-32" />
           </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <div className="flex flex-wrap-reverse gap-2 max-sm:*:grow">
             <Skeleton className="bg-muted-foreground/15 h-9 w-20" />
             <Skeleton className="bg-muted-foreground/15 h-9 w-36" />
           </div>
