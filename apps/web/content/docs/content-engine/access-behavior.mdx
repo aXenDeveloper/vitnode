@@ -19,6 +19,8 @@ The **Create**, **Comment** and **Download attachments** rules of an ancestor ar
 - A rule left on **Inherit** comes from the nearest ancestor that sets it, then the collection's `defaults`, then **Everyone**.
 - A record filed under several scopes, such as an article in two categories, needs every scope's requirements.
 - Comments and replies follow their parent record.
+- A signed-in member passes a rule through their roles. The guest grant of a rule applies only to visitors who are not signed in, so the same person may read a topic signed out and not signed in.
+- Posting always needs an account. A session whose user was deleted reads as a guest, and its writes answer `401`.
 - Roles are read from the database for each request, never from a cached session. Taking a role away, moving a container under a restricted parent or changing a rule applies from the next request, including to forms a member already has open.
 
 ## Where the rules apply
@@ -55,7 +57,7 @@ The index never grants access on its own. While a stale document waits for its f
 
 ## Caching
 
-A response is cached for everybody only while the family has no restriction at all. Once one forum or category is restricted, every response that depends on the reader is sent `private, no-store`. It skips the API's shared public-read cache and the page cache, so pages render per request.
+A response is cached for everybody only while every rule in the family is **Everyone**. A rule that lets guests in but keeps some members out counts as a restriction. Once one forum or category is restricted, every response that depends on the reader is sent `private, no-store`. It skips the API's shared public-read cache and the page cache, so pages render per request.
 
 | Change                                         | What is cleared                                                                  |
 | ---------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -70,7 +72,8 @@ External search engines may keep pages they crawled while they were public. Maki
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Who changed a rule, and when?            | Open **AdminCP → Staff → Administrators → Logs** and filter by **Changed access rules**. Each entry names the forum or category and shows the rule before and after                            |
 | A member cannot see a forum they should. | Open the forum's **Access** dialog and find a role the member holds. An orange lock beside a ticked box means another rule, often on a parent forum, keeps that group out. Hover it to see which. A **Read** rule on a parent hides every child's topics, even when the child is open |
-| Nobody can open a forum.                 | A rule whose ticked roles were all deleted lets nobody in, and the **Access** dialog warns about it. Deleting a role removes it from every rule, so the scope stays restricted. Pick the roles again, or choose another audience |
+| Nobody can open a forum.                 | A rule with no group ticked lets nobody in, and the **Access** dialog names the action, the forum the rule is on and what it closes. Somebody saved it that way, or its roles were deleted: deleting a role removes it from every rule, so the scope stays restricted. Tick a group again, or turn **Inherit** on |
+| Guests can read a topic, a member cannot. | The **Read** rule lets in guests and some roles, and the member has none of them. Tick one of their roles, or **Signed-in members** |
 | A member cannot start a topic.           | **Create** in the forum's **Access** dialog does not include their roles, or the forum's [publishing rules](/docs/content-engine/container-policies) let only moderators start topics. Both have to allow it |
 | Attachments still download for everyone. | The files are probably still public. See [Protected attachments](/docs/content-engine/access-attachments#move-the-files-that-are-still-public)                                                 |
 | A custom route shows restricted content. | The route queries content tables directly, which ignores the rules. Read through the public service, or add `await createContentAccess(c).condition(model, "read")` to its `where`. See the [Access rules API](/docs/content-engine/access-api#createcontentaccess) |

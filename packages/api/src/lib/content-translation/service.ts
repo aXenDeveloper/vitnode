@@ -31,7 +31,11 @@ import {
 } from "./budget";
 import { primaryLocale } from "./language";
 import { loadContentTranslationSettings } from "./settings";
-import { autoTranslateTargetKey, loadAutoTranslateTargets } from "./targets";
+import {
+  autoTranslateTargetKey,
+  autoTranslateTargetsForViewer,
+  loadAutoTranslateTargets,
+} from "./targets";
 
 export const CONTENT_TRANSLATE_QUEUE = "ai";
 export const CONTENT_TRANSLATE_TARGET_KIND = "content";
@@ -306,14 +310,19 @@ const resolveBatch = async (
   c: Context,
   body: BatchBody,
   mode: Mode,
+  /** Whether nothing is answered to a viewer, only queued. */
+  { background = false }: { background?: boolean } = {},
 ): Promise<Resolved> => {
   const settings = await loadContentTranslationSettings(c);
-  const targets = settings.enabled
+  const loaded = settings.enabled
     ? await loadAutoTranslateTargets(c, body.items, {
         locale: body.locale,
         persist: mode !== "lookup",
       })
     : new Map<string, AutoTranslateTarget>();
+  const targets = background
+    ? loaded
+    : await autoTranslateTargetsForViewer(c, loaded);
   const { jobs, stored } = await loadState(c.get("db"), targets, body.locale);
 
   return {
@@ -744,6 +753,7 @@ export const queueRecordAutoTranslations = async (
         locale,
       },
       "automatic",
+      { background: true },
     );
     const keys = await queueJobs(c, {
       allowed: wantedFields(resolved),

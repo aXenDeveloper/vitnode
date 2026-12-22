@@ -25,6 +25,7 @@ import {
   CONTENT_ACCESS_MAX_EFFECTIVE_SCOPES,
 } from "../const";
 import {
+  isContentAccessAudienceOpen,
   sameContentAccessAudience,
   zodContentAccessOverrides,
 } from "../policy";
@@ -301,12 +302,19 @@ export const buildContentAccessAdminRoutes = <P extends string>({
         return refuse(404, "notFound", "The scope does not exist.");
       }
 
+      const before = state.rules.get(id) ?? {};
       // A download rule that keeps anybody out is a promise about bytes, which
-      // only private storage can keep: refuse it rather than claim it.
+      // only private storage can keep: refuse it rather than claim it. One
+      // saved while there was a private store may stay as it is, so editing
+      // another action neither fails nor has to drop it.
       const download = overrides.downloadAttachments;
       if (
         download &&
-        download.mode !== "everyone" &&
+        !isContentAccessAudienceOpen(download) &&
+        !(
+          before.downloadAttachments &&
+          sameContentAccessAudience(before.downloadAttachments, download)
+        ) &&
         !contentAccessAttachmentSupport(c).privateStorage
       ) {
         return refuse(
@@ -316,7 +324,6 @@ export const buildContentAccessAdminRoutes = <P extends string>({
         );
       }
 
-      const before = state.rules.get(id) ?? {};
       const changedActions = CONTENT_ACCESS_ACTIONS.filter(action => {
         const old = before[action];
         const next = overrides[action];

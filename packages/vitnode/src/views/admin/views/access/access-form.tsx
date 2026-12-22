@@ -1,22 +1,19 @@
+import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type {
   ContentAccessAction,
-  ContentAccessAudience,
   ContentAccessOverrides,
 } from "@vitnode/api/content/access/policy";
-import type {
-  ContentAccessAdminResponse,
-  ContentAccessAdminRole,
-} from "@vitnode/api/content/access/schemas";
+import type { ContentAccessAdminResponse } from "@vitnode/api/content/access/schemas";
 
 import {
   ArrowClockwiseIcon,
   FloppyDiskIcon,
+  GlobeIcon,
   PaperclipIcon,
   ProhibitIcon,
   ShieldCheckIcon,
   ShieldWarningIcon,
   TreeStructureIcon,
-  WarningIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import {
@@ -24,21 +21,20 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
 import {
-  CONTENT_ACCESS_ACTIONS,
-  CONTENT_ACCESS_NOBODY_ACTIONS,
-} from "@vitnode/api/content/access/const";
-import { zodContentAccessOverrides } from "@vitnode/api/content/access/policy";
-import { cn } from "cn";
+  contentAccessRolesAudience,
+  zodContentAccessOverrides,
+} from "@vitnode/api/content/access/policy";
 import React from "react";
 import { toast } from "sonner";
-import { useLocale, useTranslations } from "use-intl";
+import { useFormatter, useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { roleOptionName } from "@/components/form/fields/roles";
+import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
 import { DialogClose, useDialog } from "@/components/ui/dialog";
 import {
@@ -56,6 +52,7 @@ import { DOCS_URLS } from "@/lib/docs-links";
 import type { ContentAccessRuleValue } from "./access-matrix";
 import type { ContentAccessApiTarget } from "./access-request";
 
+import { contentAccessPreviewKey, refreshContentAccess } from "./access-cache";
 import { ContentAccessMatrix } from "./access-matrix";
 import { ContentAccessMatrixSkeleton } from "./access-matrix-skeleton";
 import {
@@ -65,6 +62,8 @@ import {
   protectContentAccessFiles,
   saveContentAccess,
 } from "./access-request";
+import { useContentAccessAudienceText } from "./audience-text";
+import { nobodyRulesOf } from "./matrix";
 
 const MODES = ["inherit", "everyone", "members", "roles"] as const;
 type Mode = (typeof MODES)[number];
@@ -96,23 +95,24 @@ export interface ContentAccessFormProps {
 
 const modeKey = (action: ContentAccessAction) => `${action}Mode`;
 const rolesKey = (action: ContentAccessAction) => `${action}Roles`;
-
-/** Whether no group ticked is a rule of its own - nobody - for `action`. */
-const allowsNobody = (action: ContentAccessAction) =>
-  CONTENT_ACCESS_NOBODY_ACTIONS.includes(action);
+const guestsKey = (action: ContentAccessAction) => `${action}Guests`;
 
 const buildFormSchema = (response: ContentAccessAdminResponse) => {
   const shape: Record<string, z.ZodType> = {};
   const knownRoleIds = new Set(response.roles.map(role => role.id));
   for (const action of CONTENT_ACCESS_ACTIONS) {
     const own = response.report.overrides[action];
+    // Without private storage downloads cannot be restricted, but a rule from
+    // when there was one stays a choice: saving another action must keep it.
     const choices: [Mode, ...Mode[]] =
       action === "downloadAttachments" && !response.attachments.privateStorage
-        ? ["inherit", "everyone"]
+        ? [
+            "inherit",
+            "everyone",
+            ...(own && own.mode !== "everyone" ? [own.mode] : []),
+          ]
         : [...MODES];
-    shape[modeKey(action)] = z
-      .enum(choices)
-      .default(own && choices.includes(own.mode) ? own.mode : "inherit");
+    shape[modeKey(action)] = z.enum(choices).default(own?.mode ?? "inherit");
     shape[rolesKey(action)] = z
       .array(z.number().int().positive())
       .default(
@@ -120,52 +120,12 @@ const buildFormSchema = (response: ContentAccessAdminResponse) => {
           ? own.roleIds.filter(id => knownRoleIds.has(id))
           : [],
       );
+    shape[guestsKey(action)] = z
+      .boolean()
+      .default(own?.mode === "roles" && own.includeGuests === true);
   }
 
-  return z.object(shape).superRefine((values, ctx) => {
-    for (const action of CONTENT_ACCESS_ACTIONS) {
-      const roles = values[rolesKey(action)];
-      if (
-        values[modeKey(action)] === "roles" &&
-        !allowsNobody(action) &&
-        (!Array.isArray(roles) || roles.length === 0)
-      ) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Pick at least one group.",
-          path: [rolesKey(action)],
-        });
-      }
-    }
-  });
-};
-
-/**
- * The overrides the form's values describe. `roles` with none picked is left
- * out, except where it means nobody.
- */
-const overridesOf = (
-  values: Record<string, unknown>,
-): ContentAccessOverrides => {
-  const overrides: ContentAccessOverrides = {};
-  for (const action of CONTENT_ACCESS_ACTIONS) {
-    const mode = values[modeKey(action)];
-    const roles = values[rolesKey(action)];
-    if (mode === "everyone" || mode === "members") {
-      overrides[action] = { mode };
-    } else if (
-      mode === "roles" &&
-      Array.isArray(roles) &&
-      (roles.length > 0 || allowsNobody(action))
-    ) {
-      overrides[action] = {
-        mode: "roles",
-        roleIds: roles.filter((id): id is number => typeof id === "number"),
-      };
-    }
-  }
-
-  return overrides;
+  return z.object(shape);
 };
 
 const rulesOf = (
@@ -179,40 +139,125 @@ const rulesOf = (
         mode === "everyone" || mode === "members"
           ? { mode }
           : mode === "roles"
-            ? {
-                mode: "roles",
-                roleIds: Array.isArray(roles)
+            ? contentAccessRolesAudience(
+                Array.isArray(roles)
                   ? roles.filter((id): id is number => typeof id === "number")
                   : [],
-              }
+                values[guestsKey(action)] === true,
+              )
             : "inherit";
 
       return [action, rule];
     }),
   ) as Record<ContentAccessAction, ContentAccessRuleValue>;
 
-const useAudienceText = (roles: readonly ContentAccessAdminRole[]) => {
+/**
+ * The overrides the form's values describe. Only Inherit is left out: `roles`
+ * with none picked is a rule of its own, nobody or guests only.
+ */
+const overridesOf = (
+  values: Record<string, unknown>,
+): ContentAccessOverrides => {
+  const overrides: ContentAccessOverrides = {};
+  for (const [action, rule] of Object.entries(rulesOf(values))) {
+    if (rule !== "inherit") overrides[action as ContentAccessAction] = rule;
+  }
+
+  return overrides;
+};
+
+/** Actions a guest never performs, whatever the rules say: they need an account. */
+const WRITE_ACTIONS: readonly ContentAccessAction[] = ["create", "comment"];
+
+const Note = ({
+  children,
+  icon: NoteIcon,
+}: {
+  children: React.ReactNode;
+  icon: PhosphorIcon;
+}) => (
+  <p className="bg-muted text-foreground flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty">
+    <NoteIcon
+      aria-hidden="true"
+      className="mt-0.5 size-4 shrink-0"
+      weight="duotone"
+    />
+    <span>{children}</span>
+  </p>
+);
+
+/**
+ * What the picked groups lead to beyond the ticks: guest access that a member
+ * left out can use by signing out, and rules that let nobody in.
+ */
+const AccessNotes = ({
+  nameOf,
+  report,
+  rules,
+}: {
+  nameOf: (scopeId: string) => string;
+  report: ContentAccessAdminResponse["report"];
+  rules: Record<ContentAccessAction, ContentAccessRuleValue>;
+}) => {
   const t = useTranslations("core.access.admin");
-  const locale = useLocale();
+  const format = useFormatter();
+  const labelsOf = (actions: readonly ContentAccessAction[]) =>
+    format.list(actions.map(action => t(`actions.${action}.label`)));
 
-  return (audience: ContentAccessAudience): string => {
-    switch (audience.mode) {
-      case "everyone":
-        return t("audience.everyone");
-      case "members":
-        return t("audience.members");
-      case "roles": {
-        if (audience.roleIds.length === 0) return t("audience.nobody");
-        const names = audience.roleIds.map(id => {
-          const role = roles.find(candidate => candidate.id === id);
+  const withGuests = CONTENT_ACCESS_ACTIONS.filter(action => {
+    const rule = rules[action];
 
-          return role ? roleOptionName(role, locale) : t("deleted_role");
-        });
+    return (
+      rule !== "inherit" && rule.mode === "roles" && rule.includeGuests === true
+    );
+  });
+  const guestReads = withGuests.filter(
+    action => !WRITE_ACTIONS.includes(action),
+  );
+  const guestWrites = withGuests.filter(action =>
+    WRITE_ACTIONS.includes(action),
+  );
+  const nobody = nobodyRulesOf(report);
 
-        return t("audience.roles", { roles: names.join(", ") });
-      }
-    }
-  };
+  return (
+    <div className="flex flex-col px-4 sm:px-6">
+      <AlertReveal className="pt-3">
+        {guestReads.length > 0 ? (
+          <Note icon={GlobeIcon}>
+            {t("notes.guests_read", { actions: labelsOf(guestReads) })}
+          </Note>
+        ) : null}
+      </AlertReveal>
+      <AlertReveal className="pt-3">
+        {guestWrites.length > 0 ? (
+          <Note icon={GlobeIcon}>
+            {t("notes.guests_write", { actions: labelsOf(guestWrites) })}
+          </Note>
+        ) : null}
+      </AlertReveal>
+      {CONTENT_ACCESS_ACTIONS.map(action => {
+        const own = nobody.filter(rule => rule.action === action);
+
+        return (
+          <AlertReveal className="flex flex-col gap-3 pt-3" key={action}>
+            {own.length > 0
+              ? own.map(({ closes, scopeId }) => (
+                  <Note icon={ProhibitIcon} key={scopeId}>
+                    {t("warnings.nobody", {
+                      action: t(`actions.${action}.label`),
+                      scope: nameOf(scopeId),
+                    })}
+                    {closes.length > 0
+                      ? ` ${t("warnings.nobody_closes", { actions: labelsOf(closes) })}`
+                      : null}
+                  </Note>
+                ))
+              : null}
+          </AlertReveal>
+        );
+      })}
+    </div>
+  );
 };
 
 /**
@@ -237,10 +282,6 @@ const AccessBody = ({
     string,
     unknown
   >;
-  const submissionAttempts = useSelector(
-    form.store,
-    state => state.submissionAttempts,
-  );
   const key = JSON.stringify(overridesOf(values));
   const [debounced, setDebounced] = React.useState(key);
   React.useEffect(() => {
@@ -262,36 +303,24 @@ const AccessBody = ({
         JSON.parse(debounced) as ContentAccessOverrides,
         { signal },
       ),
-    queryKey: [
-      "vitnode",
-      "admin",
-      "access-preview",
-      target.family,
-      scopeId,
-      debounced,
-    ],
+    queryKey: contentAccessPreviewKey(target.family, scopeId, debounced),
+    // Never stale by age, only once a save in the family invalidated it.
+    refetchOnMount: true,
     retry: false,
     staleTime: Infinity,
   });
   const data = preview.data ?? initial;
-  const audienceText = useAudienceText(data.roles);
+  const audienceText = useContentAccessAudienceText(data.roles);
   const rules = rulesOf(values);
   const disabledActions = new Set<ContentAccessAction>(
     initial.attachments.privateStorage ? [] : ["downloadAttachments"],
   );
-  const errors =
-    submissionAttempts > 0
-      ? CONTENT_ACCESS_ACTIONS.filter(action => {
-          const rule = rules[action];
-
-          return (
-            rule !== "inherit" &&
-            rule.mode === "roles" &&
-            rule.roleIds.length === 0 &&
-            !allowsNobody(action)
-          );
-        })
-      : [];
+  // Saved while the storage could keep files private, and only kept since.
+  const savedDownload = initial.report.overrides.downloadAttachments;
+  const keepsDownloadRule =
+    !initial.attachments.privateStorage &&
+    savedDownload !== undefined &&
+    savedDownload.mode !== "everyone";
   const nameOf = (id: string) => scopeNames.get(id) ?? `#${id}`;
 
   const change = (
@@ -300,16 +329,15 @@ const AccessBody = ({
   ) => {
     const next: ContentAccessRuleValue =
       rule !== "inherit" && disabledActions.has(action)
-        ? { mode: "everyone" }
+        ? (initial.report.overrides[action] ?? { mode: "everyone" })
         : rule;
+    const picked = next !== "inherit" && next.mode === "roles" ? next : null;
     form.setFieldValue(
       modeKey(action),
       next === "inherit" ? "inherit" : next.mode,
     );
-    form.setFieldValue(
-      rolesKey(action),
-      next !== "inherit" && next.mode === "roles" ? next.roleIds : [],
-    );
+    form.setFieldValue(rolesKey(action), picked?.roleIds ?? []);
+    form.setFieldValue(guestsKey(action), picked?.includeGuests === true);
   };
 
   return (
@@ -318,7 +346,6 @@ const AccessBody = ({
         <ContentAccessMatrix
           audienceText={audienceText}
           disabledActions={disabledActions}
-          errors={errors}
           onChange={change}
           preview={data}
           scopeNames={new Map([...scopeNames, [scopeId, t("this_scope")]])}
@@ -326,43 +353,9 @@ const AccessBody = ({
         />
       </div>
 
+      <AccessNotes nameOf={nameOf} report={data.report} rules={rules} />
+
       <div className="flex flex-col gap-3 px-4 py-4 sm:px-6">
-        {data.report.warnings.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {data.report.warnings.map(warning => {
-              // Nobody is a choice here, not a rule that lost its roles.
-              const isChoice = allowsNobody(warning.action);
-              const NoteIcon = isChoice ? ProhibitIcon : WarningIcon;
-
-              return (
-                <li
-                  className={cn(
-                    "flex items-start gap-2 rounded-md p-3 text-sm leading-relaxed text-pretty",
-                    isChoice
-                      ? "bg-muted text-foreground"
-                      : "bg-destructive/10 text-destructive",
-                  )}
-                  key={`${warning.action}-${warning.scopeId}`}
-                >
-                  <NoteIcon
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0"
-                    weight="duotone"
-                  />
-                  {isChoice
-                    ? t("warnings.nobody_create", {
-                        scope: nameOf(warning.scopeId),
-                      })
-                    : t("warnings.nobody", {
-                        action: t(`actions.${warning.action}.label`),
-                        scope: nameOf(warning.scopeId),
-                      })}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-
         {disabledActions.has("downloadAttachments") ? (
           <p className="text-muted-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
             <PaperclipIcon
@@ -370,7 +363,12 @@ const AccessBody = ({
               className="mt-0.5 size-4 shrink-0"
             />
             <span>
-              {t.rich("attachments.unsupported", { docs: privateStorageLink })}
+              {t.rich(
+                keepsDownloadRule
+                  ? "attachments.unsupported_kept"
+                  : "attachments.unsupported",
+                { docs: privateStorageLink },
+              )}
             </span>
           </p>
         ) : null}
@@ -516,6 +514,7 @@ const AccessForm = ({
   const t = useTranslations("core.access.admin");
   const tError = useTranslations("core.global.errors");
   const locale = useLocale();
+  const queryClient = useQueryClient();
   const { setIsDirty, setOpen } = useDialog();
   const formSchema = buildFormSchema(response);
 
@@ -533,6 +532,10 @@ const AccessForm = ({
       return;
     }
 
+    await refreshContentAccess(queryClient, target.family, {
+      response: result.data,
+      scopeId,
+    });
     toast.success(t("success"), {
       description: t("successDesc", { name: scopeName }),
     });
@@ -608,7 +611,7 @@ export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
     );
   }
 
-  return (
-    <AccessForm key={query.dataUpdatedAt} response={query.data} {...props} />
-  );
+  // Not keyed by the data: an untouched form takes a newer report in as its
+  // defaults, one being edited keeps the draft.
+  return <AccessForm response={query.data} {...props} />;
 };

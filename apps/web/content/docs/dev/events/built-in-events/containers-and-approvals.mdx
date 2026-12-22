@@ -68,7 +68,7 @@ import { contentAccessUpdatedEvent } from '@vitnode/api/events/content-access'
 | ------------------------ | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `content.access.updated` | `{ family, scopeId, pluginId, changedActions, userId }` | An administrator saved [access rules](/docs/content-engine/access) that changed at least one action of a container, a blog category or another scope |
 
-The AdminCP access routes emit it after the rules are saved and every cache they decide is expired. Saving the same rules again emits nothing.
+The AdminCP access routes emit it after the rules are saved and every cache they decide is expired. Saving the same rules again emits nothing. Turning guest access of a roles rule on or off is a change, even when its roles stay the same.
 
 | Field            | Type             | Description                                                                                                              |
 | ---------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |

@@ -14,6 +14,18 @@ import { createRequestMemo } from "../../../lib/request-scope";
 import { CONTENT_ACCESS_ACTIONS } from "../const";
 import { readContentAccessOverrides } from "../policy";
 
+/**
+ * How a `roles` audience that includes guests is stored in the `mode` column.
+ * Private to this file: everything else sees `mode: "roles"` with
+ * `includeGuests`. A version that does not know it denies the rule.
+ */
+const STORED_ROLES_WITH_GUESTS = "roles_guests";
+
+const storedModeOf = (audience: ContentAccessAudience): string =>
+  audience.mode === "roles" && audience.includeGuests
+    ? STORED_ROLES_WITH_GUESTS
+    : audience.mode;
+
 export type ContentAccessRuleMap = Map<string, ContentAccessOverrides>;
 
 const memos = createRequestMemo<ContentAccessRuleMap>();
@@ -27,8 +39,9 @@ const readRules = async (
 
   const rules = core_content_access_rules;
   const roles = core_content_access_rule_roles;
-  // Preserve a roles rule even when its last role was deleted. An empty
-  // audience denies access, whereas an absent rule would inherit.
+  // Preserve a roles rule even when its last role was deleted, along with its
+  // guest grant. An empty audience denies access, whereas an absent rule would
+  // inherit.
   const rows = await db
     .select({
       action: rules.action,
@@ -50,10 +63,12 @@ const readRules = async (
   for (const group of Map.groupBy(rows, row => row.id).values()) {
     const { scopeId, action, mode } = group[0];
     const entry = raw.get(scopeId) ?? {};
+    const includeGuests = mode === STORED_ROLES_WITH_GUESTS;
     entry[action] =
-      mode === "roles"
+      mode === "roles" || includeGuests
         ? {
-            mode,
+            includeGuests,
+            mode: "roles",
             roleIds: group.flatMap(({ roleId }) =>
               roleId === null ? [] : [roleId],
             ),
@@ -99,7 +114,8 @@ export class ContentAccessRoleError extends Error {
 
 /**
  * The role ids among `ids` that cannot be used in an audience: missing ones and
- * the guest role (an audience of roles is for signed-in members).
+ * the guest role (roles are held by signed-in members; guests are let in with
+ * `includeGuests`).
  */
 export const unusableContentAccessRoleIds = async (
   db: ContentDatabase,
@@ -171,7 +187,7 @@ export const replaceContentAccessRules = async (
           entries.map(([action, audience]) => ({
             action,
             family,
-            mode: audience.mode,
+            mode: storedModeOf(audience),
             scopeId,
           })),
         )

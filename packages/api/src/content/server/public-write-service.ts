@@ -27,6 +27,7 @@ import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
 import { core_files } from "../../database/files";
+import { resolveContentAccessActor } from "../access/server/actor";
 import { decideContentAccessForScopes } from "../access/server/decide";
 import {
   contentRecordHasFile,
@@ -353,7 +354,8 @@ export const createContentPublicWriteService = <
    * The access rules of the scopes a write lands in, decided from the
    * database for this request - so a role taken away a moment ago is already
    * gone, whatever form the member still has open. A scope they may not even
-   * see is a 404, like a record that does not exist.
+   * see is a 404, like a record that does not exist. A session whose user is
+   * gone is signed out: what guests are granted never authorizes a write.
    */
   const assertWriteAccess = async (
     operation: "create" | "update",
@@ -362,14 +364,19 @@ export const createContentPublicWriteService = <
     if (!scopes) throw deny("notFound");
     if (scopes.length === 0) return;
 
+    const actor = await resolveContentAccessActor(c);
+    if (actor.kind === "guest") throw deny("unauthenticated");
+
     const decision = await decideContentAccessForScopes(c, {
       action: writeAction(operation),
+      actor,
       scopes,
     });
     if (decision.allowed) return;
 
     const visible = await decideContentAccessForScopes(c, {
       action: "view",
+      actor,
       scopes,
     });
     throw visible.allowed

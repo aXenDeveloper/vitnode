@@ -13,6 +13,7 @@ import type { ContentAccessFamily } from "./families";
 import { CONTENT_ACCESS_ACTIONS, CONTENT_ACCESS_PREREQUISITES } from "../const";
 import {
   contentAccessRequirementsByAction,
+  isContentAccessAudienceNobody,
   resolveContentAccessRules,
 } from "../policy";
 import { contentAccessChainOf, loadContentAccessFamilyState } from "./families";
@@ -100,10 +101,7 @@ export const contentAccessScopeReport = async (
     [
       ...new Set(
         actions[action].requirements
-          .filter(
-            ({ audience }) =>
-              audience.mode === "roles" && audience.roleIds.length === 0,
-          )
+          .filter(({ audience }) => isContentAccessAudienceNobody(audience))
           .map(requirement => requirement.scopeId),
       ),
     ].map(id => ({ action, kind: "nobody" as const, scopeId: id })),

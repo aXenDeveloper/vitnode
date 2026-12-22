@@ -8279,7 +8279,9 @@
           "everyone": "Wszyscy",
           "members": "Zalogowani członkowie",
           "roles": "Członkowie z rolami: {roles}",
-          "nobody": "Nikt"
+          "nobody": "Nikt",
+          "guests": "Tylko goście",
+          "guests_roles": "Goście i członkowie z rolami: {roles}"
         },
         "actions": {
           "view": {
@@ -8316,7 +8318,7 @@
           "cell": "{group}: {action}",
           "inherit": {
             "label": "Dziedzicz",
-            "desc": "Włączone: używa reguły z poziomu wyżej. Wyłączone: zaznacz grupy poniżej.",
+            "desc": "Włączone: używa reguły z poziomu wyżej. Wyłączone: zaznacz grupy poniżej - żadna oznacza nikogo.",
             "toggle": "Dziedzicz: {action}",
             "set_here": "Ustawione tutaj",
             "from_scope": "z {name}",
@@ -8326,11 +8328,14 @@
           "short": {
             "everyone": "Wszyscy",
             "members": "Członkowie",
-            "roles": "{count, plural, =0 {Nikt} one {# rola} few {# role} many {# ról} other {# roli}}"
+            "roles": "{count, plural, one {# rola} few {# role} many {# ról} other {# roli}}",
+            "nobody": "Nikt",
+            "guests": "Tylko goście",
+            "guests_roles": "Goście + {count, plural, one {# rola} few {# role} many {# ról} other {# roli}}"
           },
           "guests": {
             "label": "Goście",
-            "desc": "Niezalogowani"
+            "desc": "Każdy wylogowany, także członek"
           },
           "members": {
             "label": "Zalogowani członkowie",
@@ -8348,23 +8353,27 @@
           },
           "blocked": {
             "ancestor_title": "Zablokowane przez {scope}",
-            "ancestor_desc": "{scope} (element nadrzędny) zezwala na „{action}” tylko dla: {audience}. Reguła może być bardziej restrykcyjna niż nadrzędna, ale nigdy bardziej otwarta.",
+            "ancestor_desc": "W {scope} (element nadrzędny) „{action}” ma ustawienie: {audience}. Reguła może być bardziej restrykcyjna niż nadrzędna, ale nigdy bardziej otwarta.",
             "prerequisite_title": "Najpierw wymaga: {action}",
             "prerequisite_desc": "Bez uprawnienia „{action}” w tym miejscu {group} nie może też z tego korzystać. Zaznacz dla tej grupy również „{action}”."
-          },
-          "pick_group": "{actions}: zaznacz co najmniej jedną grupę."
+          }
         },
         "effective": {
           "open": "Wszyscy",
           "loading": "Sprawdzamy, kto może to czytać"
         },
+        "notes": {
+          "guests_read": "{actions}: otwarte dla gości. Pominięty członek nadal może wejść po wylogowaniu.",
+          "guests_write": "{actions}: goście i tak muszą się najpierw zalogować, a wtedy decydują ich role."
+        },
         "warnings": {
-          "nobody": "Nikt nie ma tu uprawnienia „{action}”. W regule na {scope} nie została żadna rola.",
-          "nobody_create": "Nikt nie może tu rozpocząć niczego nowego przez regułę na {scope}. To, co już tu jest, zostaje."
+          "nobody": "Nikt nie ma tu uprawnienia „{action}”: w regule na {scope} nie zaznaczono żadnej grupy, celowo albo dlatego, że usunięto jej role.",
+          "nobody_closes": "To zamyka również: {actions}."
         },
         "descendants": "{count, plural, one {# zagnieżdżony element również podlega tym regułom.} few {# zagnieżdżone elementy również podlegają tym regułom.} many {# zagnieżdżonych elementów również podlega tym regułom.} other {# zagnieżdżonego elementu również podlega tym regułom.}}",
         "attachments": {
-          "unsupported": "Adapter magazynu przechowuje pliki publicznie, więc pobieranie pozostaje otwarte dla wszystkich. <docs>Skonfiguruj prywatny magazyn</docs>, aby je ograniczyć."
+          "unsupported": "Adapter magazynu przechowuje pliki publicznie, więc pobieranie pozostaje otwarte dla wszystkich. <docs>Skonfiguruj prywatny magazyn</docs>, aby je ograniczyć.",
+          "unsupported_kept": "Ta reguła pobierania zostaje taka, jak ją zapisano, ale adapter magazynu przechowuje teraz pliki publicznie, więc nie może ich chronić ani zostać zmieniona. <docs>Skonfiguruj prywatny magazyn</docs>, aby ją edytować."
         },
         "errors": {
           "invalidAccess": "Jedna z reguł jest nieprawidłowa.",

@@ -104,6 +104,9 @@ An article needs **all** of its categories' rules. Inside one category, a member
 | Everyone      | VIP           | Members with VIP                        |
 | VIP           | Staff         | Members with both VIP and Staff         |
 | VIP or Staff  | Members       | Signed-in members with VIP or Staff     |
+| Guests or VIP | Members       | Members with VIP. Guests fail category B |
+| Guests or VIP | Guests or Staff | Guests, and members with both VIP and Staff |
+| Anything      | Nobody        | Nobody                                  |
 
 Adding a category can only narrow who reads an article, never widen it. The article editor warns about this under **Who can see this**.
 

@@ -631,6 +631,8 @@ const ContentRowActionsMenu = ({
   const [panel, setPanel] = React.useState<null | {
     id: ContentRowActionId;
     open: boolean;
+    /** New on every open, so a dialog still closing never lends its form. */
+    session: number;
   }>(null);
 
   const {
@@ -691,10 +693,18 @@ const ContentRowActionsMenu = ({
     setPanel(current => (current ? { ...current, open: false } : null));
   };
 
+  const openPanel = (id: ContentRowActionId) => {
+    setPanel(current => ({
+      id,
+      open: true,
+      session: (current?.session ?? 0) + 1,
+    }));
+  };
+
   const openInline =
     (id: ContentRowActionId) => (event: React.MouseEvent<HTMLElement>) => {
       triggerRef.current = event.currentTarget as HTMLButtonElement;
-      setPanel({ id, open: true });
+      openPanel(id);
     };
 
   const rowPanel =
@@ -755,7 +765,7 @@ const ContentRowActionsMenu = ({
                 <DropdownMenuItem
                   onClick={() => {
                     triggerRef.current = menuTriggerRef.current;
-                    setPanel({ id: item.id, open: true });
+                    openPanel(item.id);
                   }}
                   variant={item.destructive ? "destructive" : "default"}
                 >
@@ -811,7 +821,7 @@ const ContentRowActionsMenu = ({
 
       {panel?.id === "access" ? (
         <ContentAccessDialog
-          formKey={0}
+          formKey={panel.session}
           onOpenChange={closePanel}
           onSaved={async () => {
             await invalidateContentList(queryClient, definition.id);

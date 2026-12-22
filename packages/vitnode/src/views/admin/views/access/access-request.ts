@@ -16,7 +16,8 @@ import { z } from "zod";
 
 import { rawFetcher } from "@/tanstack/fetcher";
 import { AdminRequestError } from "@/views/admin/admin-request";
-import { adminQueryRoot } from "@/views/admin/table/query";
+
+import { contentAccessFilesKey, contentAccessScopeKey } from "./access-cache";
 
 /**
  * Where one scope family's access routes live: the admin module of a
@@ -137,9 +138,6 @@ export const saveContentAccess = async (
   }
 };
 
-export const contentAccessQueryRoot = (family: string) =>
-  [...adminQueryRoot("access"), family] as const;
-
 export const contentAccessQuery = (
   target: ContentAccessApiTarget,
   scopeId: string,
@@ -147,7 +145,10 @@ export const contentAccessQuery = (
   queryOptions({
     queryFn: async ({ signal }) =>
       await fetchContentAccess(target, scopeId, { signal }),
-    queryKey: [...contentAccessQueryRoot(target.family), scopeId],
+    queryKey: contentAccessScopeKey(target.family, scopeId),
+    // Opens on what is remembered, then checks it: another administrator may
+    // have changed a rule, and roles come and go elsewhere in the AdminCP.
+    refetchOnMount: true,
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: 0,
@@ -173,7 +174,7 @@ export const contentAccessFilesQuery = (target: ContentAccessApiTarget) =>
 
       return parsed.data;
     },
-    queryKey: [...contentAccessQueryRoot(target.family), "files"],
+    queryKey: contentAccessFilesKey(target.family),
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: 0,

@@ -24,11 +24,12 @@ export const CONTENT_ACCESS_PREREQUISITES = {
 } as const;
 
 /**
- * The actions an administrator may close to everybody with an empty role list.
- * For any other action an empty list only appears once its roles are deleted.
+ * The actions an administrator may close to everybody with an empty role list:
+ * all of them. Kept for code written when only some could be; read
+ * {@link CONTENT_ACCESS_ACTIONS} instead.
  */
 export const CONTENT_ACCESS_NOBODY_ACTIONS: readonly (typeof CONTENT_ACCESS_ACTIONS)[number][] =
-  ["create"];
+  CONTENT_ACCESS_ACTIONS;
 
 /** The most roles one audience may list. */
 export const CONTENT_ACCESS_MAX_ROLES = 100;

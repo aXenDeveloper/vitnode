@@ -17,7 +17,7 @@ Every content type with access rules gets a download route, `GET /api/{plugin}/c
 2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it;
 3. for anything but an image, the reader may also **download attachments**.
 
-Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **An attachment is available. You do not have permission to download it.**, with no name, size or link:
+With **Download attachments** set to **Nobody**, readers still see that an attachment exists, and nobody downloads it. Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **An attachment is available. You do not have permission to download it.**, with no name, size or link:
 
 <ImgDocs
   withoutBackground
@@ -59,7 +59,7 @@ storage: {
 
 `SupabaseStorageAdapter` takes `privateBucket` the same way. Create that bucket as private in Supabase.
 
-Without a private store, the AdminCP refuses a **Download attachments** rule other than **Everyone** and says why.
+Without a private store, the AdminCP refuses a new **Download attachments** rule other than **Everyone**, **Nobody** included, and says why. If you had a private store and removed it, a rule saved earlier stays as it was while you edit other actions, but it cannot protect files that have public addresses.
 
 </Step>
 

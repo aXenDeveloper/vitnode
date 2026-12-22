@@ -13,6 +13,7 @@ import {
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
 import { CONTENT_ACCESS_ACTIONS } from "@vitnode/api/content/access/const";
+import { isContentAccessAudienceNobody } from "@vitnode/api/content/access/policy";
 import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -40,6 +41,7 @@ import {
   audienceIncludes,
   audienceIncludesViaWiderGroup,
   blockingRequirementOf,
+  toggleAllAudienceRoles,
   toggleAudienceRow,
 } from "./matrix";
 import {
@@ -50,9 +52,6 @@ import {
 } from "./matrix-layout";
 
 export type ContentAccessRuleValue = "inherit" | ContentAccessAudience;
-
-const isNobody = (audience: ContentAccessAudience) =>
-  audience.mode === "roles" && audience.roleIds.length === 0;
 
 const IMPLIED_CHECKBOX =
   "data-checked:border-primary/40 data-checked:bg-primary/40 dark:data-checked:bg-primary/40";
@@ -86,16 +85,14 @@ const BlockedLock = ({ desc, title }: { desc: string; title: string }) => (
 export const ContentAccessMatrix = ({
   audienceText,
   disabledActions,
-  errors,
   onChange,
   preview,
   scopeNames,
   values,
 }: {
   audienceText: (audience: ContentAccessAudience) => string;
-  /** Actions whose groups cannot be picked, only inherited or opened. */
+  /** Actions whose groups cannot be picked, only inherited or left as saved. */
   disabledActions: ReadonlySet<ContentAccessAction>;
-  errors: readonly ContentAccessAction[];
   onChange: (action: ContentAccessAction, rule: ContentAccessRuleValue) => void;
   preview: ContentAccessAdminResponse;
   scopeNames: ReadonlyMap<string, string>;
@@ -124,10 +121,21 @@ export const ContentAccessMatrix = ({
     return value === "inherit" ? report.actions[action].inherited : value;
   };
 
-  const shortAudience = (audience: ContentAccessAudience) =>
-    audience.mode === "roles"
-      ? tMatrix("short.roles", { count: audience.roleIds.length })
-      : tMatrix(`short.${audience.mode}`);
+  const shortAudience = (audience: ContentAccessAudience) => {
+    if (audience.mode !== "roles") return tMatrix(`short.${audience.mode}`);
+    if (isContentAccessAudienceNobody(audience)) return tMatrix("short.nobody");
+    const count = audience.roleIds.length;
+    if (!audience.includeGuests) return tMatrix("short.roles", { count });
+
+    return count === 0
+      ? tMatrix("short.guests")
+      : tMatrix("short.guests_roles", { count });
+  };
+
+  // The boxes already show these two; the other rules need the word.
+  const isWorthNaming = (audience: ContentAccessAudience) =>
+    isContentAccessAudienceNobody(audience) ||
+    (audience.mode === "roles" && audience.includeGuests === true);
 
   const sourceText = (action: ContentAccessAction) => {
     const source = report.actions[action].inheritedSource;
@@ -269,7 +277,12 @@ export const ContentAccessMatrix = ({
                     <span className="hidden h-8 w-full min-w-0 flex-col text-xs leading-snug sm:flex">
                       {inherits ? (
                         <>
-                          <span className="truncate font-medium">
+                          <span
+                            className="truncate font-medium"
+                            title={audienceText(
+                              report.actions[action].inherited,
+                            )}
+                          >
                             {shortAudience(report.actions[action].inherited)}
                           </span>
                           <span
@@ -281,8 +294,11 @@ export const ContentAccessMatrix = ({
                         </>
                       ) : (
                         <>
-                          {isNobody(audienceOf(action)) ? (
-                            <span className="truncate font-medium">
+                          {isWorthNaming(audienceOf(action)) ? (
+                            <span
+                              className="truncate font-medium"
+                              title={audienceText(audienceOf(action))}
+                            >
                               {shortAudience(audienceOf(action))}
                             </span>
                           ) : null}
@@ -372,10 +388,14 @@ export const ContentAccessMatrix = ({
                         }
                         indeterminate={ticked.length > 0 && !all}
                         onCheckedChange={next => {
-                          onChange(action, {
-                            mode: "roles",
-                            roleIds: next ? assignableRoleIds : [],
-                          });
+                          onChange(
+                            action,
+                            toggleAllAudienceRoles(
+                              audience,
+                              next,
+                              assignableRoleIds,
+                            ),
+                          );
                         }}
                       />
                       <span
@@ -472,14 +492,6 @@ export const ContentAccessMatrix = ({
             </div>
           </CollapsibleContent>
         </Collapsible>
-
-        {errors.length > 0 ? (
-          <p className="text-destructive px-6 pt-3 text-sm" role="alert">
-            {tMatrix("pick_group", {
-              actions: errors.map(actionLabel).join(", "),
-            })}
-          </p>
-        ) : null}
       </div>
     </TooltipProvider>
   );

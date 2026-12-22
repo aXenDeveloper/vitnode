@@ -4406,7 +4406,9 @@
           "everyone": "Everyone",
           "members": "Signed-in members",
           "roles": "Members with {roles}",
-          "nobody": "Nobody"
+          "nobody": "Nobody",
+          "guests": "Guests only",
+          "guests_roles": "Guests and members with {roles}"
         },
         "actions": {
           "view": {
@@ -4443,7 +4445,7 @@
           "cell": "{group}: {action}",
           "inherit": {
             "label": "Inherit",
-            "desc": "On: use the rule from above. Off: tick groups below.",
+            "desc": "On: use the rule from above. Off: tick groups below - none means nobody.",
             "toggle": "Inherit {action}",
             "set_here": "Set here",
             "from_scope": "from {name}",
@@ -4453,11 +4455,14 @@
           "short": {
             "everyone": "Everyone",
             "members": "Members",
-            "roles": "{count, plural, =0 {Nobody} one {# role} other {# roles}}"
+            "roles": "{count, plural, one {# role} other {# roles}}",
+            "nobody": "Nobody",
+            "guests": "Guests only",
+            "guests_roles": "Guests + {count, plural, one {# role} other {# roles}}"
           },
           "guests": {
             "label": "Guests",
-            "desc": "Not signed in"
+            "desc": "Anyone signed out, members too"
           },
           "members": {
             "label": "Signed-in members",
@@ -4475,23 +4480,27 @@
           },
           "blocked": {
             "ancestor_title": "Kept out by {scope}",
-            "ancestor_desc": "{scope}, a parent, allows {action} only for {audience}. A rule can be stricter than its parent, never more open.",
+            "ancestor_desc": "On {scope}, a parent, {action} is set to “{audience}”. A rule can be stricter than its parent, never more open.",
             "prerequisite_title": "Needs {action} first",
             "prerequisite_desc": "Without {action} here, {group} can't use this either. Tick {action} for them too."
-          },
-          "pick_group": "{actions}: tick at least one group."
+          }
         },
         "effective": {
           "open": "Everyone",
           "loading": "Checking who can read this"
         },
+        "notes": {
+          "guests_read": "{actions}: open to guests. A member you left out can still get in by signing out.",
+          "guests_write": "{actions}: guests still have to sign in first, and then their roles decide."
+        },
         "warnings": {
-          "nobody": "Nobody can {action} here. The rule on {scope} has no roles left.",
-          "nobody_create": "Nobody can start anything new here, because of the rule on {scope}. What is already here stays."
+          "nobody": "{action} is open to nobody: the rule on {scope} has no group ticked, by choice or because its roles were deleted.",
+          "nobody_closes": "That closes {actions} too."
         },
         "descendants": "{count, plural, one {# nested item follows these rules too.} other {# nested items follow these rules too.}}",
         "attachments": {
-          "unsupported": "The storage adapter keeps files public, so downloads stay open to everyone. <docs>Set up private storage</docs> to restrict them."
+          "unsupported": "The storage adapter keeps files public, so downloads stay open to everyone. <docs>Set up private storage</docs> to restrict them.",
+          "unsupported_kept": "This download rule stays as it was saved, but the storage adapter now keeps files public, so it cannot protect them or be changed. <docs>Set up private storage</docs> to edit it."
         },
         "errors": {
           "invalidAccess": "One of the rules is not valid.",

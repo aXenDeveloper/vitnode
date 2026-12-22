@@ -32,7 +32,9 @@ const fieldOf = (action: ContentAccessAction): string => `access_${action}`;
 /**
  * One rule as a stored, language-neutral value: `inherit`, `everyone`,
  * `members`, or `roles: VIP, Staff` with the role names of today, so the entry
- * still reads after a role is renamed or deleted.
+ * still reads after a role is renamed or deleted. A guest grant comes first,
+ * where no role name can be mistaken for it: `guests + roles: VIP`, or just
+ * `guests`. `roles: -` is nobody.
  */
 const audienceValue = async (
   c: Context,
@@ -40,14 +42,16 @@ const audienceValue = async (
 ): Promise<string> => {
   if (!audience) return "inherit";
   if (audience.mode !== "roles") return audience.mode;
-  if (audience.roleIds.length === 0) return "roles: -";
+  if (audience.roleIds.length === 0) {
+    return audience.includeGuests ? "guests" : "roles: -";
+  }
   const names = await Promise.all(
     audience.roleIds.map(
       async roleId => (await roleAuditLabel(c, roleId)) ?? `#${roleId}`,
     ),
   );
 
-  return `roles: ${names.join(", ")}`;
+  return `${audience.includeGuests ? "guests + " : ""}roles: ${names.join(", ")}`;
 };
 
 /** The scope's name - a container's, or the scope record's title - or `null`. */

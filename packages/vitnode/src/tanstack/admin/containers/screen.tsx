@@ -11,6 +11,7 @@ import type { ContentContainerSave } from "@/views/admin/views/containers/contai
 import type { ContentContainerPoliciesSave } from "@/views/admin/views/containers/container-policies-form";
 import type { ContentContainerMutationResult } from "@/views/admin/views/containers/container-request";
 
+import { refreshContentAccess } from "@/views/admin/views/access/access-cache";
 import { decorateContainers } from "@/views/admin/views/containers/container-display";
 import { ContentContainerManager } from "@/views/admin/views/containers/container-manager";
 import { invalidateContentContainers } from "@/views/admin/views/containers/container-query";
@@ -42,6 +43,10 @@ const useContentContainerMutations = (
     const target = contentContainerApiTarget(entry);
     const settle = async (result: ContentContainerMutationResult<null>) => {
       if ("data" in result) {
+        // What a container inherits follows the tree.
+        if (entry.definition.access.enabled) {
+          await refreshContentAccess(queryClient, entry.definition.id);
+        }
         await invalidateContentContainers(queryClient, entry.definition.id);
       }
 

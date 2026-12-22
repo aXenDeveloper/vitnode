@@ -47,10 +47,14 @@ Each rule lets in one audience:
 | Everyone              | **Guests** and every member                                               |
 | **Signed-in members** | Every signed-in member                                                    |
 | **Roles**             | Members holding at least one ticked role, as a primary or secondary role |
-| **Nobody**            | Nobody, root roles included. Only for **Create**: untick every group      |
+| **Guests** and roles  | Guests, and members holding at least one ticked role. Other members stay out |
+| **Guests only**       | Guests, and no signed-in member                                           |
+| **Nobody**            | Nobody, root roles included: untick every group                           |
 
+- **Nobody** is a rule of its own, for any action. It is not the same as **Inherit**, which follows the parent.
+- A guest grant is public. A member you left out can sign out and get in as a guest, so use it for content anyone may see, not to hide something from a role.
 - Root roles such as Administrator get no special pass. They are rows like any other, so untick them to keep them out.
-- Access rules only add restrictions. Posting and replying still need a signed-in member and the forum's [publishing rules](/docs/content-engine/container-policies), whatever **Create** and **Comment** say. If those rules let only moderators start topics, a moderator also has to pass **Create**.
+- Access rules only add restrictions. Posting and replying still need a signed-in member and the forum's [publishing rules](/docs/content-engine/container-policies), whatever **Create** and **Comment** say. Ticking **Guests** there never lets anybody post without an account. If those rules let only moderators start topics, a moderator also has to pass **Create**.
 - To restrict blog posts by category instead of a container tree, see [Category access](/docs/content-engine/access-categories).
 
 ## Before you begin
@@ -159,7 +163,7 @@ For an "Announcements" forum that members read and reply in, open its **Access**
 
 Members still read and reply, but **New topic** is gone from the forum and it is not offered in the composer. Topics that are already there stay, and their authors can still edit them.
 
-- To stop new topics from everyone, leave every group unticked. The dialog says that nobody can start anything new there. This is not the same as **Inherit**, which follows the parent.
+- To stop new topics from everyone, leave every group unticked. The dialog says that **Create** is open to nobody and which rule does it.
 - A child forum inherits **Create** too. Give it a rule of its own to open it again: with **Create** set to **Signed-in members** on "Announcements / Ideas", members can start topics there but not in "Announcements". Only **View** and **Read** of a parent always apply to its children.
 
 </Step>

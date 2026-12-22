@@ -9,6 +9,8 @@ import type { ResolvedContentAutoTranslateField } from "../../content/types";
 import type { LanguageDetection } from "./detect";
 
 import { CONTENT_ACCESS_GUEST } from "../../content/access/server/actor";
+import { contentRecordAccessFlags } from "../../content/access/server/decide";
+import { isContentAccessOpen } from "../../content/access/server/source";
 import { autoTranslateSource } from "../../content/auto-translate/segments";
 import { sha256Hex } from "../../content/auto-translate/sha256";
 import { autoTranslateFingerprint } from "../../content/auto-translate/source-hash";
@@ -274,4 +276,37 @@ export const loadAutoTranslateTargets = async (
   }
 
   return targets;
+};
+
+/**
+ * The targets the current viewer may read too. {@link loadAutoTranslateTargets}
+ * finds what a guest may read, and an access rule can let guests in while it
+ * keeps some members out. Server-only.
+ */
+export const autoTranslateTargetsForViewer = async (
+  c: Context,
+  targets: Map<string, AutoTranslateTarget>,
+): Promise<Map<string, AutoTranslateTarget>> => {
+  if (!c.get("user")) return targets;
+
+  const kept = new Map(targets);
+  const byType = Map.groupBy(targets, ([, target]) => target.contentTypeId);
+  for (const [contentTypeId, entries] of byType) {
+    const model = autoTranslateModel(c, contentTypeId);
+    if (!model || (await isContentAccessOpen(c, model))) continue;
+
+    const definition = contentDefinitionOf(model);
+    const flags = await contentRecordAccessFlags(
+      c,
+      model,
+      entries
+        .map(([, target]) => parseContentIdOf(definition, target.recordId))
+        .filter(id => id !== null),
+    );
+    for (const [key, target] of entries) {
+      if (!flags.get(target.recordId)?.canRead) kept.delete(key);
+    }
+  }
+
+  return kept;
 };

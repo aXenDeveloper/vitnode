@@ -48,12 +48,23 @@ Content filed with a `field.container()` into the collection, and records under 
 | ---------------------------------------- | -------------------------------------------------------------- |
 | `{ mode: "everyone" }`                   | Guests and members                                             |
 | `{ mode: "members" }`                    | Signed-in members                                              |
-| `{ mode: "roles", roleIds: number[] }`   | Members holding any of the roles, primary or secondary. Up to 100 roles |
+| `{ mode: "roles", roleIds: number[], includeGuests?: boolean }` | Members holding any of the roles, primary or secondary, and guests when `includeGuests` is `true`. Up to 100 roles |
 
+| Audience for one action                                     | Guest | Member with role 7 | Other member |
+| ----------------------------------------------------------- | ----- | ------------------ | ------------ |
+| `{ mode: "everyone" }`                                      | Yes   | Yes                | Yes          |
+| `{ mode: "members" }`                                       | No    | Yes                | Yes          |
+| `{ mode: "roles", roleIds: [7] }`                           | No    | Yes                | No           |
+| `{ mode: "roles", roleIds: [7], includeGuests: true }`      | Yes   | Yes                | No           |
+| `{ mode: "roles", roleIds: [], includeGuests: true }`       | Yes   | No                 | No           |
+| `{ mode: "roles", roleIds: [] }`                            | No    | No                 | No           |
+
+- An empty `roleIds` means nobody, or guests only with `includeGuests`. It works for every action. `roleIds` itself is always required.
+- `includeGuests: false` is the same as leaving it out, and responses leave it out. Only a `roles` audience takes it.
+- A signed-in member is matched by role only, never by the guest grant. Anyone can sign out and read as a guest, so a guest grant makes the content public.
 - Root roles follow the rules like any other role: a roles audience lets one in only when its id is in `roleIds`.
-- A rule whose roles were all deleted, or that cannot be read, lets nobody in.
-- `create` may be saved with `roleIds: []`, which means nobody. Every other action needs at least one role.
-- `create` never authorizes a write alone. The writer must be signed in and pass the container's [publishing rules](/docs/content-engine/container-policies). Edits need `read`, not `create`. Moves and AdminCP writes use staff permissions.
+- Deleting a role takes it out of every rule. A rule left without roles lets no member in, and keeps its guest grant if it had one. A rule that cannot be read lets nobody in.
+- `create` and `comment` never authorize a write alone, `includeGuests` included. The writer must be signed in and pass the container's [publishing rules](/docs/content-engine/container-policies). Edits need `read`, not `create`. Moves and AdminCP writes use staff permissions.
 - Rules are stored per scope and action. An action without one inherits from the nearest ancestor, then the defaults, then `everyone`.
 - [How access is enforced](/docs/content-engine/access-behavior) lists every path that applies the rules.
 
@@ -99,7 +110,7 @@ if (!(await access.isOpen(topicContent))) {
 | `canScope(familyId, scopeId, action)`    | `boolean`                                | One container or scope record. An unknown scope is `false`                                    |
 | `flags(model, ids)`                      | `Map<idKey, ContentAccessFlags>`         | Every flag per record                                                                        |
 | `allowedScopes(familyId, action)`        | `{ all: boolean; ids: string[] }`        | The scopes of a family that allow the action. `all` when every scope does                    |
-| `isOpen(model)`                          | `boolean`                                | `true` when nothing in the model's family is restricted, so the response may be shared       |
+| `isOpen(model)`                          | `boolean`                                | `true` when every rule in the model's family is `everyone`, so the response may be shared. A guest grant is not enough: some members are still kept out |
 | `scopesFor(model, values)`               | `ContentAccessScopeRef[] \| null`        | The scopes a record would be in with these values, before it is saved                        |
 
 - `model` is the content model from `createContentModel`. Records of a model without access are always allowed.
@@ -176,7 +187,7 @@ The routes are mounted under the scope family's admin module, `/api/{pluginId}/a
 
 A content type filed under scopes gets `POST /access/effective` in its own module, such as `/api/@vitnode/blog/admin/content/posts/access/effective`. It takes `{ scopeIds }` (up to 50) and answers what readers need for each action across all of them, plus `missing` scope ids. `ContentAccessEffectiveNotice` from `@vitnode/core/views/admin/views/access/effective-notice` renders the answer in an editor as a **Public** or **Restricted** badge that opens the details.
 
-`overrides` is a partial `Record<action, audience>`. `PUT` replaces all of them: an action left out inherits, so send back the ones you want to keep. Call these routes with `rawFetcher`:
+`overrides` is a partial `Record<action, audience>`. `PUT` replaces all of them: an action left out inherits, so send back the ones you want to keep, `includeGuests` too. Leaving an action out is not the same as an empty `roleIds`, which lets nobody in. Call these routes with `rawFetcher`:
 
 ```ts
 import { rawFetcher } from "@vitnode/core/tanstack/fetcher";
@@ -189,14 +200,17 @@ await rawFetcher({
   path: "/3/access",
   body: {
     overrides: {
-      create: { mode: "roles", roleIds: [7, 12] },
-      comment: { mode: "members" },
+      view: { mode: "everyone" },
+      read: { mode: "roles", roleIds: [7, 12], includeGuests: true },
+      create: { mode: "roles", roleIds: [7] },
+      comment: { mode: "roles", roleIds: [] },
+      downloadAttachments: { mode: "roles", roleIds: [] },
     },
   },
 });
 ```
 
-In this forum members can reply, and only holders of role 7 or 12 can start a topic.
+In this forum guests and holders of role 7 or 12 can read, only holders of role 7 can start a topic, and nobody can reply or download attachments.
 
 ### Errors
 
@@ -204,9 +218,9 @@ The routes answer `{ code, message }`:
 
 | Status | `code`               | When                                                                    |
 | ------ | -------------------- | ----------------------------------------------------------------------- |
-| `400`  | `invalidAccess`      | The body does not match the schema, such as `roles` with empty `roleIds` on any action but `create` |
-| `400`  | `unknownRole`        | A role does not exist, or is the guest role                             |
-| `400`  | `unsupportedStorage` | A `downloadAttachments` rule other than `everyone`, or protecting files, without a private store |
+| `400`  | `invalidAccess`      | The body does not match the schema, such as `roles` without `roleIds`, or `includeGuests` on another mode |
+| `400`  | `unknownRole`        | A role does not exist, or is the guest role. Use `includeGuests` for guests |
+| `400`  | `unsupportedStorage` | A new or changed `downloadAttachments` rule other than `everyone`, or protecting files, without a private store. A restriction saved earlier may be sent back unchanged |
 | `404`  | `notFound`           | No such scope, or the type has no access rules                          |
 
 ## Activity Logs and event
