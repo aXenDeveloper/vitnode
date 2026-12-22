@@ -33,20 +33,27 @@ interface CallbackProps {
 }
 
 export const SSOCallbackContent = ({
+  accountHoldStep,
   mfaStep,
   providers,
   providerId,
   ...props
-}: CallbackProps & { mfaStep?: React.ReactNode }) => {
+}: CallbackProps & {
+  /** Replaces the callback's own step, like `mfaStep`. */
+  accountHoldStep?: React.ReactNode;
+  mfaStep?: React.ReactNode;
+}) => {
   const provider = providers.find(one => one.id === providerId) ?? {
     id: providerId,
     name: providerId,
   };
+  const replacement = accountHoldStep ?? mfaStep;
+
   return (
     <AuthMarkContext value={<SsoProviderMark heading provider={provider} />}>
       <AuthFrame>
-        <StepSwap step={mfaStep ? "challenge" : props.state.kind}>
-          {mfaStep ?? <CallbackStep {...props} provider={provider} />}
+        <StepSwap step={replacement ? "replacement" : props.state.kind}>
+          {replacement ?? <CallbackStep {...props} provider={provider} />}
         </StepSwap>
       </AuthFrame>
     </AuthMarkContext>

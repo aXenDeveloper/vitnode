@@ -10,6 +10,7 @@ import { core_files } from "@/database/files";
 import { core_roles } from "@/database/roles";
 import { core_users, core_users_secondary_roles } from "@/database/users";
 import { OPEN_ACCOUNT_DELETION_STATUSES } from "@/lib/account-deletion/requests";
+import { findHeldUserIds } from "@/lib/account-holds/holds";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveRoleNames } from "@/lib/resolve-role-names";
 import { storageUrlOf } from "@/lib/storage-url";
@@ -71,6 +72,8 @@ export const listUsersAdminRoute = buildRoute({
                       status: z.enum(OPEN_ACCOUNT_DELETION_STATUSES),
                     })
                     .nullable(),
+                  /** An account hold keeps the user from signing in. */
+                  isHeld: z.boolean(),
                 }),
               ),
               pageInfo: zodPaginationPageInfo,
@@ -161,6 +164,7 @@ export const listUsersAdminRoute = buildRoute({
     // Secondary roles are a user<->role join, so collect every assignment for
     // the listed users in a single query (with the role color alongside).
     const userIds = data.edges.map(user => user.id);
+    const heldUserIds = await findHeldUserIds(c, userIds);
     const secondaryRoleRows = userIds.length
       ? await c
           .get("db")
@@ -205,6 +209,7 @@ export const listUsersAdminRoute = buildRoute({
               ? { scheduledAt: deletionScheduledAt, status: deletionStatus }
               : null,
           avatarUrl: storageUrlOf(c, avatarKey),
+          isHeld: heldUserIds.has(user.id),
           role: {
             id: user.roleId,
             color: roleColor,

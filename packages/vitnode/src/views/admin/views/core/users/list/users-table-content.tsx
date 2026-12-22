@@ -1,6 +1,7 @@
 import {
   CheckIcon,
   EnvelopeIcon,
+  LockKeyIcon,
   PenIcon,
   UserFocusIcon,
   UserMinusIcon,
@@ -181,6 +182,12 @@ export const UsersAdminTableContent = ({
               <div className="flex flex-col">
                 <div className="flex flex-wrap items-center gap-2">
                   <UserFormat user={row} />
+                  {row.isHeld ? (
+                    <Badge variant="warning">
+                      <LockKeyIcon aria-hidden weight="duotone" />
+                      {t("onHold")}
+                    </Badge>
+                  ) : null}
                   {row.deletion ? (
                     <DeletionBadge
                       description={

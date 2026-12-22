@@ -11,7 +11,7 @@ VitNode resolves the session before your code runs, so the signed-in user is one
 
 ## In an API route
 
-`c.get("user")` returns the signed-in user, or `null` for a guest. This route answers `401` for guests and returns a few fields for everybody else:
+`c.get("user")` returns the signed-in user, or `null` for a guest. A member on an [account hold](/docs/dev/working-with-users/account-holds) or suspended is `null` too: the session is checked against the database on every request, so neither has to be checked again. This route answers `401` for guests and returns a few fields for everybody else:
 
 ```ts title="plugins/site-notes/src/api/modules/hello/routes/me.route.ts"
 import { z } from "@hono/zod-openapi";
@@ -121,5 +121,7 @@ Users live in the `core_users` table. The main fields `c.get("user")` and the se
 | `createdAt`     | `timestamp`    | When the account was created                           |
 | `lastSeenAt`    | `timestamp`    | Last activity, set by the [presence](/docs/dev/working-with-users/presence) heartbeat (nullable) |
 | `hideOnlineStatus` | `boolean`  | **Browse anonymously**: hide presence from other members |
+
+`core_users.authRevision` goes up when an account hold is placed or released. It is for the server only and is in no user payload.
 
 Every user payload (session, public profile, AdminCP list and detail, search authors) carries the images as `avatarUrl` and `coverUrl` instead of file ids. Both are `null` until an upload. Without an avatar, `Avatar` draws a letter from the first character of `nameCode`, so the face stays the same when a member shows their real name.

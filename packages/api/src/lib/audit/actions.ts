@@ -110,6 +110,8 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "user.roles_changed", targetType: "user" },
   { action: "user.password_reset", targetType: "user" },
   { action: "user.mfa_reset", targetType: "user" },
+  { action: "user.hold_placed", targetType: "user" },
+  { action: "user.hold_released", targetType: "user" },
   { action: "user.email_verified", targetType: "user" },
   { action: "user.device_revoked", targetType: "user" },
   { action: "user.devices_revoked", targetType: "user" },

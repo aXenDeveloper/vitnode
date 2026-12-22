@@ -390,7 +390,13 @@ export const UserConnectedAccountsCard = ({
                 </div>
                 {canEdit && (
                   <DisconnectButton
-                    disabledReason={isLastMethod ? t("lastMethod") : undefined}
+                    disabledReason={
+                      user.isHeld
+                        ? t("held")
+                        : isLastMethod
+                          ? t("lastMethod")
+                          : undefined
+                    }
                     onDisconnect={async () => {
                       const result = await disconnectAdminUserSso(
                         user.id,

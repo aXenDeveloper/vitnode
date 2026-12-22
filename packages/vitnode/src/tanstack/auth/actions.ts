@@ -66,6 +66,8 @@ export type OnMfaRequired = (challenge: MfaChallenge) => void;
 
 interface SignInOptions {
   destination: () => string;
+  /** Called when the visitor proved the account is theirs and it is on hold. */
+  onAccountHold?: () => void;
   onDeletionHold?: OnDeletionHold;
   onMfaRequired?: OnMfaRequired;
 }
@@ -87,6 +89,7 @@ const useFinishSignIn = (destination: SignInOptions["destination"]) => {
 
 export const useSignInAction = ({
   destination,
+  onAccountHold,
   onDeletionHold,
   onMfaRequired,
 }: SignInOptions): SignInSubmit => {
@@ -111,6 +114,12 @@ export const useSignInAction = ({
       return undefined;
     }
 
+    if (!result.ok && result.reason === "account_on_hold" && onAccountHold) {
+      onAccountHold();
+
+      return undefined;
+    }
+
     if (!result.ok) return signInFormResult(result);
 
     await finish("password");
@@ -121,6 +130,7 @@ export const useSignInAction = ({
 
 export const usePasskeySignInAction = ({
   destination,
+  onAccountHold,
   onDeletionHold,
   onMfaRequired,
 }: SignInOptions): PasskeySignInSubmit => {
@@ -153,6 +163,14 @@ export const usePasskeySignInAction = ({
       if (!onDeletionHold) return "rejected";
 
       onDeletionHold({ ...result.hold, method: "passkey" });
+
+      return undefined;
+    }
+
+    if (!result.ok && result.reason === "account_on_hold") {
+      if (!onAccountHold) return "rejected";
+
+      onAccountHold();
 
       return undefined;
     }
@@ -195,11 +213,13 @@ export const useCompleteSsoAction = (params: null | SsoCallbackInput) => {
 };
 
 export const useLinkSsoAction = ({
+  onAccountHold,
   onDeletionHold,
   onMfaRequired,
   onSignedIn,
   providerId,
 }: {
+  onAccountHold?: () => void;
   onDeletionHold?: OnDeletionHold;
   onMfaRequired?: OnMfaRequired;
   onSignedIn: () => void;
@@ -229,6 +249,12 @@ export const useLinkSsoAction = ({
       onDeletionHold
     ) {
       onDeletionHold({ ...result.hold, method: ssoSignInMethod(providerId) });
+
+      return undefined;
+    }
+
+    if (!result.ok && result.reason === "account_on_hold" && onAccountHold) {
+      onAccountHold();
 
       return undefined;
     }

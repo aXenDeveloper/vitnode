@@ -2,6 +2,11 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
+import {
+  ACCOUNT_ON_HOLD_BODY,
+  unlessOnHold,
+  zodAccountOnHold,
+} from "@/lib/account-holds/auth-state";
 import { SSOModel } from "@/models/sso";
 import { completeSignIn } from "@/models/user/complete-sign-in";
 
@@ -55,10 +60,12 @@ export const callbackRoute = buildRoute({
       },
       403: {
         content: {
-          "application/json": { schema: zodAccountDeletionHold },
+          "application/json": {
+            schema: z.union([zodAccountOnHold, zodAccountDeletionHold]),
+          },
         },
         description:
-          "The account is scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`",
+          "The connected account is on hold (`{ error: 'account_on_hold' }`), or scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`",
       },
       ...MFA_REQUIRED_RESPONSE,
       409: {
@@ -88,12 +95,15 @@ export const callbackRoute = buildRoute({
   handler: async c => {
     const { providerId } = c.req.valid("param");
     const { code, state, user } = c.req.valid("query");
-    const outcome = await new SSOModel(c).callback({
-      code,
-      params: user === undefined ? {} : { user },
-      providerId,
-      state,
-    });
+    const outcome = await unlessOnHold(
+      new SSOModel(c).callback({
+        code,
+        params: user === undefined ? {} : { user },
+        providerId,
+        state,
+      }),
+    );
+    if (!outcome) return c.json(ACCOUNT_ON_HOLD_BODY, 403);
 
     if (outcome.kind === "email_required") {
       return c.json(

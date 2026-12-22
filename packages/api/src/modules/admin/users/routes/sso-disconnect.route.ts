@@ -21,7 +21,7 @@ export const disconnectUserSsoAdminRoute = buildRoute({
   route: {
     method: "delete",
     description:
-      "Remove a user's connection to a provider and its profile sync settings. Refused when it is the account's last way to sign in. Does not revoke anything at the provider (Admin only)",
+      "Remove a user's connection to a provider and its profile sync settings. Refused when it is the account's last way to sign in, and while the account is on hold. Does not revoke anything at the provider (Admin only)",
     path: "/{id}/sso/{providerId}",
     request: {
       params: zodTargetUserParams.extend({
@@ -46,7 +46,8 @@ export const disconnectUserSsoAdminRoute = buildRoute({
         content: {
           "application/json": { schema: zodSsoConnectionErrorSchema },
         },
-        description: "The connection is the account's last way to sign in",
+        description:
+          "`last_sign_in_method`: the account's last way to sign in. `account_held`: the user is on hold, and disconnecting would free the provider account",
       },
     },
   },

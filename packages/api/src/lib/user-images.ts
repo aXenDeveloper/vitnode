@@ -204,14 +204,26 @@ export const releaseUserImageHolders = async (
   }
 };
 
+/** Runs first in the transaction that attaches an image, and throws to refuse it. */
+export type UserImageWriteGuard = (
+  tx: Omit<Context["var"]["db"], "$client">,
+) => Promise<unknown>;
+
 export const setUserImage = async (
   c: Context<EnvVitNode>,
   {
     file,
+    guard,
     kind,
     maxBytes,
     userId,
-  }: { file: File; kind: UserImageKind; maxBytes: number; userId: number },
+  }: {
+    file: File;
+    guard?: UserImageWriteGuard;
+    kind: UserImageKind;
+    maxBytes: number;
+    userId: number;
+  },
 ): Promise<{ id: number; url: string }> => {
   const previousId = await currentImageId(c, userId, kind);
 
@@ -225,12 +237,21 @@ export const setUserImage = async (
   });
 
   try {
-    const [attached] = await c
-      .get("db")
-      .update(core_users)
-      .set(kind === "avatar" ? { avatarId: stored.id } : { coverId: stored.id })
-      .where(eq(core_users.id, userId))
-      .returning({ id: core_users.id });
+    const attach = async (db: Omit<Context["var"]["db"], "$client">) =>
+      await db
+        .update(core_users)
+        .set(
+          kind === "avatar" ? { avatarId: stored.id } : { coverId: stored.id },
+        )
+        .where(eq(core_users.id, userId))
+        .returning({ id: core_users.id });
+    const [attached] = guard
+      ? await c.get("db").transaction(async tx => {
+          await guard(tx);
+
+          return await attach(tx);
+        })
+      : await attach(c.get("db"));
 
     if (!attached) {
       throw new HTTPException(404, { message: "User not found" });

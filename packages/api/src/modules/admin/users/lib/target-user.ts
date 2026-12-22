@@ -22,7 +22,8 @@ export const userNotFoundResponse = {
 
 export const USER_NOT_FOUND = { error: "User not found" };
 
-const parseUserId = (id: string): null | number => {
+/** A positive serial id from a path parameter, or `null`. */
+export const parseEntityId = (id: string): null | number => {
   if (!/^[1-9]\d{0,9}$/.test(id)) return null;
   const userId = Number(id);
 
@@ -33,7 +34,7 @@ export const findTargetUserId = async (
   c: Context,
   id: string,
 ): Promise<null | number> => {
-  const userId = parseUserId(id);
+  const userId = parseEntityId(id);
   if (userId === null) return null;
 
   const [user] = await c

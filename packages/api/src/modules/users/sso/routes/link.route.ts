@@ -2,6 +2,11 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
+import {
+  ACCOUNT_ON_HOLD_BODY,
+  unlessOnHold,
+  zodAccountOnHold,
+} from "@/lib/account-holds/auth-state";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { SSOModel } from "@/models/sso";
 import { completeSignIn } from "@/models/user/complete-sign-in";
@@ -54,10 +59,12 @@ export const linkRoute = buildRoute({
       },
       403: {
         content: {
-          "application/json": { schema: zodAccountDeletionHold },
+          "application/json": {
+            schema: z.union([zodAccountOnHold, zodAccountDeletionHold]),
+          },
         },
         description:
-          "Wrong password (no body). For an account scheduled for deletion the identity is linked but no session starts: `{ error: 'account_deletion_pending', scheduledAt, token }` until `POST /sign_in/cancel-deletion` confirms with that token",
+          "Wrong password (no body). `{ error: 'account_on_hold' }` when the password is right and the account is on hold; nothing is linked. For an account scheduled for deletion the identity is linked but no session starts: `{ error: 'account_deletion_pending', scheduledAt, token }` until `POST /sign_in/cancel-deletion` confirms with that token",
       },
       ...MFA_REQUIRED_RESPONSE,
       409: {
@@ -69,11 +76,11 @@ export const linkRoute = buildRoute({
     assertPasswordSignInEnabled(c);
     const { providerId } = c.req.valid("param");
     const { password, token } = c.req.valid("json");
-    const { userId } = await new SSOModel(c).link({
-      password,
-      providerId,
-      token,
-    });
+    const linked = await unlessOnHold(
+      new SSOModel(c).link({ password, providerId, token }),
+    );
+    if (!linked) return c.json(ACCOUNT_ON_HOLD_BODY, 403);
+    const { userId } = linked;
     const result = await completeSignIn(c, {
       admin: false,
       method: "sso",

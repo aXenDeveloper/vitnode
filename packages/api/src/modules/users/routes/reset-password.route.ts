@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_users, core_users_forgot_password } from "@/database/users";
+import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { runAfterResponse } from "@/lib/after-response";
 import { CONFIG } from "@/lib/config";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
@@ -107,6 +108,9 @@ const issueReset = async (c: Context, email: string): Promise<void> => {
       .where(eq(core_users.id, findUser.id))
       .for("update");
     if (owner?.email !== findUser.email) return false;
+    // The visitor got the usual answer already; an account on hold just gets
+    // no link.
+    if (await isAccountHeld(tx, findUser.id)) return false;
     const [last] = await tx
       .select({ createdAt: core_users_forgot_password.createdAt })
       .from(core_users_forgot_password)

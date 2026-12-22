@@ -2,6 +2,11 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
+import {
+  ACCOUNT_ON_HOLD_BODY,
+  unlessOnHold,
+  zodAccountOnHold,
+} from "@/lib/account-holds/auth-state";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import {
   EMAIL_NOT_VERIFIED,
@@ -52,12 +57,13 @@ export const signInRoute = buildRoute({
           "application/json": {
             schema: z.union([
               z.object({ error: z.literal(EMAIL_NOT_VERIFIED) }),
+              zodAccountOnHold,
               zodAccountDeletionHold,
             ]),
           },
         },
         description:
-          "Access Denied. Wrong credentials answer with no body; a correct password for an account whose email is not confirmed yet answers `{ error: 'email_not_verified' }`; for an account scheduled for deletion it answers `{ error: 'account_deletion_pending', scheduledAt, token }` and no session starts until `POST /sign_in/cancel-deletion` confirms with that token. An AdminCP sign-in of such an account answers with no body.",
+          "Access Denied. Wrong credentials answer with no body; a correct password for an account whose email is not confirmed yet answers `{ error: 'email_not_verified' }`; for an account on hold it answers `{ error: 'account_on_hold' }`; for an account scheduled for deletion it answers `{ error: 'account_deletion_pending', scheduledAt, token }` and no session starts until `POST /sign_in/cancel-deletion` confirms with that token. An AdminCP sign-in of such an account answers with no body.",
       },
       201: {
         content: {
@@ -75,11 +81,10 @@ export const signInRoute = buildRoute({
   handler: async c => {
     const { password, isAdmin, email } = c.req.valid("json");
     if (!isAdmin) assertPasswordSignInEnabled(c);
-    const data = await new UserModel().signInWithPassword({
-      password,
-      email,
-      c,
-    });
+    const signIn = new UserModel().signInWithPassword({ password, email, c });
+    // The AdminCP sign-in answers a hold like a wrong password.
+    const data = isAdmin ? await signIn : await unlessOnHold(signIn);
+    if (!data) return c.json(ACCOUNT_ON_HOLD_BODY, 403);
 
     if (!isAdmin && mustVerifyEmail(c, data)) {
       return c.json({ error: EMAIL_NOT_VERIFIED } as const, 403);

@@ -38,8 +38,12 @@ const iso = (date: Date | null) => date?.toISOString() ?? null;
 /**
  * Core's own tables. Rows that cascade with `core_users` need nothing in
  * `erase` - Terms acceptances, legal email delivery rows and custom profile
- * answers included: they are removed with the account. `erase` handles the ones that outlive the
- * account and still say who it was.
+ * answers included: they are removed with the account. `erase` handles the ones
+ * that outlive the account and still say who it was.
+ *
+ * Account holds go with the account too, staff notes included. They are left
+ * out of the export like other staff records: their reasons and dates are
+ * never told to the member.
  */
 export const corePersonalData = definePersonalData({
   export: async ({ c, userId }) => {

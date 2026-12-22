@@ -15,6 +15,7 @@ import { ssoConnectionCallbackTarget } from "@/views/auth/settings/sso/connectio
 import { useSsoConnectionNotice } from "@/views/auth/settings/sso/connection-notice";
 import { completeSsoConnectionInBrowser } from "@/views/auth/settings/sso/sso-connections-mutations";
 import { SSO_CONNECTIONS_IDENTITY_ROOT } from "@/views/auth/settings/sso/sso-connections-query";
+import { AccountHoldStep } from "@/views/auth/sign-in/account-hold/account-hold-step";
 import { AccountDeletionHoldStep } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-step";
 import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { SSOCallbackContent } from "@/views/auth/sso/callback/sso-callback-content";
@@ -196,6 +197,33 @@ const useSsoDeletionHold = ({
 };
 
 /**
+ * The account hold screen of an SSO sign-in, from the callback (`state`) or
+ * from the link form (`onAccountHold`), which answers later.
+ */
+const useSsoAccountHold = (state: SSOCallbackState) => {
+  const [isLinkOnHold, setIsLinkOnHold] = React.useState(false);
+  const router = useRouter();
+  const step =
+    isLinkOnHold || state.kind === "account_on_hold" ? (
+      <AccountHoldStep
+        onBack={() => {
+          void router.navigate({
+            ...parseInternalDestination(AUTH_HREF.signIn),
+            replace: true,
+          });
+        }}
+      />
+    ) : null;
+
+  return {
+    onAccountHold: () => {
+      setIsLinkOnHold(true);
+    },
+    step,
+  };
+};
+
+/**
  * The second-factor step of an SSO sign-in, from the callback or emailed
  * confirmation (`state`), or from the link form (`onMfaRequired`).
  */
@@ -305,6 +333,7 @@ const SsoSignInSteps = ({
   state: SSOCallbackState;
 }) => {
   const { data: config } = useMiddlewareConfigQuery();
+  const accountHold = useSsoAccountHold(state);
   const deletionHold = useSsoDeletionHold({ onSignedIn, providerId, state });
   const mfa = useSsoMfa({
     onDeletionHold: deletionHold.onDeletionHold,
@@ -313,6 +342,7 @@ const SsoSignInSteps = ({
     state,
   });
   const linkSso = useLinkSsoAction({
+    onAccountHold: accountHold.onAccountHold,
     onDeletionHold: deletionHold.onDeletionHold,
     onMfaRequired: mfa.onMfaRequired,
     onSignedIn,
@@ -323,6 +353,7 @@ const SsoSignInSteps = ({
     <RouteMessages namespaces={SSO_CALLBACK_NAMESPACES}>
       {deletionHold.step ?? (
         <SSOCallbackContent
+          accountHoldStep={accountHold.step}
           captcha={config.captcha}
           emailCompletion={ssoEmailCompletionActions(providerId)}
           errorActions={errorActions}

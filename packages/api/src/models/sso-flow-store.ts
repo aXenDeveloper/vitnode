@@ -9,6 +9,8 @@ import type { SsoProfileValues } from "./sso-connection-store";
 export interface SsoAttemptRecord {
   bindingHash: string;
   codeVerifier: string;
+  /** When the visitor set off for the provider. */
+  createdAt: Date;
   expiresAt: Date;
   nonce: string;
   providerId: string;
@@ -20,6 +22,8 @@ export interface SsoPendingRecord {
   confirmHash: null | string;
   confirmSends: number;
   confirmSentAt: Date | null;
+  /** When the provider round trip behind it began; a sent link never moves it. */
+  createdAt: Date;
   email: null | string;
   expiresAt: Date;
   profile: null | SsoProfileValues;
@@ -86,6 +90,7 @@ const toPending = (
   confirmHash: row.confirmHash,
   confirmSends: row.confirmSends,
   confirmSentAt: row.confirmSentAt,
+  createdAt: row.createdAt,
   email: row.email,
   expiresAt: row.expiresAt,
   profile: row.profile ?? null,
@@ -106,6 +111,7 @@ export const drizzleSsoFlowStore = (db: Db): SsoFlowStore => ({
       ? {
           bindingHash: row.bindingHash,
           codeVerifier: row.codeVerifier,
+          createdAt: row.createdAt,
           expiresAt: row.expiresAt,
           nonce: row.nonce,
           providerId: row.providerId,

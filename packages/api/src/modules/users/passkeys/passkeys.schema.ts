@@ -106,6 +106,7 @@ export const zodPasskeySchema = z.object({
 
 export const zodPasskeyErrorSchema = z.object({
   error: z.enum([
+    "account_on_hold",
     "admin_session_required",
     "already_registered",
     "email_not_verified",

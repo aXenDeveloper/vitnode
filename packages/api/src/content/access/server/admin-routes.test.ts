@@ -128,9 +128,9 @@ describe("PUT /{id}/access", () => {
       "unknownRole",
     ],
     [
-      "a roles audience naming no role",
+      "a roles audience without a role list",
       BOARD.OPEN,
-      { read: { mode: "roles", roleIds: [] } },
+      { read: { mode: "roles" } },
       400,
       "invalidAccess",
     ],
@@ -188,6 +188,24 @@ describe("PUT /{id}/access", () => {
       items: { id: number }[];
     };
     expect(boards.items.map(item => item.id)).toEqual([BOARD.READERS]);
+  });
+
+  it("keeps an empty role list as a rule that lets nobody in", async () => {
+    const { save, world } = await harness();
+
+    const response = await save(BOARD.OPEN, {
+      view: { mode: "roles", roleIds: [] },
+    });
+
+    expect(response.status).toBe(200);
+    for (const user of [undefined, USER.ROOT]) {
+      const boards = (await (
+        await world.send("GET", "/boards", { user })
+      ).json()) as { items: { id: number }[] };
+      const ids = boards.items.map(item => item.id);
+      expect(ids).toContain(BOARD.READERS);
+      expect(ids).not.toContain(BOARD.OPEN);
+    }
   });
 
   it.each([

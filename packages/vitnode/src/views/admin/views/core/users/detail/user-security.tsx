@@ -49,6 +49,7 @@ import {
   adminUserSsoQueryOptions,
   countSignInMethods,
 } from "./user-account-query";
+import { UserHoldsCard } from "./user-holds";
 import { DetailFrame } from "./user-profile-cards";
 import { adminUserQueryKey } from "./user-query";
 import { UserTwoFactorSection } from "./user-two-factor";
@@ -357,13 +358,19 @@ const PasskeysSection = ({
 export const UserSecurityPanel = ({
   adminUserId,
   canEdit,
+  canManageHolds = false,
   canResetMfa = false,
+  canViewHolds = false,
   user,
 }: {
   adminUserId: AdminIdentity;
   canEdit: boolean;
+  /** Shows **Place hold** and **Release**. */
+  canManageHolds?: boolean;
   /** Shows **Reset 2FA** (`admin.users.can_reset_mfa`). */
   canResetMfa?: boolean;
+  /** Shows the account holds (`admin.users.can_manage_holds`). */
+  canViewHolds?: boolean;
   user: AdminUserDetail;
 }) => {
   const t = useTranslations("admin.user.show.security");
@@ -388,35 +395,44 @@ export const UserSecurityPanel = ({
   };
 
   return (
-    <DetailFrame
-      contentClassName="flex flex-col gap-6"
-      icon={LockIcon}
-      title={t("title")}
-    >
-      <PasswordSection
-        canEdit={canEdit}
-        onSaved={refresh}
-        sso={sso}
-        user={user}
-      />
-      <PasskeysSection
-        canEdit={canEdit}
-        enabled={!sso.isSuccess || passkeysEnabled}
-        isCapabilityError={sso.isError}
-        isLastMethod={isLastMethod}
-        isRetrying={sso.isFetching || passkeys.isFetching}
-        onRetry={() => {
-          void (sso.isError ? sso.refetch() : passkeys.refetch());
-        }}
-        onSaved={refresh}
-        query={passkeys}
-        user={user}
-      />
-      <UserTwoFactorSection
-        adminUserId={adminUserId}
-        canReset={canResetMfa}
-        user={user}
-      />
-    </DetailFrame>
+    <div className="flex flex-col gap-6">
+      <DetailFrame
+        contentClassName="flex flex-col gap-6"
+        icon={LockIcon}
+        title={t("title")}
+      >
+        <PasswordSection
+          canEdit={canEdit}
+          onSaved={refresh}
+          sso={sso}
+          user={user}
+        />
+        <PasskeysSection
+          canEdit={canEdit}
+          enabled={!sso.isSuccess || passkeysEnabled}
+          isCapabilityError={sso.isError}
+          isLastMethod={isLastMethod}
+          isRetrying={sso.isFetching || passkeys.isFetching}
+          onRetry={() => {
+            void (sso.isError ? sso.refetch() : passkeys.refetch());
+          }}
+          onSaved={refresh}
+          query={passkeys}
+          user={user}
+        />
+        <UserTwoFactorSection
+          adminUserId={adminUserId}
+          canReset={canResetMfa}
+          user={user}
+        />
+      </DetailFrame>
+      {canViewHolds ? (
+        <UserHoldsCard
+          adminUserId={adminUserId}
+          canManage={canManageHolds}
+          user={user}
+        />
+      ) : null}
+    </div>
   );
 };

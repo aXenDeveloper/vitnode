@@ -12,11 +12,17 @@ const zodSsoLinkTokenPayload = z.object({
   exp: z.number().int().positive(),
   p: z.string().min(1),
   pe: z.string().nullable().optional(),
+  r: z.number().int().nonnegative().optional(),
   s: z.string().min(1),
   u: z.number().int().positive(),
 });
 
 export interface SsoLinkOffer {
+  /**
+   * The account's auth revision when the offer was made. An offer without one
+   * reads as revision zero: an account that was never on hold.
+   */
+  authRevision?: number;
   /** The address the visitor proved they own - from the provider, or confirmed by email link. */
   email: string;
   providerAccountId: string;
@@ -48,6 +54,7 @@ export const createSsoLinkToken = ({
       offer.providerEmail === offer.email
         ? {}
         : { pe: offer.providerEmail }),
+      ...(offer.authRevision ? { r: offer.authRevision } : {}),
       s: offer.providerAccountId,
       u: offer.userId,
     }),
@@ -72,6 +79,7 @@ export const verifySsoLinkToken = ({
   if (payload.exp * 1000 <= now.getTime()) return null;
 
   return {
+    ...(payload.r ? { authRevision: payload.r } : {}),
     email: payload.e,
     providerAccountId: payload.s,
     providerEmail: payload.pe === undefined ? payload.e : payload.pe,

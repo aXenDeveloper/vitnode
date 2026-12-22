@@ -9,6 +9,7 @@ import {
   ssoProviderOfMethod,
   useLastSignInMethod,
 } from "@/views/auth/last-sign-in-method";
+import { AccountHoldStep } from "@/views/auth/sign-in/account-hold/account-hold-step";
 import { AccountDeletionHoldStep } from "@/views/auth/sign-in/deletion-hold/account-deletion-hold-step";
 import { MfaCodeStep } from "@/views/auth/sign-in/mfa/mfa-code-step";
 import { PasskeySignInButton } from "@/views/auth/sign-in/passkey/passkey-sign-in-button";
@@ -39,6 +40,23 @@ export interface LoginRouteProps {
   returnTo?: string;
 }
 
+const useAccountHoldStep = () => {
+  const [isOnHold, setIsOnHold] = React.useState(false);
+
+  return {
+    onAccountHold: () => {
+      setIsOnHold(true);
+    },
+    step: isOnHold ? (
+      <AccountHoldStep
+        onBack={() => {
+          setIsOnHold(false);
+        }}
+      />
+    ) : undefined,
+  };
+};
+
 export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   const { data: config } = useMiddlewareConfigQuery();
   const methods = authMethodsOf(config);
@@ -47,8 +65,10 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   const queryClient = useQueryClient();
   const [hold, setHold] = React.useState<HeldSignIn | null>(null);
   const [mfa, setMfa] = React.useState<MfaChallenge | null>(null);
+  const accountHold = useAccountHoldStep();
   const signIn = useSignInAction({
     destination: () => postAuthDestination(returnTo),
+    onAccountHold: accountHold.onAccountHold,
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
@@ -70,6 +90,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   });
   const passkeySignIn = usePasskeySignInAction({
     destination: () => postAuthDestination(returnTo),
+    onAccountHold: accountHold.onAccountHold,
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
@@ -99,6 +120,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
         />
       ) : (
         <SignInContent
+          accountHold={accountHold.step}
           captcha={config.captcha}
           isUnavailable={!hasSignInMethod(methods)}
           mfa={

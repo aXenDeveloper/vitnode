@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { userMfaDisabledEvent } from "@/events/users";
+import { lockEligibleAccount } from "@/lib/account-holds/auth-state";
 import { isStaff } from "@/lib/check-staff-permission";
 import { isMfaRequired } from "@/lib/mfa/policy.server";
 import { mfaDisabledNotification } from "@/lib/notifications/core-types";
@@ -110,6 +111,7 @@ export const mfaTotpDisableRoute = buildRoute({
     }
 
     await c.get("db").transaction(async tx => {
+      await lockEligibleAccount(c, tx, user.id);
       await deleteMfa(tx, user.id);
       await c.get("notifications").publish({
         actorId: null,

@@ -228,6 +228,38 @@ export const userMfaAppChangedEvent = defineEvent({
   payload: z.object({ userId: z.number().int() }),
 });
 
+/**
+ * An account was put on hold: its sessions are over and it cannot sign in. The
+ * reason and the staff note are private, so they are not in the payload. A
+ * timed hold ends by the clock; no event is emitted when it does.
+ */
+export const userHoldPlacedEvent = defineEvent({
+  pluginId,
+  name: "user.hold.placed",
+  payload: z.object({
+    /** The staff member who placed it; `null` for the system. */
+    actorId: z.number().int().nullable(),
+    /** `null` until somebody releases it. */
+    expiresAt: z.string().nullable(),
+    holdId: z.number().int(),
+    placedAt: z.string(),
+    userId: z.number().int(),
+  }),
+});
+
+/** Staff released one hold. The account may still have others. */
+export const userHoldReleasedEvent = defineEvent({
+  pluginId,
+  name: "user.hold.released",
+  payload: z.object({
+    /** The staff member who released it; `null` for the system. */
+    actorId: z.number().int().nullable(),
+    holdId: z.number().int(),
+    releasedAt: z.string(),
+    userId: z.number().int(),
+  }),
+});
+
 /** Every `user.*` event core defines. */
 export const userEventDefinitions = [
   userCreatedEvent,
@@ -254,4 +286,6 @@ export const userEventDefinitions = [
   userMfaRecoveryCodesRegeneratedEvent,
   userMfaRecoveryCodeUsedEvent,
   userMfaAppChangedEvent,
+  userHoldPlacedEvent,
+  userHoldReleasedEvent,
 ];
