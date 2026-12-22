@@ -40,6 +40,23 @@ export interface LoginRouteProps {
   returnTo?: string;
 }
 
+const useAccountHoldStep = () => {
+  const [isOnHold, setIsOnHold] = React.useState(false);
+
+  return {
+    onAccountHold: () => {
+      setIsOnHold(true);
+    },
+    step: isOnHold ? (
+      <AccountHoldStep
+        onBack={() => {
+          setIsOnHold(false);
+        }}
+      />
+    ) : undefined,
+  };
+};
+
 export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   const { data: config } = useMiddlewareConfigQuery();
   const methods = authMethodsOf(config);
@@ -48,13 +65,10 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   const queryClient = useQueryClient();
   const [hold, setHold] = React.useState<HeldSignIn | null>(null);
   const [mfa, setMfa] = React.useState<MfaChallenge | null>(null);
-  const [isOnHold, setIsOnHold] = React.useState(false);
-  const onAccountHold = () => {
-    setIsOnHold(true);
-  };
+  const accountHold = useAccountHoldStep();
   const signIn = useSignInAction({
     destination: () => postAuthDestination(returnTo),
-    onAccountHold,
+    onAccountHold: accountHold.onAccountHold,
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
@@ -76,7 +90,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
   });
   const passkeySignIn = usePasskeySignInAction({
     destination: () => postAuthDestination(returnTo),
-    onAccountHold,
+    onAccountHold: accountHold.onAccountHold,
     onDeletionHold: setHold,
     onMfaRequired: setMfa,
   });
@@ -106,15 +120,7 @@ export const LoginRouteContent = ({ returnTo }: LoginRouteProps) => {
         />
       ) : (
         <SignInContent
-          accountHold={
-            isOnHold ? (
-              <AccountHoldStep
-                onBack={() => {
-                  setIsOnHold(false);
-                }}
-              />
-            ) : undefined
-          }
+          accountHold={accountHold.step}
           captcha={config.captcha}
           isUnavailable={!hasSignInMethod(methods)}
           mfa={

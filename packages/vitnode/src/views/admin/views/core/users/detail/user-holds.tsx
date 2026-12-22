@@ -22,6 +22,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { RevealPanel } from "@/components/reveal-panel";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -373,6 +374,7 @@ export const UserHoldsCard = ({
   const t = useTranslations("admin.user.show.security.holds");
   const tError = useTranslations("core.global.errors");
   const historyId = React.useId();
+  const refreshErrorId = React.useId();
   const queryClient = useQueryClient();
   const query = useQuery(
     adminUserHoldsQueryOptions({ adminUserId, userId: user.id }),
@@ -404,6 +406,30 @@ export const UserHoldsCard = ({
     >
       {query.data || query.isPending ? (
         <>
+          <RevealPanel
+            className="overflow-y-clip"
+            id={refreshErrorId}
+            open={query.isRefetchError}
+          >
+            <div className="border-b px-4 py-3">
+              <Alert variant="warning">
+                <AlertTitle>{t("refresh_error.title")}</AlertTitle>
+                <AlertDescription>{t("refresh_error.desc")}</AlertDescription>
+                <Button
+                  className="mt-1 self-start"
+                  isLoading={query.isFetching}
+                  onClick={() => {
+                    void query.refetch();
+                  }}
+                  size="sm"
+                  variant="outline"
+                >
+                  <ArrowClockwiseIcon aria-hidden />
+                  {tError("try_again")}
+                </Button>
+              </Alert>
+            </div>
+          </RevealPanel>
           <ul aria-busy={query.isPending} className="flex flex-col divide-y">
             {ACCOUNT_HOLD_REASONS.map(reason => {
               const hold = active.find(item => item.reason === reason);

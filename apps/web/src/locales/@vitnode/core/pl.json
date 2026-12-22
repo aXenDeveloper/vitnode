@@ -2992,6 +2992,10 @@
               "title": "Nie udało się wczytać blokad konta",
               "desc": "Nie możemy teraz pokazać blokad tego konta. Spróbuj ponownie."
             },
+            "refresh_error": {
+              "title": "Nie udało się odświeżyć blokad konta",
+              "desc": "To, co tu widzisz, może być nieaktualne."
+            },
             "place": "Zablokuj",
             "place_label": "Zablokuj: {reason}",
             "place_desc": "{name} straci wszystkie aktywne sesje i nie zaloguje się hasłem, kluczem dostępu ani połączonym kontem. Treści, rola i ustawienia zostają.",

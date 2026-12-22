@@ -68,6 +68,7 @@ const fakeDb = (accounts: Account[]) => {
                     email,
                     id,
                     password,
+                    revision: 0,
                   }))
                 : [],
           ),
@@ -162,7 +163,12 @@ const harness = ({
   );
   const createAccount = vi
     .spyOn(SSOModel.prototype, "createAccount")
-    .mockImplementation(async () => Promise.resolve(nextUserId++));
+    .mockImplementation(async ({ inTransaction }) => {
+      const id = nextUserId++;
+      await inTransaction?.(db as unknown as Context["var"]["db"], { id });
+
+      return id;
+    });
   const createSession = vi
     .spyOn(SessionModel.prototype, "createSessionByUserId")
     .mockResolvedValue({ token: "session-token" });
@@ -323,6 +329,14 @@ describe("signing in through an SSO provider", () => {
 
   it("still confirms an unverified account whose email the provider vouches for", async () => {
     const h = harness({
+      accounts: [
+        {
+          email: "alice@example.test",
+          emailVerified: false,
+          id: 7,
+          password: null,
+        },
+      ],
       linked: new Map([
         [
           "google:google-alice",
@@ -372,10 +386,12 @@ describe("signing in through an SSO provider", () => {
     const response = await h.signIn();
 
     expect(response.status).toBe(200);
-    expect(h.createAccount).toHaveBeenCalledWith({
-      email: "alice@example.test",
-      name: "Alice Smith",
-    });
+    expect(h.createAccount).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "alice@example.test",
+        name: "Alice Smith",
+      }),
+    );
     expect(h.inserts.filter(({ table }) => table === core_users_sso)).toEqual([
       {
         table: core_users_sso,
@@ -640,10 +656,12 @@ describe("confirming an email for a provider that shared none", () => {
     const response = await h.postJson("/pending/google/confirm", { token });
 
     expect(response.status).toBe(200);
-    expect(h.createAccount).toHaveBeenCalledWith({
-      email: "alice@mail.test",
-      name: "Alice Smith",
-    });
+    expect(h.createAccount).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "alice@mail.test",
+        name: "Alice Smith",
+      }),
+    );
     expect(h.inserts.filter(({ table }) => table === core_users_sso)).toEqual([
       expect.objectContaining({
         values: expect.objectContaining({

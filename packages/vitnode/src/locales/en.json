@@ -5816,6 +5816,10 @@
               "title": "Couldn't load account holds",
               "desc": "The holds of this account can't be shown right now. Try again."
             },
+            "refresh_error": {
+              "title": "Couldn't refresh account holds",
+              "desc": "What you see here may be out of date."
+            },
             "place": "Place hold",
             "place_label": "Place hold: {reason}",
             "place_desc": "{name} is signed out of every device and can't sign in with a password, passkey or connected account. Their content, role and settings stay.",
