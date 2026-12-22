@@ -300,15 +300,15 @@ export const AddDialog = ({
         {children}
       </DialogTrigger>
       <DialogContent
-        className="gap-0 p-0 sm:max-w-2xl"
+        className="flex flex-col gap-0 p-0 sm:max-w-2xl"
         finalFocus={() => added.current === null}
       >
-        <DialogHeader className="p-5 pe-14 pb-4">
+        <DialogHeader className="shrink-0 p-5 pe-14 pb-4">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t("dialog_desc")}</DialogDescription>
         </DialogHeader>
 
-        <div className="border-b px-5 pb-4">
+        <div className="shrink-0 border-b px-5 pb-4">
           <InputGroup>
             <InputGroupAddon>
               <MagnifyingGlassIcon aria-hidden="true" weight="duotone" />
@@ -326,7 +326,7 @@ export const AddDialog = ({
           </InputGroup>
         </div>
 
-        <div className="flex max-h-[min(28rem,58dvh)] flex-col gap-5 overflow-y-auto overscroll-contain p-5">
+        <div className="flex max-h-112 min-h-40 flex-col gap-5 overflow-y-auto overscroll-contain p-5">
           {shown.map(section => (
             <section
               aria-label={section.title}
@@ -372,14 +372,14 @@ export const AddDialog = ({
           )}
         </div>
 
-        <div className="bg-muted/40 flex items-center justify-between gap-3 rounded-b-md border-t px-5 py-3">
+        <div className="bg-muted/40 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-b-md border-t px-5 py-3">
           <p
             aria-live="polite"
             className="text-muted-foreground text-sm tabular-nums"
           >
             {status}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             {picked.length > 0 ? (
               <Button
                 onClick={() => {

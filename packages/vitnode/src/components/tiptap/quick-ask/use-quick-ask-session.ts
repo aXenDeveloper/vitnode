@@ -93,6 +93,8 @@ export const useQuickAskSession = (
   });
   /** The selection Quick Ask was just closed on; it must not reopen on it. */
   const suppressRef = React.useRef<null | QuickAskRange>(null);
+  /** The AI is writing or its answer is under review; see `hold`. */
+  const heldRef = React.useRef(false);
 
   const update = React.useCallback(
     (next: null | QuickAskSession) => {
@@ -109,6 +111,7 @@ export const useQuickAskSession = (
   const open = React.useCallback(
     (next: Omit<QuickAskSession, "id">, range: QuickAskRange) => {
       rangeRef.current = range;
+      heldRef.current = false;
       bufferRef.current = { submit: false, text: "" };
       update({ ...next, id: ++sessionCounter });
     },
@@ -211,6 +214,7 @@ export const useQuickAskSession = (
     const check = () => {
       if (pointerDown || editor.isDestroyed) return;
       const current = sessionRef.current;
+      if (current && heldRef.current) return;
       if (current?.focus || current?.mode === "caret") return;
       const { doc, selection } = editor.state;
       const text = selection.empty
@@ -310,6 +314,13 @@ export const useQuickAskSession = (
     focusPrompt: () => {
       const current = sessionRef.current;
       if (current && !current.focus) update({ ...current, focus: true });
+    },
+    /**
+     * Keeps the popover open through the selection changes the AI's own answer
+     * causes, until the session closes.
+     */
+    hold: () => {
+      heldRef.current = true;
     },
     /** The live range, mapped through every edit since opening. */
     range: () => rangeRef.current,

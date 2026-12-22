@@ -12,7 +12,8 @@ import { MobileNavLensProvider, MobileNavTabLens } from "./mobile-nav-lens";
 import { MobileNavIcon, MobileNavLink } from "./mobile-nav-parts";
 
 // The floating bar is 4rem tall and sits 1rem (or the safe area) above the edge.
-const BODY_CLEARANCE_CSS = `@media (width < 40rem){body:has([data-slot="mobile-nav"]){padding-bottom:calc(4.5rem + max(env(safe-area-inset-bottom, 0px), 1rem))}}`;
+// Other bars fixed to the bottom add `--mobile-nav-offset` to clear it.
+const BODY_CLEARANCE_CSS = `@media (width < 40rem){body:has([data-slot="mobile-nav"]){--mobile-nav-offset:4.5rem;padding-bottom:calc(4.5rem + max(env(safe-area-inset-bottom, 0px), 1rem))}}`;
 
 // Frosted glass, the same as the default tooltip: the popover color at 70%,
 // blurred, with a hairline and a soft shadow. Solid when blur is unsupported or

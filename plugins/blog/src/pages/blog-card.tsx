@@ -306,7 +306,7 @@ export const BlogPostTile = ({
   return (
     <article
       className={cn(
-        "group relative isolate flex aspect-video overflow-hidden rounded-xl bg-black",
+        "group relative isolate grid aspect-video overflow-clip rounded-xl bg-black",
         cardFocus,
         className,
       )}
@@ -349,7 +349,7 @@ export const BlogPostTile = ({
             <PostTitleLink className="decoration-white/40" post={post} />
           </h3>
           <BlogPostByline
-            className="text-white/80"
+            className="flex-wrap gap-y-1 text-white/80"
             onImage
             post={post}
             ringClassName="ring-black/40"

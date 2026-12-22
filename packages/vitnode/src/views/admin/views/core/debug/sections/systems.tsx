@@ -276,9 +276,9 @@ export const ServicesSection = ({
           const active = isServiceActive(integrations, service);
 
           return (
-            <FrameRow className="flex-wrap" key={service}>
+            <FrameRow className="flex-wrap justify-end" key={service}>
               <ToneIcon tone={active ? "ok" : "off"} />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
                 <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
                   {tHealth(`services.${service}`)}
                   <span className="text-muted-foreground text-xs font-normal">

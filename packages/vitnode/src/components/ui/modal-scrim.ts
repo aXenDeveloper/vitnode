@@ -20,6 +20,13 @@ export const framedPopupClassName =
 export const dialogFooterFrameClassName =
   "bg-muted before:bg-popover relative -mx-6 -mb-6 px-0 pt-6 pb-1 before:absolute before:inset-x-0 before:top-0 before:h-3 before:rounded-b-md before:border-x before:border-b before:border-border";
 
+/**
+ * Footer actions share one line when they fit. On phones they fill it, and
+ * wrap with the last (main) action on top when they do not fit.
+ */
+export const modalActionsClassName =
+  "flex flex-wrap-reverse gap-2 max-sm:*:grow sm:justify-end";
+
 // The nested dialog's own scrim covers this one; it only shrinks and moves.
 export const dialogStackClassName =
   "transition-[translate,scale] motion-reduce:transition-none data-nested-dialog-open:translate-y-[calc(-50%+var(--dialog-stack-offset,0px))] data-nested-dialog-open:scale-(--dialog-stack-scale,1)";

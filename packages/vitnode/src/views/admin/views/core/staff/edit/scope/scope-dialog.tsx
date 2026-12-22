@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -315,7 +316,7 @@ export const StaffScopeDialogContent = ({
         </label>
       ) : null}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className={modalActionsClassName}>
         <Button onClick={onCancel} variant="outline">
           {t("cancel")}
         </Button>

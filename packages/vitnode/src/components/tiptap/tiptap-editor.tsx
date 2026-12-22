@@ -348,7 +348,9 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     onEditor?.(next);
   });
   React.useEffect(() => {
-    if (!editor) return;
+    // An editor whose first commit came late is already destroyed here; Tiptap
+    // replaces it, and the replacement is announced on the next run.
+    if (!editor || editor.isDestroyed) return;
     announceEditor(editor);
 
     return () => {

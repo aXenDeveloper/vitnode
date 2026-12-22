@@ -313,6 +313,25 @@
     @apply my-4 overflow-x-auto;
   }
 
+  /* Many columns scroll sideways on a narrow screen instead of breaking words. */
+  table:not([style^="width"]) {
+    &:has(tr > :nth-child(4)) {
+      @apply min-w-96!;
+    }
+
+    &:has(tr > :nth-child(5)) {
+      @apply min-w-120!;
+    }
+
+    &:has(tr > :nth-child(6)) {
+      @apply min-w-144!;
+    }
+
+    &:has(tr > :nth-child(7)) {
+      @apply min-w-168!;
+    }
+  }
+
   table {
     @apply w-full table-fixed border-collapse text-sm;
 

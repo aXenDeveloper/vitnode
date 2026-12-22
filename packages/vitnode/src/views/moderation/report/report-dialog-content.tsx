@@ -37,6 +37,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { isCoarsePointer } from "@/lib/coarse-pointer";
 import { AuthCard } from "@/views/auth/auth-card";
 
 import type { ModerationFailure } from "../moderation-mutations";
@@ -110,8 +111,6 @@ const fade = {
   initial: { opacity: 0 },
   transition: { delay: 0.06, duration: 0.2 },
 };
-
-const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
 
 /**
  * Animates the scroller’s height to fit the track. CSS caps it to the viewport.
@@ -508,7 +507,7 @@ export const ReportDialogContent = ({
 
   React.useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
-    if (step === "review" && !isTouchDevice()) {
+    if (step === "review" && !isCoarsePointer()) {
       scrollRef.current?.querySelector("textarea")?.focus();
     } else {
       headingRef.current?.focus();

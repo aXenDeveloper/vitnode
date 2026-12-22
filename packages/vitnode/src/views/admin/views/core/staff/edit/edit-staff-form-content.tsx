@@ -551,13 +551,13 @@ export const EditStaffFormContent = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="@container/staff-form space-y-6">
       <div className="space-y-3">
         <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {t("mode.label")}
         </h2>
 
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 @xl/staff-form:grid-cols-2">
           <SelectableCard
             description={t("mode.unrestricted.desc")}
             icon={
@@ -595,8 +595,8 @@ export const EditStaffFormContent = ({
         (plugins.length === 0 ? (
           <p className="text-muted-foreground">{t("no_permissions")}</p>
         ) : (
-          <div className="flex flex-col gap-4 lg:flex-row">
-            <aside className="flex flex-col gap-3 lg:sticky lg:top-4 lg:w-72 lg:shrink-0 lg:self-start">
+          <div className="flex flex-col gap-4 @3xl/staff-form:flex-row">
+            <aside className="flex flex-col gap-3 @3xl/staff-form:sticky @3xl/staff-form:top-4 @3xl/staff-form:w-72 @3xl/staff-form:shrink-0 @3xl/staff-form:self-start">
               <div className="relative">
                 <MagnifyingGlassIcon
                   aria-hidden
@@ -670,7 +670,7 @@ export const EditStaffFormContent = ({
             <div className="min-w-0 flex-1 space-y-3">
               {selectedPlugin ? (
                 <>
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-col gap-3 @md/staff-form:flex-row @md/staff-form:items-center @md/staff-form:justify-between">
                     <div className="min-w-0">
                       <p className="truncate text-base font-semibold">
                         {selectedPlugin.label}

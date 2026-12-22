@@ -5,7 +5,10 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { modalScrimClassName } from "@/components/ui/modal-scrim";
+import {
+  modalActionsClassName,
+  modalScrimClassName,
+} from "@/components/ui/modal-scrim";
 
 /**
  * A panel that slides in from a screen edge (Base UI `Dialog`). Use it for
@@ -114,15 +117,12 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The bottom area for actions, pinned to the end of the sheet and divided from
- * the body. Buttons stack on phones and sit in a row, right-aligned, from `sm`.
+ * the body. Buttons share one line when they fit, right-aligned from `sm`.
  */
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "mt-auto flex flex-col-reverse gap-2 border-t p-4 sm:flex-row sm:justify-end",
-        className,
-      )}
+      className={cn(modalActionsClassName, "mt-auto border-t p-4", className)}
       data-slot="sheet-footer"
       {...props}
     />

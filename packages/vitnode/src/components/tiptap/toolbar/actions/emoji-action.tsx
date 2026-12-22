@@ -33,7 +33,7 @@ export const EmojiAction = () => {
         </PopoverTrigger>
       </TooltipWithContent>
 
-      <PopoverContent className="w-76 gap-0 p-0">
+      <PopoverContent className="w-76 gap-0 overflow-x-hidden p-0">
         <React.Suspense
           fallback={
             <div className="flex h-94 items-center justify-center">

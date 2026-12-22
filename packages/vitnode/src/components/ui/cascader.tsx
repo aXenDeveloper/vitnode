@@ -346,10 +346,13 @@ const CascaderOptionLabel = ({
   description,
   icon,
   label,
+  wraps = false,
 }: {
   description?: React.ReactNode;
   icon?: React.ReactNode;
   label: React.ReactNode;
+  /** Shows the whole label on several lines instead of cutting its end. */
+  wraps?: boolean;
 }) => (
   <>
     {icon ? (
@@ -365,7 +368,11 @@ const CascaderOptionLabel = ({
         </span>
       </span>
     ) : (
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span
+        className={cn("min-w-0 flex-1", wraps ? "wrap-break-word" : "truncate")}
+      >
+        {label}
+      </span>
     )}
   </>
 );
@@ -494,6 +501,7 @@ const CascaderOptionItem = ({
         description={chooses ? undefined : option.description}
         icon={option.icon}
         label={label}
+        wraps={level === "search"}
       />
       <CascaderOptionEnd
         count={isBranch ? (option.children?.length ?? 0) : undefined}
@@ -525,7 +533,7 @@ const CascaderColumn = ({
           ? (cascader.placeholder ?? t("select_option"))
           : parent?.label
       }
-      className="flex max-h-72 flex-col overflow-y-auto overscroll-contain p-1"
+      className="flex max-h-[min(--spacing(72),calc(var(--available-height)---spacing(14)))] flex-col overflow-y-auto overscroll-contain p-1"
       id={cascader.columnId(level)}
       role="listbox"
     >
@@ -596,7 +604,7 @@ const CascaderSearchResults = ({
     <GlideListbox
       aria-label={t("search_placeholder")}
       className={cn(
-        "flex max-h-72 flex-col overflow-y-auto overscroll-contain p-1",
+        "flex max-h-[min(--spacing(72),calc(var(--available-height)---spacing(14)))] flex-col overflow-y-auto overscroll-contain p-1",
         !cascader.isDrill && "w-80",
       )}
       role="listbox"
@@ -967,7 +975,7 @@ const Cascader = ({
       <PopoverContent
         align="start"
         className={cn(
-          "w-auto max-w-(--available-width) gap-0 overflow-hidden p-0",
+          "w-auto gap-0 overflow-x-hidden p-0",
           isDrill && "w-(--anchor-width)",
         )}
       >

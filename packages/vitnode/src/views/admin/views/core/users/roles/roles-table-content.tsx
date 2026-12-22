@@ -76,9 +76,9 @@ const ROLE_DIALOG_CLASS_NAME = "gap-0 overflow-hidden p-0 sm:max-w-5xl";
 
 /** Shaped like the role editor's body and footer, so nothing moves when it loads. */
 const RoleSettingsPending = () => (
-  <div aria-busy className="flex flex-col">
-    <div className="grid h-[min(42rem,74dvh)] md:grid-cols-[16rem_minmax(0,1fr)]">
-      <div className="bg-muted/50 hidden flex-col gap-2 border-e p-3 md:flex dark:bg-black/15">
+  <div aria-busy className="@container/role-editor flex flex-col">
+    <div className="grid h-[min(42rem,calc(100dvh-min(6rem,12dvh)-9.5rem))] @xl/role-editor:grid-cols-[13rem_minmax(0,1fr)] @3xl/role-editor:grid-cols-[16rem_minmax(0,1fr)]">
+      <div className="bg-muted/50 hidden flex-col gap-2 overflow-hidden border-e p-3 @xl/role-editor:flex dark:bg-black/15">
         <Skeleton className="h-9 w-full" />
         {Array.from({ length: 6 }, (_, index) => (
           <Skeleton className="h-9 w-full" key={index} />

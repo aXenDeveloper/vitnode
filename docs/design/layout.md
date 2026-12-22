@@ -4,7 +4,7 @@ Reference: [page-title](../../apps/web/content/docs/ui/page-title.mdx) · [card]
 
 ## Page
 
-A page is `PageTitle` (with `h1`, `desc`, and the primary action as `children`) followed by the body. The AdminCP shell adds no padding, so a screen wraps itself in `<div className="flex flex-col gap-6 p-6">` (`tanstack/admin/plugins/screen.tsx`). `PageTitle` has a built-in `mb-6`: pass `className="mb-0"` inside a `gap-6` parent. Breadcrumbs are opt-in through `staticData.breadcrumb`. Write mobile-first: unprefixed classes, then `sm:` and `md:`.
+A page is `PageTitle` (with `h1`, `desc`, and the primary action as `children`) followed by the body. The AdminCP shell adds no padding, so a screen wraps itself in `<div className="flex flex-col gap-6 p-6">` (`tanstack/admin/plugins/screen.tsx`). `PageTitle` has a built-in `mb-6`: pass `className="mb-0"` inside a `gap-6` parent. Breadcrumbs are opt-in through `staticData.breadcrumb`. Write mobile-first: unprefixed classes, then `sm:` and `md:`. The AdminCP sidebar takes 16rem of the window, so a layout inside a screen asks its own container, not the window: `@container/name` on a wrapper, then `@2xl/name:` or `@4xl/name:` on the grid in it (`tanstack/admin/debug/layout.tsx`). `PageTitle` does this already. A dialog or sheet with its own sidebar works the same way (`role-settings-layout.tsx`). Check an overlay on a phone held sideways too, about 740 by 360: its header, scroll area and footer all have to fit.
 
 ## Container
 

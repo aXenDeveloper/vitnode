@@ -63,32 +63,35 @@ const ArticleEditorSkeleton = () => {
   }, []);
 
   return (
-    <div aria-busy="true" className="flex flex-col gap-6">
+    <div
+      aria-busy="true"
+      className="@container/article-editor flex flex-col gap-6"
+    >
       <span className="sr-only" role="status">
         {t("loading")}
       </span>
 
-      <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-4">
-        <div className="flex flex-1 flex-col gap-2">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-64 flex-col gap-2">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="h-8 w-56 sm:h-9" />
           <Skeleton className="h-5 w-40" />
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <Skeleton className="h-9 w-44 max-sm:w-full" />
-          <Skeleton className="h-9 w-24 max-sm:w-full" />
+        <div className="flex w-full flex-wrap items-center gap-2 @md/article-editor:w-auto">
+          <Skeleton className="h-9 w-full @md/article-editor:w-44" />
+          <Skeleton className="h-9 w-full @md/article-editor:w-24" />
           {creating ? (
             <>
-              <Skeleton className="h-9 w-32 max-sm:w-full" />
-              <Skeleton className="h-9 w-24 max-sm:w-full" />
+              <Skeleton className="h-9 w-full @md/article-editor:w-32" />
+              <Skeleton className="h-9 w-full @md/article-editor:w-24" />
             </>
           ) : (
-            <Skeleton className="h-9 w-36 max-sm:w-full" />
+            <Skeleton className="h-9 w-full @md/article-editor:w-36" />
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 items-start gap-6 @4xl/article-editor:grid-cols-[minmax(0,1fr)_20rem]">
         <FrameSkeleton desc>
           <div className="flex flex-col gap-6 p-4 sm:p-6">
             <div className="flex flex-col gap-4">

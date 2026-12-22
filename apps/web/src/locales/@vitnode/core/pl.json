@@ -1946,7 +1946,7 @@
         },
         "inspector": {
           "empty_title": "Wybierz link",
-          "empty_desc": "Wybierz link po lewej, aby edytować jego etykietę, adres i ikonę.",
+          "empty_desc": "Wybierz link, aby edytować jego etykietę, adres i ikonę.",
           "header": "Link w nagłówku",
           "dropdown": "Lista rozwijana w nagłówku",
           "child": "Link w „{name}”",

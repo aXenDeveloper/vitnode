@@ -71,7 +71,7 @@ const FullTextSheet = ({
         {t("full_text")}
       </DialogTrigger>
       <SheetContent
-        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[min(42rem,calc(100%-1.5rem))]"
         side="right"
       >
         <SheetHeader className="border-b px-6 pe-12 pt-5 pb-4">

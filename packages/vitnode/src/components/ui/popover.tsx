@@ -18,6 +18,7 @@ function PopoverTrigger({
 
 /**
  * The popover's panel, portaled. Defaults: below the trigger, centered, 4px away.
+ * It never outgrows the window: content that does not fit scrolls inside.
  */
 function PopoverContent({
   className,
@@ -44,7 +45,7 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           className={cn(
-            "bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid z-50 flex w-72 origin-(--transform-origin) flex-col gap-4 rounded-xl p-4 text-sm shadow-lg ring-1 outline-hidden backdrop-blur-sm transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
+            "bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid z-50 flex max-h-(--available-height) w-72 max-w-(--available-width) origin-(--transform-origin) flex-col gap-4 overflow-y-auto overscroll-contain rounded-xl p-4 text-sm shadow-lg ring-1 outline-hidden backdrop-blur-sm transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
             className,
           )}
           data-slot="popover-content"

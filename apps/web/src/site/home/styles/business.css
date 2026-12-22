@@ -26,7 +26,7 @@
 }
 .vn-page .biz h2 {
   max-width: 22ch;
-  font-size: clamp(2.125rem, 4.7vw, 4.125rem);
+  font-size: clamp(2.125rem, 0.866rem + 3.71vw, 4.125rem);
 }
 .biz :is(button, input, summary) {
   cursor: pointer;
@@ -214,7 +214,7 @@
   border-top: 1px dashed var(--vn-rule);
 }
 .biz-bill tfoot td {
-  font-size: clamp(0.875rem, 5cqi, 1.25rem);
+  font-size: clamp(0.875rem, 0.461rem + 3.16cqi, 1.25rem);
   font-weight: 650;
   letter-spacing: -0.035em;
 }

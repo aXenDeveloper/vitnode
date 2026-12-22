@@ -19,10 +19,10 @@ export const EditorPreviewBar = ({
   return (
     <div
       className={cn(
-        "pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+        "pointer-events-none fixed inset-x-0 bottom-(--mobile-nav-offset,0) z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
         closing
-          ? "translate-y-full"
-          : "translate-y-0 starting:translate-y-full",
+          ? "translate-y-[calc(100%+var(--mobile-nav-offset,0px))]"
+          : "translate-y-0 starting:translate-y-[calc(100%+var(--mobile-nav-offset,0px))]",
       )}
     >
       <nav

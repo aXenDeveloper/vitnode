@@ -196,7 +196,7 @@ const DeskPage = ({
         <div className="flex flex-col gap-2">
           <h1 className="text-foreground flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance">
             <DeskColorDot desk={container} />
-            {container.name}
+            <span className="min-w-0 wrap-anywhere">{container.name}</span>
           </h1>
           {container.metadata.description ? (
             <p className="text-muted-foreground leading-relaxed text-pretty">

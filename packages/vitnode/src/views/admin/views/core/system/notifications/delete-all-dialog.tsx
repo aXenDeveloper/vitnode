@@ -68,13 +68,17 @@ export const DeleteAllDialog = ({
                   autoComplete="off"
                   autoCorrect="off"
                   className="text-base sm:text-sm"
-                  label={t.rich("phrase_label", {
-                    phrase: () => (
-                      <strong className="font-mono font-medium select-all">
-                        {phrase}
-                      </strong>
-                    ),
-                  })}
+                  label={
+                    <span className="min-w-0">
+                      {t.rich("phrase_label", {
+                        phrase: () => (
+                          <strong className="font-mono font-medium select-all">
+                            {phrase}
+                          </strong>
+                        ),
+                      })}
+                    </span>
+                  }
                   spellCheck={false}
                 />
               ),

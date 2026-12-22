@@ -30,6 +30,7 @@ import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { revealWhenRendered } from "@/lib/dnd/reveal";
 import { lineIcon } from "@/lib/line-icon";
 import { navigationIconOf } from "@/lib/navigation-icons";
 import { getVitNodeConfig } from "@/vitnode.config";
@@ -1107,11 +1108,16 @@ export const NavigationEditor = ({
     onSelect(next);
     if (next) focusRow(rowIdOf(next));
   };
+  // Under the tree on narrow screens, so a picked link brings its form into view.
+  const select = (ref: NavigationRowRef) => {
+    onSelect(ref);
+    revealWhenRendered("[data-navigation-inspector]");
+  };
   const tree: TreeContext = {
     issues,
     onHover,
     onRemove: remove,
-    onSelect,
+    onSelect: select,
     selected,
     submitted,
   };
@@ -1119,7 +1125,7 @@ export const NavigationEditor = ({
     selected !== null && findDraftRow(draft, selected) !== null;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <nav
         aria-label={t("tree.label")}
         className="bg-card text-card-foreground flex min-w-0 flex-col gap-3 rounded-xl border p-2"
@@ -1129,7 +1135,10 @@ export const NavigationEditor = ({
         <MobileSection draft={draft} onChange={onChange} tree={tree} />
       </nav>
 
-      <section className="bg-card text-card-foreground rounded-xl border p-4 sm:p-5 lg:sticky lg:top-4">
+      <section
+        className="bg-card text-card-foreground scroll-mt-4 rounded-xl border p-4 sm:p-5 xl:sticky xl:top-4"
+        data-navigation-inspector
+      >
         {selected && isSelectedFound ? (
           <Inspector
             draft={draft}
@@ -1137,7 +1146,7 @@ export const NavigationEditor = ({
             key={rowIdOf(selected)}
             onChange={onChange}
             onRemove={remove}
-            onSelect={onSelect}
+            onSelect={select}
             rowRef={selected}
             submitted={submitted}
           />

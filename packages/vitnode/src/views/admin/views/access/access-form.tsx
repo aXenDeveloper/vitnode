@@ -487,11 +487,11 @@ const AccessFooter = ({ submitLabel }: { submitLabel: string }) => {
   const isSubmitting = useSelector(form.store, state => state.isSubmitting);
 
   return (
-    <div className="bg-muted/50 flex items-center justify-between gap-3 border-t px-4 py-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] sm:px-6">
+    <div className="bg-muted/50 flex flex-wrap items-center justify-between gap-3 border-t px-4 py-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] sm:px-6">
       <p aria-live="polite" className="text-muted-foreground text-sm">
         {isDirty ? t("unsaved_changes") : null}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="ms-auto flex items-center gap-2">
         <DialogClose render={<Button variant="ghost">{t("cancel")}</Button>} />
         <Button disabled={!isDirty} isLoading={isSubmitting} type="submit">
           <FloppyDiskIcon aria-hidden="true" weight="duotone" />

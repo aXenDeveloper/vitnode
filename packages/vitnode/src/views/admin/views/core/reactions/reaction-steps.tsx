@@ -416,7 +416,7 @@ export const ReactionStepFooter = ({
   };
 
   return (
-    <div className="bg-popover flex items-center justify-between gap-3 border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
+    <div className="bg-popover flex flex-wrap items-center justify-between gap-3 border-t p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] [@media(max-height:32rem)]:py-2">
       <p
         aria-live="polite"
         className="text-muted-foreground flex min-w-0 items-center gap-1 text-sm tabular-nums"
@@ -442,7 +442,7 @@ export const ReactionStepFooter = ({
           ) : null}
         </AnimatePresence>
       </p>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="ms-auto flex shrink-0 items-center gap-2">
         <DialogClose
           render={
             <Button className="hidden sm:inline-flex" variant="ghost">

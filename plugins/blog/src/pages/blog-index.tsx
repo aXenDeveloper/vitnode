@@ -102,9 +102,10 @@ const TopStories = ({
       </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {rest.slice(2).map(post => (
-          <li key={post.id}>
+          <li className="grid grid-cols-1" key={post.id}>
             <BlogPostTile
               categories={categories}
+              className="sm:max-lg:aspect-square"
               post={post}
               viewCount={viewCounts?.get(String(post.id))}
             />

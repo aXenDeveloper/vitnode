@@ -188,7 +188,7 @@ const ComparedField = ({
         label={labels.field(data, field.name)}
       />
       {changed ? (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 @2xl/modcp-detail:grid-cols-2">
           <Panel label={t("live")}>
             <ApprovalFieldValue kind={field.kind} value={current} />
           </Panel>

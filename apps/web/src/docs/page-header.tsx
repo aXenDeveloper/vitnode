@@ -48,7 +48,7 @@ const SectionPath = ({ folders }: { folders: Folder[] }) => (
 const IconArtwork = ({ icon }: { icon: React.ReactNode }) => (
   <div
     aria-hidden="true"
-    className="relative flex size-40 shrink-0 items-center justify-center select-none max-md:hidden"
+    className="relative hidden size-40 shrink-0 items-center justify-center select-none @xl:flex"
   >
     <span className="border-fd-primary/10 absolute inset-0 rounded-4xl border" />
     <span className="border-fd-primary/15 bg-fd-primary/5 absolute inset-5 rounded-xl border" />
@@ -80,52 +80,54 @@ export const DocsPageHeader = ({
   )
 
   return (
-    <header className="flex items-center gap-10 border-b pt-2 pb-10">
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        {(Boolean(icon) || sectionPath.length > 0) && (
-          <div className="flex items-center gap-3">
-            {icon && (
-              <span
-                aria-hidden="true"
-                className="bg-fd-background text-fd-primary flex size-10 shrink-0 items-center justify-center rounded-xl border shadow-xs md:hidden [&_svg]:size-5"
-              >
-                {icon}
-              </span>
-            )}
-            {sectionPath.length > 0 && <SectionPath folders={sectionPath} />}
-          </div>
-        )}
-        <DocsTitle className="text-3xl tracking-tight text-balance md:text-4xl">
-          {title}
-        </DocsTitle>
-        <DocsDescription className="mb-0 text-lg leading-relaxed text-pretty">
-          {description}
-        </DocsDescription>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          {implementation && (
-            <ImplementationPromptActions
-              implementation={implementation}
-              markdownUrl={markdownUrl}
-              origin={SITE_ORIGIN}
-              title={title}
-              url={url}
-            />
+    <div className="@container">
+      <header className="flex items-center gap-10 border-b pt-2 pb-10">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {(Boolean(icon) || sectionPath.length > 0) && (
+            <div className="flex items-center gap-3">
+              {icon && (
+                <span
+                  aria-hidden="true"
+                  className="bg-fd-background text-fd-primary flex size-10 shrink-0 items-center justify-center rounded-xl border shadow-xs @xl:hidden [&_svg]:size-5"
+                >
+                  {icon}
+                </span>
+              )}
+              {sectionPath.length > 0 && <SectionPath folders={sectionPath} />}
+            </div>
           )}
-          <CopyButton
-            content={async () => await loadMarkdown(markdownUrl)}
-            size="sm"
-            variant="secondary"
-          >
-            Copy Markdown
-          </CopyButton>
-          <ViewOptionsPopover
-            className={buttonVariants({ size: 'sm', variant: 'secondary' })}
-            githubUrl={githubUrl}
-            markdownUrl={markdownUrl}
-          />
+          <DocsTitle className="text-3xl tracking-tight text-balance @xl:text-4xl">
+            {title}
+          </DocsTitle>
+          <DocsDescription className="mb-0 text-lg leading-relaxed text-pretty">
+            {description}
+          </DocsDescription>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {implementation && (
+              <ImplementationPromptActions
+                implementation={implementation}
+                markdownUrl={markdownUrl}
+                origin={SITE_ORIGIN}
+                title={title}
+                url={url}
+              />
+            )}
+            <CopyButton
+              content={async () => await loadMarkdown(markdownUrl)}
+              size="sm"
+              variant="secondary"
+            >
+              Copy Markdown
+            </CopyButton>
+            <ViewOptionsPopover
+              className={buttonVariants({ size: 'sm', variant: 'secondary' })}
+              githubUrl={githubUrl}
+              markdownUrl={markdownUrl}
+            />
+          </div>
         </div>
-      </div>
-      {icon && <IconArtwork icon={icon} />}
-    </header>
+        {icon && <IconArtwork icon={icon} />}
+      </header>
+    </div>
   )
 }

@@ -201,7 +201,7 @@ export const ReasonPicker = ({
             </SelectValue>
           </SelectTrigger>
         </FormControl>
-        <SelectContent className="max-h-96 w-(--anchor-width)">
+        <SelectContent className="max-h-[min(24rem,var(--available-height))] w-(--anchor-width)">
           {reasons.map(reason => (
             <SelectItem
               className="items-start py-2.5"

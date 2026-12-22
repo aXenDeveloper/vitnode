@@ -287,8 +287,8 @@ const TypeItem = ({
   }));
 
   return (
-    <li className="border-b last:border-b-0">
-      <div className="has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative flex flex-col gap-3 px-4 py-4 has-focus-visible:ring-3 has-focus-visible:ring-inset sm:px-6 md:flex-row md:items-center md:justify-between">
+    <li className="@container/notification-type border-b last:border-b-0">
+      <div className="has-focus-visible:ring-ring/50 [@media(hover:hover)]:hover:bg-muted/40 relative flex flex-col gap-3 px-4 py-4 has-focus-visible:ring-3 has-focus-visible:ring-inset sm:px-6 @2xl/notification-type:flex-row @2xl/notification-type:items-center @2xl/notification-type:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <NotificationTypeIcon icon={type.icon} />
           <div className="flex min-w-0 flex-col gap-1">
@@ -319,7 +319,7 @@ const TypeItem = ({
             />
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 ps-11 md:justify-end md:ps-0">
+        <div className="flex items-center justify-between gap-3 ps-11 @2xl/notification-type:justify-end @2xl/notification-type:ps-0">
           <TypeSummaryChips choices={choices} type={type} />
           <CaretDownIcon
             aria-hidden
@@ -362,7 +362,7 @@ const TypeItem = ({
             />
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 @3xl/notification-type:grid-cols-3">
             <ChoiceGroup
               disabled={locked || type.mandatory}
               Icon={ListLineIcon}

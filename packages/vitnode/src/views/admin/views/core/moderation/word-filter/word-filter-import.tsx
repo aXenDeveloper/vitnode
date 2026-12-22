@@ -176,7 +176,7 @@ export const WordFilterImport = ({
         >
           <Textarea
             aria-label={t("import.label")}
-            className="field-sizing-fixed h-32 font-mono text-sm"
+            className="field-sizing-fixed h-32 font-mono"
             onChange={event => {
               setText(event.target.value);
             }}
@@ -222,6 +222,7 @@ export const WordFilterImport = ({
           <div className="flex flex-wrap items-center gap-2">
             <ToggleGroup
               aria-label={t("form.action")}
+              className="max-w-full flex-wrap"
               onValueChange={next => {
                 if (next[0]) setAction(next[0] as FilterAction);
               }}
@@ -241,6 +242,7 @@ export const WordFilterImport = ({
             </ToggleGroup>
             <ToggleGroup
               aria-label={t("form.match")}
+              className="max-w-full flex-wrap"
               onValueChange={next => {
                 if (next[0]) setMatch(next[0] as FilterMatch);
               }}

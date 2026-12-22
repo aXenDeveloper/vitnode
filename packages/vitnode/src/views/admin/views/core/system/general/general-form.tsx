@@ -160,18 +160,23 @@ const Section = ({
 }) => (
   <section
     aria-labelledby={`general-${id}`}
-    className="grid items-start gap-6 lg:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] lg:gap-10"
+    className="@container/general-section"
   >
-    <div className="flex flex-col gap-4 lg:sticky lg:top-4">
-      <h2 className="text-base font-semibold text-balance" id={`general-${id}`}>
-        {title}
-      </h2>
-      <DraftSectionPreview fields={fields} section={id} />
-    </div>
-    <div className="bg-card flex min-w-0 flex-col gap-4 rounded-xl border p-4 sm:p-6">
-      {fields.map(field => (
-        <React.Fragment key={field}>{rendered(field)}</React.Fragment>
-      ))}
+    <div className="grid items-start gap-6 @4xl/general-section:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @4xl/general-section:gap-10">
+      <div className="flex max-w-md flex-col gap-4 @4xl/general-section:sticky @4xl/general-section:top-4">
+        <h2
+          className="text-base font-semibold text-balance"
+          id={`general-${id}`}
+        >
+          {title}
+        </h2>
+        <DraftSectionPreview fields={fields} section={id} />
+      </div>
+      <div className="bg-card flex min-w-0 flex-col gap-4 rounded-xl border p-4 sm:p-6">
+        {fields.map(field => (
+          <React.Fragment key={field}>{rendered(field)}</React.Fragment>
+        ))}
+      </div>
     </div>
   </section>
 );

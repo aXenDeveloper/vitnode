@@ -31,11 +31,7 @@ export const UserPreviewPopup = ({
 }: {
   nameCode: string | undefined;
 }) => (
-  <HoverCardContent
-    align="start"
-    className="w-72 overflow-hidden p-0 sm:w-90"
-    side="bottom"
-  >
+  <HoverCardContent align="start" className="w-72 p-0 sm:w-90" side="bottom">
     <HoverCardViewport>
       {nameCode ? (
         <PreviewContent key={nameCode} nameCode={nameCode} surface="card" />

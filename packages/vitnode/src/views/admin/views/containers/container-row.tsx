@@ -314,7 +314,10 @@ const ContainerRowExpander = ({
 
   if (childCount === 0) {
     return hasExpanders ? (
-      <span aria-hidden className="size-6 shrink-0 pointer-coarse:size-10" />
+      <span
+        aria-hidden
+        className="size-6 shrink-0 pointer-coarse:h-10 pointer-coarse:w-7"
+      />
     ) : null;
   }
 
@@ -322,7 +325,7 @@ const ContainerRowExpander = ({
     <Button
       aria-expanded={!isCollapsed}
       aria-label={t(isCollapsed ? "showChildren" : "hideChildren", { name })}
-      className="text-muted-foreground aria-expanded:bg-transparent pointer-coarse:size-10"
+      className="text-muted-foreground aria-expanded:bg-transparent pointer-coarse:h-10 pointer-coarse:w-7"
       onClick={onToggle}
       size="icon-xs"
       type="button"
@@ -443,7 +446,7 @@ export const SortableContainerRow = ({
         {permissions.canMove ? (
           <Button
             aria-label={t("dragHandle", { name: containerLabel(container) })}
-            className="text-muted-foreground cursor-grab touch-none active:cursor-grabbing pointer-coarse:size-10"
+            className="text-muted-foreground cursor-grab touch-none active:cursor-grabbing pointer-coarse:h-10 pointer-coarse:w-7"
             ref={setActivatorNodeRef}
             size="icon-sm"
             type="button"

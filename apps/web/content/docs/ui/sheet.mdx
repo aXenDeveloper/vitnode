@@ -48,13 +48,14 @@ import {
 
 The sheet is a rounded card inset from the screen edge. `SheetHeader` and
 `SheetFooter` have their own padding and a divider line; give the content
-between them `px-4` to line up. Footer buttons stack on phones and sit in a row
-on the right from `sm` up.
+between them `px-4` to line up. Footer buttons share one line when they fit:
+they fill it on phones and sit on the right from `sm` up.
 
 ## Side
 
 Left and right sheets take 3/4 of a phone screen and cap at `max-w-sm` from
-`sm` up.
+`sm` up. For a sheet wider than `max-w-xl`, keep a gap at the edge on small
+windows: `data-[side=right]:sm:max-w-[min(42rem,calc(100%-1.5rem))]`.
 
 ```tsx
 <SheetContent side="left">...</SheetContent>

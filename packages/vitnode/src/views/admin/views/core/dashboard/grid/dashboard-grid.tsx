@@ -76,41 +76,43 @@ export const DashboardGrid = ({
         </Empty>
       ) : (
         <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
-          <div
-            className={cn(
-              gridClasses,
-              // Reserve room for the summaries and chart while the data loads.
-              pairWidgets &&
-                "*:@container/widget *:min-h-104 sm:*:min-h-96 xl:grid-cols-4 xl:*:odd:last:col-span-full",
-            )}
-            ref={gridRef}
-          >
-            {placed.map((widget, index) => (
-              <React.Fragment key={widget.instanceId}>
-                {incoming?.index === index ? incomingSlot : null}
-                <WidgetCard
-                  isArriving={widget.instanceId === arrivingId}
-                  isEditing={isEditing}
-                  isSelected={widget.instanceId === selected?.instanceId}
-                  onRemove={id => dispatch({ type: "remove", id })}
-                  onResize={(id, size) =>
-                    dispatch({ type: "resize", id, ...size })
-                  }
-                  onSelect={select}
-                  widget={widget}
+          <div className="@container/board">
+            <div
+              className={cn(
+                gridClasses,
+                // Reserve room for the summaries and chart while the data loads.
+                pairWidgets &&
+                  "*:@container/widget *:min-h-104 sm:*:min-h-96 @4xl/board:grid-cols-4 @4xl/board:*:odd:last:col-span-full",
+              )}
+              ref={gridRef}
+            >
+              {placed.map((widget, index) => (
+                <React.Fragment key={widget.instanceId}>
+                  {incoming?.index === index ? incomingSlot : null}
+                  <WidgetCard
+                    isArriving={widget.instanceId === arrivingId}
+                    isEditing={isEditing}
+                    isSelected={widget.instanceId === selected?.instanceId}
+                    onRemove={id => dispatch({ type: "remove", id })}
+                    onResize={(id, size) =>
+                      dispatch({ type: "resize", id, ...size })
+                    }
+                    onSelect={select}
+                    widget={widget}
+                  />
+                </React.Fragment>
+              ))}
+
+              {incoming !== null && incoming.index >= placed.length
+                ? incomingSlot
+                : null}
+
+              {isEditing && (
+                <DropPlaceholder
+                  isEmpty={placed.length === 0 && incoming === null}
                 />
-              </React.Fragment>
-            ))}
-
-            {incoming !== null && incoming.index >= placed.length
-              ? incomingSlot
-              : null}
-
-            {isEditing && (
-              <DropPlaceholder
-                isEmpty={placed.length === 0 && incoming === null}
-              />
-            )}
+              )}
+            </div>
           </div>
         </SortableContext>
       )}

@@ -355,7 +355,7 @@ const Sidebar = ({
   const containerPath = containerPathOf(data.container);
 
   return (
-    <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+    <div className="flex flex-col gap-4 @3xl/modcp-detail:sticky @3xl/modcp-detail:top-24">
       {data.status === "pending" ? <Decision data={data} /> : null}
 
       <section
@@ -446,7 +446,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
   const containerPath = containerPathOf(data.container);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container/modcp-detail flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <ApprovalKindChip kind={data.kind} />
@@ -471,7 +471,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
         </p>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid items-start gap-6 @3xl/modcp-detail:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="bg-card ring-foreground/5 flex min-w-0 flex-col gap-8 rounded-xl p-4 shadow-xs ring-1 md:p-6 dark:shadow-none">
           <DecisionNotice data={data} />
           <PendingWarnings data={data} />

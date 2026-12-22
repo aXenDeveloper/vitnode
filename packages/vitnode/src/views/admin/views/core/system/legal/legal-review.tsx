@@ -238,7 +238,7 @@ export const LegalPreviewButton = ({
           ) : null}
           <Tabs className="min-h-0 gap-4" defaultValue="preview">
             <div className="flex flex-wrap items-center gap-3">
-              <TabsList>
+              <TabsList className="max-w-full overflow-x-auto">
                 <TabsTrigger value="preview">{t("review.preview")}</TabsTrigger>
                 <TabsTrigger value="compare">{t("review.changes")}</TabsTrigger>
                 <TabsTrigger value="email">{t("review.email")}</TabsTrigger>
@@ -246,7 +246,7 @@ export const LegalPreviewButton = ({
               {languages.length > 1 ? (
                 <ToggleGroup
                   aria-label={t("language")}
-                  className="ms-auto"
+                  className="ms-auto max-w-full flex-wrap"
                   onValueChange={next => {
                     const code = next[0];
                     if (code) setLanguage(code);
@@ -263,7 +263,7 @@ export const LegalPreviewButton = ({
                 </ToggleGroup>
               ) : null}
             </div>
-            <div className="min-h-0 overflow-y-auto">
+            <div className="min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain">
               <TabsPanels>
                 <TabsContent value="preview">
                   {translation ? (

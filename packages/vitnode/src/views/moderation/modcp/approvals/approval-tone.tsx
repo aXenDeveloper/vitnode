@@ -64,7 +64,12 @@ export const ApprovalFilterReasonChips = ({
   return reasons.map(reason => {
     if (reason.code === "filtered_word") {
       return (
-        <Chip icon={FunnelIcon} key={reason.code} tone="warning">
+        <Chip
+          className="h-auto min-h-6 max-w-full rounded-xl py-1 break-words whitespace-normal"
+          icon={FunnelIcon}
+          key={reason.code}
+          tone="warning"
+        >
           {t("filtered_word", { words: reason.words.join(", ") })}
         </Chip>
       );

@@ -89,12 +89,11 @@ const PublicationDialog = ({
  * The one-row save actions: **Save changes** with a ▾ menu holding Publish or
  * Unpublish and Hide or Unhide, each behind a confirmation. When creating, the
  * plain submit buttons ("Save as draft" and "Publish" with publication).
- * Below `sm` the save button shows only its icon.
  */
 export const ContentFormSaveMenu = ({
   compact = false,
 }: {
-  /** Below `sm`, "Save as draft" shows only its icon too; "Publish" keeps its label - for a toolbar with little room. */
+  /** Below `sm`, "Save changes" and "Save as draft" show only their icon; "Publish" keeps its label - for a toolbar with little room. */
   compact?: boolean;
 } = {}) => {
   const t = useTranslations("core.content");
@@ -131,9 +130,11 @@ export const ContentFormSaveMenu = ({
   return (
     <>
       <ButtonGroup>
-        <AutoFormSubmitButton>
+        <AutoFormSubmitButton className="grow">
           <FloppyDiskIcon aria-hidden weight="duotone" />
-          <span className="max-sm:sr-only">{t("edit.submit")}</span>
+          <span className={compact ? "max-sm:sr-only" : undefined}>
+            {t("edit.submit")}
+          </span>
         </AutoFormSubmitButton>
         {menuActions.length > 0 ? (
           <DropdownMenu>

@@ -159,7 +159,7 @@ const useScrollSpy = (
  * The sidebar's pills. The active one slides as the scroll moves (200ms,
  * ease-in-out: an on-screen move); the hover one slides between items under
  * the mouse but only fades when entering or leaving the sidebar, so it never
- * flies in from a stale spot. Desktop only.
+ * flies in from a stale spot. Only where the sidebar is a column.
  */
 const NavPill = ({
   className,
@@ -216,7 +216,7 @@ const NavPill = ({
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-0 top-0 hidden rounded-md opacity-0 transition-opacity ease-[cubic-bezier(0.645,0.045,0.355,1)] motion-reduce:transition-opacity! md:block",
+        "pointer-events-none absolute inset-x-1 top-0 hidden rounded-md opacity-0 transition-opacity ease-[cubic-bezier(0.645,0.045,0.355,1)] motion-reduce:transition-opacity! @xl/role-editor:block",
         className,
       )}
       ref={ref}
@@ -253,7 +253,7 @@ const Footer = ({
   const isDirty = changedCount > 0;
 
   return (
-    <div className="bg-muted/40 flex items-center gap-3 border-t px-4 py-3 sm:px-6">
+    <div className="bg-muted/40 flex flex-wrap items-center gap-3 border-t px-4 py-3 sm:px-6">
       <span
         className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm"
         role="status"
@@ -358,142 +358,152 @@ export const RoleSettingsLayout = ({
 
   return (
     <SettingsSearchContext value={trimmed}>
-      <div className="grid h-[min(42rem,calc(100dvh-15.5rem))] grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1">
-        <aside className="bg-muted/50 flex min-h-0 min-w-0 flex-col gap-3 border-b p-3 md:border-e md:border-b-0 dark:bg-black/15">
-          <SettingsSearchInput
-            label={t("search")}
-            onValueChange={setQuery}
-            value={query}
-          />
-
-          <nav
-            aria-label={t("nav")}
-            className="relative flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"
-            onPointerLeave={() => {
-              setHovered(null);
-            }}
-            ref={setNav}
-          >
-            <NavPill
-              className="bg-foreground/5 duration-150"
-              itemId={hovered}
-              nav={nav}
-              visible={hovered !== null}
+      <div className="@container/role-editor">
+        <div className="grid h-[min(42rem,calc(100dvh-min(6rem,12dvh)-9.5rem))] grid-rows-[auto_minmax(0,1fr)] @xl/role-editor:grid-cols-[13rem_minmax(0,1fr)] @xl/role-editor:grid-rows-1 @3xl/role-editor:grid-cols-[16rem_minmax(0,1fr)]">
+          <aside className="bg-muted/50 flex min-h-0 min-w-0 flex-col gap-3 border-b p-3 @xl/role-editor:border-e @xl/role-editor:border-b-0 dark:bg-black/15">
+            <SettingsSearchInput
+              label={t("search")}
+              onValueChange={setQuery}
+              value={query}
             />
-            <NavPill
-              className="bg-card ring-foreground/10 shadow-xs ring-1 duration-200 dark:bg-white/10"
-              itemId={active}
-              nav={nav}
-              visible={!isSearching}
-            />
-            {categories.map(category => {
-              const Icon = category.icon;
-              const isActive = !isSearching && active === category.id;
-              const count = idsOf(category.sections).filter(id =>
-                changed.has(id),
-              ).length;
 
-              return (
-                <button
-                  aria-current={isActive ? "location" : undefined}
-                  className={cn(
-                    "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 max-md:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-[0.97]",
-                    isActive && "text-foreground max-md:bg-muted",
-                  )}
-                  data-nav={category.id}
-                  key={category.id}
-                  onClick={() => {
-                    if (!isSearching) {
-                      scrollTo(category.id);
-
-                      return;
-                    }
-                    setQuery("");
-                    // Let the full list render before scrolling to it.
-                    requestAnimationFrame(() => {
-                      scrollTo(category.id);
-                    });
-                  }}
-                  onPointerEnter={event => {
-                    if (event.pointerType === "mouse") setHovered(category.id);
-                  }}
-                  type="button"
-                >
-                  <Icon
-                    aria-hidden
-                    className="size-4 shrink-0"
-                    weight="duotone"
-                  />
-                  <span>
-                    <SettingsHighlight text={category.label} />
-                  </span>
-                  <NavDot count={count} />
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <div
-          className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6"
-          ref={setPane}
-        >
-          {shown.length ? (
-            <div className="flex flex-col gap-14">
-              {shown.map(category => {
+            <nav
+              aria-label={t("nav")}
+              className="relative -m-1 flex min-h-0 gap-1 overflow-x-auto p-1 @xl/role-editor:flex-col @xl/role-editor:overflow-x-hidden @xl/role-editor:overflow-y-auto"
+              onPointerLeave={() => {
+                setHovered(null);
+              }}
+              ref={setNav}
+            >
+              <NavPill
+                className="bg-foreground/5 duration-150"
+                itemId={hovered}
+                nav={nav}
+                visible={hovered !== null}
+              />
+              <NavPill
+                className="bg-card ring-foreground/10 shadow-xs ring-1 duration-200 dark:bg-white/10"
+                itemId={active}
+                nav={nav}
+                visible={!isSearching}
+              />
+              {categories.map(category => {
                 const Icon = category.icon;
+                const isActive = !isSearching && active === category.id;
+                const count = idsOf(category.sections).filter(id =>
+                  changed.has(id),
+                ).length;
 
                 return (
-                  <section
-                    aria-labelledby={`${anchorOf(category.id)}-title`}
-                    className="flex scroll-mt-6 flex-col gap-8"
-                    id={anchorOf(category.id)}
+                  <button
+                    aria-current={isActive ? "location" : undefined}
+                    className={cn(
+                      "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 @max-xl/role-editor:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-[0.97]",
+                      isActive &&
+                        "text-foreground @max-xl/role-editor:bg-muted",
+                    )}
+                    data-nav={category.id}
                     key={category.id}
+                    onClick={() => {
+                      if (!isSearching) {
+                        scrollTo(category.id);
+
+                        return;
+                      }
+                      setQuery("");
+                      // Let the full list render before scrolling to it.
+                      requestAnimationFrame(() => {
+                        scrollTo(category.id);
+                      });
+                    }}
+                    onPointerEnter={event => {
+                      if (event.pointerType === "mouse")
+                        setHovered(category.id);
+                    }}
+                    type="button"
                   >
-                    <h3
-                      className="flex items-center gap-2.5 text-lg font-semibold"
-                      id={`${anchorOf(category.id)}-title`}
-                    >
-                      <span className="bg-muted flex size-8 items-center justify-center rounded-md">
-                        <Icon aria-hidden className="size-4" weight="duotone" />
-                      </span>
-                      <span>
-                        <SettingsHighlight text={category.label} />
-                      </span>
-                    </h3>
-                    {category.sections.map(section => (
-                      <section className="flex flex-col" key={section.title}>
-                        <h4 className="text-base font-semibold text-balance">
-                          <SettingsHighlight text={section.title} />
-                        </h4>
-                        {!!section.description && (
-                          <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                            {typeof section.description === "string" ? (
-                              <SettingsHighlight text={section.description} />
-                            ) : (
-                              section.description
-                            )}
-                          </p>
-                        )}
-                        <div className="bg-card mt-3 flex flex-col divide-y rounded-xl border px-4 shadow-xs sm:px-5">
-                          {section.fields.map(({ id, match }) => (
-                            <RoleSearchMatch key={id} value={match}>
-                              {rendered[id]}
-                            </RoleSearchMatch>
-                          ))}
-                        </div>
-                      </section>
-                    ))}
-                  </section>
+                    <Icon
+                      aria-hidden
+                      className="size-4 shrink-0"
+                      weight="duotone"
+                    />
+                    <span>
+                      <SettingsHighlight text={category.label} />
+                    </span>
+                    <NavDot count={count} />
+                  </button>
                 );
               })}
-            </div>
-          ) : (
-            <SettingsNoResults
-              description={t("no_results.desc")}
-              title={t("no_results.title", { query: query.trim() })}
-            />
-          )}
+            </nav>
+          </aside>
+
+          <div
+            className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6"
+            ref={setPane}
+          >
+            {shown.length ? (
+              <div className="flex flex-col gap-14">
+                {shown.map(category => {
+                  const Icon = category.icon;
+
+                  return (
+                    <section
+                      aria-labelledby={`${anchorOf(category.id)}-title`}
+                      className="flex scroll-mt-6 flex-col gap-8"
+                      id={anchorOf(category.id)}
+                      key={category.id}
+                    >
+                      <h3
+                        className="flex items-center gap-2.5 text-lg font-semibold"
+                        id={`${anchorOf(category.id)}-title`}
+                      >
+                        <span className="bg-muted flex size-8 items-center justify-center rounded-md">
+                          <Icon
+                            aria-hidden
+                            className="size-4"
+                            weight="duotone"
+                          />
+                        </span>
+                        <span>
+                          <SettingsHighlight text={category.label} />
+                        </span>
+                      </h3>
+                      {category.sections.map(section => (
+                        <section className="flex flex-col" key={section.title}>
+                          <h4 className="text-base font-semibold text-balance">
+                            <SettingsHighlight text={section.title} />
+                          </h4>
+                          {!!section.description && (
+                            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                              {typeof section.description === "string" ? (
+                                <SettingsHighlight text={section.description} />
+                              ) : (
+                                section.description
+                              )}
+                            </p>
+                          )}
+                          <div className="@container/role-row mt-3">
+                            <div className="bg-card flex flex-col divide-y rounded-xl border px-4 shadow-xs @xl/role-row:px-5">
+                              {section.fields.map(({ id, match }) => (
+                                <RoleSearchMatch key={id} value={match}>
+                                  {rendered[id]}
+                                </RoleSearchMatch>
+                              ))}
+                            </div>
+                          </div>
+                        </section>
+                      ))}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <SettingsNoResults
+                description={t("no_results.desc")}
+                title={t("no_results.title", { query: query.trim() })}
+              />
+            )}
+          </div>
         </div>
       </div>
       <Footer changedCount={changed.size} submitLabel={submitLabel} />

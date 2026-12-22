@@ -471,7 +471,7 @@ export const LegalDraftForm = ({
       layout={fields => (
         // No gap: the page title's margin spaces it, so the zero-height
         // sticky bar adds no space while hidden.
-        <div className="flex flex-col">
+        <div className="@container/legal-editor flex flex-col">
           <PageTitle back={back} desc={t("editor.desc")} h1={title}>
             <LegalLanguageTabs
               defaultLanguageCode={defaultLanguageCode}
@@ -504,7 +504,7 @@ export const LegalDraftForm = ({
             />
           </AutoFormStickyHeader>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="grid grid-cols-1 items-start gap-6 @4xl/legal-editor:grid-cols-[minmax(0,1fr)_20rem]">
             {/* Every translated field shows the language picked in the header. */}
             <MultiLangLanguageContext value={language}>
               <EditorFrame
@@ -526,7 +526,7 @@ export const LegalDraftForm = ({
               </EditorFrame>
             </MultiLangLanguageContext>
 
-            <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
+            <aside className="flex min-w-0 flex-col gap-4 @4xl/legal-editor:sticky @4xl/legal-editor:top-20">
               <EditorFrame
                 icon={CalendarDotsIcon}
                 title={t("editor.publishing")}

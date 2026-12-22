@@ -51,20 +51,25 @@ export const ContentFormHeader = ({
   );
 };
 
-/** A responsive two-column grid: main content, plus a 20rem sidebar from `lg` up. */
+/**
+ * A two-column grid: main content, plus a 20rem sidebar once the grid itself -
+ * not the screen - is at least 56rem wide. Narrower, the sidebar goes below.
+ */
 export const ContentFormLayoutGrid = ({
   children,
   className,
   ...props
 }: React.ComponentProps<"div">) => (
-  <div
-    className={cn(
-      "grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]",
-      className,
-    )}
-    {...props}
-  >
-    {children}
+  <div className="@container/content-form">
+    <div
+      className={cn(
+        "grid grid-cols-1 items-start gap-6 @4xl/content-form:grid-cols-[minmax(0,1fr)_20rem]",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </div>
   </div>
 );
 
@@ -79,14 +84,17 @@ export const ContentFormMain = ({
   </div>
 );
 
-/** The sidebar column of {@link ContentFormLayoutGrid}, sticky on large screens. */
+/** The sidebar column of {@link ContentFormLayoutGrid}, sticky while it sits beside the main column. */
 export const ContentFormSidebar = ({
   children,
   className,
   ...props
 }: React.ComponentProps<"div">) => (
   <div
-    className={cn("flex flex-col gap-4 lg:sticky lg:top-4", className)}
+    className={cn(
+      "flex flex-col gap-4 @4xl/content-form:sticky @4xl/content-form:top-4",
+      className,
+    )}
     {...props}
   >
     {children}

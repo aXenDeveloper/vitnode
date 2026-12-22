@@ -215,13 +215,20 @@ const Matching = ({
 
 const SettingRow = ({
   children,
+  className,
   label,
 }: {
   children: React.ReactNode;
+  className?: string;
   label: React.ReactNode;
 }) => (
-  <div className="flex min-h-9 items-center justify-between gap-4">
-    <span className="flex items-center gap-1.5">{label}</span>
+  <div
+    className={cn(
+      "flex min-h-9 items-center justify-between gap-x-4 gap-y-2",
+      className,
+    )}
+  >
+    <span className="flex min-w-0 items-center gap-1.5">{label}</span>
     {children}
   </div>
 );
@@ -293,7 +300,7 @@ const WhatStep = ({ draft, update, ...pickerProps }: StepProps) => {
     <>
       <ToggleGroup
         aria-label={t("action")}
-        className="w-full"
+        className="w-full flex-wrap"
         onValueChange={([next]) => {
           if (next) update({ action: next as PromotionRuleAction });
         }}
@@ -317,6 +324,7 @@ const WhatStep = ({ draft, update, ...pickerProps }: StepProps) => {
         {draft.action === "remove_secondary" ? null : (
           <>
             <SettingRow
+              className="flex-wrap"
               label={
                 <span className="text-sm font-medium">{t("duration")}</span>
               }
@@ -553,7 +561,7 @@ const RolePromotionEditor = ({
           </div>
 
           <DialogFooter className="sm:items-center">
-            <span className="me-auto flex min-h-6 items-center max-sm:order-last max-sm:mx-auto">
+            <span className="me-auto flex min-h-6 items-center max-sm:order-last max-sm:basis-full max-sm:justify-center">
               <Matching adminUserId={adminUserId} draft={draft} id={rule?.id} />
             </span>
             {index > 0 ? (

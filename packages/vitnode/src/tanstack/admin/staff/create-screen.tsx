@@ -31,7 +31,7 @@ export const AdminStaffCreateRouteContent = ({
 
   return (
     <RouteMessages namespaces={ADMIN_STAFF_CREATE_NAMESPACES}>
-      <div className="mx-auto max-w-4xl p-4">
+      <div className="mx-auto w-full max-w-4xl p-4">
         <PageTitle desc={description} h1={title}>
           <Link
             className={buttonVariants({ variant: "outline" })}

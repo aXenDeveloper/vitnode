@@ -32,7 +32,7 @@
   --vn-ease: var(--ps-ease);
 }
 .ps-store .vn-poster h3 {
-  font-size: clamp(1.65rem, 2.1vw, 2rem);
+  font-size: clamp(1.65rem, 1.082rem + 0.96vw, 2rem);
   letter-spacing: -0.037em;
 }
 .ps-store .vn-poster p {

@@ -404,7 +404,10 @@ const StandingCard = ({
         }}
         open={target !== null}
       >
-        <SheetContent className="gap-0 sm:max-w-md" side="left">
+        <SheetContent
+          className="gap-0 data-[side=left]:w-full data-[side=left]:sm:max-w-md"
+          side="left"
+        >
           {shownTarget ? (
             <React.Suspense
               fallback={

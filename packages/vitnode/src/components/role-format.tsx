@@ -31,7 +31,7 @@ export const RoleFormat = ({
   return (
     <span
       className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 font-medium",
+        "inline-flex max-w-full min-w-0 items-center gap-1.5 font-medium",
         className,
       )}
       style={{ ...(role.color ? { color: role.color } : {}), ...style }}

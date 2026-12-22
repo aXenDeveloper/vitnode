@@ -93,7 +93,7 @@ const SettingRow = ({
   children?: React.ReactNode;
   control: React.ReactNode;
   description?: React.ReactNode;
-  /** Keeps a small control (switch, select) beside the text on phones too. */
+  /** Keeps a small control (a switch) beside the text on phones too. */
   inline?: boolean;
   label: string;
   /** Shown before the text, e.g. an AI action's icon. */
@@ -122,36 +122,40 @@ const SettingRow = ({
     <div className="flex flex-col">
       <div
         className={cn(
-          "relative flex gap-3 py-4 sm:items-center sm:gap-8",
-          inline ? "flex-row items-center" : "flex-col sm:flex-row",
+          "relative flex gap-3 py-4 @xl/role-row:items-center @xl/role-row:gap-8",
+          inline ? "flex-row items-center" : "flex-col @xl/role-row:flex-row",
         )}
       >
         <ChangeBar on={changed} />
-        {media}
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <AutoFormLabel className="text-sm leading-snug font-medium">
-            {/* One flex item, so a marked part is not pushed from its word. */}
-            <span>
-              <SettingsHighlight text={label} />
-            </span>
-            {changed && <span className="sr-only"> ({t("unsaved_mark")})</span>}
-          </AutoFormLabel>
-          {(!!description || showNestedMatch) && (
-            <AutoFormDesc className="leading-relaxed text-pretty">
-              {typeof description === "string" ? (
-                <SettingsHighlight text={description} />
-              ) : (
-                description
+        <div className="flex min-w-0 flex-1 gap-3">
+          {media}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <AutoFormLabel className="text-sm leading-snug font-medium">
+              {/* One flex item, so a marked part is not pushed from its word. */}
+              <span>
+                <SettingsHighlight text={label} />
+              </span>
+              {changed && (
+                <span className="sr-only"> ({t("unsaved_mark")})</span>
               )}
-              {showNestedMatch && (
-                <span className="block">
-                  <SettingsHighlight text={match} />
-                </span>
-              )}
-            </AutoFormDesc>
-          )}
+            </AutoFormLabel>
+            {(!!description || showNestedMatch) && (
+              <AutoFormDesc className="leading-relaxed text-pretty">
+                {typeof description === "string" ? (
+                  <SettingsHighlight text={description} />
+                ) : (
+                  description
+                )}
+                {showNestedMatch && (
+                  <span className="block">
+                    <SettingsHighlight text={match} />
+                  </span>
+                )}
+              </AutoFormDesc>
+            )}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center sm:justify-end">
+        <div className="flex shrink-0 items-center @xl/role-row:justify-end">
           {control}
         </div>
       </div>
@@ -161,7 +165,7 @@ const SettingRow = ({
         // The negative horizontal bleed keeps the row's change bar and
         // focus rings unclipped while the panel animates.
         <Collapsible open={nestedOpen}>
-          <CollapsibleContent className="group/nested ease-fluid -mx-4 h-(--collapsible-panel-height) overflow-hidden px-4 transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none sm:-mx-5 sm:px-5">
+          <CollapsibleContent className="group/nested ease-fluid -mx-4 h-(--collapsible-panel-height) overflow-hidden px-4 transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none @xl/role-row:-mx-5 @xl/role-row:px-5">
             <div className="border-t">
               <div
                 className={cn(
@@ -325,7 +329,14 @@ export const RoleControlField = ({
 }) => (
   <SettingRow
     control={
-      <div className={cn("w-full sm:w-80", controlClassName)}>{control}</div>
+      <div
+        className={cn(
+          "w-full @xl/role-row:w-64 @2xl/role-row:w-80",
+          controlClassName,
+        )}
+      >
+        {control}
+      </div>
     }
     description={description}
     inline={false}
@@ -339,7 +350,7 @@ export const RoleControlField = ({
  * before it, instead of hanging above it; the input takes the rest.
  */
 export const MULTI_LANG_INLINE_CLASS_NAME =
-  "flex flex-wrap items-center gap-2 *:data-[slot=auto-form-multi-lang-label]:shrink-0 [&_[data-slot=auto-form-multi-lang-label]>div]:ms-0 [&_[data-slot=auto-form-multi-lang-label]>div]:my-0 *:data-[slot=input]:min-w-0 *:data-[slot=input]:flex-1 *:data-[slot=field-error]:basis-full *:data-[slot=auto-form-desc]:basis-full sm:w-96";
+  "flex flex-wrap items-center gap-2 *:data-[slot=auto-form-multi-lang-label]:shrink-0 [&_[data-slot=auto-form-multi-lang-label]>div]:ms-0 [&_[data-slot=auto-form-multi-lang-label]>div]:my-0 *:data-[slot=input]:min-w-0 *:data-[slot=input]:flex-1 *:data-[slot=field-error]:basis-full *:data-[slot=auto-form-desc]:basis-full @xl/role-row:w-72 @2xl/role-row:w-96";
 
 /** A quiet select row; `children` (nested fields) show while `isOpenWhen` holds. */
 export const RoleSelectField = ({
@@ -370,7 +381,7 @@ export const RoleSelectField = ({
         >
           <FormControl>
             <SelectTrigger
-              className="border-transparent bg-transparent shadow-none dark:bg-transparent"
+              className="border-transparent bg-transparent shadow-none @max-xl/role-row:-ms-2.5 dark:bg-transparent"
               onBlur={field.onBlur}
             >
               <SelectValue />
@@ -386,6 +397,7 @@ export const RoleSelectField = ({
         </Select>
       }
       description={description}
+      inline={false}
       label={label}
       media={media?.(value)}
       nested={openWhen !== undefined ? children : undefined}

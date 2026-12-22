@@ -25,7 +25,10 @@ export default function MotionEasing() {
               <code className="font-mono font-medium">{curve.label}</code>
               <span className="text-muted-foreground">{curve.verdict}</span>
             </div>
-            <div aria-hidden className="bg-muted rounded-full p-1">
+            <div
+              aria-hidden
+              className="bg-muted overflow-hidden rounded-full p-1"
+            >
               <div
                 className={cn(
                   'me-6 transition-[translate] duration-1000 motion-reduce:transition-none',

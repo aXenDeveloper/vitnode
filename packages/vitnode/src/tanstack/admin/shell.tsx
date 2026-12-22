@@ -92,7 +92,7 @@ const AdminShellFrame = ({
         </AdminUpdateNavBadges>
       </SidebarAdminContent>
 
-      <SidebarInset className="min-w-0 transition-[margin] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] [--admin-aside-width:clamp(18rem,26vw,24rem)] motion-reduce:transition-none md:has-data-[admin-aside=open]:me-[calc(var(--admin-aside-width)+1rem)]">
+      <SidebarInset className="min-w-0 transition-[margin] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] [--admin-aside-width:clamp(18rem,26vw,24rem)] motion-reduce:transition-none lg:has-data-[admin-aside=open]:me-[calc(var(--admin-aside-width)+1rem)]">
         <header className="flex h-16 shrink-0 items-center border-b px-4">
           <TopbarSidebarToggle withSeparator={breadcrumb != null} />
           <div className="min-w-0 flex-1">{breadcrumb}</div>

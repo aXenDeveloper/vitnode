@@ -75,7 +75,7 @@
 .ps-copy h2 {
   font-weight: 630;
   letter-spacing: -0.06em;
-  font-size: clamp(2rem, 3.8vw, 3.5rem);
+  font-size: clamp(2rem, 0.875rem + 2.85vw, 3.5rem);
   line-height: 1.04;
   text-wrap: balance;
 }
@@ -86,7 +86,7 @@
   color: var(--muted-foreground);
 }
 .ps-copy > p {
-  font-size: clamp(1.0625rem, 1.55vw, 1.25rem);
+  font-size: clamp(1.0625rem, 0.733rem + 0.64vw, 1.25rem);
 }
 .ps-blog {
   --paper: #ffb960;

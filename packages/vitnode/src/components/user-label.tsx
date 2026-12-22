@@ -45,7 +45,7 @@ export const userLabelProps = ({
 }: UserLabelProps) => {
   const prefix = format && !avatar ? parseEmojiIcon(user.role.prefix) : null;
   const classes = cn(
-    "inline-flex min-w-0 items-center gap-1.5 font-medium",
+    "inline-flex max-w-full min-w-0 items-center gap-1.5 font-medium",
     className,
   );
   const colorStyle: React.CSSProperties = {

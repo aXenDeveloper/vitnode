@@ -27,7 +27,9 @@ export const DropPlaceholder = ({ isEmpty }: { isEmpty: boolean }) => {
     <div
       className={cn(
         DROP_AREA_CLASS,
-        isEmpty ? "min-h-56 md:col-span-2 xl:col-span-3" : "min-h-32",
+        isEmpty
+          ? "min-h-56 @2xl/board:col-span-2 @4xl/board:col-span-3"
+          : "min-h-32",
         isOver
           ? "border-primary bg-primary/15 text-primary"
           : dragging

@@ -35,7 +35,7 @@ import type { AdminScreenContext } from "../screen";
 
 import { intlQueryOptions, MAX_NAMESPACES } from "../../i18n/query";
 import { adminIdentityOf } from "../identity";
-import { requireAdminPermission } from "../screen";
+import { missingAdminRecord, requireAdminPermission } from "../screen";
 import { adminStaffCatalogQuery, adminStaffEntryQuery } from "./query";
 
 export { ADMIN_STAFF_EDIT_NAMESPACES } from "../namespaces";
@@ -114,10 +114,12 @@ export const loadAdminStaffEditRoute = async ({
       ...adminStaffCatalogQuery({ adminUserId }),
       staleTime: "static",
     }),
-    queryClient.query({
-      ...adminStaffEntryQuery({ adminUserId, id, type }),
-      staleTime: "static",
-    }),
+    queryClient
+      .query({
+        ...adminStaffEntryQuery({ adminUserId, id, type }),
+        staleTime: "static",
+      })
+      .catch(missingAdminRecord),
   ]);
 
   const labels = await loadStaffPermissionLabels({

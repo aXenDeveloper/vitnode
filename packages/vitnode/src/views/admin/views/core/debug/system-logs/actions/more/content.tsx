@@ -174,7 +174,7 @@ export const ContentMoreActionSystemLogs = ({
                 {t("request_information.user_agent")}
               </Label>
               <Textarea
-                className="resize-none font-mono text-sm"
+                className="resize-none font-mono"
                 id="user-agent"
                 readOnly
                 value={userAgent}
@@ -200,7 +200,7 @@ export const ContentMoreActionSystemLogs = ({
               {t("log_content.full_log")}
             </Label>
             <Textarea
-              className="min-h-[120px] font-mono text-sm"
+              className="min-h-[120px] font-mono"
               id="log-content"
               readOnly
               value={content}

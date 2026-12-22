@@ -52,7 +52,7 @@ export const ActivityEmpty = () => {
   );
 };
 
-const CELL = "hidden min-w-0 items-center px-3 py-3 text-sm md:flex";
+const CELL = "hidden min-w-0 items-center px-3 py-3 text-sm @3xl/activity:flex";
 
 const isOwnControl = (target: EventTarget | null, row: HTMLElement) => {
   let node = target instanceof HTMLElement ? target : null;
@@ -96,7 +96,7 @@ const ActivityRow = ({
       role="row"
     >
       <div
-        className="flex items-start justify-center py-3 ps-3 sm:ps-4 md:items-center"
+        className="flex items-start justify-center py-3 ps-3 sm:ps-4 @3xl/activity:items-center"
         role="cell"
       >
         <button
@@ -122,7 +122,7 @@ const ActivityRow = ({
       </div>
 
       <div
-        className="flex min-w-0 flex-col gap-1 py-3 ps-1 pe-4 md:hidden"
+        className="flex min-w-0 flex-col gap-1 py-3 ps-1 pe-4 @3xl/activity:hidden"
         role="cell"
       >
         <span className="flex items-start justify-between gap-2">
@@ -167,8 +167,8 @@ const ActivityRow = ({
 /**
  * The entries of one page, newest first. A row opens its details in place, in
  * a recessed well under it - one at a time, without moving the row - and
- * closes them again with the same toggle or Escape. Stacked on a phone, in
- * columns from `md` up.
+ * closes them again with the same toggle or Escape. Stacked while the
+ * `@container/activity` around it is narrow, in columns once they fit.
  */
 export const ActivityTable = ({
   entries,
@@ -202,11 +202,11 @@ export const ActivityTable = ({
       {/* react-doctor-disable-next-line react-doctor/prefer-tag-over-role */}
       <div
         aria-label={t("table_label")}
-        className="grid grid-cols-[3rem_minmax(0,1fr)] md:grid-cols-[3rem_minmax(7rem,auto)_minmax(6rem,auto)_minmax(10rem,1.3fr)_minmax(8rem,1fr)_minmax(6rem,auto)]"
+        className="grid grid-cols-[3rem_minmax(0,1fr)] @3xl/activity:grid-cols-[3rem_max-content_minmax(6rem,auto)_minmax(10rem,1.3fr)_minmax(8rem,1fr)_minmax(6rem,auto)]"
         role="table"
       >
         <div
-          className="border-foreground/10 col-span-full hidden grid-cols-subgrid border-b md:grid"
+          className="border-foreground/10 col-span-full hidden grid-cols-subgrid border-b @3xl/activity:grid"
           role="row"
         >
           <div className="px-3 py-2.5" role="columnheader">
