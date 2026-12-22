@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SearchTimelineSkeleton } from "@/views/search/search-timeline-skeleton";
 
@@ -178,8 +179,8 @@ export const FormFieldsPendingSkeleton = ({
   withTabs = false,
 }: Pick<RoutePendingSkeletonProps, "className" | "label" | "rows"> & {
   /**
-   * The form's footer: `"dialog"` for `DialogFooter` (full-width buttons
-   * stacked on phones) or `"sheet"` for `AutoFormSheetFooter` (a bar pinned
+   * The form's footer: `"dialog"` for `DialogFooter` (buttons that fill
+   * the line on phones) or `"sheet"` for `AutoFormSheetFooter` (a bar pinned
    * to the bottom of the sheet). Defaults to `"dialog"`.
    */
   footer?: "dialog" | "sheet";
@@ -219,10 +220,7 @@ export const FormFieldsPendingSkeleton = ({
           <Skeleton className="h-9 w-24" />
         </div>
       ) : (
-        <div
-          aria-hidden="true"
-          className="flex flex-wrap-reverse gap-2 max-sm:*:grow sm:justify-end"
-        >
+        <div aria-hidden="true" className={modalActionsClassName}>
           <Skeleton className="h-9 w-24" />
           <Skeleton className="h-9 w-32" />
         </div>

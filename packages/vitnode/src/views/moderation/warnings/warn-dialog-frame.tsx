@@ -3,6 +3,7 @@ import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuthDialogHeader } from "@/views/auth/auth-dialog-header";
 
@@ -69,7 +70,7 @@ export const WarnDialogSkeleton = ({ withAlert }: { withAlert: boolean }) => {
             <Skeleton className="bg-muted-foreground/15 h-5 w-24" />
             <Skeleton className="bg-muted-foreground/15 h-4 w-32" />
           </div>
-          <div className="flex flex-wrap-reverse gap-2 max-sm:*:grow">
+          <div className={modalActionsClassName}>
             <Skeleton className="bg-muted-foreground/15 h-9 w-20" />
             <Skeleton className="bg-muted-foreground/15 h-9 w-36" />
           </div>

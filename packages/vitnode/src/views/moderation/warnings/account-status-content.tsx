@@ -260,7 +260,7 @@ const ItemCell = ({ row }: { row: HistoryRow }) => {
             <SuspensionLength suspension={row.suspension} />
           )}
         </span>
-        {/* Phones hide the Date, Points and Status columns: their facts. */}
+        {/* Stands in for the Date, Points and Status columns hidden on phones. */}
         <span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 pt-1 text-xs sm:hidden">
           <StatusCell row={row} />
           {row.kind === "warning" ? (

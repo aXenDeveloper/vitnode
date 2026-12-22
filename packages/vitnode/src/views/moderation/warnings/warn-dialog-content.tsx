@@ -31,6 +31,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 
 import type { DocumentDraft, MessageDraft } from "./warn-dialog-parts";
 import type {
@@ -485,7 +486,7 @@ const WarnForm = ({
                 canOverridePoints={permissions.overridePoints}
                 initial={initial}
               />
-              <div className="flex flex-wrap-reverse gap-2 max-sm:*:grow">
+              <div className={modalActionsClassName}>
                 <DialogClose render={<Button type="button" variant="link" />}>
                   {t("cancel")}
                 </DialogClose>

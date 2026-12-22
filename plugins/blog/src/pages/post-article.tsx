@@ -218,7 +218,7 @@ const PostDates = ({
   );
 };
 
-/** "On this page" as a collapsible card above the body, below `lg`. */
+/** "On this page" as a collapsible card above the body, where {@link PostSidebar} is hidden. */
 const PostTocCollapsible = ({
   className,
   headings,

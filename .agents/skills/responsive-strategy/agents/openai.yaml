@@ -1,3 +1,0 @@
-interface:
-  display_name: "Responsive strategy"
-  short_description: "Content-first breakpoints, container queries, zoom-safe clamp(), dvh and the keyboard, safe areas and hover-free touch"

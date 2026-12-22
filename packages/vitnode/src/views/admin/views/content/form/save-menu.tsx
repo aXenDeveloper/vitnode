@@ -9,7 +9,6 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { contentPublicationTransition } from "@vitnode/api/content/publication";
 import { contentVisibilityTransition } from "@vitnode/api/content/visibility";
-import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
@@ -90,7 +89,6 @@ const PublicationDialog = ({
  * The one-row save actions: **Save changes** with a ▾ menu holding Publish or
  * Unpublish and Hide or Unhide, each behind a confirmation. When creating, the
  * plain submit buttons ("Save as draft" and "Publish" with publication).
- * With `compact` the save button shows only its icon below `sm`.
  */
 export const ContentFormSaveMenu = ({
   compact = false,
@@ -134,7 +132,7 @@ export const ContentFormSaveMenu = ({
       <ButtonGroup>
         <AutoFormSubmitButton className="grow">
           <FloppyDiskIcon aria-hidden weight="duotone" />
-          <span className={cn(compact && "max-sm:sr-only")}>
+          <span className={compact ? "max-sm:sr-only" : undefined}>
             {t("edit.submit")}
           </span>
         </AutoFormSubmitButton>

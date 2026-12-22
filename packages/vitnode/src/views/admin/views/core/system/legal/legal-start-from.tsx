@@ -27,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
+import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatLegalDay } from "@/views/legal/format";
 
@@ -266,7 +267,7 @@ export const LegalStartFromButton = ({
               ) : null}
               {isDirty ? t("start_replaces") : t("start_nothing_saved")}
             </p>
-            <div className="flex flex-wrap-reverse gap-2 max-sm:*:grow">
+            <div className={modalActionsClassName}>
               <DialogClose render={<Button variant="ghost" />}>
                 {t("cancel")}
               </DialogClose>

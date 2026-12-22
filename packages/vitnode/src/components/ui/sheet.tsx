@@ -117,7 +117,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The bottom area for actions, pinned to the end of the sheet and divided from
- * the body. Buttons stack on phones and sit in a row, right-aligned, from `sm`.
+ * the body. Buttons share one line when they fit, right-aligned from `sm`.
  */
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
