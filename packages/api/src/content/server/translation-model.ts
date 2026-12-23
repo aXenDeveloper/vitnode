@@ -18,6 +18,7 @@ import type {
 import type { ContentAuditAction } from "./audit";
 import type { ContentLanguage } from "./language-resolver";
 import type { ContentDatabase } from "./service";
+import type { ContentProvenanceTables } from "./types";
 
 import {
   CONTENT_TRANSLATION_PUBLICATION_FIELDS,
@@ -43,6 +44,7 @@ import {
   contentPluginIdOf,
   recordContentAudit,
 } from "./audit";
+import { createContentFileBindingRevocation } from "./file-bindings";
 import {
   contentDatabase,
   findContentLanguage,
@@ -199,6 +201,7 @@ export const createContentTranslationModel = <
   c,
   columns,
   definition,
+  provenance,
   schemas,
   table,
   translationTable,
@@ -207,6 +210,8 @@ export const createContentTranslationModel = <
   /** Columns of the *translation* table, keyed by name. */
   columns: Record<string, PgColumn>;
   definition: TDefinition;
+  /** Needed by a content type with `attachmentBindings`. */
+  provenance?: ContentProvenanceTables;
   schemas: ContentTranslationSchemas<TDefinition>;
   /** The base table, for the "is there a record to translate" check. */
   table: PgTable;
@@ -442,6 +447,10 @@ export const createContentTranslationModel = <
   // A translation of an editorial content type is audited by its revision
   // capture; only a revisionless one is audited here.
   const auditing = definition.audit.enabled && !definition.editorial.enabled;
+  const revokeFileBindings = createContentFileBindingRevocation(
+    definition,
+    provenance?.fileBindings,
+  );
 
   const audited = async <TResult>(
     options: ContentTranslationOptions | undefined,
@@ -834,6 +843,11 @@ export const createContentTranslationModel = <
       }
 
       await touchItem(itemId, database);
+      await revokeFileBindings(database, itemId, {
+        changed: changedColumns,
+        languageId: target.id,
+        row,
+      });
 
       const updated = toRow(row, target.locale);
       if (auditing) {
@@ -856,7 +870,23 @@ export const createContentTranslationModel = <
       };
     },
   };
-  if (!auditing) return methods;
+  // Supplies the transaction only: an update may end file bindings too.
+  const update: typeof methods.update = async (
+    itemId,
+    locale,
+    values,
+    options,
+  ) =>
+    await audited(
+      options,
+      async tx =>
+        await methods.update(itemId, locale, values, { ...options, tx }),
+    );
+  if (!auditing) {
+    return definition.provenance.fileBindings
+      ? { ...methods, update }
+      : methods;
+  }
 
   return {
     ...methods,
@@ -904,13 +934,8 @@ export const createContentTranslationModel = <
         return result;
       }),
     // Audited where the row is read and written, so the entry costs no extra
-    // query; this only supplies the transaction.
-    update: async (itemId, locale, values, options) =>
-      await audited(
-        options,
-        async tx =>
-          await methods.update(itemId, locale, values, { ...options, tx }),
-      ),
+    // query.
+    update,
   };
 };
 

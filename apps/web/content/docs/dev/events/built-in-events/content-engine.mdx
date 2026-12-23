@@ -32,7 +32,7 @@ export const storyRestoredListener = buildEventListener({
 
 `contentEvent` accepts only the actions the definition enables, so the gating is checked by TypeScript. `newsroom.story` declares `editorial`, so `"restored"` type-checks. `newsroom.category` is only a name and a slug, so `contentEvent(categoryContentType, "restored")` does not compile. `buildApiPlugin` registers the definitions of every content type for its plugin, so you declare nothing else.
 
-A content type with only fields emits three events; one that declares everything emits twenty-two:
+A content type with only fields emits three events; one that declares everything emits twenty-three:
 
 | The definition declares              | Events it adds                                                      |
 | ------------------------------------ | ------------------------------------------------------------------- |
@@ -48,6 +48,7 @@ A content type with only fields emits three events; one that declares everything
 | `visibility`                         | `hidden`, `unhidden`                                                |
 | `close`                              | `closed`, `reopened`                                                |
 | `move`                               | `moved`                                                             |
+| `historicalAttribution` on a user field | `attribution_changed`                                            |
 
 `contentId`, `sourceId` and `duplicatedFromId` have the content type's [id type](/docs/content-engine/id-strategy): a `number` for the default `serial` strategy, a `string` for `uuid` and `bigint`. A bigint id arrives as its exact decimal string, so never pass it through `Number()`. Date fields (`publishedAt`, `scheduledFor`, `hiddenAt`, `closedAt`) arrive as `Date` values.
 
@@ -69,6 +70,7 @@ A content type with only fields emits three events; one that declares everything
 | `closed`             | `{ actorUserId, closedAt, contentId }`                                      | A record is closed to new comments and replies                                    |
 | `reopened`           | `{ actorUserId, contentId }`                                                | A closed record takes comments again                                              |
 | `moved`              | `{ actorUserId, contentId, field, from, to }`                               | A record was filed under another container or category, right after its `updated` |
+| `attribution_changed` | `{ contentId, field }`                                                     | Server code set, changed or removed who wrote a record without an account         |
 
 | Field                    | Sent with                                                                                            | Type                              | Description                                                                                                                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -88,7 +90,7 @@ A content type with only fields emits three events; one that declares everything
 | `sourceId`               | `duplicated`                                                                                         | `ContentIdOf<TDefinition>`        | The record that was copied. It is only read, never changed.                                                                                                                 |
 | `hiddenAt`               | `hidden`                                                                                             | `Date`                            | When the record was hidden.                                                                                                                                                 |
 | `closedAt`               | `closed`                                                                                             | `Date`                            | When the record was closed.                                                                                                                                                 |
-| `field`                  | `moved`                                                                                              | `string`                          | The `move.field` that was rewritten, such as `forum`.                                                                                                                       |
+| `field`                  | `moved`, `attribution_changed`                                                                       | `string`                          | The `move.field` that was rewritten, such as `forum`, or the user field whose attribution changed.                                                                                                                       |
 | `from`                   | `moved`                                                                                              | `(number \| string)[]`            | Where it was filed before: one container or related record id, several for a `multiple: true` relation, or none.                                                            |
 | `to`                     | `moved`                                                                                              | `number \| string`                | The container or related record it is filed under now.                                                                                                                      |
 
@@ -104,6 +106,7 @@ How the actions relate, and what a listener typically does with each:
 | `hidden`, `unhidden`              | [Hiding](/docs/content-engine/content-visibility) leaves `status` and `publishedAt` alone, so it emits no `unpublished` or `published`. Hiding a hidden record emits nothing; hiding a draft emits the event.        | Purge a CDN entry, pull from external search, tell the author                |
 | `closed`, `reopened`              | [Closing](/docs/content-engine/close) stops new comments and replies. It moves no field or version, so no `updated`. Closing a closed record emits nothing.                                                          | Post a "topic locked" note, tell followers the discussion ended              |
 | `moved`                           | A [move](/docs/content-engine/move-content) first emits `updated` with the field in `changedFields`, then `moved`. Caches and search were already refreshed. Moving a record where it is emits neither.              | Tell the author, recount a per-category total                                |
+| `attribution_changed`             | [Import code](/docs/content-engine/historical-content) emits it after its commit. It never names a person, old or new, and the record's `updatedAt` and version don't move. Cached pages were already dropped.       | Read the record again and refresh or erase your own copy of the author        |
 
 <ImgDocs
   src={schedule}

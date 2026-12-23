@@ -655,6 +655,24 @@ describe("the public write permission matrix", () => {
     },
   });
   const notOwnable = createContentModel(lockedTopicContentType);
+  const archivedTopicContentType = defineContentType({
+    id: "test.archived-topic",
+    tableName: "test_archived_topics",
+    publication: true,
+    visibility: true,
+    fields: {
+      title: field.text({ required: true, maxLength: 200 }),
+      slug: field.slug({ source: "title" }),
+      author: field.user({ historicalAttribution: true }),
+    },
+    publicApi: { path: "archived-topics", fields: ["title", "slug"] },
+    publicWrite: {
+      ownership: { field: "author" },
+      update: { fields: ["title"] },
+    },
+  });
+  const archived = createContentModel(archivedTopicContentType);
+  type Target = typeof archived | typeof notOwnable | typeof topics;
 
   const OWNER = 1;
   const STRANGER = 2;
@@ -678,9 +696,33 @@ describe("the public write permission matrix", () => {
     title: `Topic ${id}`,
   });
 
-  const appFor = async (target: typeof notOwnable | typeof topics) => {
+  /** The stranger's own nickname, signed under the archived record. */
+  const GUEST_NAME = "Stranger";
+
+  const appFor = async (target: Target) => {
+    const { attributions } = target.provenanceTables;
+    const rows = [row(LIVE, null), row(HIDDEN, new Date())];
     const memory = createMemoryDb([
-      [target.table, [row(LIVE, null), row(HIDDEN, new Date())]],
+      [
+        target.table,
+        attributions ? rows.map(item => ({ ...item, author: null })) : rows,
+      ],
+      [core_users, [{ id: STRANGER, name: GUEST_NAME }]],
+      ...(attributions
+        ? [
+            [
+              attributions,
+              [
+                {
+                  field: "author",
+                  itemId: LIVE,
+                  name: GUEST_NAME,
+                  state: "guest",
+                },
+              ],
+            ] as [typeof attributions, object[]],
+          ]
+        : []),
     ]);
     const store = createTestCache();
     const permission = (plugin: string) => [
@@ -724,7 +766,7 @@ describe("the public write permission matrix", () => {
       await next();
     });
     for (const { handler, route } of buildContentPublicRoutes(
-      target as typeof topics,
+      target as unknown as typeof topics,
       { pluginId: PLUGIN_ID },
     )) {
       instance.openapi(route, handler);
@@ -738,11 +780,7 @@ describe("the public write permission matrix", () => {
     return instance;
   };
 
-  const statuses = async (
-    target: typeof notOwnable | typeof topics,
-    user: null | number,
-    id: number,
-  ) => {
+  const statuses = async (target: Target, user: null | number, id: number) => {
     const instance = await appFor(target);
     const headers = {
       "Content-Type": "application/json",
@@ -775,6 +813,16 @@ describe("the public write permission matrix", () => {
     "GET /{id}/edit and PATCH /{id} for %s",
     async (_label, user, id, expected) => {
       await expect(statuses(topics, user, id)).resolves.toEqual(expected);
+    },
+  );
+
+  it.each([
+    ["the member who has that name", STRANGER, [403, 403]],
+    ["a moderator with can_edit", MODERATOR, [200, 200]],
+  ])(
+    "a guest's name makes nobody the owner: %s",
+    async (_label, user, expected) => {
+      await expect(statuses(archived, user, LIVE)).resolves.toEqual(expected);
     },
   );
 

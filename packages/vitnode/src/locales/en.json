@@ -305,6 +305,13 @@
       "pagination": "Pagination",
       "next_page": "Next page",
       "remove": "Remove",
+      "author": {
+        "guest_mark": "(guest)",
+        "guest_name": "{name} (guest)",
+        "deleted": "Deleted user",
+        "anonymous": "Anonymous author",
+        "unknown": "Unknown author"
+      },
       "remove_named": "Remove {name}",
       "editor": {
         "paragraph": "Paragraph",

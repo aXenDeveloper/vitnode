@@ -668,7 +668,10 @@ const CardHeader = ({
             !forum && "text-foreground",
           )}
         >
-          <PersonName person={topic.author} />
+          <PersonName
+            attribution={topic.authorAttribution}
+            person={topic.author}
+          />
         </span>
         {topic.publishedAt ? (
           <>
@@ -696,7 +699,10 @@ const ReplyBubble = ({ reply }: { reply: FeedReply }) => (
     <div className="bg-card flex min-w-0 flex-1 flex-col gap-0.5 rounded-2xl rounded-ss-sm border px-3 py-2">
       <p className="flex flex-wrap items-center gap-x-2 text-sm">
         <span className="text-foreground font-semibold">
-          <PersonName person={reply.author} />
+          <PersonName
+            attribution={reply.authorAttribution}
+            person={reply.author}
+          />
         </span>
         {reply.publishedAt ? (
           <span className="text-muted-foreground">

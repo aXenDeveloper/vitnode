@@ -61,6 +61,7 @@ Naming a whole group throws, so a leaf added later stays private. `status` is re
 `people` is the explicit opt-in for publishing a user. Each named field comes back under its own name as `{ id, name, nameCode, avatarColor, avatarUrl, role: { color, prefix } }`.
 
 - The value is `null` when nobody is set or the account was deleted.
+- A field with `historicalAttribution: true` also comes with `<field>Attribution`: who wrote the record when it has no account, or `null`. See [Historical content API](/docs/content-engine/historical-content-api#public-response).
 - A `multiple: true` field comes back as a list of summaries in stored order, skipping deleted accounts. Use it for co-authors.
 - The summaries for a whole page load in one query.
 - `people` refuses a field that is not a `field.user()`, a localized user field, and a name listed twice.

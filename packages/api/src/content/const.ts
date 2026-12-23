@@ -153,6 +153,46 @@ export const CONTENT_FILE_CODES = {
 /** Appended to the base table name to get the generated translation table. */
 export const CONTENT_TRANSLATION_TABLE_SUFFIX = "_translations";
 
+/** Appended to a user field's name to get its historical attribution's response key. */
+export const CONTENT_ATTRIBUTION_SUFFIX = "Attribution";
+
+/** Appended to the base table name to get the generated attributions table. */
+export const CONTENT_ATTRIBUTIONS_TABLE_SUFFIX = "_attributions";
+
+/** Appended to the base table name to get the generated file bindings table. */
+export const CONTENT_FILE_BINDINGS_TABLE_SUFFIX = "_file_bindings";
+
+/** The longest guest name an attribution keeps: as long as a member's name. */
+export const CONTENT_ATTRIBUTION_NAME_MAX_LENGTH = 255;
+
+/**
+ * What a stored attribution says about a record with no account. `withdrawn`
+ * is what removing one, or assigning an account, leaves behind, so a replayed
+ * import can't restore it.
+ */
+export const CONTENT_ATTRIBUTION_STATES = [
+  "anonymous",
+  "deleted",
+  "guest",
+  "unknown",
+  "withdrawn",
+] as const;
+
+/** Machine-readable reasons a provenance write was refused. */
+export const CONTENT_PROVENANCE_CODES = {
+  attributionInvalid: "CONTENT_PROVENANCE_ATTRIBUTION_INVALID",
+  contentTypeUnknown: "CONTENT_PROVENANCE_CONTENT_TYPE_UNKNOWN",
+  fieldUnsupported: "CONTENT_PROVENANCE_FIELD_UNSUPPORTED",
+  fileMissing: "CONTENT_PROVENANCE_FILE_MISSING",
+  fileNotPrivate: "CONTENT_PROVENANCE_FILE_NOT_PRIVATE",
+  fileNotReferenced: "CONTENT_PROVENANCE_FILE_NOT_REFERENCED",
+  idInvalid: "CONTENT_PROVENANCE_ID_INVALID",
+  localeInvalid: "CONTENT_PROVENANCE_LOCALE_INVALID",
+  privateStorageUnavailable: "CONTENT_PROVENANCE_PRIVATE_STORAGE_UNAVAILABLE",
+  recordMissing: "CONTENT_PROVENANCE_RECORD_MISSING",
+  translationMissing: "CONTENT_PROVENANCE_TRANSLATION_MISSING",
+} as const;
+
 // ---------------------------------------------------------------------------
 // Advanced modeling (Stage 6)
 // ---------------------------------------------------------------------------

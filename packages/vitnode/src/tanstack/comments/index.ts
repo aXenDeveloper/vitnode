@@ -3,7 +3,11 @@ export type {
   ContentCommentsActivityRender,
 } from "./activity";
 export { ContentCommentsActivity, placeContentActivity } from "./activity";
-export { contentCommentAuthor, contentCommentAuthorName } from "./author";
+export {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 export { ContentCommentsClosedNote } from "./closed-note";
 export type { ContentCommentComposerFormProps as ContentCommentComposerProps } from "./composer-form";
 export type {

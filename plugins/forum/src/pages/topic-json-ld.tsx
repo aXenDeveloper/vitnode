@@ -8,6 +8,36 @@ const absoluteUrl = (path: string, base: string): string => {
   }
 };
 
+/**
+ * The author as schema.org sees them. A guest is a name without a `url`: they
+ * have no profile here. Anyone else without an account is left out.
+ */
+const authorOf = (
+  {
+    author,
+    authorAttribution,
+  }: Pick<
+    Extract<TopicPageData, { accessRequired: false }>["topic"],
+    "author" | "authorAttribution"
+  >,
+  canonicalUrl: string,
+) => {
+  if (author) {
+    return {
+      "@type": "Person",
+      name: author.name,
+      url: absoluteUrl(
+        `/users/${encodeURIComponent(author.nameCode)}`,
+        canonicalUrl,
+      ),
+    };
+  }
+
+  return authorAttribution?.type === "guest"
+    ? { "@type": "Person", name: authorAttribution.name }
+    : undefined;
+};
+
 /** The topic as a schema.org `DiscussionForumPosting`, for search engines. */
 export const TopicJsonLd = ({
   data: { canonicalUrl, commentCount, description, locale, topic },
@@ -17,18 +47,8 @@ export const TopicJsonLd = ({
   const json = {
     "@context": "https://schema.org",
     "@type": "DiscussionForumPosting",
-    ...(topic.author
-      ? {
-          author: {
-            "@type": "Person",
-            name: topic.author.name,
-            url: absoluteUrl(
-              `/users/${encodeURIComponent(topic.author.nameCode)}`,
-              canonicalUrl,
-            ),
-          },
-        }
-      : {}),
+    // `JSON.stringify` leaves an undefined author out.
+    author: authorOf(topic, canonicalUrl),
     commentCount,
     dateModified: topic.updatedAt,
     datePublished: topic.publishedAt ?? topic.createdAt,

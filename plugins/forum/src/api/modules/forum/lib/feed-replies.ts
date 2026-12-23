@@ -1,7 +1,10 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { zodContentPublicPerson } from "@vitnode/api/content";
+import {
+  zodContentPublicAttribution,
+  zodContentPublicPerson,
+} from "@vitnode/api/content";
 import { richTextPreview } from "@vitnode/api/content/rich-text";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
@@ -32,6 +35,7 @@ export const excerptOf = (
 
 const zodFeedReply = z.object({
   author: zodContentPublicPerson.nullable(),
+  authorAttribution: zodContentPublicAttribution.nullable(),
   excerpt: z.string(),
   id: z.number(),
   publishedAt: z.string().nullable(),
@@ -103,6 +107,7 @@ export const loadReplies = async (
 
     return {
       author: row.author,
+      authorAttribution: row.authorAttribution,
       excerpt: excerptOf(row.body, REPLY_EXCERPT_LENGTH),
       id: row.id,
       publishedAt: iso(row.publishedAt),

@@ -14,7 +14,7 @@ Protected attachments keep the files of access-controlled content in private sto
 Every content type with access rules gets a download route, `GET /api/{plugin}/content/{publicApi.path}/{id}/files/{fileId}`. It serves a file only when:
 
 1. the reader may **read** the record, under its scopes' current rules;
-2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it;
+2. the file belongs to that record: a file field holds it, or one of its rich-text documents names it. On a type members write, the record's author or a staff member also has to have uploaded it, or [server code confirmed it](/docs/content-engine/historical-content);
 3. for anything but an image, the reader may also **download attachments**.
 
 With **Download attachments** set to **Nobody**, readers still see that an attachment exists, and nobody downloads it. Images follow **Read**, since anyone who can see an image can save a copy. **Download attachments** covers files offered for download, such as PDFs and archives. A reader without it sees **Attachment available** and **You don't have permission to download it.**, with no name, size or link:
@@ -26,6 +26,7 @@ With **Download attachments** set to **Nobody**, readers still see that an attac
 />
 
 - File fields work the same way, with `restricted: true` on the descriptor.
+- A reply's files follow its thread: while the topic is hidden or unpublished, only the people who may still open it get them.
 - Responses are `private, no-store`, `nosniff` and sandboxed.
 - Nothing is served through a signed URL, so taking a role away blocks the next download at once.
 

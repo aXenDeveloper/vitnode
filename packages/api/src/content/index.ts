@@ -154,6 +154,7 @@ export {
   CONTENT_PREVIEW_PATH_MAX_LENGTH,
   CONTENT_PREVIEW_QUERY_PARAM,
   CONTENT_PREVIEW_TOKEN_PLACEHOLDER,
+  CONTENT_PROVENANCE_CODES,
   CONTENT_PUBLIC_ALWAYS_ORDERABLE,
   CONTENT_PUBLIC_DEFAULT_PAGE_SIZE,
   CONTENT_PUBLIC_EXPOSABLE_COLUMNS,
@@ -313,7 +314,11 @@ export type {
   ContentDeliveryRobots,
   ContentDeliverySeo,
 } from "./delivery";
-export type { ContentAdvancedCode, ContentPublicWriteDenial } from "./errors";
+export type {
+  ContentAdvancedCode,
+  ContentProvenanceCode,
+  ContentPublicWriteDenial,
+} from "./errors";
 export {
   ContentAdvancedInputError,
   ContentDefaultTranslationRequired,
@@ -324,6 +329,7 @@ export {
   ContentEngineError,
   ContentInputError,
   ContentLanguageError,
+  ContentProvenanceError,
   ContentPublicWriteDenied,
   ContentPublicWriteInputError,
   ContentRevisionNotRestorable,
@@ -340,6 +346,7 @@ export type {
   ContentEventPayloadOf,
 } from "./event-definitions";
 export type {
+  ContentAttributionChangedPayload,
   ContentClosedPayload,
   ContentCreatedPayload,
   ContentDeletedPayload,
@@ -450,6 +457,8 @@ export {
   resolveContentLocalization,
 } from "./localization";
 export type { ContentFieldPartition } from "./localization";
+export { zodContentPublicAttribution } from "./public-attribution";
+export type { ContentPublicAttribution } from "./public-attribution";
 export { isContentPublicPerson, zodContentPublicPerson } from "./public-person";
 export type { ContentPublicPerson } from "./public-person";
 export {
@@ -717,6 +726,7 @@ export type {
   ResolvedContentIndex,
   ResolvedContentLocalizationConfig,
   ResolvedContentMoveConfig,
+  ResolvedContentProvenanceConfig,
   ResolvedContentPublicApiConfig,
   ResolvedContentPublicationConfig,
   ResolvedContentPublicWriteConfig,

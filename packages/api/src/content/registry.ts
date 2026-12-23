@@ -84,6 +84,22 @@ const physicalTables = (
       name: repeatable.tableName,
       origin: `the child table of "${repeatable.field}"`,
     })),
+    ...(definition.provenance.attributions
+      ? [
+          {
+            name: definition.provenance.attributions.tableName,
+            origin: "its attributions table",
+          },
+        ]
+      : []),
+    ...(definition.provenance.fileBindings
+      ? [
+          {
+            name: definition.provenance.fileBindings.tableName,
+            origin: "its file bindings table",
+          },
+        ]
+      : []),
   ];
 };
 
@@ -100,6 +116,7 @@ const physicalIndexes = (
   entry: RegisteredContentType,
 ): { columns: string[]; name: string }[] => {
   const { definition } = entry;
+  const { attributions, fileBindings } = definition.provenance;
 
   return [
     ...definition.indexes.map(index => ({
@@ -128,6 +145,22 @@ const physicalIndexes = (
       columns: [`${repeatable.field} position`],
       name: repeatable.positionIndexName,
     })),
+    ...(attributions
+      ? [
+          {
+            columns: ["attributions primary key"],
+            name: attributions.primaryKeyName,
+          },
+        ]
+      : []),
+    ...(fileBindings
+      ? [
+          fileBindings.fileIndexName,
+          fileBindings.itemIndexName,
+          fileBindings.localeKeyName,
+          fileBindings.sharedKeyName,
+        ].map(name => ({ columns: ["file bindings"], name }))
+      : []),
   ];
 };
 

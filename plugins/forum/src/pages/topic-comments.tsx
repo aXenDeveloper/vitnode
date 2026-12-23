@@ -11,6 +11,7 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
+import { useAuthorAttributionName } from "@vitnode/core/components/author-attribution";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import { contentTarget, zodRichTextDocument } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
@@ -34,7 +35,7 @@ import { z } from "zod";
 import { commentRef, FORUM_COMMENT_MAX_DEPTH } from "@/content/refs";
 import { manifest } from "@/manifest.gen";
 
-import { zodPerson, zodRelationId } from "./forum-data";
+import { zodAttribution, zodPerson, zodRelationId } from "./forum-data";
 import { topicHref } from "./forum-links";
 import {
   forumQueryKeys,
@@ -47,6 +48,7 @@ export { zodRelationId };
 
 const zodTopicComment = z.object({
   author: zodPerson,
+  authorAttribution: zodAttribution,
   body: zodRichTextDocument,
   createdAt: z.string(),
   id: z.number(),
@@ -159,6 +161,7 @@ const useTopicActivity = (
   items: readonly { id: number; record: null | TopicComment }[],
 ): ContentCommentsActivityRender => {
   const t = useTranslations("@vitnode/forum.topics.activity");
+  const attributionName = useAuthorAttributionName();
 
   return entry => {
     if (entry.pluginId !== manifest.id) return null;
@@ -192,7 +195,10 @@ const useTopicActivity = (
                   {chunks}
                 </a>
               ),
-              name: answer.author?.name ?? t("deleted_user"),
+              name:
+                answer.author?.name ??
+                attributionName(answer.authorAttribution) ??
+                t("deleted_user"),
             },
           ),
         };

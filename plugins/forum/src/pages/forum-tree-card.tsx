@@ -1,4 +1,5 @@
 import { ClockIcon, LockIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
+import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { UserFormat } from "@vitnode/core/components/user-format";
@@ -74,7 +75,7 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
                   user={post.author}
                 />
               ) : (
-                <span className="font-medium">{t("deleted_user")}</span>
+                <AuthorAttribution attribution={post.authorAttribution} />
               ),
           })}
         </span>

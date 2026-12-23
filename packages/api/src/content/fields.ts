@@ -143,6 +143,15 @@ const richText = <
 >(
   args: LocalizableArgs<TLocalized> &
     SharedArgs<TRequired, TNullable> & {
+      /**
+       * Lets server code confirm that a private file belongs to this field of
+       * one record, even though somebody else uploaded it or the uploader's
+       * account is gone. Generates `<tableName>_file_bindings`; export it from
+       * `src/database` as `model.provenanceTables.fileBindings`. Only
+       * `bindContentAttachment()` writes it - never a form or an API payload.
+       * Defaults to `false`.
+       */
+      attachmentBindings?: boolean;
       /** Largest serialised document accepted, in bytes. Defaults to 1 MiB. */
       maxBytes?: number;
       /**
@@ -336,6 +345,10 @@ const file = <
   };
 };
 
+/** Keeps the `true` a caller wrote, so a result type can read the opt-in. */
+type HistoricalAttributionFlag<THistorical extends boolean> =
+  THistorical extends true ? { historicalAttribution: true } : unknown;
+
 const user = <
   TRequired extends boolean = false,
   TMultiple extends boolean = false,
@@ -344,8 +357,20 @@ const user = <
   // survive a deleted account would be a definition-time error here.
   TNullable extends boolean = TMultiple extends true ? false : true,
   TOrdered extends boolean = false,
+  THistorical extends boolean = false,
 >(
   args: SharedArgs<TRequired, TNullable> & {
+    /**
+     * Lets server code say who wrote a record that has no account: a guest's
+     * name, or that the author was deleted, anonymous or unknown. For content
+     * that predates the site. Needs a single, optional and nullable field, and
+     * reserves the name `<field>Attribution`. Generates
+     * `<tableName>_attributions`; export it from `src/database` as
+     * `model.provenanceTables.attributions`. Only
+     * `setContentHistoricalAttribution()` writes it - never a form or an API
+     * payload - and it never grants anybody ownership. Defaults to `false`.
+     */
+    historicalAttribution?: THistorical;
     /** The fewest people to accept. `multiple: true` only. */
     min?: number;
     /** Several people, stored in a generated junction table. Defaults to `false`. */
@@ -359,7 +384,8 @@ const user = <
     /** Keep the people in the order they were given. Defaults to `false`. */
     ordered?: TOrdered;
   } = {},
-): ContentUserField<TRequired, TNullable, TMultiple, TOrdered> => {
+): ContentUserField<TRequired, TNullable, TMultiple, TOrdered> &
+  HistoricalAttributionFlag<THistorical> => {
   const multiple = (args.multiple ?? false) as TMultiple;
   const nullable = (args.nullable ?? !multiple) as TNullable;
   // `cascade` is the to-many analogue of `set null`: the reference is a row, so
@@ -382,7 +408,8 @@ const user = <
     multiple,
     onDelete: args.onDelete ?? onDeleteDefault,
     ordered: (args.ordered ?? false) as TOrdered,
-  };
+  } as ContentUserField<TRequired, TNullable, TMultiple, TOrdered> &
+    HistoricalAttributionFlag<THistorical>;
 };
 
 export const unboundSelfTarget = (): AnyContentTypeDefinition => {

@@ -1,5 +1,6 @@
 import type { RichTextMedia } from "@vitnode/api/content/rich-text";
 
+import { zodContentPublicAttribution } from "@vitnode/api/content/public-attribution";
 import { zodRichTextMedia } from "@vitnode/api/content/rich-text";
 import { zodContentTagSummary } from "@vitnode/api/content/tags/schema";
 import { zodContentPublicPerson } from "@vitnode/core/content";
@@ -51,6 +52,7 @@ export interface ForumStats {
   /** The newest public topic or comment, with its author. */
   lastPost: null | {
     author: ForumPerson;
+    authorAttribution: ForumAttribution;
     /** `null` when the newest post is the topic itself. */
     commentSlug: null | string;
     publishedAt: null | string;
@@ -95,8 +97,16 @@ export const zodPerson = zodContentPublicPerson.nullable().catch(null);
 
 export type ForumPerson = z.infer<typeof zodPerson>;
 
+/** Who wrote a post that has no account; `null` beside every other one. */
+export const zodAttribution = zodContentPublicAttribution
+  .nullable()
+  .catch(null);
+
+export type ForumAttribution = z.infer<typeof zodAttribution>;
+
 const zodFeedReply = z.object({
   author: zodPerson,
+  authorAttribution: zodAttribution,
   excerpt: z.string(),
   id: z.number(),
   publishedAt: z.string().nullable(),
@@ -107,6 +117,7 @@ export type FeedReply = z.infer<typeof zodFeedReply>;
 
 export const zodFeedTopic = z.object({
   author: zodPerson,
+  authorAttribution: zodAttribution,
   closed: z.boolean().catch(false),
   commentCount: z.number(),
   excerpt: z.string(),

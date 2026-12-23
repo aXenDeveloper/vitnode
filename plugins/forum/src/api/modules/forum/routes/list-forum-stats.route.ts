@@ -1,7 +1,10 @@
 import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
-import { zodContentPublicPerson } from "@vitnode/api/content";
+import {
+  zodContentPublicAttribution,
+  zodContentPublicPerson,
+} from "@vitnode/api/content";
 import {
   richTextMediaOf,
   zodRichTextMedia,
@@ -48,6 +51,7 @@ const zodLatestTopic = z.object({
 
 const zodLastPost = z.object({
   author: zodContentPublicPerson.nullable(),
+  authorAttribution: zodContentPublicAttribution.nullable(),
   /** The comment's slug, or `null` when the newest post is the topic itself. */
   commentSlug: z.string().nullable(),
   publishedAt: z.string().nullable(),
@@ -205,6 +209,7 @@ export const forumStatsRoute = buildRoute({
       ) {
         lastPost = {
           author: commentRow.author,
+          authorAttribution: commentRow.authorAttribution,
           commentSlug: commentRow.slug,
           publishedAt: newestComment.publishedAt,
           topic: {
@@ -215,6 +220,7 @@ export const forumStatsRoute = buildRoute({
       } else if (newestTopic && topicRow) {
         lastPost = {
           author: topicRow.author,
+          authorAttribution: topicRow.authorAttribution,
           commentSlug: null,
           publishedAt: newestTopic.publishedAt,
           topic: { slug: newestTopic.slug, title: newestTopic.title },

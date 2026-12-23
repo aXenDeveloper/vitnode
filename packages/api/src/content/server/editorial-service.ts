@@ -40,6 +40,7 @@ import type { ContentSchedulesModel } from "./schedules-model";
 import type { ContentDatabase } from "./service";
 import type { ContentTranslationEditorialService } from "./translation-editorial-service";
 import type { ContentTranslationModel } from "./translation-model";
+import type { ContentProvenanceTables } from "./types";
 import type {
   ContentEditorialVisibilityMethods,
   ContentEditorialVisibilityOptions,
@@ -71,6 +72,7 @@ import {
   type ContentAdvancedStore,
   prepareCollectionWrite,
 } from "./advanced-store";
+import { createContentAttributionWithdrawal } from "./attributions";
 import {
   collectContentTranslationAudit,
   CONTENT_REVISION_AUDIT_ACTIONS,
@@ -86,6 +88,7 @@ import {
   contentSlugHistoryFor,
 } from "./delivery-writes";
 import { runContentDuplicate } from "./duplicate";
+import { createContentFileBindingRevocation } from "./file-bindings";
 import {
   assertContentFileReferences,
   ContentFileReferenceError,
@@ -305,6 +308,7 @@ export const createContentEditorialService = <
   columns,
   definition,
   pluginId,
+  provenance,
   schemas,
   table,
   translations,
@@ -324,6 +328,8 @@ export const createContentEditorialService = <
   columns: Record<string, PgColumn>;
   definition: TDefinition;
   pluginId: string;
+  /** Needed by a content type with `historicalAttribution`. */
+  provenance?: ContentProvenanceTables;
   schemas: ContentSchemas<TDefinition>;
   table: PgTableWithColumns<TableConfig>;
   translations?: {
@@ -342,6 +348,14 @@ export const createContentEditorialService = <
 
   const contentTypeId = definition.id;
   const store = advanced;
+  const withdrawAttributions = createContentAttributionWithdrawal(
+    definition,
+    provenance?.attributions,
+  );
+  const revokeFileBindings = createContentFileBindingRevocation(
+    definition,
+    provenance?.fileBindings,
+  );
   const {
     fields,
     collectionFields,
@@ -1005,6 +1019,8 @@ export const createContentEditorialService = <
           : {},
       );
       if (!row) return null;
+      await withdrawAttributions(tx, id, { changed: changedPaths, row });
+      await revokeFileBindings(tx, id, { changed: changedPaths, row });
 
       // What the timeline under a thread's root shows: read before the write.
       const tagsBefore =
@@ -1396,6 +1412,8 @@ export const createContentEditorialService = <
             : {},
         );
         if (!row) return null;
+        await withdrawAttributions(tx, id, { changed: changedPaths, row });
+        await revokeFileBindings(tx, id, { changed: changedPaths, row });
 
         if (collections.fields.length) await collections.apply();
 

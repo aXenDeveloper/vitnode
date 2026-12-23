@@ -14,6 +14,7 @@ import {
   PushPinSlashIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
+import { useAuthorAttributionName } from "@vitnode/core/components/author-attribution";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
 import {
@@ -38,7 +39,7 @@ import { cn } from "cn";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
-import type { ForumPerson } from "./forum-data";
+import type { ForumAttribution, ForumPerson } from "./forum-data";
 
 import { FORUM_HREF, forumHref, topicEditHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
@@ -51,6 +52,7 @@ const TopicMoveDialog = lazy(async () => ({
 
 interface MenuProps {
   author: ForumPerson;
+  authorAttribution: ForumAttribution;
   closed: boolean;
   /** The forum the topic is in, preselected when moving it. */
   forumId: number;
@@ -97,6 +99,7 @@ export const TopicActionsMenu = ({
 
 const Menu = ({
   author,
+  authorAttribution,
   closed,
   forumId,
   forumSlug,
@@ -106,6 +109,7 @@ const Menu = ({
   topicId,
 }: MenuProps & { permissions: ContentPermissions }) => {
   const t = useTranslations("@vitnode/forum.topics.detail");
+  const attributionName = useAuthorAttributionName();
   const {
     canPin,
     closeMutation,
@@ -279,7 +283,10 @@ const Menu = ({
         <ReportDialog
           onOpenChange={setReportOpen}
           open={reportOpen}
-          preview={{ meta: author?.name ?? null, title }}
+          preview={{
+            meta: author?.name ?? attributionName(authorAttribution),
+            title,
+          }}
           target={topicTarget(topicId)}
           typeLabel={t("report_type")}
         />

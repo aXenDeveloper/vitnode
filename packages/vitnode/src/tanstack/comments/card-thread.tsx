@@ -14,6 +14,10 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import {
+  AuthorAttribution,
+  useAuthorAttributionName,
+} from "@/components/author-attribution";
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
 import { UserBlockLevelLabel } from "@/components/ignored-content";
@@ -34,7 +38,11 @@ import { useUserBlockLevel } from "@/views/blocks/use-user-block-level";
 import type { ContentCommentsActivityRender } from "./activity";
 import type { ContentCommentNode, ContentCommentTreeNode } from "./thread";
 
-import { contentCommentAuthor, contentCommentAuthorName } from "./author";
+import {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 import { ContentCommentEditHistory } from "./edit-history";
 import {
   ContentCommentActions,
@@ -232,15 +240,21 @@ const useEntry = (node: CommentTreeNode) => {
   const record = node.record;
   const anchorId = commentAnchorIdOf(node, thread.display);
   const author = record ? contentCommentAuthor(record) : null;
+  const attribution = contentCommentAttribution(record);
+  const attributionName = useAuthorAttributionName();
   const body = record
     ? zodRichTextDocument.safeParse(recordField(record, comments.field))
     : null;
 
   return {
     anchorId,
+    attribution,
     author,
     authorId: anchorId ? `${anchorId}-author` : undefined,
-    authorName: contentCommentAuthorName(author) ?? t("deleted_user"),
+    authorName:
+      contentCommentAuthorName(author) ??
+      attributionName(attribution) ??
+      t("deleted_user"),
     body: body?.success ? body.data : null,
     isRecordAuthor: !!author && thread.authorIds.has(author.id),
     isHighlighted: anchorId !== null && anchorId === thread.highlightedId,
@@ -436,9 +450,14 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
               user={entry.author}
             />
           ) : (
-            <span className="text-muted-foreground font-medium">
-              {t("deleted_user")}
-            </span>
+            <AuthorAttribution
+              attribution={entry.attribution}
+              className={
+                entry.attribution?.type === "guest"
+                  ? "font-semibold"
+                  : undefined
+              }
+            />
           )}
         </span>
         {entry.isRecordAuthor ? (
@@ -832,9 +851,11 @@ const ReplyRow = ({
                                   user={replyingToAuthor}
                                 />
                               ) : (
-                                <span className="font-medium">
-                                  {t("deleted_user")}
-                                </span>
+                                <AuthorAttribution
+                                  attribution={contentCommentAttribution(
+                                    replyingTo.record,
+                                  )}
+                                />
                               ),
                           })}
                         </p>

@@ -94,7 +94,10 @@ export const TopicHeader = ({
           <div className="flex min-w-0 flex-col">
             {/* A flex row, so a long name truncates instead of overflowing. */}
             <span className="flex min-w-0 font-medium">
-              <PersonName person={topic.author} />
+              <PersonName
+                attribution={topic.authorAttribution}
+                person={topic.author}
+              />
             </span>
             <span className="text-muted-foreground tabular-nums">
               <TimeAgo date={posted} />
@@ -108,6 +111,7 @@ export const TopicHeader = ({
         >
           <TopicActionsMenu
             author={topic.author}
+            authorAttribution={topic.authorAttribution}
             closed={closed}
             forumId={topic.forum}
             forumSlug={railProps.trail.at(-1)?.slug}

@@ -6185,6 +6185,13 @@
       },
       "theme_switcher": "Zmień motyw",
       "toggle_sidebar": "Przełącz pasek boczny",
+      "author": {
+        "guest_mark": "(gość)",
+        "guest_name": "{name} (gość)",
+        "deleted": "Usunięty użytkownik",
+        "anonymous": "Anonimowy autor",
+        "unknown": "Nieznany autor"
+      },
       "skip_to_content": "Przejdź do treści",
       "user_bar": {
         "admin_cp": "AdminCP",

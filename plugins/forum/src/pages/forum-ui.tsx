@@ -1,6 +1,7 @@
 import { ChatsIcon } from "@phosphor-icons/react/ssr";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
+import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
 import {
   BreadcrumbItem,
@@ -23,7 +24,7 @@ import { HrefLink } from "@vitnode/core/tanstack/link";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import type { ForumPerson } from "./forum-data";
+import type { ForumAttribution, ForumPerson } from "./forum-data";
 
 import { FORUM_HREF } from "./forum-links";
 
@@ -183,16 +184,18 @@ export const PersonAvatar = ({
     />
   );
 
-export const PersonName = ({ person }: { person: ForumPerson }) => {
-  const t = useTranslations("@vitnode/forum.forums");
-
-  return person ? (
+/** A member with a link to their profile, or who wrote it without an account. */
+export const PersonName = ({
+  attribution,
+  person,
+}: {
+  attribution: ForumAttribution;
+  person: ForumPerson;
+}) =>
+  person ? (
     <UserFormat format link user={person} />
   ) : (
-    <span className="text-muted-foreground font-medium">
-      {t("deleted_user")}
-    </span>
+    <AuthorAttribution attribution={attribution} />
   );
-};
 
 export { DateFormat as TimeAgo } from "@vitnode/core/components/date-format";

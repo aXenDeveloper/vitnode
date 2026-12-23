@@ -30,6 +30,7 @@ import type {
   ContentIdOfStrategy,
   ContentIdStrategy,
 } from "./ids";
+import type { ContentPublicAttribution } from "./public-attribution";
 import type { ContentPublicPerson } from "./public-person";
 import type { RichTextDocument } from "./rich-text/document";
 import type { ContentSchemas } from "./schemas";
@@ -171,6 +172,8 @@ export interface ContentRichTextField<
   TNullable extends boolean = boolean,
   TLocalized extends boolean = boolean,
 > extends ContentFieldShared<TRequired, TNullable> {
+  /** Attachments of this field may be confirmed one by one. See `field.richText()`. */
+  attachmentBindings?: boolean;
   kind: "richText";
   localized: TLocalized;
   maxBytes?: number;
@@ -264,6 +267,8 @@ export interface ContentUserField<
   TMultiple extends boolean = boolean,
   TOrdered extends boolean = boolean,
 > extends ContentFieldShared<TRequired, TNullable> {
+  /** A record without an account may carry an attribution. See `field.user()`. */
+  historicalAttribution?: boolean;
   kind: "user";
   /** The fewest people the field will accept. See {@link ContentRelationField.min}. */
   min?: number;
@@ -2279,6 +2284,31 @@ export interface ResolvedContentAdvancedConfig {
   repeatables: ContentRepeatableTable[];
 }
 
+/**
+ * The side tables of `historicalAttribution` and `attachmentBindings`. Each is
+ * `null` when no field opted in, and no table is generated then.
+ */
+export interface ResolvedContentProvenanceConfig {
+  attributions: null | {
+    /** User fields with `historicalAttribution: true`. */
+    fields: string[];
+    primaryKeyName: string;
+    tableName: string;
+  };
+  fileBindings: null | {
+    /** Rich-text fields with `attachmentBindings: true`. */
+    fields: string[];
+    fileIndexName: string;
+    itemIndexName: string;
+    /** Unique key of a localized field's bindings. */
+    localeKeyName: string;
+    /** Unique key of a shared field's bindings. */
+    sharedKeyName: string;
+    tableName: string;
+    translationForeignKeyName: string;
+  };
+}
+
 /** One group leaf: its canonical path and the column it is stored in. */
 export interface ContentLeafColumn {
   /** `seoTitle` - the generated column, in the same camelCase every other one uses. */
@@ -2386,6 +2416,8 @@ export interface ContentTypeDefinition<
   move: ResolvedContentMoveConfig;
   /** Derived from `admin.permissionModule`, or the id without its plugin segment. */
   permissionModule: string;
+  /** Side tables for historical attributions and confirmed attachments. */
+  provenance: ResolvedContentProvenanceConfig;
   publicApi: ResolvedContentPublicApiConfig<
     TPublicField,
     TPublicEnabled,
@@ -2699,7 +2731,8 @@ export type ContentPublicSelect<TDefinition> = ContentPublicProjectionOf<
 
 /** One public row carrying the exposed fields named by `TName`. */
 type ContentPublicProjectionOf<TDefinition, TName extends string> = Prettify<
-  ContentPublicLocaleColumn<TDefinition> &
+  ContentPublicAttributionColumns<TDefinition> &
+    ContentPublicLocaleColumn<TDefinition> &
     ContentPublicNested<ContentFieldsOf<TDefinition>, TName> &
     ContentPublicPeopleColumns<TDefinition> &
     ContentTagReadValues<TDefinition> & {
@@ -2767,6 +2800,21 @@ type ContentPublicPeopleColumns<TDefinition> = {
       ? ContentPublicPerson[]
       : ContentPublicPerson | null
     : ContentPublicPerson | null;
+};
+
+/**
+ * `<field>Attribution` beside each `publicApi.people` field that has
+ * `historicalAttribution: true`. `null` while the record has an account, and
+ * for a record nobody described.
+ */
+type ContentPublicAttributionColumns<TDefinition> = {
+  [
+    K in ContentPublicPeopleName<TDefinition> as K extends keyof ContentFieldsOf<TDefinition>
+      ? ContentFieldsOf<TDefinition>[K] extends { historicalAttribution: true }
+        ? `${K}Attribution`
+        : never
+      : never
+  ]: ContentPublicAttribution | null;
 };
 
 /**

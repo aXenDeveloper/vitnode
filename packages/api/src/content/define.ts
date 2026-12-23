@@ -93,6 +93,7 @@ import {
   resolveVisibility,
 } from "./define-lifecycle";
 import { resolveMove } from "./define-move";
+import { resolveContentProvenance } from "./define-provenance";
 import { resolvePublicApi } from "./define-public-api";
 import { resolvePublicWrite } from "./define-public-write";
 import { resolveReactions } from "./define-reactions";
@@ -938,6 +939,17 @@ export const defineContentType = <
       ContentLocalizationEnabled<TLocalization>
     >,
     permissionModule,
+    provenance: resolveContentProvenance({
+      fields: fieldMap,
+      id,
+      leaves: resolvedAdvanced.leaves,
+      localization: resolvedLocalization,
+      tableName,
+      tableNames: [
+        ...resolvedAdvanced.junctions,
+        ...resolvedAdvanced.repeatables,
+      ].map(entry => entry.tableName),
+    }),
     publication: {
       enabled: publicationEnabled as TPublication,
     },

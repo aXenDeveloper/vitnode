@@ -76,6 +76,14 @@ const richTextFileIds = (value: unknown, into: Set<number>): void => {
   if (Array.isArray(value.content)) richTextFileIds(value.content, into);
 };
 
+/** The files a document's upload nodes name - what the download route can serve. */
+export const richTextUploadFileIdsOf = (value: unknown): Set<number> => {
+  const into = new Set<number>();
+  richTextFileIds(value, into);
+
+  return into;
+};
+
 export const richTextFileIdsOf = (value: unknown): Set<number> => {
   const into = new Set<number>();
   const walk = (node: unknown): void => {
