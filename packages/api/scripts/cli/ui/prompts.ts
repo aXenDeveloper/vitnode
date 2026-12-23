@@ -50,7 +50,7 @@ const cancelled = () =>
  */
 export const createPrompter = (ui: Ui): Prompter => {
   const ask = async <T>(
-    prompt: (clack: typeof Clack) => Promise<symbol | T>,
+    prompt: (clack: typeof Clack) => Promise<T | typeof Clack.CANCEL_SYMBOL>,
   ): Promise<T> => {
     if (!ui.interactive) {
       throw new UserError(
@@ -61,7 +61,7 @@ export const createPrompter = (ui: Ui): Prompter => {
     const clack = await import("@clack/prompts");
     const answer = await prompt(clack);
     // Ctrl+C and Esc resolve with a cancel symbol instead of throwing.
-    if (typeof answer === "symbol") throw cancelled();
+    if (clack.isCancel(answer)) throw cancelled();
 
     return answer;
   };
@@ -84,7 +84,7 @@ export const createPrompter = (ui: Ui): Prompter => {
             message,
             options: toOptions(choices),
             required: true,
-          }) as Promise<symbol | T[]>,
+          }) as Promise<T[] | typeof Clack.CANCEL_SYMBOL>,
       ),
     select: async <T extends string>(
       message: string,
@@ -97,7 +97,7 @@ export const createPrompter = (ui: Ui): Prompter => {
             initialValue: options.default,
             message,
             options: toOptions(choices),
-          }) as Promise<symbol | T>,
+          }) as Promise<T | typeof Clack.CANCEL_SYMBOL>,
       ),
     text: async (message, options = {}) => {
       const { default: fallback = "", validate } = options;
