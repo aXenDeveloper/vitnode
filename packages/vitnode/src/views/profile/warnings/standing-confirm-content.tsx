@@ -94,7 +94,8 @@ const StandingConfirmContent = ({
   const t = useTranslations("core.moderation.profile_card.confirm");
   const tWarn = useTranslations("core.moderation.warn");
   const queryClient = useQueryClient();
-  const revoking = confirm.kind === "revoke";
+  const tLift = useTranslations("core.moderation.warn.sanctions.lift_types");
+  const liftedType = confirm.kind === "lift" ? confirm.suspension.type : null;
   const formSchema = z.object({
     reason: z
       .string({ error: t("reason_required") })
@@ -117,7 +118,7 @@ const StandingConfirmContent = ({
           });
 
     if (!result.ok) {
-      toast.error(revoking ? t("revoke_failed") : t("lift_failed"), {
+      toast.error(liftedType ? t("lift_failed") : t("revoke_failed"), {
         description: tWarn(
           `errors.${result.failure === "conflict" ? "unknown" : result.failure}`,
         ),
@@ -127,11 +128,11 @@ const StandingConfirmContent = ({
     }
 
     toast.success(
-      revoking ? tWarn("revoke.done") : tWarn("sanctions.lifted_done"),
+      liftedType ? tLift(`${liftedType}.done`) : tWarn("revoke.done"),
       {
-        description: revoking
-          ? tWarn("revoke.done_desc")
-          : tWarn("sanctions.lifted_done_desc"),
+        description: liftedType
+          ? tLift(`${liftedType}.done_desc`)
+          : tWarn("revoke.done_desc"),
       },
     );
     await Promise.all([
@@ -145,10 +146,10 @@ const StandingConfirmContent = ({
     <>
       <DialogHeader>
         <DialogTitle className="text-balance">
-          {revoking ? tWarn("revoke.title") : tWarn("sanctions.lift_title")}
+          {liftedType ? tLift(`${liftedType}.title`) : tWarn("revoke.title")}
         </DialogTitle>
         <DialogDescription className="text-pretty">
-          {revoking ? tWarn("revoke.desc") : tWarn("sanctions.lift_desc")}
+          {liftedType ? tLift(`${liftedType}.desc`) : tWarn("revoke.desc")}
         </DialogDescription>
       </DialogHeader>
       <Subject confirm={confirm} />
@@ -171,15 +172,15 @@ const StandingConfirmContent = ({
           <>
             {fields.reason}
             <ReasonFormFooter>
-              {revoking ? (
+              {liftedType ? (
                 <>
-                  <ArrowCounterClockwiseIcon aria-hidden="true" />
-                  {tWarn("revoke.button")}
+                  <ShieldSlashIcon aria-hidden="true" weight="duotone" />
+                  {tLift(`${liftedType}.button`)}
                 </>
               ) : (
                 <>
-                  <ShieldSlashIcon aria-hidden="true" weight="duotone" />
-                  {tWarn("sanctions.lift")}
+                  <ArrowCounterClockwiseIcon aria-hidden="true" />
+                  {tWarn("revoke.button")}
                 </>
               )}
             </ReasonFormFooter>

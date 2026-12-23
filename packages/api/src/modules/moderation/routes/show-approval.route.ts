@@ -2,12 +2,15 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { showContentSubmission } from "@/content/approvals/server/queue";
+import { contentAuthorStanding } from "@/lib/moderation/sanctions/load";
 
 import { decisionErrorSchema, idParams, itemSchema } from "../approvals.schema";
 import { reviewableSubmission } from "../lib/approvals";
 import { json } from "../moderation.schema";
 
 const detailSchema = itemSchema.extend({
+  /** `false` for your own content that a sanction sent here. */
+  canApprove: z.boolean(),
   baseValues: z.record(z.string(), z.unknown()).nullable(),
   current: z.record(z.string(), z.unknown()).nullable(),
   fields: z.array(z.object({ kind: z.string(), name: z.string() })),
@@ -36,10 +39,19 @@ export const showApprovalRoute = buildRoute({
     },
   },
   handler: async c => {
-    const { row } = await reviewableSubmission(c, c.req.valid("param").id);
+    const { moderator, row } = await reviewableSubmission(
+      c,
+      c.req.valid("param").id,
+    );
+    const canApprove =
+      row.authorId !== moderator.user.id ||
+      (row.requirement === null &&
+        (await contentAuthorStanding(c, moderator.user.id)) === "allowed");
 
-    return c.json(await showContentSubmission(c, row), 200, {
-      "Cache-Control": "private, no-store",
-    });
+    return c.json(
+      { ...(await showContentSubmission(c, row)), canApprove },
+      200,
+      { "Cache-Control": "private, no-store" },
+    );
   },
 });

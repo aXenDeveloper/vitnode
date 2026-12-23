@@ -79,12 +79,19 @@ export const signInWithPassword = async ({
 
   let passwordHash = user.password;
   if (passwords.needsUpgrade(passwordHash)) {
+    // Derived outside any transaction: it is slow on purpose.
     const upgraded = await passwords.encryptPassword(password);
     const [updated] = await db
       .update(core_users)
       .set({ password: upgraded })
+      // The revision too: a hold placed while the key was derived, even one
+      // released since, must not leave a trace of this attempt.
       .where(
-        and(eq(core_users.id, user.id), eq(core_users.password, passwordHash)),
+        and(
+          eq(core_users.id, user.id),
+          eq(core_users.password, passwordHash),
+          eq(core_users.authRevision, user.authRevision),
+        ),
       )
       .returning({ id: core_users.id });
     if (!updated) throw new HTTPException(403);

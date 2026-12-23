@@ -111,7 +111,9 @@
           "parent_unavailable": "You can’t reply to that comment anymore. Reply higher up in the thread.",
           "topic_unavailable": "This topic no longer takes comments.",
           "filtered_word": "Remove: {words}",
-          "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer."
+          "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
+          "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
+          "approval_required": "Someone else has to publish this for you. Ask a moderator."
         },
         "filtered": "Some of what you wrote isn’t allowed here. Change it and try again."
       },
@@ -343,6 +345,10 @@
         "window_closed": {
           "title": "You can’t edit this topic anymore",
           "desc": "The time to edit it has run out. Ask a moderator if something needs fixing."
+        },
+        "restricted": {
+          "title": "You can’t edit right now",
+          "desc": "Staff stopped you from posting and editing. Your account status says until when."
         }
       },
       "approval": {
@@ -656,7 +662,8 @@
         "max_choices": "Pick a limit from 2 to the number of choices.",
         "filtered_word": "Remove the words this site doesn’t allow.",
         "polls_disabled": "This forum doesn’t take polls.",
-        "results_not_allowed": "This forum shows results only after voting."
+        "results_not_allowed": "This forum shows results only after voting.",
+        "posting_restricted": "Staff stopped you from posting and editing for now."
       },
       "composer": {
         "add": "Add poll",

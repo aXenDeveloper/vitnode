@@ -100,6 +100,8 @@ export const CORE_AUDIT_ACTIONS = defineAuditActions([
   { action: "role.created", targetType: "role" },
   { action: "role.updated", targetType: "role" },
   { action: "role.deleted", targetType: "role" },
+  { action: "role.sanction_applied", targetType: "role" },
+  { action: "role.sanction_revoked", targetType: "role" },
   { action: "admin_permissions.created", targetType: "staff_entry" },
   { action: "admin_permissions.updated", targetType: "staff_entry" },
   { action: "admin_permissions.deleted", targetType: "staff_entry" },

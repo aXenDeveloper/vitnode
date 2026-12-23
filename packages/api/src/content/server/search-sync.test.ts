@@ -10,6 +10,7 @@ import {
   testPostContentType,
   testSearchablePostContentType,
 } from "@/tests/content-fixtures";
+import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
   ROOT_STAFF_PERMISSIONS,
@@ -118,6 +119,7 @@ const harness = async ({
         await Promise.resolve();
       },
     });
+    c.set("db", createMemoryDb([]).db as unknown as Context["var"]["db"]);
     c.set("admin", {
       user: { id: ADMIN_ID },
     } as unknown as Context["var"]["admin"]);

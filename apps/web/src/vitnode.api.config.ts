@@ -13,8 +13,6 @@ import { StripePaymentAdapter } from '@vitnode/stripe'
 import { SupabaseStorageAdapter } from '@vitnode/supabase-storage'
 import { config } from 'dotenv'
 import { drizzle } from 'drizzle-orm/postgres-js'
-import { newsroomApiPlugin } from 'newsroom/config.api'
-import { paymentsDemoApiPlugin } from 'payments-demo/config.api'
 
 import { contentModules, frontendPlugins } from './generated/api-config.gen'
 import { appMessages } from './locales/app'
@@ -42,12 +40,7 @@ export const POSTGRES_URL =
  * them - `buildApiConfig` treats all of them as optional.
  */
 export const vitNodeApiConfig = buildApiConfig({
-  plugins: [
-    blogApiPlugin(),
-    forumApiPlugin(),
-    newsroomApiPlugin(),
-    paymentsDemoApiPlugin(),
-  ],
+  plugins: [blogApiPlugin(), forumApiPlugin()],
   contentModules,
   frontendPlugins,
   storage: {

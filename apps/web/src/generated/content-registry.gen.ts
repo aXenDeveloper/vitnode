@@ -19,13 +19,11 @@ import { buildContentFrontendRegistry, setContentFrontendRegistry } from '@vitno
 
 import { adminContent as adminContent0 } from '@vitnode/blog/admin/content'
 import { adminContent as adminContent1 } from '@vitnode/forum/admin/content'
-import { adminContent as adminContent2 } from 'newsroom/admin/content'
 
 
 export const pluginContentTypes = [
   adminContent0, // @vitnode/blog
   adminContent1, // @vitnode/forum
-  adminContent2, // newsroom
 ] satisfies ContentFrontendPluginSource[]
 
 export const contentRegistry = buildContentFrontendRegistry(pluginContentTypes)

@@ -22,10 +22,14 @@ import { PasskeyModel } from "./passkey";
 /** How long one confirmation covers further sensitive actions in this session. */
 export const IDENTITY_CONFIRMATION_TTL_MS = 10 * 60_000;
 
-/** Remembers that the member just proved it is them with a second factor. */
+/**
+ * Remembers that the member just proved it is them with a second factor. Pass
+ * the transaction that spends the code as `db`.
+ */
 export const markIdentityConfirmed = async (
   c: Context,
   { admin }: { admin: boolean },
+  db: Pick<Context["var"]["db"], "update"> = c.get("db"),
 ): Promise<void> => {
   const { authorization } = c.get("core");
   const token = getCookie(
@@ -35,8 +39,7 @@ export const markIdentityConfirmed = async (
   if (!token) return;
 
   const table = admin ? core_admin_sessions : core_sessions;
-  await c
-    .get("db")
+  await db
     .update(table)
     .set({ identityConfirmedAt: new Date() })
     .where(eq(table.token, await hashSessionToken(token)));

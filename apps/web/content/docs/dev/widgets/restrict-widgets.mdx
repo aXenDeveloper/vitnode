@@ -72,7 +72,7 @@ Use `"always"` for widgets the API never checked, such as a live import. [Valida
 
 ## Share one list
 
-When a field and the page that renders it accept the same widgets, export the list from its own module. The newsroom plugin keeps its lists in `src/content/page-blocks.ts`:
+When a field and the page that renders it accept the same widgets, export the list from its own module. For example, a `newsroom` plugin can keep its lists in `src/content/page-blocks.ts`:
 
 ```ts title="plugins/newsroom/src/content/page-blocks.ts"
 export const PAGE_BLOCKS_ALLOWED = [
@@ -88,4 +88,4 @@ export const PAGE_SIDEBAR_BLOCKS_ALLOWED = ['core:text'] as const
 
 ## Check the result
 
-Sign in as an administrator, open `/newsroom/zones` and choose **Edit widgets** from the user menu. **Add widget** on the sidebar zone lists only **Text**, because the sidebar allows `core:text` alone. Drag the callout from another zone onto the sidebar: the sidebar turns red and refuses it. Every refusal a page save can answer is in [Saving layouts](/docs/dev/widgets/saving-layouts#when-a-save-is-refused).
+Sign in as an administrator, open your page and choose **Edit widgets** from the user menu. **Add widget** on the sidebar zone lists only **Text**, because the sidebar allows `core:text` alone. Drag the callout from another zone onto the sidebar: the sidebar turns red and refuses it. Every refusal a page save can answer is in [Saving layouts](/docs/dev/widgets/saving-layouts#when-a-save-is-refused).

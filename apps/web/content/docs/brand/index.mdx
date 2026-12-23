@@ -1,16 +1,63 @@
 ---
-title: Introduction
-description: Use Tabby, the VitNode logo and the blue palette in your apps and plugins.
-icon: Power
+title: Brand assets
+description: Find the VitNode logo, profile pictures and graphics for social media.
+icon: Sparkle
 ---
 
-Use VitNode's brand assets in your app, plugin or blog post. Everything here ships in `@vitnode/core` or is available to download.
+import {
+  CatIcon,
+  HexagonIcon,
+  ImageIcon,
+  LinkIcon,
+  ShareNetworkIcon,
+  UserCircleIcon,
+} from '@phosphor-icons/react/ssr'
+
+<Cards className="*:scroll-mt-44 md:*:scroll-mt-32 [&_:target]:border-fd-primary/60">
+  <Card
+    id="logos"
+    icon={<HexagonIcon aria-hidden weight="duotone" />}
+    title="Logos"
+    href="/docs/brand/logos"
+    description="Transparent logos for light and dark backgrounds."
+  />
+  <Card
+    id="avatars"
+    icon={<UserCircleIcon aria-hidden weight="duotone" />}
+    title="Avatars"
+    href="/docs/brand/avatars"
+    description="Square profile pictures with a white, dark or transparent background."
+  />
+  <Card
+    id="social-media-cover"
+    icon={<ImageIcon aria-hidden weight="duotone" />}
+    title="Social media covers"
+    href="/docs/brand/social-media-covers"
+    description="Banners for profiles, company pages, channels and servers."
+  />
+  <Card
+    id="social-posts-and-link-previews"
+    icon={<ShareNetworkIcon aria-hidden weight="duotone" />}
+    title="Social posts"
+    href="/docs/brand/social-posts"
+    description="English and Polish images for landscape, square and portrait posts."
+  />
+  <Card
+    icon={<LinkIcon aria-hidden weight="duotone" />}
+    title="Link previews"
+    href="/docs/brand/link-previews"
+    description="Open Graph images for sharing the VitNode homepage."
+  />
+  <Card
+    icon={<CatIcon aria-hidden weight="duotone" />}
+    title="Pet"
+    href="/docs/brand/pet"
+    description="Meet Tabby and download any of the 14 poses as SVG or PNG."
+  />
+</Cards>
+
+## Pet and colors
 
 <Preview name="pet" />
 
-## What's here
-
-| Asset | What it is |
-| --- | --- |
-| [Tabby, the pet](/docs/brand/pet) | A paper cat with 14 states, from `hello` to `dizzy`, folded from flat facets like the logo and shaded in its blues. Use it in your UI or download it as SVG or PNG |
-| [The palette](/docs/ui/colors) | Tabby and the logo use the same blues as the UI's primary color, documented with every other token |
+Tabby shares the logo’s blues. See the [color palette](/docs/ui/colors) for the values in light and dark mode.

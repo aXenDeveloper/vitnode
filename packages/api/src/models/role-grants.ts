@@ -24,6 +24,7 @@ import {
   roleGrantExtendedEvent,
 } from "@/events/roles";
 import { writeAuditLog } from "@/lib/audit/write";
+import { disconnectSuspendedMembers } from "@/lib/moderation/sanctions/connections";
 import {
   roleExpiredNotification,
   roleExpiringNotification,
@@ -182,6 +183,13 @@ const resolveExpiry = ({
   return expiresAt;
 };
 
+/**
+ * A new end that comes before the current one. Added days never do, except on a
+ * grant without an end.
+ */
+const endsSooner = (current: Date | null, expiresAt?: Date): boolean =>
+  current === null || (expiresAt !== undefined && expiresAt < current);
+
 export interface GrantRoleInput {
   /** Who did it; `null` for the system (a promotion rule). */
   createdById?: null | number;
@@ -203,6 +211,16 @@ export interface GrantRoleResult {
   /** `true` when a running grant of the same role got more time instead. */
   extended: boolean;
   grantId: number;
+}
+
+/**
+ * The roles a member starts and stops holding, primary and secondary together.
+ * A role that waits under a temporary one and is put off or dropped counts as
+ * removed.
+ */
+export interface RoleMembershipChange {
+  added: number[];
+  removed: number[];
 }
 
 interface GrantRow {
@@ -281,6 +299,7 @@ export const invalidateMemberRoles = async (
   await Promise.all([
     invalidateAllStaffPermissions(c),
     invalidateSessionCacheForUser(c, userId),
+    disconnectSuspendedMembers(c, [userId]),
   ]);
 };
 
@@ -355,13 +374,8 @@ export class RoleGrantsModel {
       .limit(1);
     if (!user) throw new RoleGrantError("user_not_found");
 
-    const plan = planGrantEnd({
+    const plan = await this.planEnd(tx, grant, {
       currentPrimaryRoleId: user.roleId,
-      defaultRoleId: await readDefaultRoleId(tx),
-      grant,
-      previousRoleUsable:
-        grant.previousRoleId !== null &&
-        (await this.assignableRole(tx, grant.previousRoleId)),
       reason,
     });
 
@@ -464,6 +478,45 @@ export class RoleGrantsModel {
       },
       tx,
     );
+  }
+
+  private async planEnd(
+    db: RoleGrantsDb,
+    grant: GrantRow,
+    {
+      currentPrimaryRoleId,
+      reason,
+    }: { currentPrimaryRoleId: number; reason: RoleGrantEndReason },
+  ): Promise<GrantEndPlan> {
+    return planGrantEnd({
+      currentPrimaryRoleId,
+      defaultRoleId: await readDefaultRoleId(db),
+      grant,
+      previousRoleUsable:
+        grant.previousRoleId !== null &&
+        (await this.assignableRole(db, grant.previousRoleId)),
+      reason,
+    });
+  }
+
+  /** The roles a member holds now, or `null` for an unknown member. */
+  private async readHeldRoles(userId: number) {
+    const [[user], secondary] = await Promise.all([
+      this.db
+        .select({ roleId: core_users.roleId })
+        .from(core_users)
+        .where(eq(core_users.id, userId))
+        .limit(1),
+      this.db
+        .select({
+          grantId: core_users_secondary_roles.grantId,
+          roleId: core_users_secondary_roles.roleId,
+        })
+        .from(core_users_secondary_roles)
+        .where(eq(core_users_secondary_roles.userId, userId)),
+    ]);
+
+    return user ? { primary: user.roleId, secondary } : null;
   }
 
   private async userLabel(tx: RoleGrantsDb, userId: number): Promise<string> {
@@ -811,6 +864,135 @@ export class RoleGrantsModel {
       extended: !result.created,
       grantId: result.grantId,
     };
+  }
+
+  /**
+   * What {@link end} would change for the member if staff ended the grant now,
+   * without writing anything: the role that comes back counts as added. Nothing
+   * changes when the grant already ended. For permission checks before the
+   * write.
+   *
+   * @throws {RoleGrantError} `grant_not_found`.
+   */
+  async previewEnd(grantId: number): Promise<RoleMembershipChange> {
+    const [grant] = await this.db
+      .select(grantColumns)
+      .from(core_users_role_grants)
+      .where(eq(core_users_role_grants.id, grantId))
+      .limit(1);
+    if (!grant) throw new RoleGrantError("grant_not_found");
+    const held = grant.endedAt ? null : await this.readHeldRoles(grant.userId);
+    if (!held) return { added: [], removed: [] };
+
+    const plan = await this.planEnd(this.db, grant, {
+      currentPrimaryRoleId: held.primary,
+      reason: "revoked",
+    });
+    const before = new Set([
+      held.primary,
+      ...held.secondary.map(row => row.roleId),
+    ]);
+    const after = new Set([
+      plan.setPrimaryRoleId ?? held.primary,
+      ...held.secondary
+        .filter(row => plan.secondary !== "remove" || row.grantId !== grant.id)
+        .map(row => row.roleId),
+    ]);
+
+    return {
+      added: [...after].filter(id => !before.has(id)),
+      removed: [...before].filter(id => !after.has(id)),
+    };
+  }
+
+  /**
+   * What {@link extend} would change for the member, without writing anything.
+   * An earlier end is {@link end} a little later, as nobody is asked when it
+   * comes, so it counts as {@link previewEnd}. A later one puts off the role
+   * that would come back, so it counts as {@link previewKeep}. For permission
+   * checks before the write.
+   *
+   * @throws {RoleGrantError} `grant_not_found`.
+   */
+  async previewExtend(
+    grantId: number,
+    { expiresAt }: { days?: number; expiresAt?: Date },
+  ): Promise<RoleMembershipChange> {
+    const [grant] = await this.db
+      .select({ expiresAt: core_users_role_grants.expiresAt })
+      .from(core_users_role_grants)
+      .where(eq(core_users_role_grants.id, grantId))
+      .limit(1);
+    if (!grant) throw new RoleGrantError("grant_not_found");
+
+    return endsSooner(grant.expiresAt, expiresAt)
+      ? await this.previewEnd(grantId)
+      : await this.previewKeep(grantId);
+  }
+
+  /**
+   * What {@link grant} would change for the member, without writing anything. A
+   * primary grant takes the current primary role away, unless they also hold
+   * that role as a secondary one, and puts off the role waiting under a
+   * temporary one it replaces. A running grant of the same role only gets a
+   * new end, see {@link previewExtend}. The granted role always counts as added:
+   * an extension is more time in it. For permission checks before the write.
+   */
+  async previewGrant({
+    expiresAt,
+    roleId,
+    slot,
+    userId,
+  }: Pick<
+    GrantRoleInput,
+    "expiresAt" | "roleId" | "slot" | "userId"
+  >): Promise<RoleMembershipChange> {
+    const [held, [running]] = await Promise.all([
+      this.readHeldRoles(userId),
+      this.db
+        .select({ id: core_users_role_grants.id })
+        .from(core_users_role_grants)
+        .where(
+          and(
+            eq(core_users_role_grants.userId, userId),
+            eq(core_users_role_grants.roleId, roleId),
+            isNull(core_users_role_grants.endedAt),
+          ),
+        )
+        .limit(1),
+    ]);
+    if (running) {
+      const change = await this.previewExtend(running.id, { expiresAt });
+
+      return { ...change, added: [roleId, ...change.added] };
+    }
+    if (slot === "secondary" || !held) return { added: [roleId], removed: [] };
+
+    const replaced = await readRunningPrimaryGrant(this.db, userId);
+    const { removed } = replaced
+      ? await this.previewKeep(replaced.id)
+      : { removed: [] };
+    const keepsPrimary =
+      held.primary === roleId ||
+      held.secondary.some(row => row.roleId === held.primary);
+
+    return {
+      added: [roleId],
+      removed: keepsPrimary ? removed : [held.primary, ...removed],
+    };
+  }
+
+  /**
+   * What keeping a temporary role would change for the member, without writing
+   * anything: the role that {@link end} would bring back does not come. For
+   * permission checks before the write.
+   *
+   * @throws {RoleGrantError} `grant_not_found`.
+   */
+  async previewKeep(grantId: number): Promise<RoleMembershipChange> {
+    const { added } = await this.previewEnd(grantId);
+
+    return { added: [], removed: added };
   }
 
   /**

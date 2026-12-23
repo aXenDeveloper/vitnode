@@ -442,16 +442,14 @@
       "forum": "Forum",
       "discover": "Discover",
       "discover_description": "Fresh posts from every corner of the site.",
-      "browse": "Browse",
-      "browse_description": "A paginated list, shipped by the newsroom plugin.",
       "search": "Search",
       "solutions": "Solutions",
       "home": "Home"
     },
     "meta": {
       "home": {
-        "title": "Plugin-first app framework for AI coding agents",
-        "imageTitle": "Plugin-first app framework\nfor AI coding agents",
+        "title": "Plugin-first app framework for AI agents",
+        "imageTitle": "Plugin-first app framework\nfor AI agents",
         "description": "VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons."
       },
       "plugins": {
@@ -508,7 +506,7 @@
       "legal": "Legal"
     },
     "screens": {
-      "coast": "VitNode. {title}. The AdminCP article list against a coastal backdrop with Kiti and a lighthouse.",
+      "coast": "VitNode. {title}. The article list in AdminCP and the blog on a phone, with Kiti and a lighthouse in the background.",
       "aiReview": "The blog editor with an AI review listing suggested improvements to a draft.",
       "aiTranslation": "A forum topic translated into Polish with a link to read the original.",
       "aiUsage": "The AI overview with a monthly spending chart, run counts and costs.",

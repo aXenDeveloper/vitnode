@@ -2,7 +2,6 @@ import {
   ArrowClockwiseIcon,
   ArrowRightIcon,
   ArrowSquareOutIcon,
-  ShieldWarningIcon,
   UserIcon,
   UserMinusIcon,
   WarningIcon,
@@ -48,8 +47,10 @@ import type { ModcpMemberStanding } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
 import { MarkSpammerButton } from "../spam/mark-spammer-button";
-import { LiftSanctionButton } from "./warning-list";
-import { SanctionSummary } from "./warning-sanction";
+import {
+  MemberRestrictions,
+  RestrictMemberButton,
+} from "./member-restrictions";
 import {
   memberSearchQueryOptions,
   memberStandingQueryOptions,
@@ -286,51 +287,6 @@ const useCollapse = () => {
   };
 };
 
-const SuspensionNotice = ({ standing }: { standing: ModcpMemberStanding }) => {
-  const t = useTranslations("core.moderation.warn");
-  const collapse = useCollapse();
-  const sanction =
-    standing.sanctions?.find(candidate => candidate.active) ?? null;
-
-  return (
-    <AnimatePresence initial={false}>
-      {sanction ? (
-        <m.div className="overflow-hidden" key={sanction.id} {...collapse}>
-          <div className="bg-destructive/5 border-destructive/20 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2">
-            <p className="text-muted-foreground flex items-start gap-2 text-sm leading-relaxed text-pretty">
-              <ShieldWarningIcon
-                aria-hidden="true"
-                className="text-destructive mt-0.5 size-4 shrink-0"
-                weight="duotone"
-              />
-              <span>
-                <span className="text-foreground font-medium">
-                  {sanction.endsAt
-                    ? t("sanctions.temporary")
-                    : t("sanctions.indefinite")}
-                </span>
-                {" · "}
-                <SanctionSummary
-                  sanction={{
-                    durationMinutes: sanction.threshold?.durationMinutes,
-                    endsAt: sanction.endsAt,
-                  }}
-                />
-                {sanction.threshold
-                  ? ` ${t("sanctions.from_threshold", { points: sanction.threshold.points })}.`
-                  : null}
-              </span>
-            </p>
-            {standing.permissions.manageSanctions ? (
-              <LiftSanctionButton sanction={sanction} />
-            ) : null}
-          </div>
-        </m.div>
-      ) : null}
-    </AnimatePresence>
-  );
-};
-
 const MemberBandBody = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.moderation.warn");
   const tGlobal = useTranslations("core.global");
@@ -435,13 +391,14 @@ const MemberBandBody = ({ userId }: { userId: number }) => {
             {t("member.profile")}
           </Link>
           <WarnThisMember standing={data} />
+          <RestrictMemberButton standing={data} />
           {data.permissions.manageSanctions ? (
             <MarkSpammerButton name={data.user.name} userId={data.user.id} />
           ) : null}
           <ClearMemberButton />
         </div>
       </m.div>
-      <SuspensionNotice standing={data} />
+      <MemberRestrictions standing={data} />
       {data.hiddenWarnings > 0 ? (
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {t("member.hidden_warnings", { count: data.hiddenWarnings })}

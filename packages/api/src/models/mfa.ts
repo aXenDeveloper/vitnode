@@ -23,14 +23,14 @@ import {
   core_users_mfa_recovery_codes,
 } from "@/database/mfa";
 import { core_sessions } from "@/database/sessions";
+import { core_users } from "@/database/users";
 import { userMfaRecoveryCodeUsedEvent } from "@/events/users";
 import {
   AccountHeldError,
-  assertCanAuthenticate,
   bindAuthProof,
   lockEligibleAccount,
 } from "@/lib/account-holds/auth-state";
-import { openSecret } from "@/lib/crypto/secret-box";
+import { loadSecretBoxKey, openWithKey } from "@/lib/crypto/secret-box";
 import {
   mfaLockedNotification,
   mfaRecoveryCodeUsedNotification,
@@ -89,9 +89,9 @@ const deviceBindingHash = async (publicId: string): Promise<string> =>
 export const findMfa = async (
   c: Context,
   userId: number,
+  db: Pick<Db, "select"> = c.get("db"),
 ): Promise<null | typeof core_users_mfa.$inferSelect> => {
-  const [row] = await c
-    .get("db")
+  const [row] = await db
     .select()
     .from(core_users_mfa)
     .where(eq(core_users_mfa.userId, userId))
@@ -101,15 +101,18 @@ export const findMfa = async (
 };
 
 /** Whether the member finished setting up an authenticator app. */
-export const hasTotp = async (c: Context, userId: number): Promise<boolean> =>
-  Boolean((await findMfa(c, userId))?.enabledAt);
+export const hasTotp = async (
+  c: Context,
+  userId: number,
+  db?: Pick<Db, "select">,
+): Promise<boolean> => Boolean((await findMfa(c, userId, db))?.enabledAt);
 
 export const countRecoveryCodesLeft = async (
   c: Context,
   userId: number,
+  db: Pick<Db, "select"> = c.get("db"),
 ): Promise<number> => {
-  const [row] = await c
-    .get("db")
+  const [row] = await db
     .select({ left: count() })
     .from(core_users_mfa_recovery_codes)
     .where(
@@ -152,6 +155,13 @@ export const replaceRecoveryCodes = async (
  * must use two-factor sign-in is asked to set it up again.
  */
 export const deleteMfa = async (tx: Db | Tx, userId: number): Promise<void> => {
+  // The account first, like everything else that locks these rows: a code being
+  // accepted right now finishes before, instead of the two blocking each other.
+  await tx
+    .select({ id: core_users.id })
+    .from(core_users)
+    .where(eq(core_users.id, userId))
+    .for("update");
   await tx
     .delete(core_mfa_challenges)
     .where(eq(core_mfa_challenges.userId, userId));
@@ -169,17 +179,31 @@ export const deleteMfa = async (tx: Db | Tx, userId: number): Promise<void> => {
     .where(eq(core_admin_sessions.userId, userId));
 };
 
-/** Refuses the member's authenticator codes for a while, and tells them once. */
+export type AcceptedMfaCode =
+  | { method: "recovery"; recoveryCodesLeft: number }
+  | { method: "totp" };
+
+/**
+ * What a transaction found out about a code. Every kind is a result, not an
+ * error: the count of wrong codes and the lock have to commit.
+ */
+type MfaCodeOutcome =
+  | { accepted: AcceptedMfaCode; kind: "accepted"; recoveryCodeId?: number }
+  | { kind: "locked"; lockedNow: boolean; until: Date }
+  | { kind: "rejected" };
+
+const REJECTED: MfaCodeOutcome = { kind: "rejected" };
+
+/** Refuses the member's authenticator codes for a while. */
 const lockTotp = async (
-  c: Context,
+  tx: Tx,
   userId: number,
   now: Date,
-): Promise<never> => {
-  const lockedUntil = new Date(now.getTime() + MFA_LOCK_MS);
-  const [locked] = await c
-    .get("db")
+): Promise<MfaCodeOutcome> => {
+  const until = new Date(now.getTime() + MFA_LOCK_MS);
+  const [locked] = await tx
     .update(core_users_mfa)
-    .set({ failedAttempts: 0, lockedUntil })
+    .set({ failedAttempts: 0, lockedUntil: until })
     .where(
       and(
         eq(core_users_mfa.userId, userId),
@@ -188,32 +212,24 @@ const lockTotp = async (
     )
     .returning({ userId: core_users_mfa.userId });
 
-  if (locked) {
-    await sendSecurityAlert(c, async notifications =>
-      notifications.publish({
-        actorId: null,
-        data: {},
-        idempotencyKey: `mfa-locked:${userId}:${lockedUntil.getTime()}`,
-        recipients: [userId],
-        type: mfaLockedNotification,
-      }),
-    );
-  }
-
-  throw new MfaLockedError(lockedUntil);
+  return { kind: "locked", lockedNow: Boolean(locked), until };
 };
 
-const acceptTotp = async (
+interface TakeCodeArgs {
+  code: string;
+  /** From `loadSecretBoxKey`, loaded before the transaction. */
+  secretKey: CryptoKey;
+  userId: number;
+}
+
+const takeTotp = async (
   c: Context,
-  userId: number,
-  code: string,
-): Promise<boolean> => {
+  tx: Tx,
+  { code, secretKey, userId }: TakeCodeArgs,
+): Promise<MfaCodeOutcome> => {
   const { acceptTotpCode } = await import("@/lib/mfa/totp");
-  const db = c.get("db");
   const now = new Date();
-  // Counted before the code is checked, so requests sent in parallel cannot
-  // try more codes than the limit allows.
-  const [row] = await db
+  const [row] = await tx
     .update(core_users_mfa)
     .set({ failedAttempts: sql`${core_users_mfa.failedAttempts} + 1` })
     .where(
@@ -229,16 +245,16 @@ const acceptTotp = async (
     .returning();
 
   if (!row) {
-    const current = await findMfa(c, userId);
+    const current = await findMfa(c, userId, tx);
     if (
       current?.enabledAt &&
       current.lockedUntil &&
       current.lockedUntil > now
     ) {
-      throw new MfaLockedError(current.lockedUntil);
+      return { kind: "locked", lockedNow: false, until: current.lockedUntil };
     }
 
-    return false;
+    return REJECTED;
   }
 
   const step =
@@ -247,20 +263,21 @@ const acceptTotp = async (
       : acceptTotpCode({
           code,
           lastUsedStep: row.lastUsedStep,
-          secret: await openSecret(c, mfaSecretPurpose(userId), row.totpSecret),
+          secret: await openWithKey(
+            secretKey,
+            mfaSecretPurpose(userId),
+            row.totpSecret,
+          ),
         });
 
   if (step === null) {
-    if (row.failedAttempts >= MFA_ACCOUNT_MAX_ATTEMPTS) {
-      return await lockTotp(c, userId, now);
-    }
-
-    return false;
+    return row.failedAttempts >= MFA_ACCOUNT_MAX_ATTEMPTS
+      ? await lockTotp(tx, userId, now)
+      : REJECTED;
   }
 
-  // Conditional on the step, so two requests racing with one code cannot both
-  // pass: the second finds the step already taken.
-  const [updated] = await db
+  // Conditional on the step, so one code never passes twice.
+  const [updated] = await tx
     .update(core_users_mfa)
     .set({ failedAttempts: 0, lastUsedStep: step, lockedUntil: null })
     .where(
@@ -274,17 +291,18 @@ const acceptTotp = async (
     )
     .returning({ userId: core_users_mfa.userId });
 
-  return Boolean(updated);
+  return updated
+    ? { accepted: { method: "totp" }, kind: "accepted" }
+    : REJECTED;
 };
 
-const acceptRecoveryCode = async (
+const takeRecoveryCode = async (
   c: Context,
-  userId: number,
-  code: string,
-): Promise<null | number> => {
+  tx: Tx,
+  { code, userId }: Pick<TakeCodeArgs, "code" | "userId">,
+): Promise<MfaCodeOutcome> => {
   const { hashRecoveryCode } = await import("@/lib/mfa/totp");
-  const [used] = await c
-    .get("db")
+  const [used] = await tx
     .update(core_users_mfa_recovery_codes)
     .set({ usedAt: new Date() })
     .where(
@@ -298,65 +316,139 @@ const acceptRecoveryCode = async (
       ),
     )
     .returning({ id: core_users_mfa_recovery_codes.id });
-  if (!used) return null;
+  if (!used) return REJECTED;
 
-  const remaining = await countRecoveryCodesLeft(c, userId);
-  await c.get("notifications").publish({
-    actorId: null,
-    data: { remaining },
-    idempotencyKey: `mfa-recovery-code-used:${used.id}`,
-    recipients: [userId],
-    type: mfaRecoveryCodeUsedNotification,
-  });
-  await c.get("events").emit(userMfaRecoveryCodeUsedEvent, {
-    remaining,
-    userId,
-  });
-
-  return remaining;
+  return {
+    accepted: {
+      method: "recovery",
+      recoveryCodesLeft: await countRecoveryCodesLeft(c, userId, tx),
+    },
+    kind: "accepted",
+    recoveryCodeId: used.id,
+  };
 };
 
-export type AcceptedMfaCode =
-  | { method: "recovery"; recoveryCodesLeft: number }
-  | { method: "totp" };
-
 /**
- * Checks a second-factor code of an enrolled member: a 6-digit authenticator
- * code (never accepted twice) or an unused recovery code (spent, and the
- * member notified). `allowRecovery: false` accepts authenticator codes only.
- *
- * @returns how the code was accepted, or `null` for any wrong code.
- * @throws {MfaLockedError} 423 for an authenticator code while the account is
- * locked after {@link MFA_ACCOUNT_MAX_ATTEMPTS} wrong ones.
+ * Checks and spends a code inside a transaction that already locked the
+ * account. Sends nothing: pass the outcome to {@link settleMfaCode} after the
+ * commit.
  */
-export const acceptMfaCode = async (
+const takeMfaCode = async (
   c: Context,
+  tx: Tx,
   {
     allowRecovery = true,
     code,
+    secretKey,
     userId,
-  }: { allowRecovery?: boolean; code: string; userId: number },
-): Promise<AcceptedMfaCode | null> => {
+  }: TakeCodeArgs & { allowRecovery?: boolean },
+): Promise<MfaCodeOutcome> => {
   const { isRecoveryCodeShape, isTotpCodeShape, normalizeMfaCode } =
     await import("@/lib/mfa/totp");
   const normalized = normalizeMfaCode(code);
 
   if (isTotpCodeShape(normalized)) {
-    return (await acceptTotp(c, userId, normalized))
-      ? { method: "totp" }
-      : null;
+    return await takeTotp(c, tx, { code: normalized, secretKey, userId });
+  }
+  if (
+    allowRecovery &&
+    isRecoveryCodeShape(normalized) &&
+    (await hasTotp(c, userId, tx))
+  ) {
+    return await takeRecoveryCode(c, tx, { code: normalized, userId });
   }
 
-  if (allowRecovery && isRecoveryCodeShape(normalized)) {
-    if (!(await hasTotp(c, userId))) return null;
-    const left = await acceptRecoveryCode(c, userId, normalized);
+  return REJECTED;
+};
 
-    return left === null
-      ? null
-      : { method: "recovery", recoveryCodesLeft: left };
+/**
+ * Sends what a committed {@link takeMfaCode} has to tell the member.
+ *
+ * @throws {MfaLockedError}
+ */
+const settleMfaCode = async (
+  c: Context,
+  userId: number,
+  outcome: MfaCodeOutcome,
+): Promise<AcceptedMfaCode | null> => {
+  if (outcome.kind === "rejected") return null;
+
+  if (outcome.kind === "locked") {
+    const { lockedNow, until } = outcome;
+    if (lockedNow) {
+      await sendSecurityAlert(c, async notifications =>
+        notifications.publish({
+          actorId: null,
+          data: {},
+          idempotencyKey: `mfa-locked:${userId}:${until.getTime()}`,
+          recipients: [userId],
+          type: mfaLockedNotification,
+        }),
+      );
+    }
+
+    throw new MfaLockedError(until);
   }
 
-  return null;
+  const { accepted, recoveryCodeId } = outcome;
+  if (accepted.method === "recovery") {
+    const remaining = accepted.recoveryCodesLeft;
+    // The code is spent by now, so a failed alert must not fail the sign-in.
+    await sendSecurityAlert(c, async notifications =>
+      notifications.publish({
+        actorId: null,
+        data: { remaining },
+        idempotencyKey: `mfa-recovery-code-used:${recoveryCodeId}`,
+        recipients: [userId],
+        type: mfaRecoveryCodeUsedNotification,
+      }),
+    );
+    await c.get("events").emit(userMfaRecoveryCodeUsedEvent, {
+      remaining,
+      userId,
+    });
+  }
+
+  return accepted;
+};
+
+/**
+ * Checks a second-factor code of an enrolled member - a 6-digit authenticator
+ * code (never accepted twice) or an unused recovery code (spent, and the
+ * member notified) - and runs `apply`, what the code was asked for, in the same
+ * transaction: when it fails, the code is not spent. The account is locked
+ * first, so a hold wins or loses against both together.
+ * `allowRecovery: false` accepts authenticator codes only.
+ *
+ * `apply` must do its database work through `tx` and send nothing that cannot
+ * be taken back.
+ *
+ * @returns what `apply` returned as `result`, or `null` for any wrong code.
+ * @throws {AccountHeldError} 403 for an account on hold. No code is spent.
+ * @throws {MfaLockedError} 423 for an authenticator code while the account is
+ * locked after {@link MFA_ACCOUNT_MAX_ATTEMPTS} wrong ones.
+ */
+export const acceptMfaCode = async <T>(
+  c: Context,
+  {
+    userId,
+    ...input
+  }: { allowRecovery?: boolean; code: string; userId: number },
+  apply: (tx: Tx) => Promise<T>,
+): Promise<null | { result: T }> => {
+  const secretKey = await loadSecretBoxKey(c);
+  const { applied, outcome } = await c.get("db").transaction(async tx => {
+    await lockEligibleAccount(c, tx, userId);
+    const taken = await takeMfaCode(c, tx, { ...input, secretKey, userId });
+
+    return {
+      applied: taken.kind === "accepted" ? { result: await apply(tx) } : null,
+      outcome: taken,
+    };
+  });
+  await settleMfaCode(c, userId, outcome);
+
+  return applied;
 };
 
 /**
@@ -408,79 +500,133 @@ export interface ConsumedMfaChallenge {
   userId: number;
 }
 
-const countFailedAttempt = async (c: Context, id: number): Promise<void> => {
-  const db = c.get("db");
-  const [row] = await db
+const countFailedAttempt = async (tx: Tx, id: number): Promise<void> => {
+  const [row] = await tx
     .update(core_mfa_challenges)
     .set({ attempts: sql`${core_mfa_challenges.attempts} + 1` })
     .where(eq(core_mfa_challenges.id, id))
     .returning({ attempts: core_mfa_challenges.attempts });
 
   if (row && row.attempts >= MFA_CHALLENGE_MAX_ATTEMPTS) {
-    await db.delete(core_mfa_challenges).where(eq(core_mfa_challenges.id, id));
+    await tx.delete(core_mfa_challenges).where(eq(core_mfa_challenges.id, id));
   }
 };
+
+/** The challenge went away under its own code: takes the code back. */
+class MfaChallengeGoneError extends Error {
+  constructor() {
+    super("The sign-in challenge no longer exists.");
+    this.name = "MfaChallengeGoneError";
+  }
+}
+
+const isExpired = ({ expiresAt }: { expiresAt: Date }): boolean =>
+  expiresAt.getTime() <= Date.now();
 
 /**
  * Finishes a challenge from {@link createMfaChallenge} with a code. Wrong
  * code, another browser, expired, spent or unknown token, and an account on
  * hold, all answer `null`.
+ *
+ * One transaction locks the account, then the challenge, and spends the code
+ * and the challenge together. Placing a hold locks the account first too, so
+ * either both are spent before it, or neither is.
+ *
+ * @throws {MfaLockedError} 423 while the account's authenticator codes are
+ * locked.
  */
 export const consumeMfaChallenge = async (
   c: Context,
   { challengeToken, code }: { challengeToken: string; code: string },
 ): Promise<ConsumedMfaChallenge | null> => {
   const db = c.get("db");
-  const [challenge] = await db
-    .select()
+  // Only to learn whose account to lock; everything is read again under it.
+  const [found] = await db
+    .select({
+      authRevision: core_mfa_challenges.authRevision,
+      expiresAt: core_mfa_challenges.expiresAt,
+      id: core_mfa_challenges.id,
+      userId: core_mfa_challenges.userId,
+    })
     .from(core_mfa_challenges)
     .where(
       eq(core_mfa_challenges.tokenHash, await hashSessionToken(challengeToken)),
     )
     .limit(1);
-  if (!challenge || challenge.expiresAt.getTime() <= Date.now()) return null;
+  if (!found || isExpired(found)) return null;
+  const { userId } = found;
 
-  const device = await new DeviceModel(c).getExistingDeviceId();
-  if (
-    !device ||
-    (await deviceBindingHash(device.publicId)) !== challenge.deviceBindingHash
-  ) {
-    await countFailedAttempt(c, challenge.id);
+  // Both may query the database, so not while the rows are locked.
+  const [device, secretKey] = await Promise.all([
+    new DeviceModel(c).getExistingDeviceId(),
+    loadSecretBoxKey(c),
+  ]);
+  const binding = device ? await deviceBindingHash(device.publicId) : null;
 
-    return null;
-  }
+  bindAuthProof(c, userId, { revision: found.authRevision });
 
-  // Before a code is looked at, so a stale challenge never spends a recovery
-  // code. Same answer as for an expired one.
-  bindAuthProof(c, challenge.userId, { revision: challenge.authRevision });
+  const attempt = async (tx: Tx) => {
+    await lockEligibleAccount(c, tx, userId);
+    const [challenge] = await tx
+      .select()
+      .from(core_mfa_challenges)
+      .where(
+        and(
+          eq(core_mfa_challenges.id, found.id),
+          eq(core_mfa_challenges.userId, userId),
+        ),
+      )
+      .for("update");
+    if (
+      !challenge ||
+      isExpired(challenge) ||
+      challenge.attempts >= MFA_CHALLENGE_MAX_ATTEMPTS
+    ) {
+      return null;
+    }
+    if (challenge.deviceBindingHash !== binding) {
+      await countFailedAttempt(tx, challenge.id);
+
+      return null;
+    }
+
+    const state =
+      challenge.method === "password"
+        ? await readPasswordState(c, userId, tx)
+        : undefined;
+    if (challenge.method === "password" && !state?.passwordHash) return null;
+
+    const outcome = await takeMfaCode(c, tx, { code, secretKey, userId });
+    if (outcome.kind === "rejected") await countFailedAttempt(tx, challenge.id);
+    if (outcome.kind === "accepted") {
+      const [spent] = await tx
+        .delete(core_mfa_challenges)
+        .where(eq(core_mfa_challenges.id, challenge.id))
+        .returning({ id: core_mfa_challenges.id });
+      if (!spent) throw new MfaChallengeGoneError();
+    }
+
+    return { challenge, outcome, state };
+  };
+
+  let attempted: Awaited<ReturnType<typeof attempt>>;
   try {
-    await assertCanAuthenticate(c, challenge.userId);
+    attempted = await db.transaction(attempt);
   } catch (error) {
+    if (error instanceof MfaChallengeGoneError) return null;
     if (!(error instanceof AccountHeldError)) throw error;
+    // Same answer as for an expired one.
     await db
       .delete(core_mfa_challenges)
-      .where(eq(core_mfa_challenges.id, challenge.id));
+      .where(eq(core_mfa_challenges.id, found.id));
 
     return null;
   }
+  if (!attempted) return null;
 
-  const accepted = await acceptMfaCode(c, { code, userId: challenge.userId });
-  if (!accepted) {
-    await countFailedAttempt(c, challenge.id);
-
-    return null;
-  }
-
-  const state =
-    challenge.method === "password"
-      ? await readPasswordState(c, challenge.userId)
-      : undefined;
-  if (challenge.method === "password" && !state?.passwordHash) return null;
-  const [spent] = await db
-    .delete(core_mfa_challenges)
-    .where(eq(core_mfa_challenges.id, challenge.id))
-    .returning({ id: core_mfa_challenges.id });
-  if (!spent) return null;
+  const { challenge, outcome, state } = attempted;
+  const accepted = await settleMfaCode(c, userId, outcome);
+  if (!accepted) return null;
 
   return {
     checkPassword: async result => {
@@ -490,6 +636,6 @@ export const consumeMfaChallenge = async (
     method: challenge.method,
     recoveryCodesLeft:
       accepted.method === "recovery" ? accepted.recoveryCodesLeft : null,
-    userId: challenge.userId,
+    userId,
   };
 };

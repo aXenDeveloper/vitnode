@@ -17,12 +17,14 @@ import { isContentCollectionField } from "@/content/paths";
 import { core_users_passkeys } from "@/database/passkeys";
 import { core_reactions_entries } from "@/database/reactions";
 import { core_role_promotion_applications } from "@/database/role-automation";
+import { core_roles } from "@/database/roles";
 import {
   core_users,
   core_users_role_grants,
   core_users_secondary_roles,
 } from "@/database/users";
 import {
+  core_moderation_role_sanctions,
   core_moderation_sanctions,
   core_moderation_warnings,
 } from "@/database/warnings";
@@ -159,8 +161,28 @@ const reactionsGiven = sql`(select count(*)::int from ${core_reactions_entries} 
 
 const hasPasskey = sql`exists (select 1 from ${core_users_passkeys} where ${core_users_passkeys.userId} = ${core_users.id})`;
 
-/** The member has a suspension in force right now. */
-export const isSuspended = sql`exists (select 1 from ${core_moderation_sanctions} where ${core_moderation_sanctions.userId} = ${core_users.id} and ${core_moderation_sanctions.revokedAt} is null and ${core_moderation_sanctions.startsAt} <= now() and (${core_moderation_sanctions.endsAt} is null or ${core_moderation_sanctions.endsAt} > now()))`;
+const suspensionInForce = (
+  table:
+    | typeof core_moderation_role_sanctions
+    | typeof core_moderation_sanctions,
+): SQL =>
+  sql`${table.type} = 'suspension' and ${table.revokedAt} is null and ${table.startsAt} <= now() and (${table.endsAt} is null or ${table.endsAt} > now())`;
+
+const holdsRole = (roleId: SQLWrapper): SQL =>
+  sql`(${core_users.roleId} = ${roleId} or exists (select 1 from ${core_users_secondary_roles} where ${core_users_secondary_roles.userId} = ${core_users.id} and ${core_users_secondary_roles.roleId} = ${roleId}))`;
+
+/**
+ * The member is suspended right now: their account, or a role they hold - which
+ * leaves root members alone. The lighter sanctions do not count. The same rule
+ * as `loadActiveSanctions`, for every member at once.
+ */
+export const isSuspended = sql`(
+  exists (select 1 from ${core_moderation_sanctions} where ${core_moderation_sanctions.userId} = ${core_users.id} and ${suspensionInForce(core_moderation_sanctions)})
+  or (
+    exists (select 1 from ${core_moderation_role_sanctions} where ${holdsRole(core_moderation_role_sanctions.roleId)} and ${suspensionInForce(core_moderation_role_sanctions)})
+    and not exists (select 1 from ${core_roles} where ${core_roles.root} = true and ${holdsRole(core_roles.id)})
+  )
+)`;
 
 const contentCount = (
   ctx: CriterionContext,

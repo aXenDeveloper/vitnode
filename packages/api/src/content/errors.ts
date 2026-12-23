@@ -434,8 +434,8 @@ export type ContentPublicWriteDenial =
 /**
  * A public write refused: `reason` is `unauthenticated`, `forbidden` or
  * `notFound` (also used when `create`/`update` is switched off), and `issue` names a container rule
- * (`edit_window_closed`, `moderators_only`) or a closed thread root
- * (`closed`) when one decided it.
+ * (`edit_window_closed`, `moderators_only`), a closed thread root (`closed`) or
+ * a sanction (`posting_restricted`, `approval_required`) when one decided it.
  */
 export class ContentPublicWriteDenied extends ContentEngineError {
   constructor({
@@ -447,9 +447,11 @@ export class ContentPublicWriteDenied extends ContentEngineError {
     /** Why, when the reason alone would leave the member guessing. */
     issue?:
       | "access_denied"
+      | "approval_required"
       | "closed"
       | "edit_window_closed"
       | "moderators_only"
+      | "posting_restricted"
       | null;
     reason: ContentPublicWriteDenial;
   }) {
@@ -462,9 +464,11 @@ export class ContentPublicWriteDenied extends ContentEngineError {
 
   readonly issue:
     | "access_denied"
+    | "approval_required"
     | "closed"
     | "edit_window_closed"
     | "moderators_only"
+    | "posting_restricted"
     | null;
   readonly reason: ContentPublicWriteDenial;
 }

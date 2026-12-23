@@ -14,9 +14,9 @@ ends with a test purchase.
 
 ## Before you begin
 
-- A VitNode app with a database. The test purchase uses the
-  [`payments-demo` plugin](/docs/dev/payments/plugin), already in the VitNode
-  repository's `apps/web`.
+- A VitNode app with a database, and a plugin that creates a checkout. The test
+  purchase uses the example `payments-demo` plugin from
+  [Plugin checkout](/docs/dev/payments/plugin).
 - A Stripe account. Everything below uses its test mode (a sandbox).
 - The [Stripe CLI](https://docs.stripe.com/stripe-cli), to forward webhooks to
   your machine.
@@ -124,7 +124,7 @@ different secret, so production needs its own value.
 ### Create the tables
 
 Payments add the `core_payments` and `core_payments_webhook_events` tables,
-and the demo plugin adds `payments_demo_purchases`. From the workspace root,
+and the example plugin adds `payments_demo_purchases`. From the workspace root,
 generate and apply the migration:
 
 <Tabs groupId='package-manager' persist items={['bun', 'pnpm', 'npm']} label='Migrate the database'>
@@ -166,7 +166,7 @@ applies it; commit that folder. `dev` does the same on start. See
 Resending an event from the Dashboard is safe: a redelivery answers
 `{"outcome":"duplicate"}` and changes nothing. Events from `stripe trigger`
 answer `{"outcome":"ignored"}`, because they describe sessions VitNode didn't
-create. Test through the demo instead.
+create. Test through your plugin's checkout instead.
 
 ## How Stripe events map to statuses
 

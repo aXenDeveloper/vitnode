@@ -9,6 +9,7 @@ import { roleDeletedEvent } from "@/events/roles";
 import { roleAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { disconnectSuspendedMembers } from "@/lib/moderation/sanctions/connections";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { assertCanAssignPrimaryRole } from "@/modules/admin/users/lib/assert-edit-user-permission";
@@ -17,6 +18,7 @@ import {
   assertCanManageAdminRole,
   assertCanRemoveRoleStaffEntries,
 } from "../lib/assert-manage-admin-role";
+import { assertCanEndRoleSanctions } from "../lib/role-sanctions";
 
 export const deleteRoleAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.roles.canDelete,
@@ -102,6 +104,7 @@ export const deleteRoleAdminRoute = buildRoute({
       permission: "can_delete_admin",
     });
     await assertCanRemoveRoleStaffEntries(c, roleId);
+    const endedSanctions = await assertCanEndRoleSanctions(c, roleId);
 
     // Members point at their primary role through a NOT NULL, RESTRICT foreign
     // key, so anyone in this role has to be moved elsewhere first. Secondary
@@ -139,6 +142,12 @@ export const deleteRoleAdminRoute = buildRoute({
     const label = await roleAuditLabel(c, roleId);
 
     const affectedUserIds = await db.transaction(async tx => {
+      // Waits for content writes that read this role's sanctions.
+      await tx
+        .select({ id: core_roles.id })
+        .from(core_roles)
+        .where(eq(core_roles.id, roleId))
+        .for("update");
       const members = await tx
         .select({ id: core_users.id })
         .from(core_users)
@@ -190,6 +199,7 @@ export const deleteRoleAdminRoute = buildRoute({
           action: "role.deleted",
           metadata: {
             movedMembers: memberIds.length,
+            ...(endedSanctions.length === 0 ? {} : { endedSanctions }),
             ...(targetRoleId === null ? {} : { movedToRoleId: targetRoleId }),
           },
           target: { id: roleId, label, type: "role" },
@@ -213,6 +223,9 @@ export const deleteRoleAdminRoute = buildRoute({
         async userId => await invalidateSessionCacheForUser(c, userId),
       ),
     );
+
+    // The role they moved to may be suspended.
+    await disconnectSuspendedMembers(c, affectedUserIds);
 
     await c.get("events").emit(roleDeletedEvent, { roleId });
 

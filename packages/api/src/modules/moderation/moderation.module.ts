@@ -1,5 +1,6 @@
 import { buildModule } from "@/builders";
 
+import { applySanctionRoute } from "./routes/apply-sanction.route";
 import { approveApprovalRoute } from "./routes/approve-approval.route";
 import { assignReportRoute } from "./routes/assign-report.route";
 import { claimReportRoute } from "./routes/claim-report.route";
@@ -60,6 +61,7 @@ export const moderationModule = buildModule({
     issueWarningRoute,
     listWarningsRoute,
     revokeWarningRoute,
+    applySanctionRoute,
     revokeSanctionRoute,
     searchMembersRoute,
     memberStandingRoute,

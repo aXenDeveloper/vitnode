@@ -1,0 +1,83 @@
+---
+title: Restrictions
+description: Suspend a member, stop them from posting or review what they post, for one account or for everyone with a role, until a date or until you lift it.
+icon: ShieldSlash
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import member from './restrictions-member.webp'
+import role from './restrictions-role.webp'
+
+A restriction limits one account, or everyone who holds a role. Use the mildest one that solves the problem.
+
+| Restriction | Reading and account | New posts, replies and own edits |
+| --- | --- | --- |
+| **Suspension** | Browses like a visitor, no AdminCP | Refused |
+| **Posting restriction** | Unchanged | Refused |
+| **Content approval** | Unchanged | Wait in **ModCP → Approvals** for another person |
+
+The two milder ones leave reactions, profiles and moderating other people's content alone. No restriction ever grants a permission: a closed topic stays closed for someone under content approval.
+
+## Restrict a member
+
+You need the moderator permission **Restrict members and lift restrictions**.
+
+1. Open **ModCP → Warnings** and pick the member.
+2. Choose **Restrict member**, then the restriction.
+3. Set **Ends**, or leave it empty to keep it until someone lifts it.
+4. Write a **Reason**. Only staff can read it.
+
+The member is told what changed and until when. You can't restrict yourself or a root member, and only root restricts other staff.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={member} alt="A member with content approval on their account and a posting restriction that comes from their role" />
+
+A restriction that comes from a role is shown with the role's name and can't be lifted here.
+
+## Restrict a role
+
+You need the administrator permissions **Restrict roles** and **Edit roles**, plus **Edit roles with administrator permissions** for a staff role or one that some staff hold.
+
+1. Open **AdminCP → Members → Roles** and edit the role.
+2. Under **Restrictions**, choose **Apply** beside a restriction. The dialog says how many members it affects.
+3. Add a reason and confirm.
+
+<ImgDocs withoutBackground className="*:max-w-full" src={role} alt="The Restrictions section of the role editor with an active posting restriction" />
+
+It applies to whoever holds the role now or later, as a primary or secondary role, and stops for a member the moment they lose it. Members aren't notified. Root members are left alone, and you can't restrict a root role, the guest role or a role you hold.
+
+Giving a member a restricted role also needs **Restrict roles**.
+
+## When several apply
+
+- The strongest one counts: suspension, then posting restriction, then content approval. When it ends, the next one still applies.
+- Two of the same type end at the later date. Lifting one leaves the other.
+- Changes count from the next request. A suspension also closes the member's open WebSocket connections.
+- [Account holds](/docs/dev/working-with-users/account-holds) come first and are separate. Releasing one lifts no restriction.
+
+## What content approval does
+
+- A new post is stored as a draft with one submission, even where the forum asks for no review.
+- An edit of a published post becomes a proposal. Readers keep seeing the published version.
+- Private drafts stay private.
+- Nobody approves their own submission that a restriction asked for, even after it was lifted.
+- Lifting it publishes nothing. What already waits still needs a decision.
+- The AdminCP has no queue, so it refuses to publish a restricted administrator's own record.
+
+## Check it in a plugin
+
+Content types with `publicWrite` need nothing. A route that writes a member's content itself reads the answer inside its transaction, before it locks any content row:
+
+```ts title="plugins/site-notes/src/api/lib/save-note.ts"
+import { lockContentAuthorStanding } from '@vitnode/api/content/server'
+
+await c.get('db').transaction(async tx => {
+  const standing = await lockContentAuthorStanding(tx, user.id)
+  if (standing === 'refused') throw new HTTPException(403)
+
+  await saveNote(tx, { hidden: standing === 'approval' })
+})
+```
+
+In a form, show `ContentRestrictionNotice` from `@vitnode/core/tanstack/content` above the fields. It renders nothing for a member without a restriction.
+
+A refused public write answers `403` with the issue code `posting_restricted`, or `approval_required` when the write can't be reviewed.

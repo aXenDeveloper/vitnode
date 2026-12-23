@@ -51,6 +51,7 @@ export const ADMIN_ROLE_PERMISSIONS = {
   edit: admin.roles.canEdit,
   editAdmin: admin.roles.canEditAdmin,
   promotions: admin.roles.canManagePromotions,
+  sanctions: admin.roles.canManageSanctions,
   temporary: admin.roles.canManageTemporaryRoles,
   view: admin.roles.canView,
 } as const;

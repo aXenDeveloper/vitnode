@@ -30,7 +30,7 @@ bun run test             # vitest across packages (incl. integration); cached by
 - **Dependency direction is one-way: `@vitnode/core` depends on `@vitnode/api`, never the reverse — not even for types.** Contracts both sides read (content definitions, staff permissions, widget schemas) live in browser-safe `@vitnode/api` subpaths and core imports them directly.
 - The built-in plugin keeps the logical id `@vitnode/core` in endpoints, `fetcher({ plugin: "@vitnode/core" })`, permissions, events and DB rows. Never replace it with the package name.
 - `packages/*` (others): adapters published as plugins — storage (`s3`, `supabase-storage`), email (`nodemailer`, `resend`), payments (`stripe`), search (`elasticsearch`), cron (`node-cron`); `create-vitnode-app` scaffolder; `config` shared tsconfig/lint.
-- `plugins/*`: first-party feature plugins (`blog`, `forum`, `newsroom`, `payments-demo`). `plugins/blog` is the reference shape.
+- `plugins/*`: first-party feature plugins (`blog`, `forum`). `plugins/blog` is the reference shape.
 - `apps/web`: the host app (also vitnode.com + docs in `content/docs`, Fumadocs). It mounts the same Hono API at `/api/*`; `apps/api` is the standalone API build of the same config. `build` targets Bun (`bun run start` serves it); production deploys to Cloudflare Workers (`build:cloudflare`).
 
 ### Plugins: two halves, one manifest
@@ -96,6 +96,10 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Any screen, dialog or table must work from a 320px phone to a wide desktop, and in short windows. Use the `responsive-strategy` skill when you build or change layout: content decides the breakpoints, footer buttons of a dialog stay on one line when they fit, and nothing scrolls the page sideways.
 - After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
 - When an action makes content appear, disappear or reorder (mark an answer, change a sort, a block that opens), animate it with the `emil-animations` skill so nothing jumps: open and close its space (`grid-rows-[0fr]`→`[1fr]`) instead of popping it in, move reordered items from their old place (FLIP), and keep leaving content on screen until it has folded away. Use `transform` and `opacity`, 150–300 ms, ease-out to enter, ease-in-out to move, exits faster than enters. No motion on page load or for keyboard navigation, and an opacity-only path for reduced motion. Check it frame by frame, and make sure that content on screen never shows through the content passing over it.
+
+### Social media covers
+
+- Always include a PNG rendered at **4× the original width and height**. The current covers are 6000×2000 (3:1) and 6336×1584 (4:1). Render from the source artwork and capture app previews at their final pixel size or larger to avoid upscaling.
 
 ### UI writing
 

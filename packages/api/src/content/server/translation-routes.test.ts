@@ -1,3 +1,4 @@
+import type { Context } from "hono";
 import type { MiddlewareHandler } from "hono";
 
 import { OpenAPIHono } from "@hono/zod-openapi";
@@ -11,6 +12,7 @@ import {
   testLocalizedArticleContentType,
   testPostContentType,
 } from "@/tests/content-fixtures";
+import { createMemoryDb } from "@/tests/memory-db";
 import {
   grantStaffPermissions,
   ROOT_STAFF_PERMISSIONS,
@@ -112,6 +114,7 @@ const harness = async (
   const app = new OpenAPIHono();
 
   const context: MiddlewareHandler = async (c, next) => {
+    c.set("db", createMemoryDb([]).db as unknown as Context["var"]["db"]);
     c.set("admin", { user: adminUser });
     c.set("cache", cache);
     // Every write route announces itself after the commit. The transport is not

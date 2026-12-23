@@ -5,6 +5,7 @@ import type { Context } from "hono";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content";
 import {
   canModerateContent,
+  contentAuthorStanding,
   createContentAccess,
   isContentBaseRowPublic,
   resolveContentRowContainer,
@@ -419,7 +420,15 @@ export const buildPollViewer = async (
 
   return {
     ballot,
-    canReviewProposal: proposal !== null && access.canApprove,
+    canReviewProposal:
+      proposal !== null &&
+      access.canApprove &&
+      !(
+        access.isAuthor &&
+        user &&
+        (poll.proposalRequirement !== null ||
+          (await contentAuthorStanding(c, user.id)) !== "allowed")
+      ),
     held: manages && poll.heldAt !== null,
     proposal,
     suppressed: access.canModerate && poll.suppressedAt !== null,

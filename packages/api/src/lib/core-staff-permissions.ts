@@ -60,6 +60,7 @@ export const coreStaffPermissions = defineStaffPermissions(manifest, {
       { permission: "can_delete_admin", dependsOn: ["can_delete"] },
       { permission: "can_manage_temporary_roles", dependsOn: ["can_view"] },
       { permission: "can_manage_promotions", dependsOn: ["can_view"] },
+      { permission: "can_manage_sanctions", dependsOn: ["can_edit"] },
     ],
     debug: [
       "can_view",

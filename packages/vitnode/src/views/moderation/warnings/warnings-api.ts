@@ -1,5 +1,8 @@
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
-import type { WarningMessage } from "@vitnode/api/lib/moderation/warnings";
+import type {
+  SanctionType,
+  WarningMessage,
+} from "@vitnode/api/lib/moderation/warnings";
 
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
@@ -71,6 +74,10 @@ export type ModcpStaffWarning = ModcpMemberStanding["warnings"][number];
 
 export type ModcpSanction = NonNullable<
   ModcpMemberStanding["sanctions"]
+>[number];
+
+export type ModcpInheritedSanction = NonNullable<
+  ModcpMemberStanding["inherited"]
 >[number];
 
 export const memberStandingQueryOptions = (userId: number) =>
@@ -218,6 +225,7 @@ const WARNING_FAILURES = [
   "expiration_override_forbidden",
   "forbidden",
   "idempotency_conflict",
+  "invalid_end",
   "invalid_expiration",
   "invalid_points",
   "not_found",
@@ -344,6 +352,26 @@ export const revokeWarning = async ({
         method: "post",
         module: "moderation",
         path: "/warnings/{id}/revoke",
+      }),
+  );
+
+export interface ApplySanctionInput {
+  endsAt: Date | null;
+  idempotencyKey: string;
+  reason: string;
+  type: SanctionType;
+  userId: number;
+}
+
+export const applySanction = async ({ userId, ...body }: ApplySanctionInput) =>
+  await settle(
+    async () =>
+      await fetcherClient({
+        plugin: manifest.id,
+        args: { body, params: { id: userId } },
+        method: "post",
+        module: "moderation",
+        path: "/members/{id}/sanctions",
       }),
   );
 

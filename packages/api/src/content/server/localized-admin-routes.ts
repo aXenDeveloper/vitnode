@@ -33,6 +33,7 @@ import {
 } from "../registry";
 import { resolveContentActor } from "./actor";
 import { withContentSaveAudit } from "./audit";
+import { contentAdminAuthorGuard } from "./author-standing";
 import { contentEditorialEffects } from "./editorial-effects";
 import { emitContentEvent } from "./emit";
 import { contentFileFields } from "./files";
@@ -299,6 +300,7 @@ export const buildContentLocalizedAdminRoutes = <
       method: "post",
       path: "/localized",
       description: `Create a ${name} with its translations`,
+      middleware: [contentAdminAuthorGuard(model, "create")],
       request: { body: jsonBody(createBody) },
       responses: {
         201: jsonResponse(schemas.selectObject, `${name} created successfully`),
@@ -400,6 +402,7 @@ export const buildContentLocalizedAdminRoutes = <
       method: "put",
       path: "/{id}/localized",
       description: `Update a ${name} and its translations`,
+      middleware: [contentAdminAuthorGuard(model, "edit")],
       request: { params: schemas.params, body: jsonBody(updateBody) },
       responses: {
         200: jsonResponse(schemas.selectObject, `${name} updated successfully`),

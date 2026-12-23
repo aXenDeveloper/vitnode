@@ -254,6 +254,8 @@ import {
 | `role.created` | `{ roleId }` | A role is created in the AdminCP |
 | `role.updated` | `{ roleId }` | A role is edited in the AdminCP, including the [settings plugins add](/docs/dev/working-with-users/role-settings) |
 | `role.deleted` | `{ roleId }` | A role is deleted in the AdminCP |
+| `role.sanction.applied` | `{ sanctionId, roleId, type, endsAt }` | An administrator [restricts a role](/docs/dev/moderation/restrictions#restrict-a-role). One event for the role, never one per member |
+| `role.sanction.revoked` | `{ sanctionId, roleId, type, revokedById }` | An administrator lifts one restriction of a role |
 
 `role.created` and `role.updated` cover the role's translated names too. Those live in `core_languages_words`, so the payload has no name field. Use them to create plugin permission defaults for a new role, or refresh a cached permission matrix.
 

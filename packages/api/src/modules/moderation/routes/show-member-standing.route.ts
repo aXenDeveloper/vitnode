@@ -9,11 +9,15 @@ import { WARNING_PERMISSIONS } from "@/lib/moderation/warnings";
 import {
   canWarnAnywhere,
   hasWarningPermission,
+  warningTargetRefusal,
 } from "@/lib/moderation/warnings/access";
 
 import { loadReportPeople } from "../lib/people";
+import { loadMember } from "../lib/sanctions";
 import { loadActivePoints } from "../lib/warnings";
 import {
+  inheritedSanctionSchema,
+  loadInheritedSanctions,
   loadUserSanctions,
   loadUserWarnings,
   sanctionSchema,
@@ -29,7 +33,7 @@ export const memberStandingRoute = buildRoute({
     method: "get",
     path: "/members/{id}",
     description:
-      "A member's standing for the ModCP: global active points, the warnings this moderator may see and, with `can_view_sanctions`, their sanctions",
+      "A member's standing for the ModCP: global active points, the warnings this moderator may see and, with `can_view_sanctions`, their sanctions and those of their roles",
     request: { params: idParams },
     responses: {
       200: json(
@@ -39,11 +43,15 @@ export const memberStandingRoute = buildRoute({
           hiddenWarnings: z.number(),
           warnings: z.array(staffWarningSchema),
           sanctions: z.array(sanctionSchema).nullable(),
+          /** Active sanctions of the member's roles. */
+          inherited: z.array(inheritedSanctionSchema).nullable(),
           permissions: z.object({
             warn: z.boolean(),
             revoke: z.boolean(),
             viewSanctions: z.boolean(),
             manageSanctions: z.boolean(),
+            /** They may sanction this member: not themselves, nor protected staff. */
+            sanction: z.boolean(),
             viewLog: z.boolean(),
           }),
         }),
@@ -69,11 +77,15 @@ export const memberStandingRoute = buildRoute({
 
     const now = new Date();
     const viewSanctions = has(WARNING_PERMISSIONS.viewSanctions);
-    const [rows, sanctionRows, activePoints] = await Promise.all([
-      loadUserWarnings(c, id),
-      viewSanctions ? loadUserSanctions(c, id) : null,
-      loadActivePoints(c.get("db"), id, now),
-    ]);
+    const manageSanctions = has(WARNING_PERMISSIONS.manageSanctions);
+    const [rows, sanctionRows, activePoints, inherited, target] =
+      await Promise.all([
+        loadUserWarnings(c, id),
+        viewSanctions ? loadUserSanctions(c, id) : null,
+        loadActivePoints(c.get("db"), id, now),
+        viewSanctions ? loadInheritedSanctions(c, id) : null,
+        manageSanctions ? loadMember(c, id) : null,
+      ]);
     const warnings = await serializeStaffWarnings(c, moderator, rows, now);
 
     return c.json(
@@ -85,11 +97,15 @@ export const memberStandingRoute = buildRoute({
         sanctions: sanctionRows
           ? await serializeSanctions(c, sanctionRows, now)
           : null,
+        inherited,
         permissions: {
           warn: has(WARNING_PERMISSIONS.warn) && id !== moderator.user.id,
           revoke: has(WARNING_PERMISSIONS.revoke),
           viewSanctions,
-          manageSanctions: has(WARNING_PERMISSIONS.manageSanctions),
+          manageSanctions,
+          sanction:
+            target !== null &&
+            (await warningTargetRefusal(c, moderator, target)) === null,
           viewLog: has(WARNING_PERMISSIONS.view),
         },
       },

@@ -15,6 +15,7 @@ import { isAccountHeld } from "@/lib/account-holds/auth-state";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { canonicalizeEmail } from "@/lib/email-canonical";
+import { disconnectSuspendedMembers } from "@/lib/moderation/sanctions/connections";
 import { isValidTimeZone } from "@/lib/notifications/digest-period";
 import { revokeAccountRecoveryTokens } from "@/lib/recovery-tokens";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
@@ -27,10 +28,12 @@ import {
   USER_PHONE_MAX_LENGTH,
   USER_PHONE_PATTERN,
 } from "@/lib/user-personal-information";
+import { getUserRoleIds } from "@/lib/user-roles";
 import { assertIdentityConfirmed } from "@/models/identity-confirmation";
-import { readRunningPrimaryGrant } from "@/models/role-grants";
+import { readRunningPrimaryGrant, RoleGrantsModel } from "@/models/role-grants";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
 
 import {
   assertCanAssignRoles,
@@ -410,17 +413,42 @@ export const updateUserAdminRoute = buildRoute({
       }
     }
 
+    const changesRoles =
+      body.roleId !== undefined || secondaryRoleIds !== undefined;
+    if (changesRoles) {
+      const before = new Set(await getUserRoleIds(c, user));
+      const after = new Set([
+        body.roleId ?? user.roleId,
+        ...(secondaryRoleIds ?? [...before].filter(id => id !== user.roleId)),
+      ]);
+      // Whichever way it goes, the role the temporary one would have given back
+      // does not come back.
+      const { removed: dropped } = runningPrimaryGrant
+        ? await new RoleGrantsModel(c).previewKeep(runningPrimaryGrant.id)
+        : { removed: [] };
+      await assertCanChangeSanctionedMembership(c, {
+        added: [...after].filter(id => !before.has(id)),
+        removed: [...before, ...dropped].filter(id => !after.has(id)),
+        userId: user.id,
+      });
+    }
+
     // The role writes, the profile write and their audit entry commit together:
     // a role change is exactly what an audit trail is for.
     const updated = await db.transaction(async tx => {
-      if (values.email !== undefined && values.email !== user.email) {
-        // The same lock a hold takes, so neither slips past the other.
+      const changesEmail =
+        values.email !== undefined && values.email !== user.email;
+      if (changesEmail || changesRoles) {
+        // The same lock a hold or a sanction takes, and a content write waits
+        // for, so none slips past the other.
         await tx
           .select({ id: core_users.id })
           .from(core_users)
           .where(eq(core_users.id, user.id))
           .for("update");
-        if (await isAccountHeld(tx, user.id)) return "account_held";
+      }
+      if (changesEmail && (await isAccountHeld(tx, user.id))) {
+        return "account_held";
       }
 
       if (secondaryRoleIds !== undefined) {
@@ -520,8 +548,8 @@ export const updateUserAdminRoute = buildRoute({
     // A role change moves which staff entries apply to this user, so their
     // cached permission set has to go. Only this user's - the roles themselves
     // are untouched, so everyone else's stays warm.
-    const rolesChanged =
-      body.roleId !== undefined || secondaryRoleIds !== undefined;
+    // A role they were given may be suspended.
+    if (changesRoles) await disconnectSuspendedMembers(c, [user.id]);
 
     for (const { id, roleId } of endedGrants) {
       await c.get("events").emit(roleGrantEndedEvent, {
@@ -541,7 +569,7 @@ export const updateUserAdminRoute = buildRoute({
         userId: user.id,
       });
 
-      if (rolesChanged) {
+      if (changesRoles) {
         // Both caches, not just the permission one. `resolveStaffPermissions`
         // reads the primary role off the *cached user object*, so recomputing
         // from a stale `roleId` reaches the same answer it just discarded - and
@@ -575,7 +603,7 @@ export const updateUserAdminRoute = buildRoute({
       .where(eq(core_users.id, user.id))
       .limit(1);
 
-    if (rolesChanged) {
+    if (changesRoles) {
       // The same pair as above - and this is the likelier path of the two, since
       // a request that changes only roles never reaches the `values` branch.
       await Promise.all([

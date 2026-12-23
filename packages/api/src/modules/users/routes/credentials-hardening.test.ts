@@ -6,13 +6,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { EnvVariablesVitNode } from "@/middlewares/global.middleware";
 
+import { core_user_account_holds } from "@/database/account-holds";
 import { core_mfa_challenges, core_users_mfa } from "@/database/mfa";
 import { core_roles } from "@/database/roles";
 import { core_sessions } from "@/database/sessions";
 import { core_users, core_users_forgot_password } from "@/database/users";
+import { insertAccountHold } from "@/lib/account-holds/holds";
 import { hashSessionToken } from "@/lib/session-token";
 import { DeviceModel } from "@/models/device";
-import { PasswordModel } from "@/models/password";
+import { ForgotPasswordTokenModel, PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
 import { SSOModel } from "@/models/sso";
@@ -224,6 +226,150 @@ describe("a password reset that commits during a sign-in with an imported hash",
 
     expect(DeviceModel.prototype.getOrCreateDeviceId).toHaveBeenCalledOnce();
     expect(h.memory.rows(core_mfa_challenges)).toEqual([]);
+  });
+});
+
+/**
+ * In PostgreSQL the hold locks the account row before it raises `authRevision`,
+ * and the upgrade updates that same row on the condition of the old revision:
+ * whichever commits second sees the other. The memory database shows both ends,
+ * not the lock.
+ */
+describe("a hold placed while an imported hash is upgraded", () => {
+  const signInDuringHold = async ({ release }: { release: boolean }) => {
+    const h = harness({ hash: BCRYPT_HASH });
+    const { encryptPassword } = PasswordModel.prototype;
+    vi.spyOn(PasswordModel.prototype, "encryptPassword").mockImplementationOnce(
+      async function (this: PasswordModel, password) {
+        await h.memory.db.transaction(async tx =>
+          insertAccountHold(tx as Context["var"]["db"], {
+            actor: { type: "system" },
+            reason: "security",
+            userId: MEMBER.id,
+          }),
+        );
+        if (release) await releaseAll();
+
+        return await encryptPassword.call(this, password);
+      },
+    );
+    const releaseAll = async () => {
+      await h.memory.db
+        .update(core_user_account_holds)
+        .set({ releasedAt: new Date() });
+    };
+    const signIn = async () =>
+      await h.post("/sign_in", { email: MEMBER.email, password: PASSWORD });
+
+    return { ...h, raced: await signIn(), releaseAll, signIn };
+  };
+
+  it.each([
+    ["is still active", false],
+    ["was released at once", true],
+  ])(
+    "keeps the old hash and starts no session when it %s",
+    async (_, release) => {
+      const h = await signInDuringHold({ release });
+
+      expect(h.raced.status).toBe(403);
+      expect(h.memory.rows(core_users)[0].password).toBe(BCRYPT_HASH);
+      expect(
+        SessionModel.prototype.createSessionByUserId,
+      ).not.toHaveBeenCalled();
+
+      await h.releaseAll();
+      expect((await h.signIn()).status).toBe(201);
+      expect(
+        new PasswordModel().needsUpgrade(
+          String(h.memory.rows(core_users)[0].password),
+        ),
+      ).toBe(false);
+    },
+  );
+});
+
+describe("an account on hold", () => {
+  const RESET_TOKEN = "r".repeat(43);
+  const placeHold = async (h: ReturnType<typeof harness>) => {
+    await h.memory.db.transaction(async tx =>
+      insertAccountHold(tx as Context["var"]["db"], {
+        actor: { type: "system" },
+        reason: "security",
+        userId: MEMBER.id,
+      }),
+    );
+  };
+  const sendLink = async (h: ReturnType<typeof harness>) => {
+    await h.memory.db.insert(core_users_forgot_password).values({
+      createdAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+      ipAddress: MEMBER.ipAddress,
+      token: new ForgotPasswordTokenModel().hashResetToken(RESET_TOKEN),
+      userId: MEMBER.id,
+    });
+  };
+
+  it.each([
+    ["with", true],
+    ["without", false],
+  ])(
+    "is only named after the right password on the public form, %s two-factor sign-in",
+    async (_, withTotp) => {
+      const h = harness({ withTotp });
+      await placeHold(h);
+      const signIn = async (password: string, isAdmin = false) => {
+        const response = await h.post("/sign_in", {
+          email: MEMBER.email,
+          isAdmin,
+          password,
+        });
+
+        return [response.status, await response.text()];
+      };
+
+      expect(await signIn(PASSWORD)).toEqual([
+        403,
+        JSON.stringify({ error: "account_on_hold" }),
+      ]);
+      const wrong = await signIn("wrong");
+      expect(wrong[0]).toBe(403);
+      expect(wrong[1]).not.toContain("hold");
+      expect(await signIn(PASSWORD, true)).toEqual(wrong);
+      expect(h.memory.rows(core_mfa_challenges)).toEqual([]);
+      expect(
+        SessionModel.prototype.createSessionByUserId,
+      ).not.toHaveBeenCalled();
+    },
+  );
+
+  it("gets the usual answer to a reset request, and no link", async () => {
+    const h = harness();
+    await placeHold(h);
+
+    const response = await h.post("/reset-password", { email: MEMBER.email });
+    await Promise.all(h.background);
+
+    expect(response.status).toBe(201);
+    expect(h.send).not.toHaveBeenCalled();
+    expect(h.memory.rows(core_users_forgot_password)).toEqual([]);
+  });
+
+  it.each([
+    ["sent before the hold", [sendLink, placeHold]],
+    ["that got through anyway", [placeHold, sendLink]],
+  ])("keeps its password against a reset link %s", async (_, steps) => {
+    const h = harness();
+    for (const step of steps) await step(h);
+
+    const response = await h.post("/change-password", {
+      password: "Another123!",
+      token: RESET_TOKEN,
+      userId: MEMBER.id,
+    });
+
+    expect(response.status).toBe(400);
+    expect(h.memory.rows(core_users)[0].password).toBe(STORED_PASSWORD);
   });
 });
 

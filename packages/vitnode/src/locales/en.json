@@ -987,7 +987,9 @@
           "edit_window_closed": "The time to edit this has run out.",
           "closed": "This discussion is closed to new comments.",
           "filtered_word": "Remove: {words}",
-          "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer."
+          "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
+          "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
+          "approval_required": "Someone else has to publish this for you. Ask another member of staff."
         },
         "conflict": {
           "title": "Someone else saved in the meantime",
@@ -1027,6 +1029,19 @@
         },
         "show": "Show",
         "hide": "Hide"
+      },
+      "content_restriction": {
+        "posting_restriction": {
+          "title": "You can’t post right now",
+          "until": "Staff stopped you from posting, replying and editing until {date}. You can still read everything.",
+          "indefinite": "Staff stopped you from posting, replying and editing. It stays until a moderator lifts it. You can still read everything."
+        },
+        "content_approval": {
+          "title": "A moderator reviews what you post",
+          "until": "Until {date}, your posts, replies and edits show up after a moderator approves them.",
+          "indefinite": "Your posts, replies and edits show up after a moderator approves them."
+        },
+        "status": "See your account status"
       }
     },
     "profile": {
@@ -3571,12 +3586,14 @@
               "gone_desc": "It was deleted after this was submitted, so you can only reject the submission.",
               "stale_title": "The live version changed",
               "stale_desc": "Someone edited the content after this was submitted. Reject the submission and ask the author to send it again."
-            }
+            },
+            "own": "This is your own post, so another moderator has to approve it. You can still reject it."
           },
           "filter_reasons": {
             "filtered_word": "Filtered word: {words}",
             "new_member_link": "Link from a new member"
-          }
+          },
+          "requirement": "Author needs approval"
         },
         "reports": {
           "title": "Reports",
@@ -3894,7 +3911,8 @@
           "report_closed": "The report is already closed. Warn without closing it.",
           "report_mismatch": "The report is about different content. Open this form from the right report.",
           "self": "You can’t warn yourself.",
-          "user_not_found": "That member no longer exists."
+          "user_not_found": "That member no longer exists.",
+          "invalid_end": "Choose an end in the future, at most 5 years away."
         },
         "duration": {
           "days": "{count, plural, one {# day} other {# days}}",
@@ -3968,15 +3986,76 @@
           "active": "Active",
           "lifted": "Lifted",
           "ended": "Ended",
-          "lift": "Lift suspension",
-          "lift_title": "Lift this suspension?",
-          "lift_desc": "The account works again unless another suspension still applies. You can’t undo this.",
-          "lifted_done": "Suspension lifted",
-          "lifted_done_desc": "Any other active suspension still applies.",
           "ends": "Ends",
           "source": "Source",
           "from_threshold": "Reached {points, plural, one {# point} other {# points}}",
-          "manual": "Applied by staff"
+          "manual": "Applied by staff",
+          "types": {
+            "suspension": "Suspension",
+            "posting_restriction": "Posting restriction",
+            "content_approval": "Content approval"
+          },
+          "effects": {
+            "suspension": "They browse like a visitor and can’t use their account or the AdminCP.",
+            "posting_restriction": "They can’t post, reply or edit what they wrote. Everything else works.",
+            "content_approval": "What they post, reply or edit waits for a moderator’s approval."
+          },
+          "until": "Until {date}",
+          "no_end": "No end date",
+          "title": "Restrictions",
+          "by": "By {name}, {date}",
+          "by_unknown": "By a former staff member, {date}",
+          "from_role": "From the role <role></role>. Change it in the AdminCP.",
+          "reason_label": "Reason: {reason}",
+          "history": "{count, plural, one {# earlier restriction} other {# earlier restrictions}}",
+          "ended_on": "Ended {date}",
+          "lifted_by": "Lifted by {name}, {date}",
+          "lifted_on": "Lifted {date}",
+          "lift_types": {
+            "suspension": {
+              "button": "Lift suspension",
+              "title": "Lift this suspension?",
+              "desc": "The account works again unless another suspension still applies, on it or on one of its roles. You can’t undo this.",
+              "done": "Suspension lifted",
+              "done_desc": "Anything else that restricts them still applies."
+            },
+            "posting_restriction": {
+              "button": "Lift restriction",
+              "title": "Lift this posting restriction?",
+              "desc": "They can post again unless something else still stops them, on their account or on one of their roles. You can’t undo this.",
+              "done": "Posting restriction lifted",
+              "done_desc": "Anything else that restricts them still applies."
+            },
+            "content_approval": {
+              "button": "Lift approval",
+              "title": "Stop reviewing what they post?",
+              "desc": "New posts show up right away unless something else still asks for approval. What already waits stays in the queue. You can’t undo this.",
+              "done": "Content approval lifted",
+              "done_desc": "What already waits still needs a decision."
+            }
+          },
+          "apply": {
+            "button": "Restrict member",
+            "title": "Restrict {name}",
+            "desc": "The member is told what changed and until when, not why.",
+            "type": "Restriction",
+            "until": "Ends",
+            "until_tip": "Leave it empty to keep it until someone lifts it.",
+            "reason": "Reason",
+            "reason_tip": "Only staff can see this.",
+            "failed": "Couldn’t apply the restriction",
+            "submit": {
+              "suspension": "Suspend member",
+              "posting_restriction": "Stop posting",
+              "content_approval": "Require approval"
+            },
+            "done": {
+              "suspension": "Member suspended",
+              "posting_restriction": "Posting stopped",
+              "content_approval": "Approval required"
+            },
+            "done_desc": "{name} was notified."
+          }
         },
         "pick": {
           "desc": "Choose the member, then a reason.",
@@ -4011,13 +4090,13 @@
           "sign_out": "Sign out"
         },
         "summary": "Summary",
-        "hero_clean": "No warnings or suspensions.",
+        "hero_clean": "No warnings or restrictions.",
         "hero_cleared": "No active points. You can still see past warnings below.",
         "hero_points": "You have <b>{points, plural, one {# point} other {# points}}</b> from {warnings, plural, one {# warning} other {# warnings}}.",
         "hero_next": "The next points expire {relative} ({date}).",
         "hero_never": "None of them expire.",
         "history": {
-          "label": "Warnings and suspensions",
+          "label": "Warnings and restrictions",
           "item": "Item",
           "date": "Date",
           "points": "Points",
@@ -4034,14 +4113,32 @@
           "status_ended": "Ended",
           "no_results": {
             "title": "No results",
-            "desc": "No warnings or suspensions match. Try another word, or clear the filters."
-          }
+            "desc": "No warnings or restrictions match. Try another word, or clear the filters."
+          },
+          "type_restrictions": "Restrictions"
         },
         "load_error": {
           "title": "Couldn’t load your account status",
           "desc": "Check your connection, then try again."
         },
-        "retry": "Try again"
+        "retry": "Try again",
+        "restricted": {
+          "suspension": {
+            "title": "Your account is suspended",
+            "effect": "You can browse like a visitor, but you can’t use your account."
+          },
+          "posting_restriction": {
+            "title": "You can’t post right now",
+            "effect": "You can’t post, reply or edit what you wrote. Everything else on your account works."
+          },
+          "content_approval": {
+            "title": "A moderator reviews what you post",
+            "effect": "Your posts, replies and edits show up after a moderator approves them."
+          },
+          "until": "Ends {date} ({relative}).",
+          "no_end": "It has no end date and stays until staff lift it.",
+          "from_role": "It comes from one of your roles."
+        }
       },
       "profile_card": {
         "label": "Warnings",
@@ -4051,11 +4148,10 @@
         "suspended_until": "Suspended · ends {relative}",
         "suspended_indefinitely": "Suspended indefinitely",
         "warn": "Warn member",
-        "lift": "Lift suspension",
         "revoke": "Revoke warning",
         "revoke_label": "Revoke warning: {reason}",
         "see_all": "See all",
-        "history": "Warnings and suspensions",
+        "history": "Warnings and restrictions",
         "hidden": "{count, plural, one {# more warning is} other {# more warnings are}} outside your moderation scope.",
         "loading": "Loading warnings",
         "load_error": {
@@ -4088,7 +4184,9 @@
           "ended": "Ended",
           "why": "Why",
           "blocks": "What it blocks",
-          "blocks_desc": "The member can browse like a visitor, but can’t post, comment or change anything on their account."
+          "blocks_desc": "The member can browse like a visitor, but can’t post, comment or change anything on their account.",
+          "no_end_other": "It stays until a moderator lifts it.",
+          "restriction_desc": "{type} · started {relative}"
         },
         "confirm": {
           "reason_desc": "Staff only. Saved in the moderation log.",
@@ -4097,7 +4195,16 @@
           "reason_max": "Use {count} characters or fewer.",
           "revoke_failed": "Couldn’t revoke the warning",
           "lift_failed": "Couldn’t lift the suspension"
-        }
+        },
+        "restricted_until": {
+          "posting_restriction": "Can’t post · ends {relative}",
+          "content_approval": "Posts need approval · ends {relative}"
+        },
+        "restricted_indefinitely": {
+          "posting_restriction": "Can’t post, no end date",
+          "content_approval": "Posts need approval, no end date"
+        },
+        "from_role": "From a role: {type}"
       },
       "spammer": {
         "button": "Mark as spammer",
@@ -4245,7 +4352,9 @@
         "role": {
           "created": "Created role",
           "updated": "Updated role",
-          "deleted": "Deleted role"
+          "deleted": "Deleted role",
+          "sanction_applied": "Restricted a role",
+          "sanction_revoked": "Lifted a role’s restriction"
         },
         "admin_permissions": {
           "created": "Added administrator permissions",
@@ -4338,8 +4447,8 @@
           "revoked": "Revoked a warning"
         },
         "sanction": {
-          "applied": "Suspended account",
-          "revoked": "Lifted a suspension"
+          "applied": "Restricted a member",
+          "revoked": "Lifted a member’s restriction"
         },
         "warning_reason": {
           "created": "Created warning reason",
@@ -6376,6 +6485,89 @@
           "word_filter": "Word filter",
           "two_factor": "Two-factor sign-in",
           "tags": "Tags"
+        }
+      },
+      "sanctions": {
+        "category": "Restrictions",
+        "section": "Active restrictions",
+        "section_desc": "{count, plural, one {They apply to # member who has this role now, and to anyone who gets it later. Root administrators are left alone.} other {They apply to # members who have this role now, and to anyone who gets it later. Root administrators are left alone.}}",
+        "blocked": {
+          "guest_role": "The guest role can’t be restricted.",
+          "own_role": "You have this role, so another administrator has to change its restrictions.",
+          "root_role": "A root role can’t be restricted."
+        },
+        "apply": "Apply",
+        "apply_label": "Apply: {type}",
+        "lift": "Lift",
+        "lift_label": "Lift: {type}",
+        "by": "By {name}, {date}",
+        "by_unknown": "By a former staff member, {date}",
+        "until": "Until {date}",
+        "no_end": "No end date",
+        "effects": {
+          "suspension": "Members browse like visitors and can’t use their accounts.",
+          "posting_restriction": "Members can’t post, reply or edit what they wrote.",
+          "content_approval": "What members post, reply or edit waits for approval."
+        },
+        "types": {
+          "suspension": "Suspension",
+          "posting_restriction": "Posting restriction",
+          "content_approval": "Content approval"
+        },
+        "confirm": {
+          "suspension": {
+            "title": "Suspend everyone with this role?",
+            "submit": "Suspend members"
+          },
+          "posting_restriction": {
+            "title": "Stop everyone with this role from posting?",
+            "submit": "Stop posting"
+          },
+          "content_approval": {
+            "title": "Review what everyone with this role posts?",
+            "submit": "Require approval"
+          },
+          "desc": "{count, plural, =0 {Nobody has this role now. It applies to anyone who gets it later.} one {This affects # member now, and anyone who gets the role later. They aren’t notified.} other {This affects # members now, and anyone who gets the role later. They aren’t notified.}}"
+        },
+        "form": {
+          "until": "Ends",
+          "until_tip": "Leave it empty to keep it until someone lifts it.",
+          "reason": "Reason",
+          "reason_tip": "Only staff can see this.",
+          "reason_required": "Add a short reason so other staff know why.",
+          "reason_min": "Use at least {count} characters."
+        },
+        "lift_confirm": {
+          "title": "Lift “{type}” from this role?",
+          "desc": "Members can still be restricted by this role’s other restrictions, by another role or on their own account.",
+          "submit": "Lift restriction"
+        },
+        "applied": "Restriction applied",
+        "applied_desc": "{count, plural, =0 {It applies to anyone who gets this role.} one {It applies to # member now.} other {It applies to # members now.}}",
+        "apply_failed": "Couldn’t apply the restriction",
+        "lifted": "Restriction lifted",
+        "lifted_desc": "Members may still be restricted another way.",
+        "lift_failed": "Couldn’t lift the restriction",
+        "history": "{count, plural, one {# earlier restriction} other {# earlier restrictions}}",
+        "ended_on": "Ended {date}",
+        "lifted_by": "Lifted by {name}, {date}",
+        "lifted_on": "Lifted {date}",
+        "load_error": {
+          "title": "Couldn’t load the restrictions",
+          "desc": "Check your connection, then try again."
+        },
+        "refresh_error": {
+          "title": "Couldn’t refresh the restrictions",
+          "desc": "What you see here may be out of date."
+        },
+        "errors": {
+          "already_revoked": "Someone already lifted it.",
+          "guest_role": "The guest role can’t be restricted.",
+          "own_role": "You have this role, so another administrator has to change this.",
+          "root_role": "A root role can’t be restricted.",
+          "invalid_end": "Choose an end in the future, at most 5 years away.",
+          "forbidden": "You don’t have permission to restrict this role. Some of its members may be staff you can’t edit.",
+          "generic": "Try again in a moment."
         }
       }
     },
@@ -9494,8 +9686,8 @@
   "@vitnode/core:warnings:can_override_expiration": "Change when a warning’s points expire",
   "@vitnode/core:warnings:can_view_notes": "Read staff notes on warnings",
   "@vitnode/core:warnings:can_revoke": "Revoke warnings",
-  "@vitnode/core:warnings:can_view_sanctions": "View suspensions",
-  "@vitnode/core:warnings:can_manage_sanctions": "Lift suspensions",
+  "@vitnode/core:warnings:can_view_sanctions": "View restrictions",
+  "@vitnode/core:warnings:can_manage_sanctions": "Restrict members and lift restrictions",
   "@vitnode/core:warning_settings": "Warning settings",
   "@vitnode/core:warning_settings:can_view": "View warning reasons and actions",
   "@vitnode/core:warning_settings:can_manage": "Manage warning reasons and actions",
@@ -9514,5 +9706,6 @@
   "@vitnode/core:profile_fields": "Profile fields",
   "@vitnode/core:profile_fields:can_view": "View profile field definitions",
   "@vitnode/core:profile_fields:can_manage": "Manage profile fields and their categories",
-  "@vitnode/core:profile_fields:can_delete": "Delete empty categories, archived profile fields and their answers"
+  "@vitnode/core:profile_fields:can_delete": "Delete empty categories, archived profile fields and their answers",
+  "@vitnode/core:roles:can_manage_sanctions": "Restrict roles"
 }

@@ -107,6 +107,7 @@ The hook also returns `{ connectionId, readyState, send }`. `send` talks to a se
 | `broadcast(channel, data)` | Every open connection, guests included |
 | `toRoom(room, channel, data)` | The connections that joined `room` |
 | `closeUserConnections(userId, deviceId?)` | Closes a user's sockets, or only one device's |
+| `closeUsersConnections(userIds)` | Closes the sockets of up to 500 users in one message |
 
 Every method returns nothing and does not wait. A client that is not connected misses the message.
 

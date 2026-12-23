@@ -3,17 +3,13 @@ import {
   ChatsIcon,
   CompassIcon,
   LightbulbIcon,
-  ListIcon,
   NewspaperIcon,
   PuzzlePieceIcon,
 } from '@phosphor-icons/react/ssr'
 import { blogPlugin } from '@vitnode/blog/config'
 import { LogoVitNodeBrand } from '@vitnode/core/components/logo-vitnode'
-import { lineIcon } from '@vitnode/core/lib/line-icon'
 import { buildConfig } from '@vitnode/core/vitnode.config'
 import { forumPlugin } from '@vitnode/forum/config'
-import { newsroomPlugin } from 'newsroom/config'
-import { paymentsDemoPlugin } from 'payments-demo/config'
 
 export const vitNodeConfig = buildConfig({
   documentSecurity: {
@@ -56,7 +52,7 @@ export const vitNodeConfig = buildConfig({
   logo: LogoVitNodeBrand,
   metadata: {
     description:
-      'VitNode is a plugin-first app framework for AI coding agents. It’s open source and built on TanStack Start, Hono.js and PostgreSQL.',
+      'VitNode is a plugin-first app framework for AI agents. It’s open source and built on TanStack Start, Hono.js and PostgreSQL.',
     shortTitle: 'VitNode',
     title: 'VitNode',
     twitterSite: '@vitnode',
@@ -81,12 +77,6 @@ export const vitNodeConfig = buildConfig({
             icon: CompassIcon,
             title: 'site.menu.discover',
           },
-          {
-            description: 'site.menu.browse_description',
-            href: '/newsroom/browse',
-            icon: lineIcon(ListIcon),
-            title: 'site.menu.browse',
-          },
         ],
         title: 'site.menu.community',
       },
@@ -98,12 +88,7 @@ export const vitNodeConfig = buildConfig({
       { item: { itemId: 'notifications', pluginId: '@vitnode/core' } },
     ],
   },
-  plugins: [
-    blogPlugin(),
-    forumPlugin(),
-    newsroomPlugin(),
-    paymentsDemoPlugin(),
-  ],
+  plugins: [blogPlugin(), forumPlugin()],
   theme: {
     defaultTheme: 'system',
   },

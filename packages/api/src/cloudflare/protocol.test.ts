@@ -33,6 +33,14 @@ it("still validates the hub boundary before accepting commands", () => {
       ),
     }),
   ).toThrow();
+  const close = { type: "closeUsers", userIds: [1, 2] };
+  expect(parseVitNodeHubCommand(close)).toEqual(close);
+  expect(() =>
+    parseVitNodeHubCommand({
+      ...close,
+      userIds: Array.from({ length: VITNODE_HUB_MAX_BATCH + 1 }, () => 1),
+    }),
+  ).toThrow();
   expect(() =>
     parseVitNodeHubCommand({ type: "host", name: "", payload: null }),
   ).toThrow();

@@ -1,7 +1,9 @@
 import type { ContentPublicWriteRejection } from "@vitnode/core/content";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { setFormFieldError } from "@vitnode/core/components/form/auto-form";
 import { parseContentPublicWriteRejection } from "@vitnode/core/content";
+import { invalidateSession } from "@vitnode/core/tanstack/auth";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -9,11 +11,13 @@ type FormApi = Parameters<typeof setFormFieldError>[0];
 
 const ISSUE_MESSAGE_KEYS = {
   access_denied: "issues.access_denied",
+  approval_required: "issues.approval_required",
   edit_window_closed: "issues.edit_window_closed",
   filtered_word: "issues.filtered_word",
   moderators_only: "issues.moderators_only",
   new_member_link: "issues.new_member_link",
   not_writable: "issues.not_writable",
+  posting_restricted: "issues.posting_restricted",
   unavailable: "issues.unavailable",
 } as const;
 
@@ -70,6 +74,7 @@ export const isForumAccessLost = async (
  */
 export const useForumRejection = (formFields: readonly string[]) => {
   const t = useTranslations("@vitnode/forum.forums.errors");
+  const queryClient = useQueryClient();
 
   const messageOf = (code: string, field: null | string, message = "") => {
     // On a field it is about that value - a tag kept for other roles - and
@@ -88,6 +93,11 @@ export const useForumRejection = (formFields: readonly string[]) => {
     const rejection = parseContentPublicWriteRejection(
       await response.json().catch(() => null),
     );
+
+    // Restricted while the form was open: the page shows it from now on.
+    if (rejection?.issues.some(issue => issue.code === "posting_restricted")) {
+      void invalidateSession(queryClient);
+    }
 
     const unmatched = (rejection?.issues ?? []).filter(issue => {
       if (!form || issue.field === null || !formFields.includes(issue.field)) {

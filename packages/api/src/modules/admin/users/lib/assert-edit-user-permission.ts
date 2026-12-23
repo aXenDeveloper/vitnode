@@ -16,6 +16,7 @@ import { core_users } from "@/database/users";
 import {
   assertStaffPermission,
   isStaff,
+  loadStaffPermissionsOfUsers,
   resolveStaffPermissions,
 } from "@/lib/check-staff-permission";
 import { hasStaffPermission } from "@/lib/staff-permission";
@@ -102,6 +103,39 @@ export const assertCanEditAdminTarget = async (
 
   await assertCanEditAdmin(c);
   await assertTargetWithinCallerCeiling(c, userId, staffTypes);
+};
+
+/**
+ * {@link assertCanEditAdminTarget} for the staff reached at once through a role
+ * they hold, in one read per staff type. Root members are skipped: nothing a
+ * role carries reaches them.
+ */
+export const assertStaffMembersWithinCallerCeiling = async (
+  c: Context,
+  userIds: readonly number[],
+): Promise<void> => {
+  if (userIds.length === 0) return;
+  const caller = c.get("admin")?.user;
+  if (!caller) throw forbidden();
+
+  for (const type of STAFF_TYPES) {
+    const [held, sets] = await Promise.all([
+      resolveStaffPermissions(c, { type, user: caller }),
+      loadStaffPermissionsOfUsers(c, { type, userIds }),
+    ]);
+    if (held.root) return;
+    const staff = [...sets.values()].filter(set => set.staff && !set.root);
+    if (staff.length === 0) continue;
+
+    await assertCanEditAdmin(c);
+    if (
+      !staff.every(set =>
+        staffGrantsWithinCeiling(set.permissions, held.permissions),
+      )
+    ) {
+      throw forbidden();
+    }
+  }
 };
 
 const loadRoleStaffGrants = async (

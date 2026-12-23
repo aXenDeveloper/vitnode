@@ -2,7 +2,6 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { userMfaDisabledEvent } from "@/events/users";
-import { lockEligibleAccount } from "@/lib/account-holds/auth-state";
 import { isStaff } from "@/lib/check-staff-permission";
 import { isMfaRequired } from "@/lib/mfa/policy.server";
 import { mfaDisabledNotification } from "@/lib/notifications/core-types";
@@ -106,12 +105,7 @@ export const mfaTotpDisableRoute = buildRoute({
     }
     if (proof) return c.json({ error: proof }, 400);
 
-    if (!(await acceptMfaCode(c, { code, userId: user.id }))) {
-      return c.json({ error: MFA_INVALID }, 400);
-    }
-
-    await c.get("db").transaction(async tx => {
-      await lockEligibleAccount(c, tx, user.id);
+    const disable = async (tx: Parameters<typeof deleteMfa>[0]) => {
       await deleteMfa(tx, user.id);
       await c.get("notifications").publish({
         actorId: null,
@@ -121,7 +115,11 @@ export const mfaTotpDisableRoute = buildRoute({
         tx,
         type: mfaDisabledNotification,
       });
-    });
+    };
+    if (!(await acceptMfaCode(c, { code, userId: user.id }, disable))) {
+      return c.json({ error: MFA_INVALID }, 400);
+    }
+
     await c
       .get("events")
       .emit(userMfaDisabledEvent, { source: "user", userId: user.id });

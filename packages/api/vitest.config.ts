@@ -19,12 +19,14 @@ const EXCLUDE = [
 const ISOLATED = [
   "src/blocks/registry.test.ts",
   "src/blocks/validate.test.ts",
+  "src/cloudflare/hub.test.ts",
   "src/content/server/refresh/instances.test.ts",
   "src/content/server/refresh/publish.test.ts",
   "src/content/server/refresh/server.test.ts",
   "src/ws/crossws.server.test.ts",
   "src/ws/pubsub-lifetime.test.ts",
   "src/ws/realtime-readiness.test.ts",
+  "src/ws/session-gate.test.ts",
 ];
 
 // Real builds, watchers and child processes. `bun run test` still runs them;

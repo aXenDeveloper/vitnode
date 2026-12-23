@@ -7,7 +7,7 @@ Reference: [auto-form](../../apps/web/content/docs/ui/auto-form.mdx) · [field](
 Every form is `AutoForm` with a Zod schema. Validation, defaults, required markers and errors come from the schema, and Dialog and Sheet get their unsaved-changes guard from it.
 
 ```tsx
-// Correct: plugins/newsroom/src/pages/letter-form.tsx
+// Correct
 const fields = [
   {
     id: "title",

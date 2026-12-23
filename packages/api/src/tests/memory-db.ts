@@ -367,12 +367,18 @@ const parseExpression = (chunk: unknown): Node =>
 const parseOrder = (chunks: unknown[]): OrderTerm[] =>
   chunks.flatMap(chunk => parseTokens(tokenize(chunk), render(chunk)).order());
 
+const columnKeys = new WeakMap<Column, string>();
+
 const keyOf = (column: Column): string => {
+  const cached = columnKeys.get(column);
+  if (cached !== undefined) return cached;
   const entry = Object.entries(columnsOf(getColumnTable(column))).find(
     ([, candidate]) => candidate.name === column.name,
   );
+  if (!entry) return unsupported(`the column ${column.name}`);
+  columnKeys.set(column, entry[0]);
 
-  return entry ? entry[0] : unsupported(`the column ${column.name}`);
+  return entry[0];
 };
 
 const comparable = (value: unknown): unknown =>
@@ -628,9 +634,21 @@ const isAggregate = (node: Node): boolean => {
   }
 };
 
+/** Parsed once per expression: a condition is evaluated for every row. */
+const parsedNodes = new WeakMap<object, Node>();
+
+const nodeOf = (expression: SQL | SQL.Aliased): Node => {
+  const cached = parsedNodes.get(expression);
+  if (cached) return cached;
+  const node = parseExpression(expression);
+  parsedNodes.set(expression, node);
+
+  return node;
+};
+
 const holds = (condition: SQL | undefined, scope: Scope): boolean =>
   condition === undefined ||
-  evaluate(parseExpression(condition), scope, undefined) === true;
+  evaluate(nodeOf(condition), scope, undefined) === true;
 
 const fullRow = (table: Table, row: MemoryRow | null | undefined) =>
   row
@@ -640,17 +658,6 @@ const fullRow = (table: Table, row: MemoryRow | null | undefined) =>
     : null;
 
 type Fields = Record<string, unknown>;
-
-const fieldNodes = new WeakMap<object, Node>();
-
-const nodeOf = (field: SQL | SQL.Aliased): Node => {
-  const cached = fieldNodes.get(field);
-  if (cached) return cached;
-  const node = parseExpression(field);
-  fieldNodes.set(field, node);
-
-  return node;
-};
 
 const fieldsAggregate = (fields: Fields): boolean =>
   Object.values(fields).some(field =>
@@ -937,6 +944,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     );
 
   const thenable = <T>(run: () => T) => ({
+    catch: async <R = never>(
+      onRejected?: (reason: unknown) => PromiseLike<R> | R,
+    ) => await Promise.resolve().then(run).catch(onRejected),
     execute: async () => await Promise.resolve().then(run),
     then: async <R1 = T, R2 = never>(
       onFulfilled?: (value: T) => PromiseLike<R1> | R1,

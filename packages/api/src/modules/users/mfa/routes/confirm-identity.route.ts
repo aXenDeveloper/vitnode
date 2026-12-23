@@ -78,10 +78,12 @@ export const buildIdentityConfirmationRoutes = ({
       if (!(await hasTotp(c, user.id))) {
         return c.json({ error: "not_enabled" as const }, 404);
       }
-      if (!(await acceptMfaCode(c, { code, userId: user.id }))) {
-        return c.json({ error: MFA_INVALID }, 400);
-      }
-      await markIdentityConfirmed(c, { admin });
+      const confirmed = await acceptMfaCode(
+        c,
+        { code, userId: user.id },
+        async tx => await markIdentityConfirmed(c, { admin }, tx),
+      );
+      if (!confirmed) return c.json({ error: MFA_INVALID }, 400);
 
       return c.json({ ok: true as const }, 200);
     },

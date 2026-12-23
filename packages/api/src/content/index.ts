@@ -47,11 +47,13 @@ export {
   CONTENT_SUBMISSION_DECISION_CODES,
   CONTENT_SUBMISSION_KINDS,
   CONTENT_SUBMISSION_LIMITS,
+  CONTENT_SUBMISSION_REQUIREMENTS,
   CONTENT_SUBMISSION_STATUSES,
 } from "./approvals/const";
 export type {
   ContentSubmissionDecisionCode,
   ContentSubmissionKind,
+  ContentSubmissionRequirement,
   ContentSubmissionStatus,
 } from "./approvals/const";
 export { zodContentApprovalState } from "./approvals/schema";

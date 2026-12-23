@@ -4,7 +4,7 @@ description: "Build a write operation end to end: a staff-guarded route, a servi
 icon: FlowArrow
 ---
 
-A write that stores a row, queues a task, invalidates a cache and emits an event must do each at the right moment. This guide follows the newsroom plugin's corrections feature, which ships in the VitNode repository, as a template.
+A write that stores a row, queues a task, invalidates a cache and emits an event must do each at the right moment. This guide adds a corrections feature to an example plugin, `newsroom`, as a template.
 
 | Piece                 | File in `plugins/newsroom/src`                         | API                                 |
 | --------------------- | ------------------------------------------------------ | ----------------------------------- |
@@ -18,7 +18,8 @@ A write that stores a row, queues a task, invalidates a cache and emits an event
 
 ## Before you begin
 
-- The VitNode repository running with `pnpm dev`, as in [Contributing](/docs/dev/contribution). The `newsroom_corrections` table comes with its migration; in your own plugin, create it as in [Database](/docs/dev/database).
+- The `newsroom` plugin from [Create a content type](/docs/content-engine/create-a-content-type), with its `newsroom_articles` table, and the dev server running.
+- A `newsroom_corrections` table with `id`, `articleId`, `body`, `createdAt` and `createdById` columns. Create it as in [Database](/docs/dev/database).
 - At least one newsroom article, created in **AdminCP → Newsroom → Articles**.
 
 <Steps>
@@ -567,4 +568,4 @@ The cache entry needs no registration.
 
 ## When a step calls another system
 
-A payment provider or another HTTP API cannot join your database transaction. `createPurchasesService({ db, payments })` in `plugins/payments-demo/src/api/modules/purchases/purchases.service.ts` commits its own row first, then calls `payments.createCheckout()`, so the operation is safe to repeat rather than atomic. A refusal returns `{ error: "already_owned" | PaymentErrorCode, ok: false }`, which the route maps to a status.
+A payment provider or another HTTP API cannot join your database transaction. Commit your own row first, then call `payments.createCheckout()`, so the operation is safe to repeat rather than atomic. Have the service return a refusal as `{ error: "already_owned" | PaymentErrorCode, ok: false }` and map it to a status in the route. [Plugin checkout](/docs/dev/payments/plugin) shows the whole flow.

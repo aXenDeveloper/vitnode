@@ -19,6 +19,7 @@ import {
 } from "../../../events/content-approvals";
 import { withAuditContext } from "../../../lib/audit/context";
 import { writeAuditLog } from "../../../lib/audit/write";
+import { lockContentAuthorStanding } from "../../../lib/moderation/sanctions/load";
 import { CONTENT_PERMISSIONS } from "../../const";
 import { contentContainerSourceOf } from "../../containers/association";
 import {
@@ -214,6 +215,7 @@ export interface ContentSubmissionDecision {
  * lives now - and `can_approve` is checked against that container. Approving a
  * create publishes the draft; approving an edit applies the proposal against
  * the version it was made from, and answers `stale` if the record moved since.
+ * Nobody approves their own submission that a sanction asked for.
  */
 export const decideContentSubmission = async (
   c: Context,
@@ -222,6 +224,8 @@ export const decideContentSubmission = async (
   const actor: ContentActor = { type: "api", userId: reviewerId };
 
   const result = await c.get("db").transaction(async tx => {
+    // First, like every content write: the member's row comes before content.
+    const standing = await lockContentAuthorStanding(tx, reviewerId);
     const [submission] = await tx
       .select()
       .from(core_content_submissions)
@@ -231,6 +235,15 @@ export const decideContentSubmission = async (
     if (!submission) throw new ContentSubmissionDecisionError("notFound");
     if (submission.status !== "pending") {
       throw new ContentSubmissionDecisionError("decided");
+    }
+    // What a sanction sent to review needs another person, even once the
+    // sanction is over - and while one applies, so does everything of theirs.
+    if (
+      decision === "approve" &&
+      submission.authorId === reviewerId &&
+      (submission.requirement !== null || standing !== "allowed")
+    ) {
+      throw new ContentSubmissionDecisionError("forbidden");
     }
 
     const cancel = async () => {

@@ -115,6 +115,11 @@ interface ReplayData {
 interface SocketAttachment {
   deviceId: null | number;
   id: string;
+  /**
+   * The socket's session is still being checked. A hub that wakes up with one
+   * lost the check, so it asks the client to reconnect.
+   */
+  pending?: boolean;
   replay?: ReplayData;
   userId: null | number;
   v: 1;
@@ -307,7 +312,6 @@ export const createVitNodeRealtimeHub = ({
     }
     #activity = 0;
     readonly #hibernate: boolean;
-    readonly #idByWs = new WeakMap<WSContext, string>();
     #idleTimer: ReturnType<typeof setTimeout> | undefined;
     readonly #instanceListeners = createListenerSet<
       [{ data: unknown; origin: string; topic: string }]
@@ -325,6 +329,7 @@ export const createVitNodeRealtimeHub = ({
       this.ctx.waitUntil(settled);
     };
     #name: string | undefined;
+    readonly #recordByWs = new WeakMap<WSContext, SocketRecord>();
     readonly #records = new Map<CloudflareServerWebSocket, SocketRecord>();
     readonly #registry: WebSocketRegistry;
     readonly #resources = new Map<unknown, ScopedResource>();
@@ -355,7 +360,6 @@ export const createVitNodeRealtimeHub = ({
         send: socket.send,
         url,
       });
-      this.#idByWs.set(ws, attachment.id);
       const record: SocketRecord = {
         attachment,
         queue: Promise.resolve(),
@@ -363,6 +367,7 @@ export const createVitNodeRealtimeHub = ({
         ws,
       };
       this.#records.set(raw, record);
+      this.#recordByWs.set(ws, record);
 
       return record;
     }
@@ -581,14 +586,35 @@ export const createVitNodeRealtimeHub = ({
       return vitNodeHubTargets(this.env).filter(target => target.name !== name);
     }
 
-    /** Wraps a registry so room changes are written to storage. */
+    #persistActive(ws: WSContext): void {
+      const record = this.#recordByWs.get(ws);
+      if (!this.#hibernate || !record?.attachment.pending) return;
+      record.attachment.pending = undefined;
+      try {
+        record.raw.serializeAttachment(record.attachment);
+      } catch (error) {
+        // Still marked pending in storage: after a wake it has to reconnect.
+        logError("[VitNode] Realtime hub attachment error:", error);
+      }
+    }
+
+    /**
+     * Wraps a registry so room changes and the end of a session check are
+     * written to storage.
+     */
     #persisted(base: WebSocketRegistry): WebSocketRegistry {
       const store = this.#store;
       if (!store) return base;
-      const idOf = (ws: WSContext) => this.#idByWs.get(ws);
+      const idOf = (ws: WSContext) => this.#recordByWs.get(ws)?.attachment.id;
 
       return {
         ...base,
+        activate: ws => {
+          const activated = base.activate(ws);
+          if (activated) this.#persistActive(ws);
+
+          return activated;
+        },
         join: (ws, room, member) => {
           const joined = base.join(ws, room, member);
           const id = idOf(ws);
@@ -657,6 +683,14 @@ export const createVitNodeRealtimeHub = ({
           }
           continue;
         }
+        if (attachment.pending) {
+          try {
+            raw.close(1012, "Reconnect");
+          } catch {
+            // Already gone.
+          }
+          continue;
+        }
         const record = this.#adopt(raw, attachment);
         alive.add(attachment.id);
         base.add(record.ws, attachment.userId, attachment.deviceId);
@@ -719,6 +753,12 @@ export const createVitNodeRealtimeHub = ({
 
         return undefined;
       }
+      // Closed or signed out while the handshake ran.
+      if (
+        this.#records.get(record.raw) !== record ||
+        record.raw.readyState !== 1
+      )
+        return undefined;
       if (record.connection) return record.connection;
 
       const connection = createVitNodeConnection(accepted.events);
@@ -827,6 +867,9 @@ export const createVitNodeRealtimeHub = ({
       const attachment: SocketAttachment = {
         deviceId: identity?.deviceId ?? null,
         id: crypto.randomUUID(),
+        // `handleVitNodeWebSocket` checks a signed-in socket's session before
+        // it activates it.
+        pending: identity?.userId ? true : undefined,
         replay: replayDataOf(request.url, headers, accepted.cookieNames, {
           ip: clientAddress,
         }),

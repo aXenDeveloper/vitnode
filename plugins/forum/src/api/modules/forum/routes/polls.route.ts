@@ -11,10 +11,12 @@ import {
 } from "@vitnode/api/content";
 import {
   authorizeContentPublicWrite,
+  contentAuthorStanding,
   ContentFilteredError,
   createContentAccess,
   createContentPublicWriteService,
   effectiveContentPolicy,
+  lockContentAuthorStanding,
   resolveContentPublicWriteActor,
   resolveContentRowContainer,
   runContentFilters,
@@ -594,6 +596,12 @@ const authorizePollEdit = async (c: Context, topicId: number) => {
   if (decision.via === "owner" && !(await resolvePollGrants(c)).canCreate) {
     throw pollError(403, "not_allowed");
   }
+  if (
+    access.isAuthor &&
+    (await contentAuthorStanding(c, user.id)) === "refused"
+  ) {
+    throw pollError(403, "posting_restricted");
+  }
 
   const review =
     decision.via === "owner" &&
@@ -673,9 +681,15 @@ export const updateTopicPollRoute = buildRoute({
       );
     }
     const poll = applyPollTexts(input, outcome.values);
-    const proposed = review || outcome.action === "moderate";
 
-    const result = await c.get("db").transaction(async tx => {
+    const { pollId, proposed } = await c.get("db").transaction(async tx => {
+      // A sanction on the author counts however they may moderate this forum.
+      const standing = access.isAuthor
+        ? await lockContentAuthorStanding(tx, user.id)
+        : "allowed";
+      if (standing === "refused") throw pollError(403, "posting_restricted");
+      const forced = standing === "approval" && topic.status === "published";
+      const proposed = review || forced || outcome.action === "moderate";
       const current = await loadPoll(tx, id, true);
       if (!current) throw pollError(404, "not_found");
       if (current.version !== expectedVersion) {
@@ -689,10 +703,14 @@ export const updateTopicPollRoute = buildRoute({
       if (proposed) {
         await tx
           .update(forum_polls)
-          .set({ proposed: poll, proposedAt: new Date() })
+          .set({
+            proposalRequirement: forced ? "author_sanction" : null,
+            proposed: poll,
+            proposedAt: new Date(),
+          })
           .where(eq(forum_polls.id, current.id));
 
-        return { pollId: current.id };
+        return { pollId: current.id, proposed };
       }
 
       await applyPollEdit(tx, current, poll, plan);
@@ -701,19 +719,19 @@ export const updateTopicPollRoute = buildRoute({
         poll: pollReviewText(poll),
       });
 
-      return { pollId: current.id };
+      return { pollId: current.id, proposed };
     });
 
     if (!proposed) {
       await c.get("audit").record({
         action: "poll.updated",
         area: access.isAuthor ? undefined : "moderator",
-        target: { id: result.pollId, label: poll.question, type: "poll" },
+        target: { id: pollId, label: poll.question, type: "poll" },
       });
       await c.get("events").emit(forumPollUpdatedEvent, {
         actorId: user.id,
         forumId: topic.forum,
-        pollId: result.pollId,
+        pollId,
         topicId: id,
       });
       await afterPollChange(c, { descriptor: true, topicId: id });
@@ -740,6 +758,7 @@ const applyPollEdit = async (
       ...(closesAt === null || closesAt.getTime() > Date.now()
         ? { heldAt: null }
         : {}),
+      proposalRequirement: null,
       proposed: null,
       proposedAt: null,
       updatedAt: new Date(),
@@ -808,11 +827,23 @@ export const decideTopicPollProposalRoute = buildRoute({
     if (!access.canApprove) throw pollError(403, "not_allowed");
 
     const pollId = await c.get("db").transaction(async tx => {
+      const standing =
+        apply && access.isAuthor
+          ? await lockContentAuthorStanding(tx, user.id)
+          : "allowed";
       const current = await loadPoll(tx, id, true);
       if (!current) throw pollError(404, "not_found");
       const proposal = zodForumPollInput.safeParse(current.proposed);
       if (!current.proposed || !proposal.success) {
         throw pollError(409, "no_proposal");
+      }
+      // What a sanction sent to review needs another person.
+      if (
+        apply &&
+        access.isAuthor &&
+        (current.proposalRequirement !== null || standing !== "allowed")
+      ) {
+        throw pollError(403, "not_allowed");
       }
       if (apply) {
         if (await hasBallots(tx, current.id)) throw pollError(409, "locked");
@@ -825,7 +856,7 @@ export const decideTopicPollProposalRoute = buildRoute({
       } else {
         await tx
           .update(forum_polls)
-          .set({ proposed: null, proposedAt: null })
+          .set({ proposalRequirement: null, proposed: null, proposedAt: null })
           .where(eq(forum_polls.id, current.id));
       }
 

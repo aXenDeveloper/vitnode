@@ -76,15 +76,15 @@ No payload carries a staff note, and adding an internal note emits nothing. A hi
 | -------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `moderation.warning.issued`            | `{ warningId, userId, issuedById, points, reasonId, reportId, pluginId, targetType, targetId }` | A moderator issues a [warning](/docs/dev/moderation/warnings). Not emitted again for a retried request |
 | `moderation.warning.revoked`           | `{ warningId, userId, revokedById }`                                                            | A moderator revokes a warning                                                                          |
-| `moderation.sanction.applied`          | `{ sanctionId, userId, type, source, endsAt, thresholdId, warningId }`                          | A threshold suspends an account, or a moderator marks a spammer (`source: "manual"`)                   |
-| `moderation.sanction.revoked`          | `{ sanctionId, userId, revokedById }`                                                           | A moderator lifts a suspension                                                                         |
+| `moderation.sanction.applied`          | `{ sanctionId, userId, type, source, endsAt, thresholdId, warningId }`                          | A threshold suspends an account, or a moderator applies a [restriction](/docs/dev/moderation/restrictions) or marks a spammer (`source: "manual"`) |
+| `moderation.sanction.revoked`          | `{ sanctionId, userId, type, revokedById }`                                                     | A moderator lifts one sanction of an account                                                           |
 | `moderation.warning_reason.created`    | `{ reasonId }`                                                                                  | An admin adds a warning reason                                                                         |
 | `moderation.warning_reason.updated`    | `{ reasonId }`                                                                                  | An admin edits or disables a warning reason                                                            |
 | `moderation.warning_threshold.created` | `{ thresholdId }`                                                                               | An admin adds a warning threshold                                                                      |
 | `moderation.warning_threshold.updated` | `{ thresholdId }`                                                                               | An admin edits, enables or disables a threshold                                                        |
 | `moderation.warning_threshold.deleted` | `{ thresholdId }`                                                                               | An admin deletes a threshold                                                                           |
 
-`endsAt` on `moderation.sanction.applied` is a `Date` for listeners (an ISO string when emitted), or `null` for an indefinite suspension.
+`endsAt` on `moderation.sanction.applied` is a `Date` for listeners (an ISO string when emitted), or `null` for an indefinite sanction. `type` is `suspension`, `posting_restriction` or `content_approval`. No payload holds the reason. A sanction on a role emits [`role.sanction.*`](/docs/dev/events/built-in-events/users-and-roles#role-events) instead.
 
 Use these events to notify a staff channel when a report arrives, or keep a per-moderator count of resolved reports.
 

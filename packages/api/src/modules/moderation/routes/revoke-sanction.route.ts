@@ -3,7 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { requireModerator } from "@/lib/moderation/access";
 
-import { revokeSanction } from "../lib/warnings";
+import { revokeSanction } from "../lib/sanctions";
 import { json } from "../moderation.schema";
 import {
   body,
@@ -17,8 +17,16 @@ export const revokeSanctionRoute = buildRoute({
     method: "post",
     path: "/sanctions/{id}/revoke",
     description:
-      "Lift one sanction with a reason. Other active sanctions of the member keep applying",
-    request: { params: idParams, ...body(revokeSchema) },
+      "Lift one sanction of an account with a reason. Its other sanctions, and those of the member's roles, keep applying. A role's sanction is never found here",
+    request: {
+      params: idParams,
+      ...body(
+        revokeSchema.extend({
+          /** The member it was opened for: refuses the sanction of anyone else. */
+          userId: z.number().int().positive().optional(),
+        }),
+      ),
+    },
     responses: {
       200: json(
         z.object({ sanctionId: z.number(), userId: z.number() }),
@@ -30,8 +38,10 @@ export const revokeSanctionRoute = buildRoute({
   handler: async c => {
     const moderator = await requireModerator(c);
     const { id } = c.req.valid("param");
-    const { reason } = c.req.valid("json");
 
-    return c.json(await revokeSanction(c, moderator, { id, reason }), 200);
+    return c.json(
+      await revokeSanction(c, moderator, { id, ...c.req.valid("json") }),
+      200,
+    );
   },
 });

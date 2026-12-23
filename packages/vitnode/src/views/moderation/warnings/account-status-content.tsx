@@ -19,6 +19,7 @@ import type {
 
 import { ContentDataTable } from "@/components/table/content";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -49,6 +50,7 @@ import type {
   AccountStatusHistoryParams,
 } from "./warnings-api";
 
+import { SANCTION_ICONS } from "./sanction-icons";
 import { SuspensionStatusBadge } from "./suspension-status-badge";
 import { WarningStatusBadge } from "./warning-format";
 import {
@@ -77,11 +79,16 @@ type HistoryRow =
     };
 
 const rowsOf = (items: AccountStatusHistory["items"]): HistoryRow[] => {
+  const sanctionOf = (item: AccountStatusHistory["items"][number]) =>
+    item.kind === "suspension"
+      ? item.suspension
+      : item.kind === "restriction"
+        ? item.restriction
+        : null;
   const page = standingFromAccountStatus({
     activePoints: 0,
-    sanctions: items.flatMap(item =>
-      item.kind === "suspension" ? [item.suspension] : [],
-    ),
+    restrictions: [],
+    sanctions: items.flatMap(item => sanctionOf(item) ?? []),
     suspension: null,
     warnings: items.flatMap(item =>
       item.kind === "warning" ? [item.warning] : [],
@@ -104,7 +111,9 @@ const rowsOf = (items: AccountStatusHistory["items"]): HistoryRow[] => {
           ]
         : [];
     }
-    const suspension = page.suspensions.find(s => s.id === item.suspension.id);
+    const suspension = page.suspensions.find(
+      s => s.id === sanctionOf(item)?.id,
+    );
 
     return suspension
       ? [
@@ -127,6 +136,24 @@ const nextExpiryOf = (standing: ProfileStanding) =>
     )
     .sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
 
+const HERO_TONES = {
+  good: {
+    background: "bg-success/10",
+    icon: ShieldCheckIcon,
+    text: FEEDBACK_TONE_TEXT.success,
+  },
+  points: {
+    background: "bg-warn/15",
+    icon: ShieldIcon,
+    text: FEEDBACK_TONE_TEXT.warning,
+  },
+  restricted: {
+    background: "bg-muted",
+    icon: ShieldIcon,
+    text: "text-muted-foreground",
+  },
+} as const;
+
 const Hero = ({ standing }: { standing: ProfileStanding }) => {
   const t = useTranslations("core.moderation.account_status");
   const format = useFormatter();
@@ -138,7 +165,10 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
     standing.warnings.length > 0 || standing.suspensions.length > 0;
   const withPoints = standing.activePoints > 0;
   const next = nextExpiryOf(standing);
-  const Icon = withPoints ? ShieldIcon : ShieldCheckIcon;
+  const isRestricted = standing.restrictions.length > 0;
+  const tone =
+    HERO_TONES[withPoints ? "points" : isRestricted ? "restricted" : "good"];
+  const Icon = tone.icon;
 
   return (
     <section
@@ -154,23 +184,18 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
               aria-hidden="true"
               className={cn(
                 "flex size-14 shrink-0 items-center justify-center rounded-full",
-                withPoints ? "bg-warn/15" : "bg-success/10",
+                tone.background,
               )}
             >
               <Icon
                 aria-hidden
-                className={cn(
-                  "size-7",
-                  withPoints
-                    ? FEEDBACK_TONE_TEXT.warning
-                    : FEEDBACK_TONE_TEXT.success,
-                )}
+                className={cn("size-7", tone.text)}
                 weight="duotone"
               />
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <h2 className="text-foreground text-lg font-semibold text-balance">
-                {t("good_title")}
+                {isRestricted ? t("summary") : t("good_title")}
               </h2>
               <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
                 {withPoints ? (
@@ -216,6 +241,46 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
       </Frame>
     </section>
   );
+};
+
+/**
+ * What restricts the account now, from its own sanctions and its roles
+ * together. Apart from the history: a role's sanctions are not the member's.
+ */
+const Restrictions = ({ standing }: { standing: ProfileStanding }) => {
+  const t = useTranslations("core.moderation.account_status.restricted");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+
+  return standing.restrictions.map(({ endsAt, fromRole, type }) => {
+    const Icon = SANCTION_ICONS[type];
+
+    return (
+      <Alert
+        icon={<Icon aria-hidden weight="duotone" />}
+        key={type}
+        role="status"
+        variant={type === "content_approval" ? "info" : "warning"}
+      >
+        <AlertTitle>{t(`${type}.title`)}</AlertTitle>
+        <AlertDescription>
+          <p>
+            {t(`${type}.effect`)}{" "}
+            {endsAt
+              ? t("until", {
+                  date: format.dateTime(endsAt, {
+                    dateStyle: "long",
+                    timeStyle: "short",
+                  }),
+                  relative: format.relativeTime(endsAt, now),
+                })
+              : t("no_end")}
+            {fromRole ? ` ${t("from_role")}` : null}
+          </p>
+        </AlertDescription>
+      </Alert>
+    );
+  });
 };
 
 const StatusCell = ({ row }: { row: HistoryRow }) =>
@@ -391,6 +456,7 @@ const HistoryTable = ({
             options: [
               { label: t("type_warnings"), value: "warning" },
               { label: t("type_suspensions"), value: "suspension" },
+              { label: t("type_restrictions"), value: "restriction" },
             ],
           },
           {
@@ -525,6 +591,7 @@ export const AccountStatusContent = ({
   return (
     <>
       <Heading />
+      <Restrictions standing={standing} />
       <Hero standing={standing} />
       {hasHistoryOf(status.data) ? (
         <HistoryTable onOpen={setTarget} params={params} />

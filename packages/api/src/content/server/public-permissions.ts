@@ -10,6 +10,7 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
 import { resolveStaffPermissions } from "../../lib/check-staff-permission";
+import { contentAuthorStanding } from "../../lib/moderation/sanctions/load";
 import { canWarnForContent } from "../../lib/moderation/warnings/access";
 import { getReactionCatalog } from "../../lib/reactions/catalog";
 import { resolveReactionPolicy } from "../../lib/reactions/policy";
@@ -167,6 +168,9 @@ export const resolveContentViewerPermissions = async (
     });
   };
 
+  const refused =
+    user !== null && (await contentAuthorStanding(c, user.id)) === "refused";
+
   const ownsAnyRow =
     user !== null &&
     rows.some(row => contentPublicWriteOwnerOf(definition, row) === user.id);
@@ -222,7 +226,8 @@ export const resolveContentViewerPermissions = async (
           policy: effectiveContentPolicy(definition, container),
           row,
         });
-        canEdit = decision.allowed && access[writeFlag];
+        canEdit =
+          decision.allowed && access[writeFlag] && !(isOwner && refused);
       }
 
       const isPublished = isContentBaseRowPublic({ ...row, hiddenAt: null });
@@ -251,6 +256,7 @@ export const resolveContentViewerPermissions = async (
 
       const root = rootField ? row[rootField] : null;
       const canComment =
+        !refused &&
         access.canComment &&
         !(
           root !== null &&
@@ -264,6 +270,7 @@ export const resolveContentViewerPermissions = async (
         ...access,
         canClose,
         canComment,
+        canCreate: access.canCreate && !refused,
         canDelete,
         canEdit,
         canHide,

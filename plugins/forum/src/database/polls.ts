@@ -1,3 +1,6 @@
+import type { ContentSubmissionRequirement } from "@vitnode/api/content";
+
+import { CONTENT_SUBMISSION_REQUIREMENTS } from "@vitnode/api/content";
 import { core_users } from "@vitnode/api/database/users";
 import { type SQL, sql } from "drizzle-orm";
 import {
@@ -57,6 +60,10 @@ export const forum_polls = camelCase.table.withRLS(
     heldAt: t.timestamp(),
     proposed: t.jsonb().$type<Record<string, unknown>>(),
     proposedAt: t.timestamp(),
+    /** Another person has to apply the edit: a sanction on its author asked for review. */
+    proposalRequirement: t
+      .varchar({ enum: CONTENT_SUBMISSION_REQUIREMENTS, length: 32 })
+      .$type<ContentSubmissionRequirement>(),
     version: t.integer().notNull().default(1),
     createdAt: t.timestamp().notNull().defaultNow(),
     updatedAt: t.timestamp().notNull().defaultNow(),

@@ -107,4 +107,4 @@ An empty zone (`null`, `undefined` or `[]`) renders **nothing**, wrapper include
 
 ## Check the result
 
-View the page source. The zone's widgets are in the server-rendered HTML in stored order, with no element around them unless you asked for one. On `/newsroom/zones` from the newsroom plugin, only the sidebar zone (`as="aside"`) carries `data-vitnode-zone="sidebar" data-vitnode-zone-allowed="core:text"`.
+View the page source. The zone's widgets are in the server-rendered HTML in stored order, with no element around them unless you asked for one. A zone with `as`, such as the sidebar above, carries `data-vitnode-zone="sidebar" data-vitnode-zone-allowed="core:text"`.

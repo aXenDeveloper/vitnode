@@ -38,6 +38,7 @@ import { approvalTypeLabelKey, useApprovalLabels } from "./approval-labels";
 import {
   ApprovalFilterReasonChips,
   ApprovalKindChip,
+  ApprovalRequirementChip,
   ApprovalStatusChip,
 } from "./approval-tone";
 
@@ -160,6 +161,7 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
           {item.status === "pending" ? null : (
             <ApprovalStatusChip status={item.status} />
           )}
+          <ApprovalRequirementChip requirement={item.requirement} />
           <ApprovalFilterReasonChips reasons={item.filterReasons} />
         </span>
 

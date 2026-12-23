@@ -4,6 +4,7 @@ import {
   IdentificationCardIcon,
   ImageIcon,
   PencilLineIcon,
+  ShieldSlashIcon,
   ShieldStarIcon,
   SparkleIcon,
   UsersIcon,
@@ -25,6 +26,7 @@ import {
   NEW_MEMBER_LINK_POLICIES,
   type NewMemberLinkPolicy,
 } from "@vitnode/api/lib/moderation/spam/const";
+import { SANCTION_TYPES } from "@vitnode/api/lib/moderation/warnings";
 import { ROLE_EDIT_OWN_CONTENT_MAX_MINUTES } from "@vitnode/api/lib/own-content";
 import {
   EDITOR_DEFAULT_UPLOAD_KINDS,
@@ -53,6 +55,7 @@ import { AutoForm } from "@/components/form/auto-form";
 import { AutoFormColor } from "@/components/form/fields/color";
 import { AutoFormEmojiIcon } from "@/components/form/fields/emoji-icon";
 import { AutoFormInput } from "@/components/form/fields/input";
+import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { useDialog } from "@/components/ui/dialog";
 import {
   type AiActionTranslate,
@@ -66,6 +69,7 @@ import {
 } from "@/views/admin/views/core/ai/ai-decimal";
 import { adminRoleReactionsQueryOptions } from "@/views/admin/views/core/reactions/reactions-query";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
+import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import {
   rolePluginSettingsForm,
@@ -81,6 +85,7 @@ import {
   roleReactionsShape,
   roleReactionsValuesOf,
 } from "./role-reactions-fields";
+import { RoleSanctions, RoleSanctionsDescription } from "./role-sanctions";
 import {
   type RoleSettingsCategory,
   RoleSettingsLayout,
@@ -99,6 +104,9 @@ export const ROLE_DEFAULT_COVER_SIZE_KB = 5120;
 
 const AI_GRANTS = ["default", "allow", "deny"] as const;
 type AiGrantChoice = (typeof AI_GRANTS)[number];
+
+/** The restrictions row, which is no field of the form. */
+const SANCTIONS_ROW = "sanctions";
 
 const aiGrantId = (index: number) => `aiGrant_${index}`;
 const aiLimitId = (index: number) => `aiLimit_${index}`;
@@ -387,6 +395,8 @@ export const AdminRoleFormContent = ({
   const { setIsDirty, setOpen } = useDialog();
   // Guests never sign in.
   const hasAccounts = !data?.guest;
+  const canSanction = useAdminStaffPermission(ADMIN_ROLE_PERMISSIONS.sanctions);
+  const sanctionedRoleId = data && hasAccounts && canSanction ? data.id : null;
 
   const imageSizeSchema = (fallback: number) =>
     z
@@ -644,6 +654,10 @@ export const AdminRoleFormContent = ({
       ]),
     ),
     ...plugins.searchText,
+    [SANCTIONS_ROW]: SANCTION_TYPES.flatMap(type => [
+      t(`sanctions.types.${type}`),
+      t(`sanctions.effects.${type}`),
+    ]),
   };
 
   const categories: RoleSettingsCategory[] = [
@@ -796,6 +810,24 @@ export const AdminRoleFormContent = ({
         ]
       : []),
     ...plugins.categories,
+    ...(sanctionedRoleId === null
+      ? []
+      : [
+          {
+            icon: ShieldSlashIcon,
+            id: "sanctions",
+            label: t("sanctions.category"),
+            sections: [
+              {
+                description: (
+                  <RoleSanctionsDescription roleId={sanctionedRoleId} />
+                ),
+                fields: [SANCTIONS_ROW],
+                title: t("sanctions.section"),
+              },
+            ],
+          },
+        ]),
   ];
 
   return (
@@ -1051,7 +1083,15 @@ export const AdminRoleFormContent = ({
       layout={rendered => (
         <RoleSettingsLayout
           categories={categories}
-          rendered={rendered}
+          // Beside the form, not in it: a restriction is sent on its own.
+          rendered={
+            sanctionedRoleId === null
+              ? rendered
+              : {
+                  ...rendered,
+                  [SANCTIONS_ROW]: <RoleSanctions roleId={sanctionedRoleId} />,
+                }
+          }
           searchText={searchText}
           submitLabel={t(`${data ? "edit" : "create"}.submit`)}
         />

@@ -1,13 +1,13 @@
 ---
 title: Plugins
-description: Events the first-party blog, forum and newsroom plugins emit on top of their Content Engine events.
+description: Events the first-party blog and forum plugins emit on top of their Content Engine events.
 icon: PuzzlePiece
 ---
 
 import { ImgDocs } from '@/components/fumadocs/img'
 import actions from '../../../guides/forum/forum-actions.webp'
 
-The blog, forum and newsroom plugins emit the [Content Engine events](/docs/dev/events/built-in-events/content-engine#content-engine-events) for their content types, plus the plugin events below.
+The blog and forum plugins emit the [Content Engine events](/docs/dev/events/built-in-events/content-engine#content-engine-events) for their content types, plus the plugin events below.
 
 ## Blog events
 
@@ -120,17 +120,3 @@ import {
 | `forum.poll.suppressed` | `{ pollId, topicId, forumId, actorId, suppressed }`   | A moderator hid the poll (`suppressed: true`) or showed it again                   |
 
 Use them to count participation or announce a closed poll. Read totals from `GET /api/@vitnode/forum/forum/topics/{id}/poll/viewer` with the reader's own access.
-
-## Newsroom events
-
-The newsroom demo plugin defines one event in `plugins/newsroom/src/api/events.ts` and registers it with `buildApiPlugin({ eventDefinitions })`.
-
-```ts
-import { correctionFiledEvent } from 'newsroom/api/events'
-```
-
-| Event                       | Payload                       | Fires when                                                                |
-| --------------------------- | ----------------------------- | ------------------------------------------------------------------------- |
-| `newsroom.correction.filed` | `{ articleId, correctionId }` | An editor files a correction on an article, after its transaction commits |
-
-`correctionId` is the new row in `newsroom_corrections`. Use it to notify the article's author or post the correction to a newsroom channel. [Write a complete operation](/docs/dev/plugins/api/operation-workflow) shows the route and service that emit it.

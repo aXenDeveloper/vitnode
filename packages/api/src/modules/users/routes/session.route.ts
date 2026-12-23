@@ -5,6 +5,7 @@ import { getStaffFlags } from "@/lib/check-staff-permission";
 import { resolveEditorUploadKinds } from "@/lib/editor-upload-policy";
 import { resolveMentionPolicy } from "@/lib/mentions/policy";
 import { needsMfaEnrollment } from "@/lib/mfa/policy.server";
+import { findSanctions } from "@/lib/moderation/sanctions/load";
 import { EDITOR_UPLOAD_KINDS } from "@/lib/shared/editor-uploads";
 import { getNotificationState } from "@/models/notifications/inbox";
 import {
@@ -71,6 +72,16 @@ export const sessionRoute = buildRoute({
                 .describe(
                   "Set while the session's account is suspended; `user` is then `null`",
                 ),
+              restriction: z
+                .object({
+                  endsAt: z.date().nullable(),
+                  type: z.enum(["content_approval", "posting_restriction"]),
+                })
+                .nullable()
+                .optional()
+                .describe(
+                  "The strongest sanction on the signed-in member short of a suspension: `posting_restriction` refuses new content, replies and edits of their own, `content_approval` sends them to review",
+                ),
               mfaEnrollmentRequired: z
                 .boolean()
                 .optional()
@@ -114,6 +125,7 @@ export const sessionRoute = buildRoute({
       uploadKinds,
       legal,
       mfaEnrollmentRequired,
+      sanctions,
     ] = await Promise.all([
       getStaffFlags(c, user),
       getNotificationState(c.get("db"), user.id),
@@ -121,13 +133,20 @@ export const sessionRoute = buildRoute({
       resolveEditorUploadKinds(c),
       loadMemberLegalStatus(c, user),
       needsMfaEnrollment(c, { admin: false, user }),
+      findSanctions(c, user.id),
     ]);
+    const restriction = sanctions
+      .flatMap(({ endsAt, type }) =>
+        type === "suspension" ? [] : [{ endsAt, type }],
+      )
+      .at(0);
     // Personalized state: never stored by a shared cache.
     c.header("Cache-Control", "private, no-store");
 
     return c.json({
       legal,
       mfaEnrollmentRequired,
+      restriction: restriction ?? null,
       translationModelConfigured,
       user: {
         ...user,
