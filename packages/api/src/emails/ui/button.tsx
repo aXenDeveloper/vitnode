@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { Button as ButtonReactEmail } from "react-email";
+
+import { Button as ButtonReactEmail } from "@/emails/components";
 
 const buttonVariants = cva(
   "cursor-pointer whitespace-nowrap rounded-md text-sm font-medium outline-none",

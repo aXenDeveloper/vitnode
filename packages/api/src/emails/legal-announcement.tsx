@@ -1,5 +1,6 @@
-import { Hr, Link, Section, Text } from "react-email";
 import { createTranslator } from "use-intl";
+
+import { Hr, Link, Section, Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,

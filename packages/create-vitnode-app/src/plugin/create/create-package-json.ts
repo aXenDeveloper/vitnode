@@ -51,7 +51,6 @@ export const createPluginPackageJSON = async ({
       "@phosphor-icons/react": versionsPackageJson.phosphor,
       react: versionsPackageJson.react,
       "react-dom": versionsPackageJson.reactDom,
-      "react-email": versionsPackageJson.reactEmail,
       sonner: versionsPackageJson.sonner,
       "use-intl": versionsPackageJson.useIntl,
       zod: versionsPackageJson.zod,
@@ -61,6 +60,7 @@ export const createPluginPackageJSON = async ({
       "@types/react-dom": versionsPackageJson.typesReactDom,
       "@vitnode/config": vitnodeVersionRange,
       cn: versionsPackageJson.cn,
+      "react-email": versionsPackageJson.reactEmail,
       ...withIf(oxlint, {
         oxlint: versionsPackageJson.oxlint,
         "oxlint-tsgolint": versionsPackageJson.oxlintTsgolint,

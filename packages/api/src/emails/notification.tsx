@@ -1,4 +1,4 @@
-import { Heading, Hr, Link, Section, Text } from "react-email";
+import { Heading, Hr, Link, Section, Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
