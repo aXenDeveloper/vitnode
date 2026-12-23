@@ -25,6 +25,7 @@
     "dev:check": "node scripts/dev.mjs check",
     "lint": "turbo lint && bun run format:check",
     "lint:fix": "turbo lint:fix && bun run format",
+    "typecheck": "turbo typecheck",
     "format": "oxfmt \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "format:check": "oxfmt --check \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "test": "turbo test",

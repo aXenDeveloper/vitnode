@@ -13,6 +13,7 @@
     "start": "vitnode start",
     "lint": "oxlint --type-aware",
     "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit",
     "i18n:create": "vitnode i18n create",
     "i18n:check": "vitnode i18n check",
     "i18n:delete": "vitnode i18n delete",

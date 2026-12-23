@@ -44,10 +44,8 @@ export const createPluginPackageJSON = async ({
     exports: pluginPackageExports(),
     dependencies: {
       "@hono/zod-openapi": versionsPackageJson.honoZodOpenapi,
-      "@tanstack/react-form": versionsPackageJson.tanstackReactForm,
       "@vitnode/api": vitnodeVersionRange,
       "@vitnode/core": vitnodeVersionRange,
-      "drizzle-kit": versionsPackageJson.drizzleKit,
       "drizzle-orm": versionsPackageJson.drizzleOrm,
       hono: versionsPackageJson.hono,
       "@phosphor-icons/react": versionsPackageJson.phosphor,
