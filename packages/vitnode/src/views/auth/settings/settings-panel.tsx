@@ -9,6 +9,7 @@ import {
   SettingsSearchContext,
   SettingsSearchInput,
 } from "@/components/settings-panel/search";
+import { usePageRegion } from "@/tanstack/view-transitions/region";
 
 import type { SettingsNavItem } from "./settings-nav";
 import type {
@@ -60,7 +61,7 @@ const SettingsSearchResults = ({
   const tNav = useTranslations("core.auth.settings.nav");
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8" data-page-transition="fade">
       {groups.map(({ entries, item }) => {
         const Icon = SETTINGS_NAV_ICONS[item.key];
         const titleId = `settings-results-${item.key}`;
@@ -154,6 +155,7 @@ export const SettingsPanel = ({
   const t = useTranslations("core.auth.settings");
   const tNav = useTranslations("core.auth.settings.nav");
   const frameRef = React.useRef<HTMLDivElement>(null);
+  const region = usePageRegion();
   const router = useRouter();
   const [query, setQuery] = React.useState("");
   const trimmed = query.trim();
@@ -238,7 +240,10 @@ export const SettingsPanel = ({
         tabIndex={-1}
       >
         <SettingsSearchContext value={trimmed}>
-          <aside className="bg-background text-foreground @container sticky top-14 z-10 flex min-w-0 items-center gap-3 max-md:-mx-4 max-md:px-4 max-md:py-2 sm:top-16 md:top-20 md:max-h-[calc(100dvh-6rem)] md:flex-col md:items-stretch">
+          <aside
+            className="bg-background text-foreground @container sticky top-14 z-10 flex min-w-0 items-center gap-3 max-md:-mx-4 max-md:px-4 max-md:py-2 sm:top-16 md:top-20 md:max-h-[calc(100dvh-6rem)] md:flex-col md:items-stretch"
+            data-page-chrome="section-nav"
+          >
             <SettingsMobileNav {...nav} />
             <search className="min-w-0 flex-1 md:flex-none [&_input]:text-ellipsis max-md:[&_input]:h-11">
               <SettingsSearchInput
@@ -253,7 +258,7 @@ export const SettingsPanel = ({
             </div>
           </aside>
 
-          <div className="min-w-0">
+          <div className="min-w-0" {...region}>
             {/* Hidden, not unmounted: the page keeps its state while searching. */}
             <div
               className="flex flex-col gap-8"

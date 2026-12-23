@@ -18,6 +18,7 @@ import {
 } from "@/views/admin/views/content/form/item-query";
 import { ContentFormPage } from "@/views/admin/views/content/page/content-form-page";
 
+import { sharedPagePart } from "../../../view-transitions/shared";
 import { contentApiTarget } from "../query";
 import { useContentTypeForm } from "./spec";
 import { fetchContentItem, fetchContentTranslations } from "./transport";
@@ -120,7 +121,11 @@ const ContentEditScreen = ({
       fieldSkeletons={fieldSkeletons}
       header={{
         back,
-        desc: title,
+        desc: (
+          <span className="w-fit max-w-full" {...sharedPagePart("title")}>
+            {title}
+          </span>
+        ),
         title: t("title", contentNounArgs(singular)),
       }}
       layout={contentPageLayout(entry, "edit")}

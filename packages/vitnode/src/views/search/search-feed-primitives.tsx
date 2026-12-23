@@ -3,6 +3,7 @@ import { useTranslations } from "use-intl";
 import { z } from "zod";
 
 import { HiddenIcon } from "@/components/hidden-icon";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import type { SearchActivityKey } from "./registry";
 import type { SearchResultAuthor, SearchResultItem } from "./types";
@@ -107,6 +108,13 @@ export const ResultLink = ({
     </Link>
   );
 };
+
+/**
+ * Marks a result's title, so it travels to the heading of the page at `url`.
+ * Only for text that is that page's own title, not an excerpt of a comment.
+ */
+export const resultTitlePart = (url: string) =>
+  sharedItemPart(url.split(/[?#]/, 1)[0], "title");
 
 /** Labels hidden results with their localized content type. */
 export const ItemHiddenIcon = ({

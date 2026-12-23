@@ -1,12 +1,13 @@
 import type { Context } from "hono";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { core_admin_sessions } from "@/database/admins";
 import { core_push_subscriptions } from "@/database/push-subscriptions";
 import { core_sessions } from "@/database/sessions";
 import { userSessionsRevokedEvent } from "@/events/users";
 import { cacheStore } from "@/lib/cache";
+import { forEachSqlBatch } from "@/lib/sql-batches";
 import { realtime } from "@/ws/registry";
 
 import { emitPushUnsubscribed } from "./notifications/push-unsubscribed";
@@ -87,21 +88,29 @@ export const invalidateSessionCacheForUser = async (
   c: Context,
   userId: number,
 ): Promise<void> => {
+  await invalidateSessionCacheForUsers(c, [userId]);
+};
+
+/** {@link invalidateSessionCacheForUser} for many, in two queries per 500. */
+export const invalidateSessionCacheForUsers = async (
+  c: Context,
+  userIds: readonly number[],
+): Promise<void> => {
   const db = c.get("db");
-  const scope = { userId };
+  await forEachSqlBatch([...new Set(userIds)], 1, async page => {
+    const [sessions, adminSessions] = await Promise.all([
+      db
+        .select(userSessionColumns)
+        .from(core_sessions)
+        .where(inArray(core_sessions.userId, page)),
+      db
+        .select(adminSessionColumns)
+        .from(core_admin_sessions)
+        .where(inArray(core_admin_sessions.userId, page)),
+    ]);
 
-  const [sessions, adminSessions] = await Promise.all([
-    db
-      .select(userSessionColumns)
-      .from(core_sessions)
-      .where(userSessionsIn(scope)),
-    db
-      .select(adminSessionColumns)
-      .from(core_admin_sessions)
-      .where(adminSessionsIn(scope)),
-  ]);
-
-  await deleteSessionCacheKeys(c, { adminSessions, sessions });
+    await deleteSessionCacheKeys(c, { adminSessions, sessions });
+  });
 };
 
 export const deleteSessionRows = async (

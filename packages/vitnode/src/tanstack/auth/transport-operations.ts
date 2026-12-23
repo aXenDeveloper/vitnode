@@ -189,12 +189,7 @@ export const createAuthOperations = <TSession>(
 
     if (!response) return { ok: false, reason: "server_error" };
 
-    if (
-      response.status === 409 ||
-      response.status === 202 ||
-      response.status === 403 ||
-      response.status === 401
-    ) {
+    if ([202, 400, 401, 403, 409].includes(response.status)) {
       return completeSsoResultFromStatus(
         response.status,
         await readJson(response),

@@ -57,6 +57,7 @@ export const NotificationsPanelContent = ({
         surface === "drawer" &&
           "flex-1 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)]",
       )}
+      data-page-transition="fade"
     >
       <TooltipGroup>
         <Tabs

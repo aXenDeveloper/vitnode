@@ -11,6 +11,7 @@ import type {
   SSOProviderUser,
 } from "@/models/sso";
 
+import { SteamSSOApiPlugin } from "@/adapters/sso/steam";
 import { core_user_account_holds } from "@/database/account-holds";
 import { core_secrets } from "@/database/secrets";
 import { core_users, core_users_sso } from "@/database/users";
@@ -24,6 +25,13 @@ import { SsoConnectionModel } from "@/models/sso-connection";
 import { verifySsoLinkToken } from "@/models/sso-link-token";
 import { createMemoryDb } from "@/tests/memory-db";
 import { createMemorySsoFlowStore } from "@/tests/sso-flow-store";
+import {
+  STEAM_ID,
+  steamAnswer,
+  steamReply,
+  steamStateOf,
+  stubSteam,
+} from "@/tests/steam";
 
 import { ssoUserModule } from "../sso.module";
 
@@ -200,7 +208,7 @@ const harness = ({
         deviceCookieName: "vitnode_device",
         passkeys: { enabled: false, problems: [] },
         password: { enabled: true },
-        ssoAdapters: [google, discord],
+        ssoAdapters: [google, discord, SteamSSOApiPlugin()],
       },
       email: emailAdapter ? { adapter: {} } : undefined,
     } as unknown as EnvVariablesVitNode["core"]);
@@ -262,6 +270,20 @@ const harness = ({
   };
   const lastToken = () => lastLink().searchParams.get("confirm") ?? "";
 
+  const startSteam = async () => {
+    const response = await request("/steam", { method: "POST" });
+    const { url } = (await response.json()) as { url: string };
+
+    return {
+      answer: steamAnswer(
+        new URL(url).searchParams.get("openid.return_to") ?? "",
+      ),
+      state: steamStateOf(url),
+    };
+  };
+  const finishSteam = async (body: object, providerId = "steam") =>
+    await postJson(`/${providerId}/callback`, body);
+
   return {
     afterSignIn,
     app,
@@ -270,6 +292,7 @@ const harness = ({
     createAdminSession,
     createSession,
     discord,
+    finishSteam,
     flow,
     google,
     inserts,
@@ -281,7 +304,13 @@ const harness = ({
     requests,
     send,
     signIn: async (extra = "") => await callback(await start(), { extra }),
+    signInWithSteam: async () => {
+      const { answer, state } = await startSteam();
+
+      return await finishSteam({ assertion: answer, state });
+    },
     start,
+    startSteam,
     updates,
   };
 };
@@ -289,6 +318,7 @@ const harness = ({
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const RETURNING = new Map([
@@ -905,5 +935,190 @@ describe("signing in to an account on hold through a provider", () => {
 
     expect(response.status).toBe(403);
     expect(h.createSession).not.toHaveBeenCalled();
+  });
+});
+
+describe("signing in with a signed answer (Steam)", () => {
+  const LINKED = new Map([
+    [
+      `steam:${STEAM_ID}`,
+      { email: "alice@example.test", emailVerified: false, userId: 7 },
+    ],
+  ]);
+
+  it("signs the connected member in without touching their account", async () => {
+    stubSteam();
+    const h = harness({ linked: LINKED });
+
+    const response = await h.signInWithSteam();
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id: 7 });
+    expect(h.createSession).toHaveBeenCalledWith(7);
+    expect(h.createAccount).not.toHaveBeenCalled();
+    expect(h.updates).toEqual([]);
+    expect(h.afterSignIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        identity: {
+          email: null,
+          id: STEAM_ID,
+          profile: { avatarUrl: null, firstName: null, lastName: null },
+          username: null,
+        },
+      }),
+    );
+  });
+
+  it("asks a new person for an email and creates nobody yet", async () => {
+    stubSteam();
+    const h = harness();
+
+    const response = await h.signInWithSteam();
+
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ email: null, emailRequired: true });
+    expect(h.createAccount).not.toHaveBeenCalled();
+
+    await h.postJson("/pending/steam/email", { email: "new@example.test" });
+    const confirmed = await h.postJson("/pending/steam/confirm", {
+      token: h.lastToken(),
+    });
+
+    expect(confirmed.status).toBe(200);
+    expect(h.inserts.filter(({ table }) => table === core_users_sso)).toEqual([
+      expect.objectContaining({
+        values: {
+          providerAccountId: STEAM_ID,
+          providerEmail: null,
+          providerId: "steam",
+          providerUsername: null,
+          userId: 100,
+        },
+      }),
+    ]);
+  });
+
+  it("says so when this site cannot send the email", async () => {
+    stubSteam();
+    const h = harness({ emailAdapter: false });
+
+    const response = await h.signInWithSteam();
+
+    expect(response.status).toBe(422);
+    expect(h.createAccount).not.toHaveBeenCalled();
+  });
+
+  it("ends the attempt when the visitor cancels", async () => {
+    const steam = stubSteam();
+    const h = harness({ linked: LINKED });
+    const { answer, state } = await h.startSteam();
+    const cancel = {
+      "openid.mode": "cancel",
+      "openid.ns": "http://specs.openid.net/auth/2.0",
+    };
+
+    const response = await h.finishSteam({ assertion: cancel, state });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "access_denied" });
+    expect((await h.finishSteam({ assertion: answer, state })).status).toBe(
+      400,
+    );
+    expect(steam).not.toHaveBeenCalled();
+    expect(h.createSession).not.toHaveBeenCalled();
+  });
+
+  it("counts one of two answers that arrive together", async () => {
+    const steam = stubSteam();
+    const h = harness({ linked: LINKED });
+    const { answer, state } = await h.startSteam();
+
+    const responses = await Promise.all(
+      [0, 1].map(async () => h.finishSteam({ assertion: answer, state })),
+    );
+
+    expect(responses.map(({ status }) => status).sort((a, b) => a - b)).toEqual(
+      [200, 400],
+    );
+    expect(steam).toHaveBeenCalledOnce();
+    expect(h.createSession).toHaveBeenCalledOnce();
+  });
+
+  it("belongs to the browser that set off, for ten minutes", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const steam = stubSteam();
+    const h = harness({ linked: LINKED });
+    const elsewhere = await h.startSteam();
+    h.jar.clear();
+    expect(
+      (
+        await h.finishSteam({
+          assertion: elsewhere.answer,
+          state: elsewhere.state,
+        })
+      ).status,
+    ).toBe(400);
+
+    const late = await h.startSteam();
+    vi.setSystemTime(Date.now() + 10 * 60_000 + 1);
+    expect(
+      (await h.finishSteam({ assertion: late.answer, state: late.state }))
+        .status,
+    ).toBe(400);
+    expect(steam).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["says no", 400, () => steamReply("false")],
+    ["is down", 502, () => new Response(null, { status: 500 })],
+  ])("starts no session when Steam %s", async (_, status, reply) => {
+    stubSteam(reply);
+    const h = harness({ linked: LINKED });
+
+    expect((await h.signInWithSteam()).status).toBe(status);
+    expect(h.createSession).not.toHaveBeenCalled();
+    expect(h.afterSignIn).not.toHaveBeenCalled();
+  });
+
+  it("takes only the kind of answer the provider's adapter gives", async () => {
+    const steam = stubSteam();
+    const h = harness({
+      linked: new Map([...LINKED, ...RETURNING]),
+    });
+    const google = await h.start("google");
+    const { answer, state } = await h.startSteam();
+
+    expect(
+      (await h.finishSteam({ assertion: answer, state: google }, "google"))
+        .status,
+    ).toBe(400);
+    expect((await h.callback(state, { providerId: "steam" })).status).toBe(400);
+    expect(h.google.fetchToken).not.toHaveBeenCalled();
+    expect(steam).not.toHaveBeenCalled();
+    expect(h.createSession).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, (answer: object, state: string) => object]>([
+    [
+      "a code beside it",
+      (assertion, state) => ({ assertion, code: "c", state }),
+    ],
+    ["no state", assertion => ({ assertion })],
+    [
+      "a foreign field",
+      (assertion, state) => ({
+        assertion: { ...assertion, other: "x" },
+        state,
+      }),
+    ],
+  ])("refuses a body with %s before the attempt is used", async (_, bodyOf) => {
+    stubSteam();
+    const h = harness({ linked: LINKED });
+    const { answer, state } = await h.startSteam();
+
+    expect((await h.finishSteam(bodyOf(answer, state))).status).toBe(400);
+    expect((await h.finishSteam({ assertion: answer, state })).status).toBe(
+      200,
+    );
   });
 });

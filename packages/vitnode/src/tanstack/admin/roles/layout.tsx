@@ -7,6 +7,7 @@ import { useTranslations } from "use-intl";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { RouteMessages } from "../../i18n/route-messages";
+import { PageRegion } from "../../view-transitions/region";
 import { useAdminPermissions } from "../permissions";
 import { ADMIN_ROLES_NAMESPACES } from "./route";
 import { ROLES_TAB_PATHS, rolesTabFromPath, visibleRolesTabs } from "./tabs";
@@ -47,7 +48,7 @@ const RolesLayout = ({ children }: { children: React.ReactNode }) => {
         </div>
       ) : null}
 
-      <div className="min-w-0 p-4 sm:p-6">{children}</div>
+      <PageRegion className="min-w-0 p-4 sm:p-6">{children}</PageRegion>
     </div>
   );
 };

@@ -103,20 +103,20 @@ const holdersAmong = async (
   return [...new Set([...primary, ...secondary].map(row => row.id))];
 };
 
-const isOwnRole = async (c: Context, roleId: number): Promise<boolean> =>
-  (await holdersAmong(c.get("db"), roleId, [currentAdminUser(c).id])).length >
-  0;
-
-/**
- * Staff who hold the role although it is an ordinary one: through an entry of
- * their own, or through another role. Reads the staff list, which is short, not
- * the role's members.
- */
-const findStaffMembers = async (
+const isOwnRole = async (
   c: Context,
   roleId: number,
+  db: Pick<Db, "select"> = c.get("db"),
+): Promise<boolean> =>
+  (await holdersAmong(db, roleId, [currentAdminUser(c).id])).length > 0;
+
+/**
+ * Everyone who is staff through an entry of their own or through a role. Reads
+ * the staff list, which is short, not a role's members.
+ */
+export const findStaffIds = async (
+  db: Pick<Db, "select">,
 ): Promise<number[]> => {
-  const db = c.get("db");
   const tables = [core_admin_permissions, core_moderators_permissions] as const;
   const [roots, ...entries] = await Promise.all([
     db
@@ -131,34 +131,45 @@ const findStaffMembers = async (
   const staffRoleIds = [
     ...new Set([...roots.map(row => row.id), ...flat.map(row => row.roleId)]),
   ].filter(id => id !== null);
-  const staffIds = [
+
+  return [
     ...new Set([
       ...flat.map(row => row.userId),
       ...(await holdersOf(db, staffRoleIds)),
     ]),
   ].filter(id => id !== null);
-
-  return await holdersAmong(db, roleId, staffIds);
 };
+
+/** Staff who hold the role although it is an ordinary one. */
+const findStaffMembers = async (
+  db: Pick<Db, "select">,
+  roleId: number,
+): Promise<number[]> => await holdersAmong(db, roleId, await findStaffIds(db));
 
 /**
  * Who may sanction a role: `can_manage_sanctions` and `can_edit`, plus the
  * elevated permission for a staff role - and for an ordinary role some staff
  * hold, so nobody reaches a colleague through it whom they could not touch
- * directly.
+ * directly. Inside a write pass its transaction as `db`.
  *
  * @throws `403`.
  */
 export const assertCanSanctionRole = async (
   c: Context,
   roleId: number,
+  db: Pick<Db, "select"> = c.get("db"),
 ): Promise<void> => {
   await assertRolesPermission(c, "can_manage_sanctions");
   await assertRolesPermission(c, "can_edit");
-  await assertCanManageAdminRole(c, { permission: "can_edit_admin", roleId });
+  await assertCanManageAdminRole(
+    c,
+    { permission: "can_edit_admin", roleId },
+    db,
+  );
   await assertStaffMembersWithinCallerCeiling(
     c,
-    await findStaffMembers(c, roleId),
+    await findStaffMembers(db, roleId),
+    db,
   );
 };
 
@@ -415,14 +426,13 @@ export const revokeRoleSanction = async (
 };
 
 /** The roles among `roleIds` that carry an active sanction. */
-const sanctionedAmong = async (
-  c: Context,
+export const sanctionedAmong = async (
+  db: Pick<Db, "select">,
   roleIds: number[],
 ): Promise<{ id: number; roleId: number; type: SanctionType }[]> =>
   roleIds.length === 0
     ? []
-    : await c
-        .get("db")
+    : await db
         .select({
           id: core_moderation_role_sanctions.id,
           roleId: core_moderation_role_sanctions.roleId,
@@ -436,6 +446,50 @@ const sanctionedAmong = async (
           ),
         );
 
+/** The roles one member starts and stops holding, not the ones they keep. */
+export interface MembershipChange {
+  added?: readonly number[];
+  removed?: readonly number[];
+  userId: number;
+}
+
+/**
+ * {@link assertCanChangeSanctionedMembership} for many members at once: one
+ * refusal refuses them all. Reads the roles' sanctions in one query, however
+ * many members change. Inside a write pass its transaction as `db`, after
+ * locking the members and the roles.
+ *
+ * @throws `403`.
+ */
+export const assertCanChangeSanctionedMemberships = async (
+  c: Context,
+  changes: readonly MembershipChange[],
+  db: Pick<Db, "select" | "selectDistinct"> = c.get("db"),
+): Promise<void> => {
+  const roleIds = new Set(
+    changes.flatMap(({ added = [], removed = [] }) => [...added, ...removed]),
+  );
+  const sanctioned = new Set(
+    (await sanctionedAmong(db, [...roleIds])).map(row => row.roleId),
+  );
+  if (sanctioned.size === 0) return;
+  const touches = (ids: readonly number[] = []) =>
+    ids.some(id => sanctioned.has(id));
+
+  const callerId = currentAdminUser(c).id;
+  const own = changes.some(
+    ({ added, removed, userId }) =>
+      userId === callerId && (touches(added) || touches(removed)),
+  );
+  // Root inherits nothing, so root's own roles change nothing here.
+  if (own && !(await findRootHolders(db, [callerId])).has(callerId)) {
+    throw new HTTPException(403, { message: "Forbidden" });
+  }
+  if (changes.some(({ added }) => touches(added))) {
+    await assertRolesPermission(c, "can_manage_sanctions");
+  }
+};
+
 /**
  * Giving a member a sanctioned role sanctions them, so it needs
  * `can_manage_sanctions`. Taking one away only takes its effect away, which
@@ -447,24 +501,9 @@ const sanctionedAmong = async (
  */
 export const assertCanChangeSanctionedMembership = async (
   c: Context,
-  {
-    added = [],
-    removed = [],
-    userId,
-  }: { added?: number[]; removed?: number[]; userId: number },
+  change: MembershipChange,
 ): Promise<void> => {
-  const sanctioned = new Set(
-    (await sanctionedAmong(c, [...added, ...removed])).map(row => row.roleId),
-  );
-  if (sanctioned.size === 0) return;
-  const own = currentAdminUser(c).id === userId;
-  // Root inherits nothing, so root's own roles change nothing here.
-  if (own && !(await findRootHolders(c.get("db"), [userId])).has(userId)) {
-    throw new HTTPException(403, { message: "Forbidden" });
-  }
-  if (added.some(id => sanctioned.has(id))) {
-    await assertRolesPermission(c, "can_manage_sanctions");
-  }
+  await assertCanChangeSanctionedMemberships(c, [change]);
 };
 
 /**
@@ -474,11 +513,12 @@ export const assertCanChangeSanctionedMembership = async (
 export const assertCanEndRoleSanctions = async (
   c: Context,
   roleId: number,
+  db: Pick<Db, "select"> = c.get("db"),
 ): Promise<{ id: number; type: SanctionType }[]> => {
-  const active = await sanctionedAmong(c, [roleId]);
+  const active = await sanctionedAmong(db, [roleId]);
   if (active.length === 0) return [];
-  await assertCanSanctionRole(c, roleId);
-  if (await isOwnRole(c, roleId)) {
+  await assertCanSanctionRole(c, roleId, db);
+  if (await isOwnRole(c, roleId, db)) {
     throw new HTTPException(403, { message: "Forbidden" });
   }
 

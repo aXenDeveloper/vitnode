@@ -37,6 +37,10 @@ export const timingSafeEqualText = (a: string, b: string): boolean => {
 export const ssoProviderFailure = (message: string) =>
   new HTTPException(502, { message });
 
+/** A `400` for what the browser brought back from the provider, when it does not hold. */
+export const ssoInvalidResponse = (message: string) =>
+  new HTTPException(400, { message });
+
 /**
  * Calls a provider endpoint and validates its JSON answer with `schema`.
  * Bounded by {@link SSO_PROVIDER_TIMEOUT_MS}. A timeout, a non-2xx status, a

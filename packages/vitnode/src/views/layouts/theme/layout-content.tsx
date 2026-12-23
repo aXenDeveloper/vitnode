@@ -27,6 +27,7 @@ export const ThemeLayoutContent = ({
   children,
   header,
   listeners,
+  region,
   sidebar,
 }: {
   /** Rendered between the header and `<main>`, or nothing. */
@@ -36,6 +37,8 @@ export const ThemeLayoutContent = ({
   header?: React.ReactNode;
   /** Invisible components rendered before the header, e.g. event listeners. */
   listeners?: React.ReactNode;
+  /** Attributes that make `<main>` the part that moves between pages. */
+  region?: { "data-page-region"?: string };
   /**
    * A column beside the header, breadcrumb and page, e.g. an `<aside>` with
    * the site's menus. Size, stick and hide it yourself (`sticky top-0 h-svh w-64
@@ -46,7 +49,12 @@ export const ThemeLayoutContent = ({
   const page = (
     <>
       {breadcrumb}
-      <main className="outline-none" id={MAIN_CONTENT_ID} tabIndex={-1}>
+      <main
+        className="outline-none"
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
+        {...region}
+      >
         {children}
       </main>
     </>

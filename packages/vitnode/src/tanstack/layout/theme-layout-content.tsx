@@ -5,6 +5,7 @@ import {
   SiteOfflineStaffBanner,
   useSiteOfflineView,
 } from "../site-status/gate";
+import { usePageRegion } from "../view-transitions/region";
 import { MainShellChrome, useOptionalMainShell } from "./main-shell";
 
 /**
@@ -35,6 +36,7 @@ export const ThemeLayoutContent = ({
 }: React.ComponentProps<typeof ThemeLayoutFrame>) => {
   const view = useSiteOfflineView();
   const shell = useOptionalMainShell();
+  const region = usePageRegion();
   if (view === "closed") return <SiteOfflineScreen />;
 
   return (
@@ -59,6 +61,7 @@ export const ThemeLayoutContent = ({
           header
         )
       }
+      region={region}
       {...props}
     />
   );

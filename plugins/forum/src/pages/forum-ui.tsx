@@ -125,8 +125,8 @@ export const ForumIcon = ({
   className,
   color,
   icon,
-}: {
-  className?: string;
+  ...props
+}: Omit<React.ComponentProps<"span">, "children" | "color" | "style"> & {
   /** The forum's `color` field; the primary color when unset. */
   color?: null | string;
   icon: null | string | undefined;
@@ -143,6 +143,7 @@ export const ForumIcon = ({
         className,
       )}
       style={tint ? forumTint(tint) : undefined}
+      {...props}
     >
       <ContainerIcon
         className={isImage ? "size-full rounded-none" : "size-5 text-xl"}

@@ -24,6 +24,7 @@ export const EditorPreviewBar = ({
           ? "translate-y-[calc(100%+var(--mobile-nav-offset,0px))]"
           : "translate-y-0 starting:translate-y-[calc(100%+var(--mobile-nav-offset,0px))]",
       )}
+      data-page-chrome="editor-preview"
     >
       <nav
         aria-label={t("title")}

@@ -123,7 +123,10 @@ export const MobileNavTabs = ({
       <style href="vitnode-mobile-nav-glass" precedence="default">
         {GLASS_CSS}
       </style>
-      <ul className="vn-mobile-nav-glass pointer-events-auto mx-auto flex max-w-md items-stretch rounded-xl p-1">
+      <ul
+        className="vn-mobile-nav-glass pointer-events-auto mx-auto flex max-w-md items-stretch rounded-xl p-1"
+        data-page-chrome="mobile-nav"
+      >
         {items.map(item =>
           isHeaderNavAction(item) ? (
             <NavActionTab

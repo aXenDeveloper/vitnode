@@ -25,6 +25,7 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { userProfileHref } from "@/components/user-profile-href";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import { SelfUserImageDialog } from "@/views/profile/images/self-image-dialog";
 
 import type { UpdatePersonalInformation } from "./personal-update";
@@ -103,7 +104,14 @@ export const OverviewSettingsContent = ({
                       className="text-foreground relative w-fit max-w-full text-lg font-semibold wrap-anywhere underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-2 hover:underline"
                       to={userProfileHref(user.nameCode)}
                     >
-                      {displayName}{" "}
+                      <span
+                        {...sharedItemPart(
+                          userProfileHref(user.nameCode),
+                          "title",
+                        )}
+                      >
+                        {displayName}
+                      </span>{" "}
                       <ArrowUpRightIcon
                         aria-hidden
                         className="text-muted-foreground inline size-4 align-middle"

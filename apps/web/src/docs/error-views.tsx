@@ -9,6 +9,7 @@ const DocsErrorFrame = ({ children }: { children: React.ReactNode }) => (
   <DocsPage
     breadcrumb={{ enabled: false }}
     className="items-center justify-center"
+    data-page-region="/_docs"
     footer={{ enabled: false }}
     tableOfContent={{ enabled: false }}
     tableOfContentPopover={{ enabled: false }}

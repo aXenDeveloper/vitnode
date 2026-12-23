@@ -843,8 +843,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
 
   /**
    * Every unique constraint as the column keys it spans: single-column
-   * primary/unique columns, composite primary keys and unique indexes
-   * without a `WHERE` (partial indexes and expressions are not enforced).
+   * primary/unique columns, composite primary keys, `unique()` constraints
+   * and unique indexes without a `WHERE` (partial indexes and expressions are
+   * not enforced).
    */
   const uniqueKeys = (table: Table): string[][] => {
     const columns = Object.entries(columnsOf(table));
@@ -858,6 +859,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     const composites = [
       ...config.primaryKeys.map(primaryKey =>
         primaryKey.columns.map(column => column.name),
+      ),
+      ...config.uniqueConstraints.map(constraint =>
+        constraint.columns.map(column => column.name),
       ),
       ...config.indexes
         .filter(index => index.config.unique && !index.config.where)
@@ -1066,6 +1070,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
 
       const query = {
         ...thenable(run),
+        $dynamic: () => query,
         for: () => query,
         from: (from: Table) => {
           source = from;

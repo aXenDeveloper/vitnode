@@ -9,6 +9,7 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import type { sharedPagePart } from "@/tanstack/view-transitions/shared";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type { AdminUserUpdateInput } from "@/views/admin/views/core/users/users-mutations";
 
@@ -41,6 +42,7 @@ export const EditUserFieldContent = ({
   showUnverified = false,
   type = "text",
   value,
+  valueAttributes,
   valueClassName,
 }: {
   as?: "h2" | "span";
@@ -53,6 +55,7 @@ export const EditUserFieldContent = ({
   showUnverified?: boolean;
   type?: "email" | "text";
   value: string;
+  valueAttributes?: ReturnType<typeof sharedPagePart>;
   valueClassName?: string;
 }) => {
   const t = useTranslations("admin.user");
@@ -175,7 +178,9 @@ export const EditUserFieldContent = ({
   if (inline) {
     return (
       <div className="max-w-full text-balance wrap-anywhere">
-        <Tag className={valueClassName}>{value}</Tag>
+        <Tag className={valueClassName} {...valueAttributes}>
+          {value}
+        </Tag>
         {editButton}
       </div>
     );
@@ -184,7 +189,9 @@ export const EditUserFieldContent = ({
   return (
     <div className="flex max-w-full min-w-0 items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <Tag className={valueClassName}>{value}</Tag>
+        <Tag className={valueClassName} {...valueAttributes}>
+          {value}
+        </Tag>
         {showUnverified && (
           <TooltipWithContent text={t("show.emailNotVerified")}>
             <EnvelopeIcon

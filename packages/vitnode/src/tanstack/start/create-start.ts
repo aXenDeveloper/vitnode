@@ -14,6 +14,7 @@ import type { DocumentSecurityHeaders } from "./document-headers";
 
 import { resolveDocumentSecurityHeaders } from "./document-headers";
 import { createLocaleRequestMiddleware } from "./locale-middleware";
+import { runSsoAssertion } from "./sso-assertion";
 import { runSsoFormPost } from "./sso-form-post";
 
 export interface VitNodeStartOptions<
@@ -35,7 +36,8 @@ export interface VitNodeStartOptions<
 /**
  * The app's TanStack Start instance with VitNode's request middleware: CSRF
  * protection for server functions; a provider's `form_post` sign-in callback
- * (Apple) turned into the `GET` the callback page reads; locale redirects and the locale cookie;
+ * (Apple) turned into the `GET` the callback page reads, and an OpenID 2.0
+ * answer (Steam) into one parameter of it; locale redirects and the locale cookie;
  * `private, no-store` caching and security headers on HTML documents (the
  * page cache sets its own cache headers on pages it serves); then
  * `requestMiddleware`.
@@ -65,6 +67,7 @@ export const createVitNodeStart = <AppLocales extends LocaleConfig[]>({
     requestMiddleware: [
       createCsrfMiddleware({ filter: ctx => ctx.handlerType === "serverFn" }),
       createMiddleware().server(runSsoFormPost),
+      createMiddleware().server(runSsoAssertion),
       createLocaleRequestMiddleware(
         localeRouting,
         documentHeaders,

@@ -16,15 +16,6 @@ const startViewTransition = vi.fn((params: ViewTransitionParams) => {
   return { updateCallbackDone: Promise.resolve(update()) };
 });
 
-const stubReducedMotion = (reduce: boolean) => {
-  vi.stubGlobal(
-    "matchMedia",
-    vi.fn((query: string) => ({
-      matches: reduce && query.includes("reduce"),
-    })),
-  );
-};
-
 const routerWith = async (enabled?: boolean) => {
   const rootRoute = createRootRoute();
   const routeTree = rootRoute.addChildren([
@@ -50,7 +41,6 @@ describe("navigationViewTransition", () => {
       value: startViewTransition,
     });
     vi.stubGlobal("CSS", { supports: () => true });
-    stubReducedMotion(false);
   });
 
   afterEach(() => {
@@ -80,13 +70,16 @@ describe("navigationViewTransition", () => {
     expect(router.state.location.search).toEqual({ page: 2 });
   });
 
-  it("skips every navigation when the user prefers reduced motion", async () => {
-    stubReducedMotion(true);
+  it("still transitions when the user prefers reduced motion", async () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({ matches: query.includes("reduce") })),
+    );
     const router = await routerWith();
 
     await router.navigate({ to: "/docs" });
 
-    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(startViewTransition).toHaveBeenCalledOnce();
     expect(router.state.location.pathname).toBe("/docs");
   });
 

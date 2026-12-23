@@ -18,17 +18,50 @@ export type SSOCallbackState =
         | "confirm_other_browser"
         | "email_unavailable"
         | "error"
-        | "pending";
+        | "expired"
+        | "pending"
+        | "provider_error";
     };
 
+const stateOf = (result: SSOCallbackResult): SSOCallbackState => {
+  if (!result?.failure) return { kind: "pending" };
+
+  switch (result.failure) {
+    case "access_denied":
+    case "account_on_hold":
+    case "email_unavailable":
+    case "expired":
+    case "provider_error":
+      return { kind: result.failure };
+    case "deletion_pending":
+      return result.hold
+        ? { hold: result.hold, kind: "deletion_pending" }
+        : { kind: "error" };
+    case "email_exists":
+      return { kind: "email_exists", offer: result.offer ?? null };
+    case "email_required":
+      return {
+        emailSuggestion: result.emailSuggestion ?? null,
+        kind: "email_required",
+      };
+    case "mfa_required":
+      return result.mfa
+        ? { challenge: result.mfa, kind: "mfa_required" }
+        : { kind: "error" };
+    case "unknown":
+      return { kind: "error" };
+  }
+};
+
 export const useSSOCallback = ({
-  code,
+  attempt,
   oauthError,
   onCallback,
   onSignedIn,
   providerId,
 }: {
-  code: string;
+  /** The round trip's single-use state, which tells its answer from another. */
+  attempt: string;
   oauthError?: string;
   onCallback: () => Promise<SSOCallbackResult>;
   onSignedIn: () => void;
@@ -44,32 +77,14 @@ export const useSSOCallback = ({
 
       return result;
     },
-    queryKey: ["core.auth.sso.callback.sign-up", providerId, code],
+    queryKey: ["core.auth.sso.callback.sign-up", providerId, attempt],
     retry: false,
+    // An answer works once: mounting again must not send it again.
+    staleTime: Infinity,
   });
 
   if (denied) return { kind: "access_denied" };
   if (isError) return { kind: "error" };
-  if (data?.failure === "deletion_pending" && data.hold) {
-    return { hold: data.hold, kind: "deletion_pending" };
-  }
-  if (data?.failure === "account_on_hold") return { kind: "account_on_hold" };
-  if (data?.failure === "mfa_required" && data.mfa) {
-    return { challenge: data.mfa, kind: "mfa_required" };
-  }
-  if (data?.failure === "email_exists") {
-    return { kind: "email_exists", offer: data.offer ?? null };
-  }
-  if (data?.failure === "email_required") {
-    return {
-      emailSuggestion: data.emailSuggestion ?? null,
-      kind: "email_required",
-    };
-  }
-  if (data?.failure === "email_unavailable") {
-    return { kind: "email_unavailable" };
-  }
-  if (data?.failure) return { kind: "error" };
 
-  return { kind: "pending" };
+  return stateOf(data);
 };

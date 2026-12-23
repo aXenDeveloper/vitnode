@@ -7,27 +7,30 @@ import type {
   EnvVariablesVitNode,
   EnvVitNode,
 } from "@/middlewares/global.middleware";
-import type { SSOApiPlugin, SSOProviderUser } from "@/models/sso";
+import type { SSOAdapter, SSOApiPlugin, SSOProviderUser } from "@/models/sso";
 import type { SsoProfilePolicy } from "@/models/sso-connection";
 
+import { SteamSSOApiPlugin } from "@/adapters/sso/steam";
 import {
   userSsoLinkedEvent,
   userSsoProfileSyncedEvent,
   userSsoUnlinkedEvent,
 } from "@/events/users";
+import { ssoConnectionIntentOfState } from "@/lib/shared/sso-profile";
 import { pkceChallengeS256 } from "@/lib/sso-protocol";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
 import {
   SSO_CONNECTION_STATE_TTL_MS,
   SsoConnectionModel,
-  ssoIdentityOf,
 } from "@/models/sso-connection";
+import { ssoIdentityOf } from "@/models/sso-identity";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
   createMemorySsoConnectionStore,
   type MemorySsoAccount,
 } from "@/tests/sso-connection-store";
+import { STEAM_ID, steamAnswer, steamStateOf, stubSteam } from "@/tests/steam";
 
 import { ssoConnectionsModule } from "./connections.module";
 
@@ -108,7 +111,7 @@ const harness = ({
     profiles,
   );
   const discord = provider("discord", "Discord", ["avatar"], profiles);
-  let adapters: SSOApiPlugin[] = [google, discord];
+  let adapters: SSOAdapter[] = [google, discord];
   let policy = OPEN_POLICY;
   let signedInRecently = true;
 
@@ -222,7 +225,7 @@ const harness = ({
     importAvatar,
     profiles,
     request,
-    setAdapters: (next: SSOApiPlugin[]) => {
+    setAdapters: (next: SSOAdapter[]) => {
       adapters = next;
     },
     setCookies,
@@ -262,6 +265,7 @@ const errorOf = async (response: Response) =>
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -461,6 +465,27 @@ describe("the state of a settings round trip", () => {
     expect(h.operations()[0]?.tokenHash).toMatch(/^[\da-f]{64}$/);
   });
 
+  it.each([
+    { intent: "link" as const },
+    { fields: ["avatar"], intent: "import" as const },
+    { intent: "sync" as const },
+  ])("names its operation to the callback page: $intent", async body => {
+    const h = harness();
+    h.signInAs(ALICE);
+    if (body.intent !== "link") {
+      h.connect(ALICE.id, "google", "google-alice");
+      h.sources.push({
+        field: "avatar",
+        providerId: "google",
+        userId: ALICE.id,
+      });
+    }
+
+    const state = await h.startRoundTrip("google", body);
+
+    expect(ssoConnectionIntentOfState(state)).toBe(body.intent);
+  });
+
   it("rejects a state the server never issued, before talking to the provider", async () => {
     const { h } = await prepare();
 
@@ -481,7 +506,8 @@ describe("the state of a settings round trip", () => {
     const response = await h.finish(
       "google",
       "code-google",
-      "0123456789abcdef",
+      // Drawn at random, so it can start like one of these.
+      `cl_${"a".repeat(39)}A`,
     );
 
     expect(response.status).toBe(400);
@@ -1232,5 +1258,134 @@ describe("syncing now, without signing out", () => {
       results: { avatar: "missing" },
     });
     expect(h.users.get(ALICE.id)?.firstName).toBe("Alicja");
+  });
+});
+
+describe("connecting an account by a signed answer (Steam)", () => {
+  const steamHarness = (options?: Parameters<typeof harness>[0]) => {
+    const h = harness(options);
+    h.setAdapters([h.google, h.discord, SteamSSOApiPlugin()]);
+
+    return h;
+  };
+  const start = async (h: Harness) => {
+    const response = await h.request(
+      "/steam/authorize",
+      json({ intent: "link" }),
+    );
+    const { url } = (await response.json()) as { url: string };
+
+    return {
+      assertion: steamAnswer(
+        new URL(url).searchParams.get("openid.return_to") ?? "",
+      ),
+      state: steamStateOf(url),
+    };
+  };
+  const finish = async (h: Harness, body: object) =>
+    await h.request("/steam/callback", json(body));
+
+  it("connects it to the signed-in member and imports nothing", async () => {
+    stubSteam();
+    const h = steamHarness();
+    h.signInAs(ALICE);
+
+    const response = await finish(h, await start(h));
+
+    expect(response.status).toBe(200);
+    expect(h.connections).toEqual([
+      expect.objectContaining({
+        providerAccountId: STEAM_ID,
+        providerEmail: null,
+        providerId: "steam",
+        userId: ALICE.id,
+      }),
+    ]);
+    expect(h.users.get(ALICE.id)).toMatchObject({
+      firstName: "Alicja",
+      lastName: "Kowalska",
+    });
+    const refused = await h.request(
+      "/steam/authorize",
+      json({ fields: ["avatar"], intent: "import" }),
+    );
+    expect(await errorOf(refused)).toBe("invalid_fields");
+  });
+
+  it("leaves another member's connection alone", async () => {
+    stubSteam();
+    const h = steamHarness();
+    h.connect(BOB.id, "steam", STEAM_ID);
+    h.signInAs(ALICE);
+
+    const response = await finish(h, await start(h));
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe("account_taken");
+    expect(h.connections).toEqual([
+      expect.objectContaining({ userId: BOB.id }),
+    ]);
+  });
+
+  it("changes nothing, and signs nobody up, when they cancel", async () => {
+    const steam = stubSteam();
+    const h = steamHarness();
+    h.signInAs(ALICE);
+    const { state } = await start(h);
+
+    const response = await finish(h, {
+      assertion: {
+        "openid.mode": "cancel",
+        "openid.ns": "http://specs.openid.net/auth/2.0",
+      },
+      state,
+    });
+
+    expect(response.status).toBe(400);
+    expect(await errorOf(response)).toBe("access_denied");
+    expect(h.operations()).toEqual([]);
+    expect(h.connections).toEqual([]);
+    expect(h.createSession).not.toHaveBeenCalled();
+    expect(steam).not.toHaveBeenCalled();
+  });
+
+  it("works once, for the member who set off, before Steam is asked", async () => {
+    const steam = stubSteam();
+    const h = steamHarness();
+    h.signInAs(ALICE);
+    const taken = await start(h);
+    h.signInAs(BOB);
+    expect(await errorOf(await finish(h, taken))).toBe("invalid_state");
+    expect(steam).not.toHaveBeenCalled();
+
+    h.signInAs(ALICE);
+    expect(await errorOf(await finish(h, taken))).toBe("invalid_state");
+    const own = await start(h);
+    expect((await finish(h, own)).status).toBe(200);
+    expect(await errorOf(await finish(h, own))).toBe("invalid_state");
+    expect(steam).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the member's only way to sign in", async () => {
+    const h = steamHarness({ accounts: [account(3, { hasPassword: false })] });
+    h.connect(3, "steam", STEAM_ID);
+    h.signInAs(account(3, { hasPassword: false }));
+
+    const response = await h.request("/steam", { method: "DELETE" });
+
+    expect(response.status).toBe(409);
+    expect(await errorOf(response)).toBe("last_sign_in_method");
+    expect(h.connections).toHaveLength(1);
+  });
+
+  it("refuses a code beside the answer", async () => {
+    stubSteam();
+    const h = steamHarness();
+    h.signInAs(ALICE);
+
+    const response = await finish(h, { ...(await start(h)), code: "c" });
+
+    expect(response.status).toBe(400);
+    expect(h.connections).toEqual([]);
   });
 });

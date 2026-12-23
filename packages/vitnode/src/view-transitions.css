@@ -42,6 +42,200 @@
   height: 100%;
 }
 
+/* Pages of one layout: only its page region moves. The rest of the document
+   is live, not a snapshot, so the header, sidebars and tab bars stand still.
+   Without a shared region (site to AdminCP, site to docs) the rules above
+   fade the whole document and the header morphs.
+
+   The variables live on the transition's own layer. On `:root` every element
+   would inherit them, and each navigation would restyle the whole page. */
+@property --vitnode-page-old-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+::view-transition {
+  --vitnode-page-duration: 280ms;
+  --vitnode-page-distance: 40px;
+  --vitnode-page-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Set on `:root` by the runtime, which doesn't pass it down by itself. */
+  --vitnode-page-old-top: inherit;
+  --vitnode-page-old-start: var(--vitnode-page-old-top);
+}
+
+:root:active-view-transition-type(vitnode-back)::view-transition {
+  --vitnode-page-distance: -40px;
+}
+
+:root:active-view-transition-type(vitnode-tab) {
+  &::view-transition {
+    --vitnode-page-duration: 240ms;
+    --vitnode-page-distance: 24px;
+  }
+
+  &:active-view-transition-type(vitnode-back)::view-transition {
+    --vitnode-page-distance: -24px;
+  }
+}
+
+:root:active-view-transition-type(vitnode-region) {
+  &::view-transition-old(root),
+  &::view-transition-old(vitnode-header),
+  &::view-transition-old(vitnode-header-navigation),
+  &::view-transition-old(vitnode-header-actions),
+  &::view-transition-old(vitnode-logo),
+  &::view-transition-old(.vitnode-chrome) {
+    display: none;
+  }
+
+  &::view-transition-new(root),
+  &::view-transition-group(vitnode-header),
+  &::view-transition-new(vitnode-header),
+  &::view-transition-group(vitnode-header-navigation),
+  &::view-transition-new(vitnode-header-navigation),
+  &::view-transition-group(vitnode-header-actions),
+  &::view-transition-new(vitnode-header-actions),
+  &::view-transition-group(vitnode-logo),
+  &::view-transition-new(vitnode-logo),
+  &::view-transition-group(.vitnode-chrome),
+  &::view-transition-new(.vitnode-chrome),
+  &::view-transition-group(vitnode-page-region) {
+    animation: none;
+  }
+
+  /* Above the page, also when they scroll with it. */
+  &::view-transition-group(vitnode-header),
+  &::view-transition-group(vitnode-header-navigation),
+  &::view-transition-group(vitnode-header-actions),
+  &::view-transition-group(vitnode-logo),
+  &::view-transition-group(.vitnode-chrome) {
+    z-index: 1;
+  }
+
+  /* A snapshot loses the bar's own backdrop blur. */
+  &::view-transition-group(vitnode-header) {
+    backdrop-filter: blur(8px);
+  }
+
+  &::view-transition-group(vitnode-chrome-mobile-nav) {
+    border-radius: 0.75rem;
+    backdrop-filter: blur(16px) saturate(200%);
+  }
+
+  @media (width >= 40rem) {
+    &::view-transition-group(vitnode-header) {
+      border-radius: 0.75rem;
+    }
+  }
+
+  /* The group sits where the new page is. The old page starts where it was
+     scrolled to instead of jumping to the new page's top. */
+  &::view-transition-old(vitnode-page-region) {
+    inset-block-start: var(--vitnode-page-old-start, 0);
+  }
+
+  /* Clipped to its column, so nothing slides over a sidebar. */
+  &::view-transition-image-pair(vitnode-page-region) {
+    overflow-x: clip;
+  }
+}
+
+@keyframes vitnode-page-leave {
+  to {
+    translate: calc(var(--vitnode-page-distance) * -1) 0;
+  }
+}
+
+@keyframes vitnode-page-enter {
+  from {
+    translate: var(--vitnode-page-distance) 0;
+  }
+}
+
+@keyframes vitnode-page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vitnode-page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Slide and tab: the old page is gone in the first third, and only then does
+   the new one fade in, so the two never show through each other. */
+:root:active-view-transition-type(vitnode-slide, vitnode-tab) {
+  &::view-transition-old(vitnode-page-region),
+  &::view-transition-old(.vitnode-shared):only-child {
+    animation:
+      vitnode-page-fade-out calc(var(--vitnode-page-duration) * 0.35)
+        cubic-bezier(0.4, 0, 1, 1) both,
+      vitnode-page-leave var(--vitnode-page-duration) var(--vitnode-page-ease)
+        both;
+  }
+
+  &::view-transition-new(vitnode-page-region) {
+    animation:
+      vitnode-page-fade-in calc(var(--vitnode-page-duration) * 0.65)
+        calc(var(--vitnode-page-duration) * 0.35) cubic-bezier(0, 0, 0.2, 1)
+        both,
+      vitnode-page-enter var(--vitnode-page-duration) var(--vitnode-page-ease)
+        both;
+  }
+}
+
+/* Fade: unrelated sections, a page that took over 100 ms and shares no item,
+   reduced motion. */
+:root:active-view-transition-type(vitnode-fade) {
+  &::view-transition-old(vitnode-page-region) {
+    animation: vitnode-page-fade-out 150ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  &::view-transition-new(vitnode-page-region) {
+    animation: vitnode-page-fade-in 150ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+}
+
+/* The opened item's cover, title and avatar travel to their place on its
+   page. */
+::view-transition-group(.vitnode-shared) {
+  animation-duration: var(--vitnode-page-duration);
+  animation-timing-function: var(--vitnode-page-ease);
+}
+
+::view-transition-old(.vitnode-shared),
+::view-transition-new(.vitnode-shared) {
+  animation-duration: var(--vitnode-page-duration);
+}
+
+/* Text sits in the middle of its line, and the two lines differ in height:
+   lined up at the top, the title would show twice on the way. */
+::view-transition-old(vitnode-shared-title),
+::view-transition-new(vitnode-shared-title) {
+  inset-block: 0;
+  margin-block: auto;
+}
+
+/* Two crops of one cover both fill the moving box. */
+::view-transition-image-pair(vitnode-shared-cover) {
+  overflow: clip;
+}
+
+::view-transition-old(vitnode-shared-cover),
+::view-transition-new(vitnode-shared-cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The new page's heading takes focus so screen readers announce the page. It
+   isn't a control, so it shows no ring. */
+[data-page-heading]:focus {
+  outline: none;
+}
+
 /* The lightbox: a picture grows from its place on the page into the viewer
    and shrinks back into whichever picture is showing when it closes. Only the
    picture and the page take part. */
@@ -139,10 +333,39 @@ html[data-lightbox-morph="close"] {
   }
 }
 
+/* Nothing slides, morphs or travels. The page still fades in place, so it's
+   clear that it changed. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+
+  :root:active-view-transition-type(vitnode-page) {
+    &::view-transition-old(*) {
+      display: none;
+    }
+
+    &::view-transition-old(root),
+    &::view-transition-old(vitnode-page-region) {
+      display: block;
+      animation: vitnode-page-fade-out 150ms cubic-bezier(0.4, 0, 1, 1) both !important;
+    }
+
+    &::view-transition-new(root),
+    &::view-transition-new(vitnode-page-region) {
+      animation: vitnode-page-fade-in 150ms cubic-bezier(0, 0, 0.2, 1) both !important;
+    }
+  }
+
+  :root:active-view-transition-type(vitnode-region) {
+    &::view-transition-old(root) {
+      display: none;
+    }
+
+    &::view-transition-new(root) {
+      animation: none !important;
+    }
   }
 }

@@ -5,6 +5,7 @@ import { z } from "@hono/zod-openapi";
 import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { AnyContentModel, ContentModel } from "./model";
+import type { ContentDatabase } from "./service";
 
 import { CONTENT_PERMISSIONS } from "../const";
 import {
@@ -128,11 +129,16 @@ export const moveContentRecord = async (
     id,
     pluginId,
     to,
+    transact = async write => await write(),
   }: {
     expectedVersion?: number;
     id: ContentId;
     pluginId: string;
     to: ContentMoveTarget;
+    /** Runs the write in a transaction that also decides whether it may happen. */
+    transact?: <TResult>(
+      write: (tx?: ContentDatabase) => Promise<TResult>,
+    ) => Promise<TResult>;
   },
 ): Promise<ContentMoveResult | null> => {
   const { definition } = model;
@@ -161,14 +167,20 @@ export const moveContentRecord = async (
         const outcome = await withHttpErrors(
           "update",
           async () =>
-            await model
-              .editorialService?.(c, { pluginId })
-              .update(id as never, values as never, {
-                actor,
-                expectedVersion:
-                  expectedVersion ??
-                  (typeof current.version === "number" ? current.version : 1),
-              }),
+            await transact(
+              async tx =>
+                await model
+                  .editorialService?.(c, { pluginId })
+                  .update(id as never, values as never, {
+                    actor,
+                    expectedVersion:
+                      expectedVersion ??
+                      (typeof current.version === "number"
+                        ? current.version
+                        : 1),
+                    tx,
+                  }),
+            ),
           { contentTypeId: definition.id, itemId: id, structured: true },
         );
         if (!outcome) return null;
@@ -183,7 +195,11 @@ export const moveContentRecord = async (
 
       const result = await withHttpErrors(
         "update",
-        async () => await service.update(id as never, values as never),
+        async () =>
+          await transact(
+            async tx =>
+              await service.update(id as never, values as never, { tx }),
+          ),
       );
       if (!result) return null;
 

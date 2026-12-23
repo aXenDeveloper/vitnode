@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { SsoProfileField } from "@/lib/shared/sso-profile";
-import type { SSOApiPlugin, SSOProviderUser } from "@/models/sso";
+import type { SSOAdapter, SSOProviderUser } from "@/models/sso";
 import type { SsoProfileValues } from "@/models/sso-connection-store";
 
 import { SSO_PROFILE_FIELDS } from "@/lib/shared/sso-profile";
@@ -16,7 +16,7 @@ const AVATAR_URL_MAX_LENGTH = 2048;
 const zodAvatarUrl = z.url({ protocol: /^https$/ }).max(AVATAR_URL_MAX_LENGTH);
 
 export const supportedProfileFields = (
-  adapter: Pick<SSOApiPlugin, "profileFields">,
+  adapter: Pick<SSOAdapter, "profileFields">,
 ): SsoProfileField[] =>
   SSO_PROFILE_FIELDS.filter(field => adapter.profileFields?.includes(field));
 
@@ -27,7 +27,7 @@ const nameOf = (value: unknown, max: number): null | string => {
 };
 
 export const normalizeSsoProfile = (
-  adapter: Pick<SSOApiPlugin, "profileFields">,
+  adapter: Pick<SSOAdapter, "profileFields">,
   user: Pick<SSOProviderUser, "avatarUrl" | "firstName" | "lastName">,
 ): SsoProfileValues => {
   const supported = new Set(supportedProfileFields(adapter));

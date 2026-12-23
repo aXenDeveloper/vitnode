@@ -170,6 +170,14 @@ export const core_moderation_sanctions = camelCase.table.withRLS(
     reason: t.varchar({ length: WARNING_LIMITS.sanctionReasonMaxLength }),
     /** Set for one applied by hand, so a retried request returns the first one. */
     idempotencyKey: t.varchar({ length: 64 }),
+    /**
+     * The same for one the system applied, as `source:operation`. Apart from
+     * `idempotencyKey`, because its pair has no staff member to be unique with
+     * and Postgres never finds two `null` equal.
+     */
+    systemRequestKey: t
+      .varchar({ length: WARNING_LIMITS.systemRequestKeyMaxLength })
+      .unique(),
     revokedAt: t.timestamp(),
     revokedById: t.integer().references(() => core_users.id, {
       onDelete: "set null",
@@ -221,6 +229,10 @@ export const core_moderation_role_sanctions = camelCase.table.withRLS(
     /** For staff only: never in an event or audit entry. */
     reason: t.varchar({ length: WARNING_LIMITS.sanctionReasonMaxLength }),
     idempotencyKey: t.varchar({ length: 64 }),
+    /** See `core_moderation_sanctions`. Unique among role sanctions only. */
+    systemRequestKey: t
+      .varchar({ length: WARNING_LIMITS.systemRequestKeyMaxLength })
+      .unique(),
     createdById: t.integer().references(() => core_users.id, {
       onDelete: "set null",
     }),

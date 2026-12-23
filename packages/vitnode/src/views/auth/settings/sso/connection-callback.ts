@@ -1,38 +1,54 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
 
+import { decodeSsoAssertion } from "@vitnode/api/lib/shared/sso-assertion";
+
 import type {
   CompleteSsoConnectionFailure,
   CompleteSsoConnectionResult,
+  SsoConnectionResponse,
   SsoFieldOutcome,
 } from "./sso-connections-mutations";
 
 export interface SsoConnectionCallbackSearch {
   code?: string;
   error?: string;
+  openid?: string;
   state?: string;
   user?: string;
 }
 
 export interface SsoConnectionCallbackTarget {
   connected?: string;
-  error?: "access_denied" | CompleteSsoConnectionFailure;
+  error?: CompleteSsoConnectionFailure;
   import?: string;
   provider?: string;
   results?: Partial<Record<SsoProfileField, SsoFieldOutcome>>;
   synced?: string;
 }
 
+/** The one kind of answer the address holds, or `null` for none or both. */
+const responseOf = ({
+  code,
+  openid,
+  user,
+}: SsoConnectionCallbackSearch): null | SsoConnectionResponse => {
+  if (openid) {
+    const assertion = code ? null : decodeSsoAssertion(openid);
+
+    return assertion && { assertion };
+  }
+
+  return code ? { code, ...(user ? { user } : {}) } : null;
+};
+
 export const ssoConnectionCallbackTarget = async ({
   complete,
   providerId,
   search,
 }: {
-  complete: (args: {
-    code: string;
-    providerId: string;
-    state: string;
-    user?: string;
-  }) => Promise<CompleteSsoConnectionResult>;
+  complete: (
+    args: SsoConnectionResponse & { providerId: string; state: string },
+  ) => Promise<CompleteSsoConnectionResult>;
   providerId: string;
   search: SsoConnectionCallbackSearch;
 }): Promise<SsoConnectionCallbackTarget> => {
@@ -44,15 +60,15 @@ export const ssoConnectionCallbackTarget = async ({
     };
   }
 
-  if (!(search.code && search.state)) {
+  const response = responseOf(search);
+  if (!(response && search.state)) {
     return { error: "invalid_state", provider: providerId };
   }
 
   const result = await complete({
-    code: search.code,
+    ...response,
     providerId,
     state: search.state,
-    ...(search.user ? { user: search.user } : {}),
   });
 
   if (!result.ok) return { error: result.failure, provider: providerId };

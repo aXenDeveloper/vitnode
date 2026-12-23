@@ -254,6 +254,41 @@ No `authorization` block yet? Add it with only `ssoAdapters`, as in [SSO](/docs/
 
 An adapter with `getUrl({ state })`, `fetchToken(code)` and `fetchUser(token)` still works, because JavaScript ignores the extra arguments.
 
+## Providers without a code
+
+A provider that answers with signed parameters in the address, as OpenID 2.0 does, has nothing to exchange. Implement `SSOAssertionApiPlugin` instead: the same `id`, `name`, `icon`, `brandColor`, `profileFields` and `getUrl`, and `verifyAssertion` in place of `fetchToken` and `fetchUser`. [Steam](/docs/dev/sso/steam) is one.
+
+```ts title="src/utils/sso/acme-openid.ts"
+import type { SSOAssertionApiPlugin } from '@vitnode/api/models/sso'
+
+import { ssoInvalidResponse } from '@vitnode/api/lib/sso-protocol'
+import { getRedirectUri, SSOCancelledError } from '@vitnode/api/models/sso'
+
+import { acmeLoginUrl, askAcme } from './acme-client'
+
+const returnTo = (state: string) => `${getRedirectUri('acme')}?state=${state}`
+
+export const AcmeSSOApiPlugin = (): SSOAssertionApiPlugin => ({
+  id: 'acme',
+  name: 'Acme',
+  getUrl: ({ state }) => acmeLoginUrl(returnTo(state)),
+  verifyAssertion: async (assertion, { state }) => {
+    if (assertion['openid.mode'] === 'cancel') throw new SSOCancelledError()
+    if (assertion['openid.return_to'] !== returnTo(state)) {
+      throw ssoInvalidResponse('Invalid Acme response')
+    }
+
+    return { email: null, id: await askAcme(assertion) }
+  },
+})
+```
+
+`acmeLoginUrl` and `askAcme` stand for your provider's own calls. VitNode uses up the attempt before it calls `verifyAssertion`, and passes the `openid.*` parameters exactly as they arrived. The rest is up to the adapter:
+
+- Check that every value you use is covered by the signature, and that the provider confirms the signature.
+- Call only addresses written in the adapter, never one from the answer.
+- Return the ID as text.
+
 ## PKCE, ID tokens and provider calls
 
 `@vitnode/api/lib/sso-protocol` has the server-only helpers the built-in adapters use:

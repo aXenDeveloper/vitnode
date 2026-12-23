@@ -25,6 +25,7 @@ import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { adminStaffPermissions } from "@/views/admin/views/core/shared/admin-permissions";
 import {
@@ -149,7 +150,10 @@ export const StaffTableContent = ({
           accessorKey: "role",
           cell: ({ row }) =>
             row.role ? (
-              <RoleFormat role={row.role} />
+              <RoleFormat
+                role={row.role}
+                {...sharedItemPart(staffEditHref(type, row.id), "title")}
+              />
             ) : (
               <span className="text-muted-foreground">—</span>
             ),
@@ -159,7 +163,12 @@ export const StaffTableContent = ({
           accessorKey: "user",
           cell: ({ row }) =>
             row.user ? (
-              <StaffUserFormatContent user={row.user} />
+              <StaffUserFormatContent
+                shared={part =>
+                  sharedItemPart(staffEditHref(type, row.id), part)
+                }
+                user={row.user}
+              />
             ) : (
               <span className="text-muted-foreground">—</span>
             ),

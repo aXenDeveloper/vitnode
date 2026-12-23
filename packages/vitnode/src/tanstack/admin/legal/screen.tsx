@@ -28,6 +28,7 @@ import type { AdminLegalEditorRouteData, AdminLegalRouteData } from "./route";
 import type { AdminLegalVersionsSearch } from "./route-search";
 
 import { RouteMessages } from "../../i18n/route-messages";
+import { PageRegion } from "../../view-transitions/region";
 import { useAdminPermission } from "../permissions";
 import { useTableNavigation } from "../table-navigation";
 import { ADMIN_LEGAL_NAMESPACES } from "./namespaces";
@@ -124,7 +125,7 @@ const LegalLayout = ({
         </Tabs>
       </header>
 
-      <div className="min-w-0 p-4 sm:p-6">{children}</div>
+      <PageRegion className="min-w-0 p-4 sm:p-6">{children}</PageRegion>
     </div>
   );
 };

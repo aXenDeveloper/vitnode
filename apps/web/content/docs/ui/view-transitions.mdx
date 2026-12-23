@@ -1,17 +1,94 @@
 ---
 title: View transitions
-description: Crossfade page changes in VitNode, morph the header and logo between layouts, or turn view transitions off in config.
+description: How VitNode pages slide, fade and share a title or cover on navigation, and how to mark your own pages, tabs and lists.
 icon: Stack
 ---
 
-VitNode uses the browser's View Transition API in two places: every navigation
-to another page crossfades in 150ms, and the header and logo morph from the
-site header to the docs header. No other element animates between pages.
+When you open another page in VitNode, only the page moves. The header, sidebar and tabs stand still, and the item you opened travels to its place on the new page. VitNode picks the motion for every link, so most pages need no code.
 
-## Page transitions
+## How a navigation moves
 
-When you click a sidebar link, the old page fades out while the new one fades
-in. Your router turns this on with `navigationViewTransition`:
+| You click | The page |
+| --- | --- |
+| A link in the content | Slides in from the right, 280 ms |
+| Browser Back, a breadcrumb or a link to a parent path | Slides back from the left, 280 ms |
+| A tab that is a link | Moves left or right by the tab order, 240 ms |
+| A link in the header, footer, sidebar or a menu | Fades in place, 150 ms |
+| A page that isn't ready within 100 ms and shares no part | Fades in place, 150 ms |
+| A link to another layout, such as the site to the docs | Crossfades, and the header and logo morph |
+
+Changes to the query string or the hash, like paging a table, don't animate. After a navigation, focus moves to the new page's `h1`, or back to the link of the item you opened.
+
+## Share a title, cover or avatar
+
+Mark the part in the list with the path it opens, and the same part on the page at that path:
+
+```tsx title="src/pages/notes-page.tsx"
+import { sharedItemPart } from '@vitnode/core/tanstack/view-transitions'
+
+<HrefLink href={`/notes/${note.slug}`}>
+  <span {...sharedItemPart(`/notes/${note.slug}`, 'title')}>{note.title}</span>
+</HrefLink>
+```
+
+```tsx title="src/pages/note-page.tsx"
+import { sharedPagePart } from '@vitnode/core/tanstack/view-transitions'
+
+<h1>
+  <span {...sharedPagePart('title')}>{note.title}</span>
+</h1>
+```
+
+The parts are `title`, `cover` and `avatar`. Mark every row: only the one you open moves. A part travels when both ends are on screen and have a similar shape, and a title only when it fits on one line on both pages. Otherwise it moves with the page.
+
+`Avatar` and `UserFormat` already mark themselves for `/users/:nameCode`.
+
+<Callout type="warn" title="Mark the text, not the card">
+  Put a part on an element as wide as its text or image. A stretched element
+  distorts on the way.
+</Callout>
+
+## Give a link another motion
+
+VitNode reads the direction from the path. Set `data-page-transition` on a link, or on an element around it, when the path doesn't tell:
+
+```tsx
+<HrefLink data-page-transition="back" href="/blog/category/guides">
+  Guides
+</HrefLink>
+```
+
+| Value | Use it for |
+| --- | --- |
+| `back` | A link up to a page whose path isn't a parent |
+| `forward` | The next page in a series |
+| `fade` | A menu of unrelated sections inside the page |
+| `none` | A page that must swap instantly |
+
+## Keep a layout still
+
+A layout with its own title, tabs or side menu wraps its children in `PageRegion`. Navigation between its pages then moves only that part:
+
+```tsx title="src/pages/guide-layout.tsx"
+import { PageRegion } from '@vitnode/core/tanstack/view-transitions'
+
+const GuideLayout = ({ children }: { children: React.ReactNode }) => (
+  <div className="grid gap-6">
+    <GuideTabs />
+    <PageRegion>{children}</PageRegion>
+  </div>
+)
+```
+
+A bar that is fixed or sticky over the page from outside its region needs a unique `data-page-chrome` name to stay on top while the page moves:
+
+```tsx
+<div className="fixed inset-x-0 bottom-0" data-page-chrome="player">
+```
+
+## Set it up in the router
+
+New apps already have this. The router starts a transition only after the next page has loaded, so the old page never freezes while data is fetched:
 
 ```tsx title="src/router.tsx"
 import { navigationViewTransition } from '@vitnode/core/tanstack/view-transitions'
@@ -26,12 +103,7 @@ const router = createTanStackRouter({
 })
 ```
 
-The router starts the transition only after the next page has loaded, so the
-old page never freezes while data is fetched. Changes to the query string
-alone, like paging a table or typing in a filter, skip the animation.
-
-The timing lives in `@vitnode/core/styles/view-transitions.css`, which your
-`styles.css` imports:
+The timing lives in a stylesheet that your `styles.css` imports:
 
 ```css title="src/styles.css"
 @import '@vitnode/core/styles/view-transitions.css';
@@ -39,36 +111,26 @@ The timing lives in `@vitnode/core/styles/view-transitions.css`, which your
 
 ## Morph the header between layouts
 
-Go to the [home page](/) and click **Docs** in the header. The header bar, its
-navigation, its actions and the logo move and resize into the docs header
-instead of fading. Both headers carry the same `view-transition-name`s, so the
-browser treats each pair as one element. The logo uses its own name:
-
-```ts
-import { LOGO_VIEW_TRANSITION_NAME } from '@vitnode/core/tanstack/view-transitions'
-```
+Go to the [home page](/) and click **Docs** in the header. The bar, its navigation, its actions and the logo move and resize into the docs header, because both headers carry the same `view-transition-name`s. Add the names to a header in your own layout to make it morph too:
 
 ```tsx
-<Link style={{ viewTransitionName: LOGO_VIEW_TRANSITION_NAME }} to="/">
-  <Logo />
-</Link>
+import {
+  HEADER_VIEW_TRANSITION_NAMES,
+  LOGO_VIEW_TRANSITION_NAME,
+} from '@vitnode/core/tanstack/view-transitions'
+
+<div style={{ viewTransitionName: HEADER_VIEW_TRANSITION_NAMES.bar }}>
+  <Link style={{ viewTransitionName: LOGO_VIEW_TRANSITION_NAME }} to="/">
+    <Logo />
+  </Link>
+</div>
 ```
 
-The site header already does this for the logo you set in
-[`vitnode.config.ts`](/docs/dev/configuration#logo). It names the bar, the
-navigation and the actions with `HEADER_VIEW_TRANSITION_NAMES`. Add the same
-styles to a header in your own layout to make it morph too.
-
-<Callout type="warn" title="One name per page">
-  A `view-transition-name` must be unique among the visible elements on a page.
-  If two visible elements share a name, the browser skips the whole transition.
-  Put the name on one wrapper, not on a logo component that a footer renders
-  too.
-</Callout>
+The site header already does this for the logo you set in [`vitnode.config.ts`](/docs/dev/configuration#logo). Use each name once per page: if two visible elements share one, the browser skips the whole transition.
 
 ## Turn view transitions off
 
-`viewTransitions` is `true` by default. Set it to `false` in your shared config:
+`viewTransitions` is `true` by default. Set it to `false` in your shared config to swap pages instantly:
 
 ```ts title="src/vitnode.config.ts"
 export const vitNodeConfig = buildConfig({
@@ -77,10 +139,6 @@ export const vitNodeConfig = buildConfig({
 })
 ```
 
-Navigations then swap pages instantly and the header no longer morphs.
+## Reduced motion and older browsers
 
-## Reduced motion
-
-When the system asks for reduced motion, the router skips page transitions and
-`view-transitions.css` turns off every view transition animation. Browsers
-without the View Transition API swap the content instantly.
+When the system asks for reduced motion, every page fades in place in 150 ms and nothing slides or travels. In a browser without the View Transition API, only the new page moves: it slides or fades in for 200 ms by the same rules.

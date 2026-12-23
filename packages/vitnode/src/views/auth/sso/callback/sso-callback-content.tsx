@@ -60,6 +60,41 @@ export const SSOCallbackContent = ({
   );
 };
 
+const FailureNotice = ({
+  actions,
+  kind,
+  providerName,
+  signInHref,
+}: {
+  actions?: React.ReactNode;
+  kind: "access_denied" | "error" | "expired" | "provider_error";
+  providerName: () => React.ReactNode;
+  signInHref: string;
+}) => {
+  const t = useTranslations("core.auth.sso");
+  if (kind === "expired" || kind === "provider_error") {
+    return (
+      <SsoNotice
+        actions={actions}
+        description={t.rich(`${kind}.desc`, { provider: providerName })}
+        signInHref={signInHref}
+        title={t.rich(`${kind}.title`, { provider: providerName })}
+      />
+    );
+  }
+
+  return (
+    <SsoNotice
+      actions={actions}
+      description={
+        kind === "access_denied" ? t("access_denied") : t("failed.desc")
+      }
+      signInHref={signInHref}
+      title={t("failed.title")}
+    />
+  );
+};
+
 const CallbackStep = ({
   captcha,
   emailCompletion,
@@ -160,15 +195,18 @@ const CallbackStep = ({
     );
   }
 
-  if (state.kind === "access_denied" || state.kind === "error") {
+  if (
+    state.kind === "access_denied" ||
+    state.kind === "error" ||
+    state.kind === "expired" ||
+    state.kind === "provider_error"
+  ) {
     return (
-      <SsoNotice
+      <FailureNotice
         actions={errorActions}
-        description={
-          state.kind === "access_denied" ? t("access_denied") : t("failed.desc")
-        }
+        kind={state.kind}
+        providerName={providerName}
         signInHref={signInHref}
-        title={t("failed.title")}
       />
     );
   }

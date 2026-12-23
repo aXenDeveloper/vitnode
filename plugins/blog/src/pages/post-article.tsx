@@ -33,6 +33,10 @@ import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import {
+  sharedItemPart,
+  sharedPagePart,
+} from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import React from "react";
 import { useFormatter, useTranslations } from "use-intl";
@@ -93,6 +97,7 @@ const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
     <ul
       aria-label={t("categories")}
       className="flex flex-wrap justify-center gap-1.5"
+      data-page-transition="back"
     >
       {categories.map(category => (
         <li className="max-w-full" key={category.id}>
@@ -102,8 +107,16 @@ const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
             preload="intent"
             style={{ ...categoryStyle(category), borderColor: categoryBorder }}
           >
-            <BlogCategorySwatch category={category} />
-            <span className="truncate">{category.name}</span>
+            <BlogCategorySwatch
+              category={category}
+              {...sharedItemPart(blogCategoryHref(category.slug), "avatar")}
+            />
+            <span
+              className="truncate"
+              {...sharedItemPart(blogCategoryHref(category.slug), "title")}
+            >
+              {category.name}
+            </span>
           </HrefLink>
         </li>
       ))}
@@ -117,8 +130,8 @@ const PostAuthors = ({ authors }: { authors: BlogArticleItem["authorId"] }) => {
   if (authors.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="isolate flex shrink-0">
+    <div className="flex items-center gap-2.5" data-page-transition="forward">
+      <span className="isolate flex shrink-0" {...sharedPagePart("avatar")}>
         {authors.map((author, index) => (
           <UserPreview
             className={cn("relative rounded-full", index > 0 && "-ms-2")}
@@ -269,7 +282,7 @@ const PostCover = ({
   const { defaultLocale } = getIntlRuntime();
 
   return (
-    <div className="rounded-xl">
+    <div className="rounded-xl" {...sharedPagePart("cover")}>
       <LightboxImage
         alt={
           resolveImageAlt({
@@ -404,6 +417,7 @@ export const BlogArticle = ({
     <header className="flex min-w-0 flex-col items-center gap-5 text-center">
       <HrefLink
         className="text-primary hover:text-primary/80 focus-visible:ring-ring/50 group/back inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-medium transition-colors outline-none focus-visible:ring-3"
+        data-page-transition="back"
         href={BLOG_HREF}
       >
         <ArrowLeftIcon
@@ -415,7 +429,10 @@ export const BlogArticle = ({
 
       <PostCategories categories={categories} />
 
-      <h1 className="text-foreground max-w-4xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl">
+      <h1
+        className="text-foreground max-w-4xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl md:text-5xl"
+        {...sharedPagePart("title")}
+      >
         {hidden ? (
           <HiddenIcon
             className="me-3 size-7 align-middle md:size-9"

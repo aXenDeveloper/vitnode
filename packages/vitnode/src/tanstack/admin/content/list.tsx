@@ -186,6 +186,10 @@ const ContentListTable = ({
     () =>
       buildContentTableColumns({
         columnSpecs,
+        hrefOf:
+          definition.admin.edit.mode === "page"
+            ? row => contentEditHref(definition, row.id)
+            : undefined,
         labels: {
           empty: t("table.empty_value"),
           ...(definition.visibility.enabled
@@ -214,7 +218,7 @@ const ContentListTable = ({
       }),
     [
       columnSpecs,
-      definition.visibility.enabled,
+      definition,
       entry,
       labels.labelField,
       labels.singular,

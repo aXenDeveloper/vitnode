@@ -38,6 +38,7 @@ import { WARNINGS_QUERY_ROOT } from "@/views/moderation/warnings/warnings-api";
 import type { AdminWarningsRouteData } from "./route";
 
 import { RouteMessages } from "../../i18n/route-messages";
+import { PageRegion } from "../../view-transitions/region";
 import { useAdminIdentity } from "../identity";
 import {
   useRegisterWarningsCreate,
@@ -245,7 +246,7 @@ const WarningsLayout = ({
       </header>
 
       <WarningsCreateActionContext value={registerCreate}>
-        <div className="min-w-0 p-4 sm:p-6">{children}</div>
+        <PageRegion className="min-w-0 p-4 sm:p-6">{children}</PageRegion>
       </WarningsCreateActionContext>
     </div>
   );

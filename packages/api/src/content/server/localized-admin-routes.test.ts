@@ -110,7 +110,7 @@ const harness = async (
     CONTENT_PERMISSIONS.view,
   ),
 ) => {
-  const tx = { commit: vi.fn() };
+  const { db: tx } = createMemoryDb([]);
   const txLog: TxLog = { committed: false, entered: false };
 
   const editorial = {

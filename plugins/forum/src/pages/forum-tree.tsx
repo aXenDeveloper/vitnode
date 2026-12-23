@@ -2,6 +2,7 @@ import { ArrowRightIcon, LockIcon } from "@phosphor-icons/react/ssr";
 import { MotionFeatures } from "@vitnode/core/components/motion-features";
 import { CopyButton } from "@vitnode/core/components/ui/copy-button";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
@@ -121,11 +122,14 @@ const Rows = ({
                   )}
                   color={node.metadata.color}
                   icon={node.metadata.icon}
+                  {...sharedItemPart(forumHref(node.slug), "avatar")}
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="text-foreground min-w-0 flex-1 text-sm font-medium wrap-anywhere">
-                      {node.name}
+                      <span {...sharedItemPart(forumHref(node.slug), "title")}>
+                        {node.name}
+                      </span>
                     </span>
                     {node.access.canRead ? (
                       // The count rolls out and an arrow rolls in on the active row.

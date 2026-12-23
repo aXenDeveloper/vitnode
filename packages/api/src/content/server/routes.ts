@@ -20,6 +20,7 @@ import type {
 import type { ContentEditorialOutcome } from "./editorial-service";
 import type { AnyContentModel, ContentModel } from "./model";
 import type { ContentPreviewTarget } from "./preview-target";
+import type { ContentDatabase } from "./service";
 
 import { checkStaffPermission } from "../../lib/check-staff-permission";
 import { loadPublicPeople, zodPublicPerson } from "../../lib/public-people";
@@ -73,7 +74,10 @@ import {
   orderableColumns,
 } from "../registry";
 import { resolveContentActor } from "./actor";
-import { contentAdminAuthorGuard } from "./author-standing";
+import {
+  contentAdminAuthorGuard,
+  writeContentAsAdmin,
+} from "./author-standing";
 import { duplicationMethods } from "./duplicate";
 import { contentDuplicateEffects } from "./duplicate-effects";
 import { contentEditorialEffects } from "./editorial-effects";
@@ -986,9 +990,16 @@ export const buildContentRoutes = <
         const result = await withHttpErrors(
           "create",
           async () =>
-            await editorialService(c).create(values, {
-              actor: resolveContentActor(c),
-            }),
+            await writeContentAsAdmin(
+              c,
+              model,
+              { action: "create" },
+              async tx =>
+                await editorialService(c).create(values, {
+                  actor: resolveContentActor(c),
+                  tx,
+                }),
+            ),
           { contentTypeId: definition.id, structured: true },
         );
 
@@ -1000,8 +1011,15 @@ export const buildContentRoutes = <
         return c.json(result.row, 201);
       }
 
-      const row = await withHttpErrors("create", async () =>
-        model.service(c).create(values),
+      const row = await withHttpErrors(
+        "create",
+        async () =>
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "create" },
+            async tx => await model.service(c).create(values, { tx }),
+          ),
       );
 
       // Emitted only once the write has returned, never inside a transaction.
@@ -1112,13 +1130,20 @@ export const buildContentRoutes = <
         const outcome = await withHttpErrors(
           "create",
           async () =>
-            await duplicationMethods<
-              ContentEditorialDuplicationMethods<TDefinition>
-            >(definition, editorialService(c)).duplicate(id, {
-              actor,
-              overrides,
-              translations,
-            }),
+            await writeContentAsAdmin(
+              c,
+              model,
+              { action: "create" },
+              async tx =>
+                await duplicationMethods<
+                  ContentEditorialDuplicationMethods<TDefinition>
+                >(definition, editorialService(c)).duplicate(id, {
+                  actor,
+                  overrides,
+                  translations,
+                  tx,
+                }),
+            ),
           { contentTypeId: definition.id, itemId: id, structured: true },
         );
         if (!outcome) throw notFound(definition);
@@ -1149,10 +1174,16 @@ export const buildContentRoutes = <
       const result = await withHttpErrors(
         "create",
         async () =>
-          await duplicationMethods<ContentDuplicationMethods<TDefinition>>(
-            definition,
-            model.service(c),
-          ).duplicate(id, { overrides, translations }),
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "create" },
+            async tx =>
+              await duplicationMethods<ContentDuplicationMethods<TDefinition>>(
+                definition,
+                model.service(c),
+              ).duplicate(id, { overrides, translations, tx }),
+          ),
         { contentTypeId: definition.id, itemId: id, structured: true },
       );
       if (!result) throw notFound(definition);
@@ -1220,10 +1251,17 @@ export const buildContentRoutes = <
       const result = await withHttpErrors(
         "update",
         async () =>
-          await editorialService(c).update(id, values, {
-            actor: resolveContentActor(c),
-            expectedVersion,
-          }),
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "edit", id },
+            async tx =>
+              await editorialService(c).update(id, values, {
+                actor: resolveContentActor(c),
+                expectedVersion,
+                tx,
+              }),
+          ),
         { contentTypeId: definition.id, itemId: id, structured: true },
       );
       if (!result) throw notFound(definition);
@@ -1264,9 +1302,17 @@ export const buildContentRoutes = <
     },
     handler: async c => {
       const values = await readJson(c, schemas.update);
+      const id = contentIdentifier(c, definition);
 
-      const result = await withHttpErrors("update", async () =>
-        model.service(c).update(contentIdentifier(c, definition), values),
+      const result = await withHttpErrors(
+        "update",
+        async () =>
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "edit", id },
+            async tx => await model.service(c).update(id, values, { tx }),
+          ),
       );
       if (!result) throw notFound(definition);
 
@@ -1333,14 +1379,25 @@ export const buildContentRoutes = <
       },
       handler: async c => {
         const id = contentIdentifier(c, definition);
+        // Withdrawing one's own record stays possible under any sanction.
+        const transition = async <TResult>(
+          write: (tx?: ContentDatabase) => Promise<TResult>,
+        ): Promise<TResult> =>
+          action === "publish"
+            ? await writeContentAsAdmin(c, model, { action, id }, write)
+            : await write();
 
         if (editorial) {
           const result = await withHttpErrors(
             "update",
             async () =>
-              await editorialService(c)[action](id, {
-                actor: resolveContentActor(c),
-              }),
+              await transition(
+                async tx =>
+                  await editorialService(c)[action](id, {
+                    actor: resolveContentActor(c),
+                    tx,
+                  }),
+              ),
             { contentTypeId: definition.id, itemId: id, structured: true },
           );
           if (!result) throw notFound(definition);
@@ -1359,7 +1416,8 @@ export const buildContentRoutes = <
 
         const result = await withHttpErrors(
           "update",
-          async () => await service[action](id),
+          async () =>
+            await transition(async tx => await service[action](id, { tx })),
         );
         if (!result) throw notFound(definition);
 
@@ -1412,6 +1470,8 @@ export const buildContentRoutes = <
           action === "hide"
             ? `Hide a ${name} from the public site, whatever its publication status`
             : `Make a hidden ${name} publicly available again`,
+        middleware:
+          action === "unhide" ? [contentAdminAuthorGuard(model, "edit")] : [],
         request: {
           params: schemas.params,
           body: { ...jsonBody(visibilityBody), required: false },
@@ -1442,15 +1502,28 @@ export const buildContentRoutes = <
         const { expectedVersion } = await readOptionalJson(c, visibilityBody);
         const actor = resolveContentActor(c);
 
+        // Showing one's own record again puts it on the site, so it is an edit
+        // of it. Hiding it is not.
+        const transition = async <TResult>(
+          write: (tx?: ContentDatabase) => Promise<TResult>,
+        ): Promise<TResult> =>
+          action === "unhide"
+            ? await writeContentAsAdmin(c, model, { action: "edit", id }, write)
+            : await write();
+
         let outcome: ContentEditorialOutcome<AnyContentTypeDefinition>;
 
         if (editorial) {
           const result = await withHttpErrors(
             "update",
             async () =>
-              await editorialVisibilityMethods(definition, editorialService(c))[
-                action
-              ](id, { actor, expectedVersion }),
+              await transition(
+                async tx =>
+                  await editorialVisibilityMethods(
+                    definition,
+                    editorialService(c),
+                  )[action](id, { actor, expectedVersion, tx }),
+              ),
             { contentTypeId: definition.id, itemId: id, structured: true },
           );
           if (!result) throw notFound(definition);
@@ -1460,9 +1533,12 @@ export const buildContentRoutes = <
           const result = await withHttpErrors(
             "update",
             async () =>
-              await visibilityMethods(definition, model.service(c))[action](
-                id,
-                { actorUserId: actor.userId },
+              await transition(
+                async tx =>
+                  await visibilityMethods(definition, model.service(c))[action](
+                    id,
+                    { actorUserId: actor.userId, tx },
+                  ),
               ),
           );
           if (!result) throw notFound(definition);
@@ -1499,6 +1575,7 @@ export const buildContentRoutes = <
         method: "post",
         path: "/{id}/move",
         description: `Move a ${name} to another ${definition.move.field ?? "container"}`,
+        middleware: [contentAdminAuthorGuard(model, "edit")],
         request: {
           params: schemas.params,
           body: jsonBody(zodContentMoveBody),
@@ -1535,7 +1612,19 @@ export const buildContentRoutes = <
         const result = await moveContentRecord(
           c,
           model as unknown as ContentModel<AnyContentTypeDefinition>,
-          { expectedVersion: body.expectedVersion, id, pluginId, to },
+          {
+            expectedVersion: body.expectedVersion,
+            id,
+            pluginId,
+            to,
+            transact: async write =>
+              await writeContentAsAdmin(
+                c,
+                model,
+                { action: "edit", id },
+                write,
+              ),
+          },
         );
         if (!result) throw notFound(definition);
 
@@ -1650,10 +1739,17 @@ export const buildContentRoutes = <
         const result = await withHttpErrors(
           "update",
           async () =>
-            await editorialService(c).restore(id, revisionId, {
-              actor: resolveContentActor(c),
-              expectedVersion,
-            }),
+            await writeContentAsAdmin(
+              c,
+              model,
+              { action: "edit", id },
+              async tx =>
+                await editorialService(c).restore(id, revisionId, {
+                  actor: resolveContentActor(c),
+                  expectedVersion,
+                  tx,
+                }),
+            ),
           { contentTypeId: definition.id, itemId: id, structured: true },
         );
         if (!result) {
@@ -1945,12 +2041,27 @@ export const buildContentRoutes = <
         const result = await withHttpErrors(
           "update",
           async () =>
-            await schedulesModel(c).schedule({
-              action,
-              actorUserId: actor.userId,
-              itemId: id,
-              scheduledFor: new Date(scheduledFor),
-            }),
+            await writeContentAsAdmin(
+              c,
+              model,
+              {
+                action: "publish",
+                id,
+                // A running schedule holds its own row while it waits for the
+                // record, so this one takes them in the same order.
+                lockFirst: async tx => {
+                  await schedulesModel(c).lockPending(id, tx);
+                },
+              },
+              async tx =>
+                await schedulesModel(c).schedule({
+                  action,
+                  actorUserId: actor.userId,
+                  itemId: id,
+                  scheduledFor: new Date(scheduledFor),
+                  tx,
+                }),
+            ),
           { contentTypeId: definition.id, itemId: id, structured: true },
         );
 

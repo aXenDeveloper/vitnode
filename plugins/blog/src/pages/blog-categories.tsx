@@ -69,7 +69,11 @@ export const BlogCategorySidebar = (props: BlogCategoryNavProps) => {
   };
 
   return (
-    <nav aria-labelledby="blog-categories" className="flex flex-col gap-3">
+    <nav
+      aria-labelledby="blog-categories"
+      className="flex flex-col gap-3"
+      data-page-transition="fade"
+    >
       <h2
         className="text-foreground text-sm font-semibold"
         id="blog-categories"
@@ -156,6 +160,7 @@ export const BlogCategoryChips = (props: BlogCategoryNavProps) => {
     <nav
       aria-label={t("categories")}
       className="-mx-4 overflow-x-auto px-4 pb-1"
+      data-page-transition="fade"
     >
       <ul className="flex w-max gap-2">
         {[undefined, ...visibleCategories(props)].map(category => {

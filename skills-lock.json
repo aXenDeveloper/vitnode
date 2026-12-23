@@ -1,5 +1,12 @@
 {
   "skills": {
+    "page-transitions": {
+      "commit": "63f63a8ae0d8cafcf26c31509aab0cf95c485395",
+      "computedHash": "a6f350a08b5d64830881a9ffe1732faab56bcdbf07958efbc7e97348c2f76c64",
+      "skillPath": "skills/page-transitions/SKILL.md",
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github"
+    },
     "performance-profiler": {
       "computedHash": "e27f0c91e63792e41947ccec8c7ce4ff2f2e044150c31e331371c18efbaa0abb",
       "skillPath": "engineering/skills/performance-profiler/SKILL.md",

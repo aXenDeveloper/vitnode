@@ -51,6 +51,7 @@ import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionBar } from "@vitnode/core/tanstack/reactions";
+import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import React from "react";
 import { flushSync } from "react-dom";
@@ -627,22 +628,30 @@ const CardHeader = ({
             className="size-11 rounded-xl"
             color={forum.metadata.color}
             icon={forum.metadata.icon}
+            {...sharedItemPart(forumHref(forum.slug), "avatar")}
           />
         </HrefLink>
-        <span className="ring-card absolute -end-1.5 -bottom-1.5 rounded-full ring-2">
+        <span
+          className="ring-card absolute -end-1.5 -bottom-1.5 rounded-full ring-2"
+          {...sharedItemPart(topicHref(topic.slug), "avatar")}
+        >
           <PersonAvatar person={topic.author} size={24} />
         </span>
       </span>
     ) : (
-      <span className="flex shrink-0 rounded-full">
+      <span
+        className="flex shrink-0 rounded-full"
+        {...sharedItemPart(topicHref(topic.slug), "avatar")}
+      >
         <PersonAvatar person={topic.author} size={40} />
       </span>
     )}
     <div className="flex min-w-0 flex-1 flex-col">
       {forum ? (
         <HrefLink
-          className="text-foreground truncate font-semibold underline-offset-4 hover:underline"
+          className="text-foreground w-fit max-w-full truncate font-semibold underline-offset-4 hover:underline"
           href={forumHref(forum.slug)}
+          {...sharedItemPart(forumHref(forum.slug), "title")}
         >
           {forum.name}
         </HrefLink>
@@ -918,6 +927,7 @@ const FeedCard = ({
                 className="underline-offset-4 group-hover:underline focus-visible:outline-none"
                 data-card-link=""
                 href={href}
+                {...sharedItemPart(href, "title")}
               >
                 {topic.title}
               </HrefLink>

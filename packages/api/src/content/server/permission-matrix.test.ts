@@ -4,10 +4,14 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SanctionType } from "@/lib/moderation/warnings";
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { core_users } from "@/database/users";
+import { core_moderation_sanctions } from "@/database/warnings";
 import { createTestCache } from "@/tests/cache";
 import {
+  testCategoryContentType,
   testForumContentType,
   testTopicContentType,
 } from "@/tests/content-fixtures";
@@ -38,6 +42,8 @@ const kitchenSink = defineContentType({
   localization: { defaultLocale: "en", fallback: "default" },
   publication: true,
   visibility: true,
+  duplication: true,
+  move: { field: "category" },
   editorial: {
     revisions: { retention: 10 },
     preview: { expiresInMinutes: 30 },
@@ -52,6 +58,12 @@ const kitchenSink = defineContentType({
     featured: field.boolean({ defaultValue: false }),
     // A reference field, so the picker route exists to be audited.
     author: field.user(),
+    // What `move` files a record under.
+    category: field.relation({
+      nullable: true,
+      onDelete: "set null",
+      target: () => testCategoryContentType,
+    }),
     // A collection, so the advanced write path is exercised through the same
     // `PUT` an ordinary field edit goes through.
     faq: field.repeatable({
@@ -83,7 +95,10 @@ const kitchenSink = defineContentType({
   },
 });
 
-const model = createContentModel(kitchenSink);
+const categories = createContentModel(testCategoryContentType);
+const model = createContentModel(kitchenSink, {
+  references: { category: () => categories.table.id },
+});
 const MODULE = kitchenSink.permissionModule;
 const PLUGIN_ID = "@vitnode/example";
 const OTHER_PLUGIN_ID = "@vitnode/other";
@@ -245,7 +260,10 @@ describe("the generated permission matrix", () => {
     // like the plain one - it writes the same base row, plus the default
     // translation the engine has always required alongside it.
     "POST /localized": "can_create",
+    // A copy is a new record.
+    "POST /{id}/duplicate": "can_create",
     "POST /{id}/hide": "can_hide",
+    "POST /{id}/move": "can_move",
     "POST /{id}/preview": "can_view",
     "POST /{id}/publish": "can_publish",
     "POST /{id}/revisions/{revisionId}/restore": "can_restore",
@@ -493,6 +511,125 @@ describe("the generated permission matrix", () => {
       expect(underExample.status).toBe(403);
       expect(underOther.status).not.toBe(403);
     });
+  });
+});
+
+/**
+ * What a sanction on the admin adds to the permissions above. Enumerated like
+ * them, so a new route that writes a record cannot be left out unnoticed. That
+ * the write decides again in its transaction is in `author-standing.test.ts`.
+ */
+describe("the generated routes for an admin with a sanction", () => {
+  /** On a published record of their own. Every other route goes on as usual. */
+  const REFUSED: Record<string, SanctionType[]> = {
+    "POST /": ["posting_restriction"],
+    "POST /localized": ["posting_restriction"],
+    "POST /{id}/duplicate": ["posting_restriction"],
+    "POST /{id}/move": ["posting_restriction", "content_approval"],
+    "POST /{id}/publish": ["posting_restriction", "content_approval"],
+    "POST /{id}/revisions/{revisionId}/restore": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/schedule": ["posting_restriction", "content_approval"],
+    "POST /{id}/translations/{locale}": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/translations/{locale}/publish": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/translations/{locale}/revisions/{revisionId}/restore": [
+      "posting_restriction",
+      "content_approval",
+    ],
+    "POST /{id}/unhide": ["posting_restriction", "content_approval"],
+    "PUT /{id}": ["posting_restriction", "content_approval"],
+    "PUT /{id}/localized": ["posting_restriction", "content_approval"],
+    "PUT /{id}/translations/{locale}": [
+      "posting_restriction",
+      "content_approval",
+    ],
+  };
+
+  const refusedBy = async (type: SanctionType, permissions: string[]) => {
+    await grant(grantOf(permissions));
+    // A world for each route: some of those let through change the record.
+    const world = () =>
+      createMemoryDb([
+        [core_users, [{ id: adminUser.id, roleId: adminUser.roleId }]],
+        [
+          core_moderation_sanctions,
+          [
+            {
+              endsAt: null,
+              id: 1,
+              revokedAt: null,
+              startsAt: new Date(0),
+              type,
+              userId: adminUser.id,
+            },
+          ],
+        ],
+        // Without a field that names its author it counts as everybody's own.
+        [model.table, [{ hiddenAt: null, id: 7, status: "published" }]],
+      ]);
+    const sanctioned = new OpenAPIHono();
+    sanctioned.use("*", async (c, next) => {
+      c.set("db", world().db as unknown as Context["var"]["db"]);
+      await next();
+    });
+    sanctioned.route("/", app);
+
+    const answers = new Map<string, string>();
+    for (const { route } of routes) {
+      const method = route.method.toUpperCase();
+      const response = await sanctioned.request(concretePath(route.path), {
+        method,
+        ...(method === "GET"
+          ? {}
+          : {
+              body: JSON.stringify(BODY),
+              headers: { "Content-Type": "application/json" },
+            }),
+      });
+      if (response.status === 403) {
+        const text = await response.text();
+        answers.set(
+          label(route),
+          /posting_restricted|approval_required/.exec(text)?.[0] ??
+            "no permission",
+        );
+      }
+    }
+
+    return answers;
+  };
+
+  it.each([
+    ["posting_restriction", "posting_restricted"],
+    ["content_approval", "approval_required"],
+  ] as const)(
+    "a %s refuses exactly the documented ones",
+    async (type, code) => {
+      const refused = await refusedBy(type, ALL_PERMISSIONS);
+
+      expect(Object.fromEntries(refused)).toEqual(
+        Object.fromEntries(
+          Object.entries(REFUSED)
+            .filter(([, types]) => types.includes(type))
+            .map(([route]) => [route, code]),
+        ),
+      );
+    },
+  );
+
+  it("answers about the permission first", async () => {
+    const refused = await refusedBy("posting_restriction", []);
+
+    expect(refused.size).toBe(routes.length);
+    expect([...new Set(refused.values())]).toEqual(["no permission"]);
   });
 });
 

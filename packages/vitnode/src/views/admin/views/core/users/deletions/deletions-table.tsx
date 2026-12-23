@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/sheet";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
 import type { AccountDeletion, AccountDeletionsPage } from "./deletions-query";
@@ -51,6 +52,7 @@ const Member = ({ row }: { row: AccountDeletion }) => {
     <Link
       className="text-foreground font-medium break-words underline-offset-4 hover:underline"
       to={`/admin/core/users/${row.user.id}`}
+      {...sharedItemPart(`/admin/core/users/${row.user.id}`, "title")}
     >
       {row.user.name}
     </Link>

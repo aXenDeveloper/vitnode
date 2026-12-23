@@ -62,9 +62,14 @@ export const ssoCallbackResult = (
   if (result.reason === "email_required") {
     return { emailSuggestion: result.email, failure: "email_required" };
   }
-  if (result.reason === "email_unavailable") {
-    return { failure: "email_unavailable" };
+  if (
+    result.reason === "access_denied" ||
+    result.reason === "email_unavailable" ||
+    result.reason === "provider_error"
+  ) {
+    return { failure: result.reason };
   }
+  if (result.reason === "invalid_state") return { failure: "expired" };
   if (result.reason !== "email_exists") return { failure: "unknown" };
 
   return result.offer

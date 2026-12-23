@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-profile-href";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import {
   SETTINGS_ROW,
@@ -118,6 +119,7 @@ const BlockedMemberRow = ({ entry }: { entry: BlockedMember }) => {
         <Link
           className="underline-offset-4 hover:underline"
           to={userProfileHref(user.nameCode)}
+          {...sharedItemPart(userProfileHref(user.nameCode), "title")}
         >
           {user.name}
         </Link>

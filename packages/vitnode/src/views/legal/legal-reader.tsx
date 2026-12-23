@@ -106,7 +106,7 @@ const LegalVersionsNav = ({
       <NavLabel icon={ClockCounterClockwiseLineIcon}>{t("versions")}</NavLabel>
       {/* One shared tooltip glides between the rows instead of reopening. */}
       <TooltipGroup side="right">
-        <ul className="-mx-2 flex flex-col">
+        <ul className="-mx-2 flex flex-col" data-page-transition="fade">
           {versions.map(item => (
             <li key={item.id}>
               <TooltipWithContent
@@ -161,7 +161,7 @@ const LegalDocumentsNav = ({ kind }: { kind: LegalDocumentKind }) => {
   return (
     <nav aria-label={t("documents")} className="flex flex-col gap-3">
       <NavLabel icon={FileTextIcon}>{t("documents")}</NavLabel>
-      <div className="-mx-2 flex flex-col">
+      <div className="-mx-2 flex flex-col" data-page-transition="fade">
         {KINDS.map(item => (
           <Link
             aria-current={item === kind ? "page" : undefined}

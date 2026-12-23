@@ -20,6 +20,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import type {
   ModcpApprovalItem,
@@ -167,9 +168,10 @@ const QueueRow = ({ item }: { item: ModcpApprovalItem }) => {
 
         <span
           className={cn(
-            "line-clamp-2 leading-snug font-medium text-pretty",
+            "line-clamp-2 w-fit max-w-full leading-snug font-medium text-pretty",
             item.title ? "text-foreground" : "text-muted-foreground italic",
           )}
+          {...sharedItemPart(`/modcp/approvals/${item.id}`, "title")}
         >
           {item.title ?? t("untitled")}
         </span>

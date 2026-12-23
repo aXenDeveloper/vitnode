@@ -231,7 +231,11 @@ export const AdminUpdateSecurityPill = () => {
           {label}
         </span>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 gap-0 p-0">
+      <PopoverContent
+        align="end"
+        className="w-80 gap-0 p-0"
+        data-page-transition="fade"
+      >
         <SecurityPillContent onNavigate={() => setOpen(false)} summary={data} />
       </PopoverContent>
     </Popover>

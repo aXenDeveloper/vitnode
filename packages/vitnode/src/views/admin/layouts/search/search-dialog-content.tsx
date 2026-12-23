@@ -458,7 +458,10 @@ export const SearchAdminDialogContent = ({
     );
 
   return (
-    <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-2xl ring-1">
+    <div
+      className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-2xl ring-1"
+      data-page-transition="fade"
+    >
       <div className="bg-popover ring-border overflow-hidden rounded-lg ring-1">
         <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
           <MagnifyingGlassIcon

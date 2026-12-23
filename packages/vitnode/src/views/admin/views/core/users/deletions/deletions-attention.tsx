@@ -9,6 +9,7 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
 import type { AccountDeletionsSummary } from "./deletions-query";
@@ -53,6 +54,10 @@ export const AccountDeletionsAttention = ({
                 <Link
                   className="text-foreground font-medium break-words underline-offset-4 hover:underline"
                   to={`/admin/core/users/${item.user.id}`}
+                  {...sharedItemPart(
+                    `/admin/core/users/${item.user.id}`,
+                    "title",
+                  )}
                 >
                   {item.user.name}
                 </Link>

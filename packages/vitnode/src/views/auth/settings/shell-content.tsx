@@ -1,6 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
 
+import { usePageRegion } from "@/tanstack/view-transitions/region";
+
 export const isFocusVisible = (element: Element | null): boolean =>
   element instanceof HTMLElement &&
   element !== document.body &&
@@ -18,6 +20,7 @@ export const SettingsShellContent = ({
   nav: React.ReactNode;
 }) => {
   const frameRef = React.useRef<HTMLDivElement>(null);
+  const region = usePageRegion();
   const router = useRouter();
 
   React.useEffect(
@@ -40,7 +43,9 @@ export const SettingsShellContent = ({
       >
         <aside className="md:sticky md:top-24 md:w-64 md:shrink-0">{nav}</aside>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-6">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-6" {...region}>
+          {children}
+        </div>
       </div>
 
       {footer}

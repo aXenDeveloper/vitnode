@@ -5,6 +5,7 @@ import type { SsoConnectionErrorCode } from "@/models/sso-connection";
 import { SSO_PROFILE_FIELDS } from "@/lib/shared/sso-profile";
 
 const ERROR_CODES = [
+  "access_denied",
   "account_held",
   "account_mismatch",
   "account_taken",

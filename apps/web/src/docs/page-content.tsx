@@ -41,6 +41,7 @@ export const DocsPageContent = ({
     <DocsPage
       breadcrumb={{ enabled: false }}
       className="pt-4 md:pt-0"
+      data-page-region="/_docs"
       key={pathname}
       slots={{ footer: DocsPageFooter }}
       tableOfContent={{ single: false, style: 'clerk' }}

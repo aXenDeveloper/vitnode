@@ -107,6 +107,7 @@ export const SideNavLink = ({
         "group-data-glide/side-nav:bg-transparent group-data-glide/side-nav:shadow-none group-data-glide/side-nav:inset-ring-0 group-data-glide/side-nav:hover:bg-transparent group-data-glide/side-nav:active:scale-100",
       )}
       data-active={isActive ? "" : undefined}
+      data-page-transition="fade"
       data-sidebar="menu-button"
       onClick={onNavigate}
       to={to}

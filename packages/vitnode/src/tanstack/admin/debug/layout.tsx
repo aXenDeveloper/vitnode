@@ -10,6 +10,7 @@ import { DebugNav } from "@/views/admin/views/core/debug/nav/debug-nav";
 import type { AdminDebugLayoutData } from "./route";
 
 import { RouteMessages } from "../../i18n/route-messages";
+import { PageRegion } from "../../view-transitions/region";
 import { useAdminPermissions } from "../permissions";
 import { useDebugSources } from "./query";
 import { ADMIN_DEBUG_NAMESPACES } from "./route";
@@ -39,7 +40,9 @@ export const AdminDebugLayoutContent = ({
 
         <div className="grid gap-6 @2xl/debug:grid-cols-[14rem_minmax(0,1fr)] @4xl/debug:grid-cols-[16rem_minmax(0,1fr)]">
           <DebugNav active={tab} health={health} tabs={tabs} />
-          <div className="@container/debug-panel min-w-0">{children}</div>
+          <PageRegion className="@container/debug-panel min-w-0">
+            {children}
+          </PageRegion>
         </div>
       </div>
     </RouteMessages>

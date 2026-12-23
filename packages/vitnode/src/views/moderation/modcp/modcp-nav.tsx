@@ -60,6 +60,7 @@ const ModcpNavChip = ({
           ? "bg-foreground text-background"
           : "bg-card text-muted-foreground ring-foreground/5 shadow-xs ring-1",
       )}
+      data-page-transition="fade"
       to={item.href}
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" weight="duotone" />

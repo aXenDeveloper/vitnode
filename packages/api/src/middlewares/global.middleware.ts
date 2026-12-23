@@ -93,7 +93,7 @@ import type {
   SearchIndexerConfig,
   SearchProviderApiPlugin,
 } from "../models/search";
-import type { SSOApiPlugin } from "../models/sso";
+import type { SSOAdapter } from "../models/sso";
 
 import { assertAiModelPricing } from "../lib/ai/pricing";
 import { assertContentAiActions, collectAiActions } from "../lib/ai/registry";
@@ -233,7 +233,7 @@ export interface EnvVariablesVitNode {
       deviceCookieName: string;
       passkeys: ResolvedPasskeysConfig;
       password: { enabled: boolean };
-      ssoAdapters: SSOApiPlugin[];
+      ssoAdapters: SSOAdapter[];
       twoFactor: ResolvedTwoFactorConfig;
     };
     captcha?: Pick<VitNodeApiConfig, "captcha">["captcha"];
