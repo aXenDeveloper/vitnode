@@ -11,11 +11,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { UpdateManifest } from "../../packages/api/src/lib/updates/manifest.ts";
 import type {
   GitHubReleaseMetadata,
   PublishedPackage,
 } from "../../packages/api/scripts/update-manifest/merge.ts";
+import type { UpdateManifest } from "../../packages/api/src/lib/updates/manifest.ts";
 
 import {
   applySecurityUpdates,

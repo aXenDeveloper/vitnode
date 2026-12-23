@@ -9,11 +9,10 @@ import {
 } from "@tanstack/react-router";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
+import { IntlProvider } from "use-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { MiddlewareConfig } from "./middleware-config";
-
-import { IntlProvider } from "use-intl";
 
 import {
   middlewareConfigQueryOptions,

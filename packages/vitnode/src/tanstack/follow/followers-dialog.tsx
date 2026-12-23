@@ -150,7 +150,6 @@ const FollowersList = ({
   // Not an event: the rendered range also reaches the end without a scroll
   // (a short first page), so this follows the virtualizer.
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (shouldLoadMore) void fetchNextPage();
   }, [fetchNextPage, shouldLoadMore]);
 

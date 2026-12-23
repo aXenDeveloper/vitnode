@@ -129,7 +129,6 @@ const Countdown = ({ endsAt }: { endsAt: Date }) => {
 
   // The clock ending the suspension is not an event, so react to it here.
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (ended) void invalidateSession(queryClient);
   }, [ended, queryClient]);
 

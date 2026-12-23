@@ -8,7 +8,6 @@
     "db:migrate": "vitnode migrate",
     "docker:dev": "docker compose -f ./docker-compose.yml -p vitnode-dev-dun up -d",
     "dev": "vitnode dev",
-    "dev:email": "email dev --dir src/emails",
     "build": "vitnode build",
     "build:aot": "bun compile src/index.ts --outfile dist/vitnode-api",
     "start": "vitnode start",
@@ -21,7 +20,6 @@
     "i18n:update:ai": "vitnode i18n update-ai"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.120",
     "@ai-sdk/google": "^4.0.139",
     "@hono/bun": "^1.0.2",
     "@hono/zod-openapi": "^1.6.4",
@@ -39,7 +37,6 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@react-email/ui": "^6.11.21",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -52,7 +49,6 @@
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
     "react-email": "^6.11.21",
-    "tsx": "^4.23.16",
     "typescript": "^7.1.2"
   },
   "vitnode": {

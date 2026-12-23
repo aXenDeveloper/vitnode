@@ -313,7 +313,7 @@ export const commitContentDrafts = async (
       broadcastContentLive(room, { room, type: "committed" });
     }
   } catch (error) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.error("Content draft commit failed:", error);
   }
 };

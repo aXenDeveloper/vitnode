@@ -1,11 +1,11 @@
 import { render, type RenderResult, screen } from "@testing-library/react";
+import { defineEditablePage } from "@vitnode/api/content/editor/define";
+import { field } from "@vitnode/api/content/fields";
 import { act, type ReactNode, useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { BlockComponentProps, BlockData, ContentNode } from "./types";
 
-import { defineEditablePage } from "@vitnode/api/content/editor/define";
-import { field } from "@vitnode/api/content/fields";
 import { defineBlock } from "./define";
 import { useEditWidgets } from "./edit-widgets-context";
 import { EditWidgetsHost } from "./edit-widgets-host";

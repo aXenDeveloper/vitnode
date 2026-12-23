@@ -1,3 +1,8 @@
+import type {
+  ContentFieldLock,
+  ContentLiveMember,
+} from "@vitnode/api/content/live/protocol";
+
 import {
   act,
   fireEvent,
@@ -14,10 +19,6 @@ import type {
   ContentFormFieldSpec,
   ContentFormSpec,
 } from "@/content/admin/spec";
-import type {
-  ContentFieldLock,
-  ContentLiveMember,
-} from "@vitnode/api/content/live/protocol";
 
 import { useMultiLangField } from "@/components/form/fields/multi-lang";
 import { MultiLangPresenceContext } from "@/components/form/fields/multi-lang-presence";

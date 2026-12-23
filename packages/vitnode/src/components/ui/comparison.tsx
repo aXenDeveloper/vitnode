@@ -224,7 +224,6 @@ function Comparison({
   // already set targetRef, so their echo through the prop is a no-op.
   React.useEffect(() => {
     const next = clampPosition(controlledPosition ?? targetRef.current);
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (next === targetRef.current) return;
 
     targetRef.current = next;

@@ -252,7 +252,6 @@ export const NotificationsFeed = ({
   // Not an event: the rendered range also reaches the end without a scroll
   // (a short first page, rows removed), so this follows the virtualizer.
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (shouldLoadMore) fetchNextPage();
   }, [fetchNextPage, shouldLoadMore]);
 

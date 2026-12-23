@@ -472,7 +472,7 @@ export interface SearchProviderApiPlugin {
    * that does not with a localized searchable content type refuses to boot. See
    * {@link assertSearchProviderCapabilities}.
    */
-  // eslint-disable-next-line @typescript-eslint/method-signature-style
+  // oxlint-disable-next-line typescript/method-signature-style
   delete(
     c: Context,
     itemType: string,

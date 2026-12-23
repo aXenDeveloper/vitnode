@@ -4,6 +4,7 @@
 !/src/locales
 !/src/locales/**
 !/src/theme.css
+!/src/shadcn.css
 !/src/tiptap.css
 !/src/view-transitions.css
 !/src/emoji-picker.css

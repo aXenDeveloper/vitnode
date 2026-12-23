@@ -1,3 +1,4 @@
+import { HouseIcon } from "@phosphor-icons/react/ssr";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -12,7 +13,6 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { HouseIcon } from "@phosphor-icons/react/ssr";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EditWidgetsControl } from "@/blocks/edit-widgets-context";

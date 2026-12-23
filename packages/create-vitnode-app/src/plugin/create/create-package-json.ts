@@ -59,7 +59,6 @@ export const createPluginPackageJSON = async ({
       zod: versionsPackageJson.zod,
     },
     devDependencies: {
-      "@react-email/ui": versionsPackageJson.reactEmailUi,
       "@types/react": versionsPackageJson.typesReact,
       "@types/react-dom": versionsPackageJson.typesReactDom,
       "@vitnode/config": vitnodeVersionRange,

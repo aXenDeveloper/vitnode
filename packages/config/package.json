@@ -50,9 +50,5 @@
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.1.2"
-  },
-  "dependencies": {
-    "eslint-plugin-perfectionist": "^5.14.0",
-    "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0"
   }
 }

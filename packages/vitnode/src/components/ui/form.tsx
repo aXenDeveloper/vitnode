@@ -243,7 +243,6 @@ function Form({
   const context = React.useMemo(() => ({ form, mode }), [form, mode]);
 
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (disableBeforeUnload) return;
 
     setIsDirty?.(formIsDirty);

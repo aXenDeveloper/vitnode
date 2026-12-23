@@ -3,5 +3,5 @@
 @custom-variant dark (&:is(.dark *));
 
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import "./shadcn.css";
 @import "./theme.css";

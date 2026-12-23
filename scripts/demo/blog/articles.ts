@@ -1,3 +1,8 @@
+import type {
+  DemoEdit,
+  DemoReactions,
+  DemoReply,
+} from "../forum/conversations";
 /**
  * What the demo blog holds: the coffee community's own magazine. Long-form
  * articles by the team and regulars - guides, a gear test, an origin story,
@@ -9,11 +14,6 @@
  * from `people.ts`.
  */
 import type { DemoImageKey } from "../lib/images";
-import type {
-  DemoEdit,
-  DemoReactions,
-  DemoReply,
-} from "../forum/conversations";
 
 export interface DemoBlogCategory {
   /** One of the AdminCP palette presets, like the forum's. */

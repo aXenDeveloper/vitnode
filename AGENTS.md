@@ -11,6 +11,7 @@ bun run dev              # build:scripts (CLI) -> build:plugins -> turbo dev; we
 bun run build            # full build (plugins first)
 bun run lint             # oxlint --type-aware in every package + oxfmt --check
 bun run lint:fix         # fix lint + format; run before every commit, never commit lint errors
+bun run knip             # unused, unlisted and unresolved dependencies; exceptions live in knip.jsonc
 bun run test             # vitest across packages (incl. integration); cached by Turborepo, like lint
 ```
 

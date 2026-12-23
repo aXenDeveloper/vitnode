@@ -1,5 +1,4 @@
 import "@tanstack/react-start/server-only";
-
 import { fetcher } from "@/tanstack/fetcher/server";
 
 import { createAuthTransport } from "./create-transport";

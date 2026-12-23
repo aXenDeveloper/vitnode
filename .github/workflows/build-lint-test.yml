@@ -66,6 +66,9 @@ jobs:
       - name: Run lint
         run: bunx turbo run lint --only --continue && bun run format:check
 
+      - name: Check dependencies
+        run: bun run knip
+
   test:
     name: Test
     needs: build

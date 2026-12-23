@@ -1,4 +1,6 @@
 import { render, screen } from "@testing-library/react";
+import { defineEditablePage } from "@vitnode/api/content/editor/define";
+import { field } from "@vitnode/api/content/fields";
 import { act, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -9,8 +11,6 @@ import type {
 import type { BlockComponentProps, BlockData, ContentNode } from "./types";
 
 import { EditablePageSaveRefused } from "../content/editor/adapter";
-import { defineEditablePage } from "@vitnode/api/content/editor/define";
-import { field } from "@vitnode/api/content/fields";
 import { isSaveConflict } from "../editor/adapter/refusal";
 import { defineBlock } from "./define";
 import { EditablePage } from "./page";

@@ -1,7 +1,7 @@
 import type { Client } from "./lib/client";
 import type { DemoImageStore } from "./lib/images";
-import type { DemoVideoStore } from "./lib/videos";
 import type { MentionResolver } from "./lib/rich-text";
+import type { DemoVideoStore } from "./lib/videos";
 
 /** A demo account, signed in with its own user session. */
 export interface DemoMember {

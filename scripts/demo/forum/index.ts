@@ -2,7 +2,6 @@ import type { WrittenRecord } from "../lib/moderation";
 import type { PostMedia } from "../lib/post-document";
 import type { DemoContext, DemoMember, DemoSql } from "../types";
 import type { DemoWarning } from "../warnings";
-import type { DemoTagsState } from "./tags";
 import type {
   DemoEdit,
   DemoFiltered,
@@ -11,6 +10,7 @@ import type {
   DemoReaction,
   DemoReactions,
 } from "./conversations";
+import type { DemoTagsState } from "./tags";
 
 import {
   backdateFollows,
