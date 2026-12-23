@@ -439,7 +439,8 @@ const sanctionedAmong = async (
 /**
  * Giving a member a sanctioned role sanctions them, so it needs
  * `can_manage_sanctions`. Taking one away only takes its effect away, which
- * needs nothing more - except on your own account, where neither is allowed.
+ * needs nothing more - except on your own account, where neither is allowed, nor
+ * is keeping one from coming back under a temporary role.
  * Check it with the roles that change, not with the ones they keep.
  *
  * @throws `403`.

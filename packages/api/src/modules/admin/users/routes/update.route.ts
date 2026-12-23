@@ -30,7 +30,7 @@ import {
 } from "@/lib/user-personal-information";
 import { getUserRoleIds } from "@/lib/user-roles";
 import { assertIdentityConfirmed } from "@/models/identity-confirmation";
-import { readRunningPrimaryGrant } from "@/models/role-grants";
+import { readRunningPrimaryGrant, RoleGrantsModel } from "@/models/role-grants";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
 import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
@@ -421,9 +421,14 @@ export const updateUserAdminRoute = buildRoute({
         body.roleId ?? user.roleId,
         ...(secondaryRoleIds ?? [...before].filter(id => id !== user.roleId)),
       ]);
+      // Whichever way it goes, the role the temporary one would have given back
+      // does not come back.
+      const { removed: dropped } = runningPrimaryGrant
+        ? await new RoleGrantsModel(c).previewKeep(runningPrimaryGrant.id)
+        : { removed: [] };
       await assertCanChangeSanctionedMembership(c, {
         added: [...after].filter(id => !before.has(id)),
-        removed: [...before].filter(id => !after.has(id)),
+        removed: [...before, ...dropped].filter(id => !after.has(id)),
         userId: user.id,
       });
     }

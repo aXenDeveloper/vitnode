@@ -5,7 +5,11 @@ import { buildRoute } from "@/builders";
 import { core_users_role_grants } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { ROLE_GRANT_END_REASONS } from "@/lib/shared/role-automation";
-import { RoleGrantError, RoleGrantsModel } from "@/models/role-grants";
+import {
+  RoleGrantError,
+  RoleGrantsModel,
+  type RoleMembershipChange,
+} from "@/models/role-grants";
 import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
 import { assertCanEditAdminTarget } from "@/modules/admin/users/lib/assert-edit-user-permission";
 import { errorSchema, json } from "@/modules/moderation/moderation.schema";
@@ -23,7 +27,8 @@ const errorResponses = {
 const assertCanEditGrantOwner = async (
   c: Parameters<typeof assertCanEditAdminTarget>[0],
   grantId: number,
-  { ends = false }: { ends?: boolean } = {},
+  /** What the request does to their roles, now or when the new end comes. */
+  preview: () => Promise<RoleMembershipChange>,
 ): Promise<void> => {
   const [grant] = await c
     .get("db")
@@ -33,12 +38,10 @@ const assertCanEditGrantOwner = async (
     .limit(1);
   if (!grant) throw new RoleGrantError("grant_not_found");
   await assertCanEditAdminTarget(c, grant.userId);
-  if (ends) {
-    await assertCanChangeSanctionedMembership(c, {
-      ...(await new RoleGrantsModel(c).previewEnd(grantId)),
-      userId: grant.userId,
-    });
-  }
+  await assertCanChangeSanctionedMembership(c, {
+    ...(await preview()),
+    userId: grant.userId,
+  });
 };
 
 export const extendRoleGrantAdminRoute = buildRoute({
@@ -66,8 +69,13 @@ export const extendRoleGrantAdminRoute = buildRoute({
     const body = c.req.valid("json");
 
     try {
-      await assertCanEditGrantOwner(c, id);
-      const result = await new RoleGrantsModel(c).extend(id, body);
+      const grants = new RoleGrantsModel(c);
+      await assertCanEditGrantOwner(
+        c,
+        id,
+        async () => await grants.previewExtend(id, body),
+      );
+      const result = await grants.extend(id, body);
 
       return c.json(result, 200);
     } catch (error) {
@@ -111,8 +119,14 @@ export const endRoleGrantAdminRoute = buildRoute({
     const { keep } = c.req.valid("json");
 
     try {
-      await assertCanEditGrantOwner(c, id, { ends: !keep });
-      const result = await new RoleGrantsModel(c).end(id, {
+      const grants = new RoleGrantsModel(c);
+      await assertCanEditGrantOwner(
+        c,
+        id,
+        async () =>
+          await (keep ? grants.previewKeep(id) : grants.previewEnd(id)),
+      );
+      const result = await grants.end(id, {
         endedById: c.get("admin")?.user.id ?? null,
         reason: keep ? "permanent" : "revoked",
       });
