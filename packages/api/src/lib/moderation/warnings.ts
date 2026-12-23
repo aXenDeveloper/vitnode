@@ -32,6 +32,7 @@ export const WARNING_LIMITS = {
   noteMaxLength: 2000,
   /** Why a sanction was applied. For staff only. */
   sanctionReasonMaxLength: 1000,
+  systemRequestKeyMaxLength: 255,
   explanationMinLength: 3,
   reasonTitleMaxLength: 100,
   reasonDescriptionMaxLength: 255,

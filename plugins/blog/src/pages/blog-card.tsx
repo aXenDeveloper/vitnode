@@ -8,6 +8,7 @@ import { resolveImageAlt } from "@vitnode/core/lib/files/resolve-alt";
 import { ContentViewCount } from "@vitnode/core/tanstack/content";
 import { getIntlRuntime } from "@vitnode/core/tanstack/i18n";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
@@ -92,6 +93,11 @@ const BlogCategoryTags = ({
   );
 };
 
+const sharedCover = (post: BlogPostCardData) =>
+  post.coverImage
+    ? sharedItemPart(blogPostHref(post.friendlyUrl), "cover")
+    : undefined;
+
 type BlogPostAuthor = BlogPostCardData["authorId"][number];
 
 const BlogPostAuthors = ({
@@ -158,7 +164,10 @@ const BlogPostByline = ({
       {authors.length > 0 ? (
         <>
           <span className="flex min-w-0 items-center gap-2">
-            <span className="isolate flex shrink-0">
+            <span
+              className="isolate flex shrink-0"
+              {...sharedItemPart(blogPostHref(post.friendlyUrl), "avatar")}
+            >
               {authors.map((author, index) => (
                 <Avatar
                   alt=""
@@ -312,20 +321,25 @@ export const BlogPostTile = ({
       )}
       lang={lang}
     >
-      <BlogPostCover
-        className="absolute inset-0 -z-10"
-        isPriority={isLead}
-        post={post}
-        sizes={
-          isLead
-            ? "(min-width: 64rem) 52rem, 100vw"
-            : "(min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
-        }
-      />
       <div
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-t from-black/90 via-black/40 to-black/0"
-      />
+        className="absolute inset-0 -z-10 overflow-hidden rounded-xl"
+        {...sharedCover(post)}
+      >
+        <BlogPostCover
+          className="size-full"
+          isPriority={isLead}
+          post={post}
+          sizes={
+            isLead
+              ? "(min-width: 64rem) 52rem, 100vw"
+              : "(min-width: 64rem) 26rem, (min-width: 40rem) 33vw, 100vw"
+          }
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-black/0"
+        />
+      </div>
       <div className="flex w-full min-w-0 flex-col justify-between gap-4 p-4 md:p-5">
         <BlogCategoryTags
           categories={categories}
@@ -336,11 +350,12 @@ export const BlogPostTile = ({
         <div className="flex min-w-0 flex-col gap-2">
           <h3
             className={cn(
-              "font-semibold tracking-tight text-balance text-white",
+              "w-fit max-w-full font-semibold tracking-tight text-balance text-white",
               isLead
                 ? "line-clamp-2 text-xl md:line-clamp-3 md:text-4xl"
                 : "line-clamp-2 text-lg leading-snug",
             )}
+            {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
           >
             <PostHiddenIcon
               className={isLead ? "size-5 md:size-8" : "size-4"}
@@ -387,7 +402,10 @@ export const BlogPostCard = ({
       )}
       lang={lang}
     >
-      <div className="relative isolate overflow-hidden rounded-lg">
+      <div
+        className="relative isolate overflow-hidden rounded-lg"
+        {...sharedCover(post)}
+      >
         <div aria-hidden="true" className="aspect-video" />
         <BlogPostCover
           className="absolute inset-0"
@@ -397,7 +415,10 @@ export const BlogPostCard = ({
       </div>
       <div className="flex min-w-0 flex-col gap-3 px-2 pb-2 sm:py-3 sm:pe-4">
         <BlogCategoryTags categories={categories} max={3} post={post} />
-        <h3 className="text-foreground line-clamp-3 text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl">
+        <h3
+          className="text-foreground line-clamp-3 w-fit max-w-full text-lg leading-snug font-semibold tracking-tight text-balance md:text-xl"
+          {...sharedItemPart(blogPostHref(post.friendlyUrl), "title")}
+        >
           <PostHiddenIcon className="size-5" post={post} />
           <PostTitleLink className="decoration-foreground/30" post={post} />
         </h3>

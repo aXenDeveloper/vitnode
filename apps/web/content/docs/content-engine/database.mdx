@@ -74,6 +74,8 @@ export const newsroom_explainers_faq =
 | `translationTable`                   | `localization` is enabled; otherwise `null`               |
 | `advancedTables.junctions.<field>`   | A `relation`, `user` or `file` field has `multiple: true` |
 | `advancedTables.repeatables.<field>` | The content type has a `field.repeatable()`               |
+| `provenanceTables.attributions`      | A user field has `historicalAttribution: true`; otherwise `null` |
+| `provenanceTables.fileBindings`      | A rich-text field has `attachmentBindings: true`; otherwise `null` |
 
 `references` maps each `relation` field to the column it points at. `user` and `file` fields need no entry: the engine knows `core_users` and `core_files`. See [Relations](/docs/content-engine/relations).
 

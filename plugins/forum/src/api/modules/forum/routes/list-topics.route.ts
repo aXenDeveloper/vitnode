@@ -1,5 +1,8 @@
 import { z } from "@hono/zod-openapi";
-import { zodContentPublicPerson } from "@vitnode/api/content";
+import {
+  zodContentPublicAttribution,
+  zodContentPublicPerson,
+} from "@vitnode/api/content";
 import { readContentViewCounts } from "@vitnode/api/content/server";
 import {
   zodPaginationPageInfo,
@@ -42,6 +45,7 @@ export const forumTopicsRoute = buildRoute({
           edges: z.array(
             z.object({
               author: zodContentPublicPerson.nullable(),
+              authorAttribution: zodContentPublicAttribution.nullable(),
               commentCount: z.number(),
               forum: z.number(),
               id: z.number(),
@@ -91,6 +95,7 @@ export const forumTopicsRoute = buildRoute({
 
           return {
             author: edge.author,
+            authorAttribution: edge.authorAttribution,
             commentCount: stat?.commentCount ?? 0,
             forum: edge.forum,
             id: edge.id,

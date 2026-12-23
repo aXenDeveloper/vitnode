@@ -103,6 +103,7 @@ The events depend on what the definition enables. `newsroom.category` declares o
 | `hidden`                    | `{ actorUserId, contentId, hiddenAt }`                                                          | `visibility`                   |
 | `unhidden`                  | `{ actorUserId, contentId }`                                                                    | `visibility`                   |
 | `moved`                     | `{ actorUserId, contentId, field, from, to }`                                                   | `move`                         |
+| `attribution_changed`       | `{ contentId, field }`                                                                          | `historicalAttribution`        |
 
 Field-by-field descriptions are in [Built-in events](/docs/dev/events/built-in-events/content-engine#content-engine-events). Related events live elsewhere:
 
@@ -123,6 +124,7 @@ Field-by-field descriptions are in [Built-in events](/docs/dev/events/built-in-e
 | Delivery events | Arrive alongside `updated`, `restored` or a publication event, never instead. `locale` is `null` for a shared slug |
 | [Duplicate](/docs/content-engine/duplicate-content) | `created` with `duplicatedFromId`, one `translation_created` per copied language, then `duplicated`. `duplicatedFromId` is absent on an ordinary create |
 | [Move](/docs/content-engine/move-content) | `updated` with the moved field in `changedFields`, then `moved` with `from` and `to` |
+| `attribution_changed` | Sent by [`contentHistoricalAttributionEffects`](/docs/content-engine/historical-content-api). It never carries a name, old or new: read the record again |
 
 The listener's envelope holds the actor, the time and `pluginId`. `pluginId` is always the plugin that owns the content type, even when a core queue task ran the change.
 

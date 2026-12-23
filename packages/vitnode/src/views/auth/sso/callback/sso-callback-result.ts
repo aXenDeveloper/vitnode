@@ -3,12 +3,15 @@ import type { MfaChallenge } from "../../sign-in/mfa/schema";
 import type { SSOLinkOffer } from "../link/schema";
 
 export type SSOCallbackFailure =
+  | "access_denied"
   | "account_on_hold"
   | "deletion_pending"
   | "email_exists"
   | "email_required"
   | "email_unavailable"
+  | "expired"
   | "mfa_required"
+  | "provider_error"
   | "unknown";
 
 export type SSOCallbackResult =

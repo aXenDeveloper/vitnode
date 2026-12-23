@@ -12,8 +12,10 @@ export const commentContentType = defineContentType({
 
   fields: {
     slug: field.slug({ generated: true }),
-    body: field.richText({ required: true }),
-    author: field.user(),
+    // Archived discussions: a private file may be confirmed for one post, and a
+    // post whose author has no account may say who wrote it.
+    body: field.richText({ attachmentBindings: true, required: true }),
+    author: field.user({ historicalAttribution: true }),
     topic: field.relation({
       target: () => topicContentType,
       required: true,

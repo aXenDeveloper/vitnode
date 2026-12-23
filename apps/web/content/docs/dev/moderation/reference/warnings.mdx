@@ -128,5 +128,5 @@ The migration `20261103135143_add_moderation_warnings` adds these tables. Their 
 | `core_moderation_warning_reasons`    |                                                                                                                           |
 | `core_moderation_warning_thresholds` | A partial unique index allows one enabled threshold per number of points                                                  |
 | `core_moderation_warnings`           | Keeps a copy of its reason's title, the points it was issued with and a short content snapshot. `(issuedById, idempotencyKey)` is unique |
-| `core_moderation_sanctions`          | `warningId` is unique                                                                                                     |
-| `core_moderation_role_sanctions` | Sanctions on a role. Deleted with the role; the activity log keeps the trace |
+| `core_moderation_sanctions`          | `warningId` is unique. So are `(createdById, idempotencyKey)` for staff and `systemRequestKey` for [imports](/docs/dev/moderation/restrictions#apply-restrictions-from-an-import) |
+| `core_moderation_role_sanctions` | Sanctions on a role, with the same keys. Deleted with the role; the activity log keeps the trace |

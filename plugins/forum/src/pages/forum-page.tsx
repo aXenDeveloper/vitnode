@@ -27,6 +27,7 @@ import {
 } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
+import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import {
   loadPageWidgets,
   PageWidgets,
@@ -219,9 +220,13 @@ const ForumHeader = ({
             className="bg-card size-20 md:size-24"
             forum={container}
             glyphClassName="*:size-9 *:text-4xl md:*:size-11 md:*:text-5xl"
+            {...sharedPagePart("avatar")}
           />
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
+            <h1
+              className="text-foreground w-fit max-w-full text-3xl font-semibold tracking-tight text-balance"
+              {...sharedPagePart("title")}
+            >
               {container.name}
             </h1>
             {container.metadata.description ? (
@@ -323,6 +328,7 @@ const ForumPage = ({
       >
         <HrefLink
           className="text-muted-foreground hover:text-foreground group flex min-h-11 w-fit items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
+          data-page-transition="back"
           href={parent ? forumHref(parent.slug) : FORUM_HREF}
         >
           <ArrowLeftIcon

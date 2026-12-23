@@ -243,7 +243,7 @@ export const ContentFormActions = ({
       {cancelHref ? (
         <Button
           nativeButton={false}
-          render={<Link to={cancelHref} />}
+          render={<Link data-page-transition="back" to={cancelHref} />}
           variant="ghost"
         >
           {t("cancel")}

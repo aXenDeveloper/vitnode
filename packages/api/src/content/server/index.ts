@@ -87,6 +87,8 @@ export type {
 } from "../containers/server/service";
 export { readContentActivity, recordContentActivity } from "./activity";
 export { CONTENT_SYSTEM_ACTOR, resolveContentActor } from "./actor";
+export { contentHistoricalAttributionEffects } from "./attribution-effects";
+export type { ContentAttributionEffectsResult } from "./attribution-effects";
 export { bindContentPlugin } from "./bind-content-plugin";
 export {
   buildContentColumn,
@@ -302,6 +304,21 @@ export type {
   ContentPreviewTokenPayload,
 } from "./preview-token";
 export {
+  bindContentAttachment,
+  setContentHistoricalAttribution,
+  unbindContentAttachment,
+} from "./provenance";
+export type {
+  ContentAttachmentBindingResult,
+  ContentAttachmentTarget,
+  ContentAttributionResult,
+  ContentAttributionTarget,
+  ContentProvenanceWriteOptions,
+  ContentStoredAttachmentBinding,
+  ContentStoredAttribution,
+} from "./provenance";
+export type { ContentHistoricalAttribution } from "./provenance-input";
+export {
   pinContentPublicGeneration,
   rememberContentPublicRead,
 } from "./public-cache";
@@ -513,10 +530,13 @@ export {
   createContentTranslationTable,
 } from "./translation-table";
 export type {
+  ContentAttributionTable,
   ContentColumnBuilder,
   ContentColumnBuilders,
   ContentColumnName,
   ContentEditorialColumnBuilders,
+  ContentFileBindingTable,
+  ContentProvenanceTables,
   ContentPublicationColumnBuilders,
   ContentReferences,
   ContentSystemColumnBuilders,

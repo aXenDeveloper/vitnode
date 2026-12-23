@@ -1,0 +1,118 @@
+---
+title: Historical content API
+description: Signatures, results, error codes and stored state of historical attributions and confirmed attachments in the Content Engine.
+icon: Archive
+---
+
+Server functions that say who wrote a record without an account, and that a private file belongs to a record. Import them from `@vitnode/api/content/server`. [Import archived content](/docs/content-engine/historical-content) shows them in a task.
+
+## Functions
+
+```ts
+setContentHistoricalAttribution(c, tx, target, attribution, options?)
+bindContentAttachment(c, tx, target, fileId, options?)
+unbindContentAttachment(c, tx, target, fileId)
+contentHistoricalAttributionEffects(c, target)
+```
+
+| Function | Returns | Behavior |
+| --- | --- | --- |
+| `setContentHistoricalAttribution` | `ContentAttributionResult` | Stores, changes or (with `null`) removes the attribution of a record whose user field is empty |
+| `bindContentAttachment` | `ContentAttachmentBindingResult` | Confirms that a file named in the field belongs there |
+| `unbindContentAttachment` | `ContentAttachmentBindingResult` | Withdraws one confirmation. Never answers `conflict` |
+| `contentHistoricalAttributionEffects` | `{ event, revalidation }` | After the commit: emits `attribution_changed` and expires caches. `event` is `null` when the record is gone, and a cache that could not be expired is in `event.failures` |
+
+| Argument | Type | Description |
+| --- | --- | --- |
+| `c` | `Context` | The context of a route, queue task or cron job |
+| `tx` | transaction | The transaction that writes the record. The functions lock the record in it, so pass a real transaction, not `c.get("db")` |
+| `target.contentTypeId` | `string` | A registered content type, such as `forum.comment` |
+| `target.itemId` | `number` \| `string` | By [ID strategy](/docs/content-engine/id-strategy): a number for `serial`, a string for `bigint` and `uuid` |
+| `target.field` | `string` | A field that opted in |
+| `target.locale` | `string` | Attachments only. Required for a localized field, refused for a shared one |
+| `options.expectedRevision` | `number` | Replace a different stored state, but only while it still has this revision |
+
+None of them changes the record itself: its dates, version, author field and the file's uploader stay as they were.
+
+## Attributions
+
+| Value | Shown as |
+| --- | --- |
+| `{ type: "guest", name }` | The name, marked **(guest)** |
+| `{ type: "deleted" }` | Deleted user |
+| `{ type: "anonymous" }` | Anonymous author. Permanent |
+| `{ type: "unknown" }` | Unknown author |
+| `null` | Removes what is stored |
+
+A guest's name is plain text of 1 to 255 characters after trimming. Control and text-direction characters, HTML tags and entities, email addresses and extra keys are refused, so decode entities such as `&amp;` first.
+
+Assigning an account to the record ends its attribution in the same transaction. Deleting that account later doesn't bring it back.
+
+### Public response
+
+A field that is in `publicApi.people` and has `historicalAttribution` comes with `<field>Attribution`:
+
+| Record | `author` | `authorAttribution` |
+| --- | --- | --- |
+| Has an account | The person | `null` |
+| Has an attribution | `null` | The value above |
+| Neither | `null` | `null` |
+
+Validate it with `zodContentPublicAttribution` and show it with `AuthorAttribution` from `@vitnode/core/components/author-attribution`:
+
+```tsx
+{letter.author ? (
+  <UserFormat format link user={letter.author} />
+) : (
+  <AuthorAttribution attribution={letter.authorAttribution} />
+)}
+```
+
+The name is not an identity. Two records with the same name share no author, and ownership, moderation, points, notifications and author search use accounts only.
+
+## Confirmed attachments
+
+`bindContentAttachment` needs a private file that an attachment, audio, image or video in the saved document names, in that field and language. The [download route](/docs/content-engine/access-attachments) then serves it to whoever may open the record and, unless it is an image, download attachments.
+
+- It covers one place. Another record, field or language with the same file needs its own call.
+- The field has to be in `publicApi.fields`, and a localized one needs a published translation.
+- It ends when a saved edit takes the file out of the field. Pasting the file back or restoring a revision doesn't renew it.
+- Deleting the file, the record or its parent removes it.
+
+It doesn't check that the stored object can be read. Verify that in your import.
+
+## Results
+
+| `status` | Meaning |
+| --- | --- |
+| `applied` | Something was written |
+| `unchanged` | The stored state already was the requested one |
+| `conflict` | Nothing was written. `reason` is `author_linked`, `state_changed` or `anonymized`; `current` holds the stored value and its `revision` |
+
+A conflict is returned, not thrown, so check for it.
+
+## Error codes
+
+`ContentProvenanceError` from `@vitnode/api/content` has a `code` from `CONTENT_PROVENANCE_CODES`. It is thrown before anything is written.
+
+| Key | When |
+| --- | --- |
+| `attributionInvalid` | The value is malformed or the name is refused |
+| `contentTypeUnknown` | No installed plugin registers the content type |
+| `fieldUnsupported` | The field didn't opt in |
+| `idInvalid` | The id doesn't fit the ID strategy |
+| `recordMissing`, `translationMissing` | No such record, or it has no translation in that language |
+| `localeInvalid` | A `locale` is missing for a localized field, or sent for a shared one |
+| `fileMissing`, `fileNotPrivate`, `fileNotReferenced` | No such file, it is public, or the document doesn't name it |
+| `privateStorageUnavailable` | The storage adapter has no private store |
+
+A `locale` that isn't an installed language throws `ContentLanguageError`.
+
+## Storage
+
+| Table | Export | Holds |
+| --- | --- | --- |
+| `<tableName>_attributions` | `model.provenanceTables.attributions` | One row per record and user field |
+| `<tableName>_file_bindings` | `model.provenanceTables.fileBindings` | One row per record, field, language and file |
+
+Each is `null` until a field of the content type opts in. Removed and withdrawn rows stay, without the name, so an old import can't undo the removal.

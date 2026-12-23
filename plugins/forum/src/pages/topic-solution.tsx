@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { ConfirmActionAlertDialog } from "@vitnode/core/components/confirm-action/confirm-action-alert-dialog";
 import { IgnoredContent } from "@vitnode/core/components/ignored-content";
 import {
@@ -121,7 +122,12 @@ export const TopicSolutionSummary = ({ topicId }: { topicId: number }) => {
               id={SUMMARY_TITLE_ID}
             >
               {t.rich("answered_by", {
-                name: () => <PersonName person={solution.author} />,
+                name: () => (
+                  <PersonName
+                    attribution={solution.authorAttribution}
+                    person={solution.author}
+                  />
+                ),
               })}
             </h2>
             {solution.publishedAt ? (
@@ -189,6 +195,8 @@ export const TopicSolutionBadge = ({ topicId }: { topicId: number }) => {
               name: () =>
                 solution.author ? (
                   <UserFormat format user={solution.author} />
+                ) : solution.authorAttribution ? (
+                  <AuthorAttribution attribution={solution.authorAttribution} />
                 ) : (
                   t("deleted_author")
                 ),

@@ -34,6 +34,10 @@ import {
 } from "./advanced";
 import { zodContentApprovalState } from "./approvals/schema";
 import {
+  contentAttributionKey,
+  hasHistoricalAttribution,
+} from "./attribution-key";
+import {
   CONTENT_EDITORIAL_FIELDS,
   CONTENT_LOCALE_MAX_LENGTH,
   CONTENT_PUBLIC_ALWAYS_ORDERABLE,
@@ -57,6 +61,7 @@ import {
   isContentReferenceCollection,
   splitContentFieldPath,
 } from "./paths";
+import { zodContentPublicAttribution } from "./public-attribution";
 import { zodContentPublicPerson } from "./public-person";
 import {
   createRichTextDocumentSchema,
@@ -701,6 +706,14 @@ const publicSelectShape = (
           : zodContentPublicPerson.nullable(),
       ];
     }),
+  ),
+  ...Object.fromEntries(
+    publicApi.people
+      .filter(name => hasHistoricalAttribution(fields[name]))
+      .map(name => [
+        contentAttributionKey(name),
+        zodContentPublicAttribution.nullable(),
+      ]),
   ),
   ...Object.fromEntries(
     exposed

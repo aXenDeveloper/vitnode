@@ -193,6 +193,7 @@ describe("publishing a translation without editorial", () => {
     });
     expect(translations.publish).toHaveBeenCalledWith(7, "pl", {
       expectedVersion: 1,
+      tx: expect.anything(),
     });
     expect(emitted).toHaveBeenCalledTimes(1);
     expect(emitted.mock.calls[0][0].name).toBe(

@@ -20,7 +20,6 @@ import {
   lockEligibleAccount,
 } from "@/lib/account-holds/auth-state";
 import { CONFIG } from "@/lib/config";
-import { normalizeEmailAddress } from "@/lib/email-canonical";
 import { describeError } from "@/lib/error-details";
 import {
   ssoConnectedNotification,
@@ -41,7 +40,6 @@ import {
   importProviderAvatar,
 } from "@/lib/sso-avatar-import";
 import {
-  normalizeSsoProfile,
   PROFILE_VALUE_KEY,
   restrictProfile,
   supportedProfileFields,
@@ -49,7 +47,7 @@ import {
 import { pkceChallengeS256, randomSsoSecret } from "@/lib/sso-protocol";
 import { resolveUserImagePolicy } from "@/lib/user-images";
 
-import type { SSOApiPlugin, SSOCallbackContext } from "./sso";
+import type { SSOAdapter } from "./sso";
 import type {
   SsoAccountProfile,
   SsoConnectionRecord,
@@ -62,6 +60,12 @@ import type {
 import { SessionModel } from "./session";
 import { invalidateSessionCacheForUser } from "./session-revoke";
 import { drizzleSsoConnectionStore } from "./sso-connection-store";
+import {
+  fetchSsoIdentity,
+  type SsoAttemptSecrets,
+  type SSOCallbackResponse,
+  SSOCancelledError,
+} from "./sso-identity";
 
 export const SSO_CONNECTION_STATE_TTL_MS = 10 * 60_000;
 
@@ -75,6 +79,8 @@ export const SSO_CONNECTION_RECENT_AUTH_MS = 60 * 60_000;
 const SSO_IMPORT_PREVIEW_TTL_MS = 10 * 60_000;
 
 export type SsoConnectionErrorCode =
+  /** They turned the request down at the provider. */
+  | "access_denied"
   /** Staff only: a member on hold has no session to get this far with. */
   | "account_held"
   | "account_mismatch"
@@ -131,17 +137,6 @@ export interface SsoProviderIdentity {
 
 type SsoSyncTrigger = "import" | "sign_in" | "sync";
 
-const PROVIDER_TEXT_MAX_LENGTH = 255;
-
-export const boundedText = (value: unknown): null | string => {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-
-  return trimmed.length > 0 && trimmed.length <= PROVIDER_TEXT_MAX_LENGTH
-    ? trimmed
-    : null;
-};
-
 const keepsSignInMethod = ({
   configuredProviderIds,
   facts,
@@ -182,7 +177,7 @@ export class SsoConnectionModel {
 
   protected readonly c: Context<EnvVitNode>;
 
-  private adapter(providerId: string): SSOApiPlugin {
+  private adapter(providerId: string): SSOAdapter {
     const adapter = this.adapters.find(one => one.id === providerId);
     if (!adapter) throw new SsoConnectionError("provider_not_found", 404);
 
@@ -311,25 +306,19 @@ export class SsoConnectionModel {
   }
 
   private async fetchIdentity(
-    adapter: SSOApiPlugin,
-    code: string,
-    context: SSOCallbackContext,
+    adapter: SSOAdapter,
+    response: SSOCallbackResponse,
+    secrets: SsoAttemptSecrets,
   ): Promise<SsoProviderIdentity> {
-    let user: Awaited<ReturnType<SSOApiPlugin["fetchUser"]>>;
     try {
-      user = await adapter.fetchUser(
-        await adapter.fetchToken(code, context),
-        context,
-      );
+      return (await fetchSsoIdentity(adapter, response, secrets)).identity;
     } catch (error) {
+      if (error instanceof SSOCancelledError) {
+        throw new SsoConnectionError("access_denied", 400);
+      }
       this.warn("provider request", error);
       throw new SsoConnectionError("provider_error", 502);
     }
-
-    const id = boundedText(user.id);
-    if (!id) throw new SsoConnectionError("provider_error", 502);
-
-    return ssoIdentityOf(adapter, { ...user, id });
   }
 
   /**
@@ -360,7 +349,7 @@ export class SsoConnectionModel {
     providerId,
     userId,
   }: {
-    adapter: SSOApiPlugin;
+    adapter: SSOAdapter;
     providerId: string;
     userId: number;
   }): Promise<SsoProfileField[]> {
@@ -564,14 +553,11 @@ export class SsoConnectionModel {
   }
 
   async callback({
-    code,
-    params = {},
     providerId,
     state,
     user,
-  }: {
-    code: string;
-    params?: Readonly<Record<string, string>>;
+    ...response
+  }: SSOCallbackResponse & {
     providerId: string;
     state: string;
     user: { email: string; id: number };
@@ -605,10 +591,10 @@ export class SsoConnectionModel {
     // account as it was when the member set off.
     bindAuthProof(this.c, user.id, { revision: operation.authRevision });
     await assertCanAuthenticate(this.c, user.id);
-    const identity = await this.fetchIdentity(adapter, code, {
+    const identity = await this.fetchIdentity(adapter, response, {
       codeVerifier: operation.codeVerifier,
       nonce: operation.nonce,
-      params,
+      state,
     });
 
     if (intent === "link") {
@@ -961,7 +947,7 @@ export class SsoConnectionModel {
       .emit(userSsoPreferencesUpdatedEvent, { sources, sync, userId });
   }
 
-  private get adapters(): SSOApiPlugin[] {
+  private get adapters(): SSOAdapter[] {
     return this.c.get("core").authorization.ssoAdapters;
   }
 
@@ -969,17 +955,3 @@ export class SsoConnectionModel {
     return drizzleSsoConnectionStore(this.c.get("db"));
   }
 }
-
-export const ssoIdentityOf = (
-  adapter: Pick<SSOApiPlugin, "profileFields">,
-  user: Awaited<ReturnType<SSOApiPlugin["fetchUser"]>>,
-): SsoProviderIdentity => {
-  const email = user.emailVerified ? boundedText(user.email) : null;
-
-  return {
-    email: email ? normalizeEmailAddress(email) : null,
-    id: user.id,
-    profile: normalizeSsoProfile(adapter, user),
-    username: boundedText(user.username),
-  };
-};

@@ -21,6 +21,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lineIcon } from "@/lib/line-icon";
+import { sharedPagePart } from "@/tanstack/view-transitions/shared";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import type { ApprovalResult } from "../../approval-mutations";
@@ -466,7 +467,9 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
             data.title ? "text-foreground" : "text-muted-foreground italic",
           )}
         >
-          {data.title ?? t("untitled")}
+          <span {...sharedPagePart("title")}>
+            {data.title ?? t("untitled")}
+          </span>
         </h1>
         <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
           {containerPath

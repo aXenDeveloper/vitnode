@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 
-import { and, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, notInArray, sql } from "drizzle-orm";
 
 import type { ContentId } from "../ids";
 import type {
@@ -123,6 +123,8 @@ export interface ContentSchedulesModel {
   ) => Promise<null | { action: ContentScheduleAction }>;
   /** Pending and recent schedules for one record, newest first. */
   listForItem: (itemId: ContentId) => Promise<ContentSchedule[]>;
+  /** Locks the record's pending rows, before a transaction locks the record. */
+  lockPending: (itemId: ContentId, tx: ContentDatabase) => Promise<void>;
   /** Pending rows only, for the ordering rule. */
   pendingForItem: (
     itemId: ContentId,
@@ -131,7 +133,7 @@ export interface ContentSchedulesModel {
   recordError: (scheduleId: number, message: string) => Promise<void>;
   /**
    * Cancels any pending schedule for this `(item, action)` and inserts a new
-   * one, in one transaction with its queue row.
+   * one, in one transaction with its queue row - `tx` when given.
    */
   schedule: (input: {
     action: ContentScheduleAction;
@@ -139,6 +141,7 @@ export interface ContentSchedulesModel {
     itemId: ContentId;
     now?: Date;
     scheduledFor: Date;
+    tx?: ContentDatabase;
   }) => Promise<{ generation: number; id: number; scheduledFor: Date }>;
 }
 
@@ -241,6 +244,15 @@ export const createContentSchedulesModel = ({
       return rows;
     },
 
+    lockPending: async (itemId, tx) => {
+      await tx
+        .select({ id: core_content_schedules.id })
+        .from(core_content_schedules)
+        .where(and(scope(itemId), eq(core_content_schedules.status, "pending")))
+        .orderBy(asc(core_content_schedules.id))
+        .for("update");
+    },
+
     pendingForItem,
 
     schedule: async ({
@@ -249,6 +261,7 @@ export const createContentSchedulesModel = ({
       itemId,
       now = new Date(),
       scheduledFor,
+      tx: outer,
     }) => {
       // Belt and braces: the route only exists for a schedulable content type,
       // so this can only fire on a direct call - which is exactly when a clear
@@ -260,7 +273,7 @@ export const createContentSchedulesModel = ({
         );
       }
 
-      return await c.get("db").transaction(async tx => {
+      const write = async (tx: ContentDatabase) => {
         const pending = await pendingForItem(itemId, tx);
 
         const timing = contentScheduleTimingError({
@@ -334,7 +347,11 @@ export const createContentSchedulesModel = ({
         });
 
         return { generation, id: row.id, scheduledFor };
-      });
+      };
+
+      return outer
+        ? await write(outer)
+        : await c.get("db").transaction(async tx => await write(tx));
     },
 
     recordError: async (scheduleId, message) => {

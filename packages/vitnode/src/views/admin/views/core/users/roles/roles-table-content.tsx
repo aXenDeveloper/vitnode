@@ -69,6 +69,11 @@ import type {
   AdminRolesPage,
 } from "./roles-query";
 
+import {
+  RoleDeletionImpactAlert,
+  useRoleDeletionImpact,
+} from "./role-deletion-impact";
+import { roleDeletionErrorKey } from "./roles-mutations";
 import { ADMIN_ROLES_DEFAULT_ORDER } from "./roles-query";
 
 // The role editor brings its own sidebar, scroll and footer, edge to edge.
@@ -226,7 +231,6 @@ const DeleteRoleAction = ({
   searchRoles: AdminRoleSearch;
 }) => {
   const t = useTranslations("admin.role.delete");
-  const tError = useTranslations("core.global.errors");
   const locale = useLocale();
   const [open, setOpen] = React.useState(false);
   const [target, setTarget] = React.useState<AdminRoleOption | null>(null);
@@ -234,7 +238,14 @@ const DeleteRoleAction = ({
 
   const hasUsers = role.usersCount > 0;
   const roleName = resolveRoleName(role, locale);
-  const canSubmit = !hasUsers || target != null;
+  const isReady = !hasUsers || target != null;
+  const { impact, isChecking } = useRoleDeletionImpact({
+    enabled: open && isReady,
+    moveToRoleId: hasUsers ? target?.id : undefined,
+    roleId: role.id,
+  });
+  const canSubmit =
+    isReady && !(hasUsers && isChecking) && impact?.allowed !== false;
 
   const onConfirm = () => {
     if (!canSubmit) return;
@@ -246,8 +257,8 @@ const DeleteRoleAction = ({
       });
 
       if ("error" in result) {
-        toast.error(tError("title"), {
-          description: tError("internal_server_error"),
+        toast.error(t("errors.title"), {
+          description: t(`errors.${roleDeletionErrorKey(result.error)}`),
         });
 
         return;
@@ -324,6 +335,7 @@ const DeleteRoleAction = ({
             />
           </div>
         )}
+        <RoleDeletionImpactAlert impact={impact} isChecking={isChecking} />
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -495,6 +507,7 @@ export const RolesAdminTableContent = ({
               <TooltipWithContent text={t("openUsersTooltip")}>
                 <Link
                   className="text-primary inline-flex items-center gap-2"
+                  data-page-transition="forward"
                   to={`/admin/core/users?roleId=${row.id}`}
                 >
                   {row.usersCount}{" "}

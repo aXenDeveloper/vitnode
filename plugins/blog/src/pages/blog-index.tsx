@@ -22,6 +22,7 @@ import {
   useContentViewCounts,
 } from "@vitnode/core/tanstack/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -271,9 +272,12 @@ export const BlogIndex = ({
             <BlogCategorySwatch
               category={selected}
               className="size-5 rounded-md"
+              {...sharedPagePart("avatar")}
             />
           ) : null}
-          {selected?.name ?? t("title")}
+          <span {...sharedPagePart("title")}>
+            {selected?.name ?? t("title")}
+          </span>
         </h1>
         <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed text-pretty">
           {selected

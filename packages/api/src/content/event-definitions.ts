@@ -107,6 +107,11 @@ const payloadSchemaOf = (
   };
 
   switch (action) {
+    case "attribution_changed":
+      return z.looseObject({
+        contentId: id,
+        field: z.enum(definition.provenance.attributions?.fields ?? []),
+      });
     case "closed":
       return z.looseObject({
         actorUserId: int.nullable(),
@@ -285,6 +290,9 @@ export const contentEventActionsOf = (
     ...(definition.duplication.enabled ? (["duplicated"] as const) : []),
     ...(definition.visibility.enabled ? (["hidden", "unhidden"] as const) : []),
     ...(definition.close.enabled ? (["closed", "reopened"] as const) : []),
+    ...(definition.provenance.attributions
+      ? (["attribution_changed"] as const)
+      : []),
     ...(definition.move.enabled ? (["moved"] as const) : []),
   ];
 };

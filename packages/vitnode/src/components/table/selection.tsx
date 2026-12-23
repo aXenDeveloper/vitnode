@@ -231,6 +231,7 @@ export function BulkActionsDataTable({
               "pointer-events-none fixed inset-x-0 bottom-(--mobile-nav-offset,0) z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]",
               className,
             )}
+            data-page-chrome="bulk-actions"
             exit={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
             transition={{ type: "spring", duration: 0.3, bounce: 0 }}

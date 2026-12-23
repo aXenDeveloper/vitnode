@@ -174,11 +174,7 @@ const localizedHarness = async () => {
     c.set("events", {
       emit: async () => await Promise.resolve({ failures: [], listeners: 0 }),
     } as unknown as Context["var"]["events"]);
-    c.set("db", {
-      ...createMemoryDb([]).db,
-      transaction: async (run: (handle: unknown) => Promise<unknown>) =>
-        await run({}),
-    } as unknown as Context["var"]["db"]);
+    c.set("db", createMemoryDb([]).db as unknown as Context["var"]["db"]);
     await next();
   };
   app.use("*", context);

@@ -41,3 +41,31 @@ it.each([false, true])(
     expect(request).toHaveBeenCalledTimes(7);
   },
 );
+
+it("sends a code as it always did, and a signed answer in a body", async () => {
+  const request = vi.fn(async (_input: object) =>
+    Promise.resolve(Response.json({})),
+  );
+  const auth = createAuthTransport(request as unknown as UniversalFetcher);
+  const attempt = { providerId: "acme", state: "s-1" };
+
+  await auth.completeSso({ ...attempt, code: "c-1", user: "u" });
+  await auth.completeSso({ ...attempt, assertion: { "openid.sig": "a+b=" } });
+
+  expect(request.mock.calls.map(([input]) => input)).toEqual([
+    expect.objectContaining({
+      args: {
+        params: { providerId: "acme" },
+        query: { code: "c-1", state: "s-1", user: "u" },
+      },
+      method: "get",
+    }),
+    expect.objectContaining({
+      args: {
+        body: { assertion: { "openid.sig": "a+b=" }, state: "s-1" },
+        params: { providerId: "acme" },
+      },
+      method: "post",
+    }),
+  ]);
+});

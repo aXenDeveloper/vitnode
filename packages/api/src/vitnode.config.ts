@@ -20,7 +20,7 @@ import type { AIConfig } from "./models/ai";
 import type { EmailApiPlugin } from "./models/email";
 import type { EventsApiPlugin } from "./models/events";
 import type { SearchProviderApiPlugin } from "./models/search";
-import type { SSOApiPlugin } from "./models/sso";
+import type { SSOAdapter } from "./models/sso";
 import type { StorageApiPlugin } from "./models/storage";
 
 export type { LocaleConfig, VitNodeApiI18nConfig } from "./lib/i18n/types";
@@ -76,7 +76,7 @@ export interface VitNodeApiConfig {
     /** Email and password sign-in. Defaults to `true`. */
     password?: boolean;
     /** Single sign-on providers. Defaults to none. */
-    ssoAdapters?: SSOApiPlugin[];
+    ssoAdapters?: SSOAdapter[];
     /** Who must use two-factor sign-in, and what counts as it. */
     twoFactor?: TwoFactorConfig;
   };

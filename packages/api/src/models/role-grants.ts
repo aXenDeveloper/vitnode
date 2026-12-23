@@ -279,7 +279,9 @@ export const readRunningPrimaryGrant = async (
 };
 
 /** The role a member falls back to when the one to restore is gone. */
-export const readDefaultRoleId = async (db: RoleGrantsDb): Promise<number> => {
+export const readDefaultRoleId = async (
+  db: Pick<RoleGrantsDb, "select">,
+): Promise<number> => {
   const [row] = await db
     .select({ id: core_roles.id })
     .from(core_roles)
@@ -552,6 +554,19 @@ export class RoleGrantsModel {
     restoredRoleId: null | number;
   }> {
     const result = await this.db.transaction(async tx => {
+      // The member before the grant, as everything that changes roles does.
+      const [owner] = await tx
+        .select({ userId: core_users_role_grants.userId })
+        .from(core_users_role_grants)
+        .where(eq(core_users_role_grants.id, grantId))
+        .limit(1);
+      if (owner) {
+        await tx
+          .select({ id: core_users.id })
+          .from(core_users)
+          .where(eq(core_users.id, owner.userId))
+          .for("update");
+      }
       const locked = tx
         .select(grantColumns)
         .from(core_users_role_grants)

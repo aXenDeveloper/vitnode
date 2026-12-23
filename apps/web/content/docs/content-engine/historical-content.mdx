@@ -1,0 +1,230 @@
+---
+title: Import archived content
+description: Bring older discussions into a content type from a queue task, keep a guest author's name and confirm private attachments, in the transaction that writes the record.
+icon: Archive
+---
+
+Posts from an older site often have an author without an account, or a file that somebody else uploaded. Your import can keep both facts: a **historical attribution** names the author without creating an account, and a **confirmed attachment** lets readers open a private file that the usual rules would refuse.
+
+Both are written by server code only. No form, public API, editor or restored revision can set them, and neither makes anybody the owner of a record.
+
+This guide imports one reply into the forum from a plugin called `archive`. The forum's topics and replies have both options on.
+
+## Before you begin
+
+- A plugin with a [queue task](/docs/dev/advanced/queue). A queue task or a [cron job](/docs/dev/cron) gives your code the context `c` that the functions need.
+- A decision, made outside VitNode, about which names may be shown and where each file comes from.
+- For attachments, a storage adapter with a [private store](/docs/content-engine/access-attachments) and the files already in `core_files` as private.
+
+<Steps>
+
+<Step>
+
+### Turn the options on
+
+The forum already has them. For your own content type, add them to the fields and export the two generated tables, then run the [migration](/docs/content-engine/database):
+
+```ts title="plugins/newsroom/src/content/letter.ts (excerpt)"
+fields: {
+  body: field.richText({ required: true, attachmentBindings: true }), // [!code highlight]
+  author: field.user({ historicalAttribution: true }), // [!code highlight]
+},
+```
+
+```ts title="plugins/newsroom/src/database/letters.ts (excerpt)"
+export const newsroom_letters_attributions =
+  letterContent.provenanceTables.attributions;
+export const newsroom_letters_file_bindings =
+  letterContent.provenanceTables.fileBindings;
+```
+
+</Step>
+
+<Step>
+
+### Remember what you imported
+
+Keep your own table that maps a source id to the record it became, so a repeated task finds the reply instead of creating a second one:
+
+```ts title="plugins/archive/src/database/comments.ts"
+import { camelCase } from "drizzle-orm/pg-core";
+
+export const archive_comments = camelCase.table.withRLS(
+  "archive_comments",
+  t => ({
+    sourceId: t.varchar({ length: 64 }).primaryKey(),
+    commentId: t.integer().notNull(),
+  }),
+);
+```
+
+</Step>
+
+<Step>
+
+### Write the reply, its author and its file together
+
+One transaction holds all of it. If anything throws, the reply, the name and the confirmation are all gone.
+
+```ts title="plugins/archive/src/api/tasks/import-comment.task.ts"
+import { ContentProvenanceError } from "@vitnode/api/content";
+import {
+  bindContentAttachment,
+  CONTENT_SYSTEM_ACTOR,
+  contentEditorialWriteEffects,
+  contentHistoricalAttributionEffects,
+  setContentHistoricalAttribution,
+} from "@vitnode/api/content/server";
+import { commentContent } from "@vitnode/forum/database/comments";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+
+import { buildQueueTask } from "@/api/builders";
+import { archive_comments } from "@/database/comments";
+
+const pluginId = "@vitnode/forum";
+const contentTypeId = "forum.comment";
+
+export const importCommentTask = buildQueueTask({
+  name: "import-comment",
+  payload: z.object({
+    fileId: z.number().int().positive().nullable(),
+    guestName: z.string(),
+    sourceId: z.string().max(64),
+    text: z.string().min(1),
+    topicId: z.number().int().positive(),
+  }),
+  handler: async (c, source) => {
+    const comments = commentContent.editorialService?.(c, { pluginId });
+    if (!comments) throw new Error("Forum replies need revisions.");
+    const problems: string[] = [];
+
+    const result = await c.get("db").transaction(async tx => {
+      const [known] = await tx
+        .select({ commentId: archive_comments.commentId })
+        .from(archive_comments)
+        .where(eq(archive_comments.sourceId, source.sourceId));
+
+      const outcomes: Awaited<ReturnType<typeof comments.publish>>[] = [];
+      let itemId = known?.commentId;
+      if (itemId === undefined) {
+        const options = { actor: CONTENT_SYSTEM_ACTOR, tx };
+        const created = await comments.create(
+          {
+            body: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: source.text }],
+                },
+                ...(source.fileId === null
+                  ? []
+                  : [{ type: "attachment", attrs: { fileId: source.fileId } }]),
+              ],
+            },
+            topic: source.topicId,
+          },
+          options,
+        );
+        itemId = created.row.id;
+        outcomes.push(created, await comments.publish(itemId, options));
+        await tx
+          .insert(archive_comments)
+          .values({ commentId: itemId, sourceId: source.sourceId });
+      }
+
+      const author = { contentTypeId, field: "author", itemId };
+      const attribution = await setContentHistoricalAttribution(c, tx, author, {
+        name: source.guestName,
+        type: "guest",
+      });
+      if (attribution.status === "conflict") problems.push(attribution.reason);
+
+      if (source.fileId !== null) {
+        try {
+          const file = await bindContentAttachment(
+            c,
+            tx,
+            { contentTypeId, field: "body", itemId },
+            source.fileId,
+          );
+          if (file.status === "conflict") problems.push(file.reason);
+        } catch (error) {
+          if (!(error instanceof ContentProvenanceError)) throw error;
+          problems.push(error.code);
+        }
+      }
+
+      return { attribution, author, isNew: known === undefined, outcomes };
+    });
+
+    // Only after the commit.
+    await contentEditorialWriteEffects(c, commentContent, {
+      outcomes: result.outcomes,
+      pluginId,
+    });
+    if (!result.isNew && result.attribution.status === "applied") {
+      await contentHistoricalAttributionEffects(c, result.author);
+    }
+    if (problems.length > 0) {
+      await c
+        .get("log")
+        .warn(`Archive reply ${source.sourceId}: ${problems.join(", ")}`);
+    }
+  },
+});
+```
+
+- A `ContentProvenanceError` is thrown before anything is written, so catching it leaves the transaction usable. The example keeps the reply and reports the file. An error you don't catch rolls everything back and the queue retries.
+- Publishing through the service runs the content type's notification rules, as it does for a new reply. Setting an attribution or confirming a file notifies nobody.
+- Don't log the rejected name. It may be an email address.
+
+</Step>
+
+</Steps>
+
+## Run it again safely
+
+Repeating the same call changes nothing and answers `unchanged`, so a queue retry is safe. A call that finds a different state never overwrites it. It answers `conflict` with a `reason` and the `current` state:
+
+| `reason`        | What happened                                                             | What to do                                                          |
+| --------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `author_linked` | The record has an account now                                             | Nothing. The account is the author                                  |
+| `state_changed` | Another value is stored, or somebody removed or withdrew it since         | Put it in a report. After a decision, pass `expectedRevision`       |
+| `anonymized`    | The author was anonymized. This is permanent, even with `expectedRevision` | Drop the name from your source too                                  |
+
+`expectedRevision` is the `current.revision` of the conflict somebody looked at. Don't read it and retry automatically: that is how an erased name comes back.
+
+## Remove a name or withdraw a file
+
+Removing a name needs no revision. Use `null` to take the attribution away, or `{ type: "anonymous" }` to anonymize the author for good:
+
+```ts
+const target = { contentTypeId: "forum.comment", field: "author", itemId };
+
+const result = await c
+  .get("db")
+  .transaction(async tx =>
+    setContentHistoricalAttribution(c, tx, target, { type: "anonymous" }),
+  );
+if (result.status === "applied") {
+  await contentHistoricalAttributionEffects(c, target);
+}
+```
+
+Always run `contentHistoricalAttributionEffects` afterwards on a public record. Without it, cached pages keep the old name until they expire.
+
+`unbindContentAttachment(c, tx, { contentTypeId, field: "body", itemId }, fileId)` withdraws one confirmation. Other records that confirmed the same file keep theirs. Downloads are checked on every request, so there is nothing to run after it.
+
+## Check the result
+
+1. Open the topic. The reply shows the name followed by **(guest)**, with no link and no avatar.
+2. As a member who may download attachments, open the file. It downloads.
+3. Sign out of a forum that only members read and open the same address. It answers `404`.
+4. Dispatch the task again. No second reply appears and nothing is logged.
+
+## Related
+
+- [Historical content API](/docs/content-engine/historical-content-api): every function, result and error code
+- [Protected attachments](/docs/content-engine/access-attachments): how private files are served

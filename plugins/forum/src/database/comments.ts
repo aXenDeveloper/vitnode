@@ -11,3 +11,7 @@ export const commentContent = createContentModel(commentContentType, {
 });
 
 export const forum_comments = commentContent.table;
+export const forum_comments_attributions =
+  commentContent.provenanceTables.attributions;
+export const forum_comments_file_bindings =
+  commentContent.provenanceTables.fileBindings;

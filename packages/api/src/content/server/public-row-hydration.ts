@@ -8,6 +8,7 @@ import { loadPublicPeople } from "../../lib/public-people";
 import { contentIdKey, isContentId } from "../ids";
 import { splitContentFieldPath } from "../paths";
 import { readContentTags } from "../tags/server/associations";
+import { loadContentPublicAttributions } from "./attributions";
 import { resolveContentPublicRowFiles } from "./files";
 
 export const isContentPublicPeopleList = (
@@ -23,9 +24,11 @@ export const isContentPublicPeopleList = (
  * The `publicApi.people` half of each row - every to-one name mapped to its
  * public summary or `null`, every to-many name to its summaries in stored
  * order with deleted users left out - without the rest of the row, so it can
- * be merged onto rows another step is still building.
+ * be merged onto rows another step is still building. A field with
+ * `historicalAttribution` brings its `<field>Attribution` along.
  *
- * One query for the whole page, whatever number of people fields and rows.
+ * One query for the whole page, whatever number of people fields and rows, and
+ * one more when some of its records have no account but may have an attribution.
  */
 const loadContentPublicPeopleOverlay = async (
   c: Context,
@@ -35,15 +38,19 @@ const loadContentPublicPeopleOverlay = async (
 ): Promise<Record<string, unknown>[]> => {
   if (people.length === 0 || rows.length === 0) return rows.map(() => ({}));
 
-  const loaded = await loadPublicPeople(
-    c,
-    rows.flatMap(row => people.flatMap(name => row[name])),
-  );
+  const [loaded, attributions] = await Promise.all([
+    loadPublicPeople(
+      c,
+      rows.flatMap(row => people.flatMap(name => row[name])),
+    ),
+    loadContentPublicAttributions(c, definition, people, rows),
+  ]);
   const personOf = (id: unknown) =>
     typeof id === "number" ? loaded.get(id) : undefined;
 
-  return rows.map(row =>
-    Object.fromEntries(
+  return rows.map((row, index) => ({
+    ...attributions[index],
+    ...Object.fromEntries(
       people.map(name => {
         const value = row[name];
 
@@ -57,7 +64,7 @@ const loadContentPublicPeopleOverlay = async (
         return [name, personOf(value) ?? null];
       }),
     ),
-  );
+  }));
 };
 
 /**

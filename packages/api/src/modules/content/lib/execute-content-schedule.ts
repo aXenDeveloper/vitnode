@@ -7,6 +7,7 @@ import type { AnyContentTypeDefinition } from "@/content/types";
 
 import { contentIdFromKey } from "@/content/ids";
 import { CONTENT_SYSTEM_ACTOR } from "@/content/server/actor";
+import { isForcedScheduledPublication } from "@/content/server/author-standing";
 import { contentDefinitionOf, findContentModel } from "@/content/server/model";
 import {
   claimContentSchedule,
@@ -177,6 +178,27 @@ export const executeContentSchedule = async (
         });
 
         return { kind: "skipped", reason: "not an identifier of this type" };
+      }
+
+      // The system carries out what staff booked, so a sanction the booker got
+      // since does not stop it: cancel the schedule for that. But a record that a
+      // sanction sent to review needs another person, whoever presses the button.
+      if (
+        claimed.action === "publish" &&
+        claimed.createdBy !== null &&
+        (await isForcedScheduledPublication(tx, model, {
+          id: itemId,
+          userId: claimed.createdBy,
+        }))
+      ) {
+        await settleContentSchedule(tx, claimed.id, {
+          expectedStatus: "pending",
+          lastError:
+            "The record waits for another person's approval, so its author's schedule cannot publish it.",
+          status: "cancelled",
+        });
+
+        return { kind: "skipped", reason: "waits for approval" };
       }
 
       // Executed by the system, and audited as such: whoever booked the

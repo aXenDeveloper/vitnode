@@ -8,11 +8,10 @@ import {
   ActionSwapText,
 } from '@vitnode/core/components/ui/action-swap'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
+import { HrefLink } from '@vitnode/core/tanstack/link'
 import { cn } from 'cn'
 import { type ReactNode, useState } from 'react'
 import { useTranslations } from 'use-intl'
-
-import { useSiteHref } from '@/site/marketing/use-site-href'
 
 export const AgentCopy = ({ prompt }: { prompt: string }) => {
   const t = useTranslations('site.home.agent')
@@ -76,16 +75,12 @@ export const More = ({
 }: {
   children: ReactNode
   href: string
-}) => {
-  const siteHref = useSiteHref()
-
-  return (
-    <a
-      className="vn-more inline-flex min-h-11 w-fit items-center gap-2 font-medium underline-offset-4 hover:underline"
-      href={siteHref(href)}
-    >
-      {children}
-      <ArrowUpRightIcon aria-hidden className="size-4" />
-    </a>
-  )
-}
+}) => (
+  <HrefLink
+    className="vn-more inline-flex min-h-11 w-fit items-center gap-2 font-medium underline-offset-4 hover:underline"
+    href={href}
+  >
+    {children}
+    <ArrowUpRightIcon aria-hidden className="size-4" />
+  </HrefLink>
+)

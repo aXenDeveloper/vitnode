@@ -62,6 +62,7 @@
     "editorial-scheduling",
     "live-editing",
     "duplicate-content",
+    "historical-content",
     "activity-logs",
     "---Customization---",
     "admincp",
@@ -86,6 +87,7 @@
     "comments-api",
     "container-policies-api",
     "access-api",
+    "historical-content-api",
     "live-editing-api"
   ]
 }

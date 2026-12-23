@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { Avatar } from "@/components/avatar";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 /**
@@ -21,14 +22,22 @@ export const AdminMemberCell = ({
 }) => {
   const canView = useAdminStaffPermission(ADMIN_USER_PERMISSIONS.view);
 
+  const href = `/admin/core/users/${user.id}`;
+
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar alt="" size={32} user={user} />
+      <Avatar
+        alt=""
+        size={32}
+        user={user}
+        {...sharedItemPart(href, "avatar")}
+      />
       <div className="flex min-w-0 flex-col">
         {canView ? (
           <Link
             className="focus-visible:ring-ring/50 w-fit max-w-full truncate rounded-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3"
-            to={`/admin/core/users/${user.id}`}
+            to={href}
+            {...sharedItemPart(href, "title")}
           >
             {user.name}
           </Link>

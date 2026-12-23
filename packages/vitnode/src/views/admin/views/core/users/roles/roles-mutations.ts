@@ -5,6 +5,8 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import {
+  adminErrorCodeOf,
+  type AdminMutationError,
   type AdminMutationResult,
   runAdminApiMutation,
 } from "@/views/admin/views/core/shared/admin-mutation";
@@ -75,3 +77,13 @@ export const deleteAdminRole = async (args: {
         path: "/{id}",
       }),
   });
+
+/** The message key of a refused delete, under `admin.role.delete.errors`. */
+export const roleDeletionErrorKey = ({
+  message,
+  status,
+}: AdminMutationError) => {
+  if (adminErrorCodeOf(message) === "members_changed") return "members_changed";
+
+  return status === 403 ? "forbidden" : "generic";
+};

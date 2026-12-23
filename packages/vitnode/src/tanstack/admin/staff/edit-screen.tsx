@@ -14,6 +14,7 @@ import type {
 } from "./edit-route";
 
 import { RouteMessages } from "../../i18n/route-messages";
+import { sharedPagePart } from "../../view-transitions/shared";
 import { ADMIN_STAFF_EDIT_NAMESPACES } from "./edit-route";
 import { useStaffSaveCallback } from "./query";
 
@@ -86,9 +87,12 @@ const StaffEditHeader = ({
         <div className="flex items-center gap-2">
           {t("subject")}
           {subject.role ? (
-            <RoleFormat role={subject.role} />
+            <RoleFormat role={subject.role} {...sharedPagePart("title")} />
           ) : subject.user ? (
-            <StaffUserFormatContent user={subject.user} />
+            <StaffUserFormatContent
+              shared={sharedPagePart}
+              user={subject.user}
+            />
           ) : null}
         </div>
       }

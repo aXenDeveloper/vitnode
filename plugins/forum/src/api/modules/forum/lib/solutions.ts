@@ -5,6 +5,7 @@ import { z } from "@hono/zod-openapi";
 import {
   contentPublicItemTag,
   contentPublicListTag,
+  zodContentPublicAttribution,
   zodContentPublicPerson,
 } from "@vitnode/api/content";
 import {
@@ -55,6 +56,7 @@ export const zodTopicSolution = z.object({
   solution: z
     .object({
       author: zodContentPublicPerson.nullable(),
+      authorAttribution: zodContentPublicAttribution.nullable(),
       commentId: z.number(),
       /** A short plain-text excerpt of the reply. */
       excerpt: z.string(),
@@ -189,6 +191,7 @@ export const readTopicSolution = async (
     enabled,
     solution: {
       author: comment.author,
+      authorAttribution: comment.authorAttribution,
       commentId: comment.id,
       excerpt: excerptOf(comment.body, SOLUTION_EXCERPT_LENGTH),
       publishedAt: iso(comment.publishedAt),

@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { getCookie } from "hono/cookie";
 import { HTTPException } from "hono/http-exception";
 
+import type { SsoAssertion } from "@/lib/shared/sso-assertion";
 import type { SsoProfileField } from "@/lib/shared/sso-profile";
 import type { EnvVitNode } from "@/middlewares/global.middleware";
 
@@ -37,16 +38,13 @@ import {
 } from "@/lib/user-email-lookup";
 
 import type { SsoFlowStore } from "./sso-flow-store";
+import type { SSOCallbackResponse } from "./sso-identity";
 
 import { isEmailVerificationRequired } from "./email-verification";
 import { PasswordModel } from "./password";
-import {
-  boundedText,
-  SsoConnectionModel,
-  ssoIdentityOf,
-  type SsoProviderIdentity,
-} from "./sso-connection";
+import { SsoConnectionModel, type SsoProviderIdentity } from "./sso-connection";
 import { drizzleSsoFlowStore } from "./sso-flow-store";
+import { fetchSsoIdentity, SSOCancelledError } from "./sso-identity";
 import {
   createSsoLinkToken,
   SSO_LINK_SECRET_NAME,
@@ -126,6 +124,22 @@ export interface SSOCallbackContext {
   params: Readonly<Record<string, string>>;
 }
 
+/** What every adapter says about its provider, whichever way it answers. */
+interface SSOAdapterBase {
+  /** The sign-in button's background color, e.g. `"#5865f2"`; the text color is picked for contrast. */
+  brandColor?: string;
+  /** The provider's authorization URL. Must pass `state` through unchanged and use {@link getRedirectUri} as the redirect URI. */
+  getUrl: (request: SSOAuthorizationRequest) => string;
+  /** The button's icon, as SVG markup. */
+  icon?: string;
+  /** Unique provider id, used in URLs (`login/sso/{id}`) and to store linked accounts. Letters, digits, `_` and `-`. */
+  id: string;
+  /** The provider's display name, e.g. `"Google"`. */
+  name: string;
+  /** Which profile fields the adapter supplies, so users can sync them from this provider. Defaults to none. */
+  profileFields?: readonly SsoProfileField[];
+}
+
 /**
  * An SSO (OAuth / OpenID Connect) provider adapter, listed in the API config's
  * `authorization.ssoAdapters`. Core's built-in adapters live in
@@ -140,11 +154,12 @@ export interface SSOCallbackContext {
  * belongs to an account - links after that account's password. An unknown one
  * without a trusted email confirms an address through an emailed link first.
  *
+ * For a provider that answers with signed parameters instead of a code, see
+ * {@link SSOAssertionApiPlugin}.
+ *
  * Server-only.
  */
-export interface SSOApiPlugin {
-  /** The sign-in button's background color, e.g. `"#5865f2"`; the text color is picked for contrast. */
-  brandColor?: string;
+export interface SSOApiPlugin extends SSOAdapterBase {
   /** Exchanges the authorization code for tokens. Throw an `HTTPException` to fail the sign-in. */
   fetchToken: (
     code: string,
@@ -159,17 +174,46 @@ export interface SSOApiPlugin {
     token: SSOTokenResponse,
     context: SSOCallbackContext,
   ) => Promise<SSOProviderUser>;
-  /** The provider's authorization URL. Must pass `state` through unchanged and use {@link getRedirectUri} as the redirect URI. */
-  getUrl: (request: SSOAuthorizationRequest) => string;
-  /** The button's icon, as SVG markup. */
-  icon?: string;
-  /** Unique provider id, used in URLs (`login/sso/{id}`) and to store linked accounts. Letters, digits, `_` and `-`. */
-  id: string;
-  /** The provider's display name, e.g. `"Google"`. */
-  name: string;
-  /** Which profile fields `fetchUser` supplies, so users can sync them from this provider. Defaults to none. */
-  profileFields?: readonly SsoProfileField[];
 }
+
+/** What core knows about the attempt an assertion answers. */
+export interface SSOAssertionContext {
+  /** The state `getUrl` received, from an attempt that was live and is used up now. */
+  state: string;
+}
+
+/**
+ * The adapter of a provider that answers with signed parameters in the browser's
+ * address, as OpenID 2.0 does, instead of a code to exchange. There are no
+ * tokens. List it in `authorization.ssoAdapters` beside any {@link SSOApiPlugin}.
+ *
+ * `getUrl` has to put `state` into the return address the provider signs. Core
+ * keeps the attempt as for every provider and consumes it - once, for this
+ * browser or this member - before it calls `verifyAssertion`.
+ *
+ * Server-only.
+ */
+export interface SSOAssertionApiPlugin extends SSOAdapterBase {
+  /**
+   * Checks the answer with the provider and returns whose it is. The parameters
+   * come from the browser, so check that the signed return address carries
+   * `context.state`, that every value you use is signed, and never call an
+   * address found in them.
+   *
+   * @throws {SSOCancelledError} When the visitor turned the request down.
+   * @throws An `HTTPException` to fail the sign-in: `400` for an answer that
+   * does not hold, `502` for a provider that cannot be asked.
+   */
+  verifyAssertion: (
+    assertion: SsoAssertion,
+    context: SSOAssertionContext,
+  ) => Promise<SSOProviderUser>;
+}
+
+/** Any adapter `authorization.ssoAdapters` takes. */
+export type SSOAdapter = SSOApiPlugin | SSOAssertionApiPlugin;
+
+export { SSOCancelledError } from "./sso-identity";
 
 export type SSOCallbackOutcome =
   | { email: null | string; kind: "email_required" }
@@ -179,16 +223,19 @@ export type SSOCallbackOutcome =
       kind: "link_required";
       linkToken: string;
     }
+  | { kind: "cancelled" }
   | { kind: "email_unavailable" }
   | { kind: "signed_in"; userId: number };
 
 /**
  * The OAuth redirect URI for provider `code`: `login/sso/{code}` under
- * `VITNODE_WEB_URL`. Register it with the provider, and send the same value
- * from `getUrl` and `fetchToken`.
+ * `VITNODE_WEB_URL`, a path in it included. Register it with the provider, and
+ * send the same value from `getUrl` and `fetchToken`.
  */
 export const getRedirectUri = (code: string) =>
-  new URL(`${CONFIG.web.href}login/sso/${code}`).toString();
+  new URL(
+    `${CONFIG.web.href.replace(/\/?$/, "/")}login/sso/${code}`,
+  ).toString();
 
 /** How long a sign-in round trip may take, provider screens included. */
 export const SSO_ATTEMPT_TTL_MS = 10 * 60_000;
@@ -207,7 +254,7 @@ export class SSOModel {
   }
 
   private readonly c: Context<EnvVitNode>;
-  private readonly plugins: SSOApiPlugin[];
+  private readonly plugins: SSOAdapter[];
 
   /**
    * Stops before anything is written, offered or said about an account that is
@@ -244,7 +291,7 @@ export class SSOModel {
     return createSsoLinkToken({ offer, secret: await this.linkSecret() }).token;
   }
 
-  private provider(providerId: string): SSOApiPlugin {
+  private provider(providerId: string): SSOAdapter {
     const provider = this.plugins.find(p => p.id === providerId);
     if (!provider) throw new HTTPException(404);
 
@@ -276,7 +323,7 @@ export class SSOModel {
   }: {
     email: string;
     identity: SsoProviderIdentity;
-    provider: SSOApiPlugin;
+    provider: SSOAdapter;
     startedAt: Date;
   }): Promise<number> {
     const base = removeSpecialCharacters(
@@ -332,37 +379,26 @@ export class SSOModel {
   }
 
   private async verifyIdentity({
-    code,
-    params,
     providerId,
     state,
-  }: {
-    code: string;
-    params: Readonly<Record<string, string>>;
+    ...response
+  }: SSOCallbackResponse & {
     providerId: string;
     state: string;
   }): Promise<{
     identity: SsoProviderIdentity;
-    provider: SSOApiPlugin;
+    provider: SSOAdapter;
     startedAt: Date;
     trustedEmail: null | string;
     untrustedEmail: null | string;
   }> {
     const attempt = await this.consumeAttempt({ providerId, state });
     const provider = this.provider(providerId);
-    const context = {
+    const { identity, user } = await fetchSsoIdentity(provider, response, {
       codeVerifier: attempt.codeVerifier,
       nonce: attempt.nonce,
-      params,
-    };
-
-    const token = await provider.fetchToken(code, context);
-    const user = await provider.fetchUser(token, context);
-    const accountId = boundedText(user.id);
-    if (!accountId) {
-      throw new HTTPException(502, { message: "Invalid provider account" });
-    }
-    const identity = ssoIdentityOf(provider, { ...user, id: accountId });
+      state,
+    });
 
     return {
       identity,
@@ -375,22 +411,23 @@ export class SSOModel {
 
   /**
    * Finishes a provider round trip: sign in, sign up, ask to link, or ask for
-   * an email. Throws `400` for a state that is unknown, expired, already used,
-   * from another browser or for another provider.
+   * an email. `cancelled` when the visitor turned it down there. Throws `400`
+   * for a state that is unknown, expired, already used, from another browser or
+   * for another provider.
    */
-  async callback({
-    code,
-    params = {},
-    providerId,
-    state,
-  }: {
-    code: string;
-    params?: Readonly<Record<string, string>>;
-    providerId: string;
-    state: string;
-  }): Promise<SSOCallbackOutcome> {
+  async callback(
+    request: SSOCallbackResponse & { providerId: string; state: string },
+  ): Promise<SSOCallbackOutcome> {
+    const { providerId } = request;
+    let verified: Awaited<ReturnType<SSOModel["verifyIdentity"]>>;
+    try {
+      verified = await this.verifyIdentity(request);
+    } catch (error) {
+      if (error instanceof SSOCancelledError) return { kind: "cancelled" };
+      throw error;
+    }
     const { identity, provider, startedAt, trustedEmail, untrustedEmail } =
-      await this.verifyIdentity({ code, params, providerId, state });
+      verified;
 
     const linked = await this.findLinkedUser(providerId, identity.id);
     if (linked) {
@@ -775,7 +812,7 @@ export class SSOModel {
   }: {
     email: string;
     identity: SsoProviderIdentity;
-    provider: SSOApiPlugin;
+    provider: SSOAdapter;
     /** The address to record as the provider's own; `null` when the provider shared none. */
     providerEmail?: null | string;
     /** When the provider round trip began, to refuse one older than a hold. */

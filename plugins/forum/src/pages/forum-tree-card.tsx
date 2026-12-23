@@ -1,8 +1,10 @@
 import { ClockIcon, LockIcon, NotePencilIcon } from "@phosphor-icons/react/ssr";
+import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
 import { Avatar } from "@vitnode/core/components/avatar";
 import { buttonVariants } from "@vitnode/core/components/ui/button";
 import { UserFormat } from "@vitnode/core/components/user-format";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { useFormatter, useTranslations } from "use-intl";
 
 import type { ForumTreeNode } from "./forum-cover";
@@ -54,9 +56,10 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm leading-relaxed">
         <HrefLink
-          className="text-foreground focus-visible:ring-ring truncate rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
+          className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm font-semibold underline-offset-4 group-hover/post:underline focus-visible:ring-2 focus-visible:outline-none"
           href={href}
           title={post.topic.title}
+          {...sharedItemPart(topicHref(post.topic.slug), "title")}
         >
           {post.topic.title}
         </HrefLink>
@@ -72,7 +75,7 @@ const LastPostCard = ({ post }: { post: LastPost }) => {
                   user={post.author}
                 />
               ) : (
-                <span className="font-medium">{t("deleted_user")}</span>
+                <AuthorAttribution attribution={post.authorAttribution} />
               ),
           })}
         </span>
@@ -117,11 +120,16 @@ export const ForumTreeCard = ({
     <div className="animate-in fade-in flex flex-col duration-150 motion-reduce:animate-none">
       <ForumCover className="h-24" color={color} media={summary.cover} />
       <div className="relative -mt-8 flex flex-col gap-3 px-4 pb-4">
-        <ForumIconTile className="bg-popover size-16" forum={node} />
+        <ForumIconTile
+          className="bg-popover size-16"
+          forum={node}
+          {...sharedItemPart(forumHref(node.slug), "avatar")}
+        />
         <div className="flex flex-col gap-1">
           <HrefLink
-            className="text-foreground focus-visible:ring-ring min-w-0 truncate rounded-sm text-lg font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            className="text-foreground focus-visible:ring-ring w-fit max-w-full truncate rounded-sm text-lg font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
             href={forumHref(node.slug)}
+            {...sharedItemPart(forumHref(node.slug), "title")}
           >
             {node.name}
           </HrefLink>
@@ -175,8 +183,12 @@ export const ForumTreeCard = ({
                           className="size-6 rounded-md"
                           color={child.metadata.color}
                           icon={child.metadata.icon}
+                          {...sharedItemPart(forumHref(child.slug), "avatar")}
                         />
-                        <span className="text-foreground min-w-0 flex-1 truncate font-medium">
+                        <span
+                          className="text-foreground me-auto min-w-0 truncate font-medium"
+                          {...sharedItemPart(forumHref(child.slug), "title")}
+                        >
                           {child.name}
                         </span>
                         {child.access.canRead ? (

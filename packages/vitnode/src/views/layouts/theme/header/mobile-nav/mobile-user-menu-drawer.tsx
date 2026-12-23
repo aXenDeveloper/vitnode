@@ -271,6 +271,7 @@ export const MobileUserMenuDrawer = ({
       <DrawerContent
         aria-describedby={undefined}
         className="data-[swipe-direction=right]:w-5/6"
+        data-page-transition="fade"
         finalFocus={triggerRef}
         id={id}
       >

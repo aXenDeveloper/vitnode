@@ -54,6 +54,8 @@ export interface SsoCallbackRouteProps {
     /** The token of an emailed SSO confirmation link. */
     confirm?: string;
     error?: string;
+    /** An OpenID 2.0 answer in one parameter. */
+    openid?: string;
     state?: string;
     user?: string;
   };
@@ -63,6 +65,24 @@ const SSO_CONNECTION_CALLBACK_NAMESPACES = [
   ...SSO_CALLBACK_NAMESPACES,
   "core.auth.settings",
 ] as const;
+
+/**
+ * Takes the provider's one-time answer out of the address once the page has it,
+ * so it stays in no history entry and no reload sends it again. Goes past the
+ * router, which patches `history.replaceState` and would load the page anew
+ * without the answer.
+ */
+const useOneTimeAddress = () => {
+  React.useEffect(() => {
+    if (window.location.search === "") return;
+    History.prototype.replaceState.call(
+      window.history,
+      window.history.state,
+      "",
+      window.location.pathname,
+    );
+  }, []);
+};
 
 const SsoConnectionCallbackRunner = ({
   provider,
@@ -74,6 +94,7 @@ const SsoConnectionCallbackRunner = ({
   const queryClient = useQueryClient();
   const providerId = provider.id;
   const notify = useSsoConnectionNotice(provider.name);
+  useOneTimeAddress();
 
   useQuery({
     queryFn: async () => {
@@ -303,11 +324,12 @@ const SsoSignInCallbackRoute = ({
   search,
 }: SsoCallbackRouteProps) => {
   const parsed = parseSsoCallback({ providerId, query: search });
+  useOneTimeAddress();
   const completeSso = useCompleteSsoAction(parsed.ok ? parsed.params : null);
   const onSignedIn = useSignedInDestination();
 
   const state = useSSOCallback({
-    code: parsed.ok ? parsed.params.code : "",
+    attempt: parsed.ok ? parsed.params.state : "",
     oauthError: search.error,
     onCallback: completeSso,
     onSignedIn,

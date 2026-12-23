@@ -10,8 +10,9 @@ import {
   core_moderation_role_sanctions,
   core_moderation_sanctions,
 } from "@/database/warnings";
-import { SANCTION_TYPES } from "@/lib/moderation/warnings";
+import { SANCTION_TYPES, WARNING_LIMITS } from "@/lib/moderation/warnings";
 import { findActiveSuspension } from "@/lib/moderation/warnings/suspension";
+import { probeDb } from "@/tests/db-probe";
 import { createMemoryDb } from "@/tests/memory-db";
 
 import type { ContentAuthorStanding } from "./policy";
@@ -22,6 +23,18 @@ import {
 } from "./connections";
 import { loadActiveSanctions } from "./load";
 import { contentAuthorStandingOf, summarizeSanctions } from "./policy";
+import {
+  applySystemAccountSanction,
+  applySystemRoleSanction,
+  insertAccountSanction,
+  insertRoleSanction,
+  liftAccountSanction,
+  liftRoleSanction,
+  type SanctionActor,
+  SanctionError,
+  type SanctionErrorCode,
+  SanctionRequestError,
+} from "./write";
 
 const NOW = new Date("2026-12-01T12:00:00.000Z");
 const HOUR = 60 * 60_000;
@@ -318,4 +331,401 @@ describe("closing connections", () => {
 
     expect(h.closeUsersConnections.mock.calls).toEqual([[[MEMBER]]]);
   });
+});
+
+const KEY = "ips4:member-1042:mod-queue";
+const SYSTEM = { type: "system" } as const;
+const STAFF = { type: "staff", userId: 90 } as const;
+const OTHER_STAFF = { type: "staff", userId: 91 } as const;
+const LIFTED_BY = 90;
+
+interface Request {
+  endsAt?: Date | null;
+  reason?: null | string;
+  startsAt?: Date;
+  type?: SanctionType;
+}
+
+type Db = Parameters<typeof applySystemAccountSanction>[0];
+type Refused = [string, number, SanctionErrorCode][];
+
+/** The same operations on an account and on a role `MEMBER` holds. */
+const SCOPES = {
+  account: {
+    apply: async (
+      tx: Db,
+      { target = MEMBER, ...request }: Request & { target?: number },
+      requestKey = KEY,
+    ) =>
+      await applySystemAccountSanction(tx, {
+        endsAt: null,
+        requestKey,
+        type: "content_approval",
+        userId: target,
+        ...request,
+      }),
+    insert: async (tx: Db, actor: SanctionActor, idempotencyKey?: string) =>
+      await insertAccountSanction(tx, {
+        actor,
+        endsAt: null,
+        idempotencyKey,
+        type: "content_approval",
+        userId: MEMBER,
+      }),
+    lift: async (tx: Db, id: number) =>
+      await liftAccountSanction(tx, {
+        id,
+        reason: "Imported by mistake",
+        revokedById: LIFTED_BY,
+        userId: MEMBER,
+      }),
+    otherTarget: 8,
+    refused: [
+      ["a member who is not there", 404, "not_found"],
+      ["a root member", 9, "root_user"],
+    ] as Refused,
+    table: core_moderation_sanctions,
+  },
+  role: {
+    apply: async (
+      tx: Db,
+      { target = ROLE.MUTED, ...request }: Request & { target?: number },
+      requestKey = KEY,
+    ) =>
+      await applySystemRoleSanction(tx, {
+        endsAt: null,
+        requestKey,
+        roleId: target,
+        type: "content_approval",
+        ...request,
+      }),
+    insert: async (tx: Db, actor: SanctionActor, idempotencyKey?: string) =>
+      await insertRoleSanction(tx, {
+        actor,
+        endsAt: null,
+        idempotencyKey,
+        roleId: ROLE.MUTED,
+        type: "content_approval",
+      }),
+    lift: async (tx: Db, id: number) =>
+      await liftRoleSanction(tx, {
+        id,
+        reason: "Imported by mistake",
+        revokedById: LIFTED_BY,
+        roleId: ROLE.MUTED,
+      }),
+    otherTarget: ROLE.WATCHED,
+    refused: [
+      ["a role that is not there", 404, "not_found"],
+      ["the root role", ROLE.ROOT, "root_role"],
+    ] as Refused,
+    table: core_moderation_role_sanctions,
+  },
+} as const;
+
+const requestWorld = () =>
+  world({
+    members: [
+      { id: MEMBER, roleId: ROLE.MUTED },
+      { id: 8, roleId: ROLE.MEMBER },
+      { id: 9, roleId: ROLE.ROOT },
+      { id: STAFF.userId, roleId: ROLE.MEMBER },
+      { id: OTHER_STAFF.userId, roleId: ROLE.MEMBER },
+    ],
+  });
+
+const failureOf = async (run: () => Promise<unknown>): Promise<unknown> => {
+  try {
+    await run();
+  } catch (error) {
+    return error;
+  }
+  throw new Error("Expected a refusal.");
+};
+
+describe.each(["account", "role"] as const)(
+  "a sanction the system applies, on the %s",
+  scope => {
+    const { apply, insert, lift, otherTarget, refused, table } = SCOPES[scope];
+
+    it("is written once, and lifting that one ends all of it", async () => {
+      const h = requestWorld();
+
+      const first = await h.db.transaction(async tx => await apply(tx, {}));
+      const written = h.memory.rows(table);
+      vi.setSystemTime(at(3));
+      const second = await h.db.transaction(async tx => await apply(tx, {}));
+
+      expect(first).toMatchObject({
+        duplicate: false,
+        row: {
+          createdAt: NOW,
+          createdById: null,
+          idempotencyKey: null,
+          startsAt: NOW,
+          systemRequestKey: KEY,
+        },
+      });
+      expect(second).toEqual({ duplicate: true, row: first.row });
+      expect(h.memory.rows(table)).toEqual(written);
+      expect(written).toHaveLength(1);
+      expect(await h.impacts(at(3))).toHaveLength(1);
+
+      await h.db.transaction(async tx => await lift(tx, first.row.id));
+      expect(await h.impacts(at(3))).toEqual([]);
+    });
+
+    it("stays lifted, and stays over, when the operation runs again", async () => {
+      const h = requestWorld();
+      const temporary = { endsAt: at(1) };
+      const lifted = await apply(h.db, {});
+      await lift(h.db, lifted.row.id);
+      const expired = await apply(h.db, temporary, "ips4:member-1042:ban");
+      vi.setSystemTime(at(2));
+      const before = h.memory.rows(table);
+
+      expect(await apply(h.db, {})).toMatchObject({
+        duplicate: true,
+        row: { id: lifted.row.id, revokedById: LIFTED_BY },
+      });
+      expect(
+        await apply(h.db, temporary, "ips4:member-1042:ban"),
+      ).toMatchObject({
+        duplicate: true,
+        row: { endsAt: at(1), id: expired.row.id },
+      });
+
+      expect(h.memory.rows(table)).toEqual(before);
+      expect(await h.impacts(at(2))).toEqual([]);
+      // A new operation may not end in the past.
+      expect(
+        await failureOf(async () => await apply(h.db, temporary, "ips4:new")),
+      ).toMatchObject({ code: "invalid_end" });
+    });
+
+    it.each<[string, Request, Request]>([
+      [
+        "a reason with spaces around it",
+        { reason: "Spam" },
+        { reason: "  Spam " },
+      ],
+      ["an empty reason for none", {}, { reason: "   " }],
+      ["the moment the first one started", {}, { startsAt: NOW }],
+      [
+        "the same dates as other objects",
+        { endsAt: at(9), startsAt: at(-9) },
+        { endsAt: at(9), startsAt: at(-9) },
+      ],
+    ])("knows a repeat by %s", async (_, first, again) => {
+      const h = requestWorld();
+      await apply(h.db, first);
+      vi.setSystemTime(at(1));
+
+      expect(await apply(h.db, again)).toMatchObject({ duplicate: true });
+      expect(h.memory.rows(table)).toHaveLength(1);
+    });
+
+    it.each<[string, Request & { target?: number }]>([
+      ["target", { target: otherTarget }],
+      ["type", { type: "suspension" }],
+      ["end", { endsAt: at(6) }],
+      ["missing end", { endsAt: null }],
+      ["start", { startsAt: at(-1) }],
+      ["missing start", { startsAt: undefined }],
+      ["reason", { reason: "Something else" }],
+      ["missing reason", { reason: null }],
+    ])(
+      "refuses the key with another %s, and the transaction goes on",
+      async (_, change) => {
+        const h = requestWorld();
+        const original = { endsAt: at(5), reason: "Spam", startsAt: at(-2) };
+        const { row } = await apply(h.db, original);
+
+        await h.db.transaction(async tx => {
+          const error = await failureOf(
+            async () => await apply(tx, { ...original, ...change }),
+          );
+          expect(error).toBeInstanceOf(SanctionRequestError);
+          expect(error).toMatchObject({ code: "conflict", sanctionId: row.id });
+
+          await apply(tx, original, "ips4:member-1042:next");
+        });
+
+        expect(h.memory.rows(table)).toEqual([
+          row,
+          expect.objectContaining({
+            systemRequestKey: "ips4:member-1042:next",
+          }),
+        ]);
+      },
+    );
+
+    it.each([
+      ["nothing", ""],
+      ["no source", "member-1042"],
+      ["an empty source", ":member-1042"],
+      ["an empty operation", "ips4:"],
+      ["a space", "ips4:member 1042"],
+      [
+        "too much",
+        `ips4:${"x".repeat(WARNING_LIMITS.systemRequestKeyMaxLength - 4)}`,
+      ],
+    ])("refuses a key with %s", async (_, requestKey) => {
+      const h = requestWorld();
+
+      for (const run of [
+        async () => await apply(h.db, {}, requestKey),
+        async () => await insert(h.db, SYSTEM, requestKey),
+      ]) {
+        expect(await failureOf(run)).toMatchObject({ code: "invalid_key" });
+      }
+      expect(h.memory.rows(table)).toEqual([]);
+    });
+
+    it("takes the longest key the column holds", async () => {
+      const h = requestWorld();
+      const key = `ips4:${"x".repeat(WARNING_LIMITS.systemRequestKeyMaxLength - 5)}`;
+
+      expect(await apply(h.db, {}, key)).toMatchObject({ duplicate: false });
+    });
+
+    it.each(refused)("refuses %s", async (_, target, code) => {
+      const h = requestWorld();
+
+      const error = await failureOf(async () => await apply(h.db, { target }));
+
+      expect(error).toBeInstanceOf(SanctionError);
+      expect(error).toMatchObject({ code });
+      expect(h.memory.rows(table)).toEqual([]);
+    });
+
+    // Neither sees the other's row in its first read, as when the second one
+    // waits for the unique index of Postgres. `memory-db` keeps that index too.
+    it.each([
+      ["the same operation, and both get one row", undefined, "duplicate"],
+      ["another target, and the second is refused", otherTarget, "conflict"],
+    ])("settles two at once with %s", async (_, target, second) => {
+      const h = requestWorld();
+      const probe = probeDb(h.memory.db);
+      const db = probe.db as unknown as typeof h.db;
+      const gates = [probe.hold(), probe.hold()];
+      const results = Promise.allSettled([
+        db.transaction(async tx => await apply(tx, {})),
+        db.transaction(async tx => await apply(tx, { target })),
+      ]);
+      await Promise.all(gates.map(async ({ reached }) => await reached));
+      for (const gate of gates) gate.release();
+
+      const [first, other] = await results;
+      expect(probe.counts.inserts).toBe(2);
+      expect(first).toMatchObject({ value: { duplicate: false } });
+      const { row } = (
+        first as PromiseFulfilledResult<Awaited<ReturnType<typeof apply>>>
+      ).value;
+      expect(other).toMatchObject(
+        second === "duplicate"
+          ? { value: { duplicate: true, row } }
+          : { reason: { code: "conflict", sanctionId: row.id } },
+      );
+      expect(h.memory.rows(table)).toEqual([row]);
+    });
+
+    it("may be there many times without a key", async () => {
+      const h = requestWorld();
+
+      await insert(h.db, SYSTEM);
+      await insert(h.db, SYSTEM);
+
+      expect(
+        h.memory
+          .rows(table)
+          .map(({ idempotencyKey, systemRequestKey }) => [
+            idempotencyKey,
+            systemRequestKey,
+          ]),
+      ).toEqual([
+        [null, null],
+        [null, null],
+      ]);
+    });
+
+    it("is found again by callers that only want the row", async () => {
+      const h = requestWorld();
+
+      const first = await insert(h.db, SYSTEM, KEY);
+      const { duplicate, row } = await apply(h.db, {});
+
+      expect(first).toMatchObject({
+        idempotencyKey: null,
+        systemRequestKey: KEY,
+      });
+      expect(await insert(h.db, SYSTEM, KEY)).toEqual(first);
+      expect([duplicate, row]).toEqual([true, first]);
+    });
+
+    it("shares no key with staff, whose pair works as before", async () => {
+      const h = requestWorld();
+      await insert(h.db, STAFF, KEY);
+      await insert(h.db, OTHER_STAFF, KEY);
+      expect(await apply(h.db, {})).toMatchObject({ duplicate: false });
+
+      expect(
+        await failureOf(async () => await insert(h.db, STAFF, KEY)),
+      ).toMatchObject({ code: "23505" });
+      expect(
+        h.memory
+          .rows(table)
+          .map(row => [
+            row.createdById,
+            row.idempotencyKey,
+            row.systemRequestKey,
+          ]),
+      ).toEqual([
+        [STAFF.userId, KEY, null],
+        [OTHER_STAFF.userId, KEY, null],
+        [null, null, KEY],
+      ]);
+    });
+
+    it("is not mistaken for that of an admin whose account is gone", async () => {
+      const h = requestWorld();
+      const theirs = await insert(h.db, STAFF, KEY);
+      await h.db.update(table).set({ createdById: null });
+
+      const { duplicate, row } = await apply(h.db, {});
+
+      expect(duplicate).toBe(false);
+      expect(row.id).not.toBe(theirs.id);
+    });
+  },
+);
+
+it("keeps the keys of accounts and roles apart", async () => {
+  const h = requestWorld();
+
+  const account = await SCOPES.account.apply(h.db, {});
+  const role = await SCOPES.role.apply(h.db, {});
+
+  expect([account.duplicate, role.duplicate]).toEqual([false, false]);
+});
+
+it("tells apart where a sanction of the system came from", async () => {
+  const h = requestWorld();
+  const request = {
+    endsAt: null,
+    requestKey: KEY,
+    type: "suspension" as const,
+    userId: MEMBER,
+  };
+  await applySystemAccountSanction(h.db, request);
+
+  expect(
+    await failureOf(
+      async () =>
+        await applySystemAccountSanction(h.db, {
+          ...request,
+          source: "threshold",
+        }),
+    ),
+  ).toMatchObject({ code: "conflict" });
 });

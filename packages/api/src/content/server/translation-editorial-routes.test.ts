@@ -197,6 +197,7 @@ describe("publish and unpublish", () => {
     expect(editorial.publish).toHaveBeenCalledWith(7, "pl", {
       actor: { type: "staff", userId: 1 },
       expectedVersion: 1,
+      tx: expect.anything(),
     });
     expect(emitted).toHaveBeenCalledTimes(1);
   });

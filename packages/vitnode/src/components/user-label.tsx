@@ -1,8 +1,11 @@
 import { parseEmojiIcon } from "@vitnode/api/lib/emoji-icon";
 import { cn } from "cn";
 
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
+
 import { Avatar } from "./avatar";
 import { EmojiIcon } from "./ui/emoji-icon";
+import { userProfileHref } from "./user-profile-href";
 
 const FALLBACK_AVATAR_COLOR = "64748b";
 
@@ -69,7 +72,15 @@ export const userLabelProps = ({
         />
       ) : null}
       {!!prefix && <EmojiIcon value={prefix} />}
-      <span className="truncate">{user.fullName ?? user.name}</span>
+      <span
+        className="truncate"
+        // The profile's heading shows the nickname, so a full name stays put.
+        {...(user.nameCode && !user.fullName
+          ? sharedItemPart(userProfileHref(user.nameCode), "title")
+          : {})}
+      >
+        {user.fullName ?? user.name}
+      </span>
     </>
   );
 

@@ -305,6 +305,13 @@
       "pagination": "Pagination",
       "next_page": "Next page",
       "remove": "Remove",
+      "author": {
+        "guest_mark": "(guest)",
+        "guest_name": "{name} (guest)",
+        "deleted": "Deleted user",
+        "anonymous": "Anonymous author",
+        "unknown": "Unknown author"
+      },
       "remove_named": "Remove {name}",
       "editor": {
         "paragraph": "Paragraph",
@@ -1329,6 +1336,14 @@
         "failed": {
           "title": "Sign-in interrupted",
           "desc": "We couldn’t finish signing you in. Try again or choose another sign-in method."
+        },
+        "expired": {
+          "title": "This request has expired",
+          "desc": "Start the sign-in with <provider></provider> again. Each request works once, within 10 minutes."
+        },
+        "provider_error": {
+          "title": "<provider></provider> didn’t answer",
+          "desc": "We couldn’t check your account with <provider></provider>. Try again in a moment or choose another sign-in method."
         }
       },
       "sign_up": {
@@ -6304,7 +6319,22 @@
         "success": "Role deleted",
         "successDesc": "“{name}” was deleted for good.",
         "successDescMoved": "{count, plural, one {# member} other {# members}} moved to “{name}”.",
-        "question": "Delete the role “{name}”?"
+        "question": "Delete the role “{name}”?",
+        "impact": {
+          "title": "This changes who is restricted",
+          "gained": "{count, plural, one {# member gets} other {# members get}} the new role’s restrictions: {types}.",
+          "ended": "Restrictions that end with this role: {types}.",
+          "refused": {
+            "title": "You can’t delete this role",
+            "desc": "You don’t have permission to change who is restricted here. Choose another role or ask an administrator who can."
+          }
+        },
+        "errors": {
+          "title": "Couldn’t delete the role",
+          "forbidden": "You don’t have permission to change what its members can do. Nobody was moved.",
+          "members_changed": "Members kept joining the role. Nobody was moved, so try again.",
+          "generic": "Try again in a moment."
+        }
       },
       "form": {
         "name": "Name",

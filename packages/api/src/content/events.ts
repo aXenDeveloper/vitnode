@@ -1,5 +1,9 @@
 import type { ContentIdOf } from "./ids";
-import type { ContentFieldName, ContentLocalizedFieldName } from "./types";
+import type {
+  ContentFieldName,
+  ContentFieldsOf,
+  ContentLocalizedFieldName,
+} from "./types";
 
 /**
  * The last segment of a content event name, `content.{contentTypeId}.{action}`.
@@ -7,6 +11,7 @@ import type { ContentFieldName, ContentLocalizedFieldName } from "./types";
  * {@link ContentEventsFor}. Listen with `contentEvent(definition, action)`.
  */
 export type ContentEventAction =
+  | "attribution_changed"
   | "closed"
   | "created"
   | "deleted"
@@ -29,6 +34,20 @@ export type ContentEventAction =
   | "unhidden"
   | "unpublished"
   | "updated";
+
+/**
+ * Payload of `content.{id}.attribution_changed` (needs a user field with
+ * `historicalAttribution`). It names no person: read the record again for what
+ * is public now.
+ */
+export interface ContentAttributionChangedPayload<
+  TId = number,
+  TField extends string = string,
+> {
+  contentId: TId;
+  /** The user field whose attribution was set, changed or removed. */
+  field: TField;
+}
 
 /** Payload of `content.{id}.created`. */
 export interface ContentCreatedPayload<TId = number> {
@@ -406,6 +425,29 @@ type ContentVisibilityEventsFor<TDefinition extends { id: string }> =
         >
     : Record<never, never>;
 
+type ContentAttributionFieldName<TDefinition> = string &
+  {
+    [
+      K in keyof ContentFieldsOf<TDefinition>
+    ]: ContentFieldsOf<TDefinition>[K] extends {
+      historicalAttribution: true;
+    }
+      ? K
+      : never;
+  }[keyof ContentFieldsOf<TDefinition>];
+
+type ContentAttributionEventsFor<TDefinition extends { id: string }> = [
+  ContentAttributionFieldName<TDefinition>,
+] extends [never]
+  ? Record<never, never>
+  : Record<
+      `content.${TDefinition["id"]}.attribution_changed`,
+      ContentAttributionChangedPayload<
+        ContentIdOf<TDefinition>,
+        ContentAttributionFieldName<TDefinition>
+      >
+    >;
+
 type ContentCloseEventsFor<TDefinition extends { id: string }> =
   TDefinition extends { close: { enabled: true } }
     ? Record<
@@ -434,7 +476,8 @@ type ContentMoveEventsFor<TDefinition extends { id: string }> =
  * so the payloads stay minimal.
  */
 export type ContentEventsFor<TDefinition extends { id: string }> =
-  ContentCloseEventsFor<TDefinition> &
+  ContentAttributionEventsFor<TDefinition> &
+    ContentCloseEventsFor<TDefinition> &
     ContentDeliveryEventsFor<TDefinition> &
     ContentDuplicationEventsFor<TDefinition> &
     ContentEditorialEventsFor<TDefinition> &

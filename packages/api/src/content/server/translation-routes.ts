@@ -5,6 +5,7 @@ import { HTTPException } from "hono/http-exception";
 
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
+import type { ContentDatabase } from "./service";
 import type {
   ContentTranslationEditorialOutcome,
   ContentTranslationEditorialService,
@@ -25,7 +26,10 @@ import {
   type ContentPermission,
 } from "../registry";
 import { resolveContentActor } from "./actor";
-import { contentAdminAuthorGuard } from "./author-standing";
+import {
+  contentAdminAuthorGuard,
+  writeContentAsAdmin,
+} from "./author-standing";
 import { commitContentDrafts } from "./live-store";
 import { resetContentLiveRecord } from "./live/hooks";
 import { contentLocaleRouting } from "./locale-routing";
@@ -242,14 +246,21 @@ export const buildContentTranslationRoutes = <
       const outcome = await withTranslationHttpErrors(
         "create",
         async () =>
-          buildEditorial
-            ? await editorial(c).create(id, target, values, {
-                actor: resolveContentActor(c),
-              })
-            : plainOutcome(
-                "create",
-                await translations(c).create(id, target, values),
-              ),
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "edit", id },
+            async tx =>
+              buildEditorial
+                ? await editorial(c).create(id, target, values, {
+                    actor: resolveContentActor(c),
+                    tx,
+                  })
+                : plainOutcome(
+                    "create",
+                    await translations(c).create(id, target, values, { tx }),
+                  ),
+          ),
         { contentTypeId: definition.id, itemId: id, locale: target },
       );
 
@@ -298,26 +309,31 @@ export const buildContentTranslationRoutes = <
       const outcome = await withTranslationHttpErrors(
         "update",
         async () =>
-          buildEditorial
-            ? await editorial(c).update(id, target, values, {
-                actor: resolveContentActor(c),
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "edit", id },
+            async tx => {
+              if (buildEditorial) {
+                return await editorial(c).update(id, target, values, {
+                  actor: resolveContentActor(c),
+                  expectedVersion,
+                  tx,
+                });
+              }
+              const result = await translations(c).update(id, target, values, {
                 expectedVersion,
-              })
-            : await (async () => {
-                const result = await translations(c).update(
-                  id,
-                  target,
-                  values,
-                  { expectedVersion },
-                );
+                tx,
+              });
 
-                return result
-                  ? plainOutcome("update", result.row, {
-                      changed: result.changed,
-                      changedFields: result.changedFields,
-                    })
-                  : null;
-              })(),
+              return result
+                ? plainOutcome("update", result.row, {
+                    changed: result.changed,
+                    changedFields: result.changedFields,
+                  })
+                : null;
+            },
+          ),
         { contentTypeId: definition.id, itemId: id, locale: target },
       );
       if (!outcome) {
@@ -453,26 +469,30 @@ export const buildContentTranslationRoutes = <
           c,
           translationSchemas.versionEnvelope,
         );
+        const transition = async (tx?: ContentDatabase) => {
+          if (buildEditorial) {
+            return await editorial(c)[action](id, target, {
+              actor: resolveContentActor(c),
+              expectedVersion,
+              tx,
+            });
+          }
+          const result = await translations(c)[action](id, target, {
+            expectedVersion,
+            tx,
+          });
+
+          return result
+            ? plainOutcome(action, result.row, { changed: result.changed })
+            : null;
+        };
 
         const outcome = await withTranslationHttpErrors(
           "update",
           async () =>
-            buildEditorial
-              ? await editorial(c)[action](id, target, {
-                  actor: resolveContentActor(c),
-                  expectedVersion,
-                })
-              : await (async () => {
-                  const result = await translations(c)[action](id, target, {
-                    expectedVersion,
-                  });
-
-                  return result
-                    ? plainOutcome(action, result.row, {
-                        changed: result.changed,
-                      })
-                    : null;
-                })(),
+            action === "publish"
+              ? await writeContentAsAdmin(c, model, { action, id }, transition)
+              : await transition(),
           { contentTypeId: definition.id, itemId: id, locale: target },
         );
         if (!outcome) {
@@ -611,10 +631,17 @@ export const buildContentTranslationRoutes = <
         const outcome = await withTranslationHttpErrors(
           "update",
           async () =>
-            await editorial(c).restore(id, target, revisionId, {
-              actor: resolveContentActor(c),
-              expectedVersion,
-            }),
+            await writeContentAsAdmin(
+              c,
+              model,
+              { action: "edit", id },
+              async tx =>
+                await editorial(c).restore(id, target, revisionId, {
+                  actor: resolveContentActor(c),
+                  expectedVersion,
+                  tx,
+                }),
+            ),
           { contentTypeId: definition.id, itemId: id, locale: target },
         );
         if (!outcome) {

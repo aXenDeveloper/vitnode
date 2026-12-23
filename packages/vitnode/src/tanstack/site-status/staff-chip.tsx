@@ -135,7 +135,10 @@ export const SiteOfflineStaffChip = ({
   useOfflineDocumentTitle();
 
   return (
-    <div className="fixed start-4 bottom-[calc(var(--mobile-nav-offset,0px)+max(1rem,env(safe-area-inset-bottom)))] z-40">
+    <div
+      className="fixed start-4 bottom-[calc(var(--mobile-nav-offset,0px)+max(1rem,env(safe-area-inset-bottom)))] z-40"
+      data-page-chrome="offline-chip"
+    >
       <Popover>
         <PopoverTrigger
           aria-label={t("trigger_label")}

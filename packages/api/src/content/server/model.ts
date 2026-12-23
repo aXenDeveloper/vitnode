@@ -18,6 +18,7 @@ import type { ContentTranslationModel } from "./translation-model";
 import type {
   ContentAdvancedTables,
   ContentColumnName,
+  ContentProvenanceTables,
   ContentReferences,
   ContentTableFor,
   ContentTranslationColumnName,
@@ -32,6 +33,7 @@ import { createContentDeliveryService } from "./delivery-service";
 import { createContentEditorialService } from "./editorial-service";
 import { createContentLocalizedPublicService } from "./localized-public-service";
 import { createContentLocalizedService } from "./localized-service";
+import { createContentProvenanceTables } from "./provenance-tables";
 import { createContentPublicService } from "./public-service";
 import { createContentService } from "./service";
 import { contentTableColumns, createContentTable } from "./table";
@@ -92,6 +94,12 @@ export interface ContentModel<TDefinition extends AnyContentTypeDefinition> {
     | undefined;
 
   moderationScope: ContentModerationScope | null;
+
+  /**
+   * Generated tables of `historicalAttribution` and `attachmentBindings`, each
+   * `null` until a field opts in. Export them for Drizzle Kit.
+   */
+  provenanceTables: ContentProvenanceTables;
   /** Public, allowlisted reads of published records. Needs `publicApi`. */
   publicService:
     | ((c: Context) => ContentPublicService<TDefinition>)
@@ -239,6 +247,10 @@ export const createContentModel = <
     ? contentTranslationTableColumns(definition, translationTable)
     : null;
   const translationSchemas = schemas.translation;
+  const provenanceTables = createContentProvenanceTables(definition, {
+    table,
+    translationTable,
+  });
   const translationSearch =
     translationTable && translationColumns
       ? { columns: translationColumns, table: translationTable }
@@ -263,6 +275,7 @@ export const createContentModel = <
       c,
       columns: translationColumns,
       definition,
+      provenance: provenanceTables,
       schemas: translationSchemas,
       table,
       translationTable,
@@ -349,6 +362,7 @@ export const createContentModel = <
             columns,
             definition,
             pluginId,
+            provenance: provenanceTables,
             schemas,
             table,
             translations:
@@ -370,6 +384,7 @@ export const createContentModel = <
       : undefined,
     localization: definition.localization,
     moderationScope: options.moderationScope ?? null,
+    provenanceTables,
     localizedService: localized
       ? (c: Context, options?: { pluginId?: string }) => {
           const translations = buildTranslations(c);
@@ -402,6 +417,7 @@ export const createContentModel = <
               c,
               columns,
               definition,
+              provenance: provenanceTables,
               schemas,
               table,
               translation: duplicateTranslations(c),
@@ -441,6 +457,7 @@ export const createContentModel = <
         c,
         columns,
         definition,
+        provenance: provenanceTables,
         schemas,
         table,
         translation: duplicateTranslations(c),

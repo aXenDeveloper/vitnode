@@ -45,7 +45,7 @@ You need the administrator permissions **Restrict roles** and **Edit roles**, pl
 
 It applies to whoever holds the role now or later, as a primary or secondary role, and stops for a member the moment they lose it. Members aren't notified. Root members are left alone, and you can't restrict a root role, the guest role or a role you hold.
 
-Giving a member a restricted role also needs **Restrict roles**.
+Giving a member a restricted role also needs **Restrict roles**. So does deleting a role when its members move to a restricted one. The dialog says how many members get which restrictions, and a refusal moves nobody.
 
 ## When several apply
 
@@ -61,7 +61,8 @@ Giving a member a restricted role also needs **Restrict roles**.
 - Private drafts stay private.
 - Nobody approves their own submission that a restriction asked for, even after it was lifted.
 - Lifting it publishes nothing. What already waits still needs a decision.
-- The AdminCP has no queue, so it refuses to publish a restricted administrator's own record.
+- The AdminCP has no queue, so it refuses to publish, schedule, move or show again a restricted administrator's own published record. Hiding, unpublishing and deleting it still work.
+- A publication scheduled before the restriction still runs. Cancel the schedule to stop it. One for a record that waits for approval is cancelled when its time comes.
 
 ## Check it in a plugin
 
@@ -78,6 +79,55 @@ await c.get('db').transaction(async tx => {
 })
 ```
 
+A generated AdminCP route decides the same way inside its own transaction, so a restriction applied while a save is running counts.
+
 In a form, show `ContentRestrictionNotice` from `@vitnode/core/tanstack/content` above the fields. It renders nothing for a member without a restriction.
+
+## Apply restrictions from an import
+
+Code that may run twice, such as an import, applies a restriction with a `requestKey`. A repeated key returns the first restriction with `duplicate: true`, also when it has ended or was lifted since, and changes nothing.
+
+```ts title="plugins/site-import/src/api/lib/import-restriction.ts"
+import { applySystemAccountSanction } from '@vitnode/api/lib/moderation/sanctions/write'
+import { forgetSuspension } from '@vitnode/api/lib/moderation/warnings/suspension'
+
+const { duplicate, row } = await c.get('db').transaction(
+  async tx =>
+    await applySystemAccountSanction(tx, {
+      endsAt: member.restrictedUntil,
+      reason: member.restrictionReason,
+      requestKey: `old-forum:member-${member.oldId}:posting`,
+      type: 'posting_restriction',
+      userId: member.id
+    })
+)
+if (!duplicate) forgetSuspension(c, row.userId, { disconnect: row.type === 'suspension' })
+```
+
+- `requestKey` is `source:operation`, up to 255 characters, and the same on every run. Never take it from a request.
+- Pass the dates of the source. A date counted from now differs on the next run.
+- The same key with another member, type, date, reason or source throws a `SanctionRequestError` with the code `conflict`. An unusable key throws `invalid_key`. The transaction stays usable.
+- `applySystemRoleSanction` does the same for a role. Its keys are separate.
+
+### Before you rerun an older import
+
+Restrictions the system applied before `systemRequestKey` existed kept their key in `idempotencyKey`, where a repeat was not noticed. The migration doesn't touch them: a staff restriction looks the same once its author's account is deleted. List them, decide which are yours, then lift the repeats and set `systemRequestKey` on the one you keep. Until then a rerun applies them again.
+
+```sql
+SELECT 'account' AS scope, "idempotencyKey", count(*) AS copies,
+       array_agg(id ORDER BY id) AS ids, array_agg(DISTINCT "userId") AS targets
+FROM core_moderation_sanctions
+WHERE "createdById" IS NULL AND "idempotencyKey" IS NOT NULL
+GROUP BY "idempotencyKey"
+UNION ALL
+SELECT 'role', "idempotencyKey", count(*),
+       array_agg(id ORDER BY id), array_agg(DISTINCT "roleId")
+FROM core_moderation_role_sanctions
+WHERE "createdById" IS NULL AND "idempotencyKey" IS NOT NULL
+GROUP BY "idempotencyKey"
+ORDER BY copies DESC;
+```
+
+## Refused writes
 
 A refused public write answers `403` with the issue code `posting_restricted`, or `approval_required` when the write can't be reviewed.

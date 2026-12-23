@@ -21,6 +21,7 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { AuthorAttribution } from "@/components/author-attribution";
 import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
 import { IgnoredContent } from "@/components/ignored-content";
@@ -63,7 +64,11 @@ import {
   useIsPostingRestricted,
 } from "../content/restriction";
 import { ContentCommentsActivity, placeContentActivity } from "./activity";
-import { contentCommentAuthor, contentCommentAuthorName } from "./author";
+import {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 import {
   CardThreadContext,
   commentAnchorIdOf,
@@ -267,9 +272,9 @@ export const ContentCommentItem = <TRecord,>({
                     user={person}
                   />
                 ) : (
-                  <span className="text-muted-foreground font-medium">
-                    {t("deleted_user")}
-                  </span>
+                  <AuthorAttribution
+                    attribution={contentCommentAttribution(record)}
+                  />
                 )}
               </span>
               <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap">

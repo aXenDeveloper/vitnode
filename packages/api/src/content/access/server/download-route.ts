@@ -1,8 +1,10 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
 import { and, eq } from "drizzle-orm";
 
+import type { ContentId } from "../../ids";
 import type { AnyContentModel, ContentModel } from "../../server/model";
 import type { AnyContentTypeDefinition } from "../../types";
 
@@ -12,11 +14,15 @@ import { attachStoredFile } from "../../../lib/file-download";
 import { buildRoute } from "../../../lib/route";
 import { contentTypeName } from "../../admin/labels";
 import { parseContentId } from "../../ids";
+import { contentRecordHasConfirmedFile } from "../../server/file-bindings";
 import { canViewHiddenContentRecord } from "../../server/hidden-access";
+import { contentDefinitionOf } from "../../server/model";
+import { createContentParentVisibility } from "../../server/parent-visibility";
 import {
   contentPublicReadCondition,
   publicationColumns,
 } from "../../server/publication";
+import { resolveContentThreadRoot } from "../../server/thread-access";
 import { CONTENT_ACCESS_REQUIRED_CODE } from "../const";
 import { canAccessContentRecord } from "./decide";
 import { contentRecordHasFile } from "./files";
@@ -27,10 +33,47 @@ import {
 import { contentAccessCondition } from "./source";
 
 /**
+ * Whether the reader may open what the record hangs off, by the rule every
+ * other read of it follows: a published and visible parent, or a hidden thread
+ * root this reader may see. `true` for a record that has no such parent.
+ */
+const isParentReadable = async (
+  c: Context,
+  model: AnyContentModel,
+  itemId: ContentId,
+): Promise<boolean> => {
+  const definition = contentDefinitionOf(model);
+  const columns = model.columns as Record<string, PgColumn>;
+  const parent = createContentParentVisibility(c, definition, columns);
+  if (!parent) return true;
+
+  const { enabled: threaded, rootField } = definition.thread;
+  const table: PgTable = model.table;
+  const [row] = await c
+    .get("db")
+    .select({
+      ...parent.selection,
+      root: threaded ? columns[rootField] : columns.id,
+    })
+    .from(table)
+    .where(eq(columns.id, itemId))
+    .limit(1);
+  if (!row) return false;
+  if ((await parent.visible([row])).length > 0) return true;
+
+  return (
+    threaded &&
+    (await resolveContentThreadRoot(c, definition, row.root)) !== null
+  );
+};
+
+/**
  * `GET /{publicApi.path}/{id}/files/{fileId}`: one file of one record, for a
  * reader the record's access rules let in - images with `read`, anything else
  * with `downloadAttachments` as well. The file has to belong to the record
- * (a file field, or a rich-text document of it), whatever id the URL names.
+ * (a file field, or a rich-text document of it), whatever id the URL names,
+ * and come from its author, from staff, or from a confirmation of this very
+ * place (`bindContentAttachment`). A reply is only as readable as its thread.
  * Private files leave storage only through here. Plugins do not call this
  * directly; `buildContentPublicModule` mounts it.
  */
@@ -121,6 +164,7 @@ export const contentFileDownloadRoute = <
             model: accessModel,
           })));
       if (!readable) return missing();
+      if (!(await isParentReadable(c, accessModel, itemId))) return missing();
 
       if (!(await contentRecordHasFile(c, accessModel, itemId, fileId))) {
         return missing();
@@ -159,7 +203,12 @@ export const contentFileDownloadRoute = <
           file.userId !== null &&
           ((await isStaff(c, { type: "admin", userId: file.userId })) ||
             (await isStaff(c, { type: "moderator", userId: file.userId })));
-        if (!byAuthor && !byStaff) return missing();
+        const confirmed =
+          !byAuthor &&
+          !byStaff &&
+          file.visibility === "private" &&
+          (await contentRecordHasConfirmedFile(c, accessModel, itemId, fileId));
+        if (!byAuthor && !byStaff && !confirmed) return missing();
       }
 
       const isImage = file.mimeType?.startsWith("image/") === true;

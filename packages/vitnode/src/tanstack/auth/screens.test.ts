@@ -59,7 +59,13 @@ describe("ssoCallbackResult", () => {
     });
   });
 
-  it.each(["invalid_state", "server_error", "unknown_provider"] as const)(
+  it("says when the request was used up", () => {
+    expect(ssoCallbackResult({ ok: false, reason: "invalid_state" })).toEqual({
+      failure: "expired",
+    });
+  });
+
+  it.each(["server_error", "unknown_provider"] as const)(
     "collapses %s, which a visitor cannot act on differently",
     reason => {
       expect(ssoCallbackResult({ ok: false, reason })).toEqual({

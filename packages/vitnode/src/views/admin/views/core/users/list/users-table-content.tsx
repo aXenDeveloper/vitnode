@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
+import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 
 import type { AdminUserRow, AdminUsersPage } from "./users-query";
@@ -177,11 +178,18 @@ export const UsersAdminTableContent = ({
           accessorKey: "name",
           cell: ({ row }) => (
             <div className="flex items-center gap-3">
-              <Avatar size={32} user={row} />
+              <Avatar
+                size={32}
+                user={row}
+                {...sharedItemPart(`/admin/core/users/${row.id}`, "avatar")}
+              />
 
               <div className="flex flex-col">
                 <div className="flex flex-wrap items-center gap-2">
-                  <UserFormat user={row} />
+                  <UserFormat
+                    user={row}
+                    {...sharedItemPart(`/admin/core/users/${row.id}`, "title")}
+                  />
                   {row.isHeld ? (
                     <Badge variant="warning">
                       <LockKeyIcon aria-hidden weight="duotone" />

@@ -28,6 +28,15 @@ const DocsNavTitle = ({ className }: React.ComponentProps<'a'>) => (
   </Link>
 )
 
+// Fumadocs renders both, and its links count as page content otherwise.
+const DocsSidebar = () => <Sidebar data-page-transition="fade" />
+
+const DocsSidebarDrawer = () => (
+  <div className="contents" data-page-transition="fade">
+    <SidebarDrawer />
+  </div>
+)
+
 const DocsSidebarProvider = ({
   children,
   ...props
@@ -66,8 +75,8 @@ export const DocsShellContent = ({
           slots={{
             navTitle: DocsNavTitle,
             sidebar: {
-              drawer: SidebarDrawer,
-              main: Sidebar,
+              drawer: DocsSidebarDrawer,
+              main: DocsSidebar,
               provider: DocsSidebarProvider,
             },
           }}

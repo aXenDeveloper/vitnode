@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import type { EventEmitResult } from "../../models/events";
 import type {
+  ContentAttributionChangedPayload,
   ContentClosedPayload,
   ContentCreatedPayload,
   ContentDeletedPayload,
@@ -41,6 +42,7 @@ import { invalidateContentPages } from "./page-cache";
 import { publishContentRefresh } from "./refresh/publish";
 
 type ContentPayload =
+  | ContentAttributionChangedPayload<ContentId>
   | ContentClosedPayload<ContentId>
   | ContentCreatedPayload<ContentId>
   | ContentDeletedPayload<ContentId>

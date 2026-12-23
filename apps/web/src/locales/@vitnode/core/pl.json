@@ -934,7 +934,22 @@
         "successDesc": "Rola „{name}” została trwale usunięta.",
         "successDescMoved": "Przeniesiono {count, plural, one {# użytkownika} few {# użytkowników} many {# użytkowników} other {# użytkownika}} do roli „{name}”.",
         "title": "Usuń rolę",
-        "question": "Usunąć rolę „{name}”?"
+        "question": "Usunąć rolę „{name}”?",
+        "impact": {
+          "title": "To zmieni, kogo dotyczą ograniczenia",
+          "gained": "{count, plural, one {# użytkownik przejmie} few {# użytkownicy przejmą} many {# użytkowników przejmie} other {# użytkownika przejmie}} ograniczenia nowej roli: {types}.",
+          "ended": "Ograniczenia, które znikną z tą rolą: {types}.",
+          "refused": {
+            "title": "Nie możesz usunąć tej roli",
+            "desc": "Nie masz uprawnień, by zmieniać, kogo dotyczą te ograniczenia. Wybierz inną rolę lub poproś administratora, który je ma."
+          }
+        },
+        "errors": {
+          "title": "Nie udało się usunąć roli",
+          "forbidden": "Nie masz uprawnień, by zmieniać, co mogą jej użytkownicy. Nikogo nie przeniesiono.",
+          "members_changed": "Do roli wciąż dołączali użytkownicy. Nikogo nie przeniesiono, więc spróbuj ponownie.",
+          "generic": "Spróbuj ponownie za chwilę."
+        }
       },
       "edit": {
         "submit": "Zapisz zmiany",
@@ -5338,6 +5353,14 @@
         "failed": {
           "title": "Logowanie przerwane",
           "desc": "Nie udało się dokończyć logowania. Spróbuj ponownie lub wybierz inną metodę logowania."
+        },
+        "expired": {
+          "title": "To żądanie wygasło",
+          "desc": "Zacznij logowanie przez <provider></provider> od nowa. Każde żądanie działa raz, przez 10 minut."
+        },
+        "provider_error": {
+          "title": "<provider></provider> nie odpowiada",
+          "desc": "Nie udało się sprawdzić Twojego konta w <provider></provider>. Spróbuj ponownie za chwilę lub wybierz inną metodę logowania."
         }
       },
       "verify_email": {
@@ -6162,6 +6185,13 @@
       },
       "theme_switcher": "Zmień motyw",
       "toggle_sidebar": "Przełącz pasek boczny",
+      "author": {
+        "guest_mark": "(gość)",
+        "guest_name": "{name} (gość)",
+        "deleted": "Usunięty użytkownik",
+        "anonymous": "Anonimowy autor",
+        "unknown": "Nieznany autor"
+      },
       "skip_to_content": "Przejdź do treści",
       "user_bar": {
         "admin_cp": "AdminCP",

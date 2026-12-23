@@ -43,6 +43,7 @@ import {
   Highlight,
   ItemHiddenIcon,
   ResultLink,
+  resultTitlePart,
   type SearchActivity,
 } from "./search-feed-primitives";
 import {
@@ -77,7 +78,9 @@ const useSnippet = (content: string): string =>
 const ItemTitle = ({ item }: { item: SearchResultItem }) =>
   item.url ? (
     <ResultLink className="hover:underline" href={item.url}>
-      <Highlight text={item.title} />
+      <span className="block truncate" {...resultTitlePart(item.url)}>
+        <Highlight text={item.title} />
+      </span>
     </ResultLink>
   ) : (
     <Highlight text={item.title} />

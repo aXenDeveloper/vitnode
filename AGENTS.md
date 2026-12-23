@@ -96,6 +96,12 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - Any screen, dialog or table must work from a 320px phone to a wide desktop, and in short windows. Use the `responsive-strategy` skill when you build or change layout: content decides the breakpoints, footer buttons of a dialog stay on one line when they fit, and nothing scrolls the page sideways.
 - After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
 - When an action makes content appear, disappear or reorder (mark an answer, change a sort, a block that opens), animate it with the `emil-animations` skill so nothing jumps: open and close its space (`grid-rows-[0fr]`→`[1fr]`) instead of popping it in, move reordered items from their old place (FLIP), and keep leaving content on screen until it has folded away. Use `transform` and `opacity`, 150–300 ms, ease-out to enter, ease-in-out to move, exits faster than enters. No motion on page load or for keyboard navigation, and an opacity-only path for reduced motion. Check it frame by frame, and make sure that content on screen never shows through the content passing over it.
+- Use view transitions more: every route change should move like one product. Use the `page-transitions` skill when you add a page, a layout, a tab bar or a list that opens a detail page. The runtime in `packages/vitnode/src/tanstack/view-transitions` picks the motion by itself (forward, back, tab or fade); your part is to mark the page:
+  - A list row and its detail page share the title, and the cover or avatar when both show it: `sharedItemPart(path, "title")` in the row, `sharedPagePart("title")` on the page. At most three small parts, on an element that hugs its text or image, never on a whole card.
+  - A layout with its own title, tabs or side nav wraps its children in `PageRegion`, so only the panel moves.
+  - A link that goes up but not to a parent path ("All articles", a category badge) gets `data-page-transition="back"`; a menu of unrelated sections gets `"fade"`. Tabs that change the route are links with `role="tab"`.
+  - A bar that is fixed or sticky over the page from outside the region gets `data-page-chrome="unique-name"`.
+  - Never write a `view-transition-name` in a list or call `document.startViewTransition` for navigation. Warm the data in the route's loader: a page that isn't ready within 100 ms and shares no part with the clicked item fades instead of sliding.
 
 ### Social media covers
 
@@ -111,7 +117,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - People with an account are members and the site is run by administrators and moderators. The panels are AdminCP and ModCP.
 - Change the English and the Polish text together when the meaning changes. Update docs that quote a label you renamed.
 
-Both skills are pinned in `skills-lock.json`. If they're missing from `.agents/skills`, restore them with `npx skills@latest install`, then check your copy with `node .agents/skills/ux-writing/scripts/check-ux-writing.mjs <dir>`.
+The `responsive-strategy`, `page-transitions` and `ux-writing` skills are pinned in `skills-lock.json`. If they're missing from `.agents/skills`, restore them with `npx skills@latest install`, then check your copy with `node .agents/skills/ux-writing/scripts/check-ux-writing.mjs <dir>` and your transitions with `node .agents/skills/page-transitions/scripts/check-page-transitions.mjs <dir>`.
 
 ### Docs and JSDoc
 

@@ -27,7 +27,11 @@ export const MobileNavDrawerContent = (props: MobileNavDrawerProps) => (
         {props.children(DrawerTitle)}
       </DrawerContent>
     ) : (
-      <DrawerContent aria-describedby={undefined} className="max-h-[85dvh]">
+      <DrawerContent
+        aria-describedby={undefined}
+        className="max-h-[85dvh]"
+        data-page-transition="fade"
+      >
         <DrawerTitle className="sr-only">{props.title}</DrawerTitle>
         <div className="overflow-y-auto overscroll-contain px-2 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
           <MobileNavLinks

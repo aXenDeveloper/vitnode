@@ -256,7 +256,11 @@ const ApprovalNotice = ({
         <AlertTitle>{t("pending_create.title")}</AlertTitle>
         <AlertDescription>
           {t("pending_create.desc")}{" "}
-          <HrefLink className="font-medium underline" href={FORUM_PENDING_HREF}>
+          <HrefLink
+            className="font-medium underline"
+            data-page-transition="back"
+            href={FORUM_PENDING_HREF}
+          >
             {t("pending_create.link")}
           </HrefLink>
         </AlertDescription>
@@ -413,6 +417,7 @@ const TopicEditForm = ({
               <div className="flex min-w-0 flex-col gap-1.5">
                 <HrefLink
                   className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
+                  data-page-transition="back"
                   href={
                     published && current.slug !== null
                       ? topicHref(current.slug)

@@ -74,6 +74,8 @@ export interface ContentCellLabels {
 
 export interface ContentTableColumnsArgs {
   columnSpecs: readonly ContentColumnSpec[];
+  /** The page a row opens, when the content type edits on one. */
+  hrefOf?: (row: ContentRowData) => string;
   labels: ContentCellLabels;
   registration: Pick<ContentTypeFrontendRegistration, "columns">;
   /**
@@ -99,6 +101,7 @@ export interface ContentTableColumnsArgs {
  */
 export const buildContentTableColumns = ({
   columnSpecs,
+  hrefOf,
   labels,
   registration,
   renderRowActions,
@@ -115,6 +118,7 @@ export const buildContentTableColumns = ({
           <ContentCell
             emptyLabel={labels.empty}
             hiddenLabel={labels.hidden}
+            href={hrefOf?.(row)}
             row={row}
             spec={spec}
             statusLabels={labels.status}

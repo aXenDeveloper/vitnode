@@ -108,6 +108,7 @@ const EditProfileAction = ({
   return (
     <Link
       className={cn(buttonVariants({ size, variant: "outline" }))}
+      data-page-transition="fade"
       to={USER_HEADER_HREF.settings}
     >
       <UserGearIcon aria-hidden="true" weight="duotone" />

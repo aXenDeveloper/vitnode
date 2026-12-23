@@ -24,6 +24,40 @@ describe("where a settings round trip lands", () => {
     });
   });
 
+  it("sends a signed answer on, but never beside a code or with a repeated field", async () => {
+    const complete = vi.fn(async (_args: object) =>
+      Promise.resolve({ intent: "link" as const, ok: true as const }),
+    );
+    const land = async (search: { code?: string; openid: string }) =>
+      await ssoConnectionCallbackTarget({
+        complete,
+        providerId: "steam",
+        search: { ...search, state: STATE },
+      });
+
+    expect(await land({ openid: "openid.sig=a%2Bb%3D" })).toEqual({
+      connected: "steam",
+    });
+    for (const search of [
+      { code: "c", openid: "openid.sig=a" },
+      { openid: "openid.sig=a&openid.sig=b" },
+    ]) {
+      expect(await land(search)).toEqual({
+        error: "invalid_state",
+        provider: "steam",
+      });
+    }
+    expect(complete.mock.calls).toEqual([
+      [
+        {
+          assertion: { "openid.sig": "a+b=" },
+          providerId: "steam",
+          state: STATE,
+        },
+      ],
+    ]);
+  });
+
   it("opens the import preview after an import round trip", async () => {
     expect(
       await ssoConnectionCallbackTarget({

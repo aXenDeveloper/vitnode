@@ -3,6 +3,7 @@ import type { Folder } from 'fumadocs-core/page-tree'
 import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { CopyButton } from '@vitnode/core/components/ui/copy-button'
+import { sharedPagePart } from '@vitnode/core/tanstack/view-transitions'
 import { useTreePath } from 'fumadocs-ui/contexts/tree'
 import {
   DocsDescription,
@@ -97,7 +98,7 @@ export const DocsPageHeader = ({
             </div>
           )}
           <DocsTitle className="text-3xl tracking-tight text-balance @xl:text-4xl">
-            {title}
+            <span {...sharedPagePart('title')}>{title}</span>
           </DocsTitle>
           <DocsDescription className="mb-0 text-lg leading-relaxed text-pretty">
             {description}

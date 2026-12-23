@@ -1,3 +1,4 @@
+import type { SsoAssertion } from "@vitnode/api/lib/shared/sso-assertion";
 import type {
   SsoConnectionIntent,
   SsoProfileField,
@@ -81,6 +82,7 @@ export const startSsoConnectionInBrowser: StartSsoConnection = async ({
 };
 
 export type CompleteSsoConnectionFailure =
+  | "access_denied"
   | "account_mismatch"
   | "account_taken"
   | "invalid_state"
@@ -99,6 +101,7 @@ export type CompleteSsoConnectionResult =
     };
 
 const COMPLETE_FAILURES: readonly CompleteSsoConnectionFailure[] = [
+  "access_denied",
   "account_mismatch",
   "account_taken",
   "invalid_state",
@@ -107,22 +110,24 @@ const COMPLETE_FAILURES: readonly CompleteSsoConnectionFailure[] = [
   "provider_error",
 ];
 
+/** What the provider sent back: a code, or a signed OpenID 2.0 answer. */
+export type SsoConnectionResponse =
+  | { assertion: SsoAssertion }
+  | { code: string; user?: string };
+
 export const completeSsoConnectionInBrowser = async ({
-  code,
   providerId,
   state,
-  user,
-}: {
-  code: string;
+  ...response
+}: SsoConnectionResponse & {
   providerId: string;
   state: string;
-  user?: string;
 }): Promise<CompleteSsoConnectionResult> => {
   try {
-    const response = await fetcherClient({
+    const answer = await fetcherClient({
       plugin: manifest.id,
       args: {
-        body: { code, state, ...(user ? { user } : {}) },
+        body: { ...response, state },
         params: providerParam(providerId),
       },
       method: "post",
@@ -131,15 +136,15 @@ export const completeSsoConnectionInBrowser = async ({
       path: "/{providerId}/callback",
     });
 
-    if (response.status === 200) {
-      const body = await response.json();
+    if (answer.status === 200) {
+      const body = await answer.json();
       if ("intent" in body) {
         return { intent: body.intent, ok: true, results: body.results };
       }
     }
-    if (response.status === 401) return failed("unauthenticated");
+    if (answer.status === 401) return failed("unauthenticated");
 
-    const errorCode = await errorCodeOf(response);
+    const errorCode = await errorCodeOf(answer);
 
     return failed(
       COMPLETE_FAILURES.find(failure => failure === errorCode) ??

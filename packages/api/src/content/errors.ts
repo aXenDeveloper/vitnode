@@ -1,4 +1,4 @@
-import type { CONTENT_ADVANCED_CODES } from "./const";
+import type { CONTENT_ADVANCED_CODES, CONTENT_PROVENANCE_CODES } from "./const";
 import type { ContentId } from "./ids";
 import type { ContentScheduleCode } from "./schedules";
 
@@ -424,6 +424,46 @@ export class ContentDuplicateUniqueRequired extends ContentEngineError {
   }
 
   readonly fields: string[];
+}
+
+export type ContentProvenanceCode =
+  (typeof CONTENT_PROVENANCE_CODES)[keyof typeof CONTENT_PROVENANCE_CODES];
+
+/**
+ * A provenance write that cannot apply as sent: an unknown record, a field
+ * that did not opt in, a file that is missing, public or not in the document.
+ *
+ * For the server code that made the call, which branches on `code`. The
+ * message never repeats a rejected name, so it is safe to log. A record whose
+ * stored state differs from the request is not an error: the functions return
+ * `status: "conflict"` for it.
+ */
+export class ContentProvenanceError extends ContentEngineError {
+  constructor(
+    message: string,
+    {
+      code,
+      contentTypeId,
+      field,
+      itemId,
+    }: {
+      code: ContentProvenanceCode;
+      contentTypeId: string;
+      field: string;
+      itemId: ContentId;
+    },
+  ) {
+    super(message, { contentTypeId });
+
+    this.name = "ContentProvenanceError";
+    this.code = code;
+    this.field = field;
+    this.itemId = itemId;
+  }
+
+  readonly code: ContentProvenanceCode;
+  readonly field: string;
+  readonly itemId: ContentId;
 }
 
 export type ContentPublicWriteDenial =

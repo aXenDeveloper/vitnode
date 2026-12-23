@@ -1,0 +1,76 @@
+---
+title: Steam
+description: Add Steam sign-in to VitNode over OpenID 2.0, with no app to register and no API key, and recognize members by their SteamID64.
+icon: GameController
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+
+import login from './steam/login.webp'
+
+Add a **Steam** button for players. Steam uses OpenID 2.0, so there is no app to register and no key or secret to set.
+
+## Before you begin
+
+- A running VitNode app. [SSO](/docs/dev/sso) explains [where the API config lives](/docs/dev/sso#where-the-files-live) and how accounts link.
+- `VITNODE_WEB_URL` with the public address of the site. It has to be HTTPS in production. Steam shows this address to the member and sends them back to `{VITNODE_WEB_URL}/login/sso/steam`.
+- An [email adapter](/docs/dev/email#configuring-email-adapters). Steam shares no email, so every new member [confirms an address by email](/docs/dev/sso/email-confirmation).
+
+## Register the adapter
+
+Add `SteamSSOApiPlugin` to `authorization.ssoAdapters` in the API's `vitnode.api.config.ts`, then restart the dev server. No `authorization` block yet? Copy the one from [SSO](/docs/dev/sso#add-the-adapter-to-ssoadapters).
+
+```ts title="src/vitnode.api.config.ts (excerpt)"
+import { SteamSSOApiPlugin } from '@vitnode/api/adapters/sso/steam' // [!code ++]
+import { buildApiConfig } from '@vitnode/api/vitnode.config'
+
+export const vitNodeApiConfig = buildApiConfig({
+  // ...
+  authorization: {
+    ssoAdapters: [
+      // ...
+      SteamSSOApiPlugin(), // [!code ++]
+    ],
+  },
+})
+```
+
+## Check the result
+
+Open `/login`, press **Steam** and sign in there. The first time, VitNode asks for an email and sends a confirmation link; open it in the same browser. After that, the same Steam account signs straight in.
+
+<ImgDocs alt="The sign-in card with a Steam button above the passkey button and the email form" src={login} />
+
+| Problem                                       | Cause                                                                             |
+| --------------------------------------------- | --------------------------------------------------------------------------------- |
+| The button only shows an error toast          | `VITNODE_WEB_URL` isn't HTTPS in production. The server log says so               |
+| Steam shows another address than your site's  | `VITNODE_WEB_URL` is wrong                                                        |
+| **This request has expired**                  | The answer was used before, came after 10 minutes, or Steam didn't confirm it     |
+| **Steam didn't answer**                       | Steam was down or too slow. VitNode waits 10 seconds and doesn't ask twice        |
+| New visitors see **We need a verified email** | No email adapter is configured                                                    |
+
+## What VitNode stores
+
+| Setting        | Value                                              |
+| -------------- | -------------------------------------------------- |
+| Account ID     | The SteamID64, such as `76561198000000001`, as text |
+| Email trusted  | Never; Steam shares none                           |
+| Profile fields | None. Names, avatars and owned games are not read  |
+
+A SteamID64 is larger than the integers JavaScript counts exactly. Never turn it into a `Number`.
+
+## Bring connections from another system
+
+A member whose Steam connection you import signs in without a password or an email. One row in `core_users_sso` makes the connection:
+
+| Column              | Value                  |
+| ------------------- | ---------------------- |
+| `userId`            | The member             |
+| `providerId`        | `steam`                |
+| `providerAccountId` | The SteamID64, as text |
+
+Before you import:
+
+1. Sign in with a Steam account you control on a test site, and compare its SteamID64 with what the old system stored for it. Some systems keep another form of the ID.
+2. Import only connections the old system verified. A SteamID in a profile field proves nothing: anyone could have typed it.
+3. Leave out disabled connections, and accounts that two members claim. List them and decide one by one.

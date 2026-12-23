@@ -12,6 +12,7 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { useAuthorAttributionName } from "@/components/author-attribution";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -32,7 +33,11 @@ import type { ContentCommentHideFormProps } from "./hide-form";
 import type { ContentCommentNode } from "./thread";
 import type { ContentCommentEditable } from "./use-content-comments";
 
-import { contentCommentAuthor, contentCommentAuthorName } from "./author";
+import {
+  contentCommentAttribution,
+  contentCommentAuthor,
+  contentCommentAuthorName,
+} from "./author";
 import { ContentCommentsClosedNote } from "./closed-note";
 import { useContentCommentErrorToast, useContentCommentsContext } from "./root";
 
@@ -242,8 +247,10 @@ export const ContentCommentActions = ({
     React.useState<MenuOrigin | null>(null);
   const { canDelete, canEdit, canHide, canReport, canWarn } = item.permissions;
   const isHidden = node.hidden;
+  const attributionName = useAuthorAttributionName();
   const name =
     contentCommentAuthorName(contentCommentAuthor(node.record)) ??
+    attributionName(contentCommentAttribution(node.record)) ??
     t("deleted_user");
 
   if (

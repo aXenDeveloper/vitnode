@@ -95,9 +95,11 @@ export const contentSitemapPageCacheTags = (
 
 /**
  * Changes after which a page must not be served again, even once. `moved` is
- * here because the new container may be one guests cannot read.
+ * here because the new container may be one guests cannot read, and
+ * `attribution_changed` because it may have erased somebody's name.
  */
 const HARD_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
+  "attribution_changed",
   "deleted",
   "delivery_redirect_created",
   "delivery_slug_changed",

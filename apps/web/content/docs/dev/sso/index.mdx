@@ -1,6 +1,6 @@
 ---
 title: SSO
-description: Add OAuth 2.0 and OpenID Connect sign-in to VitNode with 15 built-in providers, such as Google, Apple and Microsoft, or a custom adapter.
+description: Add OAuth 2.0 and OpenID Connect sign-in to VitNode with 16 built-in providers, such as Google, Apple and Microsoft, or a custom adapter.
 icon: Key
 ---
 
@@ -141,6 +141,7 @@ Every import path starts with `@vitnode/api/adapters/sso/`. "Refused" means the 
 | [PayPal](/docs/dev/sso/paypal)       | `PayPalSSOApiPlugin` from `.../sso/paypal`       | With `confirmed` or `email_verified`      | No, needs HTTPS           |
 | [Reddit](/docs/dev/sso/reddit)       | `RedditSSOApiPlugin` from `.../sso/reddit`       | Never; confirmed by email                 | Yes                       |
 | [Slack](/docs/dev/sso/slack)         | `SlackSSOApiPlugin` from `.../sso/slack`         | With `email_verified`                     | HTTPS tunnel              |
+| [Steam](/docs/dev/sso/steam)         | `SteamSSOApiPlugin` from `.../sso/steam`         | Never; confirmed by email                 | Yes                       |
 | [TikTok](/docs/dev/sso/tiktok)       | `TikTokSSOApiPlugin` from `.../sso/tiktok`       | Never; confirmed by email                 | No, needs HTTPS           |
 | [Twitch](/docs/dev/sso/twitch)       | `TwitchSSOApiPlugin` from `.../sso/twitch`       | With `email_verified`                     | Yes                       |
 | [Twitter (X)](/docs/dev/sso/twitter) | `TwitterSSOApiPlugin` from `.../sso/twitter`     | `confirmed_email`, when shared            | `http://127.0.0.1`        |

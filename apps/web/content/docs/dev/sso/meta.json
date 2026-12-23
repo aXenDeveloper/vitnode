@@ -1,6 +1,6 @@
 {
   "title": "SSO",
-  "description": "OAuth and OpenID Connect sign-in with 15 built-in providers or your own adapter",
+  "description": "OAuth, OpenID Connect and Steam sign-in with 16 built-in providers or your own adapter",
   "icon": "Key",
   "pages": [
     "index",
@@ -21,6 +21,7 @@
     "paypal",
     "reddit",
     "slack",
+    "steam",
     "tiktok",
     "twitch",
     "twitter",

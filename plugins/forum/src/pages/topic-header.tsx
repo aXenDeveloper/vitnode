@@ -3,6 +3,7 @@ import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { ContentTagLinks } from "@vitnode/core/components/tags/tag-links";
 import { HrefLink } from "@vitnode/core/tanstack/link";
+import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import { useTranslations } from "use-intl";
 
 import type { TopicPageData } from "./topic-data";
@@ -59,6 +60,7 @@ export const TopicHeader = ({
         {/* Back to the topic's forum, like the new and edit topic pages. */}
         <HrefLink
           className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
+          data-page-transition="back"
           href={forum ? forumHref(forum.slug) : FORUM_HREF}
         >
           <ArrowLeftIcon aria-hidden="true" className="size-4" />
@@ -69,8 +71,9 @@ export const TopicHeader = ({
           <div className="flex items-start gap-3">
             <TopicLabels closed={closed} topicId={topic.id} />
             <h1
-              className="text-foreground min-w-0 flex-1 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl"
+              className="text-foreground min-w-0 text-2xl leading-tight font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl"
               id={TOPIC_TITLE_ID}
+              {...sharedPagePart("title")}
             >
               {title}
             </h1>
@@ -82,13 +85,19 @@ export const TopicHeader = ({
       {/* The title keeps the full width; the actions sit on the author's row. */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3 text-sm leading-relaxed">
-          <span className="flex shrink-0 rounded-full">
+          <span
+            className="flex shrink-0 rounded-full"
+            {...sharedPagePart("avatar")}
+          >
             <PersonAvatar person={topic.author} size={40} />
           </span>
           <div className="flex min-w-0 flex-col">
             {/* A flex row, so a long name truncates instead of overflowing. */}
             <span className="flex min-w-0 font-medium">
-              <PersonName person={topic.author} />
+              <PersonName
+                attribution={topic.authorAttribution}
+                person={topic.author}
+              />
             </span>
             <span className="text-muted-foreground tabular-nums">
               <TimeAgo date={posted} />
@@ -102,6 +111,7 @@ export const TopicHeader = ({
         >
           <TopicActionsMenu
             author={topic.author}
+            authorAttribution={topic.authorAttribution}
             closed={closed}
             forumId={topic.forum}
             forumSlug={railProps.trail.at(-1)?.slug}

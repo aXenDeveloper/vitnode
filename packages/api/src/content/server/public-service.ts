@@ -28,12 +28,17 @@ import type { ContentPageInfo } from "./service";
 import { withPagination } from "../../lib/with-pagination";
 import { contentPublicAccessCondition } from "../access/server/source";
 import {
+  contentAttributionKey,
+  hasHistoricalAttribution,
+} from "../attribution-key";
+import {
   CONTENT_PUBLIC_DEFAULT_PAGE_SIZE,
   CONTENT_PUBLIC_MAX_PAGE_SIZE,
 } from "../const";
 import { ContentEngineError } from "../errors";
 import { contentRelationStrategy, parseContentId } from "../ids";
 import { isContentReferenceCollection, splitContentFieldPath } from "../paths";
+import { zodContentPublicAttribution } from "../public-attribution";
 import { isContentPublicPerson } from "../public-person";
 import { publicOrderableColumns } from "../registry";
 import { groupPublicLeafPaths } from "../schemas";
@@ -359,6 +364,14 @@ export const createContentPublicProjector = <
       }
 
       projected[name] = isContentPublicPerson(person) ? person : null;
+      if (hasHistoricalAttribution(definition.fields[name])) {
+        const key = contentAttributionKey(name);
+        const attribution = zodContentPublicAttribution.safeParse(row[key]);
+        projected[key] =
+          projected[name] === null && attribution.success
+            ? attribution.data
+            : null;
+      }
     }
 
     if (exposesId) projected.id = row.id;

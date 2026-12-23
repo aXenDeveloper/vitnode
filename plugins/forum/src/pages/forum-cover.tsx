@@ -115,7 +115,8 @@ export const ForumIconTile = ({
   className,
   forum,
   glyphClassName = "*:size-7 *:text-3xl",
-}: {
+  ...props
+}: Omit<React.ComponentProps<"span">, "children"> & {
   /** Size and background; the background must match the surface below. */
   className: string;
   forum: Pick<Forum, "metadata">;
@@ -127,6 +128,7 @@ export const ForumIconTile = ({
       "flex shrink-0 rounded-2xl p-1 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_8px_-2px_rgb(0_0_0/0.12)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1)]",
       className,
     )}
+    {...props}
   >
     <ForumIcon
       className={cn("size-full rounded-xl", glyphClassName)}

@@ -60,6 +60,33 @@
   background-attachment: local;
 }
 
+/* These stay over the article while it moves. Fumadocs renders them, so they
+   are named here instead of with `data-page-chrome`. */
+:root:active-view-transition-type(vitnode-region) {
+  & #nd-subnav,
+  & #nd-sidebar-mobile,
+  & div:has(+ #nd-page-panel),
+  & #nd-page-panel > header {
+    view-transition-class: vitnode-chrome;
+  }
+
+  & #nd-subnav {
+    view-transition-name: docs-subnav;
+  }
+
+  & #nd-sidebar-mobile {
+    view-transition-name: docs-drawer;
+  }
+
+  & div:has(+ #nd-page-panel) {
+    view-transition-name: docs-toc;
+  }
+
+  & #nd-page-panel > header {
+    view-transition-name: docs-page-bar;
+  }
+}
+
 :root:not(.dark) #fd-spacious-layout .prose {
   --tw-prose-body: oklch(0.373 0.003 264);
 }

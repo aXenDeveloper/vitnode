@@ -19,6 +19,7 @@ import {
   Highlight,
   ItemHiddenIcon,
   ResultLink,
+  resultTitlePart,
 } from "./search-feed-primitives";
 import { searchSnippetAround, useSearchHighlight } from "./search-highlight";
 
@@ -174,7 +175,9 @@ export const TimelineCard = ({
             {parent && item.url && parent !== item.url ? (
               <>
                 <ActivityLink href={parent}>
-                  <Highlight text={title} />
+                  <span {...resultTitlePart(parent)}>
+                    <Highlight text={title} />
+                  </span>
                 </ActivityLink>
                 <ResultLink className={CARD_LINK} href={item.url}>
                   <span className="sr-only">
@@ -190,7 +193,9 @@ export const TimelineCard = ({
                 )}
                 href={item.url}
               >
-                <Highlight text={title} />
+                <span {...resultTitlePart(item.url)}>
+                  <Highlight text={title} />
+                </span>
               </ResultLink>
             ) : (
               <Highlight text={title} />
@@ -203,7 +208,9 @@ export const TimelineCard = ({
                   className="relative z-10 underline-offset-4 hover:underline"
                   href={activity.context.url}
                 >
-                  <Highlight text={activity.context.title} />
+                  <span {...resultTitlePart(activity.context.url)}>
+                    <Highlight text={activity.context.title} />
+                  </span>
                 </ResultLink>
               </>
             )}

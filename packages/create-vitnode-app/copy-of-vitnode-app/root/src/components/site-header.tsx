@@ -5,6 +5,7 @@ import {
   SiteSearch,
   SiteUserBar,
 } from "@vitnode/core/tanstack/layout";
+import { HEADER_VIEW_TRANSITION_NAMES } from "@vitnode/core/tanstack/view-transitions";
 
 /**
  * The public site's header. Each part is a ready component from VitNode -
@@ -20,7 +21,10 @@ import {
  */
 export const SiteHeader = () => (
   <header className="sticky top-0 z-20 w-full sm:top-2 sm:mt-2 sm:px-4">
-    <div className="bg-card/75 dark:bg-background/75 container mx-auto flex h-14 items-center gap-4 border-b px-4 py-2 backdrop-blur sm:rounded-xl sm:border sm:shadow-sm">
+    <div
+      className="bg-card/75 dark:bg-background/75 container mx-auto flex h-14 items-center gap-4 border-b px-4 py-2 backdrop-blur sm:rounded-xl sm:border sm:shadow-sm"
+      style={{ viewTransitionName: HEADER_VIEW_TRANSITION_NAMES.bar }}
+    >
       <SiteLogo />
       <SiteNav className="min-w-0 flex-1" />
       <div className="ms-auto flex shrink-0 items-center gap-2">

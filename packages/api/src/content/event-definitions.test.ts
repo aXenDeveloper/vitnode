@@ -17,7 +17,11 @@ import {
 } from "@/page-cache/store.server";
 import { testManifest } from "@/tests/manifest";
 
-import { contentEvent, contentEventDefinitionOf } from "./event-definitions";
+import {
+  contentEvent,
+  contentEventActionsOf,
+  contentEventDefinitionOf,
+} from "./event-definitions";
 import { emitContentEvent } from "./server/emit";
 
 const serialType = defineContentType({
@@ -62,7 +66,31 @@ const parse = async (event: { payload: unknown }, payload: unknown) =>
     "payload",
   );
 
+const archivedType = defineContentType({
+  id: "eventstest.archived",
+  tableName: "events_test_archived",
+  fields: {
+    author: field.user({ historicalAttribution: true }),
+    editor: field.user(),
+  },
+});
+
 describe("contentEvent", () => {
+  it("announces an attribution only for the fields that opted in", async () => {
+    const changed = contentEvent(archivedType, "attribution_changed");
+    const of = (definition: Parameters<typeof contentEventActionsOf>[0]) =>
+      contentEventActionsOf(definition).includes("attribution_changed");
+
+    expect(of(archivedType)).toBe(true);
+    expect(of(serialType)).toBe(false);
+    await expect(
+      parse(changed, { contentId: 1, field: "author" }),
+    ).resolves.toMatchObject({ success: true });
+    await expect(
+      parse(changed, { contentId: 1, field: "editor" }),
+    ).resolves.toMatchObject({ success: false });
+  });
+
   it("returns one stable definition per content type and action", () => {
     const created = contentEvent(serialType, "created");
 

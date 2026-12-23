@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/drawer";
 import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { UserCoverImage } from "@/components/user-cover-image";
+import { sharedPagePart } from "@/tanstack/view-transitions/shared";
 
 import type { UserImageEditor } from "./images/types";
 import type { UserProfile } from "./profile-query";
@@ -192,6 +193,7 @@ const MobileStickyProfileBar = ({
           <m.div
             animate={{ opacity: 1, y: 0 }}
             className="fixed inset-x-0 z-30 sm:px-4 lg:hidden"
+            data-page-chrome="profile-bar"
             exit={{
               opacity: 0,
               y: reducedMotion ? 0 : -10,
@@ -535,6 +537,7 @@ export const ProfileContent = ({
                 loading="eager"
                 size={96}
                 user={user}
+                {...sharedPagePart("avatar")}
               />
               {editor ? (
                 <div className="absolute -inset-e-2 -bottom-2">
@@ -560,7 +563,10 @@ export const ProfileContent = ({
           {/* `titleAside` sits right of the name block, centred on it, and wraps under it when the row runs out of room. */}
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3 lg:pt-10">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-48">
-              <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance wrap-anywhere sm:text-3xl lg:text-4xl">
+              <h1
+                className="text-foreground w-fit max-w-full text-2xl font-semibold tracking-tight text-balance wrap-anywhere sm:text-3xl lg:text-4xl"
+                {...sharedPagePart("title")}
+              >
                 {user.name}
               </h1>
               <p className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">

@@ -35,7 +35,13 @@ type Node =
   | { item: Node; kind: "not" }
   | { items: Node[]; kind: "and" | "or" }
   | { kind: "compare"; left: Node; operator: string; right: Node }
-  | { kind: "in"; left: Node; negated: boolean; options: Node[] }
+  | {
+      kind: "in";
+      left: Node;
+      negated: boolean;
+      options: Node[];
+      subquery?: () => MemoryRow[];
+    }
   | { kind: "value"; value: unknown };
 
 type Token =
@@ -54,6 +60,9 @@ interface Join {
   outer: boolean;
   table: Table;
 }
+
+/** Selects built by a memory db, so one can stand inside `in (...)`. */
+const subqueries = new WeakMap<object, () => MemoryRow[]>();
 
 const columnsOf = (table: Table): Record<string, Column> => getColumns(table);
 
@@ -267,6 +276,18 @@ const parseTokens = (tokens: Token[], source: string) => {
     if (keyword?.kind !== "word") return left;
     if (keyword.value === "in") {
       position += negated ? 2 : 1;
+      const next = peek();
+      const subquery =
+        next?.kind === "value" &&
+        typeof next.value === "object" &&
+        next.value !== null
+          ? subqueries.get(next.value)
+          : undefined;
+      if (subquery) {
+        position++;
+
+        return { kind: "in", left, negated, options: [], subquery };
+      }
 
       return { kind: "in", left, negated, options: parseList() };
     }
@@ -510,7 +531,9 @@ const evaluate = (
     case "in": {
       const left = of(node.left);
       if (isMissing(left)) return null;
-      const options = node.options.map(of);
+      const options = node.subquery
+        ? node.subquery().map(row => Object.values(row)[0])
+        : node.options.map(of);
       const found = options.some(option => compare(left, "=", option) === true);
       if (found) return !node.negated;
 
@@ -604,7 +627,31 @@ const call = (
     );
   }
 
+  if (node.name === "jsonb_path_exists") {
+    const [document, path, vars] = args;
+    if (path !== FILE_REFERENCE_PATH) {
+      return unsupported(`the path ${textOf(path)}`);
+    }
+
+    return isMissing(document)
+      ? null
+      : namesFile(document, (vars as { ids: number[] }).ids);
+  }
+
   return unsupported(`the function ${node.name}()`);
+};
+
+/** The one path the Content Engine asks for: a node whose `attrs.fileId` is listed. */
+const FILE_REFERENCE_PATH = "$.** ? (@.attrs.fileId == $ids[*])";
+
+const namesFile = (value: unknown, ids: readonly number[]): boolean => {
+  if (typeof value !== "object" || value === null) return false;
+  const { attrs } = value as { attrs?: null | { fileId?: unknown } };
+
+  return (
+    ids.some(id => attrs?.fileId === id) ||
+    Object.values(value).some(child => namesFile(child, ids))
+  );
 };
 
 const isAggregate = (node: Node): boolean => {
@@ -843,8 +890,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
 
   /**
    * Every unique constraint as the column keys it spans: single-column
-   * primary/unique columns, composite primary keys and unique indexes
-   * without a `WHERE` (partial indexes and expressions are not enforced).
+   * primary/unique columns, composite primary keys, `unique()` constraints
+   * and unique indexes without a `WHERE` (partial indexes and expressions are
+   * not enforced).
    */
   const uniqueKeys = (table: Table): string[][] => {
     const columns = Object.entries(columnsOf(table));
@@ -858,6 +906,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     const composites = [
       ...config.primaryKeys.map(primaryKey =>
         primaryKey.columns.map(column => column.name),
+      ),
+      ...config.uniqueConstraints.map(constraint =>
+        constraint.columns.map(column => column.name),
       ),
       ...config.indexes
         .filter(index => index.config.unique && !index.config.where)
@@ -1066,6 +1117,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
 
       const query = {
         ...thenable(run),
+        $dynamic: () => query,
         for: () => query,
         from: (from: Table) => {
           source = from;
@@ -1108,6 +1160,7 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
           return query;
         },
       };
+      subqueries.set(query, run);
 
       return query;
     };

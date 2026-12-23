@@ -33,7 +33,10 @@ import {
 } from "../registry";
 import { resolveContentActor } from "./actor";
 import { withContentSaveAudit } from "./audit";
-import { contentAdminAuthorGuard } from "./author-standing";
+import {
+  contentAdminAuthorGuard,
+  writeContentAsAdmin,
+} from "./author-standing";
 import { contentEditorialEffects } from "./editorial-effects";
 import { emitContentEvent } from "./emit";
 import { contentFileFields } from "./files";
@@ -336,7 +339,10 @@ export const buildContentLocalizedAdminRoutes = <
       const result = await withHttpErrors(
         "create",
         async () =>
-          await c.get("db").transaction(
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "create" },
             async tx =>
               await withContentSaveAudit(
                 c,
@@ -431,7 +437,10 @@ export const buildContentLocalizedAdminRoutes = <
       const result = await withHttpErrors(
         "update",
         async () =>
-          await c.get("db").transaction(
+          await writeContentAsAdmin(
+            c,
+            model,
+            { action: "edit", id },
             async tx =>
               await withContentSaveAudit(
                 c,

@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import {
+  zodContentPublicAttribution,
   zodContentPublicPerson,
   zodContentTagSummary,
 } from "@vitnode/api/content";
@@ -100,6 +101,8 @@ export const forumFeedRoute = buildRoute({
           items: z.array(
             z.object({
               author: zodContentPublicPerson.nullable(),
+              /** Who wrote it, when it has no account; see `author`. */
+              authorAttribution: zodContentPublicAttribution.nullable(),
               /** Closed to new comments. */
               closed: z.boolean(),
               commentCount: z.number(),
@@ -255,6 +258,7 @@ export const forumFeedRoute = buildRoute({
           return [
             {
               author: row.author,
+              authorAttribution: row.authorAttribution,
               closed: row.closedAt !== null,
               commentCount: item.commentCount,
               excerpt: excerptOf(row.body),

@@ -386,6 +386,7 @@ export type {
   ContentEventPayloadOf,
 } from "@vitnode/api/content/event-definitions";
 export type {
+  ContentAttributionChangedPayload,
   ContentCreatedPayload,
   ContentDeletedPayload,
   ContentDeliveryRedirectCreatedPayload,

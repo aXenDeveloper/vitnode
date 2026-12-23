@@ -13,8 +13,10 @@ export const topicContentType = defineContentType({
     title: field.text({ required: true, minLength: 3, maxLength: 200 }),
     // `42-hello-world`: titles may repeat, and an edited title keeps old links.
     slug: field.slug({ source: "title", idPrefix: true }),
-    body: field.richText({ required: true }),
-    author: field.user(),
+    // Archived discussions: a private file may be confirmed for one post, and a
+    // post whose author has no account may say who wrote it.
+    body: field.richText({ attachmentBindings: true, required: true }),
+    author: field.user({ historicalAttribution: true }),
     forum: field.container({ definition: forumContainers, required: true }),
   },
 

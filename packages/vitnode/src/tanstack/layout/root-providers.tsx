@@ -15,16 +15,17 @@ import { phosphorIconCollectorOf } from "../icons/ssr";
 import { NavigationProgress } from "../pending/navigation-progress";
 import { RealtimeListeners } from "../realtime/realtime-listeners";
 import { useSiteLogoComponent } from "../site-settings/hooks";
+import { PageTransitions } from "../view-transitions/page-transitions";
 
 /**
  * Everything VitNode's UI needs above the app: `core.global` messages, theme,
  * toaster, tooltips, languages, editor config and logo from `config`, the
  * WebSocket connection with its realtime listeners, the top navigation
- * progress bar, the "Confirm it's you" dialog for sensitive requests, the shared
- * user preview card, and SSR icon collection. Render it once in the root route's
- * component, around the `<Outlet />`. A header logo published in AdminCP →
- * System → General replaces `config.logo` once the root loader has read the
- * settings (`loadSiteSettings`).
+ * progress bar, page transitions, the "Confirm it's you" dialog for sensitive
+ * requests, the shared user preview card, and SSR icon collection. Render it
+ * once in the root route's component, around the `<Outlet />`. A header logo
+ * published in AdminCP → System → General replaces `config.logo` once the root
+ * loader has read the settings (`loadSiteSettings`).
  */
 export const VitNodeRootProviders = ({
   children,
@@ -49,6 +50,7 @@ export const VitNodeRootProviders = ({
               <RealtimeListeners />
               <RememberUrlLocale />
               <NavigationProgress />
+              <PageTransitions />
               <IdentityConfirmationHost />
               <UserPreviewProvider>{children}</UserPreviewProvider>
             </VitNodeWebSocketProvider>

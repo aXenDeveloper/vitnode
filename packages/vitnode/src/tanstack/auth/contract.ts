@@ -6,6 +6,10 @@ import type {
 
 import { isTermsAcceptanceRequiredError } from "@vitnode/api/lib/legal";
 import { acceptsNewPassword } from "@vitnode/api/lib/password-policy";
+import {
+  decodeSsoAssertion,
+  zodSsoAssertion,
+} from "@vitnode/api/lib/shared/sso-assertion";
 import { z } from "zod";
 
 import type { AccountDeletionHold } from "@/views/auth/sign-in/deletion-hold/schema";
@@ -52,13 +56,21 @@ export const ssoStartInputSchema = z.object({
 
 export type SsoStartInput = z.infer<typeof ssoStartInputSchema>;
 
-export const ssoCallbackInputSchema = z.object({
-  code: z.string().min(1).max(2048),
+const ssoCallbackAttempt = {
   providerId: providerIdSchema,
   state: z.string().min(1).max(2048),
-  /** The profile a `form_post` provider (Apple) sent on a first authorization. */
-  user: z.string().max(2048).optional(),
-});
+};
+
+/** A code or a signed answer, whichever the provider sends. */
+export const ssoCallbackInputSchema = z.union([
+  z.object({
+    ...ssoCallbackAttempt,
+    code: z.string().min(1).max(2048),
+    /** The profile a `form_post` provider (Apple) sent on a first authorization. */
+    user: z.string().max(2048).optional(),
+  }),
+  z.object({ ...ssoCallbackAttempt, assertion: zodSsoAssertion }),
+]);
 
 export type SsoCallbackInput = z.infer<typeof ssoCallbackInputSchema>;
 
@@ -182,12 +194,16 @@ export type CompleteSsoResult =
   | {
       ok: false;
       reason:
+        | "access_denied"
         | "email_unavailable"
         | "invalid_state"
+        | "provider_error"
         | "server_error"
         | "unknown_provider";
     }
   | { ok: true };
+
+const accessDeniedSchema = z.object({ error: z.literal("access_denied") });
 
 const emailRequiredSchema = z.object({
   email: z.string().max(320).nullable(),
@@ -352,7 +368,15 @@ export const completeSsoResultFromStatus = (
       reason: "email_required",
     };
   }
-  if (status === 400) return { ok: false, reason: "invalid_state" };
+  if (status === 400) {
+    return {
+      ok: false,
+      reason: accessDeniedSchema.safeParse(body).success
+        ? "access_denied"
+        : "invalid_state",
+    };
+  }
+  if (status === 502) return { ok: false, reason: "provider_error" };
   if (status === 403) {
     return heldSignInOf(body) ?? { ok: false, reason: "server_error" };
   }
@@ -396,6 +420,7 @@ export type ParsedSsoCallback =
 const ssoCallbackQuerySchema = z.object({
   code: z.string().optional(),
   error: z.string().optional(),
+  openid: z.string().optional(),
   state: z.string().optional(),
   user: z.string().optional(),
 });
@@ -412,7 +437,7 @@ export const parseSsoCallback = ({
   query: unknown;
 }): ParsedSsoCallback => {
   const parsedQuery = ssoCallbackQuerySchema.safeParse(asQueryRecord(query));
-  const { code, error, state, user } = parsedQuery.success
+  const { code, error, openid, state, user } = parsedQuery.success
     ? parsedQuery.data
     : {};
 
@@ -423,11 +448,15 @@ export const parseSsoCallback = ({
     };
   }
 
+  // Both kinds at once is neither.
+  if (code && openid) return { ok: false, reason: "invalid_callback" };
+
   const params = ssoCallbackInputSchema.safeParse({
-    code,
+    ...(openid
+      ? { assertion: decodeSsoAssertion(openid) }
+      : { code, ...(user ? { user } : {}) }),
     providerId,
     state,
-    ...(user ? { user } : {}),
   });
   if (!params.success) return { ok: false, reason: "invalid_callback" };
 

@@ -19,6 +19,7 @@ import type {
   SetNotNull,
 } from "drizzle-orm/pg-core";
 
+import type { CONTENT_ATTRIBUTION_STATES } from "../const";
 import type { ContentIdStrategy } from "../ids";
 import type { RichTextDocument } from "../rich-text/document";
 import type {
@@ -417,6 +418,69 @@ export type ContentRepeatableChildTable<
   name: string;
   schema: undefined;
 }>;
+
+/** `<tableName>_attributions`: who wrote a record that has no account. */
+export type ContentAttributionTable<
+  TOwner extends ContentIdStrategy = "serial",
+> = PgTableWithColumns<{
+  columns: PgBuildColumns<
+    string,
+    {
+      anonymizedAt: PgTimestampBuilder;
+      createdAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+      field: SetNotNull<PgVarcharBuilder>;
+      itemId: SetNotNull<ContentIdFkBuilder<TOwner>>;
+      name: PgVarcharBuilder;
+      revision: SetNotNull<SetHasDefault<PgIntegerBuilder>>;
+      state: SetNotNull<
+        PgVarcharBuilder<Mutable<typeof CONTENT_ATTRIBUTION_STATES>>
+      >;
+      updatedAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+    }
+  >;
+  dialect: "pg";
+  isAlias: false;
+  name: string;
+  schema: undefined;
+}>;
+
+/** `<tableName>_file_bindings`: files confirmed to belong to a record's field. */
+export type ContentFileBindingTable<
+  TOwner extends ContentIdStrategy = "serial",
+> = PgTableWithColumns<{
+  columns: PgBuildColumns<
+    string,
+    {
+      createdAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+      field: SetNotNull<PgVarcharBuilder>;
+      fileId: SetNotNull<PgIntegerBuilder>;
+      id: PgSerialBuilder;
+      itemId: SetNotNull<ContentIdFkBuilder<TOwner>>;
+      languageId: PgIntegerBuilder;
+      revision: SetNotNull<SetHasDefault<PgIntegerBuilder>>;
+      revokedAt: PgTimestampBuilder;
+      updatedAt: SetNotNull<SetHasDefault<PgTimestampBuilder>>;
+    }
+  >;
+  dialect: "pg";
+  isAlias: false;
+  name: string;
+  schema: undefined;
+}>;
+
+export interface ContentProvenanceTables {
+  /** `null` unless a user field has `historicalAttribution: true`. */
+  attributions: ContentAttributionTable<ContentIdStrategy> | null;
+  /** `null` unless a rich-text field has `attachmentBindings: true`. */
+  fileBindings: ContentFileBindingTable<ContentIdStrategy> | null;
+}
+
+type Mutable<TValues extends readonly string[]> = TValues extends readonly [
+  infer THead extends string,
+  ...infer TRest extends string[],
+]
+  ? [THead, ...TRest]
+  : never;
 
 export interface ContentAdvancedTables {
   junctions: Record<

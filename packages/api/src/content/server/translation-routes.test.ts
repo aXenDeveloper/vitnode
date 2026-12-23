@@ -256,9 +256,12 @@ describe("POST /{id}/translations/{locale}", () => {
     const response = await post(app, { values: { title: "Witaj" } });
 
     expect(response.status).toBe(201);
-    expect(translations.create).toHaveBeenCalledWith(7, "pl", {
-      title: "Witaj",
-    });
+    expect(translations.create).toHaveBeenCalledWith(
+      7,
+      "pl",
+      { title: "Witaj" },
+      { tx: expect.anything() },
+    );
   });
 
   it("rejects values outside the envelope", async () => {
@@ -397,7 +400,7 @@ describe("PUT /{id}/translations/{locale}", () => {
       7,
       "en",
       { title: "New" },
-      { expectedVersion: 3 },
+      { expectedVersion: 3, tx: expect.anything() },
     );
   });
 

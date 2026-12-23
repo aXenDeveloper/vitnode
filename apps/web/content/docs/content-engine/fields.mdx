@@ -127,6 +127,7 @@ body: field.richText({ localized: true, required: true, uploads: { videos: true 
 | `mentions` | `boolean`                                            | No       | `true`  | `@mentions` notify the mentioned members once the record is public and they can read it                   |
 | `uploads`  | `boolean` \| `{ videos?: boolean; files?: boolean }` | No       | `false` | The AdminCP editor accepts images. `videos` adds MP4 and WebM, `files` adds PDF, Word, PowerPoint and ZIP |
 
+- `attachmentBindings: true` lets server code confirm that a private file belongs to this field of one record. It generates a table. See [Import archived content](/docs/content-engine/historical-content).
 - The value is a ProseMirror JSON document. Rich text has no `defaultValue`, so set `required` or `nullable`.
 - With `required: true`, a document without any text or media is refused. Documents nested deeper than 64 levels are refused too.
 - Uploads land in `core_files` and need the staff permission `files:can_upload`. See [Editor images and files](/docs/ui/editor#images-and-files).
@@ -243,6 +244,7 @@ coAuthors: field.user({ multiple: true, ordered: true, min: 1 }),
 
 - `onDelete` defaults to `"set null"` for a nullable single user, `"restrict"` for a required one and `"cascade"` for `multiple`.
 - `"set null"` needs a nullable single field. A `multiple` field refuses it.
+- `historicalAttribution: true` lets server code say who wrote a record without an account, such as a guest of an older site. It needs a single, optional and nullable field, reserves the name `<field>Attribution` and generates a table. See [Import archived content](/docs/content-engine/historical-content).
 - User fields cannot be listed in `publicApi.fields`. To publish an author's name and avatar, name a single, shared user field in [`publicApi.people`](/docs/content-engine/reference/public#publicapi).
 
 ## File

@@ -34,7 +34,7 @@ import { forumTopicPage } from "@/editable-pages/forum-topic";
 import { manifest } from "@/manifest.gen";
 
 import { forumBranchSummary } from "./forum-cover";
-import { indexBy, zodPerson } from "./forum-data";
+import { indexBy, zodAttribution, zodPerson } from "./forum-data";
 import { topicHref } from "./forum-links";
 import { queryTopicPermissions } from "./forum-permissions";
 import {
@@ -67,6 +67,7 @@ const DESCRIPTION_MAX_LENGTH = 160;
 
 const zodTopic = z.object({
   author: zodPerson,
+  authorAttribution: zodAttribution,
   body: zodRichTextDocument,
   /** When the topic was closed to new comments, or `null` while it is open. */
   closedAt: z.string().nullable(),

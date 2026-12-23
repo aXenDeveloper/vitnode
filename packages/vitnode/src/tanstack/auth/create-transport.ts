@@ -35,20 +35,31 @@ export const createAuthTransport = (
       }),
 
     completeSso: async data =>
-      await fetcher({
-        ...session,
-        args: {
-          params: { providerId: data.providerId },
-          query: {
-            code: data.code,
-            state: data.state,
-            ...(data.user ? { user: data.user } : {}),
-          },
-        },
-        method: "get",
-        module: "users/sso",
-        path: "/{providerId}/callback",
-      }),
+      "assertion" in data
+        ? await fetcher({
+            ...session,
+            args: {
+              body: { assertion: data.assertion, state: data.state },
+              params: { providerId: data.providerId },
+            },
+            method: "post",
+            module: "users/sso",
+            path: "/{providerId}/callback",
+          })
+        : await fetcher({
+            ...session,
+            args: {
+              params: { providerId: data.providerId },
+              query: {
+                code: data.code,
+                state: data.state,
+                ...(data.user ? { user: data.user } : {}),
+              },
+            },
+            method: "get",
+            module: "users/sso",
+            path: "/{providerId}/callback",
+          }),
 
     finishAdminPasskeySignIn: async data =>
       await fetcher({

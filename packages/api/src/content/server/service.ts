@@ -43,6 +43,7 @@ import type {
 } from "./duplicate";
 import type { ContentPickerTarget } from "./references";
 import type { ContentTranslationModel } from "./translation-model";
+import type { ContentProvenanceTables } from "./types";
 import type {
   ContentVisibilityMembers,
   ContentVisibilityMethods,
@@ -74,6 +75,7 @@ import {
   type ContentAdvancedStore,
   prepareCollectionWrite,
 } from "./advanced-store";
+import { createContentAttributionWithdrawal } from "./attributions";
 import {
   contentAuditChanges,
   contentAuditLabel,
@@ -84,6 +86,7 @@ import {
 } from "./audit";
 import { buildContentCollections } from "./collection-api";
 import { runContentDuplicate } from "./duplicate";
+import { createContentFileBindingRevocation } from "./file-bindings";
 import { assertContentFileReferences } from "./files";
 import { deleteContentFollows } from "./follows";
 import { insertContentRecord } from "./insert-record";
@@ -487,6 +490,7 @@ export const createContentService = <
   c,
   columns,
   definition,
+  provenance,
   schemas,
   table,
   translation,
@@ -495,6 +499,8 @@ export const createContentService = <
   c: Context;
   columns: Record<string, PgColumn>;
   definition: TDefinition;
+  /** Needed by a content type with `historicalAttribution`. */
+  provenance?: ContentProvenanceTables;
   schemas: ContentSchemas<TDefinition>;
   table: PgTableWithColumns<TableConfig>;
   translation?: {
@@ -532,6 +538,14 @@ export const createContentService = <
   const contentTypeId = definition.id;
   const primaryCursor = columns.id as PaginationCursorColumn;
   const publication = definition.publication.enabled;
+  const withdrawAttributions = createContentAttributionWithdrawal(
+    definition,
+    provenance?.attributions,
+  );
+  const revokeFileBindings = createContentFileBindingRevocation(
+    definition,
+    provenance?.fileBindings,
+  );
 
   const searchCondition = (term: string | undefined): SQL | undefined => {
     const shared = buildSearchCondition(searchColumns, term);
@@ -553,6 +567,9 @@ export const createContentService = <
   // An editorial content type is audited by its revision captures, so only a
   // content type without one is audited here - never both.
   const auditing = definition.audit.enabled && !definition.editorial.enabled;
+  const hasProvenance =
+    definition.provenance.attributions !== null ||
+    definition.provenance.fileBindings !== null;
 
   const auditLabel = async (
     tx: ContentDatabase,
@@ -924,8 +941,11 @@ export const createContentService = <
     body: (tx: ContentDatabase) => Promise<TResult>,
   ): Promise<TResult> => {
     if (options?.tx) return await body(options.tx);
-    // An audited write opens one too: its entry has to commit with it.
-    if (!store?.enabled && !auditing) return await body(c.get("db"));
+    // An audited write opens one too: its entry has to commit with it. So do
+    // the attribution and the file bindings a write may end.
+    if (!store?.enabled && !auditing && !hasProvenance) {
+      return await body(c.get("db"));
+    }
 
     return await c.get("db").transaction(async tx => await body(tx));
   };
@@ -1426,6 +1446,8 @@ export const createContentService = <
       )
       .where(eq(primaryCursor, id))
       .returning(ownSelection());
+    await withdrawAttributions(tx, id, { changed: changedPaths, row });
+    await revokeFileBindings(tx, id, { changed: changedPaths, row });
 
     await recordContentUpdateActivity(c, tx, definition, {
       after: row,

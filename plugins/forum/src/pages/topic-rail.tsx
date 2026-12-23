@@ -15,6 +15,7 @@ import { UserPreview } from "@vitnode/core/components/user-preview";
 import { contentTarget } from "@vitnode/core/content";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { ReactionPoints } from "@vitnode/core/tanstack/reactions";
+import { sharedItemPart } from "@vitnode/core/tanstack/view-transitions";
 import { cn } from "cn";
 import { useId, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "use-intl";
@@ -193,6 +194,7 @@ const ForumCoverCard = ({
           className="bg-card relative size-16"
           forum={{ metadata: forumMetadata }}
           glyphClassName="*:size-7 *:text-3xl"
+          {...sharedItemPart(forumHref(forum.slug), "avatar")}
         />
         <div className="flex min-w-0 flex-col gap-1">
           {parent ? (
@@ -202,9 +204,15 @@ const ForumCoverCard = ({
           ) : null}
           <HrefLink
             className="text-foreground flex items-center gap-1.5 text-lg font-semibold tracking-tight outline-none after:absolute after:inset-0"
+            data-page-transition="back"
             href={forumHref(forum.slug)}
           >
-            <span className="truncate">{forum.name}</span>
+            <span
+              className="truncate"
+              {...sharedItemPart(forumHref(forum.slug), "title")}
+            >
+              {forum.name}
+            </span>
             <ArrowRightIcon
               aria-hidden="true"
               className="text-muted-foreground group-hover:text-foreground size-4 shrink-0 transition-[color,translate] duration-150 ease-out group-hover:translate-x-0.5"
@@ -268,6 +276,7 @@ export const ForumCard = ({
         <span
           aria-hidden="true"
           className="flex size-8 shrink-0 items-center justify-center text-[color-mix(in_oklch,var(--forum)_85%,var(--foreground))]"
+          {...sharedItemPart(forumHref(forum.slug), "avatar")}
         >
           <ContainerIcon
             className="size-7 rounded-md text-2xl"
@@ -285,8 +294,10 @@ export const ForumCard = ({
           </span>
         ) : null}
         <HrefLink
-          className="truncate text-sm font-semibold outline-none after:absolute after:inset-0"
+          className="w-fit max-w-full truncate text-sm font-semibold outline-none after:absolute after:inset-0"
+          data-page-transition="back"
           href={forumHref(forum.slug)}
+          {...sharedItemPart(forumHref(forum.slug), "title")}
         >
           {forum.name}
         </HrefLink>

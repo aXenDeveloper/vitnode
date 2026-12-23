@@ -205,7 +205,7 @@ const HeaderNavEntry = ({ item }: { item: HeaderNavItem }) => {
         {item.label}
       </NavigationMenuTrigger>
 
-      <NavigationMenuContent>
+      <NavigationMenuContent data-page-transition="fade">
         <ul className="flex w-64 flex-col gap-1">
           {item.items.map(child => (
             <li key={child.id}>
@@ -240,7 +240,7 @@ const HeaderNavMoreEntry = ({
         {label}
       </NavigationMenuTrigger>
 
-      <NavigationMenuContent>
+      <NavigationMenuContent data-page-transition="fade">
         <ul className="flex w-64 flex-col gap-1">
           {items.map(item => (
             <li className="flex flex-col gap-1" key={item.id}>

@@ -108,11 +108,12 @@ export const assertCanEditAdminTarget = async (
 /**
  * {@link assertCanEditAdminTarget} for the staff reached at once through a role
  * they hold, in one read per staff type. Root members are skipped: nothing a
- * role carries reaches them.
+ * role carries reaches them. Inside a write pass its transaction as `db`.
  */
 export const assertStaffMembersWithinCallerCeiling = async (
   c: Context,
   userIds: readonly number[],
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
 ): Promise<void> => {
   if (userIds.length === 0) return;
   const caller = c.get("admin")?.user;
@@ -121,7 +122,7 @@ export const assertStaffMembersWithinCallerCeiling = async (
   for (const type of STAFF_TYPES) {
     const [held, sets] = await Promise.all([
       resolveStaffPermissions(c, { type, user: caller }),
-      loadStaffPermissionsOfUsers(c, { type, userIds }),
+      loadStaffPermissionsOfUsers(c, { type, userIds }, db),
     ]);
     if (held.root) return;
     const staff = [...sets.values()].filter(set => set.staff && !set.root);
