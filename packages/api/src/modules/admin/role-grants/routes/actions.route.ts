@@ -27,10 +27,7 @@ const assertCanEditGrantOwner = async (
 ): Promise<void> => {
   const [grant] = await c
     .get("db")
-    .select({
-      roleId: core_users_role_grants.roleId,
-      userId: core_users_role_grants.userId,
-    })
+    .select({ userId: core_users_role_grants.userId })
     .from(core_users_role_grants)
     .where(eq(core_users_role_grants.id, grantId))
     .limit(1);
@@ -38,7 +35,7 @@ const assertCanEditGrantOwner = async (
   await assertCanEditAdminTarget(c, grant.userId);
   if (ends) {
     await assertCanChangeSanctionedMembership(c, {
-      removed: [grant.roleId],
+      ...(await new RoleGrantsModel(c).previewEnd(grantId)),
       userId: grant.userId,
     });
   }

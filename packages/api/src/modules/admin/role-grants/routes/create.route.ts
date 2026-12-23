@@ -68,13 +68,14 @@ export const createRoleGrantAdminRoute = buildRoute({
     const body = c.req.valid("json");
     await assertCanEditAdminTarget(c, body.userId);
     await assertCanAssignRoles(c, [body.roleId]);
+    const grants = new RoleGrantsModel(c);
     await assertCanChangeSanctionedMembership(c, {
-      added: [body.roleId],
+      ...(await grants.previewGrant(body)),
       userId: body.userId,
     });
 
     try {
-      const result = await new RoleGrantsModel(c).grant({
+      const result = await grants.grant({
         createdById: c.get("admin")?.user.id ?? null,
         days: body.days,
         expiresAt: body.expiresAt,

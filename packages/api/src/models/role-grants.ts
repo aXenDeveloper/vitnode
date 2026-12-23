@@ -206,6 +206,12 @@ export interface GrantRoleResult {
   grantId: number;
 }
 
+/** The roles a member starts and stops holding, primary and secondary together. */
+export interface RoleMembershipChange {
+  added: number[];
+  removed: number[];
+}
+
 interface GrantRow {
   endedAt: Date | null;
   expiresAt: Date | null;
@@ -357,13 +363,8 @@ export class RoleGrantsModel {
       .limit(1);
     if (!user) throw new RoleGrantError("user_not_found");
 
-    const plan = planGrantEnd({
+    const plan = await this.planEnd(tx, grant, {
       currentPrimaryRoleId: user.roleId,
-      defaultRoleId: await readDefaultRoleId(tx),
-      grant,
-      previousRoleUsable:
-        grant.previousRoleId !== null &&
-        (await this.assignableRole(tx, grant.previousRoleId)),
       reason,
     });
 
@@ -466,6 +467,45 @@ export class RoleGrantsModel {
       },
       tx,
     );
+  }
+
+  private async planEnd(
+    db: RoleGrantsDb,
+    grant: GrantRow,
+    {
+      currentPrimaryRoleId,
+      reason,
+    }: { currentPrimaryRoleId: number; reason: RoleGrantEndReason },
+  ): Promise<GrantEndPlan> {
+    return planGrantEnd({
+      currentPrimaryRoleId,
+      defaultRoleId: await readDefaultRoleId(db),
+      grant,
+      previousRoleUsable:
+        grant.previousRoleId !== null &&
+        (await this.assignableRole(db, grant.previousRoleId)),
+      reason,
+    });
+  }
+
+  /** The roles a member holds now, or `null` for an unknown member. */
+  private async readHeldRoles(userId: number) {
+    const [[user], secondary] = await Promise.all([
+      this.db
+        .select({ roleId: core_users.roleId })
+        .from(core_users)
+        .where(eq(core_users.id, userId))
+        .limit(1),
+      this.db
+        .select({
+          grantId: core_users_secondary_roles.grantId,
+          roleId: core_users_secondary_roles.roleId,
+        })
+        .from(core_users_secondary_roles)
+        .where(eq(core_users_secondary_roles.userId, userId)),
+    ]);
+
+    return user ? { primary: user.roleId, secondary } : null;
   }
 
   private async userLabel(tx: RoleGrantsDb, userId: number): Promise<string> {
@@ -813,6 +853,86 @@ export class RoleGrantsModel {
       extended: !result.created,
       grantId: result.grantId,
     };
+  }
+
+  /**
+   * What {@link end} would change for the member if staff ended the grant now,
+   * without writing anything: the role that comes back counts as added. Nothing
+   * changes when the grant already ended. For permission checks before the
+   * write.
+   *
+   * @throws {RoleGrantError} `grant_not_found`.
+   */
+  async previewEnd(grantId: number): Promise<RoleMembershipChange> {
+    const [grant] = await this.db
+      .select(grantColumns)
+      .from(core_users_role_grants)
+      .where(eq(core_users_role_grants.id, grantId))
+      .limit(1);
+    if (!grant) throw new RoleGrantError("grant_not_found");
+    const held = grant.endedAt ? null : await this.readHeldRoles(grant.userId);
+    if (!held) return { added: [], removed: [] };
+
+    const plan = await this.planEnd(this.db, grant, {
+      currentPrimaryRoleId: held.primary,
+      reason: "revoked",
+    });
+    const before = new Set([
+      held.primary,
+      ...held.secondary.map(row => row.roleId),
+    ]);
+    const after = new Set([
+      plan.setPrimaryRoleId ?? held.primary,
+      ...held.secondary
+        .filter(row => plan.secondary !== "remove" || row.grantId !== grant.id)
+        .map(row => row.roleId),
+    ]);
+
+    return {
+      added: [...after].filter(id => !before.has(id)),
+      removed: [...before].filter(id => !after.has(id)),
+    };
+  }
+
+  /**
+   * What {@link grant} would change for the member, without writing anything. A
+   * primary grant takes the current primary role away, unless it only extends a
+   * running one or they also hold that role as a secondary one. The granted role
+   * always counts as added: an extension is more time in it. For permission
+   * checks before the write.
+   */
+  async previewGrant({
+    roleId,
+    slot,
+    userId,
+  }: Pick<
+    GrantRoleInput,
+    "roleId" | "slot" | "userId"
+  >): Promise<RoleMembershipChange> {
+    const added = [roleId];
+    if (slot === "secondary") return { added, removed: [] };
+
+    const [held, [running]] = await Promise.all([
+      this.readHeldRoles(userId),
+      this.db
+        .select({ id: core_users_role_grants.id })
+        .from(core_users_role_grants)
+        .where(
+          and(
+            eq(core_users_role_grants.userId, userId),
+            eq(core_users_role_grants.roleId, roleId),
+            isNull(core_users_role_grants.endedAt),
+          ),
+        )
+        .limit(1),
+    ]);
+    const keepsPrimary =
+      !held ||
+      running !== undefined ||
+      held.primary === roleId ||
+      held.secondary.some(row => row.roleId === held.primary);
+
+    return { added, removed: keepsPrimary ? [] : [held.primary] };
   }
 
   /**
