@@ -267,13 +267,13 @@
     opacity: 0.52;
   }
 }
+/* One `transform`: on an `<svg>`, `rotate` and `translate` would run on the
+   main thread and rebuild the layers on every frame. */
 @keyframes vn-keel {
   from {
-    rotate: 3deg;
-    translate: 0 2px;
+    transform: translate(0, 2px) rotate(3deg);
   }
   to {
-    rotate: -3deg;
-    translate: 0 -2px;
+    transform: translate(0, -2px) rotate(-3deg);
   }
 }

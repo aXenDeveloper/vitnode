@@ -56,11 +56,13 @@
 }
 
 /* Nothing loops in a section the visitor cannot see: the pets and spinners in
-   the illustrations pause with it, not only the `mk-anim-` loops. */
+   the illustrations pause with it, not only the `mk-anim-` loops. The
+   `animation` shorthand of each loop sets it running again, hence
+   `!important`. */
 [data-offscreen] *,
 [data-offscreen] *::before,
 [data-offscreen] *::after {
-  animation-play-state: paused;
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

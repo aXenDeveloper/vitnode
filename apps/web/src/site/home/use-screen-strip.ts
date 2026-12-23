@@ -143,6 +143,7 @@ export const useScreenStrip = ({
     const isReduced = window.matchMedia(REDUCED_MOTION).matches
     // The strip waits until it has been seen, so it opens on `start`.
     let isVisible = false
+    let needsWrap = true
     let front = count + start
     let waited = 0
     let lastScroll = track.scrollLeft
@@ -188,13 +189,18 @@ export const useScreenStrip = ({
       if (track.scrollLeft !== lastScroll) {
         lastScroll = track.scrollLeft
         lastMoved = now
+        needsWrap = true
         readCentre()
       }
 
       const isSettled = now - lastMoved > IDLE_MS
 
-      // Tidy up only between moves, so a jump never cuts a scroll short.
-      if (isSettled && !dragRef.current) wrap()
+      // Tidy up only between moves, so a jump never cuts a scroll short, and
+      // once per move: measuring the slides on every frame forces a layout.
+      if (needsWrap && isSettled && !dragRef.current) {
+        needsWrap = false
+        wrap()
+      }
 
       const isWaiting =
         isReduced ||
@@ -221,13 +227,20 @@ export const useScreenStrip = ({
     const observer = new IntersectionObserver(
       (entries) => {
         // Several notices can arrive at once; only the newest is current.
-        isVisible = entries.at(-1)?.isIntersecting ?? false
+        const entry = entries.at(-1)
+
+        isVisible = (entry?.intersectionRatio ?? 0) >= 0.5
+
+        // No frames while the whole strip is off screen.
+        if (!entry?.isIntersecting) {
+          cancelAnimationFrame(frame)
+          frame = 0
+        } else if (frame === 0) frame = requestAnimationFrame(tick)
       },
-      { threshold: 0.5 },
+      { threshold: [0, 0.5] },
     )
 
     observer.observe(track)
-    frame = requestAnimationFrame(tick)
 
     return () => {
       observer.disconnect()

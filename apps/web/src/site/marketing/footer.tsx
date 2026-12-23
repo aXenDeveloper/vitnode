@@ -6,6 +6,7 @@ import {
   TooltipGroupTrigger,
 } from '@vitnode/core/components/ui/tooltip'
 import { LegalLinks } from '@vitnode/core/tanstack/legal'
+import { useEffect, useRef } from 'react'
 import { useTranslations } from 'use-intl'
 
 import { LedgePet } from '@/site/home/illustrations/cat-moments'
@@ -17,6 +18,7 @@ import {
   REPOSITORY_URL,
   SPONSOR_URL,
 } from './links'
+import { pauseOffscreen } from './pause-offscreen'
 import { CanaryPill, GitHubIcon } from './shared'
 
 const COLUMNS = [
@@ -147,9 +149,14 @@ const SocialLinks = () => {
 
 export const SiteFooter = () => {
   const t = useTranslations('site.footer')
+  const ref = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (ref.current) return pauseOffscreen([ref.current])
+  }, [])
 
   return (
-    <footer className="mk-footer text-sm leading-relaxed">
+    <footer className="mk-footer text-sm leading-relaxed" ref={ref}>
       <div className="mk-footer-wrap grid gap-8 py-8">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b pb-4">
           <CanaryPill className="dark:text-foreground">
