@@ -13,6 +13,8 @@ import { contentLiveRoom } from "@/content/live/protocol";
 import { findContentLanguage } from "@/content/server/language-resolver";
 import { findContentModel } from "@/content/server/model";
 import { checkStaffPermissionOfUser } from "@/lib/check-staff-permission";
+import { findSanctions } from "@/lib/moderation/sanctions/load";
+import { suspensionOf } from "@/lib/moderation/warnings/suspension";
 import { forgetRequestStaffPermissions } from "@/lib/staff-permission-cache";
 import { SessionAdminModel } from "@/models/session-admin";
 
@@ -64,6 +66,9 @@ export const authorizeContentLive = async (
 
   const session = await new SessionAdminModel(c).getSession({ extend: false });
   if (!session) return { code: "FORBIDDEN", ok: false };
+  if (suspensionOf(await findSanctions(c, session.user.id, { fresh: true }))) {
+    return { code: "FORBIDDEN", ok: false };
+  }
 
   const allowed = await checkStaffPermissionOfUser(c, session.user, {
     module: entry.definition.permissionModule,

@@ -343,7 +343,9 @@ export const LiftSanctionButton = ({
 }: {
   sanction: ModcpSanction;
 }) => {
-  const t = useTranslations("core.moderation.warn");
+  const tLift = useTranslations(
+    `core.moderation.warn.sanctions.lift_types.${sanction.type}`,
+  );
   const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const [lifting, setLifting] = React.useState(false);
 
@@ -357,10 +359,10 @@ export const LiftSanctionButton = ({
         variant="outline"
       >
         <ShieldSlashIcon aria-hidden="true" weight="duotone" />
-        {t("sanctions.lift")}
+        {tLift("button")}
       </Button>
       <RevokeDialog
-        description={t("sanctions.lift_desc")}
+        description={tLift("desc")}
         failed={tConfirm("lift_failed")}
         onClose={() => {
           setLifting(false);
@@ -369,10 +371,10 @@ export const LiftSanctionButton = ({
           await revokeSanction({ id: sanction.id, reason })
         }
         open={lifting}
-        submitLabel={t("sanctions.lift")}
-        success={t("sanctions.lifted_done")}
-        successDesc={t("sanctions.lifted_done_desc")}
-        title={t("sanctions.lift_title")}
+        submitLabel={tLift("button")}
+        success={tLift("done")}
+        successDesc={tLift("done_desc")}
+        title={tLift("title")}
       />
     </>
   );

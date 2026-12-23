@@ -6,6 +6,7 @@ import { core_users_role_grants } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { ROLE_GRANT_END_REASONS } from "@/lib/shared/role-automation";
 import { RoleGrantError, RoleGrantsModel } from "@/models/role-grants";
+import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
 import { assertCanEditAdminTarget } from "@/modules/admin/users/lib/assert-edit-user-permission";
 import { errorSchema, json } from "@/modules/moderation/moderation.schema";
 
@@ -22,15 +23,25 @@ const errorResponses = {
 const assertCanEditGrantOwner = async (
   c: Parameters<typeof assertCanEditAdminTarget>[0],
   grantId: number,
+  { ends = false }: { ends?: boolean } = {},
 ): Promise<void> => {
   const [grant] = await c
     .get("db")
-    .select({ userId: core_users_role_grants.userId })
+    .select({
+      roleId: core_users_role_grants.roleId,
+      userId: core_users_role_grants.userId,
+    })
     .from(core_users_role_grants)
     .where(eq(core_users_role_grants.id, grantId))
     .limit(1);
   if (!grant) throw new RoleGrantError("grant_not_found");
   await assertCanEditAdminTarget(c, grant.userId);
+  if (ends) {
+    await assertCanChangeSanctionedMembership(c, {
+      removed: [grant.roleId],
+      userId: grant.userId,
+    });
+  }
 };
 
 export const extendRoleGrantAdminRoute = buildRoute({
@@ -103,7 +114,7 @@ export const endRoleGrantAdminRoute = buildRoute({
     const { keep } = c.req.valid("json");
 
     try {
-      await assertCanEditGrantOwner(c, id);
+      await assertCanEditGrantOwner(c, id, { ends: !keep });
       const result = await new RoleGrantsModel(c).end(id, {
         endedById: c.get("admin")?.user.id ?? null,
         reason: keep ? "permanent" : "revoked",

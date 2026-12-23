@@ -167,6 +167,7 @@ export const corePersonalData = definePersonalData({
           type: core_moderation_sanctions.type,
           startsAt: core_moderation_sanctions.startsAt,
           endsAt: core_moderation_sanctions.endsAt,
+          revokedAt: core_moderation_sanctions.revokedAt,
         })
         .from(core_moderation_sanctions)
         .where(eq(core_moderation_sanctions.userId, userId)),
@@ -266,6 +267,7 @@ export const corePersonalData = definePersonalData({
         ...row,
         startsAt: iso(row.startsAt),
         endsAt: iso(row.endsAt),
+        revokedAt: iso(row.revokedAt),
       })),
       reportsFiled: reports.map(row => ({
         ...row,

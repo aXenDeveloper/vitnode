@@ -137,6 +137,65 @@ export const accountSuspendedNotification = buildNotificationType({
   }),
 });
 
+const zodRestrictionType = z.enum(["content_approval", "posting_restriction"]);
+
+/**
+ * Sent to a member whose account staff restricted without suspending it. Not
+ * sent for a sanction on a role, which may cover any number of members.
+ */
+export const accountRestrictedNotification = buildNotificationType({
+  id: "core.account_restricted",
+  icon: "prohibit",
+  version: 1,
+  schema: z.object({
+    endsAt: z.string().nullable(),
+    sanctionId: z.number().int(),
+    type: zodRestrictionType,
+  }),
+  category: "account",
+  label: "core.notifications.types.account_restricted.label",
+  description: "core.notifications.types.account_restricted.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, locale, t }) => ({
+    body: data.endsAt
+      ? t(
+          `core.notifications.types.account_restricted.${data.type}.body_until`,
+          {
+            endsAt: utcDateTimeFormat(locale).format(new Date(data.endsAt)),
+          },
+        )
+      : t(
+          `core.notifications.types.account_restricted.${data.type}.body_indefinite`,
+        ),
+    target: ACCOUNT_STATUS_PATH,
+    title: t(`core.notifications.types.account_restricted.${data.type}.title`),
+  }),
+});
+
+/** Sent to a member when staff lift one of the restrictions of their account. */
+export const restrictionLiftedNotification = buildNotificationType({
+  id: "core.restriction_lifted",
+  icon: "user-check",
+  version: 1,
+  schema: z.object({
+    sanctionId: z.number().int(),
+    type: zodRestrictionType,
+  }),
+  category: "account",
+  label: "core.notifications.types.restriction_lifted.label",
+  description: "core.notifications.types.restriction_lifted.description",
+  defaults: { email: "immediate", inApp: true },
+  email: true,
+  mandatory: true,
+  present: ({ data, t }) => ({
+    body: t("core.notifications.types.restriction_lifted.body"),
+    target: ACCOUNT_STATUS_PATH,
+    title: t(`core.notifications.types.restriction_lifted.title_${data.type}`),
+  }),
+});
+
 /** Sent to a member when staff lift one of their suspensions. */
 export const suspensionRevokedNotification = buildNotificationType({
   id: "core.suspension_revoked",
@@ -530,6 +589,8 @@ export const coreNotificationTypes = [
   warningRevokedNotification,
   accountSuspendedNotification,
   suspensionRevokedNotification,
+  accountRestrictedNotification,
+  restrictionLiftedNotification,
   reactionReceivedNotification,
   mentionNotification,
   newFollowerNotification,

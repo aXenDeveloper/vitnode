@@ -31,6 +31,10 @@ import {
 } from "@vitnode/core/components/ui/empty";
 import { parseContentPublicWriteRejection } from "@vitnode/core/content";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
+import {
+  ContentRestrictionNotice,
+  useIsPostingRestricted,
+} from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink, useHrefNavigate } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
@@ -360,6 +364,7 @@ const TopicNewPage = ({
   loaderData: forums,
   search,
 }: PluginRoutePageProps<TopicNewData, TopicNewSearch>) => {
+  const isRestricted = useIsPostingRestricted();
   const t = useTranslations("@vitnode/forum.topics");
   const tForm = useTranslations("@vitnode/forum.topics.form");
   const tErrors = useTranslations("@vitnode/forum.forums.errors");
@@ -569,6 +574,8 @@ const TopicNewPage = ({
                 </p>
               </header>
 
+              <ContentRestrictionNotice />
+
               <PageWidgetsZone
                 className="flex flex-col gap-4"
                 id={FORUM_NEW_TOPIC_ZONE_IDS.header}
@@ -626,7 +633,7 @@ const TopicNewPage = ({
                     }
                     forums={forums}
                   />
-                  <AutoFormSubmitButton disabled={isLeaving}>
+                  <AutoFormSubmitButton disabled={isLeaving || isRestricted}>
                     <PaperPlaneTiltIcon aria-hidden="true" weight="duotone" />
                     {t("new.submit")}
                   </AutoFormSubmitButton>

@@ -1,0 +1,37 @@
+---
+title: Logos
+description: Download the VitNode logo for light or dark backgrounds in SVG, PNG or WebP.
+icon: Hexagon
+---
+
+import { ImgDocs } from '@/components/fumadocs/img'
+import logoOnLight from './logo-on-light.webp'
+import logoOnDark from './logo-on-dark.webp'
+
+Choose dark lettering for a light background or white lettering for a dark background. Both logos are transparent. PNG and WebP files are 3048×764 pixels.
+
+<div className="not-prose grid gap-6 sm:grid-cols-2 [&_a]:py-1 [&_a]:underline [&_a]:decoration-fd-primary/60 [&_a]:underline-offset-4 [&_a:hover]:decoration-current">
+  <figure className="flex flex-col gap-3">
+    <ImgDocs alt="VitNode logo with dark lettering on white." className="overflow-hidden *:max-w-full" src={logoOnLight} withoutBackground />
+    <figcaption className="flex flex-col gap-1">
+      <strong>For light backgrounds</strong>
+      <div className="flex flex-wrap gap-x-4 text-sm">
+        <a href="/brand/vitnode-logo-on-light.svg" download aria-label="Download logo for light backgrounds as SVG">SVG</a>
+        <a href="/brand/vitnode-logo-on-light.png" download aria-label="Download logo for light backgrounds as PNG">PNG</a>
+        <a href="/brand/vitnode-logo-on-light.webp" download aria-label="Download logo for light backgrounds as WebP">WebP</a>
+      </div>
+    </figcaption>
+  </figure>
+
+  <figure className="flex flex-col gap-3">
+    <ImgDocs alt="VitNode logo with white lettering on a dark background." className="overflow-hidden *:max-w-full" src={logoOnDark} withoutBackground />
+    <figcaption className="flex flex-col gap-1">
+      <strong>For dark backgrounds</strong>
+      <div className="flex flex-wrap gap-x-4 text-sm">
+        <a href="/brand/vitnode-logo-on-dark.svg" download aria-label="Download logo for dark backgrounds as SVG">SVG</a>
+        <a href="/brand/vitnode-logo-on-dark.png" download aria-label="Download logo for dark backgrounds as PNG">PNG</a>
+        <a href="/brand/vitnode-logo-on-dark.webp" download aria-label="Download logo for dark backgrounds as WebP">WebP</a>
+      </div>
+    </figcaption>
+  </figure>
+</div>

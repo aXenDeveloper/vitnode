@@ -3,7 +3,6 @@ import type { AccountHoldReason } from "@vitnode/api/lib/shared/account-holds";
 
 import {
   ArrowClockwiseIcon,
-  CaretRightIcon,
   IdentificationCardIcon,
   LockKeyIcon,
   LockKeyOpenIcon,
@@ -20,16 +19,12 @@ import { useFormatter, useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
+import { HistoryCollapsible } from "@/components/history-collapsible";
 import { RevealPanel } from "@/components/reveal-panel";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { Dialog, DialogCancel, DialogContent } from "@/components/ui/dialog";
 import {
   Empty,
@@ -327,32 +322,24 @@ const HoldHistory = ({ holds }: { holds: AdminUserHold[] }) => {
   const texts = useHoldTexts();
 
   return (
-    <Collapsible className="border-t px-4 py-3">
-      <CollapsibleTrigger className="group/history text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 relative flex items-center gap-1 rounded-md text-sm outline-none after:absolute after:-inset-x-2 after:-inset-y-2.5 focus-visible:ring-3">
-        <CaretRightIcon
-          aria-hidden="true"
-          className="size-3.5 transition-transform duration-200 group-data-panel-open/history:rotate-90 motion-reduce:transition-none"
-        />
-        {t("history", { count: holds.length })}
-      </CollapsibleTrigger>
-      <CollapsibleContent className="ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-180 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
-        <ul className="flex flex-col gap-3 pt-3">
-          {holds.map(hold => (
-            <li className="flex flex-col gap-1 text-sm" key={hold.id}>
-              <span className="text-foreground font-medium">
-                {t(`reasons.${hold.reason}.label`)}
-              </span>
-              <span className="text-muted-foreground text-xs leading-relaxed">
-                {texts.placed(hold)}
-                <br />
-                {texts.ended(hold)}
-              </span>
-              <HoldNote note={hold.note} />
-            </li>
-          ))}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
+    <HistoryCollapsible
+      className="border-t px-4 py-3"
+      label={t("history", { count: holds.length })}
+    >
+      {holds.map(hold => (
+        <li className="flex flex-col gap-1 text-sm" key={hold.id}>
+          <span className="text-foreground font-medium">
+            {t(`reasons.${hold.reason}.label`)}
+          </span>
+          <span className="text-muted-foreground text-xs leading-relaxed">
+            {texts.placed(hold)}
+            <br />
+            {texts.ended(hold)}
+          </span>
+          <HoldNote note={hold.note} />
+        </li>
+      ))}
+    </HistoryCollapsible>
   );
 };
 

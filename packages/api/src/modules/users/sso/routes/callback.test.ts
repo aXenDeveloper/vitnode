@@ -11,14 +11,18 @@ import type {
   SSOProviderUser,
 } from "@/models/sso";
 
+import { core_user_account_holds } from "@/database/account-holds";
 import { core_secrets } from "@/database/secrets";
 import { core_users, core_users_sso } from "@/database/users";
+import { insertAccountHold } from "@/lib/account-holds/holds";
 import { pkceChallengeS256 } from "@/lib/sso-protocol";
+import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
 import { SessionAdminModel } from "@/models/session-admin";
 import { SSOModel } from "@/models/sso";
 import { SsoConnectionModel } from "@/models/sso-connection";
 import { verifySsoLinkToken } from "@/models/sso-link-token";
+import { createMemoryDb } from "@/tests/memory-db";
 import { createMemorySsoFlowStore } from "@/tests/sso-flow-store";
 
 import { ssoUserModule } from "../sso.module";
@@ -114,6 +118,7 @@ const cookieHeader = (response: Response, jar: Map<string, string>) => {
 
 const harness = ({
   accounts = [],
+  database,
   emailAdapter = true,
   linked = new Map<
     string,
@@ -122,6 +127,8 @@ const harness = ({
   user = PROVIDER_USER,
 }: {
   accounts?: Account[];
+  /** Instead of the scripted one, for queries that depend on their `where`. */
+  database?: ReturnType<typeof createMemoryDb>["db"];
   emailAdapter?: boolean;
   linked?: Map<
     string,
@@ -198,7 +205,7 @@ const harness = ({
       email: emailAdapter ? { adapter: {} } : undefined,
     } as unknown as EnvVariablesVitNode["core"]);
     c.set("user", null as Context["var"]["user"]);
-    c.set("db", db as unknown as Context["var"]["db"]);
+    c.set("db", (database ?? db) as unknown as Context["var"]["db"]);
     c.set("email", { send } as unknown as Context["var"]["email"]);
     c.set("i18n", {
       resolveLocale: () => "en",
@@ -779,5 +786,124 @@ describe("confirming an email for a provider that shared none", () => {
       (await h.postJson("/pending/google/confirm", { token: h.lastToken() }))
         .status,
     ).toBe(200);
+  });
+});
+
+describe("signing in to an account on hold through a provider", () => {
+  const setup = (linked: typeof RETURNING | undefined) => {
+    const { db, rows } = createMemoryDb([
+      [
+        core_users,
+        [
+          {
+            authRevision: 0,
+            email: "alice@example.test",
+            emailVerified: true,
+            id: 7,
+            password: "stored",
+          },
+        ],
+      ],
+      [core_secrets, []],
+      [
+        core_users_sso,
+        [
+          {
+            providerAccountId: PROVIDER_USER.id,
+            providerId: "google",
+            userId: 7,
+          },
+        ],
+      ],
+    ]);
+    const h = harness({ database: db, linked });
+
+    return {
+      ...h,
+      identities: () => rows(core_users_sso),
+      placeHold: async () => {
+        await db.transaction(async tx =>
+          insertAccountHold(tx as Context["var"]["db"], {
+            actor: { type: "system" },
+            reason: "security",
+            userId: 7,
+          }),
+        );
+      },
+      releaseHolds: async () => {
+        await db
+          .update(core_user_account_holds)
+          .set({ releasedAt: new Date() });
+      },
+    };
+  };
+
+  it("names the hold to the connected member and keeps the connection", async () => {
+    const h = setup(RETURNING);
+    const identities = h.identities();
+    const state = await h.start();
+    await h.placeHold();
+
+    const response = await h.callback(state);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "account_on_hold" });
+    expect(h.createSession).not.toHaveBeenCalled();
+    expect(h.afterSignIn).not.toHaveBeenCalled();
+    expect(h.identities()).toEqual(identities);
+
+    await h.releaseHolds();
+    expect((await h.signIn()).status).toBe(200);
+  });
+
+  it("offers no link, and does not say why, when only the address matches", async () => {
+    const h = setup(undefined);
+    await h.placeHold();
+
+    const response = await h.signIn();
+
+    expect(response.status).toBe(403);
+    expect(await response.text()).not.toContain("hold");
+  });
+
+  it.each([
+    ["a connected account", RETURNING],
+    ["a matching address", undefined],
+  ])(
+    "refuses a round trip for %s that began before a hold that is over",
+    async (_, linked) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      const h = setup(linked);
+      const state = await h.start();
+      vi.setSystemTime(Date.now() + 1000);
+      await h.placeHold();
+      vi.setSystemTime(Date.now() + 1000);
+      await h.releaseHolds();
+      vi.setSystemTime(Date.now() + 1000);
+
+      const response = await h.callback(state);
+
+      expect(response.status).toBe(403);
+      expect(await response.text()).not.toContain("hold");
+      expect(h.createSession).not.toHaveBeenCalled();
+    },
+  );
+
+  it("refuses a link offer minted before a hold that is over", async () => {
+    const h = setup(undefined);
+    const offer = await h.signIn();
+    expect(offer.status).toBe(409);
+    const { linkToken } = (await offer.json()) as { linkToken: string };
+    vi.spyOn(PasswordModel.prototype, "verifyPassword").mockResolvedValue(true);
+    await h.placeHold();
+    await h.releaseHolds();
+
+    const response = await h.postJson("/google/link", {
+      password: "Test123!",
+      token: linkToken,
+    });
+
+    expect(response.status).toBe(403);
+    expect(h.createSession).not.toHaveBeenCalled();
   });
 });

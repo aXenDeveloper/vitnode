@@ -161,7 +161,7 @@ export const SCREENS = {
   shop: {
     dark: { large: publicShopDark, small: publicShopDarkSmall },
     light: { large: publicShopLight, small: publicShopLightSmall },
-    url: 'yourcommunity.com/payments-demo',
+    url: 'yourcommunity.com/shop',
   },
 } satisfies Record<string, Screen>
 

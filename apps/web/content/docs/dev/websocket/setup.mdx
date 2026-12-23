@@ -150,6 +150,7 @@ Both setups check every handshake before a socket opens:
 | --- | --- |
 | Origin | Allowed: the configured web and API origins, any extra `origin` you pass, and the handshake's own origin (such as a preview deployment). No `Origin` header means not a browser, also allowed. Anything else gets `403` |
 | Session | The session cookie decides the user. Guests connect as `null`, so a handler that needs a user checks `c.get("user")`. Live editing checks the AdminCP session on every message |
+| Session, once open | A signed-in socket has its session read once more. Until that ends it receives nothing and its messages wait in order, then reach your handlers. If the session was revoked meanwhile, the socket closes with `1008` |
 | Redis | With `REDIS_URL`, the instance answers `503` until it is subscribed to the realtime channel. The client retries. Cloudflare uses its hub instead |
 
 A rejected handshake registers nothing. Identity is fixed for the life of a socket, so the client reconnects after sign-in or sign-out.

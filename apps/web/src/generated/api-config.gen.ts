@@ -21,12 +21,10 @@ import type { FrontendPluginInventory } from '@vitnode/api/lib/plugin-manifest'
 
 import * as contentModule0 from '@vitnode/blog/content'
 import * as contentModule1 from '@vitnode/forum/content'
-import * as contentModule2 from 'newsroom/content'
 
 export const contentModules: Readonly<Record<string, unknown>> = {
   '@vitnode/blog': contentModule0,
   '@vitnode/forum': contentModule1,
-  'newsroom': contentModule2,
 }
 
 export const frontendPlugins: FrontendPluginInventory = [
@@ -60,32 +58,6 @@ export const frontendPlugins: FrontendPluginInventory = [
         url: "https://vitnode.com",
       },
       license: "MIT",
-      version: "2.0.0-canary.17",
-      updates: null,
-    },
-  },
-  {
-    id: "newsroom",
-    manifest: {
-      id: "newsroom",
-      title: "Newsroom",
-      icon: "puzzle-piece",
-      description: "Newsroom: the VitNode tutorial plugin, grown into a tour of the Content Engine.",
-      author: null,
-      license: null,
-      version: "2.0.0-canary.17",
-      updates: null,
-    },
-  },
-  {
-    id: "payments-demo",
-    manifest: {
-      id: "payments-demo",
-      title: "Payments demo",
-      icon: "credit-card",
-      description: "Payments demo: buy one fixed-price item with a hosted checkout, to see VitNode payments end to end.",
-      author: null,
-      license: null,
       version: "2.0.0-canary.17",
       updates: null,
     },

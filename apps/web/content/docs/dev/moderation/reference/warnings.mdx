@@ -31,11 +31,12 @@ Under `/api/@vitnode/core/moderation`, with the user session.
 | `POST /warnings/{id}/revoke`    | `can_revoke`                      | `{ reason }`                                                                                                                                                                                                                          |
 | `GET /warnings`                 | Moderators                        | Query `userId`, `reasonId`, `issuedById`, `status`, `pluginId`, `targetType`, `from`, `to`, `page`, `pageSize`. Answers `items`, `page`, `pageSize`, `total` and `permissions: { revoke, warn }` for the moderator asking             |
 | `GET /members?search=`          | `can_view` or `can_warn`          | Up to 10 members                                                                                                                                                                                                                      |
-| `GET /members/{id}`             | `can_view` or anyone who can warn | Active points, visible warnings, `hiddenWarnings`, sanctions with `can_view_sanctions`, and `permissions.viewLog`                                                                                                                       |
+| `GET /members/{id}`             | `can_view` or anyone who can warn | Active points, visible warnings, `hiddenWarnings`, `sanctions` and `inherited` (from roles) with `can_view_sanctions`, and `permissions`                                                                                                                       |
 | `GET /members/{id}/log`         | `can_view`                        | The member's moderation log from the activity logs, newest first, 20 per page with `cursor`. `sanction.*` entries need `can_view_sanctions`                                                                                            |
 | `POST /members/{userId}/spammer` | `can_manage_sanctions`           | `{ hideContent }`, default `true`. Suspends indefinitely, rejects pending submissions and queues hiding of published records. Answers `202 { hiddenCount, rejectedCount, sanctionId }`; `403` for staff or yourself               |
-| `POST /sanctions/{id}/revoke`   | `can_manage_sanctions`            | `{ reason }`                                                                                                                                                                                                                          |
-| `GET /account-status`           | The member, also while suspended  | Own suspension, active points, warnings and suspensions                                                                                                                                                                               |
+| `POST /members/{id}/sanctions` | `can_manage_sanctions` | `{ type, endsAt, reason, idempotencyKey }`. Applies a [restriction](/docs/dev/moderation/restrictions) by hand. Answers `201 { duplicate, sanctionId, userId }`; `403` for yourself or a protected member |
+| `POST /sanctions/{id}/revoke`   | `can_manage_sanctions`            | `{ reason, userId? }`. Lifts one sanction of an account. With `userId`, a sanction of anyone else answers `404` |
+| `GET /account-status`           | The member, also while suspended  | Own `restrictions` in force, active points, warnings and sanctions                                                                                                                                                                               |
 | `GET /account-status/history`   | The member, also while suspended  | One page of their own warnings and suspensions, interleaved by date. Answers `items`, `page`, `pageSize` and `total`. See [account status history query](#account-status-history-query)                                                |
 
 Account status routes never return staff notes.
@@ -57,7 +58,7 @@ Account status routes never return staff notes.
 | `page`     | A page past the end is clamped onto the last one                                        |
 | `pageSize` | Default 10, max 100                                                                     |
 | `search`   | Reason titles and messages; leaves out suspensions                                      |
-| `kind`     | `warning`, `suspension`, comma-separated                                                |
+| `kind`     | `warning`, `suspension`, `restriction`, comma-separated                                                |
 | `status`   | `active`, `expired`, `revoked`, `lifted`, `ended`, comma-separated                      |
 | `orderBy`  | `issuedAt` or `points`, with `order`                                                    |
 
@@ -97,12 +98,13 @@ Recorded under `@vitnode/core` in `core_audit_logs`, in the same transaction as 
 | `warning.revoked`                                     | `moderator` | `user`                    | `warningId`, `points`                                                                                                                                                                                                                       |
 | `sanction.applied`                                    | `moderator` | `user`                    | `sanctionId`, `warningId`, `thresholdId`, `thresholdPoints`, `thresholdAction`, `endsAt`, `source`                                                                                                                                          |
 | `sanction.revoked`                                    | `moderator` | `user`                    | `sanctionId`, `warningId`, `type`                                                                                                                                                                                                           |
+| `role.sanction_applied`, `role.sanction_revoked` | `admin` | `role` | `sanctionId`, `type`, `endsAt` |
 | `warning_reason.created` / `.updated` / `.reordered`  | `admin`     | `warning_reason`          | Changes of points, expiry, enabled and title                                                                                                                                                                                                |
 | `warning_threshold.created` / `.updated` / `.deleted` | `admin`     | `warning_threshold`       | Changes of points, action, duration and enabled                                                                                                                                                                                             |
 
 ## Notifications
 
-`core.warning_issued`, `core.warning_revoked`, `core.account_suspended` and `core.suspension_revoked` are in the **Account** category, mandatory in the inbox, and link to **Settings → Account status** at `/settings/standing`. They are published inside the warning's transaction, so a rolled-back warning notifies nobody. They carry the member's message as plain text per language and the points, never staff notes or the moderator's name.
+`core.warning_issued`, `core.warning_revoked`, `core.account_suspended`, `core.suspension_revoked`, `core.account_restricted` and `core.restriction_lifted` are in the **Account** category, mandatory in the inbox, and link to **Settings → Account status** at `/settings/standing`. They are published inside the warning's transaction, so a rolled-back warning notifies nobody. They carry the member's message as plain text per language and the points, never staff notes or the moderator's name.
 
 ## Events
 
@@ -111,7 +113,7 @@ Recorded under `@vitnode/core` in `core_audit_logs`, in the same transaction as 
 | `moderation.warning.issued`                                      | `{ warningId, userId, issuedById, points, reasonId, reportId, pluginId, targetType, targetId }` |
 | `moderation.warning.revoked`                                     | `{ warningId, userId, revokedById }`                                                             |
 | `moderation.sanction.applied`                                    | `{ sanctionId, userId, type, source, endsAt, thresholdId, warningId }`                           |
-| `moderation.sanction.revoked`                                    | `{ sanctionId, userId, revokedById }`                                                            |
+| `moderation.sanction.revoked`                                    | `{ sanctionId, userId, type, revokedById }`                                                      |
 | `moderation.warning_reason.created` / `.updated`                 | `{ reasonId }`                                                                                   |
 | `moderation.warning_threshold.created` / `.updated` / `.deleted` | `{ thresholdId }`                                                                                |
 
@@ -127,3 +129,4 @@ The migration `20261103135143_add_moderation_warnings` adds these tables. Their 
 | `core_moderation_warning_thresholds` | A partial unique index allows one enabled threshold per number of points                                                  |
 | `core_moderation_warnings`           | Keeps a copy of its reason's title, the points it was issued with and a short content snapshot. `(issuedById, idempotencyKey)` is unique |
 | `core_moderation_sanctions`          | `warningId` is unique                                                                                                     |
+| `core_moderation_role_sanctions` | Sanctions on a role. Deleted with the role; the activity log keeps the trace |

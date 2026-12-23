@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { ROLE_GRANT_SLOTS } from "@/lib/shared/role-automation";
 import { RoleGrantsModel } from "@/models/role-grants";
+import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
 import {
   assertCanAssignRoles,
   assertCanEditAdminTarget,
@@ -67,6 +68,10 @@ export const createRoleGrantAdminRoute = buildRoute({
     const body = c.req.valid("json");
     await assertCanEditAdminTarget(c, body.userId);
     await assertCanAssignRoles(c, [body.roleId]);
+    await assertCanChangeSanctionedMembership(c, {
+      added: [body.roleId],
+      userId: body.userId,
+    });
 
     try {
       const result = await new RoleGrantsModel(c).grant({

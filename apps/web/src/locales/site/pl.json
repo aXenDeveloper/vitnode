@@ -442,8 +442,6 @@
       "forum": "Forum",
       "discover": "Odkrywaj",
       "discover_description": "Najnowsze posty z całej strony.",
-      "browse": "Przeglądaj",
-      "browse_description": "Lista ze stronicowaniem z wtyczki newsroom.",
       "search": "Szukaj",
       "solutions": "Rozwiązania",
       "home": "Strona główna"
@@ -508,7 +506,7 @@
       "legal": "Informacje prawne"
     },
     "screens": {
-      "coast": "VitNode. {title}. Lista artykułów w panelu AdminCP na tle zatoki z Kiti i latarnią morską.",
+      "coast": "VitNode. {title}. Lista artykułów w AdminCP i blog na telefonie. W tle Kiti i latarnia morska.",
       "aiReview": "Edytor bloga z recenzją AI, która wymienia proponowane poprawki do szkicu.",
       "aiTranslation": "Temat na forum przetłumaczony na polski, z linkiem do oryginału.",
       "aiUsage": "Podsumowanie AI z wykresem miesięcznych wydatków, liczbą uruchomień i kosztami.",

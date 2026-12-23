@@ -34,6 +34,11 @@ export interface VitNodeRealtime {
    */
   closeUserConnections: (userId: number, deviceId?: null | number) => void;
   /**
+   * {@link closeUserConnections} for many users in one message, such as the
+   * members of a role that was just suspended. Pass at most 500 at a time.
+   */
+  closeUsersConnections: (userIds: readonly number[]) => void;
+  /**
    * Push a payload only to the connections of a single user, across all of
    * their browsers/devices. Use for per-user data such as notifications.
    */
@@ -79,7 +84,8 @@ export type RealtimeDeliveryCommand =
       id: string;
       messages: { data: unknown; userId: number }[];
       type: "sendToUsers";
-    };
+    }
+  | { type: "closeUsers"; userIds: number[] };
 
 /** Builds a {@link VitNodeRealtime} that hands every call to `run` as a command. */
 export const realtimeFromCommands = (
@@ -90,6 +96,9 @@ export const realtimeFromCommands = (
   },
   closeUserConnections: (userId, deviceId = null) => {
     run({ deviceId, type: "closeUser", userId });
+  },
+  closeUsersConnections: userIds => {
+    if (userIds.length > 0) run({ type: "closeUsers", userIds: [...userIds] });
   },
   sendToUser: (userId, channel, data) => {
     run({ data, id: channel.id, type: "sendToUser", userId });

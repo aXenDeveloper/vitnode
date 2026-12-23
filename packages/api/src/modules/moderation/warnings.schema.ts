@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { WARNING_LIMITS } from "@/lib/moderation/warnings";
+import { SANCTION_TYPES, WARNING_LIMITS } from "@/lib/moderation/warnings";
 
 import { errorSchema, json } from "./moderation.schema";
 
@@ -43,6 +43,24 @@ export const revokeSchema = z.object({
     .trim()
     .min(WARNING_LIMITS.explanationMinLength)
     .max(WARNING_LIMITS.noteMaxLength),
+});
+
+/** The body that applies a sanction to an account or a role. */
+export const sanctionInputSchema = z.strictObject({
+  /** `null` until somebody lifts it. */
+  endsAt: z.coerce
+    .date()
+    .nullable()
+    .openapi({ example: "2027-01-31T12:00:00.000Z" }),
+  /** The same key again, from the same person, returns the first sanction. */
+  idempotencyKey: z.string().min(8).max(64),
+  /** For staff only. */
+  reason: z
+    .string()
+    .trim()
+    .min(WARNING_LIMITS.explanationMinLength)
+    .max(WARNING_LIMITS.sanctionReasonMaxLength),
+  type: z.enum(SANCTION_TYPES),
 });
 
 export const commonResponses = {

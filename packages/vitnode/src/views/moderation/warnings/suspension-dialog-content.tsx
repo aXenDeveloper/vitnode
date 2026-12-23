@@ -203,15 +203,22 @@ export const SuspensionDialogContent = ({
   const locale = useLocale();
   const now = useNow({ updateInterval: 60 * SECOND });
   const status = useQuery(accountStatusQueryOptions());
-  const sanction = status.data?.sanctions.find(item => item.active) ?? null;
+  // Its account's own suspension, for the reason and the start. One that comes
+  // from a role has neither to show.
+  const sanction =
+    status.data?.sanctions.find(
+      item => item.active && item.type === "suspension",
+    ) ?? null;
   const warning =
     status.data?.warnings.find(item => item.id === sanction?.warningId) ?? null;
   const startsAt = sanction ? new Date(sanction.startsAt) : null;
-  const endsAt = sanction?.endsAt
-    ? new Date(sanction.endsAt)
-    : sanction
-      ? null
-      : sessionEndsAt;
+  // The latest end of them all, which is when the account works again.
+  const suspension = status.data?.suspension;
+  const endsAt = suspension
+    ? suspension.endsAt
+      ? new Date(suspension.endsAt)
+      : null
+    : sessionEndsAt;
   const reason = warning?.reason
     ? resolveReasonText(warning.reason, locale)
     : null;

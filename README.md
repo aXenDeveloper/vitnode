@@ -1,10 +1,10 @@
-[![VitNode. Plugin-First App Framework for AI Coding Agents. The Blog plugin running in AdminCP.](./apps/web/public/og-img.png)](https://vitnode.com/)
+[![VitNode. Plugin-First App Framework for AI Agents. The article list in AdminCP and the blog on a phone.](./apps/web/public/og-img.png)](https://vitnode.com/)
 
 # VitNode
 
 **Your AI agent has written enough password reset forms.**
 
-VitNode is an open-source, **plugin-first app framework for AI coding agents**.
+VitNode is an open-source, **plugin-first app framework for AI agents**.
 Accounts, permissions, search, notifications and an admin panel come built in.
 Your first prompt can be “Let students book a guitar lesson.”
 
@@ -107,8 +107,6 @@ If you’d rather write the code yourself, [build your first plugin](https://vit
 ## Steal our code
 
 - [Blog’s article definition](./plugins/blog/src/content/post.ts) shows how one file controls drafts, revisions, translations and search.
-- [Newsroom](./plugins/newsroom) is a working example of the Content Engine tutorials.
-- [Payments demo](./plugins/payments-demo) sells a $5 sticker pack. Somewhere, a laptop has room for one more.
 
 ## Minimum server sizing
 

@@ -30,6 +30,8 @@ export const WARNING_LIMITS = {
   /** The largest rich-text document a message or staff note may serialize to. */
   documentMaxBytes: 64 * 1024,
   noteMaxLength: 2000,
+  /** Why a sanction was applied. For staff only. */
+  sanctionReasonMaxLength: 1000,
   explanationMinLength: 3,
   reasonTitleMaxLength: 100,
   reasonDescriptionMaxLength: 255,
@@ -48,8 +50,20 @@ export const WARNING_THRESHOLD_ACTIONS = [
 
 export type WarningThresholdAction = (typeof WARNING_THRESHOLD_ACTIONS)[number];
 
-/** Kinds of account sanction. Only suspensions exist so far. */
-export const SANCTION_TYPES = ["suspension"] as const;
+/**
+ * Kinds of sanction, strongest first. All of them work on one account and on
+ * every member of a role.
+ *
+ * - `suspension` - the account is treated as a guest and has no AdminCP.
+ * - `posting_restriction` - no new content, replies or edits of own content.
+ * - `content_approval` - new content and edits of own content wait for another
+ *   person who may approve them.
+ */
+export const SANCTION_TYPES = [
+  "suspension",
+  "posting_restriction",
+  "content_approval",
+] as const;
 
 export type SanctionType = (typeof SANCTION_TYPES)[number];
 

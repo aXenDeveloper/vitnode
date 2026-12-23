@@ -1,3 +1,5 @@
+import type { SanctionType } from "@vitnode/api/lib/moderation/warnings";
+
 import { ShieldSlashIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
@@ -79,8 +81,18 @@ export const SuspensionTitle = ({
   suspension: StandingSuspension;
 }) => {
   const t = useTranslations("core.moderation.warn.sanctions");
+  if (suspension.type !== "suspension") {
+    return <>{t(`types.${suspension.type}`)}</>;
+  }
 
   return <>{suspension.endsAt ? t("temporary") : t("indefinite")}</>;
+};
+
+/** The name of lifting a sanction of this type, for a button. */
+export const LiftLabel = ({ type }: { type: SanctionType }) => {
+  const t = useTranslations("core.moderation.warn.sanctions.lift_types");
+
+  return <>{t(`${type}.button`)}</>;
 };
 
 export const SuspensionLength = ({

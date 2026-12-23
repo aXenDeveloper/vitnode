@@ -24,6 +24,7 @@ import {
   roleGrantExtendedEvent,
 } from "@/events/roles";
 import { writeAuditLog } from "@/lib/audit/write";
+import { disconnectSuspendedMembers } from "@/lib/moderation/sanctions/connections";
 import {
   roleExpiredNotification,
   roleExpiringNotification,
@@ -281,6 +282,7 @@ export const invalidateMemberRoles = async (
   await Promise.all([
     invalidateAllStaffPermissions(c),
     invalidateSessionCacheForUser(c, userId),
+    disconnectSuspendedMembers(c, [userId]),
   ]);
 };
 

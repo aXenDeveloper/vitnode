@@ -12,9 +12,12 @@ import { hashSessionToken } from "@/lib/session-token";
 
 import type { CompleteSignInResult } from "./complete-sign-in";
 
-export const readPasswordState = async (c: Context, id: number) => {
-  const [user] = await c
-    .get("db")
+export const readPasswordState = async (
+  c: Context,
+  id: number,
+  db: Pick<Context["var"]["db"], "select"> = c.get("db"),
+) => {
+  const [user] = await db
     .select({ passwordHash: core_users.password, id: core_users.id })
     .from(core_users)
     .where(eq(core_users.id, id))

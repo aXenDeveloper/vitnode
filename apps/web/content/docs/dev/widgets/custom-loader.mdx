@@ -6,7 +6,7 @@ icon: Code
 
 [`PageWidgets`](/docs/dev/widgets/editable-pages) loads, checks and saves an editable page for you. Do it yourself when the layout must be in your own loader data, such as a `definePluginRoute` loader (no query client) or a page that shows the layout's `updatedAt`.
 
-The snippets follow the newsroom plugin's `/newsroom/zones` page, `plugins/newsroom/src/pages/zones-page.tsx`, trimmed.
+The snippets come from a `/newsroom/zones` page in an example `newsroom` plugin, `plugins/newsroom/src/pages/zones-page.tsx`.
 
 ## Before you begin
 
@@ -184,6 +184,6 @@ A layout with another page's id throws, so one page's widgets are never saved on
 
 ## Check the result
 
-Open `/newsroom/zones` as an administrator, choose **Edit widgets**, move a widget in one zone and **Save**. In DevTools, the `PUT /api/@vitnode/core/pages/layout` request carries only that zone in `zones` and `expectedZones`. The "Last rearranged" line under the title updates without a reload.
+Open your page (`/newsroom/zones` in the example) as an administrator, choose **Edit widgets**, move a widget in one zone and **Save**. In DevTools, the `PUT /api/@vitnode/core/pages/layout` request carries only that zone in `zones` and `expectedZones`. The "Last rearranged" line under the title updates without a reload.
 
 [Saving layouts](/docs/dev/widgets/saving-layouts) lists what the routes accept and refuse. For widgets stored outside core's page layouts, see [Custom editor host](/docs/dev/widgets/custom-editor-host).

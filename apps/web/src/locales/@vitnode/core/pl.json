@@ -1131,6 +1131,85 @@
           "two_factor": "Logowanie dwuetapowe",
           "tags": "Tagi"
         }
+      },
+      "sanctions": {
+        "category": "Ograniczenia",
+        "section": "Aktywne ograniczenia",
+        "section_desc": "{count, plural, one {Dotyczą # osoby, która ma teraz tę rolę, i każdego, kto ją później dostanie. Nie obejmują administratorów root.} few {Dotyczą # osób, które mają teraz tę rolę, i każdego, kto ją później dostanie. Nie obejmują administratorów root.} many {Dotyczą # osób, które mają teraz tę rolę, i każdego, kto ją później dostanie. Nie obejmują administratorów root.} other {Dotyczą # osoby, które mają teraz tę rolę, i każdego, kto ją później dostanie. Nie obejmują administratorów root.}}",
+        "blocked": {
+          "guest_role": "Roli gościa nie można ograniczyć.",
+          "own_role": "Masz tę rolę, więc jej ograniczenia musi zmienić inny administrator.",
+          "root_role": "Roli root nie można ograniczyć."
+        },
+        "apply": "Nałóż",
+        "apply_label": "Nałóż: {type}",
+        "lift": "Zdejmij",
+        "lift_label": "Zdejmij: {type}",
+        "by": "{name}, {date}",
+        "by_unknown": "Osoba spoza obecnego zespołu, {date}",
+        "until": "Do {date}",
+        "no_end": "Bez daty końcowej",
+        "effects": {
+          "suspension": "Osoby z tą rolą przeglądają stronę jak goście i nie mogą korzystać z kont.",
+          "posting_restriction": "Osoby z tą rolą nie mogą publikować, odpowiadać ani edytować swoich treści.",
+          "content_approval": "Treści, odpowiedzi i zmiany osób z tą rolą czekają na zatwierdzenie."
+        },
+        "types": {
+          "suspension": "Zawieszenie",
+          "posting_restriction": "Blokada publikowania",
+          "content_approval": "Zatwierdzanie treści"
+        },
+        "confirm": {
+          "suspension": {
+            "title": "Zawiesić wszystkich z tą rolą?",
+            "submit": "Zawieś użytkowników"
+          },
+          "posting_restriction": {
+            "title": "Zablokować publikowanie wszystkim z tą rolą?",
+            "submit": "Zablokuj publikowanie"
+          },
+          "content_approval": {
+            "title": "Sprawdzać treści wszystkich z tą rolą?",
+            "submit": "Wymagaj zatwierdzania"
+          },
+          "desc": "{count, plural, =0 {Nikt nie ma teraz tej roli. Ograniczenie obejmie każdego, kto ją później dostanie.} one {Dotyczy to teraz # osoby i każdego, kto później dostanie tę rolę. Nie dostaną powiadomienia.} few {Dotyczy to teraz # osób i każdego, kto później dostanie tę rolę. Nie dostaną powiadomienia.} many {Dotyczy to teraz # osób i każdego, kto później dostanie tę rolę. Nie dostaną powiadomienia.} other {Dotyczy to teraz # osoby i każdego, kto później dostanie tę rolę. Nie dostaną powiadomienia.}}"
+        },
+        "form": {
+          "until": "Koniec",
+          "until_tip": "Zostaw puste, aby obowiązywało do zdjęcia.",
+          "reason": "Powód",
+          "reason_tip": "Widoczny tylko dla zespołu.",
+          "reason_required": "Dodaj krótki powód, aby reszta zespołu wiedziała dlaczego.",
+          "reason_min": "Wpisz co najmniej {count, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}."
+        },
+        "lift_confirm": {
+          "title": "Zdjąć „{type}” z tej roli?",
+          "desc": "Te osoby nadal mogą mieć inne ograniczenia: z tej roli, z innej roli albo na własnym koncie.",
+          "submit": "Zdejmij ograniczenie"
+        },
+        "applied": "Ograniczenie nałożone",
+        "applied_desc": "{count, plural, =0 {Obejmie każdego, kto dostanie tę rolę.} one {Obejmuje teraz # osobę.} few {Obejmuje teraz # osoby.} many {Obejmuje teraz # osób.} other {Obejmuje teraz # osoby.}}",
+        "apply_failed": "Nie udało się nałożyć ograniczenia",
+        "lifted": "Ograniczenie zdjęte",
+        "lifted_desc": "Te osoby mogą mieć jeszcze inne ograniczenia.",
+        "lift_failed": "Nie udało się zdjąć ograniczenia",
+        "history": "{count, plural, one {# wcześniejsze ograniczenie} few {# wcześniejsze ograniczenia} many {# wcześniejszych ograniczeń} other {# wcześniejszego ograniczenia}}",
+        "ended_on": "Zakończone {date}",
+        "lifted_by": "Zdjęte przez: {name}, {date}",
+        "lifted_on": "Zdjęte {date}",
+        "load_error": {
+          "title": "Nie udało się wczytać ograniczeń",
+          "desc": "Sprawdź połączenie i spróbuj ponownie."
+        },
+        "errors": {
+          "already_revoked": "Ktoś już to zdjął.",
+          "guest_role": "Roli gościa nie można ograniczyć.",
+          "own_role": "Masz tę rolę, więc musi to zmienić inny administrator.",
+          "root_role": "Roli root nie można ograniczyć.",
+          "invalid_end": "Wybierz koniec w przyszłości, najdalej za 5 lat.",
+          "forbidden": "Nie masz uprawnień do ograniczenia tej roli. Mogą ją mieć osoby z zespołu, których nie możesz edytować.",
+          "generic": "Spróbuj ponownie za chwilę."
+        }
       }
     },
     "staff": {
@@ -6312,7 +6391,9 @@
           "edit_window_closed": "Czas na edycję minął.",
           "closed": "Ta dyskusja jest zamknięta dla nowych komentarzy.",
           "filtered_word": "Usuń: {words}",
-          "new_member_link": "Nowi użytkownicy nie mogą jeszcze publikować linków. Usuń link albo spróbuj ponownie, gdy będziesz tu nieco dłużej."
+          "new_member_link": "Nowi użytkownicy nie mogą jeszcze publikować linków. Usuń link albo spróbuj ponownie, gdy będziesz tu nieco dłużej.",
+          "posting_restricted": "Zespół zablokował Ci publikowanie i edytowanie. Tekst nadal tu jest, więc skopiuj go, jeśli chcesz go zachować.",
+          "approval_required": "To musi opublikować za Ciebie ktoś inny. Poproś inną osobę z zespołu."
         },
         "conflict": {
           "title": "Ktoś inny zapisał zmiany w międzyczasie",
@@ -6354,7 +6435,20 @@
         "notifications": "Powiadomienia",
         "notifications_desc": "Odpowiedzi, wzmianki i reakcje, z plakietką dla nieprzeczytanych."
       },
-      "discard": "Odrzuć"
+      "discard": "Odrzuć",
+      "content_restriction": {
+        "posting_restriction": {
+          "title": "Nie możesz teraz publikować",
+          "until": "Zespół zablokował Ci publikowanie, odpowiadanie i edytowanie do {date}. Nadal możesz wszystko czytać.",
+          "indefinite": "Zespół zablokował Ci publikowanie, odpowiadanie i edytowanie. Blokada obowiązuje, dopóki moderator jej nie zdejmie. Nadal możesz wszystko czytać."
+        },
+        "content_approval": {
+          "title": "Twoje treści sprawdza moderator",
+          "until": "Do {date} Twoje posty, odpowiedzi i zmiany pojawiają się po zatwierdzeniu przez moderatora.",
+          "indefinite": "Twoje posty, odpowiedzi i zmiany pojawiają się po zatwierdzeniu przez moderatora."
+        },
+        "status": "Zobacz status konta"
+      }
     },
     "profile": {
       "about": "O użytkowniku",
@@ -7618,12 +7712,14 @@
               "gone_desc": "Usunięto ją po przesłaniu tej propozycji, więc możesz ją tylko odrzucić.",
               "stale_title": "Obecna wersja się zmieniła",
               "stale_desc": "Ktoś edytował treść po przesłaniu tej propozycji. Odrzuć ją i poproś autora, aby przesłał ją ponownie."
-            }
+            },
+            "own": "To Twoja treść, więc musi ją zatwierdzić inny moderator. Nadal możesz ją odrzucić."
           },
           "filter_reasons": {
             "filtered_word": "Filtrowane słowo: {words}",
             "new_member_link": "Link od nowego użytkownika"
-          }
+          },
+          "requirement": "Autor wymaga zatwierdzania"
         },
         "reports": {
           "title": "Zgłoszenia",
@@ -7941,7 +8037,8 @@
           "report_closed": "Zgłoszenie jest już zamknięte. Udziel ostrzeżenia bez zamykania go.",
           "report_mismatch": "Zgłoszenie dotyczy innej treści. Otwórz ten formularz z właściwego zgłoszenia.",
           "self": "Nie możesz ostrzec siebie.",
-          "user_not_found": "Ten użytkownik już nie istnieje."
+          "user_not_found": "Ten użytkownik już nie istnieje.",
+          "invalid_end": "Wybierz koniec w przyszłości, najdalej za 5 lat."
         },
         "duration": {
           "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
@@ -8015,15 +8112,76 @@
           "active": "Aktywne",
           "lifted": "Zdjęte",
           "ended": "Zakończone",
-          "lift": "Zdejmij zawieszenie",
-          "lift_title": "Zdjąć to zawieszenie?",
-          "lift_desc": "Konto znowu będzie działać, chyba że obowiązuje jeszcze inne zawieszenie. Tej operacji nie można cofnąć.",
-          "lifted_done": "Zawieszenie zdjęte",
-          "lifted_done_desc": "Inne aktywne zawieszenia nadal obowiązują.",
           "ends": "Koniec",
           "source": "Źródło",
           "from_threshold": "Osiągnięto {points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}",
-          "manual": "Nałożone przez zespół"
+          "manual": "Nałożone przez zespół",
+          "types": {
+            "suspension": "Zawieszenie",
+            "posting_restriction": "Blokada publikowania",
+            "content_approval": "Zatwierdzanie treści"
+          },
+          "effects": {
+            "suspension": "Przegląda stronę jak gość i nie może korzystać z konta ani z AdminCP.",
+            "posting_restriction": "Nie może publikować, odpowiadać ani edytować swoich treści. Reszta działa.",
+            "content_approval": "Nowe treści, odpowiedzi i zmiany czekają na zatwierdzenie przez moderatora."
+          },
+          "until": "Do {date}",
+          "no_end": "Bez daty końcowej",
+          "title": "Ograniczenia",
+          "by": "{name}, {date}",
+          "by_unknown": "Osoba spoza obecnego zespołu, {date}",
+          "from_role": "Z roli <role></role>. Zmienisz to w AdminCP.",
+          "reason_label": "Powód: {reason}",
+          "history": "{count, plural, one {# wcześniejsze ograniczenie} few {# wcześniejsze ograniczenia} many {# wcześniejszych ograniczeń} other {# wcześniejszego ograniczenia}}",
+          "ended_on": "Zakończone {date}",
+          "lifted_by": "Zdjęte przez: {name}, {date}",
+          "lifted_on": "Zdjęte {date}",
+          "lift_types": {
+            "suspension": {
+              "button": "Zdejmij zawieszenie",
+              "title": "Zdjąć to zawieszenie?",
+              "desc": "Konto znowu będzie działać, chyba że obowiązuje inne zawieszenie konta lub jednej z jego ról. Tej operacji nie można cofnąć.",
+              "done": "Zawieszenie zdjęte",
+              "done_desc": "Pozostałe ograniczenia nadal obowiązują."
+            },
+            "posting_restriction": {
+              "button": "Zdejmij blokadę",
+              "title": "Zdjąć tę blokadę publikowania?",
+              "desc": "Publikowanie znowu będzie możliwe, chyba że blokuje je coś innego na koncie lub na jednej z ról. Tej operacji nie można cofnąć.",
+              "done": "Blokada publikowania zdjęta",
+              "done_desc": "Pozostałe ograniczenia nadal obowiązują."
+            },
+            "content_approval": {
+              "button": "Zdejmij zatwierdzanie",
+              "title": "Przestać sprawdzać te treści?",
+              "desc": "Nowe treści pojawią się od razu, chyba że zatwierdzania wymaga coś innego. To, co już czeka, zostaje w kolejce. Tej operacji nie można cofnąć.",
+              "done": "Zatwierdzanie treści zdjęte",
+              "done_desc": "Treści, które już czekają, nadal wymagają decyzji."
+            }
+          },
+          "apply": {
+            "button": "Ogranicz użytkownika",
+            "title": "Ogranicz: {name}",
+            "desc": "Ta osoba dowie się, co się zmieniło i do kiedy, ale nie dlaczego.",
+            "type": "Ograniczenie",
+            "until": "Koniec",
+            "until_tip": "Zostaw puste, aby obowiązywało do zdjęcia.",
+            "reason": "Powód",
+            "reason_tip": "Widoczny tylko dla zespołu.",
+            "failed": "Nie udało się nałożyć ograniczenia",
+            "submit": {
+              "suspension": "Zawieś użytkownika",
+              "posting_restriction": "Zablokuj publikowanie",
+              "content_approval": "Wymagaj zatwierdzania"
+            },
+            "done": {
+              "suspension": "Użytkownik zawieszony",
+              "posting_restriction": "Publikowanie zablokowane",
+              "content_approval": "Zatwierdzanie włączone"
+            },
+            "done_desc": "Powiadomiono: {name}."
+          }
         },
         "pick": {
           "desc": "Wybierz użytkownika, a potem powód.",
@@ -8058,13 +8216,13 @@
           "sign_out": "Wyloguj się"
         },
         "summary": "Podsumowanie",
-        "hero_clean": "Brak ostrzeżeń i zawieszeń.",
+        "hero_clean": "Brak ostrzeżeń i ograniczeń.",
         "hero_cleared": "Brak aktywnych punktów. Wcześniejsze ostrzeżenia znajdziesz poniżej.",
         "hero_points": "Masz <b>{points, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}</b> z {warnings, plural, one {# ostrzeżenia} few {# ostrzeżeń} many {# ostrzeżeń} other {# ostrzeżenia}}.",
         "hero_next": "Kolejne punkty wygasną {relative} ({date}).",
         "hero_never": "Żadne z nich nie wygasa.",
         "history": {
-          "label": "Ostrzeżenia i zawieszenia",
+          "label": "Ostrzeżenia i ograniczenia",
           "item": "Element",
           "date": "Data",
           "points": "Punkty",
@@ -8081,14 +8239,32 @@
           "status_ended": "Zakończone",
           "no_results": {
             "title": "Brak wyników",
-            "desc": "Nie pasują żadne ostrzeżenia ani zawieszenia. Spróbuj innego słowa lub wyczyść filtry."
-          }
+            "desc": "Nie pasują żadne ostrzeżenia ani ograniczenia. Spróbuj innego słowa lub wyczyść filtry."
+          },
+          "type_restrictions": "Ograniczenia"
         },
         "load_error": {
           "title": "Nie udało się wczytać statusu konta",
           "desc": "Sprawdź połączenie i spróbuj ponownie."
         },
-        "retry": "Spróbuj ponownie"
+        "retry": "Spróbuj ponownie",
+        "restricted": {
+          "suspension": {
+            "title": "Twoje konto jest zawieszone",
+            "effect": "Możesz przeglądać stronę jak gość, ale nie możesz korzystać z konta."
+          },
+          "posting_restriction": {
+            "title": "Nie możesz teraz publikować",
+            "effect": "Nie możesz publikować, odpowiadać ani edytować swoich treści. Reszta konta działa."
+          },
+          "content_approval": {
+            "title": "Twoje treści sprawdza moderator",
+            "effect": "Twoje posty, odpowiedzi i zmiany pojawiają się po zatwierdzeniu przez moderatora."
+          },
+          "until": "Koniec: {date} ({relative}).",
+          "no_end": "Nie ma daty końcowej i obowiązuje, dopóki zespół tego nie zdejmie.",
+          "from_role": "Wynika z jednej z Twoich ról."
+        }
       },
       "profile_card": {
         "label": "Ostrzeżenia",
@@ -8098,11 +8274,10 @@
         "suspended_until": "Zawieszone · kończy się {relative}",
         "suspended_indefinitely": "Zawieszone bezterminowo",
         "warn": "Ostrzeż użytkownika",
-        "lift": "Zdejmij zawieszenie",
         "revoke": "Cofnij ostrzeżenie",
         "revoke_label": "Cofnij ostrzeżenie: {reason}",
         "see_all": "Zobacz wszystkie",
-        "history": "Ostrzeżenia i zawieszenia",
+        "history": "Ostrzeżenia i ograniczenia",
         "hidden": "{count, plural, one {# kolejne ostrzeżenie jest} few {# kolejne ostrzeżenia są} many {# kolejnych ostrzeżeń jest} other {# kolejnego ostrzeżenia jest}} poza zakresem Twojej moderacji.",
         "loading": "Wczytywanie ostrzeżeń",
         "load_error": {
@@ -8135,7 +8310,9 @@
           "ended": "Koniec",
           "why": "Powód",
           "blocks": "Co blokuje",
-          "blocks_desc": "Użytkownik może przeglądać stronę jak gość, ale nie może publikować, komentować ani niczego zmieniać na swoim koncie."
+          "blocks_desc": "Użytkownik może przeglądać stronę jak gość, ale nie może publikować, komentować ani niczego zmieniać na swoim koncie.",
+          "no_end_other": "Obowiązuje, dopóki moderator tego nie zdejmie.",
+          "restriction_desc": "{type} · od {relative}"
         },
         "confirm": {
           "reason_desc": "Tylko dla zespołu. Zapisywany w dzienniku moderacji.",
@@ -8144,7 +8321,16 @@
           "reason_max": "Wpisz najwyżej {count, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
           "revoke_failed": "Nie udało się cofnąć ostrzeżenia",
           "lift_failed": "Nie udało się zdjąć zawieszenia"
-        }
+        },
+        "restricted_until": {
+          "posting_restriction": "Nie może publikować · kończy się {relative}",
+          "content_approval": "Treści do zatwierdzenia · kończy się {relative}"
+        },
+        "restricted_indefinitely": {
+          "posting_restriction": "Nie może publikować, bez daty końcowej",
+          "content_approval": "Treści do zatwierdzenia, bez daty końcowej"
+        },
+        "from_role": "Z roli: {type}"
       },
       "spammer": {
         "button": "Oznacz jako spamera",
@@ -8291,7 +8477,9 @@
         "role": {
           "created": "Utworzono rolę",
           "updated": "Zaktualizowano rolę",
-          "deleted": "Usunięto rolę"
+          "deleted": "Usunięto rolę",
+          "sanction_applied": "Nałożono ograniczenie na rolę",
+          "sanction_revoked": "Zdjęto ograniczenie roli"
         },
         "admin_permissions": {
           "created": "Dodano uprawnienia administratora",
@@ -8377,8 +8565,8 @@
           "revoked": "Cofnięto ostrzeżenie"
         },
         "sanction": {
-          "applied": "Zawieszono konto",
-          "revoked": "Zniesiono zawieszenie"
+          "applied": "Nałożono ograniczenie na użytkownika",
+          "revoked": "Zdjęto ograniczenie użytkownika"
         },
         "warning_reason": {
           "created": "Utworzono powód ostrzeżenia",
@@ -8917,6 +9105,27 @@
           "label": "Propozycje tagów",
           "description": "Gdy ktoś zaproponuje tag do zatwierdzenia.",
           "title": "Ktoś zaproponował tag „{label}”"
+        },
+        "account_restricted": {
+          "label": "Ograniczenia konta",
+          "description": "Gdy zespół zablokuje Ci publikowanie albo zacznie sprawdzać Twoje treści.",
+          "posting_restriction": {
+            "title": "Nie możesz teraz publikować",
+            "body_until": "Nie możesz publikować, odpowiadać ani edytować do {endsAt} (UTC). Reszta konta działa.",
+            "body_indefinite": "Nie możesz publikować, odpowiadać ani edytować, dopóki moderator nie zdejmie blokady. Reszta konta działa."
+          },
+          "content_approval": {
+            "title": "Twoje treści sprawdza teraz moderator",
+            "body_until": "Do {endsAt} (UTC) Twoje posty, odpowiedzi i zmiany pojawiają się po zatwierdzeniu przez moderatora.",
+            "body_indefinite": "Twoje posty, odpowiedzi i zmiany pojawiają się po zatwierdzeniu przez moderatora."
+          }
+        },
+        "restriction_lifted": {
+          "label": "Zdjęte ograniczenia",
+          "description": "Gdy moderator zdejmie ograniczenie Twojego konta.",
+          "title_posting_restriction": "Blokada publikowania została zdjęta",
+          "title_content_approval": "Sprawdzanie Twoich treści zostało wyłączone",
+          "body": "Moderator zdjął ograniczenie Twojego konta. Sprawdź status konta, aby zobaczyć, czy obowiązuje coś jeszcze."
         }
       },
       "email": {
@@ -9136,8 +9345,8 @@
   "@vitnode/core:warnings:can_override_expiration": "Zmiana terminu wygaśnięcia punktów ostrzeżenia",
   "@vitnode/core:warnings:can_view_notes": "Odczytywanie notatek zespołu przy ostrzeżeniach",
   "@vitnode/core:warnings:can_revoke": "Cofanie ostrzeżeń",
-  "@vitnode/core:warnings:can_view_sanctions": "Wyświetlanie zawieszeń",
-  "@vitnode/core:warnings:can_manage_sanctions": "Znoszenie zawieszeń",
+  "@vitnode/core:warnings:can_view_sanctions": "Wyświetlanie ograniczeń",
+  "@vitnode/core:warnings:can_manage_sanctions": "Nakładanie i zdejmowanie ograniczeń",
   "@vitnode/core:warning_settings": "Ustawienia ostrzeżeń",
   "@vitnode/core:warning_settings:can_view": "Wyświetlanie powodów i działań ostrzeżeń",
   "@vitnode/core:warning_settings:can_manage": "Zarządzanie powodami i działaniami ostrzeżeń",
@@ -9163,5 +9372,6 @@
   "@vitnode/core:profile_fields": "Pola profilu",
   "@vitnode/core:profile_fields:can_view": "Wyświetlanie definicji pól profilu",
   "@vitnode/core:profile_fields:can_manage": "Zarządzanie polami profilu i ich kategoriami",
-  "@vitnode/core:profile_fields:can_delete": "Usuwanie pustych kategorii, zarchiwizowanych pól profilu i ich odpowiedzi"
+  "@vitnode/core:profile_fields:can_delete": "Usuwanie pustych kategorii, zarchiwizowanych pól profilu i ich odpowiedzi",
+  "@vitnode/core:roles:can_manage_sanctions": "Ograniczanie ról"
 }

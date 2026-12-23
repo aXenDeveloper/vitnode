@@ -11,7 +11,12 @@ const decoder = new TextDecoder();
 
 const keys = new Map<string, Promise<CryptoKey>>();
 
-const loadKey = async (c: Context): Promise<CryptoKey> => {
+/**
+ * The key behind {@link sealSecret} and {@link openSecret}, for
+ * {@link openWithKey} inside a transaction: the first use reads the database
+ * on a connection of its own, so load it before the transaction starts.
+ */
+export const loadSecretBoxKey = async (c: Context): Promise<CryptoKey> => {
   const secret = await ensureServerSecret(c.get("db"), KEY_NAME);
   let key = keys.get(secret);
   if (!key) {
@@ -54,7 +59,8 @@ export const sealSecret = async (
   c: Context,
   purpose: string,
   plain: string,
-): Promise<string> => await sealWithKey(await loadKey(c), purpose, plain);
+): Promise<string> =>
+  await sealWithKey(await loadSecretBoxKey(c), purpose, plain);
 
 export const sealWithKey = async (
   key: CryptoKey,
@@ -85,7 +91,8 @@ export const openSecret = async (
   c: Context,
   purpose: string,
   sealed: string,
-): Promise<string> => await openWithKey(await loadKey(c), purpose, sealed);
+): Promise<string> =>
+  await openWithKey(await loadSecretBoxKey(c), purpose, sealed);
 
 export const openWithKey = async (
   key: CryptoKey,

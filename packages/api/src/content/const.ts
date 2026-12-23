@@ -282,6 +282,11 @@ export const CONTENT_PUBLIC_WRITABLE_KINDS = [
 export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   /** The scope's access rules keep this member from reading, creating or replying there. */
   accessDenied: "access_denied",
+  /**
+   * A sanction sends this member's content to review, and this write cannot be
+   * reviewed: another person has to publish it.
+   */
+  approvalRequired: "approval_required",
   /** The record the thread hangs off is closed to new comments and replies. */
   closed: "closed",
   editWindowClosed: "edit_window_closed",
@@ -292,6 +297,8 @@ export const CONTENT_PUBLIC_WRITE_ISSUE_CODES = {
   /** Members below the trust threshold may not post links here yet. */
   newMemberLink: "new_member_link",
   notWritable: "not_writable",
+  /** A sanction keeps this member from posting and from editing what they wrote. */
+  postingRestricted: "posting_restricted",
   unavailable: "unavailable",
 } as const;
 

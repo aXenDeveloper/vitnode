@@ -31,7 +31,11 @@ import {
   parseContentPublicWriteRejection,
   zodRichTextDocument,
 } from "@vitnode/core/content";
-import { useContentPublicWrite } from "@vitnode/core/tanstack/content";
+import {
+  ContentRestrictionNotice,
+  useContentPublicWrite,
+  useIsPostingRestricted,
+} from "@vitnode/core/tanstack/content";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
 import { HrefLink } from "@vitnode/core/tanstack/link";
 import { defineRoute } from "@vitnode/core/tanstack/plugin-routes";
@@ -110,12 +114,16 @@ const loadEditableTopic = async (param: string) => {
     const rejection = parseContentPublicWriteRejection(
       await res.json().catch(() => null),
     );
-    const windowClosed = rejection?.issues.some(
-      issue => issue.code === CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed,
-    );
+    const has = (code: string) =>
+      rejection?.issues.some(issue => issue.code === code) ?? false;
+    if (has(CONTENT_PUBLIC_WRITE_ISSUE_CODES.postingRestricted)) {
+      return { state: "restricted" as const };
+    }
 
     return {
-      state: windowClosed ? ("windowClosed" as const) : ("forbidden" as const),
+      state: has(CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed)
+        ? ("windowClosed" as const)
+        : ("forbidden" as const),
     };
   }
   if (res.status === 404) return { state: "notFound" as const };
@@ -388,6 +396,7 @@ const TopicEditForm = ({
   const trail = forumTrail(forums, forumId);
   const forum = trail.at(-1);
   const published = current.slug !== null && current.status === "published";
+  const isRestricted = useIsPostingRestricted();
 
   return (
     <div className="container mx-auto flex max-w-6xl flex-col px-4 py-8 md:py-10">
@@ -422,12 +431,14 @@ const TopicEditForm = ({
               </div>
               <div className="flex w-full items-center gap-2 max-sm:*:flex-1 sm:w-auto">
                 <PreviewDialog forumId={forumId} forums={forums} />
-                <AutoFormSubmitButton>
+                <AutoFormSubmitButton disabled={isRestricted}>
                   <FloppyDiskIcon aria-hidden="true" weight="duotone" />
                   {t("edit.submit")}
                 </AutoFormSubmitButton>
               </div>
             </header>
+
+            <ContentRestrictionNotice />
 
             <ApprovalNotice approval={current.approval} />
 
@@ -500,8 +511,8 @@ const TopicEditPage = ({
 
   if (loaderData.state !== "ready") {
     const key =
-      loaderData.state === "forbidden"
-        ? "forbidden"
+      loaderData.state === "forbidden" || loaderData.state === "restricted"
+        ? loaderData.state
         : loaderData.state === "windowClosed"
           ? "window_closed"
           : "not_found";
@@ -518,7 +529,7 @@ const TopicEditPage = ({
         }
         description={t(`state.${key}.desc`)}
         icon={
-          key === "forbidden" ? (
+          key === "forbidden" || key === "restricted" ? (
             <ShieldWarningIcon aria-hidden="true" weight="duotone" />
           ) : key === "window_closed" ? (
             <ClockIcon aria-hidden="true" weight="duotone" />

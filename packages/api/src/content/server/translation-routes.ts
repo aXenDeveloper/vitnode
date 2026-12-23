@@ -25,6 +25,7 @@ import {
   type ContentPermission,
 } from "../registry";
 import { resolveContentActor } from "./actor";
+import { contentAdminAuthorGuard } from "./author-standing";
 import { commitContentDrafts } from "./live-store";
 import { resetContentLiveRecord } from "./live/hooks";
 import { contentLocaleRouting } from "./locale-routing";
@@ -218,6 +219,7 @@ export const buildContentTranslationRoutes = <
       method: "post",
       path: "/{id}/translations/{locale}",
       description: `Add a ${name} translation`,
+      middleware: [contentAdminAuthorGuard(model, "edit")],
       request: {
         params: translationSchemas.params,
         body: jsonBody(translationSchemas.createEnvelope),
@@ -265,6 +267,7 @@ export const buildContentTranslationRoutes = <
       method: "put",
       path: "/{id}/translations/{locale}",
       description: `Update a ${name} translation`,
+      middleware: [contentAdminAuthorGuard(model, "edit")],
       request: {
         params: translationSchemas.params,
         body: jsonBody(translationSchemas.updateEnvelope),
@@ -420,6 +423,10 @@ export const buildContentTranslationRoutes = <
       route: {
         method: "post",
         path: `/{id}/translations/{locale}/${action}`,
+        middleware:
+          action === "publish"
+            ? [contentAdminAuthorGuard(model, "publish")]
+            : [],
         description: `${action === "publish" ? "Publish" : "Unpublish"} one ${name} translation`,
         request: {
           params: translationSchemas.params,
@@ -569,6 +576,7 @@ export const buildContentTranslationRoutes = <
       route: {
         method: "post",
         path: "/{id}/translations/{locale}/revisions/{revisionId}/restore",
+        middleware: [contentAdminAuthorGuard(model, "edit")],
         description: `Restore one ${name} translation to an earlier revision`,
         request: {
           params: revisionParams,

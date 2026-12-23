@@ -27,10 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import {
-  activeSuspensionOf,
-  standingFromModcp,
-} from "@/views/profile/warnings/standing";
+import { standingFromModcp } from "@/views/profile/warnings/standing";
 import {
   reasonTextOf,
   WarningNode,
@@ -246,7 +243,9 @@ export const MemberPanel = ({ preview }: { preview: WarningPreview }) => {
     enabled: preview.permissions.viewWarnings,
   });
   const standing = query.data ? standingFromModcp(query.data) : null;
-  const suspension = standing ? activeSuspensionOf(standing) : null;
+  const suspension = standing?.restrictions.find(
+    restriction => restriction.type === "suspension",
+  );
   const recent = standing?.warnings.slice(0, RECENT_WARNINGS) ?? [];
   const older = (standing?.warnings.length ?? 0) - recent.length;
   const suspendedUntil = suspension?.endsAt ?? preview.suspendedUntil?.endsAt;

@@ -73,6 +73,7 @@ import {
   orderableColumns,
 } from "../registry";
 import { resolveContentActor } from "./actor";
+import { contentAdminAuthorGuard } from "./author-standing";
 import { duplicationMethods } from "./duplicate";
 import { contentDuplicateEffects } from "./duplicate-effects";
 import { contentEditorialEffects } from "./editorial-effects";
@@ -967,6 +968,7 @@ export const buildContentRoutes = <
       method: "post",
       path: "/",
       description: `Create a ${name}`,
+      middleware: [contentAdminAuthorGuard(model, "create")],
       request: { body: jsonBody(schemas.create) },
       responses: {
         201: jsonResponse(schemas.selectObject, `${name} created successfully`),
@@ -1064,6 +1066,7 @@ export const buildContentRoutes = <
     route: {
       method: "post",
       path: "/{id}/duplicate",
+      middleware: [contentAdminAuthorGuard(model, "create")],
       description: `Duplicate a ${name} as a draft`,
       request: { params: schemas.params, body: jsonBody(duplicateBody) },
       responses: {
@@ -1194,6 +1197,7 @@ export const buildContentRoutes = <
       method: "put",
       path: "/{id}",
       description: `Update a ${name}`,
+      middleware: [contentAdminAuthorGuard(model, "edit")],
       request: {
         params: schemas.params,
         body: jsonBody(schemas.updateEnvelope),
@@ -1249,6 +1253,7 @@ export const buildContentRoutes = <
       method: "put",
       path: "/{id}",
       description: `Update a ${name}`,
+      middleware: [contentAdminAuthorGuard(model, "edit")],
       request: { params: schemas.params, body: jsonBody(schemas.update) },
       responses: {
         200: jsonResponse(schemas.selectObject, `${name} updated successfully`),
@@ -1312,6 +1317,10 @@ export const buildContentRoutes = <
         method: "post",
         path: `/{id}/${action}` as const,
         description: `${action === "publish" ? "Publish" : "Unpublish"} a ${name}`,
+        middleware:
+          action === "publish"
+            ? [contentAdminAuthorGuard(model, "publish")]
+            : [],
         request: { params: schemas.params },
         responses: {
           200: jsonResponse(
@@ -1613,6 +1622,7 @@ export const buildContentRoutes = <
       route: {
         method: "post",
         path: "/{id}/revisions/{revisionId}/restore",
+        middleware: [contentAdminAuthorGuard(model, "edit")],
         description: `Restore a ${name} to an earlier revision`,
         request: {
           params: revisionParams,
@@ -1907,6 +1917,7 @@ export const buildContentRoutes = <
       route: {
         method: "post",
         path: "/{id}/schedule",
+        middleware: [contentAdminAuthorGuard(model, "publish")],
         description: `Schedule a ${name} to publish or unpublish later`,
         request: {
           params: schemas.params,

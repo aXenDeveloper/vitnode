@@ -473,7 +473,7 @@ should be settled before any copy is final.
 
 ## Positioning for this page
 
-**Headline.** Plugin-First App Framework for AI Coding Agents
+**Headline.** Plugin-First App Framework for AI Agents
 
 **One sentence.** VitNode is an open-source app framework built on TanStack
 Start, Hono.js and PostgreSQL. Install Blog or Forum, or build your own
@@ -555,7 +555,7 @@ in line with the cloud rule above.
 
 | URL | Name | Description | Change |
 | --- | --- | --- | --- |
-| `/` | Plugin-First App Framework for AI Coding Agents - VitNode | VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons. | The homepage and social image share the same headline. |
+| `/` | Plugin-First App Framework for AI Agents - VitNode | VitNode is open source and comes with accounts and payments. Ask your AI agent to build a plugin that lets students book guitar lessons. | The homepage and social image share the same headline. |
 | `/plugins` | Plugins - Forum, Blog and Features of Your Own | Every VitNode feature is a plugin with its own pages, admin screens and data. See the forum and the blog, and how to build one of your own. | New. Today's still mentions "the Example" plugin |
 | `/plugins/forum` | Forum Plugin - Topics, Replies, Reactions and Points | The VitNode forum plugin: a topic feed, replies with reactions and points, and a tree of forums you arrange in the admin panel. See its real screens. | Keep |
 | `/plugins/blog` | Blog Plugin - Drafts, Scheduling and Translations | The VitNode blog plugin: articles with categories, several authors, drafts, scheduled publishing and a translation for every field. See its real screens. | Keep |
@@ -571,7 +571,7 @@ in line with the cloud rule above.
 | `/compare/<platform>` | VitNode vs [Platform] - Features, Plugins and Fit | VitNode and [Platform] side by side: features, plugins, languages and AI, with the cases where [Platform] is the better choice. |
 | `/changelog` | Changelog - What Shipped in VitNode | Every VitNode release: what changed, what breaks and what to run. Follow it by RSS. |
 | `/showcase` | Showcase - Sites and Plugins Built with VitNode | Sites and plugins built with VitNode, starting with this one. Add yours. |
-| `/agents` | VitNode for AI Coding Agents | Open your VitNode repo in Claude Code, Cursor or Codex and describe a plugin. The docs ship as plain text and the CLI writes the wiring. |
+| `/agents` | VitNode for AI Agents | Open your VitNode repo in Claude Code, Cursor or Codex and describe a plugin. The docs ship as plain text and the CLI writes the wiring. |
 
 **Later**
 

@@ -43,12 +43,13 @@ import type {
 } from "./standing";
 
 import {
-  activeSuspensionOf,
+  activeSanctionOf,
   standingEntries,
   standingFromAccountStatus,
   standingFromModcp,
 } from "./standing";
 import {
+  LiftLabel,
   reasonTextOf,
   SuspensionLength,
   SuspensionNode,
@@ -76,6 +77,7 @@ const RowAction = ({
   standing: ProfileStanding;
 }) => {
   const t = useTranslations("core.moderation.profile_card");
+  const tLift = useTranslations("core.moderation.warn.sanctions.lift_types");
   const tWarn = useTranslations("core.moderation.warn");
   const locale = useLocale();
 
@@ -113,9 +115,9 @@ const RowAction = ({
     const { suspension } = entry;
 
     return (
-      <TooltipWithContent text={t("lift")}>
+      <TooltipWithContent text={<LiftLabel type={suspension.type} />}>
         <Button
-          aria-label={t("lift")}
+          aria-label={tLift(`${suspension.type}.button`)}
           className="text-muted-foreground"
           onClick={() => {
             onConfirm({ kind: "lift", suspension });
@@ -241,9 +243,10 @@ const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
   const t = useTranslations("core.moderation.profile_card");
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
-  const suspension = activeSuspensionOf(standing);
+  const tTypes = useTranslations("core.moderation.warn.sanctions.types");
+  const restriction = standing.restrictions.at(0);
 
-  if (!suspension) {
+  if (!restriction) {
     return (
       <p className="text-muted-foreground text-sm leading-relaxed">
         {t("no_restrictions")}
@@ -258,11 +261,22 @@ const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
         FEEDBACK_TONE_TEXT.destructive,
       )}
     >
-      {suspension.endsAt
-        ? t("suspended_until", {
-            relative: format.relativeTime(suspension.endsAt, now),
-          })
-        : t("suspended_indefinitely")}
+      {restriction.type === "suspension"
+        ? restriction.endsAt
+          ? t("suspended_until", {
+              relative: format.relativeTime(restriction.endsAt, now),
+            })
+          : t("suspended_indefinitely")
+        : restriction.endsAt
+          ? t(`restricted_until.${restriction.type}`, {
+              relative: format.relativeTime(restriction.endsAt, now),
+            })
+          : t(`restricted_indefinitely.${restriction.type}`)}
+      {restriction.fromRole ? (
+        <span className="text-muted-foreground block font-normal">
+          {t("from_role", { type: tTypes(restriction.type) })}
+        </span>
+      ) : null}
     </p>
   );
 };
@@ -284,7 +298,7 @@ const StandingCard = ({
   if (target && target !== shownTarget) setShownTarget(target);
   if (confirm && confirm !== shownConfirm) setShownConfirm(confirm);
 
-  const suspension = activeSuspensionOf(standing);
+  const suspension = activeSanctionOf(standing);
   const entries = standingEntries(standing);
   const visible = entries.slice(0, VISIBLE_ENTRIES);
   const showLift = standing.can.lift && suspension;
@@ -307,7 +321,7 @@ const StandingCard = ({
                 <span
                   className={cn(
                     "flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2.5",
-                    suspension
+                    standing.restrictions.length > 0
                       ? ["bg-destructive/15", FEEDBACK_TONE_TEXT.destructive]
                       : standing.activePoints > 0
                         ? ["bg-warn/15", FEEDBACK_TONE_TEXT.warning]
@@ -332,7 +346,7 @@ const StandingCard = ({
                 variant="outline"
               >
                 <ShieldSlashIcon aria-hidden="true" weight="duotone" />
-                {t("lift")}
+                <LiftLabel type={suspension.type} />
               </Button>
             ) : null}
             {standing.can.warn ? (

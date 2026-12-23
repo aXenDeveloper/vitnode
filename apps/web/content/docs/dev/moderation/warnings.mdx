@@ -16,7 +16,7 @@ A **warning** records a moderator's decision about a member and can carry **poin
 | Warning       | Who was warned, by whom, why, how many points, the rich-text message the member reads (one per language), a private rich-text staff note, and optionally the content or report it is about |
 | Active points | The sum of points on warnings that are not revoked and have not expired, computed from timestamps on every read                                                                     |
 | Threshold     | An administrator's rule, like "at 8 active points, suspend for 24 hours". The AdminCP lists them as **Actions**                                                                     |
-| Sanction      | A consequence on the account: a temporary or indefinite **suspension**                                                                                                               |
+| Sanction      | A consequence on the account. A threshold always gives a temporary or indefinite **suspension**; staff can also apply milder [restrictions](/docs/dev/moderation/restrictions) by hand |
 
 Warnings, points and suspensions are separate records, so revoking one never silently rewrites another.
 
@@ -25,6 +25,7 @@ Warnings, points and suspensions are separate records, so revoking one never sil
 | Set up warning reasons and automatic suspensions     | [Set up warning rules](/docs/dev/moderation/configure-warnings) |
 | Warn a member, revoke a warning or lift a suspension | [Issue or revoke a warning](/docs/dev/moderation/issue-warnings) |
 | Add **Warn author** to your plugin's content         | [Warn content authors](/docs/dev/moderation/warn-content)     |
+| Restrict a member or a role by hand                  | [Restrictions](/docs/dev/moderation/restrictions)             |
 | Look up routes, permissions and events               | [Warnings reference](/docs/dev/moderation/reference/warnings) |
 
 ## How a warning becomes a suspension
@@ -79,5 +80,5 @@ Nobody can warn themselves. A member with a root role cannot be warned at all. O
 
 ## Limits
 
-- Suspensions are the only sanction. Apart from **Mark as spammer**, there is no manual suspension, and there is no appeal workflow or per-plugin posting restriction.
-- Suspension state is cached for up to a minute per member. Applying or lifting a suspension clears that cache. With Redis every instance sees it at once; without Redis, other instances may take up to a minute.
+- A threshold only ever suspends. Apply a [posting restriction or content approval](/docs/dev/moderation/restrictions) by hand. There is no appeal workflow, and restrictions cover the whole site, not one plugin.
+- Suspensions are read from the database on every request, so applying, lifting or an end date counts at once on every instance.

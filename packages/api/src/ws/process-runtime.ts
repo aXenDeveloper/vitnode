@@ -149,6 +149,13 @@ const parsePubSubMessage = (raw: string): null | RealtimePubSubMessage => {
         userId,
       };
     }
+    case "closeUsers": {
+      const { userIds } = message;
+
+      return Array.isArray(userIds)
+        ? { origin, type, userIds: userIds.filter(isNumber) }
+        : null;
+    }
     case "room": {
       return typeof id === "string" && typeof room === "string"
         ? { data, id, origin, room, type: "toRoom" }

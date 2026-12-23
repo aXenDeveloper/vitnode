@@ -200,6 +200,32 @@ describe("socket messages from another instance", () => {
   });
 });
 
+it("closes the sockets of the users another instance names, and only those", () => {
+  const close = [1, 2, 3].map(userId => {
+    const { ws } = socket(userId);
+    const closed = vi.fn();
+    ws.close = closed;
+
+    return closed;
+  });
+
+  pubsub.fromOtherInstance({ type: "closeUsers", userIds: [1, 3, "2"] });
+
+  expect(close.map(({ mock }) => mock.calls)).toEqual([
+    [[1008, "Session revoked"]],
+    [],
+    [[1008, "Session revoked"]],
+  ]);
+
+  realtime.closeUsersConnections([2]);
+  expect(close[1]).toHaveBeenCalledOnce();
+  expect(pubsub.published().at(-1)).toEqual({
+    origin: getRealtimeInstanceId(),
+    type: "closeUsers",
+    userIds: [2],
+  });
+});
+
 describe("this instance's own publishes", () => {
   const channel = { id: "x" };
 

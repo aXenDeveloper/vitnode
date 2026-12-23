@@ -223,6 +223,27 @@
           "label": "Tag suggestions",
           "description": "When a member suggests a tag for you to approve.",
           "title": "A member suggested the tag “{label}”"
+        },
+        "account_restricted": {
+          "label": "Account restrictions",
+          "description": "When staff stop you from posting, or start reviewing what you post.",
+          "posting_restriction": {
+            "title": "You can’t post right now",
+            "body_until": "You can’t post, reply or edit until {endsAt} (UTC). Everything else on your account works.",
+            "body_indefinite": "You can’t post, reply or edit until a moderator lifts the restriction. Everything else on your account works."
+          },
+          "content_approval": {
+            "title": "A moderator now reviews what you post",
+            "body_until": "Until {endsAt} (UTC), your posts, replies and edits show up after a moderator approves them.",
+            "body_indefinite": "Your posts, replies and edits show up after a moderator approves them."
+          }
+        },
+        "restriction_lifted": {
+          "label": "Lifted restrictions",
+          "description": "When a moderator lifts a restriction of your account.",
+          "title_posting_restriction": "A posting restriction was lifted",
+          "title_content_approval": "A review of your posts was lifted",
+          "body": "A moderator lifted a restriction of your account. Check your account status to see if anything else still applies."
         }
       },
       "email": {

@@ -170,6 +170,7 @@ export const FORUM_POLL_ERROR_CODES = [
   "no_proposal",
   "polls_disabled",
   "results_not_allowed",
+  "posting_restricted",
   ...FORUM_POLL_VOTE_BLOCKS,
 ] as const;
 export type ForumPollErrorCode = (typeof FORUM_POLL_ERROR_CODES)[number];

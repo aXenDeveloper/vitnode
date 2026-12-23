@@ -58,6 +58,10 @@ import type { ContentCommentNode } from "./thread";
 import type { ContentCommentsController } from "./use-content-comments";
 
 import { ContentAccessRequired } from "../content/access-required";
+import {
+  ContentRestrictionNotice,
+  useIsPostingRestricted,
+} from "../content/restriction";
 import { ContentCommentsActivity, placeContentActivity } from "./activity";
 import { contentCommentAuthor, contentCommentAuthorName } from "./author";
 import {
@@ -590,6 +594,7 @@ export const ContentCommentsComposer = ({
     "closed",
   );
   const [formKey, setFormKey] = React.useState(0);
+  const isRestricted = useIsPostingRestricted();
   if (!comments.features.create) return null;
   if (comments.closedToViewer) {
     return (
@@ -613,6 +618,11 @@ export const ContentCommentsComposer = ({
         </div>
       </div>
     );
+  }
+  // Only while nothing is being written: an open form keeps its text and says
+  // so itself.
+  if (isRestricted && state === "closed") {
+    return <ContentRestrictionNotice className={className} />;
   }
   // Until the session (or whether a closed record still takes this visitor's
   // comments) is known, a skeleton holds the composer's place.

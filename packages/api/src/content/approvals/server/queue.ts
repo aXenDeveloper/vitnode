@@ -8,7 +8,11 @@ import type { ResolvedStaffPermissionSet } from "../../../lib/permission-staff";
 import type { PublicPerson } from "../../../lib/public-people";
 import type { AnyContentModel } from "../../server/model";
 import type { AnyContentTypeDefinition } from "../../types";
-import type { ContentSubmissionKind, ContentSubmissionStatus } from "../const";
+import type {
+  ContentSubmissionKind,
+  ContentSubmissionRequirement,
+  ContentSubmissionStatus,
+} from "../const";
 import type { ContentSubmissionRow } from "./submissions";
 
 import { core_content_containers } from "../../../database/content-containers";
@@ -218,6 +222,8 @@ export interface ContentSubmissionListItem {
   kind: ContentSubmissionKind;
   pluginId: string;
   reason: null | string;
+  /** Set when another person has to decide, whatever its author may approve. */
+  requirement: ContentSubmissionRequirement | null;
   reviewer: null | PublicPerson;
   status: ContentSubmissionStatus;
   title: null | string;
@@ -256,6 +262,7 @@ const toListItems = async (
       kind: row.kind,
       pluginId: row.pluginId,
       reason: row.reason,
+      requirement: row.requirement,
       reviewer:
         row.reviewerId === null ? null : (people.get(row.reviewerId) ?? null),
       status: row.status,

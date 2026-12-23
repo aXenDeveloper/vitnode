@@ -11,6 +11,7 @@ import {
   testLocalizedGuideContentType,
   testPostContentType,
 } from "@/tests/content-fixtures";
+import { createMemoryDb } from "@/tests/memory-db";
 import { grantStaffPermissions } from "@/tests/staff-permissions";
 
 import { CONTENT_PERMISSIONS } from "../const";
@@ -163,6 +164,7 @@ const harness = async (
       ),
     } as never);
     c.set("db", {
+      ...createMemoryDb([]).db,
       // Committing the live drafts after a save; there are none to commit.
       delete: () => ({
         where: () => ({ returning: async () => await Promise.resolve([]) }),

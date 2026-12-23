@@ -81,7 +81,6 @@ if (Bun.isStandaloneExecutable) {
   vitNodeApiConfig.contentModules ??= {
     "@vitnode/blog": await import("@vitnode/blog/content"),
     "@vitnode/forum": await import("@vitnode/forum/content"),
-    newsroom: await import("newsroom/content"),
   };
 }
 

@@ -1,6 +1,7 @@
 import {
   FilePlusIcon,
   FunnelIcon,
+  HourglassMediumIcon,
   LinkIcon,
   PencilIcon,
 } from "@phosphor-icons/react/ssr";
@@ -48,6 +49,21 @@ export const ApprovalStatusChip = ({
   const t = useTranslations("core.moderation.modcp.approvals.statuses");
 
   return <Chip tone={APPROVAL_STATUS_TONE[status]}>{t(status)}</Chip>;
+};
+
+/** A sanction sent it here, so its author may not approve it themselves. */
+export const ApprovalRequirementChip = ({
+  requirement,
+}: {
+  requirement: ModcpApprovalItem["requirement"];
+}) => {
+  const t = useTranslations("core.moderation.modcp.approvals");
+
+  return requirement ? (
+    <Chip icon={HourglassMediumIcon} tone="warning">
+      {t("requirement")}
+    </Chip>
+  ) : null;
 };
 
 /**

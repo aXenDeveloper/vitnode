@@ -229,7 +229,7 @@ The button is only a hint. The report route checks again:
 
 ## Report from a list or a comment
 
-**Every row of a list.** Call the permissions hook once with every id on the page. Point each button at its row's title with `describedBy`, so a screen reader hears which record each **Report** belongs to. See `plugins/newsroom/src/pages/letters-page.tsx`.
+**Every row of a list.** Call the permissions hook once with every id on the page. Point each button at its row's title with `describedBy`, so a screen reader hears which record each **Report** belongs to.
 
 **Comments.** The shared comment section uses the same dialog: add `reports` to the comment type and a `report` callback to `useContentComments`, as in [Comment actions](/docs/content-engine/threads-editing#connect-reporting).
 

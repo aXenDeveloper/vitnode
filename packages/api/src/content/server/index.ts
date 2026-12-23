@@ -1,5 +1,10 @@
 export { escapeLikePattern } from "../../lib/api/like-pattern";
 export {
+  contentAuthorStanding,
+  lockContentAuthorStanding,
+} from "../../lib/moderation/sanctions/load";
+export type { ContentAuthorStanding } from "../../lib/moderation/sanctions/policy";
+export {
   CONTENT_ACCESS_GUEST,
   loadContentAccessActors,
   resolveContentAccessActor,

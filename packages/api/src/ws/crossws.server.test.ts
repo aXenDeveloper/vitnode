@@ -10,10 +10,22 @@ import type {
 } from "@/middlewares/global.middleware";
 
 import { core_notification_user_state } from "@/database/notifications";
+import {
+  core_sessions,
+  core_sessions_known_devices,
+} from "@/database/sessions";
+import { core_users } from "@/database/users";
 import { configureInProcessApi } from "@/lib/fetcher/in-process-api.server";
+import { hashSessionToken } from "@/lib/session-token";
 import { buildWebSocket } from "@/lib/websocket";
 import { websocketOriginMiddleware } from "@/middlewares/websocket-origin.middleware";
+import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
+import {
+  fakeSession,
+  SESSION_AUTHORIZATION,
+  sessionCookies,
+} from "@/tests/sessions";
 
 import type { VitNodeCrosswsHooks, VitNodeCrosswsPeer } from "./crossws.server";
 
@@ -45,9 +57,28 @@ const roomsSocket: WebSocketConfig = {
 };
 const ROOMS_ID = getWebSocketId(roomsSocket);
 
+const SESSIONS = [7, 8].map(userId =>
+  fakeSession(userId, { id: userId, publicId: `device-${userId}` }, ["user"]),
+);
+const SESSION_ROWS = await Promise.all(
+  SESSIONS.map(async ({ device, userId, userToken }) => ({
+    deviceId: device.id,
+    expiresAt: new Date(Date.now() + 60 * 60_000),
+    token: await hashSessionToken(userToken),
+    userId,
+  })),
+);
+
+/** The cookies of a member with an open session. */
+const signedInAs = (userId: number) => ({
+  cookie: SESSIONS.filter(session => session.userId === userId)
+    .map(session => `user=${userId}; ${sessionCookies(session, "user")}`)
+    .join(""),
+});
+
 /**
  * The embedded API's `/api/ws` route as an app mounts it, behind a stand-in for
- * the global middleware: the `user` cookie plays the session.
+ * the global middleware: the `user` cookie names the member it resolved.
  */
 const buildApp = () => {
   const inline = {
@@ -61,15 +92,31 @@ const buildApp = () => {
       core_notification_user_state,
       [{ revision: 3, unreadCount: 2, userId: 7 }],
     ],
+    [core_sessions, SESSION_ROWS],
+    [
+      core_sessions_known_devices,
+      SESSIONS.map(({ device }) => ({
+        ...device,
+        ipAddress: "203.0.113.7",
+        lastSeen: new Date(),
+        userAgent: "node",
+      })),
+    ],
+    [
+      core_users,
+      SESSIONS.map(({ userId }) => ({ authRevision: 0, id: userId })),
+    ],
   ]);
 
   const app = new Hono<EnvVitNode>().basePath("/api");
   app.use("*", async (c, next) => {
     c.set("core", {
-      authorization: { deviceCookieName: "vitnode_device" },
+      authorization: SESSION_AUTHORIZATION,
       webSockets: [roomsSocket],
     } as unknown as EnvVariablesVitNode["core"]);
     c.set("db", db as unknown as EnvVariablesVitNode["db"]);
+    c.set("cache", createTestCache());
+    c.set("ipAddress", "203.0.113.7");
     const userId = /(?:^|; )user=(\d+)/.exec(c.req.header("cookie") ?? "")?.[1];
     c.set(
       "user",
@@ -261,8 +308,11 @@ describe("the handshake", () => {
 
   it("registers a signed-in connection as its user and a guest as nobody", async () => {
     const { connect } = setup();
-    const member = await connect({ cookie: "user=7" });
+    const member = await connect(signedInAs(7));
     const guest = await connect();
+    await vi.waitFor(() => {
+      expect(member.sent).toHaveLength(1);
+    });
 
     wsRegistry.sendToUser(7, "inbox", { n: 1 });
 
@@ -273,7 +323,7 @@ describe("the handshake", () => {
   it("sends a signed-in connection its notification state as it opens", async () => {
     const { connect } = setup();
 
-    const member = await connect({ cookie: "user=7" });
+    const member = await connect(signedInAs(7));
 
     await vi.waitFor(() => {
       expect(member.sent).toEqual([
@@ -347,7 +397,7 @@ describe("closing a connection", () => {
     async (_, end) => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       const { connect, hooks, inline } = setup();
-      const client = await connect({ cookie: "user=8" });
+      const client = await connect(signedInAs(8));
       await vi.waitFor(() => {
         expect(client.sent).toHaveLength(1);
       });

@@ -8,9 +8,11 @@ import type { Context } from "hono";
 import { and, eq, getColumns, getColumnTable, inArray } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
 
+import type { ContentAuthorStanding } from "../../lib/moderation/sanctions/policy";
 import type { FilterReason } from "../../lib/moderation/spam/const";
 import type { ContentAccessAction } from "../access/policy";
 import type { ContentAccessScopeRef } from "../access/server/source";
+import type { ContentSubmissionRequirement } from "../approvals/const";
 import type { ContentSubmissionRow } from "../approvals/server/submissions";
 import type { EffectiveContentContainerPolicy } from "../containers/policies";
 import type { ContentRecordContainer } from "../containers/server/policy";
@@ -27,6 +29,10 @@ import type { ContentPublicWriteActor } from "./public-write-authorization";
 import type { ContentDatabase } from "./service";
 
 import { core_files } from "../../database/files";
+import {
+  contentAuthorStanding,
+  lockContentAuthorStanding,
+} from "../../lib/moderation/sanctions/load";
 import { resolveContentAccessActor } from "../access/server/actor";
 import { decideContentAccessForScopes } from "../access/server/decide";
 import {
@@ -83,6 +89,7 @@ import { ContentFilteredError, runContentFilters } from "./filters";
 import { canViewHiddenContentRecord } from "./hidden-access";
 import {
   authorizeContentPublicWrite,
+  contentPublicWriteOwnerOf,
   contentPublicWriteRefusal,
   resolveContentPublicWriteActor,
 } from "./public-write-authorization";
@@ -402,6 +409,31 @@ export const createContentPublicWriteService = <
       throw deny("forbidden", CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed);
     }
   };
+
+  /**
+   * What the member's sanctions leave of a write to their own content. `approval`
+   * sends it to another person - through a record that can wait as a draft - and
+   * outranks whatever they may moderate.
+   */
+  const assertMayWrite = (standing: ContentAuthorStanding): void => {
+    if (standing === "refused") {
+      throw deny(
+        "forbidden",
+        CONTENT_PUBLIC_WRITE_ISSUE_CODES.postingRestricted,
+      );
+    }
+    if (standing === "approval" && !definition.publication.enabled) {
+      throw deny(
+        "forbidden",
+        CONTENT_PUBLIC_WRITE_ISSUE_CODES.approvalRequired,
+      );
+    }
+  };
+
+  const requirementOf = (
+    standing: ContentAuthorStanding,
+  ): ContentSubmissionRequirement | null =>
+    standing === "approval" ? "author_sanction" : null;
 
   const requireActor = (): ContentPublicWriteActor => {
     const actor = resolveContentPublicWriteActor(c);
@@ -785,6 +817,7 @@ export const createContentPublicWriteService = <
       container,
       policy,
       moderation,
+      requirement,
       row,
       via,
     }: {
@@ -792,6 +825,7 @@ export const createContentPublicWriteService = <
       container: ContentRecordContainer | null;
       moderation: Awaited<ReturnType<typeof filterWrite>>["moderation"];
       policy: EffectiveContentContainerPolicy | null;
+      requirement: ContentSubmissionRequirement | null;
       row: Record<string, unknown>;
       via: "moderator" | "owner";
     },
@@ -807,16 +841,30 @@ export const createContentPublicWriteService = <
         tx,
         pending.id,
         await valuesOf(row, tx),
-        via === "owner"
-          ? { filterReasons: moderation?.filterReasons ?? null }
-          : undefined,
+        {
+          filter:
+            via === "owner"
+              ? { filterReasons: moderation?.filterReasons ?? null }
+              : undefined,
+          requirement,
+        },
       );
 
       return null;
     }
-    if (!policy) return null;
-    if (via !== "owner" || policy.policy.publish !== "approve") return null;
-    if (await canApprove(container)) return null;
+    const resubmits =
+      via === "owner" &&
+      policy?.policy.publish === "approve" &&
+      !(await canApprove(container));
+    if (!resubmits) {
+      if (requirement === null) return null;
+      // Without a container that reviews, only a create that was turned down
+      // goes back to the queue. A private draft stays one.
+      const latest = await findLatestContentSubmission(tx, definition, id);
+      if (latest?.status !== "rejected" || latest.kind !== "create") {
+        return null;
+      }
+    }
 
     return await openContentSubmission(c, tx, {
       authorId: actor.userId,
@@ -825,7 +873,9 @@ export const createContentPublicWriteService = <
       itemId: id,
       kind: "create",
       pluginId,
+      requirement,
       values: await valuesOf(row, tx),
+      ...moderation,
     });
   };
 
@@ -844,6 +894,8 @@ export const createContentPublicWriteService = <
       if (contribution?.texts) {
         assertContributionKeys(Object.keys(contribution.texts), "text");
       }
+      // Before the filters, which count and announce what they match.
+      assertMayWrite(await contentAuthorStanding(c, actor.userId));
       const {
         moderation,
         texts,
@@ -875,6 +927,8 @@ export const createContentPublicWriteService = <
       };
 
       const prepare = async (tx: ContentDatabase) => {
+        const standing = await lockContentAuthorStanding(tx, actor.userId);
+        assertMayWrite(standing);
         await assertPublicRelationTargets(tx, parsed);
         await assertTagChoices(tx, parsed, null);
         await assertRichTextFileOrigins(tx, parsed, { userId: actor.userId });
@@ -895,20 +949,28 @@ export const createContentPublicWriteService = <
           operation: "create",
           pluginId,
         });
-        // A write the filters flagged waits for a moderator instead of going
-        // live - in the approval queue even where its container asks for none.
+        // A write the filters flagged, or whose author needs approval, waits
+        // for a moderator instead of going live - in the approval queue even
+        // where its container asks for none. One submission, whatever sent it.
         const decision: ContentPublicationDecision =
-          moderation && resolved.status === "published"
+          (moderation ?? standing === "approval") &&
+          resolved.status === "published"
             ? { ...resolved, approval: true, status: "draft" }
             : resolved;
 
-        return { container, decision };
+        return { container, decision, requirement: requirementOf(standing) };
       };
 
       const submit = async (
         tx: ContentDatabase,
         row: Record<string, unknown>,
-        container: ContentRecordContainer | null,
+        {
+          container,
+          requirement,
+        }: Pick<
+          Awaited<ReturnType<typeof prepare>>,
+          "container" | "requirement"
+        >,
         review: Record<string, string>,
       ) =>
         await openContentSubmission(c, tx, {
@@ -918,6 +980,7 @@ export const createContentPublicWriteService = <
           itemId: row.id as ContentId,
           kind: "create",
           pluginId,
+          requirement,
           values: { ...(await valuesOf(row, tx)), ...review },
           ...moderation,
         });
@@ -927,7 +990,8 @@ export const createContentPublicWriteService = <
         const { autoFollow, created, opened, published } = await c
           .get("db")
           .transaction(async tx => {
-            const { container, decision } = await prepare(tx);
+            const prepared = await prepare(tx);
+            const { decision } = prepared;
             const created = await asInputError(
               async () =>
                 await service.create(stamped as never, {
@@ -941,7 +1005,7 @@ export const createContentPublicWriteService = <
                 ? await service.publish(created.row.id as never, { actor, tx })
                 : null;
             const opened = decision.approval
-              ? await submit(tx, created.row, container, review)
+              ? await submit(tx, created.row, prepared, review)
               : null;
             const autoFollow =
               published || opened
@@ -969,7 +1033,8 @@ export const createContentPublicWriteService = <
       const { autoFollow, opened, row, status } = await c
         .get("db")
         .transaction(async tx => {
-          const { container, decision } = await prepare(tx);
+          const prepared = await prepare(tx);
+          const { decision } = prepared;
           const created = await asInputError(
             async () => await service.create(stamped as never, { tx }),
           );
@@ -984,7 +1049,7 @@ export const createContentPublicWriteService = <
             });
           if (decision.status !== "published") {
             const opened = decision.approval
-              ? await submit(tx, created, container, review)
+              ? await submit(tx, created, prepared, review)
               : null;
 
             return {
@@ -1037,6 +1102,9 @@ export const createContentPublicWriteService = <
         .where(eq(columns.id, id))
         .limit(1);
       const { row } = await authorize(db, actor, current ?? null);
+      if (contentPublicWriteOwnerOf(definition, row) === actor.userId) {
+        assertMayWrite(await contentAuthorStanding(c, actor.userId));
+      }
 
       return await toRecord(row, await visibleSubmission(id));
     },
@@ -1050,6 +1118,24 @@ export const createContentPublicWriteService = <
         expectedVersion?: number;
         values: Record<string, unknown>;
       };
+      // Refused before the filters count and announce what they match.
+      if (
+        (await contentAuthorStanding(c, actor.userId)) === "refused" &&
+        ownerField !== null
+      ) {
+        const [target] = await c
+          .get("db")
+          .select({ [ownerField]: columns[ownerField] })
+          .from(table)
+          .where(eq(columns.id, id))
+          .limit(1);
+        if (
+          target &&
+          contentPublicWriteOwnerOf(definition, target) === actor.userId
+        ) {
+          assertMayWrite("refused");
+        }
+      }
       const { moderation, values } = await filterWrite(submitted);
 
       /**
@@ -1061,9 +1147,11 @@ export const createContentPublicWriteService = <
         tx: ContentDatabase,
         {
           container,
+          requirement,
           row,
         }: {
           container: ContentRecordContainer | null;
+          requirement: ContentSubmissionRequirement | null;
           row: Record<string, unknown>;
         },
       ) => {
@@ -1099,6 +1187,7 @@ export const createContentPublicWriteService = <
           itemId: id,
           kind: "edit",
           pluginId,
+          requirement,
           values: proposed,
           ...moderation,
         });
@@ -1109,19 +1198,35 @@ export const createContentPublicWriteService = <
       const needsReview = async ({
         container,
         policy,
+        requirement,
         row,
         via,
-      }: Awaited<ReturnType<typeof authorize>>) =>
-        via === "owner" &&
+      }: Awaited<ReturnType<typeof authorize>> & {
+        requirement: ContentSubmissionRequirement | null;
+      }) =>
         row.status === "published" &&
-        // An edit the filters flagged is a proposal wherever it is filed.
-        (moderation !== null ||
-          (policy?.policy.edits === "approve" &&
-            !(await canApprove(container))));
+        // The author's sanction counts whatever else they may do here.
+        (requirement !== null ||
+          (via === "owner" &&
+            // An edit the filters flagged is a proposal wherever it is filed.
+            (moderation !== null ||
+              (policy?.policy.edits === "approve" &&
+                !(await canApprove(container))))));
 
       const workflow = editorial ? editorialService() : null;
       const result = await c.get("db").transaction(async tx => {
-        const access = await authorize(tx, actor, await lockRow(tx, id));
+        const standing = await lockContentAuthorStanding(tx, actor.userId);
+        const authorized = await authorize(tx, actor, await lockRow(tx, id));
+        // A sanction is about the member's own content. What they moderate of
+        // others stays as it is.
+        const own =
+          contentPublicWriteOwnerOf(definition, authorized.row) ===
+          actor.userId;
+        if (own) assertMayWrite(standing);
+        const access = {
+          ...authorized,
+          requirement: own ? requirementOf(standing) : null,
+        };
         await assertPublicRelationTargets(tx, values);
         await assertTagChoices(tx, values, id);
         await assertRichTextFileOrigins(tx, values, {

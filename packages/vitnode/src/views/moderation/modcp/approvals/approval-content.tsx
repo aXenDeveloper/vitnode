@@ -38,6 +38,7 @@ import { approvalTypeLabelKey, useApprovalLabels } from "./approval-labels";
 import {
   ApprovalFilterReasonChips,
   ApprovalKindChip,
+  ApprovalRequirementChip,
   ApprovalStatusChip,
 } from "./approval-tone";
 
@@ -259,9 +260,14 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
 
   return (
     <div className="flex flex-col gap-2">
+      {data.canApprove ? null : (
+        <Alert role="status" variant="warning">
+          <AlertDescription>{t("detail.own")}</AlertDescription>
+        </Alert>
+      )}
       <Button
         className="w-full"
-        disabled={!data.record.exists}
+        disabled={!data.record.exists || !data.canApprove}
         isLoading={approving}
         onClick={async () => {
           setApproving(true);
@@ -451,6 +457,7 @@ const ApprovalDetailView = ({ id }: { id: number }) => {
         <div className="flex flex-wrap items-center gap-2">
           <ApprovalKindChip kind={data.kind} />
           <ApprovalStatusChip status={data.status} />
+          <ApprovalRequirementChip requirement={data.requirement} />
           <ApprovalFilterReasonChips reasons={data.filterReasons} />
         </div>
         <h1

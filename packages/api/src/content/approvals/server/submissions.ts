@@ -8,7 +8,10 @@ import type { ContentId } from "../../ids";
 import type { AnyContentModel } from "../../server/model";
 import type { ContentDatabase } from "../../server/service";
 import type { AnyContentTypeDefinition } from "../../types";
-import type { ContentSubmissionKind } from "../const";
+import type {
+  ContentSubmissionKind,
+  ContentSubmissionRequirement,
+} from "../const";
 import type { ContentApprovalState } from "../schema";
 
 import { core_content_submissions } from "../../../database/content-submissions";
@@ -102,6 +105,8 @@ export interface OpenContentSubmissionInput {
   itemId: ContentId;
   kind: ContentSubmissionKind;
   pluginId: string;
+  /** Set when the author may not approve it themselves. */
+  requirement?: ContentSubmissionRequirement | null;
   values: Record<string, unknown>;
 }
 
@@ -146,6 +151,7 @@ export const openContentSubmission = async (
       itemId: contentIdKey(input.itemId),
       kind: input.kind,
       pluginId: input.pluginId,
+      requirement: input.requirement ?? null,
       values: input.values,
     })
     .returning();
@@ -157,12 +163,19 @@ export const openContentSubmission = async (
 /**
  * Keeps a pending create's snapshot in step with the draft it describes. With
  * `filter`, the content filters' reasons of the new text replace the old ones.
+ * A `requirement` is added and never taken away here.
  */
 export const refreshContentSubmissionValues = async (
   tx: ContentDatabase,
   id: number,
   values: Record<string, unknown>,
-  filter?: { filterReasons: FilterReason[] | null },
+  {
+    filter,
+    requirement,
+  }: {
+    filter?: { filterReasons: FilterReason[] | null };
+    requirement?: ContentSubmissionRequirement | null;
+  } = {},
 ): Promise<void> => {
   // Merged, not replaced: review values a create contribution added (a
   // forum poll beside its topic) are not fields, and an edit to the record's
@@ -172,6 +185,7 @@ export const refreshContentSubmissionValues = async (
     .set({
       values: sql`${core_content_submissions.values} || ${JSON.stringify(values)}::jsonb`,
       ...filter,
+      ...(requirement ? { requirement } : {}),
     })
     .where(
       and(

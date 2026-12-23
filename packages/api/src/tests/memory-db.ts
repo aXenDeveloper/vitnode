@@ -937,6 +937,9 @@ export const createMemoryDb = (seed: [Table, readonly object[]][] = []) => {
     );
 
   const thenable = <T>(run: () => T) => ({
+    catch: async <R = never>(
+      onRejected?: (reason: unknown) => PromiseLike<R> | R,
+    ) => await Promise.resolve().then(run).catch(onRejected),
     execute: async () => await Promise.resolve().then(run),
     then: async <R1 = T, R2 = never>(
       onFulfilled?: (value: T) => PromiseLike<R1> | R1,

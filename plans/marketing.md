@@ -51,7 +51,7 @@ vitnode.com member count for its own sake.
 
 ## Strategic frame
 
-**Headline.** Plugin-First App Framework for AI Coding Agents
+**Headline.** Plugin-First App Framework for AI Agents
 
 **One sentence.** VitNode is an open-source app framework built on TanStack
 Start, Hono.js and PostgreSQL that lets you and your AI agent build features
@@ -384,6 +384,13 @@ heading, so later sessions can see the trend.
 Use Stories for `/solutions`, linked from the homepage company section. Pair
 each customer problem with a nine-second, click-to-play tour and a guide.
 Keep the stories on one page rather than requiring a playlist or a goal picker.
+
+## Social cover decision
+
+Use Pier for both profile banners. Keep the homepage headline and lighthouse
+on the left and stack the app screens on the right. The subtitle explains
+where to spend AI tokens. The original left-hand stack and the subtitle
+about one admin panel were dropped in this round.
 
 ## Related
 
