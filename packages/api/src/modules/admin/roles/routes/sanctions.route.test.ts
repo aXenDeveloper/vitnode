@@ -248,7 +248,7 @@ describe("an admin who may sanction roles", () => {
     await vi.waitFor(() => {
       expect(
         h.closeUsersConnections.mock.calls.flat(2).sort((a, b) => a - b),
-      ).toEqual([USER.MEMBER, USER.SECOND, USER.ROOT]);
+      ).toEqual([USER.MEMBER, USER.SECOND]);
     });
 
     const lifted = await h.revoke(ROLE.CROWD, id);

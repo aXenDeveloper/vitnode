@@ -13,7 +13,7 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { HistoryCollapsible } from "@/components/history-collapsible";
 import { RevealPanel } from "@/components/reveal-panel";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
@@ -233,6 +233,7 @@ export const RoleSanctions = ({ roleId }: { roleId: number }) => {
   const t = useTranslations("admin.role.sanctions");
   const tError = useTranslations("core.global.errors");
   const historyId = React.useId();
+  const refreshErrorId = React.useId();
   const queryClient = useQueryClient();
   const adminUserId = useAdminIdentity();
   const query = useRoleSanctions(roleId);
@@ -274,6 +275,29 @@ export const RoleSanctions = ({ roleId }: { roleId: number }) => {
 
   return (
     <div aria-busy={query.isPending} className="flex flex-col">
+      <RevealPanel
+        className="overflow-y-clip"
+        id={refreshErrorId}
+        open={query.isRefetchError}
+      >
+        <div className="pt-3.5">
+          <Alert variant="warning">
+            <AlertTitle>{t("refresh_error.title")}</AlertTitle>
+            <AlertDescription>{t("refresh_error.desc")}</AlertDescription>
+            <Button
+              className="mt-1 self-start"
+              isLoading={query.isFetching}
+              onClick={() => void query.refetch()}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <ArrowClockwiseIcon aria-hidden />
+              {tError("try_again")}
+            </Button>
+          </Alert>
+        </div>
+      </RevealPanel>
       {data?.blocked ? (
         <Alert className="mt-3.5" variant="warning">
           <AlertDescription>{t(`blocked.${data.blocked}`)}</AlertDescription>

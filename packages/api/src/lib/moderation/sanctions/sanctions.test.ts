@@ -281,6 +281,7 @@ describe("closing connections", () => {
     }));
     const h = world({
       members,
+      roles: [{ roleId: ROLE.MUTED, type: "suspension" }],
       secondary: [{ roleId: ROLE.MUTED, userId: 1150 }],
     });
     const before = h.memory.rows(core_users);

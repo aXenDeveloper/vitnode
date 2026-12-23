@@ -1201,6 +1201,10 @@
           "title": "Nie udało się wczytać ograniczeń",
           "desc": "Sprawdź połączenie i spróbuj ponownie."
         },
+        "refresh_error": {
+          "title": "Nie udało się odświeżyć ograniczeń",
+          "desc": "To, co tu widzisz, może być nieaktualne."
+        },
         "errors": {
           "already_revoked": "Ktoś już to zdjął.",
           "guest_role": "Roli gościa nie można ograniczyć.",

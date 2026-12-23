@@ -7,6 +7,7 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
 import { contentAuthorStanding } from "../../lib/moderation/sanctions/load";
+import { findPendingContentSubmission } from "../approvals/server/submissions";
 import { CONTENT_PUBLIC_WRITE_ISSUE_CODES } from "../const";
 import { ContentPublicWriteDenied } from "../errors";
 import { parseContentId } from "../ids";
@@ -30,8 +31,12 @@ const authorColumnOf = (
  * person publishes it. Records somebody else wrote are untouched; one without an
  * author counts as one's own, as nothing says otherwise.
  *
+ * A new record that a sanction sent to review keeps waiting for another person
+ * once the sanction is over, as in `decideContentSubmission`: its author cannot
+ * publish it here either.
+ *
  * Runs after the route's permission check. Requests of staff without a sanction
- * pass with one read.
+ * pass with one read, and publishing with two.
  */
 export const contentAdminAuthorGuard =
   <TDefinition extends AnyContentTypeDefinition>(
@@ -40,9 +45,7 @@ export const contentAdminAuthorGuard =
   ): MiddlewareHandler =>
   async (c, next) => {
     const userId = c.get("admin")?.user.id;
-    const standing =
-      userId === undefined ? "allowed" : await contentAuthorStanding(c, userId);
-    if (standing === "allowed") {
+    if (userId === undefined) {
       await next();
 
       return;
@@ -62,6 +65,33 @@ export const contentAdminAuthorGuard =
         },
       );
 
+    const id =
+      action === "create"
+        ? null
+        : parseContentId(definition.idStrategy, c.req.param("id") ?? "");
+    if (action === "publish" && id !== null) {
+      const pending = await findPendingContentSubmission(
+        c.get("db"),
+        definition,
+        id,
+      );
+      // A pending edit is no reason: publishing does not apply it.
+      if (
+        pending?.kind === "create" &&
+        pending.authorId === userId &&
+        pending.requirement !== null
+      ) {
+        refuse("approvalRequired");
+      }
+    }
+
+    const standing = await contentAuthorStanding(c, userId);
+    if (standing === "allowed") {
+      await next();
+
+      return;
+    }
+
     if (action === "create") {
       if (standing === "refused") refuse("postingRestricted");
       // A new record is a draft wherever there are drafts.
@@ -71,7 +101,6 @@ export const contentAdminAuthorGuard =
       return;
     }
 
-    const id = parseContentId(definition.idStrategy, c.req.param("id") ?? "");
     const columns = model.columns as Record<string, PgColumn>;
     const table: PgTable = model.table;
     const author = authorColumnOf(definition, columns);
