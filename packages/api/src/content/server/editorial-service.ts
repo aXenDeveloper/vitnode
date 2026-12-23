@@ -328,7 +328,7 @@ export const createContentEditorialService = <
   columns: Record<string, PgColumn>;
   definition: TDefinition;
   pluginId: string;
-  /** Needed by a content type with `historicalAttribution`. */
+  /** Needed by a content type with `historicalAttribution` or `attachmentBindings`. */
   provenance?: ContentProvenanceTables;
   schemas: ContentSchemas<TDefinition>;
   table: PgTableWithColumns<TableConfig>;

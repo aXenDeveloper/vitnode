@@ -153,8 +153,9 @@ export const createContentAttributionWithdrawal = (
       row,
     }: { changed: readonly string[]; row: Record<string, unknown> },
   ): Promise<void> => {
+    const edited = new Set(changed);
     const linked = fields.filter(
-      name => changed.includes(name) && typeof row[name] === "number",
+      name => edited.has(name) && typeof row[name] === "number",
     );
     if (linked.length === 0) return;
 

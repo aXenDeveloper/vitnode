@@ -9,6 +9,7 @@ import {
   SettingsSearchContext,
   SettingsSearchInput,
 } from "@/components/settings-panel/search";
+import { isShown } from "@/lib/is-shown";
 import { usePageRegion } from "@/tanstack/view-transitions/region";
 
 import type { SettingsNavItem } from "./settings-nav";
@@ -24,7 +25,6 @@ import { settingsSectionId } from "./settings-group";
 import { isSettingsNavItemActive } from "./settings-nav";
 import { SETTINGS_NAV_ICONS } from "./settings-nav-icons";
 import { searchSettings, SETTINGS_SEARCH_INDEX } from "./settings-search";
-import { isFocusVisible } from "./shell-content";
 import { useVisibleSettingsPage } from "./use-visible-settings-page";
 
 /** Scrolls to a section, focuses it and lights its card for a moment. */
@@ -190,7 +190,7 @@ export const SettingsPanel = ({
 
             return;
           }
-          if (!pathChanged || isFocusVisible(document.activeElement)) return;
+          if (!pathChanged || isShown(document.activeElement)) return;
           frameRef.current?.focus({ preventScroll: true });
         },
       ),

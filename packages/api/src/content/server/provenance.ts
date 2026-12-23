@@ -14,7 +14,7 @@ import { core_files } from "../../database/files";
 import { contentAccessAttachmentSupport } from "../access/server/attachments";
 import { richTextUploadFileIdsOf } from "../access/server/files";
 import { CONTENT_PROVENANCE_CODES } from "../const";
-import { ContentProvenanceError } from "../errors";
+import { ContentEngineError, ContentProvenanceError } from "../errors";
 import { parseContentId } from "../ids";
 import { resolveContentLanguage } from "./language-resolver";
 import { contentDefinitionOf, findContentModel } from "./model";
@@ -175,19 +175,23 @@ const lockRecord = async (
   return row.value;
 };
 
-const storedAttribution = (row: {
+const storedAttribution = ({
+  name,
+  revision,
+  state,
+}: {
   name: null | string;
   revision: number;
   state: "withdrawn" | ContentHistoricalAttribution["type"];
-}): ContentStoredAttribution => ({
-  attribution:
-    row.state === "withdrawn"
-      ? null
-      : row.state === "guest"
-        ? { name: row.name ?? "", type: "guest" }
-        : { type: row.state },
-  revision: row.revision,
-});
+}): ContentStoredAttribution => {
+  if (state === "withdrawn") return { attribution: null, revision };
+  if (state !== "guest") return { attribution: { type: state }, revision };
+  if (name === null) {
+    throw new ContentEngineError("A stored guest attribution has no name.");
+  }
+
+  return { attribution: { name, type: "guest" }, revision };
+};
 
 const isSameAttribution = (
   left: ContentHistoricalAttribution | null,

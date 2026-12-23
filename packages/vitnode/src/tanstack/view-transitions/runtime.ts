@@ -1,5 +1,7 @@
 import type { AnyRouter, ParsedLocation } from "@tanstack/react-router";
 
+import { isShown } from "@/lib/is-shown";
+
 import type {
   PageTransition,
   PageTransitionHint,
@@ -116,11 +118,6 @@ const isOneLine = (element: Element): boolean => {
   // Lines can overlap with a tight line height, but never by half.
   return Math.max(...tops) - Math.min(...tops) < height / 2;
 };
-
-const isShown = (element: Element | null): element is HTMLElement =>
-  element instanceof HTMLElement &&
-  element !== document.body &&
-  element.getClientRects().length > 0;
 
 /** An open dialog or menu lies over the page: fading everything keeps it whole. */
 const hasOpenOverlay = (): boolean =>

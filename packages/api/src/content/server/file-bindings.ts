@@ -63,10 +63,13 @@ export const createContentFileBindingRevocation = (
       row: Record<string, unknown>;
     },
   ): Promise<void> => {
+    const edited = new Set(changed);
     for (const field of fields) {
-      if (!changed.includes(field)) continue;
+      if (!edited.has(field)) continue;
 
       const named = [...richTextUploadFileIdsOf(row[field])];
+      // One transaction, one connection: its statements run in turn anyway.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop
       await tx
         .update(table)
         .set({ revision: sql`${table.revision} + 1`, revokedAt: new Date() })

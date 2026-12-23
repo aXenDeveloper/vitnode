@@ -3,6 +3,8 @@ import React from "react";
 
 import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
+import { userProfileHref } from "./user-profile-href";
+
 const generateLetterPhoto = (letter: string, color: string) =>
   `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" style="background:#${color}"><g><text text-anchor="middle" dy=".35em" x="512" y="512" fill="#ffffff" font-size="700" font-family="-apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">${letter.toLocaleUpperCase()}</text></g></svg>`,
@@ -57,7 +59,7 @@ export const Avatar = ({
       }}
       src={stored ?? generateLetterPhoto(nameCode.slice(0, 1), avatarColor)}
       width={size}
-      {...sharedItemPart(`/users/${nameCode}`, "avatar")}
+      {...sharedItemPart(userProfileHref(nameCode), "avatar")}
       {...props}
     />
   );

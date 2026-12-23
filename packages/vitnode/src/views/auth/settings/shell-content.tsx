@@ -1,12 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import React from "react";
 
+import { isShown } from "@/lib/is-shown";
 import { usePageRegion } from "@/tanstack/view-transitions/region";
-
-export const isFocusVisible = (element: Element | null): boolean =>
-  element instanceof HTMLElement &&
-  element !== document.body &&
-  element.getClientRects().length > 0;
 
 export const SettingsShellContent = ({
   children,
@@ -26,7 +22,7 @@ export const SettingsShellContent = ({
   React.useEffect(
     () =>
       router.subscribe("onRendered", ({ pathChanged }) => {
-        if (!pathChanged || isFocusVisible(document.activeElement)) return;
+        if (!pathChanged || isShown(document.activeElement)) return;
         frameRef.current?.focus({ preventScroll: true });
       }),
     [router],

@@ -427,6 +427,26 @@ const QuoteButton = ({
   );
 };
 
+const CommentAuthor = ({ entry }: { entry: Entry }) => {
+  const { attribution, author, record, thread } = entry;
+  const renderAuthor = thread.display.render?.author;
+  if (record && renderAuthor) return <>{renderAuthor(record)}</>;
+
+  return author ? (
+    <UserFormat
+      className="text-foreground min-w-0 truncate font-semibold"
+      format
+      link
+      user={author}
+    />
+  ) : (
+    <AuthorAttribution
+      attribution={attribution}
+      className={attribution?.type === "guest" ? "font-semibold" : undefined}
+    />
+  );
+};
+
 const CommentHeader = ({ entry }: { entry: Entry }) => {
   const t = useTranslations("core.comments");
   const { comments } = useContentCommentsContext();
@@ -440,25 +460,7 @@ const CommentHeader = ({ entry }: { entry: Entry }) => {
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-sm">
         {/* A flex row, so the name's own ellipsis shows instead of a clip. */}
         <span className="flex min-w-0" id={entry.authorId}>
-          {render?.author ? (
-            render.author(record)
-          ) : entry.author ? (
-            <UserFormat
-              className="text-foreground min-w-0 truncate font-semibold"
-              format
-              link
-              user={entry.author}
-            />
-          ) : (
-            <AuthorAttribution
-              attribution={entry.attribution}
-              className={
-                entry.attribution?.type === "guest"
-                  ? "font-semibold"
-                  : undefined
-              }
-            />
-          )}
+          <CommentAuthor entry={entry} />
         </span>
         {entry.isRecordAuthor ? (
           <Badge
