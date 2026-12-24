@@ -20,6 +20,7 @@ import { AUDIT_SYSTEM_ACTOR } from "@/lib/audit/context";
 import { writeAuditLog } from "@/lib/audit/write";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { describeError } from "@/lib/error-details";
 import {
   assertPaymentAmount,
   normalizePaymentCurrency,
@@ -175,8 +176,10 @@ export const resolvePaymentReturnUrl = (path: string): string => {
 export const paymentIdempotencyKey = (paymentId: string): string =>
   `vitnode-payment-${paymentId}`;
 
-const describeError = (error: unknown): string =>
-  error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+const describePaymentError = (error: unknown): string =>
+  error instanceof Error
+    ? `${error.name}: ${describeError(error)}`
+    : describeError(error);
 
 /**
  * Server-side payments, available as `c.get("payments")` in API handlers. It
@@ -432,7 +435,7 @@ export class PaymentsModel {
     await this.c
       .get("log")
       [level](
-        `[payments] ${operation} on provider "${provider.id}" failed: ${describeError(error)}`,
+        `[payments] ${operation} on provider "${provider.id}" failed: ${describePaymentError(error)}`,
       );
   }
 
@@ -962,7 +965,7 @@ export class PaymentsModel {
         await this.c
           .get("log")
           .error(
-            `[payments] Reconciling payment ${row.id} failed: ${describeError(error)}`,
+            `[payments] Reconciling payment ${row.id} failed: ${describePaymentError(error)}`,
           );
       }
     }

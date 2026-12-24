@@ -16,6 +16,7 @@ import type {
   ContentTranslationRow,
 } from "../types";
 import type { ContentDeliveryOutcome } from "./delivery-writes";
+import type { ContentHeldFilesOptions } from "./files";
 import type { ContentLanguage } from "./language-resolver";
 import type {
   ContentRevisionPage,
@@ -45,6 +46,7 @@ import {
   applyContentDeliveryWrite,
   contentSlugHistoryFor,
 } from "./delivery-writes";
+import { CONTENT_HELD_FILES } from "./files";
 import { contentLocaleRouting } from "./locale-routing";
 import { diffChangedPaths } from "./query";
 import {
@@ -74,7 +76,7 @@ export interface ContentTranslationEditorialOutcome<TDefinition> {
   version: number;
 }
 
-export interface ContentTranslationEditorialOptions {
+export interface ContentTranslationEditorialOptions extends ContentHeldFilesOptions {
   actor: ContentActor;
   /** Join an existing transaction instead of opening one. */
   tx?: ContentDatabase;
@@ -496,6 +498,7 @@ export const createContentTranslationEditorialService = <
         const previous = await revisionsFor(target.id).latest(itemId, tx);
 
         const row = await translations.create(itemId, target.locale, values, {
+          [CONTENT_HELD_FILES]: options[CONTENT_HELD_FILES],
           [CONTENT_TRANSLATION_INITIAL_VERSION]: (previous?.version ?? 0) + 1,
           tx,
         });
@@ -653,7 +656,11 @@ export const createContentTranslationEditorialService = <
               ),
             ].map(key => [key, patch[key]]),
           ) as ContentLocalizedUpdateValues<TDefinition>,
-          { expectedVersion: options.expectedVersion, tx },
+          {
+            expectedVersion: options.expectedVersion,
+            [CONTENT_HELD_FILES]: async () => await Promise.resolve(patch),
+            tx,
+          },
         );
         if (!result) return null;
 

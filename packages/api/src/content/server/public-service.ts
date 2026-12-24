@@ -625,6 +625,7 @@ export const createContentPublicService = <
         // Before pagination: page, cursor and count only know readable records.
         await contentPublicAccessCondition(c, definition, { actor }),
         contentPublicListCondition({ advanced, columns, definition }, hidden),
+        parent?.condition,
         buildFilterCondition({
           allowed: publicApi.filterableFields,
           columns,

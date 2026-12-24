@@ -108,7 +108,7 @@ export const createRoleAdminRoute = buildRoute({
         .values({
           color: color?.trim() ? color : null,
           prefix: serializeEmojiIcon(parseEmojiIcon(prefix)) || null,
-          allowUploadFiles: allowUploadFiles ?? false,
+          ...(allowUploadFiles === undefined ? {} : { allowUploadFiles }),
           totalMaxStorage: totalMaxStorage ?? null,
           maxStorageForSubmit: maxStorageForSubmit ?? null,
           ...(editorUploadKinds === undefined

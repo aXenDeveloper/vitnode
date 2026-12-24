@@ -15,6 +15,7 @@ import {
 } from "@/content/server/schedules-model";
 import { isContentBaseRowPublic } from "@/content/server/visibility";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
+import { describeError } from "@/lib/error-details";
 import { contentScheduleEffectsQueueTask } from "@/modules/content/tasks/content-schedule-effects.task";
 
 /** What the run decided, so the task logs something worth reading. */
@@ -265,7 +266,7 @@ export const executeContentSchedule = async (
     // lock is gone, so a cancel may legitimately have won the row.
     await settleContentSchedule(db, scheduleId, {
       expectedStatus: "pending",
-      lastError: error instanceof Error ? error.message : "Unknown error",
+      lastError: describeError(error),
     });
 
     // Rethrown on purpose: this one *is* worth retrying, and the queue's

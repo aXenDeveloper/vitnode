@@ -80,9 +80,57 @@ const linesOf = (text: null | string) =>
     .map(line => line.trim())
     .filter(line => line !== "");
 
-const diffLines = (beforeText: null | string, afterText: null | string) => {
-  const before = linesOf(beforeText);
-  const after = linesOf(afterText);
+/** Cells of the comparison table: more would freeze the page while it's filled. */
+const MAX_DIFF_CELLS = 1_000_000;
+
+const diffLines = (
+  beforeText: null | string,
+  afterText: null | string,
+): DiffLine[] => {
+  const allBefore = linesOf(beforeText);
+  const allAfter = linesOf(afterText);
+  const shorter = Math.min(allBefore.length, allAfter.length);
+  let start = 0;
+  while (start < shorter && allBefore[start] === allAfter[start]) start++;
+  let end = 0;
+  while (
+    end < shorter - start &&
+    allBefore.at(-1 - end) === allAfter.at(-1 - end)
+  ) {
+    end++;
+  }
+  const same = (lines: readonly string[], id: string): DiffLine[] =>
+    lines.map((text, index) => ({ id: `${id}${index}`, kind: "same", text }));
+
+  return [
+    ...same(allBefore.slice(0, start), "b"),
+    ...diffChangedLines(
+      allBefore.slice(start, allBefore.length - end),
+      allAfter.slice(start, allAfter.length - end),
+    ),
+    ...same(allBefore.slice(allBefore.length - end), "e"),
+  ];
+};
+
+const diffChangedLines = (
+  before: readonly string[],
+  after: readonly string[],
+): DiffLine[] => {
+  if (before.length * after.length > MAX_DIFF_CELLS) {
+    return [
+      ...before.map((text, index): DiffLine => ({
+        id: `r${index}`,
+        kind: "removed",
+        text,
+      })),
+      ...after.map((text, index): DiffLine => ({
+        id: `a${index}`,
+        kind: "added",
+        text,
+      })),
+    ];
+  }
+
   const table = Array.from({ length: before.length + 1 }, () =>
     Array<number>(after.length + 1).fill(0),
   );

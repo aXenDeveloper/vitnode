@@ -17,6 +17,7 @@ import {
   contentRefreshChannel,
   contentRefreshRoom,
 } from "@/content/live/refresh";
+import { describeError } from "@/lib/error-details";
 import { isWebSocketEnabled, realtime } from "@/ws/registry";
 import { currentRealtimeRuntime } from "@/ws/runtime";
 
@@ -280,7 +281,7 @@ export const publishContentRefresh = async (
       await c
         .get("log")
         .error(
-          `[content-refresh] ${change.definition.id}: live signal failed: ${error instanceof Error ? error.message : String(error)}`,
+          `[content-refresh] ${change.definition.id}: live signal failed: ${describeError(error)}`,
         );
     } catch {
       // oxlint-disable-next-line no-console

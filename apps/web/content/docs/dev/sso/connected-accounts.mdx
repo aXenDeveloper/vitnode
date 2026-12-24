@@ -79,7 +79,7 @@ With **On sign-in** on, every sign-in through that provider refreshes the same f
 - Sync only touches fields sourced from that provider.
 - Editing a field by hand switches it to manual: `PATCH /users/me`, an avatar upload or removal, or staff changing the avatar in the AdminCP.
 - Importing a field that syncs from another provider switches it to manual, listed in the response's `manualFields`.
-- Role limits apply: personal information rules for names, avatar upload permission and size. Importing names never turns on `showRealName`.
+- Role limits apply: personal information rules for names, avatar upload permission and size. A name the [word filter](/docs/dev/moderation/word-filter) refuses is skipped as `not_allowed`. Importing names never turns on `showRealName`.
 - An error during a sign-in sync is swallowed, and the member is still signed in.
 
 ## Avatars

@@ -13,7 +13,6 @@ import { core_admin_sessions } from "@/database/admins";
 import { core_sessions } from "@/database/sessions";
 import { MFA_ERROR_CODES } from "@/lib/mfa/errors";
 import { readIdentityConfirmedAt } from "@/lib/mfa/policy.server";
-import { isAdminApiPath } from "@/lib/route-metadata";
 import { hashSessionToken } from "@/lib/session-token";
 
 import { hasTotp } from "./mfa";
@@ -59,14 +58,16 @@ export const canConfirmWithPasskey = async (
 /**
  * What a sensitive action still needs from this session, or `null` when it may
  * go on: the member has no second factor to ask for, or used it within
- * {@link IDENTITY_CONFIRMATION_TTL_MS}. Reads the AdminCP session under
- * `/admin/`, the normal one elsewhere.
+ * {@link IDENTITY_CONFIRMATION_TTL_MS}. Reads the AdminCP session when
+ * the request passed its check, the normal one otherwise.
  */
 export const missingIdentityConfirmation = async (
   c: Context,
 ): Promise<IdentityConfirmationRequiredError | null> => {
-  const admin = isAdminApiPath(c.req.path);
-  const user = admin ? c.get("admin")?.user : c.get("user");
+  // Not the path: a visitor may choose its last segment, such as a name.
+  const adminUser = c.get("admin")?.user;
+  const admin = Boolean(adminUser);
+  const user = adminUser ?? c.get("user");
   if (!user || !(await hasTotp(c, user.id))) return null;
 
   const confirmedAt = await readIdentityConfirmedAt(c, { admin });

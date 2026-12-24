@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 import { core_users_deletions } from "@/database/account-deletions";
 import { core_audit_logs } from "@/database/audit";
@@ -315,6 +315,33 @@ export const corePersonalData = definePersonalData({
           eq(core_audit_logs.pluginId, manifest.id),
           eq(core_audit_logs.targetType, "user"),
           eq(core_audit_logs.targetId, String(userId)),
+        ),
+      );
+    // The name also stays behind in recorded renames and as the label of the
+    // member's own staff permission entries.
+    await tx
+      .update(core_audit_logs)
+      .set({
+        changes: sql`${core_audit_logs.changes}
+          || CASE WHEN ${core_audit_logs.changes} ? 'name' THEN '{"name":{"redacted":true}}'::jsonb ELSE '{}'::jsonb END
+          || CASE WHEN ${core_audit_logs.changes} ? 'nameCode' THEN '{"nameCode":{"redacted":true}}'::jsonb ELSE '{}'::jsonb END`,
+      })
+      .where(
+        and(
+          eq(core_audit_logs.pluginId, manifest.id),
+          eq(core_audit_logs.targetType, "user"),
+          eq(core_audit_logs.targetId, String(userId)),
+          sql`${core_audit_logs.changes} ?| ARRAY['name', 'nameCode']`,
+        ),
+      );
+    await tx
+      .update(core_audit_logs)
+      .set({ targetLabel: null })
+      .where(
+        and(
+          eq(core_audit_logs.pluginId, manifest.id),
+          eq(core_audit_logs.targetType, "staff_entry"),
+          sql`${core_audit_logs.metadata} ->> 'userId' = ${String(userId)}`,
         ),
       );
 

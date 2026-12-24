@@ -33,6 +33,7 @@ const ISSUE_MESSAGES = {
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.approvalRequired]: "approval_required",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed]: "closed",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.editWindowClosed]: "edit_window_closed",
+  [CONTENT_PUBLIC_WRITE_ISSUE_CODES.filesTooLarge]: "files_too_large",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.filteredWord]: "filtered_word",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.moderatorsOnly]: "moderators_only",
   [CONTENT_PUBLIC_WRITE_ISSUE_CODES.newMemberLink]: "new_member_link",

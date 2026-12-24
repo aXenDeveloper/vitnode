@@ -237,7 +237,7 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
     result: ApprovalResult,
     decision: "approve" | "reject",
   ) => {
-    if (fail(result)) {
+    if (fail(result, data.kind)) {
       if (
         !result.ok &&
         (result.failure === "forbidden" || result.failure === "notFound")
@@ -273,7 +273,13 @@ const Decision = ({ data }: { data: ModcpApprovalDetail }) => {
         onClick={async () => {
           setApproving(true);
           try {
-            await settle(await approveSubmission({ id: data.id }), "approve");
+            await settle(
+              await approveSubmission({
+                id: data.id,
+                revision: data.revision,
+              }),
+              "approve",
+            );
           } finally {
             setApproving(false);
           }

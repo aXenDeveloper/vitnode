@@ -5,7 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_queue } from "@/database/queue";
 import { getQueueStatus } from "@/lib/api/get-queue-status";
 import { cacheStore } from "@/lib/cache";
-import { INSECURE_DEFAULT_CRON_SECRET } from "@/lib/config";
+import { isCronSecretRejected } from "@/lib/config";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadCronHealth } from "@/modules/cron/lib/load-cron-health";
 import { json } from "@/modules/openapi";
@@ -52,8 +52,8 @@ export const integrationsDebugAdminRoute = buildRoute({
             // when no job has run yet.
             lastRun: z.string().nullable(),
             overdueJobs: z.number(),
-            // `false` when `CRON_SECRET` is left at its well-known default,
-            // which leaves the cron endpoint effectively unauthenticated.
+            // `false` when `CRON_SECRET` is empty or, outside development,
+            // a published default or placeholder: cron runs are refused.
             secure: z.boolean(),
             stale: z.boolean(),
           }),
@@ -152,9 +152,7 @@ export const integrationsDebugAdminRoute = buildRoute({
           jobs: core.cron.length,
           lastRun: cronHealth.lastRun?.toISOString() ?? null,
           overdueJobs: cronHealth.overdueJobs,
-          secure:
-            !!core.cronSecret &&
-            core.cronSecret !== INSECURE_DEFAULT_CRON_SECRET,
+          secure: !isCronSecretRejected(core.cronSecret),
           stale: cronHealth.stale,
         },
         email: {

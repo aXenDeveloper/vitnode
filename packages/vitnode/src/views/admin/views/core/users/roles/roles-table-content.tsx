@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
@@ -139,6 +140,8 @@ const DeleteRoleAction = ({
       });
 
       if ("error" in result) {
+        if (isAdminConfirmationCancelled(result.error)) return;
+
         toast.error(t("errors.title"), {
           description: t(`errors.${roleDeletionErrorKey(result.error)}`),
         });

@@ -96,7 +96,7 @@ Reading the draft returns the shared fields and one draft per language:
 
 ## WebSocket channel
 
-The socket side is one channel, `@vitnode/core_content_live`, on the shared `/api/ws` connection. Joining a record's room checks the same AdminCP session and `can_edit` as the HTTP routes. Every message carries the record as `{ contentTypeId, itemId }`, and every client message carries the sending tab's `clientId`.
+The socket side is one channel, `@vitnode/core_content_live`, on the shared `/api/ws` connection. Joining a record's room checks the same AdminCP session and `can_edit` as the HTTP routes, and later messages check them again once the last answer is 15 seconds old. Every message carries the record as `{ contentTypeId, itemId }`, and every client message carries the sending tab's `clientId`.
 
 | Direction | Messages                                                                                                                    |
 | --------- | --------------------------------------------------------------------------------------------------------------------------- |

@@ -12,6 +12,7 @@ import type { RegisteredContentModel } from "./model";
 import type { ContentSearchContext } from "./search-document";
 
 import { core_search_index } from "../../database/search";
+import { describeError } from "../../lib/error-details";
 import {
   SearchDocumentsRejectedError,
   searchItemIdFromKey,
@@ -783,7 +784,7 @@ export const refreshContentSearchDependentAccess = async (
     await c
       .get("log")
       .error(
-        `[content-search] ${definition.id} ${String(itemId)}: dependent access scopes could not be refreshed (${error instanceof Error ? error.message : String(error)}). The reconciliation job will retry.`,
+        `[content-search] ${definition.id} ${String(itemId)}: dependent access scopes could not be refreshed (${describeError(error)}). The reconciliation job will retry.`,
       );
   }
 };

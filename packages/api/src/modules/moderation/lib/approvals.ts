@@ -27,10 +27,8 @@ export const decisionError = (error: unknown): never => {
 export const reviewableSubmission = async (c: Context, id: number) => {
   const moderator = await requireModerator(c);
   const row = await findContentSubmission(c, id);
-  if (
-    !row ||
-    !canReviewSubmission(await reviewableContentTypes(c, moderator.set), row)
-  ) {
+  const types = row ? await reviewableContentTypes(c, moderator.set) : [];
+  if (!row || !canReviewSubmission(types, row)) {
     throw new HTTPException(404, {
       res: Response.json(
         { error: "notFound", message: "No such submission." },
@@ -39,5 +37,5 @@ export const reviewableSubmission = async (c: Context, id: number) => {
     });
   }
 
-  return { moderator, row };
+  return { moderator, row, types };
 };

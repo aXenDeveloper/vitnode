@@ -2,6 +2,12 @@ import type { CONTENT_ADVANCED_CODES, CONTENT_PROVENANCE_CODES } from "./const";
 import type { ContentId } from "./ids";
 import type { ContentScheduleCode } from "./schedules";
 
+import { CONTENT_PUBLIC_WRITE_ISSUE_CODES } from "./const";
+
+/** An issue code the public write routes add next to Zod's own. */
+export type ContentPublicWriteIssueCode =
+  (typeof CONTENT_PUBLIC_WRITE_ISSUE_CODES)[keyof typeof CONTENT_PUBLIC_WRITE_ISSUE_CODES];
+
 export type ContentAdvancedCode =
   (typeof CONTENT_ADVANCED_CODES)[keyof typeof CONTENT_ADVANCED_CODES];
 
@@ -490,10 +496,13 @@ export class ContentPublicWriteDenied extends ContentEngineError {
 
 export class ContentPublicWriteInputError extends ContentInputError {
   constructor({
+    code = CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
     contentTypeId,
     field,
     message,
   }: {
+    /** The issue code the routes answer with. Defaults to `unavailable`. */
+    code?: ContentPublicWriteIssueCode;
     contentTypeId: string;
     field: string;
     message: string;
@@ -501,10 +510,12 @@ export class ContentPublicWriteInputError extends ContentInputError {
     super(message, { contentTypeId });
 
     this.name = "ContentPublicWriteInputError";
+    this.code = code;
     this.field = field;
     this.detail = message;
   }
 
+  readonly code: ContentPublicWriteIssueCode;
   readonly detail: string;
   readonly field: string;
 }

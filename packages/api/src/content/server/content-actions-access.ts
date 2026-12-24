@@ -1,20 +1,30 @@
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { Context } from "hono";
 
-import { and, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { HTTPException } from "hono/http-exception";
 
+import type { ContentAuthorStanding } from "../../lib/moderation/sanctions/policy";
 import type { CONTENT_CLOSE_ACTIONS } from "../const";
 import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
 import type { ContentModel } from "./model";
+import type { ContentDatabase } from "./service";
 
+import { contentAuthorStanding } from "../../lib/moderation/sanctions/load";
 import { resolveOwnContentPolicy } from "../../lib/own-content-policy";
-import { CONTENT_PERMISSIONS } from "../const";
+import { contentTypeName } from "../admin/labels";
+import {
+  CONTENT_PERMISSIONS,
+  CONTENT_PUBLIC_WRITE_ISSUE_CODES,
+} from "../const";
+import { contentContainerSourceOf } from "../containers/association";
 import {
   canModerateContent,
   resolveContentRowContainer,
 } from "../containers/server/policy";
+import { ContentPublicWriteDenied } from "../errors";
 import { contentIdKey } from "../ids";
 import { isContentHidden } from "../visibility";
 import {
@@ -22,6 +32,7 @@ import {
   canModerateContentVisibility,
 } from "./hidden-access";
 import { contentPublicWriteOwnerOf } from "./public-write-authorization";
+import { throwContentPublicWriteError } from "./public-write-routes";
 import { contentThreadTarget } from "./thread-access";
 
 interface ContentRecordAccessArgs<
@@ -35,7 +46,7 @@ interface ContentRecordAccessArgs<
 /** `close` or `reopen`. */
 export type ContentCloseAction = (typeof CONTENT_CLOSE_ACTIONS)[number];
 
-const isOwnerOf = (
+export const isContentOwnedByVisitor = (
   c: Context,
   definition: AnyContentTypeDefinition,
   row: Record<string, unknown>,
@@ -48,11 +59,143 @@ const isOwnerOf = (
 };
 
 /**
+ * Refuses to put a member's own record back on the site, or to file it
+ * elsewhere, while a sanction keeps them from editing it: both are edits of
+ * the record, as in the AdminCP. For their own records only.
+ *
+ * @throws {HTTPException} `403` with `posting_restricted` or `approval_required`.
+ */
+export const assertOwnContentStanding = (
+  definition: AnyContentTypeDefinition,
+  standing: ContentAuthorStanding,
+): void => {
+  if (standing === "allowed") return;
+
+  throwContentPublicWriteError(
+    new ContentPublicWriteDenied({
+      contentTypeId: definition.id,
+      issue:
+        CONTENT_PUBLIC_WRITE_ISSUE_CODES[
+          standing === "refused" ? "postingRestricted" : "approvalRequired"
+        ],
+      reason: "forbidden",
+    }),
+    { action: "update", contentTypeId: definition.id },
+  );
+};
+
+/**
+ * Locks a record that an earlier read allowed the visitor to act on, and
+ * returns what decides about it as it is now. `null` when it is gone.
+ *
+ * @throws {HTTPException} `409` when its author or its container changed since,
+ * so the permission that was checked may not cover it anymore.
+ */
+export const lockAuthorizedContentRow = async <
+  TDefinition extends AnyContentTypeDefinition,
+>(
+  tx: ContentDatabase,
+  model: ContentModel<TDefinition>,
+  row: Record<string, unknown>,
+): Promise<null | Record<string, unknown>> => {
+  const { definition } = model;
+  const columns = model.columns as Record<string, PgColumn>;
+  const table: PgTable = model.table;
+  const deciding = [
+    definition.publicWrite.ownerField,
+    contentContainerSourceOf(definition)?.name,
+    model.moderationScope?.column,
+  ].filter(name => name != null && columns[name] !== undefined) as string[];
+  const [locked] = (await tx
+    .select(
+      Object.fromEntries(
+        [
+          "id",
+          ...deciding,
+          ...(definition.visibility.enabled ? ["hiddenAt", "hiddenBy"] : []),
+        ].map(name => [name, columns[name]]),
+      ),
+    )
+    .from(table)
+    .where(eq(columns.id, row.id as never))
+    .limit(1)
+    .for("update")) as Record<string, unknown>[];
+  if (!locked) return null;
+  if (deciding.some(name => locked[name] !== row[name])) {
+    throw contentChangedMeanwhile(definition);
+  }
+
+  return locked;
+};
+
+export const contentChangedMeanwhile = (
+  definition: AnyContentTypeDefinition,
+): HTTPException =>
+  new HTTPException(409, {
+    message: `This ${contentTypeName(definition.id)} changed meanwhile. Reload and try again.`,
+  });
+
+/**
+ * Whether the record is hidden (or closed) by its author, and `actorUserId` is
+ * somebody else. Only moderators and staff may hide or close another person's
+ * record, and an author undoes only what they did themselves - so such a
+ * second hide or close has to become the moderator's.
+ */
+export const isContentHeldByAuthor = (
+  definition: AnyContentTypeDefinition,
+  row: Record<string, unknown>,
+  by: "closedBy" | "hiddenBy",
+  actorUserId: null | number | undefined,
+): boolean => {
+  const owner = contentPublicWriteOwnerOf(definition, row);
+
+  return (
+    typeof actorUserId === "number" &&
+    owner !== null &&
+    owner !== actorUserId &&
+    row[by] === owner
+  );
+};
+
+/**
+ * Makes a hide the author made the actor's, when {@link isContentHeldByAuthor}.
+ * Readers see no difference, so it isn't a new version and `updatedAt` stays.
+ * Call it with the locked row; returns the row as it is afterwards.
+ */
+export const takeOverContentHide = async (
+  tx: ContentDatabase,
+  {
+    columns,
+    definition,
+    table,
+  }: {
+    columns: Record<string, PgColumn>;
+    definition: AnyContentTypeDefinition;
+    table: PgTable;
+  },
+  row: Record<string, unknown>,
+  actorUserId: null | number | undefined,
+): Promise<Record<string, unknown>> => {
+  if (!isContentHeldByAuthor(definition, row, "hiddenBy", actorUserId)) {
+    return row;
+  }
+
+  const values = { hiddenBy: actorUserId, hiddenReason: null };
+  await tx
+    .update(table)
+    .set({ ...values, updatedAt: sql`${columns.updatedAt}` })
+    .where(eq(columns.id, row.id as never));
+
+  return { ...row, ...values };
+};
+
+/**
  * Whether the visitor may hide or unhide this record from the site. Moderators
  * (`can_hide`) may do both to any record. Its author may when one of their roles
  * has "Allow hiding own content" - and may unhide only what they hid
- * themselves, never what a moderator hid. Without `action`, the one the
- * record's state calls for. Server-only.
+ * themselves, never what a moderator hid. Nobody unhides their own record while
+ * a sanction keeps them from posting. Without `action`, the one the record's
+ * state calls for. Server-only.
  */
 export const canHideContentRecord = async <
   TDefinition extends AnyContentTypeDefinition,
@@ -71,15 +214,23 @@ export const canHideContentRecord = async <
   const user = c.get("user");
   if (!user || !definition.visibility.enabled) return false;
 
+  const unhiding =
+    (action ?? (isContentHidden(row) ? "unhide" : "hide")) === "unhide";
+  const own = isContentOwnedByVisitor(c, definition, row);
+  if (
+    unhiding &&
+    own &&
+    (await contentAuthorStanding(c, user.id)) !== "allowed"
+  ) {
+    return false;
+  }
+
   const itemId = row.id as ContentId;
   if (await canModerateContentVisibility(c, { itemId, model, pluginId })) {
     return true;
   }
-  if (!isOwnerOf(c, definition, row)) return false;
+  if (!own) return false;
   if (!(await resolveOwnContentPolicy(c, user)).hide) return false;
-
-  const unhiding =
-    (action ?? (isContentHidden(row) ? "unhide" : "hide")) === "unhide";
 
   return unhiding ? row.hiddenBy === user.id : true;
 };
@@ -124,7 +275,7 @@ export const canDeleteContentRecord = async <
   }
 
   return (
-    isOwnerOf(c, definition, row) &&
+    isContentOwnedByVisitor(c, definition, row) &&
     (await resolveOwnContentPolicy(c, user)).delete
   );
 };
@@ -174,7 +325,7 @@ export const canCloseContentRecord = async <
   ) {
     return true;
   }
-  if (!isOwnerOf(c, definition, row)) return false;
+  if (!isContentOwnedByVisitor(c, definition, row)) return false;
   if (!(await resolveOwnContentPolicy(c, user)).close) return false;
 
   const reopening =

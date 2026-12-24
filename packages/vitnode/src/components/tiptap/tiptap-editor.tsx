@@ -236,16 +236,17 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
         : {
             // Safe: `editorUploadKindsOf` joins only `EDITOR_UPLOAD_KINDS`.
             kinds: new Set(uploadKinds.split(",") as EditorUploadKind[]),
-            onReject: (rejection, file, detail) => {
+            onReject: (rejection, file, { detail, maxBytes } = {}) => {
               toast.error(t("uploads.errors.title"), {
                 description: [
                   t(`uploads.errors.${rejection}`, {
                     name: file.name,
                     size: formatBytes(
-                      editorUploadMaxBytes(
-                        editorUploadKindOf(file) ?? "attachment",
-                      ),
-                      0,
+                      maxBytes ??
+                        editorUploadMaxBytes(
+                          editorUploadKindOf(file) ?? "attachment",
+                        ),
+                      maxBytes === undefined ? 0 : 1,
                     ),
                   }),
                   detail,

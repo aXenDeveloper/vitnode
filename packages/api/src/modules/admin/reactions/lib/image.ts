@@ -1,7 +1,9 @@
 import type { Context } from "hono";
 
+import { and, eq, inArray } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 
+import { core_files } from "@/database/files";
 import {
   REACTION_IMAGE_MIME_TYPES,
   REACTIONS_LIMITS,
@@ -18,6 +20,11 @@ type Format = keyof typeof FORMATS;
 
 const isFormat = (value: unknown): value is Format =>
   typeof value === "string" && value in FORMATS;
+
+const FOLDER = "reactions";
+
+/** `metadata.source` of the files {@link storeReactionImage} stores. */
+const SOURCES = { image: "reaction", poster: "reaction-poster" } as const;
 
 export interface StoredReactionImage {
   animated: boolean;
@@ -85,12 +92,12 @@ export const storeReactionImage = async (
     file: new File([new Uint8Array(body)], `${baseName}.${format}`, {
       type: mimeType,
     }),
-    folder: "reactions",
+    folder: FOLDER,
     maxBytes: REACTIONS_LIMITS.imageMaxBytes,
     metadata: {
       animated,
       height: finalHeight,
-      source: "reaction",
+      source: SOURCES.image,
       width: finalWidth,
     },
     userId,
@@ -104,11 +111,11 @@ export const storeReactionImage = async (
       file: new File([new Uint8Array(posterBody)], `${baseName}-poster.png`, {
         type: "image/png",
       }),
-      folder: "reactions",
+      folder: FOLDER,
       metadata: {
         animated: false,
         height: finalHeight,
-        source: "reaction-poster",
+        source: SOURCES.poster,
         width: finalWidth,
       },
       userId,
@@ -127,15 +134,77 @@ export const storeReactionImage = async (
   };
 };
 
-/** Deletes reaction image files no reaction points at any more. Best effort. */
+/** What each of `ids` was stored as here; every other file is left out. */
+const reactionFileSources = async (
+  c: Context,
+  ids: readonly number[],
+): Promise<Map<number, unknown>> => {
+  if (ids.length === 0) return new Map();
+  const rows = await c
+    .get("db")
+    .select({ id: core_files.id, metadata: core_files.metadata })
+    .from(core_files)
+    .where(
+      and(
+        inArray(core_files.id, [...ids]),
+        eq(core_files.folder, FOLDER),
+        eq(core_files.visibility, "public"),
+      ),
+    );
+  const known: unknown[] = Object.values(SOURCES);
+
+  return new Map(
+    rows
+      .map(row => [row.id, row.metadata.source] as const)
+      .filter(([, source]) => known.includes(source)),
+  );
+};
+
+interface ReactionFileIds {
+  fileId: null | number;
+  posterFileId: null | number;
+}
+
+/**
+ * Whether a reaction may point at these files: only images and posters that
+ * {@link storeReactionImage} stored, or the ones the reaction already has.
+ */
+export const canUseReactionFiles = async (
+  c: Context,
+  next: ReactionFileIds,
+  current?: ReactionFileIds,
+): Promise<boolean> => {
+  const fileId = next.fileId === current?.fileId ? null : next.fileId;
+  const posterFileId =
+    next.posterFileId === current?.posterFileId ? null : next.posterFileId;
+  const sources = await reactionFileSources(
+    c,
+    [fileId, posterFileId].filter(id => id !== null),
+  );
+
+  return (
+    (fileId === null || sources.get(fileId) === SOURCES.image) &&
+    (posterFileId === null || sources.get(posterFileId) === SOURCES.poster)
+  );
+};
+
+/**
+ * Deletes reaction image files no reaction points at any more. A file that was
+ * not stored as a reaction image stays: `reactions:can_manage` does not allow
+ * deleting it. Best effort.
+ */
 export const deleteReactionFiles = async (
   c: Context,
   ids: readonly (null | number)[],
 ): Promise<void> => {
   const storage = c.get("storage");
+  const sources = await reactionFileSources(
+    c,
+    ids.filter(id => id !== null),
+  ).catch(() => new Map<number, unknown>());
   await Promise.all(
-    ids
-      .filter(id => id !== null)
-      .map(async id => storage.deleteFile(id).catch(() => undefined)),
+    [...sources.keys()].map(async id =>
+      storage.deleteFile(id).catch(() => undefined),
+    ),
   );
 };

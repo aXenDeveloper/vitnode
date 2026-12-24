@@ -12,11 +12,11 @@ import {
   scheduleAccountDeletion,
 } from "@/lib/account-deletion/requests";
 import { isStaff } from "@/lib/check-staff-permission";
-import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
 import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../lib/credential-limits";
+import { checkCurrentPassword } from "../mfa/lib/identity";
 
 /** How recent a sign-in must be to delete an account that has no password. */
 export const ACCOUNT_DELETION_RECENT_AUTH_MS = 15 * 60_000;
@@ -36,6 +36,7 @@ const zodError = z.object({
     "password_required",
     "reauthentication_required",
     "staff_account",
+    "too_many_attempts",
   ]),
 });
 
@@ -122,7 +123,10 @@ export const requestAccountDeletionRoute = buildRoute({
     },
     responses: {
       201: json(z.object({ scheduledAt: z.date() }), "Deletion scheduled"),
-      400: json(zodError, "Wrong or missing password"),
+      400: json(
+        zodError,
+        "Wrong or missing password, or too many wrong ones (`too_many_attempts`): wait up to about a minute",
+      ),
       401: { description: "Unauthorized" },
       403: json(
         zodError,
@@ -148,14 +152,16 @@ export const requestAccountDeletionRoute = buildRoute({
       .where(eq(core_users.id, user.id))
       .limit(1);
 
-    const passwords = new PasswordModel();
     if (row?.password) {
       if (!password) {
         return c.json({ error: "password_required" as const }, 400);
       }
-      if (!(await passwords.verifyPassword(password, row.password))) {
-        return c.json({ error: "invalid_password" as const }, 400);
-      }
+      const error = await checkCurrentPassword(c, {
+        password,
+        passwordHash: row.password,
+        userId: user.id,
+      });
+      if (error) return c.json({ error }, 400);
     } else {
       const signedInAt = await new SessionModel(c).getLastAuthenticatedAt();
       if (
@@ -187,12 +193,20 @@ export const cancelAccountDeletionRoute = buildRoute({
       200: { description: "Deletion cancelled" },
       401: { description: "Unauthorized" },
       404: json(z.object({ error: z.string() }), "No deletion is pending"),
+      409: json(
+        z.object({ error: z.string() }),
+        "The account is being erased right now",
+      ),
     },
   },
   handler: async c => {
     const user = requireUser(c.get("user"));
 
     if (!(await cancelAccountDeletion(c, user.id, { byMember: true }))) {
+      if (await findOpenAccountDeletion(c, user.id)) {
+        return c.json({ error: "The account is being erased" }, 409);
+      }
+
       return c.json({ error: "No deletion is pending" }, 404);
     }
 

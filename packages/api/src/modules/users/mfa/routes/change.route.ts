@@ -51,7 +51,7 @@ export const mfaTotpChangeConfirmRoute = buildRoute({
       401: { description: "Not signed in" },
       409: json(
         z.object({ error: z.literal("setup_required") }),
-        "No change was started (`POST /totp/change` first)",
+        "No change is waiting (`POST /totp/change` first): none was started, 10 minutes passed, or it took 5 wrong codes",
       ),
     },
   },

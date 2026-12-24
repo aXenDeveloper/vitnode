@@ -167,7 +167,15 @@ Registration, recovery and AdminCP require at least 8 characters for a new passw
 
 VitNode stores a random salt and a versioned scrypt hash. A successful password check during sign-in upgrades an older hash. Members can keep their existing passwords.
 
-Apply the database migration before deploying. Upgrade all API instances together because older releases cannot read the new hashes. PostgreSQL shares the attempt count for each address across instances, including aliases. After five attempts, the wait doubles from one second to a maximum of 64 seconds. A correct password or 15 minutes of inactivity clears the count.
+Apply the database migration before deploying. Upgrade all API instances together because older releases cannot read the new hashes. PostgreSQL shares the attempt counts across instances. After five attempts, the wait doubles from one second to a maximum of 64 seconds, and even the correct password is refused until it ends. A correct password or 15 minutes of inactivity clears the count.
+
+| Password check | What it counts against |
+| --- | --- |
+| Sign-in and SSO linking from a browser the member signed in from before | That browser and account |
+| Sign-in and SSO linking from any other browser | The email address, including its aliases |
+| Two-factor settings and account deletion | The signed-in account |
+
+So someone who guesses an address's password from elsewhere can't lock its owner out of their usual browser. VitNode recognizes the browser by its device cookie.
 
 A reset link works once and expires in 30 minutes. Resetting the password ends member and AdminCP sessions on every device. To retry sensitive email delivery after a provider failure, [configure the email queue key](/docs/dev/email/templates#queued-or-immediate).
 

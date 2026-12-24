@@ -26,6 +26,7 @@ import type { NotificationsContext } from "./shared";
 
 import { deletePushSubscriptions, loadVapidKeys } from "./push";
 import {
+  checkNotificationAccess,
   createTranslatorCache,
   loadActors,
   loadActorSummaries,
@@ -217,10 +218,10 @@ export type NotificationPushTarget =
 /**
  * Sends one notification event as push to the given members' (or
  * subscriptions') signed-in browsers, in their language. A member who already
- * read the notification gets nothing; with **Show content in push** off the
- * message carries a generic title and no body. Grouped events share a tag and
- * topic, so a newer one replaces the older on the device. Returns the
- * subscriptions to try again.
+ * read the notification gets nothing, and neither does one who may no longer see
+ * what it is about; with **Show content in push** off the message carries a
+ * generic title and no body. Grouped events share a tag and topic, so a newer
+ * one replaces the older on the device. Returns the subscriptions to try again.
  */
 export const sendNotificationPush = async (
   c: NotificationsContext,
@@ -299,10 +300,32 @@ export const sendNotificationPush = async (
     const listed = recipients
       .map(row => row.notificationId)
       .filter(id => id !== null);
-    const [summaries, actors] = await Promise.all([
+    const [allowed, summaries, actors] = await Promise.all([
+      checkNotificationAccess({
+        c,
+        data: resolved.data,
+        event,
+        registered: resolved.registered,
+        userIds: recipients.map(row => row.userId),
+      }).catch((error: unknown) => {
+        void c
+          .get("log")
+          .warn(
+            `[Notifications] The access check of "${event.type}" failed before a push: ${sanitizeDeliveryError(error)}`,
+          );
+
+        return null;
+      }),
       loadActorSummaries(c, listed),
       loadActors(c, event.actorId === null ? [] : [event.actorId]),
     ]);
+    if (!allowed) {
+      // Unknown is not allowed. Only this page is tried again: throwing would
+      // send the pages before it a second time.
+      retry.push(...subscriptions.map(row => row.id));
+      if (subscriptions.length < SUBSCRIPTIONS_PER_PAGE) break;
+      continue;
+    }
     const eventActor =
       event.actorId === null ? undefined : actors.get(event.actorId);
 
@@ -312,7 +335,7 @@ export const sendNotificationPush = async (
           row.notificationId !== null &&
           (row.archivedAt !== null ||
             (row.readSeq ?? 0) >= (row.activitySeq ?? 0));
-        if (read) return null;
+        if (read || !allowed.has(row.userId)) return null;
 
         const { locale, t } = await translator(row.language);
         const presented = presentNotification(c, {

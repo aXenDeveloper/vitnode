@@ -13,7 +13,7 @@ import { authorsOfReaction } from "@/lib/reactions/reputation";
 import { json, jsonBody } from "@/modules/openapi";
 import { queueReputationRecount } from "@/modules/reactions/tasks/recount-reputation.task";
 
-import { deleteReactionFiles } from "../lib/image";
+import { canUseReactionFiles, deleteReactionFiles } from "../lib/image";
 import { lookOf, replaceReactionRoles, saveReactionTitle } from "../lib/save";
 import { errorSchema, idParams, reactionBody } from "../reactions.schema";
 
@@ -33,7 +33,10 @@ export const updateReactionAdminRoute = buildRoute({
         z.object({ id: z.number(), recounting: z.boolean() }),
         "Reaction updated",
       ),
-      400: json(errorSchema, "The look does not match `kind` (`invalid_look`)"),
+      400: json(
+        errorSchema,
+        "The look does not match `kind`, or a new file id is not an uploaded reaction image (`invalid_look`)",
+      ),
       403: { description: "Access Denied" },
       404: json(errorSchema, "Reaction not found"),
       409: json(errorSchema, "The code is taken (`code_taken`)"),
@@ -52,6 +55,9 @@ export const updateReactionAdminRoute = buildRoute({
       .where(eq(core_reactions.id, id))
       .limit(1);
     if (!row) return c.json({ error: "not_found" }, 404);
+    if (!(await canUseReactionFiles(c, look, row))) {
+      return c.json({ error: "invalid_look" }, 400);
+    }
 
     const [taken] = await db
       .select({ id: core_reactions.id })

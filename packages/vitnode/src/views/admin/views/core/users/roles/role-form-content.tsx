@@ -454,7 +454,7 @@ export const AdminRoleFormContent = ({
       .default(data?.forceBrowseAnonymously ?? false),
     allowUploadAvatar: z.boolean().default(data?.allowUploadAvatar ?? true),
     allowUploadCover: z.boolean().default(data?.allowUploadCover ?? true),
-    allowUploadFiles: z.boolean().default(data?.allowUploadFiles ?? false),
+    allowUploadFiles: z.boolean().default(data?.allowUploadFiles ?? true),
     [EDITOR_UPLOAD_FIELD_IDS.image]: editorUploadSchema("image"),
     [EDITOR_UPLOAD_FIELD_IDS.video]: editorUploadSchema("video"),
     [EDITOR_UPLOAD_FIELD_IDS.attachment]: editorUploadSchema("attachment"),
@@ -493,7 +493,8 @@ export const AdminRoleFormContent = ({
       .int()
       .min(0)
       .nullable()
-      .default(data?.totalMaxStorage ?? null),
+      .default(data?.totalMaxStorage ?? null)
+      .describe(t("form.upload.total_max_storage_desc")),
     ...aiShape(ai),
     ...roleReactionsShape(reactions),
     ...plugins.shape,
@@ -556,18 +557,15 @@ export const AdminRoleFormContent = ({
       t("form.word_filter.bypass"),
       t("form.word_filter.bypass_desc"),
     ],
-    ...Object.fromEntries(
-      EDITOR_UPLOAD_KINDS.map(kind => [
-        EDITOR_UPLOAD_FIELD_IDS[kind],
-        [
-          t(`form.editor_uploads.${kind}`),
-          t(`form.editor_uploads.${kind}_desc`),
-        ],
-      ]),
-    ),
     allowUploadFiles: [
       t("form.upload.allow"),
+      t("form.upload.allow_desc"),
+      ...EDITOR_UPLOAD_KINDS.flatMap(kind => [
+        t(`form.editor_uploads.${kind}`),
+        t(`form.editor_uploads.${kind}_desc`),
+      ]),
       t("form.upload.total_max_storage"),
+      t("form.upload.total_max_storage_desc"),
       t("form.upload.max_storage_for_submit"),
       t("form.upload.max_storage_for_submit_desc"),
     ],
@@ -694,15 +692,13 @@ export const AdminRoleFormContent = ({
       sections: [
         {
           description: t("settings.sections.in_editors_desc"),
-          fields: EDITOR_UPLOAD_KINDS.map(
-            kind => EDITOR_UPLOAD_FIELD_IDS[kind],
-          ),
-          title: t("settings.sections.in_editors"),
-        },
-        {
           fields: ["allowUploadFiles"],
-          nested: ["totalMaxStorage", "maxStorageForSubmit"],
-          title: t("settings.sections.file_storage"),
+          nested: [
+            ...EDITOR_UPLOAD_KINDS.map(kind => EDITOR_UPLOAD_FIELD_IDS[kind]),
+            "maxStorageForSubmit",
+            "totalMaxStorage",
+          ],
+          title: t("settings.sections.in_editors"),
         },
       ],
     },
@@ -851,27 +847,15 @@ export const AdminRoleFormContent = ({
           ),
           id: "prefix",
         },
-        ...EDITOR_UPLOAD_KINDS.map(kind => ({
-          component: switchField(
-            t(`form.editor_uploads.${kind}`),
-            t(`form.editor_uploads.${kind}_desc`),
-          ),
-          id: EDITOR_UPLOAD_FIELD_IDS[kind],
-        })),
         {
           children: [
-            {
-              component: props => (
-                <RoleNumberField
-                  {...props}
-                  label={t("form.upload.total_max_storage")}
-                  min={0}
-                  unitLabel={t("form.upload.in_unit")}
-                  unlimitedLabel={t("form.upload.unlimited")}
-                />
+            ...EDITOR_UPLOAD_KINDS.map(kind => ({
+              component: switchField(
+                t(`form.editor_uploads.${kind}`),
+                t(`form.editor_uploads.${kind}_desc`),
               ),
-              id: "totalMaxStorage",
-            },
+              id: EDITOR_UPLOAD_FIELD_IDS[kind],
+            })),
             {
               component: props => (
                 <RoleNumberField
@@ -884,8 +868,23 @@ export const AdminRoleFormContent = ({
               ),
               id: "maxStorageForSubmit",
             },
+            {
+              component: props => (
+                <RoleNumberField
+                  {...props}
+                  label={t("form.upload.total_max_storage")}
+                  min={0}
+                  unitLabel={t("form.upload.in_unit")}
+                  unlimitedLabel={t("form.upload.unlimited")}
+                />
+              ),
+              id: "totalMaxStorage",
+            },
           ],
-          component: switchField(t("form.upload.allow")),
+          component: switchField(
+            t("form.upload.allow"),
+            t("form.upload.allow_desc"),
+          ),
           id: "allowUploadFiles",
         },
         {

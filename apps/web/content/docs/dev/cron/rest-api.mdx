@@ -31,10 +31,11 @@ Both headers are required. `Authorization` is the endpoint's only auth. `Content
 
 ### Set a real CRON_SECRET
 
-The endpoint compares the bearer token with `CRON_SECRET` and refuses anything else with `403`. An unset variable falls back to a built-in default that works only in development. Elsewhere, the default and the placeholders `changeme`, `secret` and `your-secure-cron-secret-key` are refused, and no job runs. Set a real value on the server that runs the API:
+The endpoint compares the bearer token with `CRON_SECRET` and refuses anything else with `403`. An unset variable falls back to a built-in default that works only in development. Elsewhere, the default, placeholders such as `changeme`, `secret` and `your-secure-cron-secret-key`, and example values these docs once showed are refused, and no job runs. Set a real value on the server that runs the API:
 
 ```bash title=".env"
-CRON_SECRET=b7c1f0e2d9a84c53b6e1f7a02d48c9e5
+# Paste the output of openssl rand -hex 32 after the equals sign.
+CRON_SECRET=
 ```
 
 Use at least 16 random characters, and store it in your scheduler as a secret, not in a URL.

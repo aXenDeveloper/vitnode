@@ -7,7 +7,9 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentPublicState } from "./page-cache";
 
 import { runAfterResponse } from "../../lib/after-response";
+import { isStaff } from "../../lib/check-staff-permission";
 import { queueRecordAutoTranslations } from "../../lib/content-translation/service";
+import { describeError } from "../../lib/error-details";
 import { contentIdKey } from "../ids";
 
 const TRANSLATING_ACTIONS: ReadonlySet<ContentEventAction> = new Set([
@@ -30,6 +32,20 @@ const translatedFieldsChanged = (
   return (payload.changedFields as unknown[]).some(
     field => typeof field === "string" && fields.includes(field),
   );
+};
+
+/**
+ * The member whose hourly translation limit the write counts against. Staff and
+ * writes without a member (AdminCP, cron, imports) have none.
+ */
+const limitedWriterId = async (c: Context): Promise<null | number> => {
+  const user = c.get("user");
+  if (!user) return null;
+  const isTrusted =
+    (await isStaff(c, { type: "admin", userId: user.id })) ||
+    (await isStaff(c, { type: "moderator", userId: user.id }));
+
+  return isTrusted ? null : user.id;
 };
 
 export const queueContentAutoTranslations = (
@@ -56,15 +72,17 @@ export const queueContentAutoTranslations = (
 
   runAfterResponse(
     c,
-    queueRecordAutoTranslations(c as Context<EnvVitNode>, {
-      contentTypeId: definition.id,
-      fields,
-      ids: [contentIdKey(contentId)],
-    }).catch(async (error: unknown) => {
+    (async () =>
+      await queueRecordAutoTranslations(c as Context<EnvVitNode>, {
+        contentTypeId: definition.id,
+        fields,
+        ids: [contentIdKey(contentId)],
+        writerId: await limitedWriterId(c),
+      }))().catch(async (error: unknown) => {
       await c
         .get("log")
         ?.warn(
-          `[Content translation] ${definition.id}: translations of a written record were not queued (${error instanceof Error ? error.message : String(error)}). Readers queue them on demand.`,
+          `[Content translation] ${definition.id}: translations of a written record were not queued (${describeError(error)}). Readers queue them on demand.`,
         );
     }),
   );

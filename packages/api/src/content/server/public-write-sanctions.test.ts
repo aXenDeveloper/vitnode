@@ -61,10 +61,17 @@ const world = async (
 
   return {
     ...h,
-    approve: async (id: unknown, user: number) =>
-      await h.send("POST", `/moderation/approvals/${String(id)}/approve`, {
+    approve: async (id: unknown, user: number) => {
+      const path = `/moderation/approvals/${String(id)}`;
+      const { revision } = (await (
+        await h.send("GET", path, { user })
+      ).json()) as { revision: string };
+
+      return await h.send("POST", `${path}/approve`, {
+        body: { revision },
         user,
-      }),
+      });
+    },
     create: async (user: number = USER.MEMBER, title = "A new topic") =>
       await h.send("POST", "/topics", {
         body: { values: { board, title } },

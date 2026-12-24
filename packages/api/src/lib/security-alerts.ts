@@ -56,6 +56,35 @@ const countSessions = async (
 const knownDeviceHash = async (publicId: string): Promise<string> =>
   await hashSessionToken(`known-device:${publicId}`);
 
+/** Reads the raw cookie: the device row behind it may be cleaned up by now. */
+const arrivedDeviceId = (c: Context): string | undefined =>
+  getCookie(c, c.get("core").authorization.deviceCookieName);
+
+/**
+ * The hash of this browser's device cookie when the member signed in from it
+ * before, else `null`. Pass `0` for an unknown account: it takes the same query,
+ * so the time it takes says nothing about whether the account exists.
+ */
+export const findKnownDevice = async (
+  c: Context,
+  userId: number,
+): Promise<null | string> => {
+  const deviceHash = await knownDeviceHash(arrivedDeviceId(c) ?? "");
+  const [known] = await c
+    .get("db")
+    .select({ deviceHash: core_users_known_devices.deviceHash })
+    .from(core_users_known_devices)
+    .where(
+      and(
+        eq(core_users_known_devices.userId, userId),
+        eq(core_users_known_devices.deviceHash, deviceHash),
+      ),
+    )
+    .limit(1);
+
+  return known?.deviceHash ?? null;
+};
+
 /**
  * Remembers the browser a member is signing in from, and alerts them when the
  * account never used it before. The very first browser of an account sends
@@ -72,10 +101,7 @@ export const trackSignInDevice = async (
     const db = c.get("db");
     // A browser signed out for a while gets a new device row and cookie, so
     // the cookie it arrived with is read before that happens.
-    const arrivedWith = getCookie(
-      c,
-      c.get("core").authorization.deviceCookieName,
-    );
+    const arrivedWith = arrivedDeviceId(c);
     const device = await new DeviceModel(c).getOrCreateDeviceId();
     const deviceHash = await knownDeviceHash(device.publicId);
     const arrivedHash = arrivedWith

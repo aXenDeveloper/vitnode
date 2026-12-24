@@ -16,6 +16,7 @@ import {
   profileFieldAudienceRank,
 } from "./policy";
 import { isEmptyProfileFieldValue } from "./values";
+import { answersShownToMember } from "./write";
 
 /**
  * One field as an edit form needs it: its definition (choices trimmed to what
@@ -118,7 +119,9 @@ const formField = (
 
 /**
  * The member's own form: active fields they are eligible for, never
- * staff-only ones, each editable or read-only from server-side facts. Universal.
+ * staff-only ones, each editable or read-only from server-side facts. An
+ * answer staff saved while the field was staff-only reads as no answer.
+ * Universal.
  */
 export const memberProfileFieldForm = ({
   canEditPersonalInfo,
@@ -130,15 +133,17 @@ export const memberProfileFieldForm = ({
   definitions: readonly ProfileFieldDefinition[];
   memberRoleIds: readonly number[];
   stored: ReadonlyMap<number, StoredProfileFieldValue>;
-}): ProfileFieldFormField[] =>
-  definitions.flatMap(definition => {
+}): ProfileFieldFormField[] => {
+  const shown = answersShownToMember(stored);
+
+  return definitions.flatMap(definition => {
     const access = memberProfileFieldAccess({
       canEditPersonalInfo,
       definition,
       memberRoleIds,
     });
     if (access.mode === "hidden") return [];
-    const answer = stored.get(definition.id);
+    const answer = shown.get(definition.id);
 
     return [
       formField(definition, answer, {
@@ -151,6 +156,7 @@ export const memberProfileFieldForm = ({
       }),
     ];
   });
+};
 
 /**
  * Authorized staff's form for one member: every field that is not archived,

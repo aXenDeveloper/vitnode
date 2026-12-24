@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { getStaffFlags } from "@/lib/check-staff-permission";
-import { resolveEditorUploadKinds } from "@/lib/editor-upload-policy";
+import { resolveEditorUploadPolicy } from "@/lib/editor-upload-policy";
 import { resolveMentionPolicy } from "@/lib/mentions/policy";
 import { needsMfaEnrollment } from "@/lib/mfa/policy.server";
 import { findSanctions } from "@/lib/moderation/sanctions/load";
@@ -117,7 +117,7 @@ export const sessionRoute = buildRoute({
       { isAdmin, isModerator },
       notifications,
       mentions,
-      uploadKinds,
+      uploadPolicy,
       legal,
       mfaEnrollmentRequired,
       sanctions,
@@ -125,7 +125,7 @@ export const sessionRoute = buildRoute({
       getStaffFlags(c, user),
       getNotificationState(c.get("db"), user.id),
       resolveMentionPolicy(c),
-      resolveEditorUploadKinds(c),
+      resolveEditorUploadPolicy(c),
       loadMemberLegalStatus(c, user),
       needsMfaEnrollment(c, { admin: false, user }),
       findSanctions(c, user.id),
@@ -146,7 +146,7 @@ export const sessionRoute = buildRoute({
       user: {
         ...user,
         canMention: mentions.canMention,
-        editorUploadKinds: [...uploadKinds],
+        editorUploadKinds: [...uploadPolicy.kinds],
         isAdmin,
         isModerator,
         notifications,

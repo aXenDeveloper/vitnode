@@ -19,6 +19,7 @@ import {
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { CONFIG } from "@/lib/config";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { profileTextRefusal } from "@/lib/moderation/spam/profile";
 import { ssoConnectedNotification } from "@/lib/notifications/core-types";
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { sendSecurityAlert } from "@/lib/security-alerts";
@@ -55,6 +56,7 @@ import { UserModel } from "./user";
 import {
   clearPasswordAttempts,
   reservePasswordAttempt,
+  signInAttemptKey,
 } from "./user/password-attempts";
 
 /** The account an SSO provider returned, as an adapter's `fetchUser` maps it. */
@@ -306,8 +308,9 @@ export class SSOModel {
 
   /**
    * Signs up a new member for a provider identity, linked to it. The name is
-   * the provider's username, or "{Provider} user", with a short suffix when
-   * another member already holds it.
+   * the provider's username, or "{Provider} user" when it is too short or a
+   * word filter for profiles refuses it, with a short suffix when another
+   * member already holds it.
    *
    * The account and its link commit together. When another request claimed the
    * provider account or the address first, nothing is left behind and the
@@ -332,7 +335,13 @@ export class SSOModel {
     )
       .slice(0, NAME_MAX_LENGTH)
       .trim();
-    const fallback = base.length >= 3 ? base : `${provider.name} user`;
+    const isUsable =
+      base.length >= 3 &&
+      !(
+        identity.username &&
+        (await profileTextRefusal(this.c, { name: base }, { userId: null }))
+      );
+    const fallback = isUsable ? base : `${provider.name} user`;
 
     for (let attempt = 0; ; attempt++) {
       const name =
@@ -651,7 +660,8 @@ export class SSOModel {
     bindAuthProof(this.c, offer.userId, {
       revision: offer.authRevision ?? 0,
     });
-    await reservePasswordAttempt(this.c.get("db"), offer.email);
+    const attemptKey = await signInAttemptKey(this.c, offer);
+    await reservePasswordAttempt(this.c.get("db"), attemptKey);
     const [user] = await this.c
       .get("db")
       .select({
@@ -683,7 +693,7 @@ export class SSOModel {
     }
     await assertProvenMemberCanAuthenticate(this.c, user.id);
 
-    await clearPasswordAttempts(this.c.get("db"), offer.email);
+    await clearPasswordAttempts(this.c.get("db"), attemptKey);
     await this.c
       .get("db")
       .transaction(async tx => {

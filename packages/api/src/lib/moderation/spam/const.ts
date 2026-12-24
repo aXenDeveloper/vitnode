@@ -32,7 +32,7 @@ export const WORD_FILTER_LIMITS = {
   maxFilters: 500,
   patternMaxLength: 200,
   replacementMaxLength: 200,
-  /** `*` per pattern. Each one is a backtracking point, so it stays small. */
+  /** `*` per pattern. The matcher reads the text once more for each. */
   maxWildcards: 2,
 } as const;
 

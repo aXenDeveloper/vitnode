@@ -144,7 +144,7 @@ const toHttpError = (
       contentTypeId,
       issues: [
         {
-          code: CONTENT_PUBLIC_WRITE_ISSUE_CODES.unavailable,
+          code: error.code,
           field: error.field,
           message: error.detail,
         },

@@ -25,6 +25,7 @@ import {
   SsoConnectionModel,
 } from "@/models/sso-connection";
 import { ssoIdentityOf } from "@/models/sso-identity";
+import { createTestCache } from "@/tests/cache";
 import { createMemoryDb } from "@/tests/memory-db";
 import {
   createMemorySsoConnectionStore,
@@ -168,6 +169,9 @@ const harness = ({
     twoFactor: { passkeysCount: true, requireForAdmins: false },
   });
 
+  const cache = createTestCache();
+  // No Terms version, role or word filter in it.
+  const db = createMemoryDb().db as unknown as Context["var"]["db"];
   let viewer: MemorySsoAccount | null = null;
   const app = new OpenAPIHono();
   app.use("*", async (c, next) => {
@@ -176,8 +180,8 @@ const harness = ({
     } as EnvVariablesVitNode["core"]);
     c.set("user", viewer as unknown as Context["var"]["user"]);
     c.set("events", { emit } as unknown as Context["var"]["events"]);
-    // Read by the Terms acceptance guard; no Terms version is effective.
-    c.set("db", createMemoryDb().db as unknown as Context["var"]["db"]);
+    c.set("cache", cache);
+    c.set("db", db);
     await next();
   });
   app.route("/", ssoConnectionsModule.hono);
@@ -194,7 +198,9 @@ const harness = ({
     ({
       get: (key: string) =>
         ({
+          cache,
           core: { authorization: authorization() },
+          db,
           events: { emit },
         })[key],
     }) as unknown as Context<EnvVitNode>;

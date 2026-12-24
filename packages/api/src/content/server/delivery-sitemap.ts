@@ -23,6 +23,7 @@ import { parseContentId } from "../ids";
 import { splitContentFieldPath } from "../paths";
 import { findContentLanguage } from "./language-resolver";
 import { contentLocaleRouting } from "./locale-routing";
+import { createContentParentVisibility } from "./parent-visibility";
 import {
   contentTranslationPublicationColumns,
   publicationColumns,
@@ -98,6 +99,7 @@ export const readContentDeliverySitemapPage = async <
     await contentPublicAccessCondition(c, definition, {
       actor: CONTENT_ACCESS_GUEST,
     }),
+    createContentParentVisibility(c, definition, columns)?.condition,
     cursor === null ? undefined : gt(columns.id, cursor),
     // `IS DISTINCT FROM TRUE` agrees with `contentDeliveryRobots`, which reads
     // `value !== true`: a `noIndex` of `null` means `index: true`. `NULL <>

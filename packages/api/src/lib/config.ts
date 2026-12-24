@@ -2,10 +2,13 @@
 export const INSECURE_DEFAULT_CRON_SECRET =
   "default-cron-secret-change-in-production";
 
-/** Placeholder values `CRON_SECRET` must not keep in production. */
+/** Placeholders and documented examples `CRON_SECRET` must not keep in production. */
 export const INSECURE_CRON_SECRETS: readonly string[] = [
   INSECURE_DEFAULT_CRON_SECRET,
   "your-secure-cron-secret-key",
+  "change_me_to_a_long_random_secret_string",
+  "a-long-random-string",
+  "b7c1f0e2d9a84c53b6e1f7a02d48c9e5",
   "changeme",
   "secret",
 ];

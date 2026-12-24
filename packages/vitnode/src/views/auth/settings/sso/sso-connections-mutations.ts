@@ -9,16 +9,13 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
 import { errorCodeOf } from "@/views/auth/sso/error-code-of";
+import { providerParam } from "@/views/auth/sso/provider-param";
 
 import type { SsoProfileSources } from "./sso-connections-query";
 
 const CREDENTIALS = { credentials: "include" } as const;
 
 const failed = <Failure>(failure: Failure) => ({ failure, ok: false as const });
-
-const providerParam = (providerId: string) => ({
-  providerId: encodeURIComponent(providerId),
-});
 
 export type StartSsoConnectionFailure =
   /** They closed the "Confirm it's you" prompt. */

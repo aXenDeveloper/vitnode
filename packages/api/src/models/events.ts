@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import type { EventDefinition } from "../lib/event-definition";
 import type { EventListenerConfig } from "../lib/events";
 
+import { describeError } from "../lib/error-details";
 import {
   EventDefinitionError,
   EventPayloadValidationError,
@@ -130,7 +131,7 @@ export class EventsModel {
     try {
       return await adapter.publish(this.c, envelope);
     } catch (err) {
-      const error = err instanceof Error ? err.message : String(err);
+      const error = describeError(err);
       await this.c
         .get("log")
         .error(

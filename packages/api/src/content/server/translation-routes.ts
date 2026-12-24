@@ -226,8 +226,8 @@ export const buildContentTranslationRoutes = <
       const target = locale(c);
       const { values } = await readJson(c, translationSchemas.createEnvelope);
 
-      // A new translation is always a draft: publishing it is a separate,
-      // separately permissioned step.
+      // On a draft record the translation is a draft too. A published record
+      // takes its new language live with it: see the editorial service's `create`.
       const outcome = await withTranslationHttpErrors(
         "create",
         async () =>

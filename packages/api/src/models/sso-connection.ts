@@ -21,6 +21,8 @@ import {
 } from "@/lib/account-holds/auth-state";
 import { CONFIG } from "@/lib/config";
 import { describeError } from "@/lib/error-details";
+import { profileTextRefusal } from "@/lib/moderation/spam/profile";
+import { skipsWordFilter } from "@/lib/moderation/spam/trust";
 import {
   ssoConnectedNotification,
   ssoDisconnectedNotification,
@@ -257,6 +259,8 @@ export class SsoConnectionModel {
         results[field] = "not_allowed";
       } else if (account[field] === value) {
         results[field] = "unchanged";
+      } else if (await this.isRefusedName(account, field, value)) {
+        results[field] = "not_allowed";
       } else {
         names[field] = value;
         results[field] = "updated";
@@ -321,6 +325,26 @@ export class SsoConnectionModel {
    */
   private guard(userId: number): SsoWriteGuard {
     return async tx => await lockEligibleAccount(this.c, tx, userId);
+  }
+
+  /**
+   * Whether a word filter for profiles refuses the name. During a sign-in
+   * nobody is signed in yet, so the member's own roles decide who skips it.
+   */
+  private async isRefusedName(
+    account: { id: number; roleId: number },
+    field: "firstName" | "lastName",
+    value: string,
+  ): Promise<boolean> {
+    if (await skipsWordFilter(this.c, account)) return false;
+
+    return (
+      (await profileTextRefusal(
+        this.c,
+        { [field]: value },
+        { userId: account.id },
+      )) !== null
+    );
   }
 
   /**

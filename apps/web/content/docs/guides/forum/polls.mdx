@@ -86,7 +86,7 @@ In a forum that [requires approval](/docs/guides/forum/moderation#require-approv
 
 If the deadline passes while the topic waits, the topic is still published but its poll is hidden. The author sees **The poll is hidden** and can set a new deadline with **Edit poll**, or choose **Remove poll**.
 
-Until the first vote, the author or a moderator who may edit the topic can change everything, or remove the poll: with **Manage poll → Edit poll** on the topic, or in the **Poll** panel of the topic's edit page, where **Save changes** saves the poll with the topic. In a forum that reviews edits, the author's change waits for a moderator, who chooses **Apply change** or **Discard change**; readers keep seeing the current poll meanwhile. After the first vote, the question, choices, limit, deadline and result rules are frozen. The topic itself can still be edited.
+Until the first vote, the author or a moderator who may edit the topic can change everything, or remove the poll: with **Manage poll → Edit poll** on the topic, or in the **Poll** panel of the topic's edit page, where **Save changes** saves the poll with the topic. In a forum that reviews edits, the author's change waits for a moderator, who reads the proposed question, choices and rules below the poll and chooses **Apply change** or **Discard change**; readers keep seeing the current poll meanwhile. If the author replaces the change while the moderator has it open, the moderator sees the new one and decides again. After the first vote, the question, choices, limit, deadline and result rules are frozen. The topic itself can still be edited.
 
 ## Moderate polls
 
@@ -94,6 +94,8 @@ In **AdminCP → Staff → Moderators**, give **Polls** to a moderator and limit
 
 - **Close poll** for any poll in those forums.
 - **Hide poll** to take a poll away from readers, and **Show poll** to bring it back. Votes are kept.
+
+The moderator must also be able to read the forum. If its access is restricted, tick one of their roles in the forum's [**Edit access** dialog](/docs/content-engine/access-behavior).
 
 The permission does not let a moderator vote for anyone or see who voted. Hiding or deleting the topic hides or deletes its poll; showing the topic again brings the poll back.
 

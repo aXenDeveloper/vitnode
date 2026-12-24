@@ -33,9 +33,14 @@ export const mfaTotpDisableRoute = buildRoute({
       200: json(z.object({ ok: z.literal(true) }), "Two-factor sign-in is off"),
       400: json(
         z.object({
-          error: z.enum(["invalid_password", MFA_INVALID, "password_required"]),
+          error: z.enum([
+            "invalid_password",
+            MFA_INVALID,
+            "password_required",
+            "too_many_attempts",
+          ]),
         }),
-        "The password or the code is missing or wrong",
+        "The password or the code is missing or wrong, or too many wrong passwords were sent (`too_many_attempts`): wait up to about a minute",
       ),
       401: { description: "Not signed in" },
       403: json(

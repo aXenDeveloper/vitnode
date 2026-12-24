@@ -57,7 +57,8 @@ export type RequestAccountDeletionResult =
         | "password_required"
         | "reauthentication_required"
         | "server_error"
-        | "staff_account";
+        | "staff_account"
+        | "too_many_attempts";
       ok: false;
     }
   | { ok: true; scheduledAt: Date };
@@ -69,7 +70,8 @@ const isKnownError = (
   value === "not_allowed" ||
   value === "password_required" ||
   value === "reauthentication_required" ||
-  value === "staff_account";
+  value === "staff_account" ||
+  value === "too_many_attempts";
 
 export const requestAccountDeletion = async ({
   password,

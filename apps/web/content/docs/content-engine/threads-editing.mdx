@@ -564,6 +564,8 @@ Pass both to `useContentComments` as `history`:
 
 Only signed-in members who can see the comment read its history; guests get `401`. The routes return public text fields only and exist only for thread content types.
 
+Readers get only versions that were public. An edit made while a comment was a draft, waited for approval or was hidden isn't listed or counted, and its text appears nowhere: the creation entry shows the first published text, and each edit compares with the last public version before it. The AdminCP history still keeps everything.
+
 `ContentComments` then turns **edited** next to the date into a menu listing who created the comment and every edit since. In the Blog plugin:
 
 <ImgDocs

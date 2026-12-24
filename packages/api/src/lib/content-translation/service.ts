@@ -25,6 +25,7 @@ import { contentTranslationServedEvent } from "../../events/content-translations
 import { contentTranslateQueueTask } from "../../modules/content/tasks/content-translate.task";
 import { processQueueTasksByIds } from "../../modules/queue/lib/process-queue-tasks";
 import { runAfterResponse } from "../after-response";
+import { describeError } from "../error-details";
 import {
   contentTranslationSpendUsd,
   fitsContentTranslationBudget,
@@ -434,28 +435,54 @@ const wantedFields = (resolved: Resolved): WantedField[] =>
       : [],
   );
 
+/**
+ * Queues the first `wanted` fields the reader's hourly limit still allows, all
+ * of them for the site's own work (`reader: null`). `accepted` is how many.
+ */
 const queueJobs = async (
   c: Context<EnvVitNode>,
   {
-    allowed,
     hint,
     locale,
     mode,
-    requestedBy,
+    reader,
+    wanted,
   }: {
-    allowed: WantedField[];
     hint: null | string;
     locale: string;
     mode: "automatic" | "manual";
-    requestedBy: null | number;
+    reader: null | { hourlyLimit: number; id: number };
+    wanted: WantedField[];
   },
-): Promise<Set<string>> => {
+): Promise<{ accepted: number; queuedKeys: Set<string> }> => {
   const queuedKeys = new Set<string>();
-  if (allowed.length === 0) return queuedKeys;
+  if (wanted.length === 0) return { accepted: 0, queuedKeys };
 
   const now = new Date();
+  let accepted = wanted.length;
   const queueId = await c.get("db").transaction(async tx => {
     const jobs = core_content_ai_translation_jobs;
+    if (reader) {
+      // One reader's requests count and insert one after another, so parallel
+      // ones cannot all spend the same remainder.
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`content-translation:${reader.id}`}))`,
+      );
+      const hourAgo = new Date(Date.now() - 3_600_000);
+      const [usage] = await tx
+        .select({ total: sql<number>`count(*)::int` })
+        .from(jobs)
+        .where(
+          and(eq(jobs.requestedBy, reader.id), gte(jobs.requestedAt, hourAgo)),
+        );
+      accepted = Math.min(
+        accepted,
+        Math.max(0, reader.hourlyLimit - (usage?.total ?? 0)),
+      );
+    }
+    const allowed = wanted.slice(0, accepted);
+    if (allowed.length === 0) return null;
+
     const rows = await tx
       .insert(jobs)
       .values(
@@ -464,7 +491,7 @@ const queueJobs = async (
           field: decision.name,
           mode,
           recordId,
-          requestedBy,
+          requestedBy: reader?.id ?? null,
           sourceFingerprint: fingerprint,
           sourceLocaleHint: hint,
           targetKind: CONTENT_TRANSLATE_TARGET_KIND,
@@ -535,13 +562,13 @@ const queueJobs = async (
         await c
           .get("log")
           .warn(
-            `[Content translation] Immediate run deferred to the queue: ${error instanceof Error ? error.message : String(error)}`,
+            `[Content translation] Immediate run deferred to the queue: ${describeError(error)}`,
           );
       }),
     );
   }
 
-  return queuedKeys;
+  return { accepted, queuedKeys };
 };
 
 const queueRequestedTranslations = async (
@@ -580,20 +607,6 @@ const queueRequestedTranslations = async (
     return await respond();
   }
 
-  const db = c.get("db");
-  const hourAgo = new Date(Date.now() - 3_600_000);
-  const [usage] = await db
-    .select({ total: sql<number>`count(*)::int` })
-    .from(core_content_ai_translation_jobs)
-    .where(
-      and(
-        eq(core_content_ai_translation_jobs.requestedBy, user.id),
-        gte(core_content_ai_translation_jobs.requestedAt, hourAgo),
-      ),
-    );
-  const remaining = Math.max(0, settings.userHourlyLimit - (usage?.total ?? 0));
-  refuse("limited", remaining);
-  const allowed = wanted.slice(0, remaining);
   const hint =
     body.mode === "manual" &&
     body.sourceLocale &&
@@ -603,14 +616,17 @@ const queueRequestedTranslations = async (
       ? body.sourceLocale
       : null;
 
-  const queuedKeys = await queueJobs(c, {
-    allowed,
+  const { accepted, queuedKeys } = await queueJobs(c, {
     hint,
     locale: body.locale,
     mode: body.mode,
-    requestedBy: user.id,
+    reader: { hourlyLimit: settings.userHourlyLimit, id: user.id },
+    wanted,
   });
-  for (const { decision } of allowed) decision.state = "pending";
+  for (const { decision } of wanted.slice(0, accepted)) {
+    decision.state = "pending";
+  }
+  refuse("limited", accepted);
 
   return await respond(queuedKeys.size);
 };
@@ -703,10 +719,16 @@ export const queueRecordAutoTranslations = async (
     contentTypeId,
     fields,
     ids,
+    writerId = null,
   }: {
     contentTypeId: string;
     fields: readonly string[];
     ids: readonly (number | string)[];
+    /**
+     * The member who wrote the records. Their hourly limit covers these jobs
+     * too; what is over it waits for the first reader who asks.
+     */
+    writerId?: null | number;
   },
 ): Promise<number> => {
   if (ids.length === 0 || fields.length === 0) return 0;
@@ -732,14 +754,17 @@ export const queueRecordAutoTranslations = async (
       "automatic",
       { background: true },
     );
-    const keys = await queueJobs(c, {
-      allowed: wantedFields(resolved),
+    const { queuedKeys } = await queueJobs(c, {
       hint: null,
       locale,
       mode: "automatic",
-      requestedBy: null,
+      reader:
+        writerId === null
+          ? null
+          : { hourlyLimit: settings.userHourlyLimit, id: writerId },
+      wanted: wantedFields(resolved),
     });
-    queued += keys.size;
+    queued += queuedKeys.size;
   }
 
   return queued;

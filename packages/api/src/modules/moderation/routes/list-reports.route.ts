@@ -97,7 +97,7 @@ export const listReportsRoute = buildRoute({
       c.req.valid("query");
     const table = core_moderation_reports;
 
-    const visible = viewableReportsCondition(c, moderator.set);
+    const visible = viewableReportsCondition(c, moderator);
     const where = and(
       visible,
       ...queueFilters({ assigned, status, userId: moderator.user.id }),

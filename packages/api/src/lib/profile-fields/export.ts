@@ -7,11 +7,13 @@ import type { ProfileFieldSettings, ProfileFieldValue } from "./contract";
 /**
  * Custom profile answers for the member's data export: machine-stable keys,
  * the label and chosen options in the member's language, and who could see
- * each answer. Staff-only fields are staff records and are left out, like
- * moderator notes. Server-side.
+ * each answer. Staff-only fields, and answers saved while a field was
+ * staff-only, are staff records and are left out, like moderator notes.
+ * Server-side.
  */
 export const exportProfileFieldAnswers = (
   rows: readonly {
+    /** The audience the answer was saved under. */
     audience: string;
     /** The field's current audience; staff-only fields are left out. */
     fieldAudience: string;
@@ -27,7 +29,7 @@ export const exportProfileFieldAnswers = (
 ) =>
   Object.fromEntries(
     rows
-      .filter(row => row.fieldAudience !== "staff")
+      .filter(row => row.fieldAudience !== "staff" && row.audience !== "staff")
       .map(row => {
         const ids = Array.isArray(row.value)
           ? row.value

@@ -329,6 +329,7 @@ import { AutoFormStickyFooter } from '@vitnode/core/components/form/auto-form-st
 | `children`  | `ReactNode` | Save icon and "Save" | The submit button's content.                                                     |
 | `status`    | `ReactNode` | -                    | Shown instead of "Unsaved changes" while nothing is unsaved.                     |
 | `disabled`  | `boolean`   | `false`              | Disables Save even with unsaved changes.                                         |
+| `canSubmitUnchanged` | `boolean` | `false` | Keeps Save enabled with nothing edited, for a form whose starting values are worth saving. |
 | `className` | `string`    | -                    | The bar spans its parent. Negative margins run it edge to edge in a padded page. |
 
 ### Sticky bar at the top

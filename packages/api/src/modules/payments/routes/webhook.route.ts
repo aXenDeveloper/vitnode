@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { describeError } from "@/lib/error-details";
 import {
   PaymentError,
   PaymentWebhookVerificationError,
@@ -67,9 +68,7 @@ export const paymentWebhookRoute = buildRoute({
       await c
         .get("log")
         .error(
-          `[payments] Webhook for provider "${providerId}" failed and will be redelivered: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
+          `[payments] Webhook for provider "${providerId}" failed and will be redelivered: ${describeError(error)}`,
         );
 
       return c.json({ error: "processing_failed" }, 500);

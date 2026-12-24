@@ -47,7 +47,7 @@ export const updateProfileFieldAdminRoute = buildRoute({
     method: "patch",
     path: "/{id}",
     description:
-      "Edit a custom profile field (Admin only). Answers are kept. A used field cannot change type (except short to multiline text), a used choice must be archived instead of removed, and widening the audience needs `confirmWiden`: answers saved under the narrower audience stay that private until each member confirms",
+      "Edit a custom profile field (Admin only). Answers are kept. A used field cannot change type (except short to multiline text), a used choice must be archived instead of removed, and widening the audience needs `confirmWiden`: answers saved under the narrower audience stay that private until each member confirms, and ones saved as staff-only are never shown to the member",
     request: {
       params: idParams,
       body: jsonBody(profileFieldUpdateInputSchema),

@@ -301,6 +301,7 @@ Issue codes:
 | `access_denied`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.accessDenied` | On `403`: the [access rules](/docs/content-engine/access) of the record's scope keep you from writing there: **Create** for a new top-level record, **Comment** for a reply, **Read** for an edit |
 | `closed`                                                | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.closed`      | On `403`: a reply under a [closed](/docs/content-engine/close) thread root                |
 | `filtered_word`                                         | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.filteredWord` | On `422`: a word filter refused the field. `message` lists the words to remove          |
+| `files_too_large`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.filesTooLarge` | The member's files in the record are larger together than their roles' **Maximum per post**; `message` is the limit, such as `5 MB` |
 | `new_member_link`                                       | `CONTENT_PUBLIC_WRITE_ISSUE_CODES.newMemberLink` | On `422`: members below the trust threshold may not post links yet                     |
 | `too_small`, `too_big`, `invalid_type`, `invalid_value` | Zod                                            | A value breaks the field's rules, such as `minLength` or an enum                        |
 | `custom`                                                | Zod                                            | A custom rule, such as an empty required rich text document or an update with no fields |
@@ -492,7 +493,7 @@ The generated `POST /` route never takes a contribution, so content types withou
 | `authorizeContentPublicWrite(c, { action, actor, container?, definition, pluginId, policy?, row })` | `{ allowed, via, reason? }` | The owner and moderator rules above, for a stored `row`. `action` is `"update"`. With a `policy`, a closed edit window gives `reason: "editWindowClosed"` |
 | `contentPublicWriteRefusal(row)`                                               | `"forbidden"` \| `"notFound"`                      | `"forbidden"` only when the public can already read `row`                                                                              |
 | `throwContentPublicWriteError(error, { action, contentTypeId, itemId? })` | `never` | Answers an error the service threw as the generated routes do: `401`, `403`, `404`, `400`, `409` or `422` with the rejection body. Rethrows anything else |
-| `setContentSubmissionReview(tx, definition, itemId, review)` | `Promise<void>` | Sets or, with `null`, removes plain-text review values on a record's pending submission, after a contribution's rows changed. Keys must not name fields |
+| `setContentSubmissionReview(tx, definition, itemId, review)` | `Promise<void>` | Sets or, with `null`, removes plain-text review values on a new record's pending submission, after a contribution's rows changed. Keys must not name fields |
 | `resolveContentPublicationPolicy({ actor, c, container, definition, operation, pluginId })` | `{ approval, policy, status }` | How a public create starts. Without container policies, `status` is `publicWrite.create.status`. With them, see [Publishing policies reference](/docs/content-engine/container-policies-api#server-helpers) |
 
 ## Definition errors

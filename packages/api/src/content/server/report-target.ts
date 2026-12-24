@@ -33,6 +33,7 @@ import { richTextPreview } from "../rich-text/plain-text";
 import { contentSearchUrl } from "../search";
 import { isContentHidden } from "../visibility";
 import { resolveContentActor } from "./actor";
+import { isContentHeldByAuthor } from "./content-actions-access";
 import { contentAuthorIds } from "./hidden-access";
 import { findContentLanguage } from "./language-resolver";
 import { contentLocaleRouting } from "./locale-routing";
@@ -377,11 +378,16 @@ const captureContent = async (
   );
 };
 
+/** Offers a moderator Hide where the author hid the record themselves. */
+interface ContentTargetState extends ModerationTargetState {
+  hiddenByAuthor?: boolean;
+}
+
 const currentContent = async (
   c: Context,
   model: AnyContentModel,
   { locale, targetId }: { locale: null | string; targetId: string },
-): Promise<ModerationTargetState | null> => {
+): Promise<ContentTargetState | null> => {
   const definition = contentDefinitionOf(model);
   const itemId = parseContentId(definition.idStrategy, targetId);
   if (itemId === null) return null;
@@ -410,6 +416,12 @@ const currentContent = async (
 
   return {
     hidden: definition.visibility.enabled && isContentHidden(base),
+    hiddenByAuthor: isContentHeldByAuthor(
+      definition,
+      base,
+      "hiddenBy",
+      c.get("user")?.id,
+    ),
     url: contentUrlOf(c, definition, { locale: servedLocale, slug }),
   };
 };
@@ -443,12 +455,20 @@ const contentAuthors = async (
   };
 };
 
+/**
+ * Hide or unhide as a report action. A record its author hid can still be
+ * hidden: the hide becomes the moderator's, so the author can't undo it. That
+ * answers `changed: true` too, with nothing to announce to readers.
+ */
 export const visibilityAction = (
   model: AnyContentModel,
   pluginId: string,
   action: ContentVisibilityAction,
 ): ModerationTargetActionDefinition => ({
-  available: state => (action === "hide" ? !state.hidden : state.hidden),
+  available: (state: ContentTargetState) =>
+    action === "hide"
+      ? !state.hidden || state.hiddenByAuthor === true
+      : state.hidden,
   permission: MODERATION_PERMISSIONS.hide,
   run: async (c, { actorUserId, targetId, tx }) => {
     const definition = contentDefinitionOf(model);
@@ -485,8 +505,13 @@ export const visibilityAction = (
       };
     }
 
+    const tookOver =
+      action === "hide" &&
+      !outcome.changed &&
+      outcome.visibility?.before.hiddenBy !== outcome.row.hiddenBy;
+
     return {
-      changed: outcome.changed,
+      changed: outcome.changed || tookOver,
       effects: async () => {
         await contentVisibilityEffects(c, model, outcome, { pluginId });
       },

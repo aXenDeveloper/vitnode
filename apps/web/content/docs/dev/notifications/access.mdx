@@ -4,7 +4,7 @@ description: Hide VitNode notifications from members who cannot see the content 
 icon: ShieldCheck
 ---
 
-Add an `access` check to a notification type when the content behind it is private, such as a topic in a members-only forum. Core runs the check before delivery, before email and on every inbox load, so a member who loses access stops seeing the item.
+Add an `access` check to a notification type when the content behind it is private, such as a topic in a members-only forum. Core runs the check before delivery, before each push and email, and on every inbox load, so a member who loses access stops seeing the item.
 
 This guide extends the `forum.topic_reply` type from [Publish notifications](/docs/dev/notifications/publishing).
 
@@ -78,8 +78,9 @@ await c.get("notifications").remove({
 
 <Callout type="warn" title="A throwing access check delays delivery">
   If `access` throws during delivery, the whole batch fails and the queue
-  retries it later. On inbox load, a throw hides that one item until the check
-  works again. Let real database errors throw, but return fewer ids for "no
+  retries it later. Before a push, a throw sends nothing and
+  the queue tries those devices again. On inbox load, it hides that one item
+  until the check works again. Let real database errors throw, but return fewer ids for "no
   access".
 </Callout>
 

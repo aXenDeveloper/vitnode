@@ -7,6 +7,7 @@ import {
   CODE_TOKEN_CLASSES,
   codeLanguageLabel,
   type CodeToken,
+  isCodeTooLongToStyle,
   tokenizeCode,
 } from "./code-block-utils";
 import { CopyButton } from "./copy-button";
@@ -30,6 +31,11 @@ export interface CodeBlockProps {
   maxHeight?: React.CSSProperties["maxHeight"];
   /** Called after a successful clipboard write with the original code. */
   onCopy?: (code: string) => void;
+  /**
+   * Show the code as one piece of text, without colors, line numbers or
+   * emphasized lines. Code over 3,000 lines or 100,000 characters always is.
+   */
+  plain?: boolean;
   /** Keep a numbered gutter visible during horizontal scrolling. */
   showLineNumbers?: boolean;
   /** Inline styles for the figure. */
@@ -211,12 +217,14 @@ export const CodeBlock = ({
   language,
   maxHeight,
   onCopy,
+  plain = false,
   showLineNumbers = false,
   style,
   wrap = false,
 }: CodeBlockProps) => {
+  const isPlain = plain || isCodeTooLongToStyle([code]);
   const lines = code.replace(/(?:\r\n?|\n)$/, "").split(/\r\n?|\n/);
-  const tokens = tokenizeCode(lines, language);
+  const tokens = isPlain ? [] : tokenizeCode(lines, language);
   const marked = new Set(highlightLines);
 
   return (
@@ -234,38 +242,43 @@ export const CodeBlock = ({
         className={cn(
           "block min-w-full bg-inherit py-3",
           wrap ? "wrap-anywhere whitespace-pre-wrap" : "w-max whitespace-pre",
+          isPlain && "px-4",
         )}
       >
-        {lines.map((line, index) => {
-          const number = index + 1;
-          const highlighted = marked.has(number);
-          return (
-            <span
-              className={cn(
-                "flex min-h-5 bg-inherit pr-4",
-                !showLineNumbers && "pl-4",
-                highlighted && highlightClassName,
-              )}
-              data-highlighted={highlighted || undefined}
-              key={number}
-            >
-              {showLineNumbers && (
+        {isPlain
+          ? lines.join("\n")
+          : lines.map((line, index) => {
+              const number = index + 1;
+              const highlighted = marked.has(number);
+              return (
                 <span
-                  aria-hidden="true"
                   className={cn(
-                    "text-muted-foreground sticky left-0 box-content shrink-0 bg-inherit px-3 text-right tabular-nums select-none before:content-[attr(data-line)]",
+                    "flex min-h-5 bg-inherit pr-4",
+                    !showLineNumbers && "pl-4",
                     highlighted && highlightClassName,
                   )}
-                  data-line={number}
-                  style={{
-                    width: `${String(lines.length).length}ch`,
-                  }}
-                />
-              )}
-              <span className="min-w-0">{colorLine(line, tokens[index])}</span>
-            </span>
-          );
-        })}
+                  data-highlighted={highlighted || undefined}
+                  key={number}
+                >
+                  {showLineNumbers && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "text-muted-foreground sticky left-0 box-content shrink-0 bg-inherit px-3 text-right tabular-nums select-none before:content-[attr(data-line)]",
+                        highlighted && highlightClassName,
+                      )}
+                      data-line={number}
+                      style={{
+                        width: `${String(lines.length).length}ch`,
+                      }}
+                    />
+                  )}
+                  <span className="min-w-0">
+                    {colorLine(line, tokens[index])}
+                  </span>
+                </span>
+              );
+            })}
       </code>
     </CodeBlockSurface>
   );

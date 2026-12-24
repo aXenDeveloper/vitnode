@@ -7,6 +7,7 @@ import {
 } from "@vitnode/api/content";
 import {
   canModerateContent,
+  createContentAccess,
   isContentBaseRowPublic,
   recordContentActivity,
   resolveContentRowContainer,
@@ -43,7 +44,8 @@ const zodPinState = z.object({
  * The topic, whether it is pinned, and whether the viewer may pin it: a
  * moderator holding the topic's `can_edit` for its forum (or above it), the
  * same grant that lets them edit any topic there. `null` when there is no
- * such topic, or the viewer could not see it anyway.
+ * such topic, or the viewer could not see it anyway: the forum's read rules
+ * come first, moderators included.
  */
 const loadPinAccess = async (c: Context, id: number) => {
   const db = c.get("db");
@@ -62,6 +64,9 @@ const loadPinAccess = async (c: Context, id: number) => {
     .where(eq(topics.id, id))
     .limit(1);
   if (!row) return null;
+  if (!(await createContentAccess(c).canRecord(topicContent, id, "read"))) {
+    return null;
+  }
 
   const container = await resolveContentRowContainer(
     c,

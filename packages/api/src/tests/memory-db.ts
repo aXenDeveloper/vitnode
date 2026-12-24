@@ -629,6 +629,11 @@ const call = (
 
   if (node.name === "jsonb_path_exists") {
     const [document, path, vars] = args;
+    if (path === REPORT_AUTHOR_PATH) {
+      return isMissing(document)
+        ? null
+        : namesAuthor(document, (vars as { author: number }).author);
+    }
     if (path !== FILE_REFERENCE_PATH) {
       return unsupported(`the path ${textOf(path)}`);
     }
@@ -639,6 +644,15 @@ const call = (
   }
 
   return unsupported(`the function ${node.name}()`);
+};
+
+/** Who wrote a reported record, from the report's snapshot. */
+const REPORT_AUTHOR_PATH = "$.authors[*] ? (@.id == $author)";
+
+const namesAuthor = (document: unknown, author: number): boolean => {
+  const { authors } = document as { authors?: { id?: unknown }[] };
+
+  return authors?.some(({ id }) => id === author) ?? false;
 };
 
 /** The one path the Content Engine asks for: a node whose `attrs.fileId` is listed. */

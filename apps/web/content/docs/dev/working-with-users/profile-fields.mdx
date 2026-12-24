@@ -169,6 +169,8 @@ Staff with **Change members' custom profile answers** (`users:can_edit_profile_f
 
 Each answer remembers the audience it was saved under, and the profile uses the narrower of that and the field's current audience. Moving a field from `owner` to `public` asks the admin to confirm, and existing answers stay private until each member ticks **Show my saved answer** or changes the answer. Narrowing applies at once.
 
+An answer saved while the field was `staff` stays a staff note after the field opens up. The member's form shows the field as empty, `confirmAudience` can't publish the note, and the member's own answer replaces it. An edit by staff never makes an answer wider than the field is at that moment. To show a staff note to the member, clear it, save, then enter it again.
+
 ### Read and write answers
 
 | Method   | Path                                                       | Who                                                              |
@@ -216,6 +218,6 @@ Codes include `required`, `not_editable` (staff-only, locked or read-only field)
 
 ### Export and erasure
 
-The [personal data export](/docs/dev/working-with-users/personal-data) lists custom answers under `profileFields`, keyed by field key, with the label and chosen options in the member's language and who could see each one. Staff-only fields are staff records and are left out, like moderator notes. Answers to archived and disabled fields are still exported. Answers are removed with the account (`on delete cascade`) when it is erased, and with a field when it is permanently deleted.
+The [personal data export](/docs/dev/working-with-users/personal-data) lists custom answers under `profileFields`, keyed by field key, with the label and chosen options in the member's language and who could see each one. Staff-only fields, and answers saved while a field was staff-only, are staff records and are left out, like moderator notes. Answers to archived and disabled fields are still exported. Answers are removed with the account (`on delete cascade`) when it is erased, and with a field when it is permanently deleted.
 
 To switch the feature off without losing data, disable or archive the fields: nothing shows on profiles or forms, and answers stay in `core_profile_field_values` until you delete them. Definition changes emit [profile field events](/docs/dev/events/built-in-events/users-and-roles#profile-field-events).

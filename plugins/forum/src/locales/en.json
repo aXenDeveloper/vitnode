@@ -109,6 +109,7 @@
           "forum_unavailable": "This forum isn’t available. Choose another one.",
           "parent_unavailable": "You can’t reply to that comment anymore. Reply higher up in the thread.",
           "topic_unavailable": "This topic no longer takes comments.",
+          "files_too_large": "Your files here are larger than {words} together. Remove some, or add smaller ones.",
           "filtered_word": "Remove: {words}",
           "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
           "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
@@ -795,6 +796,7 @@
         "proposal": {
           "title": "A poll change is waiting for review",
           "desc": "Proposed question: “{question}”. Readers see the current poll until it is applied.",
+          "choices": "Proposed choices",
           "apply": "Apply change",
           "discard": "Discard change",
           "applied": "Change applied",

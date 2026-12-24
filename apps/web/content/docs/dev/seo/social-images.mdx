@@ -113,7 +113,8 @@ export const Route = createRootRouteWithContext<RootRouterContext>()({
 
 - Each card URL carries a `v` version made from what the card shows. A matching `v` gets `Cache-Control: public, max-age=31536000, immutable`, so a CDN keeps the image for a year.
 - Editing the title gives the page a new card URL. An outdated `v` still gets the current card, cached for an hour.
-- Cards are drawn only for what anyone may read. A draft, a hidden record, a record behind an [access rule](/docs/content-engine/access) or an unknown member answers `404`.
+- One address can have 60 cards drawn a minute by each API instance. After that the card routes answer `429` with `Retry-After`. Cards served from your CDN don't count, and development has no limit.
+- Cards are drawn only for what anyone may read. A draft, a hidden record, a record behind an [access rule](/docs/content-engine/access) an unknown member or a member whose account is being deleted answers `404`.
 
 ## Change the colours and the site card
 

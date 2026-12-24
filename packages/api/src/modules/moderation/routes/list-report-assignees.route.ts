@@ -2,7 +2,11 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { resolveStaffPermissions } from "@/lib/check-staff-permission";
-import { canOnReport, requireModerator } from "@/lib/moderation/access";
+import {
+  canOnReport,
+  isReportedAuthor,
+  requireModerator,
+} from "@/lib/moderation/access";
 import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
 import { json } from "@/modules/openapi";
 
@@ -35,14 +39,15 @@ export const reportAssigneesRoute = buildRoute({
 
     const resolved = await Promise.all(
       candidates.map(async user => ({
-        id: user.id,
+        user,
         set: await resolveStaffPermissions(c, { type: "moderator", user }),
       })),
     );
     const eligible = resolved
       .filter(
-        ({ set }) =>
+        ({ set, user }) =>
           set.staff &&
+          !isReportedAuthor({ set, user }, report) &&
           canOnReport(
             c,
             set,
@@ -54,7 +59,7 @@ export const reportAssigneesRoute = buildRoute({
             MODERATION_PERMISSIONS.manageReports,
           ),
       )
-      .map(({ id }) => id);
+      .map(({ user }) => user.id);
     const people = await loadReportPeople(c, eligible);
 
     return c.json(

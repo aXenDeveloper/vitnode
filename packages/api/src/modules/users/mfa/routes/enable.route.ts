@@ -37,7 +37,7 @@ export const buildTotpEnableRoute = ({ admin }: { admin: boolean }) =>
           z.object({
             error: z.enum(["already_enabled", "setup_required"]),
           }),
-          "Already on, or no setup was started (`POST /totp/setup` first)",
+          "Already on, or no setup is waiting (`POST /totp/setup` first): none was started, 10 minutes passed, or it took 5 wrong codes",
         ),
       },
     },

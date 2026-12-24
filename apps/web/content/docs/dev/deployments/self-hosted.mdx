@@ -79,8 +79,9 @@ POSTGRES_URL=postgresql://user:password@localhost:5432/vitnode_db
 # links are built from it.
 VITNODE_WEB_URL=https://example.com
 
-# Required if anything schedules cron. A long random string.
-CRON_SECRET=change_me_to_a_long_random_secret_string
+# Required if anything schedules cron, and in a split deployment.
+# Paste the output of openssl rand -hex 32 after the equals sign.
+CRON_SECRET=
 
 # Optional. Paste the output of openssl rand -hex 32 after the equals sign.
 VITNODE_EMAIL_QUEUE_KEY=
@@ -88,6 +89,10 @@ VITNODE_EMAIL_QUEUE_KEY=
 # How many proxies sit in front of the app: 1 behind the Nginx config below,
 # 0 when the app is exposed directly. See the rate limiter docs.
 VITNODE_TRUSTED_PROXY_HOPS=1
+
+# Listen only for the proxy on this host. Anyone who reaches the port around it
+# can forge their address. Remove this line when the app is exposed directly.
+HOST=127.0.0.1
 
 # Optional: Shared Cache & Realtime
 REDIS_URL=redis://localhost:6379
@@ -110,7 +115,16 @@ A **split deployment** runs the web app and `apps/api` as two processes. Set `VI
 
 ```bash title="apps/web/.env"
 VITNODE_API_URL=http://localhost:8000
+
+# The same value as in apps/api/.env
+CRON_SECRET=
+
+# How many proxies sit in front of the web app
+VITNODE_TRUSTED_PROXY_HOPS=1
+HOST=127.0.0.1
 ```
+
+The web app signs each visitor's address with `CRON_SECRET`. Without the same secret in both apps, all server-rendered pages share one [rate limit](/docs/dev/advanced/rate-limiter#real-visitor-ips-for-server-rendered-pages).
 
 In a split deployment, each app runs its own commands from its folder, or both at once from the Turborepo root:
 
@@ -120,7 +134,7 @@ In a split deployment, each app runs its own commands from its folder, or both a
 | Migrate      | `db:migrate` (the API owns the database) |           |
 | Start        | `start`, port `8000` by default  | `start`, port `3000` by default |
 
-Pass `--port` to `vitnode start` to use another port.
+Pass `--port` to `vitnode start` to use another port, and `--host` (or `HOST`) to listen on one address only.
 
 ## Reverse proxy (Nginx configuration)
 

@@ -247,6 +247,21 @@ interface RateLimiterMiddlewareOptions {
   storeClient?: CacheClient | null;
 }
 
+/**
+ * Counts a request against the content write budget. `buildRoute` adds it to
+ * the routes with `rateLimit: "contentWrite"`, whose path doesn't say that they
+ * write content.
+ */
+export const contentWriteRateLimitGuard: MiddlewareHandler = async (
+  c,
+  next,
+) => {
+  const refused = await c.get("rateLimitContentWrite")?.();
+  if (refused) return refused;
+
+  await next();
+};
+
 export const rateLimiterMiddleware = (
   config: RateLimiterConfig | undefined,
   { sessionCookieName, storeClient }: RateLimiterMiddlewareOptions,
@@ -422,6 +437,18 @@ export const rateLimiterMiddleware = (
       await next();
     },
     identified: async (c, next) => {
+      c.set("rateLimitContentWrite", async () => {
+        const userId = perUser ? c.get("user")?.id : undefined;
+
+        return await consume(
+          c,
+          ["contentWrite"],
+          userId === undefined
+            ? ipIdentity(c)
+            : { key: userRateLimitKey(userId), subject: "user" },
+        );
+      });
+
       if (c.req.method !== "OPTIONS" && carriesSession(c)) {
         const userId = c.get("user")?.id;
         const rejected = await consume(

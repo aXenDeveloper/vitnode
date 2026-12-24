@@ -448,6 +448,7 @@
             "title": "File not added",
             "type": "This editor doesn’t accept {name}. Try a different file type.",
             "too_large": "{name} is larger than {size}. Choose a smaller file.",
+            "storage_full": "You don’t have enough storage left for {name}. Delete files you don’t need in My files, then try again.",
             "upload": "Couldn’t upload {name}. Check your connection and try again."
           },
           "deleted_file": "File deleted",
@@ -1059,6 +1060,7 @@
           "moderators_only": "Only moderators can post here.",
           "edit_window_closed": "The time to edit this has run out.",
           "closed": "This discussion is closed to new comments.",
+          "files_too_large": "Your files here are larger than {words} together. Remove some, or add smaller ones.",
           "filtered_word": "Remove: {words}",
           "new_member_link": "New members can’t post links yet. Remove the link, or post again once you’ve been here a little longer.",
           "posting_restricted": "Staff stopped you from posting and editing. What you wrote is still here, so copy it if you need it.",
@@ -2271,6 +2273,7 @@
             "password": "Current password",
             "password_required": "Enter your current password.",
             "password_invalid": "That password didn’t match. Try again.",
+            "password_locked": "Too many wrong passwords. Wait about a minute, then try again.",
             "confirm_name": "Type <b>{name}</b> to confirm",
             "confirm_name_invalid": "That doesn’t match your name. Type it exactly as shown.",
             "confirm": "Delete account",
@@ -2379,11 +2382,16 @@
             "password": "Current password",
             "password_required": "Enter your password.",
             "password_invalid": "That password didn’t match. Try again.",
+            "password_locked": "Too many wrong passwords. Wait about a minute, then try again.",
             "continue": "Next",
             "already_enabled": "Reload the page to continue.",
             "reauthentication": {
               "title": "Sign in again",
               "desc": "Sign out, sign back in and set up the app within 10 minutes."
+            },
+            "expired": {
+              "title": "App setup expired",
+              "desc": "Start again to get a new QR code, and remove the old entry from your app."
             },
             "scan": {
               "desc": "Connect your authenticator app.",
@@ -3591,6 +3599,10 @@
               "title": "The content changed",
               "desc": "It changed after this was submitted. Reject the submission and ask the author to send it again."
             },
+            "stale_create": {
+              "title": "The submission changed",
+              "desc": "It changed after you opened it. Read the latest version on this page, then decide."
+            },
             "gone": {
               "title": "The content was deleted",
               "desc": "No one had decided yet, so the submission was cancelled."
@@ -4006,12 +4018,12 @@
           "invalid_points": "Points must be a whole number from 0 to 100.",
           "override_note_required": "Explain why you changed the points or the expiry.",
           "points_override_forbidden": "You don’t have permission to change the points. Use the number the reason sets.",
-          "protected": "Staff accounts can’t be warned here.",
+          "protected": "You can’t do this to a staff account.",
           "reason_disabled": "That reason was disabled. Choose another one.",
           "reason_not_found": "That reason was removed. Choose another one.",
           "report_closed": "The report is already closed. Warn without closing it.",
           "report_mismatch": "The report is about different content. Open this form from the right report.",
-          "self": "You can’t warn yourself.",
+          "self": "You can’t do this to your own account.",
           "user_not_found": "That member no longer exists.",
           "invalid_end": "Choose an end in the future, at most 5 years away."
         },
@@ -6436,9 +6448,11 @@
         "prefix_desc": "Emoji or icon shown before each member’s name.",
         "upload": {
           "allow": "Allow file upload",
+          "allow_desc": "When off, they can’t add files to posts or other rich text. Avatars and covers have their own switches.",
           "total_max_storage": "Maximum total storage",
-          "max_storage_for_submit": "Maximum per submission",
-          "max_storage_for_submit_desc": "Total size of all files sent at once.",
+          "total_max_storage_desc": "Everything they keep in My files, avatar and cover included.",
+          "max_storage_for_submit": "Maximum per post",
+          "max_storage_for_submit_desc": "All files in one post or comment together.",
           "in_unit": "kB",
           "or": "or",
           "unlimited": "Unlimited"
@@ -6594,7 +6608,6 @@
           "own_content_desc": "What they can do with posts and topics they already published.",
           "in_editors": "In editors",
           "in_editors_desc": "What they can add to posts and other rich text.",
-          "file_storage": "File storage",
           "profile": "Profile",
           "privacy": "Privacy",
           "account": "Account",
@@ -8917,7 +8930,7 @@
         },
         "user_limit": {
           "label": "New translations per reader per hour",
-          "desc": "How many fields one signed-in reader may send for translation in an hour."
+          "desc": "How many fields one signed-in reader may send for translation in an hour. Their own new and edited posts count too."
         },
         "retention": {
           "label": "Keep outdated translations for",
@@ -9690,7 +9703,7 @@
           "staff": "Only staff allowed to read profile answers. Members can’t see or fill it in."
         },
         "confirm_widen": "Show this field to more people",
-        "confirm_widen_desc": "Answers saved before stay as private as they were until each member confirms or changes them.",
+        "confirm_widen_desc": "Answers saved before stay as private as they were until each member confirms or changes them. Members don’t see what was saved as “Staff only”, and their own answer replaces it.",
         "confirm_widen_required": "Confirm to show this field to more people.",
         "editable_by": "Who fills it in",
         "editors": {

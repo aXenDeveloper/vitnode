@@ -245,7 +245,7 @@ export const retryAccountDeletionAdminRoute = buildRoute({
   route: {
     method: "post",
     description:
-      "Run a failed or pending account erasure again now (Admin only)",
+      "Run a failed or pending account erasure again now. Never your own account (Admin only)",
     path: "/account-deletions/{deletionId}/retry",
     request: { params: zodDeletionId },
     responses: {

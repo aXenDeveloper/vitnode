@@ -54,11 +54,12 @@ The session matches the first step: an AdminCP session for an AdminCP sign-in, a
 - A sign-in challenge works **once**, for **5 minutes** and **5 wrong codes**, only in the browser that started it (bound to the device cookie). Wrong, expired and unknown all get `400 { "error": "mfa_invalid" }`.
 - An account [scheduled for deletion](/docs/dev/working-with-users/account-deletion) enters the code first, then is offered to cancel the deletion.
 - Setting up an app needs the current password, or a sign-in within the last 10 minutes for an account without one.
+- A new secret, for a first setup or another app, waits **10 minutes** and takes **5 wrong codes**. After that VitNode answers `409 setup_required` and the member starts again.
 - Each recovery code works once. Using one notifies the member with the count left.
 
 ### Too many wrong codes
 
-After **10 wrong authenticator codes in a row**, VitNode refuses the account's codes for **15 minutes** and notifies the member. Sign-ins, **Confirm it's you**, **Turn off two-factor** and **Create new codes** share the count; a correct code resets it. Until then they answer `423`:
+After **10 wrong authenticator codes in a row**, VitNode refuses the account's codes for **15 minutes** and notifies the member. Sign-ins, **Confirm it's you**, **Turn off two-factor** and **Create new codes** share the count; a correct code resets it. Codes for an app that is still being set up don't count. Until then they answer `423`:
 
 ```json
 { "error": "mfa_locked", "retryAt": "2026-12-16T18:30:00.000Z" }
@@ -80,12 +81,12 @@ The member routes live under `/api/@vitnode/core/users/mfa` and need a signed-in
 | Method   | Path              | Body                    | Answers                                                                                                     |
 | :------- | :---------------- | :---------------------- | :---------------------------------------------------------------------------------------------------------- |
 | `GET`    | `/`               | -                       | `200 { enabledAt, hasPassword, passkeysSkipCode, recoveryCodesLeft, required }`                                                         |
-| `POST`   | `/totp/setup`     | `{ password? }`         | `200 { secret, uri }` for a pending secret; `400`/`403` when the password or recent sign-in check fails     |
-| `POST`   | `/totp/enable`    | `{ code }`              | `201 { recoveryCodes }`; `400 mfa_invalid` for a wrong code                                                 |
-| `POST`   | `/totp/disable`   | `{ code, password? }`   | `200 { ok: true }`; `code` may be a recovery code; `409 required` when a role or the site requires it; `423 mfa_locked` |
+| `POST`   | `/totp/setup`     | `{ password? }`         | `200 { secret, uri }` for a pending secret; `400`/`403` when the password or recent sign-in check fails; `400 too_many_attempts` [after too many wrong passwords](/docs/dev/advanced/auth#password-storage-and-recovery) |
+| `POST`   | `/totp/enable`    | `{ code }`              | `201 { recoveryCodes }`; `400 mfa_invalid` for a wrong code; `409 setup_required` when no setup is waiting |
+| `POST`   | `/totp/disable`   | `{ code, password? }`   | `200 { ok: true }`; `code` may be a recovery code; `409 required` when a role or the site requires it; `400 too_many_attempts` after too many wrong passwords; `423 mfa_locked` |
 | `POST`   | `/recovery-codes` | `{ code }`              | `201 { recoveryCodes }`; the old codes stop working; `423 mfa_locked`                                       |
 | `POST`   | `/totp/change`    | -                       | `200 { secret, uri }` for the new app; `403 IDENTITY_CONFIRMATION_REQUIRED` until confirmed; `404 not_enabled` |
-| `POST`   | `/totp/change/confirm` | `{ code }`         | `200 { ok: true }`; `400 mfa_invalid`; `409 setup_required` when no change was started                      |
+| `POST`   | `/totp/change/confirm` | `{ code }`         | `200 { ok: true }`; `400 mfa_invalid`; `409 setup_required` when no change is waiting |
 
 Staff routes live under `/api/@vitnode/core/admin/users` and need an AdminCP session:
 
@@ -102,7 +103,7 @@ No route returns the stored secret. Setup's `uri` is the `otpauth://totp/...` li
 
 | Table                           | What's in it                                                                                                                                    |
 | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core_users_mfa`                | One row per member: the TOTP secret sealed with AES-256-GCM (`sealSecret` from `@vitnode/api/lib/crypto/secret-box`), `enabledAt`, the last accepted step, `pendingTotpSecret` while the app is being changed, `failedAttempts` and `lockedUntil` |
+| `core_users_mfa`                | One row per member: the TOTP secret sealed with AES-256-GCM (`sealSecret` from `@vitnode/api/lib/crypto/secret-box`), `enabledAt`, the last accepted step, `pendingTotpSecret` (sealed with its expiry and remaining tries) while the app is being changed, `failedAttempts` and `lockedUntil` |
 | `core_users_mfa_recovery_codes` | SHA-256 digests of the recovery codes and when each was used                                                                                    |
 | `core_mfa_challenges`           | Pending sign-ins: a SHA-256 digest of the token, the member, AdminCP or not, the device binding, wrong attempts and `expiresAt`                   |
 

@@ -2,12 +2,11 @@ import type { MiddlewareHandler } from "hono";
 
 import { LEGAL_ERROR_CODES } from "../lib/legal";
 import { loadTermsStanding } from "../lib/legal.server";
-import { isAdminApiPath } from "../lib/route-metadata";
 
 /**
  * Answers `403 { code: "TERMS_ACCEPTANCE_REQUIRED", effectiveVersion }` when
  * a signed-in member has not accepted the Terms of Service version the site
- * currently requires. Guests, AdminCP paths and sites without an effective
+ * currently requires. Guests, AdminCP requests and sites without an effective
  * Terms version pass through unchanged.
  *
  * The standing is read from Postgres with the database clock on every
@@ -22,7 +21,7 @@ import { isAdminApiPath } from "../lib/route-metadata";
  */
 export const termsAcceptanceGuard: MiddlewareHandler = async (c, next) => {
   const user = c.get("user") as null | undefined | { id: number };
-  if (!user || isAdminApiPath(c.req.path)) return await next();
+  if (!user || c.get("admin")) return await next();
 
   const standing = await loadTermsStanding(c, user.id);
   if (standing.status !== "required") return await next();

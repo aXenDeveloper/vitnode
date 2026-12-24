@@ -5,7 +5,12 @@ export type CodeTokenKind =
   | "string"
   | "value";
 
-/** How a language is colored. Regular expression sources can't have groups. */
+/**
+ * How a language is colored. Regular expression sources can't have groups, and
+ * must stay linear on any text, as members write the code: a pattern that can
+ * run to the end of the line and then fail stops at its own opening character
+ * (`\\[[^[\\]]*\\]`), makes the end optional or starts at a word's start.
+ */
 export interface CodeGrammar {
   /** Other names and file extensions, in lowercase. */
   aliases?: string;
@@ -57,14 +62,14 @@ const markup: Omit<CodeGrammar, "label"> = {
   quotes: "",
   rules: [
     ["<[/!?]?[A-Za-z][\\w:.-]*", "accent"],
-    ["[\\w:@.#-]+(?==[\"'{])", "value"],
+    ["(?<![\\w:@.#-])[\\w:@.#-]+(?==[\"'{])", "value"],
     ["=\"[^\"]*\"?|='[^']*'?", "string"],
   ],
   spans: [["<!--", "-->", "comment"]],
   word: false,
 };
 
-const CSS_URL: [string, CodeTokenKind] = ["url\\([^)]*\\)", "string"];
+const CSS_URL: [string, CodeTokenKind] = ["url\\([^)]*\\)?", "string"];
 const CSS_RULES: [string, CodeTokenKind][] = [
   ["@[\\w-]+", "accent"],
   ["#[\\da-fA-F]{3,8}\\b", "value"],
@@ -79,7 +84,7 @@ const css: Omit<CodeGrammar, "label"> = {
 };
 
 const SETTINGS_RULES: [string, CodeTokenKind][] = [
-  ["^\\s*\\[+[^\\]]*\\]+", "accent"],
+  ["^\\s*\\[[^\\]]*\\]+", "accent"],
   ['^\\s*[\\w."-]+(?=\\s*=)', "accent"],
   HASH,
 ];
@@ -214,7 +219,7 @@ export const CODE_GRAMMARS: Readonly<Record<string, CodeGrammar>> = {
       ["^\\s*>.*", "comment"],
       ["^\\s*(?:[-*+]|\\d+\\.)(?=\\s)", "value"],
       ["`[^`]+`", "string"],
-      ["!?\\[[^\\]]*\\]\\([^)]*\\)", "accent"],
+      ["!?\\[[^[\\]]*\\]\\([^()]*\\)", "accent"],
     ],
     spans: [["```", "```", "string"]],
     word: false,
@@ -264,7 +269,7 @@ export const CODE_GRAMMARS: Readonly<Record<string, CodeGrammar>> = {
     quotes: '"',
     rules: [
       SLASHES,
-      ["#!?\\[[^\\]]*\\]", "accent"],
+      ["#!?\\[[^[\\]]*\\]", "accent"],
       // A single quote on its own is a lifetime.
       ["'(?:\\\\.|[^\\\\'])'", "string"],
       ["\\w+!(?=[([{\\s])", "accent"],

@@ -29,6 +29,7 @@ import type { ContentId } from "../ids";
 import type { AnyContentTypeDefinition } from "../types";
 import type { ContentPublicState } from "./page-cache";
 
+import { describeError } from "../../lib/error-details";
 import { EventPayloadValidationError } from "../../lib/event-definition";
 import { deleteReactions } from "../../lib/reactions/service";
 import { followContentSubmissionContainer } from "../approvals/server/follow-container";
@@ -165,7 +166,7 @@ export const emitContentEvent = async (
       await c
         .get("log")
         ?.error(
-          `[content-approvals] ${definition.id}: pending submissions could not follow the record to its new container (${error instanceof Error ? error.message : String(error)}).`,
+          `[content-approvals] ${definition.id}: pending submissions could not follow the record to its new container (${describeError(error)}).`,
         );
     });
   }
@@ -180,7 +181,7 @@ export const emitContentEvent = async (
       await c
         .get("log")
         ?.error(
-          `[reactions] ${definition.id}: reactions of a deleted record were not removed (${error instanceof Error ? error.message : String(error)}). The daily cleanup will.`,
+          `[reactions] ${definition.id}: reactions of a deleted record were not removed (${describeError(error)}). The daily cleanup will.`,
         );
     });
   }
