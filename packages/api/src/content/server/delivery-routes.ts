@@ -16,6 +16,7 @@ import {
 } from "../../lib/og-image";
 import { setPageCacheTags } from "../../lib/page-cache";
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import {
   CONTENT_ACCESS_PRIVATE_HEADERS,
   contentAccessPageCacheTags,
@@ -72,9 +73,8 @@ export const buildContentDeliveryRoutes = <
 
   const localeQuery = localized
     ? {
-        // Loose on purpose, like `publicParams.slug`: an unknown locale and a
-        // malformed one are both the same "nothing here", so a stricter pattern
-        // would only turn one of them into a differently-shaped 400.
+        // Loose on purpose: an unknown locale and a malformed one are both the
+        // same "nothing here".
         locale: z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH).optional(),
       }
     : {};
@@ -116,8 +116,7 @@ export const buildContentDeliveryRoutes = <
       xDefault: z.string().optional(),
     }),
     isFallback: z.boolean(),
-    // Nullable: delivery metadata is read off the public projection, so a content
-    // type whose allowlist withholds `id` reports none rather than inventing one.
+    // Null when the public allowlist withholds `id`.
     itemId: itemIdSchema.nullable(),
     locale: z.string().nullable(),
     openGraph: zodSeo
@@ -184,26 +183,23 @@ export const buildContentDeliveryRoutes = <
         ...(localized ? { query: z.object(localeQuery) } : {}),
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: zodResolution } },
-          description:
-            "The resolution. A `not_found` is a 200 with a body, not a 404",
-        },
+        200: json(
+          zodResolution,
+          "The resolution. A `not_found` is a 200 with a body, not a 404",
+        ),
       },
     },
     handler: async c => {
       const resolved = await localeFor(c);
-      // An explicit locale naming no language this install serves resolves to
-      // nothing rather than to the default - the same rule the public detail route
-      // follows, and the reason a Polish URL is never answered with English.
+      // An unknown explicit locale resolves to nothing, not to the default, so
+      // a Polish URL is never answered with English.
       if (!resolved) return c.json({ type: "not_found" as const }, 200);
 
       const resolution = await service(c).resolveSlug(c.req.param("slug"), {
         locale: resolved.locale,
       });
 
-      // A resolution depends on what this viewer may read once any access
-      // rule applies, so it is then nobody else's.
+      // Under an access rule the resolution belongs to this viewer alone.
       const shareable = await isContentAccessShareable(c, accessModel);
       if (!shareable) {
         return c.json(resolution, 200, {
@@ -245,10 +241,7 @@ export const buildContentDeliveryRoutes = <
         ...(localized ? { query: z.object(localeQuery) } : {}),
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: zodMetadata } },
-          description: `Canonical URL, alternates and SEO metadata`,
-        },
+        200: json(zodMetadata, `Canonical URL, alternates and SEO metadata`),
         404: { description: `${name} not found` },
       },
     },
@@ -283,17 +276,13 @@ export const buildContentDeliveryRoutes = <
       description: `One page of the ${name} sitemap`,
       request: { query: sitemapQuery },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                entries: z.array(zodSitemapEntry),
-                nextCursor: itemIdSchema.nullable(),
-              }),
-            },
-          },
-          description: `Up to ${CONTENT_SITEMAP_MAX_URLS} public URLs, oldest record first`,
-        },
+        200: json(
+          z.object({
+            entries: z.array(zodSitemapEntry),
+            nextCursor: itemIdSchema.nullable(),
+          }),
+          `Up to ${CONTENT_SITEMAP_MAX_URLS} public URLs, oldest record first`,
+        ),
         400: { description: "Invalid query parameters" },
       },
     },
@@ -310,8 +299,7 @@ export const buildContentDeliveryRoutes = <
 
       return c.json(
         {
-          // ISO strings rather than `Date`s, because this crosses a wire: the
-          // OpenAPI schema says `string` and the runtime has to agree with it.
+          // The OpenAPI schema says `string`.
           entries: page.entries.map(entry => ({
             ...entry,
             lastModified: entry.lastModified.toISOString(),

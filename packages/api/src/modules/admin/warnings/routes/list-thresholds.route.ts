@@ -5,7 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_moderation_warning_thresholds } from "@/database/warnings";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { WARNING_THRESHOLD_ACTIONS } from "@/lib/moderation/warnings";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 const thresholdSchema = z.object({
   id: z.number(),

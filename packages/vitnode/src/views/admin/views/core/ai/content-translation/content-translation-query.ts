@@ -1,13 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
-import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
-import { runAdminApiMutation } from "@/views/admin/views/core/shared/admin-mutation";
+import { runAdminAction } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import { adminScopedQueryKey } from "@/views/admin/views/core/shared/admin-scope";
 
 import { ADMIN_AI_SCREEN } from "../ai-query";
@@ -19,14 +18,8 @@ const fetchContentTranslationSettings = async () => {
     module: "admin/ai",
     path: "/content-translation",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the automatic translation settings",
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the automatic translation settings");
 };
 
 export type AdminContentTranslation = Awaited<
@@ -56,11 +49,9 @@ export const adminContentTranslationQueryOptions = ({
 
 export const updateAdminContentTranslation = async (
   body: AdminContentTranslationInput,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+) =>
+  await runAdminAction(
+    async () =>
       await fetcher({
         plugin: manifest.id,
         args: { body },
@@ -68,4 +59,4 @@ export const updateAdminContentTranslation = async (
         module: "admin/ai",
         path: "/content-translation",
       }),
-  });
+  );

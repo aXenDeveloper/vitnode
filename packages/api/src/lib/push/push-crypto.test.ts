@@ -172,6 +172,7 @@ describe("push endpoints", () => {
   it.each([
     [201, "sent"],
     [404, "gone"],
+    [307, "rejected"],
     [410, "gone"],
     [413, "rejected"],
     [429, "retry"],
@@ -202,5 +203,7 @@ describe("push endpoints", () => {
       ttl: "60",
       urgency: "high",
     });
+    // Workers throw on "error", which would fail every send.
+    expect(init?.redirect).toBe("manual");
   });
 });

@@ -1,8 +1,8 @@
 import type { SsoProfileField } from "@vitnode/api/lib/shared/sso-profile";
-import type React from "react";
 
 import { ImageIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { SSO_PROFILE_FIELDS } from "@vitnode/api/lib/shared/sso-profile";
+import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
@@ -69,16 +69,19 @@ export const SsoFieldsGroup = ({
   const t = useTranslations("core.auth.settings.sso");
   const tErrors = useTranslations("core.global.errors");
 
-  const onChange = async (
-    field: SsoProfileField,
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ) => {
-    const providerId =
-      event.target.value === MANUAL ? null : event.target.value;
+  // The picked value while it saves, so the select doesn't jump back.
+  const [saving, setSaving] = React.useState<
+    Partial<Record<SsoProfileField, string>>
+  >({});
+
+  const onChange = async (field: SsoProfileField, picked: string) => {
+    const providerId = picked === MANUAL ? null : picked;
+    setSaving(current => ({ ...current, [field]: picked }));
     const result = await onSavePreferences({
       sources: { [field]: providerId },
       sync: {},
     });
+    setSaving(current => ({ ...current, [field]: undefined }));
 
     if (!result.ok) {
       toast.error(
@@ -126,7 +129,7 @@ export const SsoFieldsGroup = ({
     >
       {rows.map(({ field, options }) => {
         const selectId = `sso-source-${field}`;
-        const current = data.sources[field];
+        const current = saving[field] ?? data.sources[field];
 
         return (
           <SettingsRow
@@ -141,7 +144,7 @@ export const SsoFieldsGroup = ({
               className="w-full sm:w-48"
               id={selectId}
               onChange={event => {
-                void onChange(field, event);
+                void onChange(field, event.target.value);
               }}
               value={
                 current && options.some(one => one.id === current)

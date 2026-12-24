@@ -111,7 +111,9 @@ const fetchAssignees = async (id: number) => {
     module: "moderation",
     path: "/reports/{id}/assignees",
   });
-  if (!response.ok) return [];
+  if (!response.ok) {
+    throw new ModcpRequestError(response.status, "a report's assignees");
+  }
 
   return await response.json();
 };

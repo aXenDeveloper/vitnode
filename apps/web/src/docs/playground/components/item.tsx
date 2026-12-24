@@ -150,6 +150,7 @@ export default definePlayground<Values>({
           <div className="flex flex-wrap items-center gap-4">
             <div className="w-40">
               <PlaygroundSelect
+                aria-label="Media"
                 id={`${id}-media`}
                 onChange={(media) => set({ media: media as Values['media'] })}
                 options={MEDIA}

@@ -107,7 +107,9 @@ const Generator = ({ initialName }: { initialName: string }) => {
       {slug ? (
         <MakeCommand key={slug} name={slug} />
       ) : (
-        <p role="status">{t('name_invalid')}</p>
+        <p className="flex min-h-16 items-center sm:min-h-11" role="status">
+          {t('name_invalid')}
+        </p>
       )}
       <p className="text-muted-foreground text-sm leading-relaxed">
         {t('generator_note')}

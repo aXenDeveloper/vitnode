@@ -56,9 +56,7 @@ describe("a malformed query string renders the page anyway", () => {
 
 describe("the feed the route asks for", () => {
   it("is the Discover feed when the box is empty", () => {
-    // `/search` with nothing typed and `/discover` are the same request over the
-    // same documents. Sharing the entry is the point: a visitor arriving from
-    // one has the other already in hand.
+    // A visitor arriving from one page has the other already in hand.
     expect(paramsFor({})).toEqual(DISCOVER_FEED_PARAMS);
     expect(hashOf({})).toBe(hashKey(discoverFeedQueryKey("en")));
   });
@@ -66,10 +64,8 @@ describe("the feed the route asks for", () => {
 
 describe("the loader and the component read one query definition", () => {
   it("names the same cache entry from the same parameters", () => {
-    // The loader ensures `feedQueryOptions({ locale, params })`; the mounted
-    // `SearchFeedContent` is handed the same factory with the same parameters.
-    // A mismatch here is an SSR page that renders, then refetches page one from
-    // the browser and flickers back to a skeleton.
+    // A mismatch with the key `SearchFeedContent` reads would refetch page one
+    // in the browser and flicker back to a skeleton.
     const params = paramsFor({ search: "hono" });
 
     expect(hashKey(feedQueryOptions({ locale: "en", params }).queryKey)).toBe(

@@ -48,7 +48,7 @@ export const DocsPageFooter = () => {
       )}
       {previous && (
         <Link
-          className="text-fd-muted-foreground hover:text-fd-foreground inline-flex items-center gap-2 self-start py-2 text-sm underline-offset-4 transition-colors hover:underline"
+          className="text-fd-muted-foreground hover:text-fd-foreground inline-flex min-h-11 items-center gap-2 self-start text-sm underline-offset-4 transition-colors hover:underline"
           href={previous.url}
           rel="prev"
         >

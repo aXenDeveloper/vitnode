@@ -5,7 +5,6 @@ import {
   EyeIcon,
   MegaphoneIcon,
 } from "@phosphor-icons/react/ssr";
-import { useSelector } from "@tanstack/react-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   diffLegalDocuments,
@@ -51,6 +50,8 @@ import {
   previewAdminLegalEmail,
 } from "./legal-admin-query";
 import { LegalAnnounceDialog } from "./legal-announce-dialog";
+import { LegalLoadError } from "./legal-load-error";
+import { useHasUnsavedLegalDraft } from "./legal-unsaved";
 
 /** The saved draft's languages, issues and what announcing it would create. */
 const useSavedDraft = ({
@@ -297,6 +298,11 @@ export const LegalPreviewButton = ({
                       <Skeleton className="h-6 w-full" />
                       <Skeleton className="h-6 w-2/3" />
                     </div>
+                  ) : effective.isError ? (
+                    <LegalLoadError
+                      isLoading={effective.isFetching}
+                      onRetry={() => void effective.refetch()}
+                    />
                   ) : (
                     <LegalDiff
                       blocks={diffLegalDocuments(
@@ -338,12 +344,15 @@ export const LegalAnnounceButton = ({
   draft,
   emailConfigured,
   onAnnounced,
+  savedRevisionRef,
 }: {
   defaultLanguageCode: string;
   document: AdminLegalDocument;
   draft: AdminLegalDraft;
   emailConfigured: boolean;
   onAnnounced: () => Promise<void> | void;
+  /** The revision the form's last save made; a save that fails leaves it. */
+  savedRevisionRef: React.RefObject<number>;
 }) => {
   const t = useTranslations("admin.system.legal");
   const tKind = useTranslations("core.legal.kind");
@@ -354,7 +363,7 @@ export const LegalAnnounceButton = ({
     plugin: "@vitnode/core",
   });
   const { form } = useFormApi();
-  const isDirty = useSelector(form.store, state => !state.isDefaultValue);
+  const isDirty = useHasUnsavedLegalDraft();
   const { hasDraft, issues, nextVersion } = useSavedDraft({
     defaultLanguageCode,
     document,
@@ -392,9 +401,10 @@ export const LegalAnnounceButton = ({
     }
     setIsSaving(true);
     try {
+      const before = savedRevisionRef.current;
       await form.handleSubmit();
-      // A refused or invalid save keeps the form dirty; its own toast explains.
-      if (!form.state.isDefaultValue) return;
+      // A refused or invalid save; its own toast explains.
+      if (savedRevisionRef.current === before) return;
       const saved = await queryClient.query(
         adminLegalDraftQueryOptions(document.kind),
       );
@@ -435,7 +445,10 @@ export const LegalAnnounceButton = ({
       ) : (
         <TooltipWithContent className="max-w-64 text-pretty" text={reason}>
           {/* A disabled button gets no pointer events; the wrapper keeps the tooltip reachable. */}
-          <span className="inline-flex" tabIndex={0}>
+          <span
+            className="inline-flex max-sm:w-full max-sm:*:w-full"
+            tabIndex={0}
+          >
             {button}
           </span>
         </TooltipWithContent>

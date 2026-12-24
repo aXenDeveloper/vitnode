@@ -170,8 +170,6 @@ describe("generated schemas", () => {
     });
 
     it("is never writable", () => {
-      // Both schemas are strict, so this is a rejection rather than a strip -
-      // the version moves with the write, never in it.
       expect(
         editorial.schemas.create.safeParse({ title: "Hello", version: 2 })
           .success,

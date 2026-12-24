@@ -16,6 +16,7 @@ import {
 } from "@/models/notifications/push";
 import { sendTestPush } from "@/models/notifications/push-delivery";
 import { isPushConfigured } from "@/models/notifications/shared";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import {
@@ -73,17 +74,13 @@ export const pushConfigRoute = buildRoute({
       "Whether this site sends web push, and the VAPID public key browsers subscribe with.",
     path: "/push/config",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              enabled: z.boolean(),
-              publicKey: z.string().nullable(),
-            }),
-          },
-        },
-        description: "Push configuration",
-      },
+      200: json(
+        z.object({
+          enabled: z.boolean(),
+          publicKey: z.string().nullable(),
+        }),
+        "Push configuration",
+      ),
       ...unauthorizedResponse,
     },
   },
@@ -108,18 +105,10 @@ export const savePushSubscriptionRoute = buildRoute({
       "Turn on push in this browser: store its push subscription for the signed-in member, bound to the current device.",
     path: "/push/subscriptions",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodPushSubscription } },
-      },
+      body: jsonBody(zodPushSubscription),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ id: z.number() }) },
-        },
-        description: "Subscription saved",
-      },
+      200: json(z.object({ id: z.number() }), "Subscription saved"),
       400: { description: "Not a push service endpoint, or invalid keys" },
       ...pushOffResponse,
       ...unauthorizedResponse,
@@ -163,14 +152,10 @@ export const listPushSubscriptionsRoute = buildRoute({
       "The signed-in member's browsers with push, newest first. `current` marks this browser's device.",
     path: "/push/subscriptions",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ items: z.array(zodPushSubscriptionView) }),
-          },
-        },
-        description: "Browsers with push",
-      },
+      200: json(
+        z.object({ items: z.array(zodPushSubscriptionView) }),
+        "Browsers with push",
+      ),
       ...unauthorizedResponse,
     },
   },
@@ -198,12 +183,7 @@ export const deletePushSubscriptionRoute = buildRoute({
     path: "/push/subscriptions/{id}",
     request: { params: zodNotificationIdParams },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ success: z.boolean() }) },
-        },
-        description: "Subscription removed",
-      },
+      200: json(z.object({ success: z.boolean() }), "Subscription removed"),
       404: { description: "No such subscription for this member" },
       ...unauthorizedResponse,
     },
@@ -230,15 +210,10 @@ export const sendTestPushRoute = buildRoute({
       'Send "Push works on this device" to the signed-in member\'s push subscription on the current device.',
     path: "/push/test",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ sent: z.number(), removed: z.number() }),
-          },
-        },
-        description:
-          "The push services' answers: `sent` accepted, `removed` expired subscriptions",
-      },
+      200: json(
+        z.object({ sent: z.number(), removed: z.number() }),
+        "The push services' answers: `sent` accepted, `removed` expired subscriptions",
+      ),
       404: { description: "Push is not on in this browser" },
       ...pushOffResponse,
       ...unauthorizedResponse,

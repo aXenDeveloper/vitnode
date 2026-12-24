@@ -16,7 +16,7 @@ import {
 } from '@vitnode/core/components/ui/action-swap'
 
 import { iconWeight, isLineIcon } from '../icon-weight'
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 interface ItemSpec {
   ariaLabel: string
@@ -146,15 +146,9 @@ export default definePlayground<Values>({
   },
   controls: {
     items: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(items) => set({ items: items as ItemSetName })}
-          options={Object.keys(ITEM_SETS)}
-          value={values.items}
-        />
-      ),
+      kind: 'select',
+      options: Object.keys(ITEM_SETS),
+      showType: true,
     },
     cycle: { kind: 'boolean' },
     animation: { kind: 'select' },

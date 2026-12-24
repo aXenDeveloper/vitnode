@@ -51,8 +51,7 @@ export const contentScheduleTimingError = ({
 }: ContentScheduleTimingInput): ContentScheduleCode | null => {
   if (Number.isNaN(scheduledFor.getTime())) return "CONTENT_SCHEDULE_IN_PAST";
 
-  // A browser clock a minute behind the server is ordinary, and one cron tick
-  // is a minute wide - so "just now" is accepted and fires on the next tick.
+  // "Just now" is accepted and fires on the next one-minute cron tick.
   if (
     scheduledFor.getTime() <
     now.getTime() - CONTENT_SCHEDULE_PAST_TOLERANCE_MS
@@ -63,9 +62,8 @@ export const contentScheduleTimingError = ({
   if (action === "unpublish") {
     const publish = pending.find(entry => entry.action === "publish");
 
-    // Unpublishing before the publish that has not happened yet would fire
-    // against a draft, no-op, and then the record would go live afterwards -
-    // the opposite of what was asked for.
+    // Unpublishing first would fire against a draft and no-op, and the record
+    // would then go live and stay live.
     if (
       publish &&
       new Date(publish.scheduledFor).getTime() >= scheduledFor.getTime()

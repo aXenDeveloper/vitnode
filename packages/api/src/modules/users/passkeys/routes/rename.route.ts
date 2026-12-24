@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { PasskeyModel } from "@/models/passkey";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { passkeyFailure, requireSignedInUser } from "../lib/failure";
 import {
@@ -18,24 +19,10 @@ export const renamePasskeyRoute = buildRoute({
     path: "/{id}",
     request: {
       params: z.object({ id: zodPasskeyIdParam }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ name: zodPasskeyNameSchema }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ name: zodPasskeyNameSchema })),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ passkey: zodPasskeySchema }),
-          },
-        },
-        description: "Passkey renamed",
-      },
+      200: json(z.object({ passkey: zodPasskeySchema }), "Passkey renamed"),
       ...PASSKEY_ERROR_RESPONSES,
     },
   },

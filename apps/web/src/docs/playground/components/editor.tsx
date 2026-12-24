@@ -2,7 +2,7 @@ import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormEditor } from '@vitnode/core/components/form/fields/editor'
 import { z } from 'zod'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 type Content = '""' | 'meetup draft'
 
@@ -51,15 +51,9 @@ export default definePlayground<Values>({
     label: { kind: 'text' },
     description: { kind: 'text' },
     value: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(value) => set({ value: value as Content })}
-          options={Object.keys(SCHEMAS)}
-          value={values.value}
-        />
-      ),
+      kind: 'select',
+      options: Object.keys(SCHEMAS),
+      showType: true,
     },
     placeholder: { kind: 'text', placeholder: 'Write something…' },
     disableScroll: { kind: 'boolean' },

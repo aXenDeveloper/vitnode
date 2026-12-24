@@ -68,8 +68,8 @@ export const MembershipsDemo = () => {
           <div className="sm-club-heading">
             <strong>{t('edit')}</strong>
             <button
+              aria-disabled={!changed}
               aria-label={t('reset_label', { role })}
-              disabled={!changed}
               onClick={() => update(current.access)}
               type="button"
             >

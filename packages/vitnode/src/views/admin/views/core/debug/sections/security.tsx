@@ -130,7 +130,7 @@ export const SecurityUpdatePanel = ({
       <CardPanel>
         <Row label={t("panel.details")}>
           <a
-            className="text-primary inline-flex items-center gap-1 hover:underline"
+            className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
             href={safeHttpsHref(securityUpdate.url) ?? undefined}
             rel="noreferrer"
             target="_blank"

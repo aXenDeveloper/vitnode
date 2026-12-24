@@ -96,13 +96,13 @@ const PostCategories = ({ categories }: { categories: PostCategory[] }) => {
   return (
     <ul
       aria-label={t("categories")}
-      className="flex flex-wrap justify-center gap-1.5"
+      className="flex flex-wrap justify-center gap-1.5 pointer-coarse:gap-y-4"
       data-page-transition="back"
     >
       {categories.map(category => (
         <li className="max-w-full" key={category.id}>
           <HrefLink
-            className="text-foreground hover:bg-accent focus-visible:ring-ring/50 inline-flex h-7 max-w-full items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3"
+            className="text-foreground hover:bg-accent focus-visible:ring-ring/50 relative inline-flex h-7 max-w-full items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors outline-none focus-visible:ring-3 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2"
             href={blogCategoryHref(category.slug)}
             preload="intent"
             style={{ ...categoryStyle(category), borderColor: categoryBorder }}

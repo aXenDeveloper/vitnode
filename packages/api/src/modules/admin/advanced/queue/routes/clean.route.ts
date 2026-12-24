@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { queueCleanedEvent } from "@/events/queue";
 import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 import {
   cleanQueueTasks,
   QUEUE_CLEAN_SCOPES,
@@ -17,24 +18,13 @@ export const cleanQueueTasksRoute = buildRoute({
       "Permanently delete finished queue tasks now: only failed ones, or every completed and failed one. Pending and processing tasks are kept.",
     path: "/clean",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ scope: z.enum(QUEUE_CLEAN_SCOPES) }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ scope: z.enum(QUEUE_CLEAN_SCOPES) })),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ deleted: z.number().int().nonnegative() }),
-          },
-        },
-        description: "Queue cleaned",
-      },
+      200: json(
+        z.object({ deleted: z.number().int().nonnegative() }),
+        "Queue cleaned",
+      ),
     },
   },
   handler: async c => {

@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { SSO_PROFILE_FIELDS } from "@/lib/shared/sso-profile";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { requireSignedInUser } from "../../../passkeys/lib/failure";
 import {
@@ -25,16 +26,10 @@ export const ssoApplyImportRoute = buildRoute({
     path: "/{providerId}/import",
     request: {
       params: zodSsoProviderParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSsoApplyImportSchema } },
-      },
+      body: jsonBody(zodSsoApplyImportSchema),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSsoImportResult } },
-        description: "What happened to each selected field",
-      },
+      200: json(zodSsoImportResult, "What happened to each selected field"),
       ...SSO_CONNECTION_ERROR_RESPONSES,
     },
   },

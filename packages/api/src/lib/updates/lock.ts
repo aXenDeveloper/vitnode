@@ -35,8 +35,14 @@ export interface UpdateCheckLeaseRenewal {
   status: "lost" | "renewed";
 }
 
-const databaseNow = () =>
-  sql`timezone('utc', clock_timestamp())`.mapWith(core_update_lock.expiresAt);
+const leaseColumns = {
+  expiresAt: core_update_lock.expiresAt,
+  lastManualAt: core_update_lock.lastManualAt,
+  now: sql`timezone('utc', clock_timestamp())`.mapWith(
+    core_update_lock.expiresAt,
+  ),
+  owner: core_update_lock.owner,
+};
 
 const secondsUntil = (date: Date, now: Date): number =>
   Math.max(1, Math.ceil((date.getTime() - now.getTime()) / 1000));
@@ -53,12 +59,7 @@ const lockLease = async (tx: UpdateCheckTx, { create = false } = {}) => {
   }
 
   const [row] = await tx
-    .select({
-      expiresAt: core_update_lock.expiresAt,
-      lastManualAt: core_update_lock.lastManualAt,
-      now: databaseNow(),
-      owner: core_update_lock.owner,
-    })
+    .select(leaseColumns)
     .from(core_update_lock)
     .where(eq(core_update_lock.name, LOCK_NAME))
     .for("update");
@@ -199,12 +200,7 @@ export const readUpdateCheckLock = async (
   db: Db,
 ): Promise<UpdateCheckLockState> => {
   const [row] = await db
-    .select({
-      expiresAt: core_update_lock.expiresAt,
-      lastManualAt: core_update_lock.lastManualAt,
-      now: databaseNow(),
-      owner: core_update_lock.owner,
-    })
+    .select(leaseColumns)
     .from(core_update_lock)
     .where(eq(core_update_lock.name, LOCK_NAME));
 

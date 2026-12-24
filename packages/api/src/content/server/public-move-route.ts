@@ -6,6 +6,7 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { canAccessContentRecord } from "../access/server/decide";
 import { contentTypeName } from "../admin/labels";
 import {
@@ -46,17 +47,13 @@ export const contentPublicMoveRoute = <
         body: jsonBody(zodContentMoveBody),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                changed: z.boolean(),
-                id: schemas.params.shape.id,
-              }),
-            },
-          },
-          description: `${name} moved, or already there`,
-        },
+        200: json(
+          z.object({
+            changed: z.boolean(),
+            id: schemas.params.shape.id,
+          }),
+          `${name} moved, or already there`,
+        ),
         400: { description: "Not a destination this record can be moved to" },
         401: { description: "Not signed in" },
         403: { description: `Not allowed to move this ${name} there` },
@@ -78,8 +75,7 @@ export const contentPublicMoveRoute = <
         });
       }
 
-      // A record the viewer may not read is the same 404 as one that does not
-      // exist - moderators included, who act with their own roles.
+      // A record the viewer may not read is a 404, for moderators too.
       const [row] = (await c
         .get("db")
         .select()

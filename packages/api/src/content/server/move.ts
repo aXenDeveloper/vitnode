@@ -21,7 +21,7 @@ import { emitContentEvent } from "./emit";
 import { canEditContentType } from "./hidden-access";
 import { withHttpErrors } from "./http-errors";
 import { contentPublicStateOf } from "./page-cache";
-import { contentSearchAdvancedValues, syncContentSearch } from "./search-sync";
+import { syncContentRecordSearch } from "./search-sync";
 
 /** Where a record is filed: a container id, or a related record's id. */
 export type ContentMoveTarget = number | string;
@@ -216,8 +216,7 @@ export const moveContentRecord = async (
           },
         );
       }
-      await syncContentSearch(c, definition, {
-        advanced: await contentSearchAdvancedValues(c, anyModel, id),
+      await syncContentRecordSearch(c, anyModel, {
         changedFields: result.changedFields,
         operation: "update",
         pluginId,

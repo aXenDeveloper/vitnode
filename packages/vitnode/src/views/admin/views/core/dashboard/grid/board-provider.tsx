@@ -362,11 +362,11 @@ export const DashboardBoardProvider = ({
 
   const refreshWidget = React.useCallback(
     (instanceId: string) => {
-      const content = actions
-        .loadWidgetContent(instanceId)
-        .catch(() => (
-          <p className="text-destructive text-sm">{t("refresh_error")}</p>
-        ));
+      const content = actions.loadWidgetContent(instanceId).catch(() => (
+        <p className="text-destructive text-sm" role="alert">
+          {t("refresh_error")}
+        </p>
+      ));
 
       setRefreshed(current => ({
         ...current,

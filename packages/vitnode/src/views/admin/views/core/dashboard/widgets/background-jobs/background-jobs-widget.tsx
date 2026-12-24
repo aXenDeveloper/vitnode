@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowRightIcon,
   CheckCircleIcon,
   ClockIcon,
@@ -13,19 +12,11 @@ import { cn } from "cn";
 import { useNow, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lineIcon } from "@/lib/line-icon";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
 import { AdminLink } from "@/views/admin/layouts/admin-link";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminCronSummary } from "./summary-query";
 
@@ -366,26 +357,18 @@ export const BackgroundJobsWidget = () => {
 
   if (query.isError) {
     return (
-      <Empty className="flex-1 p-0" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <GearIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="flex-1 p-0"
+        description={t("load_error.desc")}
+        icon={<GearIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => void query.refetch(),
+          size: "sm",
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 

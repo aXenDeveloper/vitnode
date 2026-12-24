@@ -189,10 +189,8 @@ type ContentPublicationEventsFor<TDefinition extends { id: string }> =
     : Record<never, never>;
 
 /**
- * The extra event the editorial workflow adds.
- *
- * Gated the same way the publication pair is, so a content type without
- * `editorial` gains no key at all and a listener for one cannot be registered.
+ * The extra event the editorial workflow adds, gated on `editorial`, so a
+ * listener for it cannot be registered without it.
  */
 type ContentEditorialEventsFor<TDefinition extends { id: string }> =
   (TDefinition extends { editorial: { enabled: true } }
@@ -213,18 +211,11 @@ type ContentEditorialEventsFor<TDefinition extends { id: string }> =
       : Record<never, never>);
 
 /**
- * What every translation event carries.
+ * What every translation event carries. `languageId` rides along for anything
+ * joining against `core_languages` directly.
  *
- * `locale` first because it is the one field a listener always needs: an event
- * that said only "article 7 changed" would force every consumer to go and ask
- * which language, and half of them would forget. `languageId` rides along for
- * anything joining against `core_languages` directly.
- *
- * Deliberately **not** folded into `updated`. A shared update and a Polish
- * translation update are different domain facts with different consequences - one
- * invalidates every locale, the other invalidates one - and a listener that had to
- * inspect `changedFields` to tell them apart would get it wrong the first time a
- * field was renamed.
+ * Deliberately not folded into `updated`: a shared update invalidates every
+ * locale, a translation update only one.
  */
 export interface ContentTranslationEventPayload<TId = number> {
   contentId: TId;
@@ -239,11 +230,8 @@ export interface ContentTranslationCreatedPayload<
   TId = number,
 > extends ContentTranslationEventPayload<TId> {
   /**
-   * The revision this mutation wrote.
-   *
-   * Absent for a localized content type without `editorial`, which keeps no
-   * history - optional rather than `0`, so a listener that acts on a revision
-   * cannot be handed one that does not exist.
+   * The revision this mutation wrote. Absent for a localized content type
+   * without `editorial`, which keeps no history.
    */
   revisionId?: number;
 }
@@ -287,15 +275,9 @@ export interface ContentTranslationRestoredPayload<
 }
 
 /**
- * The six events a localized content type adds.
- *
- * Gated on `localization` exactly like the publication and
- * editorial pairs, so a content type without it gains no key at all and a
- * listener for one cannot be registered. That is what keeps every non-localized
- * payload byte-identical to what it was before Stage 5B.
- *
- * The three lifecycle events are gated a second time on publication: without it
- * there is no translation status to move.
+ * The six events a localized content type adds, gated on `localization`, so a
+ * listener for one cannot be registered without it. The three lifecycle events
+ * also need publication: without it there is no translation status to move.
  */
 type ContentLocalizationEventsFor<TDefinition extends { id: string }> =
   (TDefinition extends {
@@ -336,17 +318,11 @@ type ContentLocalizationEventsFor<TDefinition extends { id: string }> =
       : Record<never, never>);
 
 /**
- * A record's canonical public URL moved.
+ * A record's canonical public URL moved. Emitted in addition to the `updated`
+ * (or `restored`) event: a listener that warms a CDN or writes an edge redirect
+ * table cannot find the slug field in `changedFields` by name.
  *
- * Emitted **in addition to** the `updated` (or `restored`) event, not instead of
- * it: the field mutation and the URL change are two different facts with two
- * different audiences. A listener that mirrors content into another system wants
- * the first; one that warms a CDN, tells an external search engine or writes to an
- * edge redirect table wants the second, and would otherwise have to inspect
- * `changedFields` for a slug field whose name it cannot know.
- *
- * `locale` is `null` when the slug is shared - a content type that is not
- * localized, or a localized one whose slug lives on the base row.
+ * `locale` is `null` when the slug is shared.
  */
 export interface ContentDeliverySlugChangedPayload<TId = number> {
   /** The path the record answers to now. */
@@ -360,14 +336,8 @@ export interface ContentDeliverySlugChangedPayload<TId = number> {
 }
 
 /**
- * A historical public URL became a redirect.
- *
- * Emitted only when the old slug had genuinely been *publicly addressable* - so a
- * draft whose slug was corrected three times before it was ever published emits
- * nothing, and a published article that moves emits exactly one. That is the
- * difference between "a URL exists that needs a redirect" and "somebody edited a
- * field", and it is why this is a separate event from the one above rather than a
- * boolean on it.
+ * A historical public URL became a redirect. Emitted only when the old slug had
+ * been publicly addressable, so correcting a draft's slug emits nothing.
  */
 export interface ContentDeliveryRedirectCreatedPayload<TId = number> {
   /** Where the historical path now redirects to. */
@@ -380,18 +350,10 @@ export interface ContentDeliveryRedirectCreatedPayload<TId = number> {
 }
 
 /**
- * The two events the delivery layer adds.
- *
- * Gated on `delivery: true` exactly like the publication, editorial
- * and localization groups, so a content type without it gains no key at all and a
- * listener for one cannot be registered - which is what keeps every Stage 1-7
- * event map byte-identical.
- *
- * Both keys are gated on `delivery` alone rather than the redirect one being gated a
- * second time on `redirects`. Whether a content type keeps slug history is a
- * *resolved* boolean rather than a literal on the definition's type, so a second gate
- * would need another type parameter on `ContentTypeDefinition` to buy one thing: a
- * listener nobody can register for an event that would never have fired anyway.
+ * The two events the delivery layer adds, gated on `delivery: true`, so a
+ * listener for one cannot be registered without it. The redirect event is not
+ * gated on `redirects` as well, because that is a resolved boolean rather than
+ * a literal on the definition's type.
  */
 type ContentDeliveryEventsFor<TDefinition extends { id: string }> =
   TDefinition extends { delivery: { enabled: true } }

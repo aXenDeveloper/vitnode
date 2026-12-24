@@ -1,4 +1,3 @@
-import { cn } from 'cn'
 import { useTranslations } from 'use-intl'
 
 import type { ScreenKey } from '@/site/marketing/screens'
@@ -19,12 +18,10 @@ export interface Spot {
 const Shots = ({
   active,
   isDecorative,
-  priority,
   screens,
 }: {
   active: ScreenKey
   isDecorative: boolean
-  priority: boolean
   screens: readonly ScreenKey[]
 }) => {
   const t = useTranslations('site.screens')
@@ -38,7 +35,6 @@ const Shots = ({
     >
       <ScreenShot
         alt={isDecorative ? '' : t(key)}
-        priority={priority && key === active}
         screen={SCREENS[key]}
         zoom={!isDecorative && key === active}
       />
@@ -61,25 +57,16 @@ const chipPlace = (spot: Spot) => {
 export const HubWindow = ({
   active,
   chip,
-  className,
-  priority = false,
   screens,
   spot,
 }: {
   active: ScreenKey
   /** The label that rides on the bright region. */
   chip?: string
-  className?: string
-  priority?: boolean
   screens: readonly ScreenKey[]
   spot?: Spot
 }) => (
-  <div
-    className={cn(
-      'bg-card min-w-0 overflow-hidden rounded-2xl border shadow-xl',
-      className,
-    )}
-  >
+  <div className="bg-card min-w-0 overflow-hidden rounded-2xl border shadow-xl">
     <WindowBar>{SCREENS[active].url}</WindowBar>
     <div
       className="mk-hub-spot bg-background w-full"
@@ -95,24 +82,14 @@ export const HubWindow = ({
       }
     >
       <div className="mk-hub-spot-stack">
-        <Shots
-          active={active}
-          isDecorative={false}
-          priority={priority}
-          screens={screens}
-        />
+        <Shots active={active} isDecorative={false} screens={screens} />
       </div>
       {spot ? (
         <>
           <div className="mk-hub-spot-veil" />
           <div aria-hidden className="mk-hub-spot-glow">
             <div className="mk-hub-spot-clip">
-              <Shots
-                active={active}
-                isDecorative
-                priority={priority}
-                screens={screens}
-              />
+              <Shots active={active} isDecorative screens={screens} />
             </div>
           </div>
           {chip ? (

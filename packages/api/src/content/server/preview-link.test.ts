@@ -14,8 +14,7 @@ const PLUGIN_ID = "@vitnode/example";
 const routing = testContentLocaleRouting();
 const TOKEN = "eyJhdWQiOiJjb250ZW50LXByZXZpZXcifQ.c2lnbmF0dXJl";
 
-// Deliberately different hosts. Both default to localhost:3000, which would make
-// "did this resolve against the web app or the API" unanswerable.
+// Both default to localhost:3000, so make them distinguishable.
 beforeEach(() => {
   vi.stubEnv("VITNODE_WEB_URL", "https://example.com");
   vi.stubEnv("VITNODE_API_URL", "https://api.example.com");
@@ -42,8 +41,6 @@ describe("contentPreviewUrl", () => {
 
   describe("the record's own page", () => {
     it("links at the canonical URL with the token as a query parameter", () => {
-      // The point of the whole branch: a reviewer lands on the page the published
-      // record uses, not on a JSON body.
       const url = contentPreviewUrl({
         definition: testDeliveredPostContentType,
         pluginId: PLUGIN_ID,
@@ -70,8 +67,6 @@ describe("contentPreviewUrl", () => {
 
       const parsed = new URL(url);
       expect(parsed.pathname).toBe("/pl/delivered-localized/moj-wpis");
-      // No `?locale=`: the path already says which language this is, and the page
-      // reads it from its own route parameter.
       expect(parsed.searchParams.get("locale")).toBeNull();
       expect(parsed.searchParams.get("preview")).toBe(TOKEN);
     });
@@ -126,8 +121,6 @@ describe("contentPreviewUrl", () => {
     });
 
     it("is skipped without a locale on a localized content type", () => {
-      // One URL per language, and no locale-less one. Guessing would hand a
-      // reviewer the wrong language under a URL that claims otherwise.
       const url = contentPreviewUrl({
         definition: testDeliveredLocalizedContentType,
         pluginId: PLUGIN_ID,
@@ -173,8 +166,6 @@ describe("contentPreviewUrl", () => {
     });
 
     it("keeps carrying the locale as a query parameter", () => {
-      // There is no path segment to put it in here, so the reader is told which
-      // language the token was minted for the only way it can be.
       const url = contentPreviewUrl({
         definition: testPostContentType,
         locale: "pl",

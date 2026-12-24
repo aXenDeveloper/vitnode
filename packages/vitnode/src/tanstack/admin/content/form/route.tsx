@@ -34,8 +34,8 @@ export const loadContentFormScreen = async ({
   if (route.action === "list") return {};
 
   const entry = registry.byId(route.contentTypeId);
-  // The route loader resolved this id from the same registry moments ago, so an
-  // absent entry means the registry changed mid-navigation. Nothing to render.
+  // The loader resolved this id from the same registry, so an absent entry
+  // means the registry changed mid-navigation.
   if (!entry) return {};
 
   requireAdminPermission(

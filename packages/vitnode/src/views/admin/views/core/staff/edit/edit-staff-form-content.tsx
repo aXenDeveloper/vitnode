@@ -5,14 +5,12 @@ import type {
 } from "@vitnode/api/lib/permission-staff";
 
 import {
-  CaretRightIcon,
-  GlobeIcon,
-  ListChecksIcon,
-  LockIcon,
+  ChecksIcon,
+  FloppyDiskIcon,
   MagnifyingGlassIcon,
   ShieldCheckIcon,
   SparkleIcon,
-  WarningIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
@@ -21,16 +19,13 @@ import { useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type {
-  StaffModuleGroup,
   StaffPermissionItem,
   StaffPluginGroup,
   StaffScopeFamily,
   StaffScopeIssue,
 } from "@/views/admin/views/core/staff/staff-model";
 
-import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -40,12 +35,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
 import {
   countGrantedStaffPermissions,
-  isStaffPermissionLocked,
   setStaffPermissionsChecked,
   staffPermissionDependents,
   staffPermissionItems,
@@ -54,16 +47,16 @@ import {
   toggleStaffPermission,
 } from "@/views/admin/views/core/staff/staff-model";
 
+import type { StaffRowIssue } from "./staff-module-section";
+
 import { SelectableCard } from "../selectable-card";
+import { StaffModuleSection } from "./staff-module-section";
+
+export type { StaffRowIssue } from "./staff-module-section";
 
 const StaffScopeDialogContent = React.lazy(
   async () => await import("./scope/scope-dialog"),
 );
-
-export interface StaffRowIssue {
-  dependency?: string;
-  type: string;
-}
 
 const issuesFromResponse = (message: string | undefined): StaffScopeIssue[] => {
   if (!message) return [];
@@ -102,249 +95,6 @@ export interface EditStaffFormProps {
   type: PermissionStaffType;
   unrestricted: boolean;
 }
-
-type Translate = ReturnType<typeof useTranslations<"admin.staff.edit">>;
-
-const CountBadge = ({ granted, total }: { granted: number; total: number }) => {
-  const isFull = total > 0 && granted === total;
-
-  return (
-    <span
-      className={cn(
-        "rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums",
-        isFull
-          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          : "bg-muted text-muted-foreground",
-      )}
-    >
-      {granted}/{total}
-    </span>
-  );
-};
-
-const ScopeSummary = ({
-  issues,
-  labelByKey,
-  onEdit,
-  permission,
-  scope,
-  t,
-}: {
-  issues: StaffRowIssue[];
-  labelByKey: Map<string, string>;
-  onEdit: () => void;
-  permission: StaffPermissionItem;
-  scope: PermissionStaffScope | undefined;
-  t: Translate;
-}) => {
-  const issueText = (issue: StaffRowIssue) =>
-    t(`scope.issues.${issue.type}` as "scope.issues.missing_scope", {
-      dependency: issue.dependency
-        ? (labelByKey.get(issue.dependency) ?? issue.dependency)
-        : "",
-      permission: permission.label,
-    });
-
-  return (
-    <div className="flex flex-col gap-2 ps-11 pe-4 pb-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {scope ? (
-          <span className="bg-muted text-foreground inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium">
-            {scope.mode === "all" ? (
-              <GlobeIcon aria-hidden className="size-3.5" weight="duotone" />
-            ) : (
-              <ListChecksIcon aria-hidden className="size-3.5" />
-            )}
-            {scope.mode === "all"
-              ? t("scope.all")
-              : t("scope.selected", { count: scope.ids.length })}
-          </span>
-        ) : null}
-        <Button onClick={onEdit} size="xs" variant="outline">
-          <ActionSwapText value={scope ? "change" : "choose"}>
-            {scope ? t("scope.change") : t("scope.choose")}
-          </ActionSwapText>
-        </Button>
-      </div>
-      {issues.map(issue => (
-        <p
-          className="text-destructive flex items-start gap-1.5 text-xs leading-relaxed"
-          key={`${issue.type}:${issue.dependency ?? ""}`}
-          role="alert"
-        >
-          <WarningIcon
-            aria-hidden
-            className="mt-0.5 size-3.5 shrink-0"
-            weight="duotone"
-          />
-          {issueText(issue)}
-        </p>
-      ))}
-    </div>
-  );
-};
-
-const PermissionRow = ({
-  checked,
-  issues,
-  labelByKey,
-  onEditScope,
-  onToggle,
-  permission,
-  scope,
-  t,
-}: {
-  checked: Set<string>;
-  issues: StaffRowIssue[];
-  labelByKey: Map<string, string>;
-  onEditScope: (permission: StaffPermissionItem) => void;
-  onToggle: (key: string, value: boolean) => void;
-  permission: StaffPermissionItem;
-  scope: PermissionStaffScope | undefined;
-  t: Translate;
-}) => {
-  const isChecked = checked.has(permission.key);
-  const locked = isStaffPermissionLocked(permission, checked);
-  const requires = permission.dependsOn
-    .map(dependency => labelByKey.get(dependency) ?? dependency)
-    .join(", ");
-
-  return (
-    <div>
-      <label
-        className={cn(
-          "flex items-center gap-3 px-4 py-3 transition-colors",
-          !locked && "hover:bg-muted/40",
-        )}
-      >
-        <Checkbox
-          checked={isChecked}
-          disabled={locked}
-          onCheckedChange={value => {
-            onToggle(permission.key, value);
-          }}
-        />
-
-        <div className="min-w-0 flex-1">
-          <p
-            className={cn(
-              "flex items-center gap-1.5 text-sm leading-none",
-              locked && "text-muted-foreground",
-            )}
-          >
-            {locked ? (
-              <LockIcon
-                aria-hidden
-                className="size-3.5 shrink-0"
-                weight="duotone"
-              />
-            ) : null}
-            {permission.label}
-          </p>
-          {locked ? (
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t("requires", { permission: requires })}
-            </p>
-          ) : null}
-        </div>
-      </label>
-      {isChecked && permission.scopeFamily ? (
-        <ScopeSummary
-          issues={issues}
-          labelByKey={labelByKey}
-          onEdit={() => {
-            onEditScope(permission);
-          }}
-          permission={permission}
-          scope={scope}
-          t={t}
-        />
-      ) : null}
-    </div>
-  );
-};
-
-const ModuleSection = ({
-  checked,
-  issuesByKey,
-  labelByKey,
-  module,
-  onEditScope,
-  onOpenChange,
-  onToggle,
-  onToggleModule,
-  open,
-  scopes,
-  t,
-}: {
-  checked: Set<string>;
-  issuesByKey: Map<string, StaffRowIssue[]>;
-  labelByKey: Map<string, string>;
-  module: StaffModuleGroup;
-  onEditScope: (permission: StaffPermissionItem) => void;
-  onOpenChange: (value: boolean) => void;
-  onToggle: (key: string, value: boolean) => void;
-  onToggleModule: (module: StaffModuleGroup, value: boolean) => void;
-  open: boolean;
-  scopes: Readonly<Record<string, PermissionStaffScope | undefined>>;
-  t: Translate;
-}) => {
-  const granted = countGrantedStaffPermissions(module.permissions, checked);
-  const total = module.permissions.length;
-  const isFull = total > 0 && granted === total;
-
-  return (
-    <div className="bg-card overflow-hidden rounded-xl border">
-      <div className="flex items-center gap-2 p-3 sm:gap-3 sm:px-4">
-        <button
-          aria-expanded={open}
-          className="focus-visible:ring-ring/50 flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3"
-          onClick={() => {
-            onOpenChange(!open);
-          }}
-          type="button"
-        >
-          <CaretRightIcon
-            aria-hidden
-            className={cn(
-              "text-muted-foreground size-4 shrink-0 transition-transform duration-200 ease-out motion-reduce:transition-none",
-              open && "rotate-90",
-            )}
-          />
-          <span className="truncate text-sm font-semibold sm:text-base">
-            {module.label}
-          </span>
-        </button>
-
-        <CountBadge granted={granted} total={total} />
-        <Switch
-          checked={isFull}
-          onCheckedChange={value => {
-            onToggleModule(module, value);
-          }}
-        />
-      </div>
-
-      {open ? (
-        <div className="divide-y border-t">
-          {module.permissions.map(permission => (
-            <PermissionRow
-              checked={checked}
-              issues={issuesByKey.get(permission.key) ?? []}
-              key={permission.key}
-              labelByKey={labelByKey}
-              onEditScope={onEditScope}
-              onToggle={onToggle}
-              permission={permission}
-              scope={scopes[permission.key]}
-              t={t}
-            />
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-};
 
 export const EditStaffFormContent = ({
   families,
@@ -472,26 +222,40 @@ export const EditStaffFormContent = ({
     );
   };
 
+  /** Brings a permission's row into view: its plugin, with its module open. */
+  const revealPermission = (key: string) => {
+    const item = allItems.find(entry => entry.key === key);
+    if (!item) return;
+    setQuery("");
+    setSelectedPluginId(item.plugin);
+    setOpenModules(previous =>
+      new Set(previous).add(`${item.plugin}:${item.module}`),
+    );
+  };
+
+  const reportIssue = (issue: StaffScopeIssue) => {
+    revealPermission(issue.key);
+    toast.error(t("scope.issues.title"), {
+      description: t(
+        `scope.issues.${issue.type}` as "scope.issues.missing_scope",
+        {
+          dependency:
+            "dependency" in issue
+              ? (labelByKey.get(issue.dependency) ?? issue.dependency)
+              : "",
+          permission: labelByKey.get(issue.key) ?? issue.key,
+        },
+      ),
+    });
+  };
+
   const onSubmit = async () => {
     const unrestricted = mode === "unrestricted";
     setServerIssues([]);
 
     if (!unrestricted && scopeIssues.length > 0) {
       setShowIssues(true);
-      toast.error(t("scope.issues.title"), {
-        description: t(
-          `scope.issues.${scopeIssues[0].type}` as "scope.issues.missing_scope",
-          {
-            dependency:
-              "dependency" in scopeIssues[0]
-                ? (labelByKey.get(scopeIssues[0].dependency) ??
-                  scopeIssues[0].dependency)
-                : "",
-            permission:
-              labelByKey.get(scopeIssues[0].key) ?? scopeIssues[0].key,
-          },
-        ),
-      });
+      reportIssue(scopeIssues[0]);
 
       return;
     }
@@ -520,19 +284,7 @@ export const EditStaffFormContent = ({
           : [];
       if (issues.length > 0) {
         setServerIssues(issues);
-        toast.error(t("scope.issues.title"), {
-          description: t(
-            `scope.issues.${issues[0].type}` as "scope.issues.missing_scope",
-            {
-              dependency:
-                "dependency" in issues[0]
-                  ? (labelByKey.get(issues[0].dependency) ??
-                    issues[0].dependency)
-                  : "",
-              permission: labelByKey.get(issues[0].key) ?? issues[0].key,
-            },
-          ),
-        });
+        reportIssue(issues[0]);
 
         return;
       }
@@ -551,8 +303,8 @@ export const EditStaffFormContent = ({
   };
 
   return (
-    <div className="@container/staff-form space-y-6">
-      <div className="space-y-3">
+    <div className="@container/staff-form flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {t("mode.label")}
         </h2>
@@ -561,7 +313,7 @@ export const EditStaffFormContent = ({
           <SelectableCard
             description={t("mode.unrestricted.desc")}
             icon={
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
+              <span className="bg-warn/10 text-warn flex size-10 shrink-0 items-center justify-center rounded-lg">
                 <SparkleIcon aria-hidden className="size-5" weight="duotone" />
               </span>
             }
@@ -631,8 +383,9 @@ export const EditStaffFormContent = ({
 
                   return (
                     <button
+                      aria-pressed={isSelected}
                       className={cn(
-                        "focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-lg border p-2.5 text-left transition-colors outline-none focus-visible:ring-3",
+                        "focus-visible:ring-ring/50 flex w-full items-center gap-3 rounded-lg border p-2.5 text-start transition-colors outline-none focus-visible:ring-3",
                         isSelected
                           ? "border-primary/40 bg-primary/4"
                           : "hover:bg-muted/50 border-transparent",
@@ -667,7 +420,7 @@ export const EditStaffFormContent = ({
               </div>
             </aside>
 
-            <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
               {selectedPlugin ? (
                 <>
                   <div className="flex flex-col gap-3 @md/staff-form:flex-row @md/staff-form:items-center @md/staff-form:justify-between">
@@ -680,9 +433,8 @@ export const EditStaffFormContent = ({
                       </p>
                     </div>
 
-                    <div className="text-muted-foreground flex items-center gap-1 text-sm">
-                      <button
-                        className="hover:text-foreground font-medium transition-colors"
+                    <div className="flex items-center gap-1">
+                      <Button
                         onClick={() => {
                           setKeysChecked(
                             staffPermissionItems([selectedPlugin]).map(
@@ -691,13 +443,13 @@ export const EditStaffFormContent = ({
                             true,
                           );
                         }}
-                        type="button"
+                        size="sm"
+                        variant="ghost"
                       >
+                        <ChecksIcon aria-hidden />
                         {t("select_all")}
-                      </button>
-                      <span aria-hidden>·</span>
-                      <button
-                        className="hover:text-foreground font-medium transition-colors"
+                      </Button>
+                      <Button
                         onClick={() => {
                           setKeysChecked(
                             staffPermissionItems([selectedPlugin]).map(
@@ -706,10 +458,12 @@ export const EditStaffFormContent = ({
                             false,
                           );
                         }}
-                        type="button"
+                        size="sm"
+                        variant="ghost"
                       >
+                        <XIcon aria-hidden />
                         {t("clear_all")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -717,7 +471,7 @@ export const EditStaffFormContent = ({
                     const moduleKey = `${selectedPlugin.pluginId}:${module.module}`;
 
                     return (
-                      <ModuleSection
+                      <StaffModuleSection
                         checked={checked}
                         issuesByKey={issuesByKey}
                         key={moduleKey}
@@ -763,6 +517,7 @@ export const EditStaffFormContent = ({
 
       <div className="flex justify-end">
         <Button isLoading={isLoading} onClick={onSubmit}>
+          <FloppyDiskIcon aria-hidden weight="duotone" />
           {t("save")}
         </Button>
       </div>

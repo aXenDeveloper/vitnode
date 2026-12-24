@@ -9,13 +9,13 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { ActionSwapIcon, ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 
 import { contentNounArgs } from "../content-labels";
 import { useContentForm } from "./context";
+import { ContentPublicationDialog } from "./publication-dialog";
 import { ContentFormPublication } from "./publication-status";
 import {
   ContentFormButtonSkeleton,
@@ -24,7 +24,6 @@ import {
 import {
   ContentFormHiddenNotice,
   ContentFormVisibilityToggle,
-  useContentFormHidden,
 } from "./visibility";
 
 /** "Save as draft", plus "Publish" for an admin who may publish. */
@@ -116,8 +115,7 @@ export const ContentFormSubmit = ({
 
 const ContentFormPublicationToggle = () => {
   const tContent = useTranslations("core.content");
-  const { publication, singular, title } = useContentForm();
-  const hidden = useContentFormHidden();
+  const { publication } = useContentForm();
   const { canPublish, enabled, status, transition } = publication;
 
   if (!enabled || !canPublish || !transition) return null;
@@ -125,26 +123,11 @@ const ContentFormPublicationToggle = () => {
   const { action, destructive: published } =
     contentPublicationTransition(status);
   const Icon = published ? EyeSlashIcon : PaperPlaneTiltIcon;
-  const description = tContent(`${action}.desc`);
 
   return (
-    <ConfirmActionAlertDialog
-      description={
-        hidden && action === "publish" ? (
-          <>
-            {description} {tContent("visibility.publish_note")}
-          </>
-        ) : (
-          description
-        )
-      }
+    <ContentPublicationDialog
+      action={action}
       icon={<Icon aria-hidden weight="duotone" />}
-      onSubmit={async ({ onClose }) => {
-        if (await transition(action)) onClose();
-      }}
-      submitVariant={published ? "destructive" : "default"}
-      textSubmit={tContent(`${action}.confirm`, contentNounArgs(singular))}
-      title={tContent(`${action}.title`, { title: title ?? singular })}
     >
       <Button type="button" variant="outline">
         <ActionSwapIcon value={action}>
@@ -154,7 +137,7 @@ const ContentFormPublicationToggle = () => {
           {tContent(published ? "edit.unpublish" : "edit.publish")}
         </ActionSwapText>
       </Button>
-    </ConfirmActionAlertDialog>
+    </ContentPublicationDialog>
   );
 };
 

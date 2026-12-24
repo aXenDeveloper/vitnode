@@ -103,7 +103,7 @@ export const TitleField = ({
   otherProps,
 }: ItemAutoFormComponentProps) => {
   const t = useTranslations("@vitnode/forum.topics.form.title");
-  const { formItemId } = useFormField();
+  const { formDescriptionId, formItemId } = useFormField();
   const value = typeof field.value === "string" ? field.value : "";
 
   return (
@@ -150,7 +150,10 @@ export const TitleField = ({
           </span>
         </InputGroupAddon>
       </InputGroup>
-      <p className="text-muted-foreground text-xs leading-relaxed">
+      <p
+        className="text-muted-foreground text-xs leading-relaxed"
+        id={formDescriptionId}
+      >
         {t("desc")}
       </p>
       <FormMessage />

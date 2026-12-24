@@ -14,6 +14,7 @@ import {
 import { isStaff } from "@/lib/check-staff-permission";
 import { PasswordModel } from "@/models/password";
 import { SessionModel } from "@/models/session";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../lib/credential-limits";
 
@@ -52,21 +53,17 @@ export const accountDeletionStatusRoute = buildRoute({
       "The signed-in member's pending account deletion, and what deleting the account requires.",
     path: "/me/account-deletion",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              /** `false` when one of the member's roles turns self-deletion off. */
-              allowed: z.boolean(),
-              graceDays: z.number().int(),
-              hasPassword: z.boolean(),
-              pending: zodPendingDeletion,
-              staff: z.boolean(),
-            }),
-          },
-        },
-        description: "Account deletion status",
-      },
+      200: json(
+        z.object({
+          /** `false` when one of the member's roles turns self-deletion off. */
+          allowed: z.boolean(),
+          graceDays: z.number().int(),
+          hasPassword: z.boolean(),
+          pending: zodPendingDeletion,
+          staff: z.boolean(),
+        }),
+        "Account deletion status",
+      ),
       401: { description: "Unauthorized" },
     },
   },
@@ -113,40 +110,24 @@ export const requestAccountDeletionRoute = buildRoute({
       "Schedules the signed-in member's account for deletion after the grace period (`users.accountDeletion.graceDays`). Requires the password, or a sign-in in the last 15 minutes for an account without one. Signs the account out everywhere and emails how to cancel. Refused for AdminCP staff and for members of a role without `allowDeleteAccount`.",
     path: "/me/account-deletion",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              password: z
-                .string()
-                .max(USER_PASSWORD_MAX_LENGTH)
-                .optional()
-                .openapi({ example: "Test123!" }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          password: z
+            .string()
+            .max(USER_PASSWORD_MAX_LENGTH)
+            .optional()
+            .openapi({ example: "Test123!" }),
+        }),
+      ),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ scheduledAt: z.date() }),
-          },
-        },
-        description: "Deletion scheduled",
-      },
-      400: {
-        content: { "application/json": { schema: zodError } },
-        description: "Wrong or missing password",
-      },
+      201: json(z.object({ scheduledAt: z.date() }), "Deletion scheduled"),
+      400: json(zodError, "Wrong or missing password"),
       401: { description: "Unauthorized" },
-      403: {
-        content: { "application/json": { schema: zodError } },
-        description:
-          "The account has no password and the sign-in is not recent, it belongs to AdminCP staff, or a role does not allow deleting the account",
-      },
+      403: json(
+        zodError,
+        "The account has no password and the sign-in is not recent, it belongs to AdminCP staff, or a role does not allow deleting the account",
+      ),
     },
   },
   handler: async c => {
@@ -205,12 +186,7 @@ export const cancelAccountDeletionRoute = buildRoute({
     responses: {
       200: { description: "Deletion cancelled" },
       401: { description: "Unauthorized" },
-      404: {
-        content: {
-          "application/json": { schema: z.object({ error: z.string() }) },
-        },
-        description: "No deletion is pending",
-      },
+      404: json(z.object({ error: z.string() }), "No deletion is pending"),
     },
   },
   handler: async c => {

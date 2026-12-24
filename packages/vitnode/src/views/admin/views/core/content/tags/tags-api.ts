@@ -6,11 +6,11 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_TAGS_SCREEN,
   adminScopedQueryKey,
@@ -44,11 +44,8 @@ const fetchAdminTags = async ({ page, search, status }: AdminTagsQuery) => {
       },
     },
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the tags");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the tags");
 };
 
 export type AdminTagsPage = Awaited<ReturnType<typeof fetchAdminTags>>;
@@ -71,15 +68,10 @@ export const adminTagsQueryOptions = (
     staleTime: RECORD_STALE_TIME,
   });
 
-const options = { credentials: "include" } as const;
-
 interface TagWrite {
   created: boolean;
   tag: { id: number; label: string; slug: string };
 }
-
-const parseWrite = async (response: Response) =>
-  (await response.json()) as TagWrite;
 
 /** What staff set on a tag: its label, whether it is recommended, who may add it. */
 export interface AdminTagInput {
@@ -93,93 +85,78 @@ export interface AdminTagInput {
 export const createAdminTag = async (
   input: AdminTagInput,
 ): Promise<AdminMutationResult<TagWrite>> =>
-  await runAdminApiMutation({
-    expected: [200, 201],
-    parse: parseWrite,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: input },
         method: "post",
         module: "admin/tags",
-        options,
         path: "/create",
       }),
-  });
+    [200, 201],
+  );
 
 /** Renames a tag and sets its options; leave a key out to keep it. */
 export const updateAdminTag = async (
   id: number,
   input: Partial<AdminTagInput>,
 ): Promise<AdminMutationResult<TagWrite>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: parseWrite,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: input, params: { id } },
         method: "patch",
         module: "admin/tags",
-        options,
         path: "/{id}",
       }),
-  });
+  );
 
 /** Approves a member's suggestion: it joins the vocabulary. */
 export const approveAdminTag = async (
   id: number,
 ): Promise<AdminMutationResult<TagWrite>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: parseWrite,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id } },
         method: "post",
         module: "admin/tags",
-        options,
         path: "/{id}/approve",
       }),
-  });
+  );
 
 /** Rejects a member's suggestion: the tag and its associations are deleted. */
 export const rejectAdminTag = async (
   id: number,
 ): Promise<AdminMutationResult<{ records: number; tagId: number }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as { records: number; tagId: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id } },
         method: "post",
         module: "admin/tags",
-        options,
         path: "/{id}/reject",
       }),
-  });
+  );
 
 export const setAdminTagArchived = async (
   id: number,
   archived: boolean,
 ): Promise<AdminMutationResult<TagWrite>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: parseWrite,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { archived }, params: { id } },
         method: "post",
         module: "admin/tags",
-        options,
         path: "/{id}/archive",
       }),
-  });
+  );
 
 /** What merging `id` into `targetId` would change, before it is confirmed. */
 export const adminTagMergePreviewQueryOptions = (
@@ -196,11 +173,8 @@ export const adminTagMergePreviewQueryOptions = (
         path: "/{id}/merge-preview",
         args: { params: { id }, query: { targetId: targetId ?? 0 } },
       });
-      if (!response.ok) {
-        throw new AdminRequestError(response.status, "the merge preview");
-      }
 
-      return await response.json();
+      return await readAdminJson(response, "the merge preview");
     },
     queryKey: [
       ...adminScopedQueryKey(ADMIN_TAGS_SCREEN, adminUserId),
@@ -214,17 +188,14 @@ export const mergeAdminTag = async (
   id: number,
   targetId: number,
 ): Promise<AdminMutationResult<{ sourceId: number; targetId: number }>> =>
-  await runAdminApiMutation({
-    expected: 202,
-    parse: async response =>
-      (await response.json()) as { sourceId: number; targetId: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { targetId }, params: { id } },
         method: "post",
         module: "admin/tags",
-        options,
         path: "/{id}/merge",
       }),
-  });
+    202,
+  );

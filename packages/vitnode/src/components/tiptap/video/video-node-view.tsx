@@ -9,10 +9,10 @@ import { normalizeEditorImageWidth } from "@vitnode/api/lib/shared/editor-upload
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
+import { DeletedUploadNodeView } from "../uploads/deleted-upload-node-view";
 import { editorUploadPreview, finishedEditorUpload } from "../uploads/flow";
 
 export const EditorVideoNodeView = ({
@@ -42,14 +42,7 @@ export const EditorVideoNodeView = ({
   const hasNaturalSize = naturalWidth !== null && naturalHeight !== null;
 
   if (node.attrs.deleted === true) {
-    return (
-      <NodeViewWrapper
-        data-drag-handle=""
-        data-selected={selected ? "" : undefined}
-      >
-        <DeletedUpload attrs={node.attrs} type={node.type.name} />
-      </NodeViewWrapper>
-    );
+    return <DeletedUploadNodeView node={node} selected={selected} />;
   }
 
   return (

@@ -7,7 +7,7 @@ import type { NotificationPreferenceTypeView } from "@/views/notifications/notif
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import { adminUserQueryKey } from "./user-query";
 
@@ -66,15 +66,9 @@ export const fetchAdminUserDevices = async (
     module: "admin/users",
     path: "/{id}/devices",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a user's devices",
-      `id=${userId}`,
-    );
-  }
 
-  return (await response.json()).devices;
+  return (await readAdminJson(response, "a user's devices", `id=${userId}`))
+    .devices;
 };
 
 export const fetchAdminUserPasskeys = async (
@@ -87,15 +81,9 @@ export const fetchAdminUserPasskeys = async (
     module: "admin/users",
     path: "/{id}/passkeys",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a user's passkeys",
-      `id=${userId}`,
-    );
-  }
 
-  return (await response.json()).items;
+  return (await readAdminJson(response, "a user's passkeys", `id=${userId}`))
+    .items;
 };
 
 export const fetchAdminUserSso = async (
@@ -108,15 +96,12 @@ export const fetchAdminUserSso = async (
     module: "admin/users",
     path: "/{id}/sso",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a user's connected accounts",
-      `id=${userId}`,
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "a user's connected accounts",
+    `id=${userId}`,
+  );
 };
 
 export const fetchAdminUserNotificationPreferences = async (
@@ -129,15 +114,14 @@ export const fetchAdminUserNotificationPreferences = async (
     module: "admin/users",
     path: "/{id}/notification-preferences",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
+
+  return (
+    await readAdminJson(
+      response,
       "a user's notification preferences",
       `id=${userId}`,
-    );
-  }
-
-  return (await response.json()).types;
+    )
+  ).types;
 };
 
 export const adminUserDevicesQueryOptions = (key: AdminUserAccountKey) =>
@@ -172,15 +156,14 @@ export const adminUserPushQueryOptions = (key: AdminUserAccountKey) =>
         module: "admin/users",
         path: "/{id}/notification-preferences",
       });
-      if (!response.ok) {
-        throw new AdminRequestError(
-          response.status,
+
+      return (
+        await readAdminJson(
+          response,
           "a user's push devices",
           `id=${key.userId}`,
-        );
-      }
-
-      return (await response.json()).push;
+        )
+      ).push;
     },
     queryKey: accountKey(key, "push"),
     staleTime: RECORD_STALE_TIME,

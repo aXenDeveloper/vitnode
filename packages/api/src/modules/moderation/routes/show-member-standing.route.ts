@@ -11,6 +11,7 @@ import {
   hasWarningPermission,
   warningTargetRefusal,
 } from "@/lib/moderation/warnings/access";
+import { json } from "@/modules/openapi";
 
 import { loadReportPeople } from "../lib/people";
 import { loadMember } from "../lib/sanctions";
@@ -25,7 +26,7 @@ import {
   serializeStaffWarnings,
   staffWarningSchema,
 } from "../lib/warnings-view";
-import { errorSchema, json, reportPersonSchema } from "../moderation.schema";
+import { errorSchema, reportPersonSchema } from "../moderation.schema";
 import { commonResponses, idParams } from "../warnings.schema";
 
 export const memberStandingRoute = buildRoute({

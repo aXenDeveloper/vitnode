@@ -15,7 +15,7 @@ import {
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
 import { isStaff } from "@/lib/check-staff-permission";
-import { hashSessionToken } from "@/lib/session-token";
+import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 
 import { DeviceModel } from "./device";
 import {
@@ -113,14 +113,7 @@ export class SessionAdminModel {
       throw new HTTPException(403);
     }
 
-    const randomBytes = new Uint8Array(64);
-    crypto.getRandomValues(randomBytes);
-
-    let token = "";
-    for (const byte of randomBytes) {
-      token += byte.toString(16).padStart(2, "0");
-    }
-
+    const token = createRandomToken(64);
     const hashedToken = await hashSessionToken(token);
     const device = await new DeviceModel(this.c).getOrCreateDeviceId();
 

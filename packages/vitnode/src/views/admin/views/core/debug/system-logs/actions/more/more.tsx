@@ -2,17 +2,16 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PendingFrame } from "@/tanstack/pending/route-pending-skeleton";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
 const ContentMoreActionSystemLogs = React.lazy(async () =>
   import("./content").then(module => ({
@@ -24,18 +23,13 @@ export const MoreActionSystemLogs = (
   props: React.ComponentProps<typeof ContentMoreActionSystemLogs>,
 ) => {
   const t = useTranslations("admin.debug.logs.more");
+  const tGlobal = useTranslations("core.global");
 
   return (
     <Dialog>
-      <TooltipWithContent text={t("title")}>
-        <DialogTrigger
-          render={
-            <Button aria-label={t("title")} size="icon" variant="ghost" />
-          }
-        >
-          <MagnifyingGlassIcon aria-hidden weight="duotone" />
-        </DialogTrigger>
-      </TooltipWithContent>
+      <IconDialogTrigger size="icon" tooltip={t("title")}>
+        <MagnifyingGlassIcon aria-hidden weight="duotone" />
+      </IconDialogTrigger>
 
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
@@ -56,9 +50,11 @@ export const MoreActionSystemLogs = (
 
         <React.Suspense
           fallback={
-            <div className="flex items-center justify-center">
-              <Spinner size="xl" />
-            </div>
+            <PendingFrame className="p-0" label={tGlobal("loading")}>
+              <Skeleton className="h-52 rounded-xl" />
+              <Skeleton className="h-64 rounded-xl" />
+              <Skeleton className="h-48 rounded-xl" />
+            </PendingFrame>
           }
         >
           <ContentMoreActionSystemLogs {...props} />

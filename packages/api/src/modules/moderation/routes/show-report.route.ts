@@ -11,6 +11,7 @@ import {
 } from "@/lib/moderation/const";
 import { safeReportTargetUrl } from "@/lib/moderation/snapshot";
 import { canWarnForContent } from "@/lib/moderation/warnings/access";
+import { json } from "@/modules/openapi";
 
 import { canChangeNote } from "../lib/notes";
 import { loadReportPeople } from "../lib/people";
@@ -18,7 +19,6 @@ import { authorizeReport, relatedReports } from "../lib/reports";
 import {
   errorSchema,
   eventTypeSchema,
-  json,
   reasonSchema,
   reportIdParams,
   reportPersonSchema,

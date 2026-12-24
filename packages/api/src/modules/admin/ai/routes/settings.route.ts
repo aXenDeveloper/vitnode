@@ -5,6 +5,7 @@ import {
   AI_POINTS_CONVERSION_VERSION,
 } from "@/lib/ai/ledger";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { zodAiSettingsResponse } from "../ai.schema";
 
@@ -15,10 +16,7 @@ export const getAiSettingsAdminRoute = buildRoute({
     description: "Site-wide AI settings: switch, budgets, limits, ALT.",
     path: "/settings",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAiSettingsResponse } },
-        description: "AI settings",
-      },
+      200: json(zodAiSettingsResponse, "AI settings"),
     },
   },
   handler: async c => {

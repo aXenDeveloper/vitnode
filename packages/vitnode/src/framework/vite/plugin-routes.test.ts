@@ -56,10 +56,6 @@ describe("each subpath is discovered on its own", () => {
     expect(idsOf(contentOf())).toEqual(["@acme/blog", "@acme/docs"]);
   });
 
-  /**
-   * The assertion the removed test contradicted: the two projections are not
-   * the same set and are not required to be.
-   */
   it("does not require a plugin to export both", () => {
     expect(idsOf(navOf())).not.toEqual(idsOf(contentOf()));
   });
@@ -74,10 +70,6 @@ describe("each subpath is discovered on its own", () => {
     expect(idsOf(navOf())).not.toContain("@acme/docs");
   });
 
-  /**
-   * The common case, and the one that must never become an error: most plugins
-   * contribute to neither projection.
-   */
   it("silently skips a plugin that exports neither", () => {
     expect(idsOf(navOf())).not.toContain("@acme/quiet");
     expect(idsOf(contentOf())).not.toContain("@acme/quiet");
@@ -108,9 +100,8 @@ describe("what discovery returns", () => {
   });
 
   it("imports nothing - a specifier is a string", () => {
-    // The resolver is the only thing that touches the filesystem, and it is
-    // handed in. A build tool evaluating a plugin's React components to find
-    // out that they exist is the failure this shape rules out.
+    // A build tool must not evaluate a plugin's React components to find out
+    // that they exist.
     const seen: string[] = [];
 
     readOptionalPluginModules(ALL, "admin/content", specifier => {
@@ -124,11 +115,6 @@ describe("what discovery returns", () => {
 });
 
 describe("removing a plugin from the configuration", () => {
-  /**
-   * Discovery walks the configured ids and nothing else, so a plugin dropped
-   * from `vitnode.config.ts` loses *every* projection it was in at once. There
-   * is no second list, and no `node_modules` scan that could put it back.
-   */
   it("removes it from both projections together", () => {
     const remaining = ALL.filter(id => id !== "@acme/blog");
 
@@ -153,8 +139,7 @@ describe("removing a plugin from the configuration", () => {
 describe("both projections stay deterministic", () => {
   /**
    * Discovery preserves the configured order and each generator re-sorts, so
-   * the bytes depend on which plugins are configured and on nothing else - not
-   * on the order they were listed in, and not on the filesystem.
+   * the bytes do not depend on it.
    */
   it("is the same bytes whichever order the plugins are configured in", () => {
     const reversed = [...ALL].reverse();
@@ -171,7 +156,6 @@ describe("both projections stay deterministic", () => {
     const content = generateContentRegistrySource(contentOf().modules);
     const nav = generateAdminNavSource(navOf().modules);
 
-    // Each names its own plugins and only its own.
     expect(content).toContain("@acme/docs/admin/content");
     expect(content).not.toContain("@acme/settings");
     expect(nav).toContain("@acme/settings/admin/nav");

@@ -1,7 +1,6 @@
 import {
   ArrowsClockwiseIcon,
   PencilIcon,
-  PlusIcon,
   SmileyIcon,
   TrashIcon,
   WarningIcon,
@@ -12,12 +11,9 @@ import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
-import { ContentDataTable } from "@/components/table/content";
-import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,10 +25,12 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { reactionTitle } from "@/tanstack/reactions/query";
 import { ReactionIcon } from "@/tanstack/reactions/reaction-icon";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
+import { LimitedCreateButton } from "@/views/admin/views/core/shared/limited-create-button";
+import { StaticDataTable } from "@/views/admin/views/core/shared/static-data-table";
 
 import type { ReactionFormProps } from "./reaction-form";
 import type { AdminReaction } from "./reactions-query";
@@ -53,11 +51,6 @@ export interface ReactionsContentProps {
 export type ReactionDialogState =
   | { mode: "create" }
   | { mode: "edit"; reaction: AdminReaction };
-
-const STATIC_NAVIGATION: DataTableNavigation = {
-  navigate: () => undefined,
-  searchParams: new URLSearchParams(),
-};
 
 const ReactionFormSkeleton = () => (
   <div aria-busy="true" className="flex min-h-0 flex-1 flex-col md:flex-row">
@@ -136,19 +129,16 @@ export const CreateReactionButton = ({
   onCreate: () => void;
 }) => {
   const t = useTranslations("admin.reactions");
-  const atLimit = count >= REACTIONS_LIMITS.maxReactions;
 
   return (
-    <Button
-      disabled={atLimit}
-      disabledTooltip={
-        atLimit ? t("limit", { max: REACTIONS_LIMITS.maxReactions }) : undefined
-      }
-      onClick={onCreate}
+    <LimitedCreateButton
+      count={count}
+      limitText={t("limit", { max: REACTIONS_LIMITS.maxReactions })}
+      max={REACTIONS_LIMITS.maxReactions}
+      onCreate={onCreate}
     >
-      <PlusIcon aria-hidden="true" />
       {t("create")}
-    </Button>
+    </LimitedCreateButton>
   );
 };
 
@@ -270,117 +260,110 @@ export const ReactionsContent = ({
 
   return (
     <>
-      <DataTableNavigationProvider value={STATIC_NAVIGATION}>
-        <ContentDataTable<AdminReaction>
-          columns={[
-            {
-              accessorKey: "title",
-              cell: ({ row }) => (
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg border">
-                    <ReactionIcon className="size-5 text-lg" reaction={row} />
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate font-medium">
-                      {reactionTitle(row, locale)}
-                    </span>
-                    <code className="text-muted-foreground truncate text-xs">
-                      {row.code}
-                    </code>
-                  </span>
-                  {row.enabled ? null : (
-                    <Badge variant="outline">{t("disabled")}</Badge>
-                  )}
+      <StaticDataTable<AdminReaction>
+        columns={[
+          {
+            accessorKey: "title",
+            cell: ({ row }) => (
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-lg border">
+                  <ReactionIcon className="size-5 text-lg" reaction={row} />
                 </span>
-              ),
-              header: t("columns.reaction"),
-            },
-            {
-              accessorKey: "points",
-              cell: ({ row }) => (
-                <span
-                  className={
-                    row.points < 0
-                      ? "text-destructive font-medium tabular-nums"
-                      : "tabular-nums"
-                  }
-                >
-                  {row.points > 0 ? "+" : ""}
-                  {t("points", { points: row.points })}
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-medium">
+                    {reactionTitle(row, locale)}
+                  </span>
+                  <code className="text-muted-foreground truncate text-xs">
+                    {row.code}
+                  </code>
                 </span>
-              ),
-              className: "w-24",
-              header: t("columns.points"),
-            },
-            {
-              accessorKey: "enabled",
-              cell: ({ row }) =>
-                permissions.canManage ? (
-                  <EnabledSwitch onSave={onSave} reaction={row} />
-                ) : row.enabled ? null : (
+                {row.enabled ? null : (
                   <Badge variant="outline">{t("disabled")}</Badge>
-                ),
-              className: "w-24",
-              header: t("columns.enabled"),
-            },
-            {
-              align: "right",
-              cell: ({ row }) => {
-                const name = reactionTitle(row, locale);
+                )}
+              </span>
+            ),
+            header: t("columns.reaction"),
+          },
+          {
+            accessorKey: "points",
+            cell: ({ row }) => (
+              <span
+                className={
+                  row.points < 0
+                    ? "text-destructive font-medium tabular-nums"
+                    : "tabular-nums"
+                }
+              >
+                {row.points > 0 ? "+" : ""}
+                {t("points", { points: row.points })}
+              </span>
+            ),
+            className: "w-24",
+            header: t("columns.points"),
+          },
+          {
+            accessorKey: "enabled",
+            cell: ({ row }) =>
+              permissions.canManage ? (
+                <EnabledSwitch onSave={onSave} reaction={row} />
+              ) : row.enabled ? null : (
+                <Badge variant="outline">{t("disabled")}</Badge>
+              ),
+            className: "w-24",
+            header: t("columns.enabled"),
+          },
+          {
+            align: "right",
+            cell: ({ row }) => {
+              const name = reactionTitle(row, locale);
 
-                return permissions.canManage ? (
-                  <div
-                    aria-label={t("actions.label", { reaction: name })}
-                    className="flex justify-end gap-1"
-                    role="group"
+              return permissions.canManage ? (
+                <div
+                  aria-label={t("actions.label", { reaction: name })}
+                  className="flex justify-end gap-1"
+                  role="group"
+                >
+                  <IconAction
+                    aria-label={`${t("actions.edit")}: ${name}`}
+                    onClick={() => {
+                      onOpenDialog({ mode: "edit", reaction: row });
+                    }}
+                    tooltip={t("actions.edit")}
                   >
-                    <TooltipWithContent text={t("actions.edit")}>
-                      <Button
-                        aria-label={`${t("actions.edit")}: ${name}`}
-                        onClick={() => {
-                          onOpenDialog({ mode: "edit", reaction: row });
-                        }}
-                        size="icon"
-                        variant="ghost"
-                      >
-                        <PencilIcon aria-hidden="true" weight="duotone" />
-                      </Button>
-                    </TooltipWithContent>
-                    <TooltipWithContent text={t("actions.delete")}>
-                      <Button
-                        aria-label={`${t("actions.delete")}: ${name}`}
-                        onClick={() => {
-                          setDeleting(row);
-                        }}
-                        size="icon"
-                        variant="destructive"
-                      >
-                        <TrashIcon aria-hidden="true" weight="duotone" />
-                      </Button>
-                    </TooltipWithContent>
-                  </div>
-                ) : null;
-              },
-              className: "w-24",
-              header: "",
-              id: "actions",
+                    <PencilIcon aria-hidden="true" weight="duotone" />
+                  </IconAction>
+                  <IconAction
+                    aria-label={`${t("actions.delete")}: ${name}`}
+                    onClick={() => {
+                      setDeleting(row);
+                    }}
+                    tooltip={t("actions.delete")}
+                    variant="destructive"
+                  >
+                    <TrashIcon aria-hidden="true" weight="duotone" />
+                  </IconAction>
+                </div>
+              ) : null;
             },
-          ]}
-          customNoResults={{
-            description: t("empty_desc"),
-            icon: <SmileyIcon aria-hidden weight="duotone" />,
-            title: t("empty_title"),
-          }}
-          edges={reactions}
-          id="reactions-table"
-          order={{ defaultOrder: { column: "position", order: "asc" } }}
-          reorderable={{
-            disabled: !permissions.canManage,
-            getRowLabel: row => reactionTitle(row, locale),
-            onReorder,
-          }}
-        />
-      </DataTableNavigationProvider>
+            className: "w-24",
+            header: "",
+            id: "actions",
+          },
+        ]}
+        customNoResults={{
+          description: t("empty_desc"),
+          icon: <SmileyIcon aria-hidden weight="duotone" />,
+          title: t("empty_title"),
+        }}
+        edges={reactions}
+        id="reactions-table"
+        order={{ defaultOrder: { column: "position", order: "asc" } }}
+        reorderable={{
+          disabled: !permissions.canManage,
+          getRowLabel: row => reactionTitle(row, locale),
+          onReorder,
+        }}
+      />
 
       <Dialog onOpenChange={onDialogOpenChange} open={dialogOpen}>
         <DialogContent className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-4xl">

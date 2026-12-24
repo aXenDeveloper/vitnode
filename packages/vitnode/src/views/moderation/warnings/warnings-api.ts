@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { RichTextDocument } from "@vitnode/api/content/rich-text/document";
 import type {
   SanctionType,
@@ -9,6 +10,7 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import { fetcher } from "@/tanstack/fetcher";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 import { ModcpRequestError } from "../modcp/modcp-query";
 
@@ -24,6 +26,13 @@ export const ACCOUNT_STATUS_QUERY_KEY = [
   "moderation",
   "account-status",
 ] as const;
+
+export const invalidateStanding = async (queryClient: QueryClient) =>
+  await Promise.all(
+    [WARNINGS_QUERY_ROOT, ACCOUNT_STATUS_QUERY_KEY].map(
+      async queryKey => await queryClient.invalidateQueries({ queryKey }),
+    ),
+  );
 
 const fetchWarningReasons = async () => {
   const response = await fetcher({
@@ -252,10 +261,8 @@ export type WarningResult<T> =
   | { failure: WarningFailure; ok: false };
 
 const failureOf = async (response: Response): Promise<WarningFailure> => {
-  const body = (await response.json().catch(() => null)) as null | {
-    error?: unknown;
-  };
-  const reported = WARNING_FAILURES.find(failure => failure === body?.error);
+  const code = await errorCodeOf(response);
+  const reported = WARNING_FAILURES.find(failure => failure === code);
   if (reported) return reported;
   if (response.status === 400) return "validation";
   if (response.status === 401) return "unauthenticated";

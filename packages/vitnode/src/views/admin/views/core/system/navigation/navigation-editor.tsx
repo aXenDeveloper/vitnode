@@ -128,6 +128,20 @@ const selectAdded = (
   else focusInspector();
 };
 
+const parentOf = (header: readonly DraftHeaderItem[], id: string) =>
+  header.find(item => item.items.some(child => child.id === id));
+
+const headerRefOf = (
+  header: readonly DraftHeaderItem[],
+  id: string,
+): NavigationRowRef => {
+  const parent = parentOf(header, id);
+
+  return parent
+    ? { childId: id, kind: "child", parentId: parent.id }
+    : { id, kind: "header" };
+};
+
 const usedItemKeys = (links: readonly DraftLink[]): ReadonlySet<string> =>
   new Set(
     links.flatMap(link =>
@@ -478,9 +492,7 @@ const HeaderRowMoves = ({
   const t = useTranslations("admin.system.navigation.row");
   const nameOf = useRowName();
   const name = nameOf(row.link);
-  const parent = draft.header.find(item =>
-    item.items.some(child => child.id === row.id),
-  );
+  const parent = parentOf(draft.header, row.id);
   const siblings = parent ? parent.items : draft.header;
   const index = siblings.findIndex(item => item.id === row.id);
   const above = parent ? undefined : draft.header[index - 1];
@@ -576,30 +588,17 @@ const HeaderSection = ({
   const tPicker = useTranslations("admin.system.navigation.picker");
   const tTree = useTranslations("admin.system.navigation.tree");
   const nameOf = useRowName();
-  const pathOf = (row: HeaderTreeRow): Path => {
-    const index = draft.header.findIndex(
-      item =>
-        item.id === row.id || item.items.some(child => child.id === row.id),
-    );
-    const item = draft.header[index];
-
-    return row.depth === 0 || !item
-      ? ["header", index]
-      : [
-          "header",
-          index,
-          "items",
-          item.items.findIndex(child => child.id === row.id),
-        ];
-  };
-  const refOf = (row: HeaderTreeRow): NavigationRowRef => {
-    const parent = draft.header.find(item =>
-      item.items.some(child => child.id === row.id),
-    );
+  const pathOf = ({ id }: HeaderTreeRow): Path => {
+    const parent = parentOf(draft.header, id);
 
     return parent
-      ? { childId: row.id, kind: "child", parentId: parent.id }
-      : { id: row.id, kind: "header" };
+      ? [
+          "header",
+          draft.header.indexOf(parent),
+          "items",
+          parent.items.findIndex(child => child.id === id),
+        ]
+      : ["header", draft.header.findIndex(item => item.id === id)];
   };
   const addChildren = (parentId: string, picks: AddPick[]) => {
     const rows = rowsOfPicks(picks).map(asDraftChild);
@@ -641,9 +640,7 @@ const HeaderSection = ({
           after={(row, next) => {
             // Under a dropdown's last link: add one more.
             if (row.depth === 0 || next?.depth === 1) return null;
-            const parent = draft.header.find(item =>
-              item.items.some(child => child.id === row.id),
-            );
+            const parent = parentOf(draft.header, row.id);
             if (!parent) return null;
 
             return (
@@ -685,14 +682,7 @@ const HeaderSection = ({
             const header = dropHeaderRow(draft.header, activeId, overId, depth);
             onChange({ ...draft, header });
             // Its place in the tree may have changed: select it where it is.
-            const parent = header.find(item =>
-              item.items.some(child => child.id === activeId),
-            );
-            tree.onSelect(
-              parent
-                ? { childId: activeId, kind: "child", parentId: parent.id }
-                : { id: activeId, kind: "header" },
-            );
+            tree.onSelect(headerRefOf(header, activeId));
           }}
         >
           {(row, handle, isDragging) => (
@@ -707,7 +697,7 @@ const HeaderSection = ({
               isDropdown={"items" in row.link && row.link.items.length > 0}
               link={row.link}
               path={pathOf(row)}
-              rowRef={refOf(row)}
+              rowRef={headerRefOf(draft.header, row.id)}
               tree={tree}
             />
           )}

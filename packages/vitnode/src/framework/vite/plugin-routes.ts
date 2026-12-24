@@ -109,7 +109,6 @@ export interface VitNodePluginRoutesOptions {
   hostRoutesDir?: null | string;
 }
 
-/** Everything the plugin reads and writes, derived from the app root. */
 const pathsFor = (appRoot: string) => ({
   /** The configured plugin list, and the only place it is read from. */
   config: join(appRoot, "src", "vitnode.config.ts"),
@@ -207,8 +206,7 @@ const readPluginRoutes = async (
 
   if (file === null) {
     // Core always ships a routes module, so failing to resolve one means the
-    // package has not been built - which is worth saying outright rather than
-    // silently serving an application with none of its own screens.
+    // package has not been built.
     if (pluginId === CORE_PLUGIN_ID) {
       throw new Error(
         `${ERROR_PREFIX} Could not resolve "${specifier}". Every VitNode application gets core's own routes from it, so this usually means @vitnode/core has not been built yet - run its \`build:plugins\` script.`,
@@ -233,13 +231,9 @@ const readPluginRoutes = async (
 };
 
 /**
- * Fails the build for a plugin that still declares the flat route manifest.
- *
- * Only reached when the plugin exports no `routes` module, which is exactly the
- * shape a plugin written against the previous API has: `routes/manifest`
- * resolves and `routes` does not. Without this it is indistinguishable from a
- * plugin that ships no pages, so every one of its URLs would 404 with nothing
- * anywhere saying why.
+ * Fails the build for a plugin that still declares the flat route manifest: it
+ * exports `routes/manifest` and no `routes`, so without this it would look like
+ * a plugin without pages and every one of its URLs would 404.
  */
 const assertNoLegacyRouteManifest = (
   pluginId: string,
@@ -289,7 +283,6 @@ export const loadPluginContentUrls = async (
     ),
   );
 
-/** Where an app's own route files are, and which of them are not routes. */
 interface HostRoutesConfig {
   dir: null | string;
   /** The router's own `routeFileIgnorePattern`, if it declares one. */
@@ -333,8 +326,7 @@ const hostRoutesConfigFor = (
     try {
       return new RegExp(declared.ignore);
     } catch {
-      // Not a pattern this build can compile. The router will complain about it
-      // in its own words; refusing to check anything here would be worse.
+      // Not a pattern this build can compile; the router reports it itself.
       return null;
     }
   })();
@@ -352,7 +344,6 @@ const hostRoutesConfigFor = (
   };
 };
 
-/** Every file under a directory, relative to it, in a deterministic order. */
 const filesUnder = (directory: string, prefix = ""): string[] => {
   const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : 1,
@@ -370,11 +361,8 @@ const filesUnder = (directory: string, prefix = ""): string[] => {
 };
 
 /**
- * Every URL this application's own route files claim, or none.
- *
- * Read from the file *names* - nothing is imported and no router is loaded - and
- * silently empty when the app has no such directory, which is the correct answer
- * for a VitNode app on Vite that is not using a file-based router at all.
+ * Every URL this application's own route files claim, read from the file names.
+ * Empty when the app has no such directory, i.e. no file-based router.
  */
 const readHostRoutes = (
   appRoot: string,
@@ -390,46 +378,22 @@ const readHostRoutes = (
 
   return hostRoutePathsFromFiles(files).map(hostRoute => ({
     ...hostRoute,
-    // Relative to the app root, because that is the path an author would type
-    // to open the file the diagnostic is telling them about.
+    // Relative to the app root, the path an author would type to open the file.
     file: prefix === "" ? hostRoute.file : `${prefix}/${hostRoute.file}`,
   }));
 };
 
 /**
- * Which configured plugins export an optional browser-safe subpath.
+ * Which configured plugins export an optional browser-safe subpath such as
+ * `admin/nav` or `admin/content`, each discovered on its own. A plugin without
+ * it is skipped: most plugins contribute neither.
  *
- * Resolution *is* the discovery: a plugin appears in a projection by exporting
- * the module and is silently absent otherwise, which is the same contract the
- * route manifest has and for the same reason - most plugins contribute neither
- * navigation nor content types, and an app that installs one must not fail to
- * build over it.
+ * Nothing is imported: both modules carry React code and a generated file only
+ * needs the specifier. The resolved files are returned for the dev server to
+ * watch, so a plugin gaining one while the server runs regenerates.
  *
- * Nothing is imported here. Both modules are browser-safe by contract but both
- * are also React - `admin/content` carries a plugin's editor fields and form
- * layouts outright - and a build tool has no business evaluating them: what a
- * generated file needs is a specifier, and a specifier is a string. The resolved
- * files are returned for the dev server to watch, so a plugin *gaining* one
- * while the server runs regenerates rather than requiring a restart.
- *
- * Ordered by the configured plugin list, and re-sorted by each generator - so
- * the bytes depend on which plugins are configured and on nothing else.
- *
- * ## The two subpaths are discovered independently, and that is the contract
- *
- * One call per projection, each asking only whether *its own* module resolves.
- * A plugin may export `admin/nav` and not `admin/content` - an AdminCP settings
- * screen that registers no content types - or `admin/content` and no navigation
- * beyond the entries its content types already imply, or neither. None of those
- * is a misconfiguration, and nothing anywhere compares the two resulting lists:
- * navigation describes what exists, a content registration describes how it is
- * edited, and they are separate concepts that happen to be discovered in one
- * pass over one configured plugin list.
- *
- * Exported for `./plugin-routes.test.ts`, which drives it with a synthetic
- * resolver - the only way to state the independence above without inventing two
- * fixture packages. Deliberately absent from `./index.ts`: this is not part of
- * `@vitnode/core/framework/vite`'s public surface.
+ * Exported for `./plugin-routes.test.ts`, and absent from `./index.ts` because
+ * it is not part of the public surface of `@vitnode/core/framework/vite`.
  */
 export const readOptionalPluginModules = <
   T extends { pluginId: string; specifier: string },
@@ -456,20 +420,12 @@ export const readOptionalPluginModules = <
 
 /**
  * Fails the build for a page or layout module the plugin names and does not
- * have.
+ * have. Only the plugin's own `lazy()` callback names a page, so a mistyped
+ * path would otherwise be a broken chunk request in the browser.
  *
- * The one check in this layer that cannot be pure, and the one thing a generated
- * file no longer does on the app's behalf: a page is reached through the literal
- * `import()` inside its own plugin's `lazy()` call, so nothing in the app's
- * source names it and nothing in the app's build resolves it until a visitor
- * navigates. Left unchecked, a mistyped page path is a broken chunk request in a
- * browser rather than a failed build.
- *
- * Best effort by construction, and deliberately so. `lazyImportSpecifier` reads
- * the specifier off the compiled callback and answers `null` for anything it
- * cannot be sure about - a bundler-rewritten import, a computed one, a bare
- * package specifier - and this skips those rather than guessing. A check that
- * failed a build over a callback it misread would be worse than no check.
+ * Best effort: `lazyImportSpecifier` answers `null` for an import it cannot be
+ * sure about (rewritten, computed, a bare package specifier) and those are
+ * skipped, because failing a build over a misread callback would be worse.
  */
 export const assertComponentsImportable = (
   compiled: CompiledPluginRoutes,
@@ -515,11 +471,9 @@ const discover = async (
     plugins,
     relative(appRoot, paths.config),
   );
-  // Core first, always, and never from the configured list: core is not a
-  // plugin, its screens are what makes an application a VitNode application, and
-  // an app that could forget to configure them would be an app with no `/login`.
-  // `assertPluginId` refuses a plugin that claims this id, so there is exactly
-  // one source under it.
+  // Core first, and never from the configured list: it is not a plugin, and
+  // every app needs its screens. `assertPluginId` refuses a plugin that claims
+  // this id.
   const loaded = await Promise.all(
     [CORE_PLUGIN_ID, ...pluginIds].map(async pluginId =>
       readPluginRoutes(pluginId, resolvePackageFile),
@@ -658,7 +612,6 @@ type DiscoveredRoutes = Omit<
   pageCacheRoutes: ResolvedPageCacheRoute[];
 };
 
-/** All eight generated files, from one discovery pass. */
 const writeGenerated = async (
   appRoot: string,
   options: VitNodePluginRoutesOptions,

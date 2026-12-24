@@ -46,7 +46,7 @@ const CHART_SHOWN = { opacity: 1, y: 0 } satisfies TargetAndTransition;
 
 const CHART_EXIT = {
   opacity: 0,
-  transition: { duration: 0.12, ease: "easeIn" },
+  transition: { duration: 0.12, ease: "easeOut" },
   y: -4,
 } satisfies TargetAndTransition;
 

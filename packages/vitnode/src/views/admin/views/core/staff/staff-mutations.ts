@@ -8,7 +8,8 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminAction,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
 
 export interface CreateStaffEntryInput {
@@ -22,19 +23,17 @@ export const createStaffEntry = async ({
   type,
   userId,
 }: CreateStaffEntryInput): Promise<AdminMutationResult<{ id: number }>> =>
-  await runAdminApiMutation({
-    expected: 201,
-    parse: async response => (await response.json()) as { id: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { roleId, userId }, params: { type } },
         method: "post",
         module: "admin/staff",
-        options: { credentials: "include" },
         path: "/entry/{type}",
       }),
-  });
+    201,
+  );
 
 export interface UpdateStaffPermissionsInput {
   id: string;
@@ -54,14 +53,8 @@ export const updateStaffPermissions = async ({
     unrestricted: boolean;
   }>
 > =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as {
-        permissions: PermissionsStaffArgs[];
-        unrestricted: boolean;
-      },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: {
@@ -70,10 +63,9 @@ export const updateStaffPermissions = async ({
         },
         method: "patch",
         module: "admin/staff",
-        options: { credentials: "include" },
         path: "/entry/{type}/{id}",
       }),
-  });
+  );
 
 /** Removes a staff entry. The API answers `200` with no body. */
 export const deleteStaffEntry = async ({
@@ -82,17 +74,14 @@ export const deleteStaffEntry = async ({
 }: {
   id: number | string;
   type: PermissionStaffType;
-}): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+}) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id: String(id), type } },
         method: "delete",
         module: "admin/staff",
-        options: { credentials: "include" },
         path: "/entry/{type}/{id}",
       }),
-  });
+  );

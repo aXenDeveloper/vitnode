@@ -4,12 +4,9 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
-import {
-  type AdminMutationResult,
-  runAdminApiMutation,
-} from "@/views/admin/views/core/shared/admin-mutation";
+import { runAdminAction } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export const FILE_ALT_POLICIES = ["automatic", "manual", "disabled"] as const;
 export type FileAltPolicy = (typeof FILE_ALT_POLICIES)[number];
@@ -39,15 +36,7 @@ export const fetchFileAlt: FileAltFetcher = async id => {
     path: "/{id}/alt",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a file's alt text",
-      `id=${id}`,
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "a file's alt text", `id=${id}`);
 };
 
 export const fileAltQueryRoot = adminQueryRoot("files-alt");
@@ -63,58 +52,41 @@ export const fileAltQueryOptions = (id: number) =>
     staleTime: RECORD_STALE_TIME,
   });
 
-const ok = () => true as const;
-
 export const saveFileAlt = async (
   id: number,
   body: { languageCode: string; text: string },
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { id } },
         method: "put",
         module: "admin/files",
-        options: { credentials: "include" },
         path: "/{id}/alt",
       }),
-  });
+  );
 
-export const removeFileAlt = async (
-  id: number,
-  languageCode: string,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+export const removeFileAlt = async (id: number, languageCode: string) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id }, query: { languageCode } },
         method: "delete",
         module: "admin/files",
-        options: { credentials: "include" },
         path: "/{id}/alt",
       }),
-  });
+  );
 
-export const saveFileAltPolicy = async (
-  id: number,
-  altPolicy: FileAltPolicy,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: ok,
-    request: async () =>
+export const saveFileAltPolicy = async (id: number, altPolicy: FileAltPolicy) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { altPolicy }, params: { id } },
         method: "put",
         module: "admin/files",
-        options: { credentials: "include" },
         path: "/{id}/alt-policy",
       }),
-  });
+  );

@@ -5,7 +5,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import { adminUserQueryKey } from "./user-query";
 
@@ -28,15 +28,12 @@ export const adminUserTermsQueryOptions = ({
         module: "admin/legal",
         path: "/members/{id}",
       });
-      if (!response.ok) {
-        throw new AdminRequestError(
-          response.status,
-          "a user's Terms of Service",
-          `id=${userId}`,
-        );
-      }
 
-      return await response.json();
+      return await readAdminJson(
+        response,
+        "a user's Terms of Service",
+        `id=${userId}`,
+      );
     },
     queryKey: [
       ...adminUserQueryKey({ adminUserId, id: String(userId) }),

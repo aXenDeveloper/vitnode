@@ -1,5 +1,6 @@
 import { buildRoute } from "@/builders";
 import { getNotificationPreferences } from "@/models/notifications/preferences";
+import { json } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import {
@@ -14,10 +15,7 @@ export const getNotificationPreferencesRoute = buildRoute({
       "Every notification type the installation offers, with the channels it may use and what the user currently receives.",
     path: "/preferences",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodNotificationPreferences } },
-        description: "Notification preferences",
-      },
+      200: json(zodNotificationPreferences, "Notification preferences"),
       ...unauthorizedResponse,
     },
   },

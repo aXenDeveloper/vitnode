@@ -161,6 +161,7 @@ export const useArticleEditor = ({
               to,
             }),
           );
+          freshness.rememberAiTranslation(to, field);
 
           return;
         }
@@ -243,7 +244,13 @@ export const useArticleEditor = ({
       const input = document.querySelector<HTMLInputElement>(
         'input[name="coverImageAlt"]',
       );
-      input?.scrollIntoView({ behavior: "smooth", block: "center" });
+      const reduce = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      input?.scrollIntoView({
+        behavior: reduce ? "auto" : "smooth",
+        block: "center",
+      });
       input?.focus({ preventScroll: true });
     }, 350);
   };

@@ -266,8 +266,7 @@ const EditRowAction = ({
   }
 
   // Dialog mode with nothing registered to open: no control at all, rather than
-  // a pencil that does nothing. The record is still reachable - `admin.edit.mode`
-  // only decides where the form appears, and the API is unchanged either way.
+  // a pencil that does nothing.
   if (!formDialog) return null;
 
   return (
@@ -706,6 +705,14 @@ const ContentRowActionsMenu = ({
     panel && isEditorialAction(panel.id)
       ? slots.rowPanels?.[panel.id]
       : undefined;
+  const panelProps = {
+    entry,
+    finalFocus: triggerRef,
+    onOpenChange: closePanel,
+    open: panel?.open ?? false,
+    singular,
+    title,
+  };
 
   return (
     <>
@@ -775,42 +782,23 @@ const ContentRowActionsMenu = ({
 
       {panel?.id === "duplicate" ? (
         <DuplicateRowPanel
-          entry={entry}
-          finalFocus={triggerRef}
+          {...panelProps}
           labelField={labelField}
           locale={locale}
           onDuplicated={onDuplicated}
-          onOpenChange={closePanel}
-          open={panel.open}
           row={row}
-          singular={singular}
-          title={title}
         />
       ) : null}
 
       {panel?.id === "move" ? (
-        <MoveRowPanel
-          entry={entry}
-          finalFocus={triggerRef}
-          labelField={labelField}
-          onOpenChange={closePanel}
-          open={panel.open}
-          row={row}
-          singular={singular}
-          title={title}
-        />
+        <MoveRowPanel {...panelProps} labelField={labelField} row={row} />
       ) : null}
 
       {panel?.id === "visibility" ? (
         <VisibilityRowPanel
+          {...panelProps}
           action={visibility.action}
-          entry={entry}
-          finalFocus={triggerRef}
-          onOpenChange={closePanel}
-          open={panel.open}
           row={row}
-          singular={singular}
-          title={title}
         />
       ) : null}
 
@@ -834,29 +822,16 @@ const ContentRowActionsMenu = ({
       ) : null}
 
       {panel?.id === "delete" ? (
-        <DeleteRowPanel
-          entry={entry}
-          finalFocus={triggerRef}
-          onOpenChange={closePanel}
-          open={panel.open}
-          row={row}
-          singular={singular}
-          title={title}
-        />
+        <DeleteRowPanel {...panelProps} row={row} />
       ) : null}
 
       {rowPanel && panel ? (
         <ContentRowPanelSlot
+          {...panelProps}
           currentVersion={versionOf(row)}
-          entry={entry}
-          finalFocus={triggerRef}
           itemId={row.id}
           {...(definition.localization.enabled ? { locale } : {})}
-          onOpenChange={closePanel}
-          open={panel.open}
           panel={rowPanel}
-          singular={singular}
-          title={title}
           {...(definition.editorial.enabled ? { version: versionOf(row) } : {})}
         />
       ) : null}

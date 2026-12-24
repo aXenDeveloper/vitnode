@@ -186,11 +186,9 @@ export interface ContentPublicService<TDefinition> {
 }
 
 /**
- * Which exposed fields and people one read projects.
- *
- * The detail response is every `publicApi.fields` entry; a list row may be a
- * subset of it (`publicApi.listFields`), and an internal read a smaller one
- * still. Always a subset: nothing here can name a field the allowlist does not.
+ * Which exposed fields and people one read projects: every `publicApi.fields`
+ * entry for a detail, `publicApi.listFields` for a list, fewer for an internal
+ * read. Never more than the allowlist names.
  */
 export interface ContentPublicProjection {
   fields: readonly string[];
@@ -302,8 +300,7 @@ export const createContentPublicProjector = <
         isContentReferenceCollection(definition.fields[name]),
     ),
   );
-  // Leaf-level privacy, resolved once: `seo` carries only the leaves the
-  // allowlist named, whatever else the group declares.
+  // `seo` carries only the leaves the allowlist named.
   const containers = [...groupPublicLeafPaths(exposed)].map(
     ([owner, leaves]) => ({
       leaves,
@@ -351,8 +348,7 @@ export const createContentPublicProjector = <
           : pick(value as Record<string, unknown>, leaves);
     }
 
-    // Only ever the hydrated summary: a bare user id that skipped hydration
-    // is dropped rather than published.
+    // A bare user id that skipped hydration is dropped, never published.
     for (const name of people) {
       const person = row[name];
 
@@ -408,8 +404,7 @@ export const contentPublicSelection = (
   ),
 ): Record<string, PgColumn> => ({
   id: columns.id,
-  // The user ids behind the to-one `publicApi.people`; the hydrator swaps each
-  // for a public summary and the projector never lets a bare id through.
+  // User ids behind the to-one `publicApi.people`, for the hydrator only.
   ...Object.fromEntries(
     contentPublicPeopleColumnFields(definition, projection.people).map(name => [
       name,
@@ -418,9 +413,8 @@ export const contentPublicSelection = (
   ),
   ...Object.fromEntries(
     projection.fields
-      // A collection has no column, and a repeatable leaf is a column on a
-      // child table - both are batch-loaded after the page is fetched. A group
-      // leaf *is* a column, and `contentTableColumns` registers it under its
+      // A collection has no column and a repeatable leaf is on a child table:
+      // both are batch-loaded later. A group leaf is a column under its
       // canonical path, so `columns["seo.title"]` resolves here.
       .filter(name => {
         const path = splitContentFieldPath(name);
@@ -502,9 +496,8 @@ export const createContentPublicService = <
   }
 
   const fields = definition.fields;
-  // `publicApi` cannot be enabled without publication, so this never throws
-  // here - it is what turns the erased column map into the two columns the
-  // predicate needs.
+  // Never throws, as `publicApi` requires publication; it turns the erased
+  // column map into the two columns the predicate needs.
   const published = publicationColumns(definition, columns);
   const parent = createContentParentVisibility(c, definition, columns);
   const withParent = <TSelection extends object>(selection: TSelection) =>
@@ -629,8 +622,7 @@ export const createContentPublicService = <
         name => columns[name],
       );
       const conditions = [
-        // Before pagination, so a page, its cursor and its count only ever
-        // know about records this viewer may read.
+        // Before pagination: page, cursor and count only know readable records.
         await contentPublicAccessCondition(c, definition, { actor }),
         contentPublicListCondition({ advanced, columns, definition }, hidden),
         buildFilterCondition({
@@ -651,8 +643,7 @@ export const createContentPublicService = <
             ...query,
             first: clampContentPublicPageSize(query.first),
             last: clampContentPublicPageSize(query.last),
-            // Folded into `where` above so the term is escaped; handing it to
-            // `withPagination` would build an unescaped `ilike`.
+            // Folded into `where` above: `withPagination` would not escape it.
             search: undefined,
           },
         },
@@ -678,9 +669,8 @@ export const createContentPublicService = <
         }) =>
           await c
             .get("db")
-            // The cursor value is projected by this statement and stripped from
-            // the row before `project` ever sees it, so the public allowlist is
-            // unchanged: it is pagination's own column, not a field.
+            // The cursor value is stripped from the row before `project` sees
+            // it: it is pagination's own column, not a public field.
             .select({ ...withParent(list.selection), ...cursorSelection })
             .from(table)
             .where(where)

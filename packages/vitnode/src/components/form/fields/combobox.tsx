@@ -3,6 +3,7 @@ import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
+import { OptionsError } from "@/components/options-error";
 import {
   Combobox,
   ComboboxChip,
@@ -21,15 +22,14 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useValueSwapEnter, valueSwapKey } from "@/components/ui/value-swap";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { ComboboxItemGroup, ComboboxOption } from "./combobox-groups";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import { groupComboboxItems } from "./combobox-groups";
 
 /** One option of an async combobox; the field stores the whole object. */
@@ -103,7 +103,7 @@ const useComboboxAsyncItems = ({
   queryKey?: readonly unknown[];
 }) => {
   const [search, setSearch] = React.useState("");
-  const { data, isLoading } = useQuery({
+  const { data, isError, isLoading, refetch } = useQuery({
     // `queryKey` is required wherever `fetchData` is - see the props type - so
     // the fallback below belongs to the synchronous case alone, whose query is
     // disabled and never holds an answer.
@@ -124,7 +124,12 @@ const useComboboxAsyncItems = ({
     setSearch(value);
   }, 500);
 
-  return { data, handleChangeSearch, isLoading };
+  return {
+    data,
+    handleChangeSearch,
+    isLoading,
+    onRetry: isError && !data ? () => void refetch() : undefined,
+  };
 };
 
 const useComboboxSource = ({
@@ -150,11 +155,12 @@ const useComboboxSource = ({
 }) => {
   const t = useTranslations("core.global");
   const isAsync = typeof fetchData === "function";
-  const { data, handleChangeSearch, isLoading } = useComboboxAsyncItems({
-    fetchData,
-    id,
-    queryKey,
-  });
+  const { data, handleChangeSearch, isLoading, onRetry } =
+    useComboboxAsyncItems({
+      fetchData,
+      id,
+      queryKey,
+    });
   const labelByValue = new Map(labels.map(item => [item.value, item.label]));
   const staticItemLabel = (item: string) => labelByValue.get(item) ?? item;
   const fallbackPlaceholder = placeholder ?? t("select_option");
@@ -179,6 +185,7 @@ const useComboboxSource = ({
       items: data ?? [],
       itemToStringLabel: undefined,
       onInputValueChange: onComboboxInputValueChange,
+      onRetry,
       staticItemLabel,
     };
   }
@@ -193,6 +200,7 @@ const useComboboxSource = ({
     items: enumItems,
     itemToStringLabel: staticItemLabel,
     onInputValueChange: onComboboxInputValueChange,
+    onRetry: undefined,
     staticItemLabel,
   };
 };
@@ -246,9 +254,12 @@ const ComboboxItemsList = ({
 
 const ComboboxPopupContent = ({
   isLoading,
+  onRetry,
   ...listProps
 }: React.ComponentProps<typeof ComboboxItemsList> & {
   isLoading: boolean;
+  /** Set when the options could not be loaded. */
+  onRetry?: () => void;
 }) => {
   const t = useTranslations("core.global");
 
@@ -260,6 +271,8 @@ const ComboboxPopupContent = ({
       </div>
     );
   }
+
+  if (onRetry) return <OptionsError onRetry={onRetry} />;
 
   return (
     <>
@@ -348,12 +361,8 @@ const toComboboxValue = <Value,>(
 export const AutoFormCombobox = ({
   label,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   description,
   placeholder,
   otherProps,
@@ -397,17 +406,13 @@ export const AutoFormCombobox = ({
   };
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={otherProps.isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={otherProps.isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <Combobox
         autoHighlight
         defaultValue={comboboxValue}
@@ -455,14 +460,12 @@ export const AutoFormCombobox = ({
             groupedItems={source.groupedItems}
             isAsync={source.isAsync}
             isLoading={source.isLoading}
+            onRetry={source.onRetry}
             renderItem={renderItem}
             staticItemLabel={source.staticItemLabel}
           />
         </ComboboxContent>
       </Combobox>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

@@ -77,6 +77,24 @@ const endOfStringLiteral = (source: string, start: number): number => {
   return source.length;
 };
 
+const endOfComment = (source: string, index: number): number => {
+  if (source[index] !== "/") return index;
+
+  if (source[index + 1] === "/") {
+    const newline = source.indexOf("\n", index);
+
+    return newline === -1 ? source.length : newline;
+  }
+
+  if (source[index + 1] === "*") {
+    const end = source.indexOf("*/", index + 2);
+
+    return end === -1 ? source.length : end + 2;
+  }
+
+  return index;
+};
+
 const closingBracketOf = (source: string, open: number): number => {
   let depth = 0;
   let index = open;
@@ -84,15 +102,9 @@ const closingBracketOf = (source: string, open: number): number => {
   while (index < source.length) {
     const char = source[index];
 
-    if (char === "/" && source[index + 1] === "/") {
-      const newline = source.indexOf("\n", index);
-      index = newline === -1 ? source.length : newline;
-      continue;
-    }
-
-    if (char === "/" && source[index + 1] === "*") {
-      const end = source.indexOf("*/", index + 2);
-      index = end === -1 ? source.length : end + 2;
+    const afterComment = endOfComment(source, index);
+    if (afterComment !== index) {
+      index = afterComment;
       continue;
     }
 
@@ -113,24 +125,6 @@ const closingBracketOf = (source: string, open: number): number => {
   }
 
   return -1;
-};
-
-const endOfComment = (source: string, index: number): number => {
-  if (source[index] !== "/") return index;
-
-  if (source[index + 1] === "/") {
-    const newline = source.indexOf("\n", index);
-
-    return newline === -1 ? source.length : newline;
-  }
-
-  if (source[index + 1] === "*") {
-    const end = source.indexOf("*/", index + 2);
-
-    return end === -1 ? source.length : end + 2;
-  }
-
-  return index;
 };
 
 type PluginsArrayScan =

@@ -54,31 +54,27 @@ export const TranslatedPostScene = () => {
               className="size-3.5 shrink-0"
               weight="duotone"
             />
-            <span className="grid min-w-0">
-              <Variant className="leading-relaxed" shown={translated}>
-                {t('notice')} ·{' '}
+            {/* One button for both states, so a press never hides the focused one. */}
+            <span className="grid min-w-0 leading-relaxed">
+              <span className="col-start-1 row-start-1">
+                {t(translated ? 'notice' : 'source')} ·{' '}
                 <button
                   className="text-primary cursor-pointer font-medium underline-offset-4 hover:underline"
                   onClick={() => {
-                    setPicked(0)
+                    setPicked(translated ? 0 : 1)
                   }}
                   type="button"
                 >
-                  {t('show_original')}
+                  {t(translated ? 'show_original' : 'show_translation')}
                 </button>
-              </Variant>
-              <Variant className="leading-relaxed" shown={!translated}>
-                {t('source')} ·{' '}
-                <button
-                  className="text-primary cursor-pointer font-medium underline-offset-4 hover:underline"
-                  onClick={() => {
-                    setPicked(1)
-                  }}
-                  type="button"
-                >
-                  {t('show_translation')}
+              </span>
+              {/* The other state's line keeps the height; a button, so it is sized like one. */}
+              <span aria-hidden className="invisible col-start-1 row-start-1">
+                {t(translated ? 'source' : 'notice')} ·{' '}
+                <button className="font-medium" tabIndex={-1} type="button">
+                  {t(translated ? 'show_translation' : 'show_original')}
                 </button>
-              </Variant>
+              </span>
             </span>
           </span>
         </span>

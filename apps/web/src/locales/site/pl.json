@@ -24,7 +24,6 @@
         },
         "ai": {
           "title": "Jeden post, czytany w każdym języku.",
-          "desc": "AI tłumaczy go raz, w ramach miesięcznego budżetu, który ustalasz.",
           "author": "Yuki",
           "source": "Oryginał",
           "notice": "Przetłumaczono z japońskiego",
@@ -86,6 +85,7 @@
       },
       "hero": {
         "copied": "Skopiowano",
+        "copy_failed": "Nie udało się skopiować. Polecenie jest zaznaczone, skopiuj je ręcznie.",
         "copy_command": "Skopiuj komendę instalacji",
         "start": "Stwórz aplikację",
         "title_line1": "Masz pomysł?",
@@ -98,78 +98,13 @@
         "back": "Zawołaj Kiti z powrotem",
         "admin": "Artykuły w AdminCP",
         "mobile": "Blog VitNode na telefonie",
-        "enlarge": "Powiększ widok „{screen}”",
-        "close": "Zamknij podgląd",
-        "pan": "Przewiń w bok, by zobaczyć cały panel",
         "see_app": "Zobacz aplikację",
         "made_by": "Stworzone przez <author>{name}</author>",
         "fewer_tokens": "Do {percent}% mniej tokenów AI"
       },
-      "ai": {
-        "diagram": "OpenAI, Anthropic, Google Gemini albo dowolny inny podłączony model zasila jeden miesięczny budżet, a ten budżet zasila każdą funkcję AI poniżej.",
-        "features": {
-          "write": {
-            "label": "Quick Ask",
-            "text": "Zaznacz tekst, a to okno otworzy się tuż obok. Popraw błędy, napisz inaczej, skróć albo złagodź odpowiedź pisaną w nerwach.",
-            "alt": "Strona nowego tematu na forum z zaznaczonym zdaniem w edytorze i otwartym obok oknem Quick Ask."
-          },
-          "translate": {
-            "label": "Tłumaczenia",
-            "text": "Czytelnicy dostają każdy post w swoim języku. Tłumaczenie powstaje raz i służy wszystkim, więc płacisz za nie też raz.",
-            "alt": "Temat na forum czytany po polsku, z dopiskiem pod postem, że został automatycznie przetłumaczony, i linkiem do oryginału."
-          },
-          "alt": {
-            "label": "Opisy zdjęć",
-            "text": "Każde wgrane zdjęcie jest opisywane raz, a opis idzie za nim do każdego języka, więc nikt nie wpisuje ręcznie „zdjęcie kota”. Tekst napisany przez Ciebie nigdy nie jest nadpisywany.",
-            "alt": "Ekran plików w AdminCP z otwartym oknem tekstu ALT dla zdjęcia mrożonej latte."
-          },
-          "review": {
-            "label": "Recenzja artykułu",
-            "text": "Zanim artykuł pójdzie w świat, blog go czyta i mówi, co jest niejasne albo czego brakuje, jak redaktor, który nigdy nie wzdycha. Nic się nie zmienia, dopóki nie zatwierdzisz poprawki.",
-            "alt": "Edytor artykułu w AdminCP z otwartą recenzją AI: 1 rzecz warta poprawy i 2 mile widziane."
-          },
-          "actions": {
-            "label": "Akcje AI",
-            "text": "Każda funkcja AI to przełącznik w AdminCP, z własnym modelem i limitami. Wyłączone to też ustawienie.",
-            "alt": "Ekran akcji AI w AdminCP: lista funkcji AI z wtyczki bloga i z rdzenia, każda z przełącznikiem."
-          },
-          "more": {
-            "label": "I więcej",
-            "text": "Wtyczki dodają własne akcje AI. Wszystkie korzystają z tego samego budżetu i trafiają do jednego podsumowania.",
-            "alt": "Podsumowanie AI w AdminCP: wydatki w tym miesiącu, koszt jednego uruchomienia, liczba uruchomień i wykres sumy narastającej."
-          }
-        },
-        "budget": {
-          "label": "Budżet miesięczny",
-          "unit": "miesięcznie",
-          "using": "Korzysta teraz:",
-          "waiting": "Czeka:",
-          "notice": "Miesięczny budżet został wykorzystany, więc nowe zadania AI czekają do kolejnego miesiąca albo do podniesienia limitu.",
-          "demo_spend": "Wydatki w demo: {amount}",
-          "used": "Wykorzystano {amount}"
-        },
-        "kicker": "AI w Twoich wtyczkach",
-        "title": "Ustal budżet.",
-        "accent": "Bez niespodzianek.",
-        "description": "Przesuń miesięczny limit i uruchom kilka zadań. VitNode może zatrzymać zapytania, które przekroczyłyby budżet zespołu. To przykładowe koszty, nie cennik dostawców.",
-        "providers_label": "Przykładowi dostawcy AI",
-        "jobs": {
-          "translate": "Przetłumacz 50 odpowiedzi",
-          "alt": "Opisz 20 zdjęć",
-          "review": "Sprawdź 10 szkiców"
-        },
-        "over_limit": "Ponad limit",
-        "run": "Uruchom przykład",
-        "left": "Zostało {amount} w tym miesiącu",
-        "paused": "AI wstrzymane · Podnieś limit, aby wznowić",
-        "reset": "Resetuj",
-        "explore": "Poznaj akcje AI"
-      },
       "pet": {
         "label": "Pogłaszcz Kiti, kota VitNode",
-        "nudge": "Strąć Kiti z bloku",
-        "hide": "Niech Kiti się schowa",
-        "read": "Niech Kiti przeczyta nagłówek"
+        "nudge": "Strąć Kiti z bloku"
       },
       "agent": {
         "copy_prompt": "Skopiuj prompt dla agenta",
@@ -248,9 +183,7 @@
             "line": "Zamień szkic w artykuł w każdym języku, w którym publikujesz.",
             "alt": "Edytor artykułu z tłumaczonymi polami tytułu, adresu URL, treści i okładką."
           }
-        },
-        "expand": "Powiększ widok „{title}”",
-        "close": "Zamknij zrzut ekranu"
+        }
       },
       "features": {
         "title": "Wypróbuj wbudowane funkcje.",
@@ -1039,6 +972,7 @@
           "first_plugin": "Zbuduj pierwszą wtyczkę",
           "package_manager": "Menedżer pakietów",
           "copied": "Skopiowano",
+          "copy_failed": "Nie udało się skopiować. Polecenie jest zaznaczone, skopiuj je ręcznie.",
           "copy_command": "Skopiuj komendę, która tworzy wtyczkę"
         },
         "ideas": {
@@ -1225,6 +1159,7 @@
           "copy_prompt": "Skopiuj prompt",
           "manual": "Ręczna konfiguracja",
           "copied": "Skopiowano komendę",
+          "copy_failed": "Nie udało się skopiować. Polecenie jest zaznaczone, skopiuj je ręcznie.",
           "copy": "Skopiuj {command}",
           "create": "Utwórz aplikację i otwórz jej folder.",
           "open": "Otwórz projekt VitNode. Zanim zmienisz bazę danych, zrób jej kopię.",

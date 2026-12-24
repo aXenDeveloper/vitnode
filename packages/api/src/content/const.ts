@@ -118,10 +118,6 @@ const localizedFieldKinds: ReadonlySet<string> = new Set(
 export const isLocalizableFieldKind = (kind: string): boolean =>
   localizedFieldKinds.has(kind);
 
-// ---------------------------------------------------------------------------
-// File fields
-// ---------------------------------------------------------------------------
-
 export const CONTENT_FILE_EXTENSION_PATTERN = /^\.[a-z0-9]+$/;
 
 /** `type/subtype`, lowercased. Parameters (`; charset=`) are not a file type. */
@@ -192,10 +188,6 @@ export const CONTENT_PROVENANCE_CODES = {
   recordMissing: "CONTENT_PROVENANCE_RECORD_MISSING",
   translationMissing: "CONTENT_PROVENANCE_TRANSLATION_MISSING",
 } as const;
-
-// ---------------------------------------------------------------------------
-// Advanced modeling (Stage 6)
-// ---------------------------------------------------------------------------
 
 /** What separates a container from its leaf in a canonical path: `seo.title`. */
 export const CONTENT_PATH_SEPARATOR = ".";
@@ -274,11 +266,9 @@ export const CONTENT_PUBLIC_EXPOSABLE_KINDS = [
   "container",
   "dateTime",
   "enum",
-  // A file is exposable, and what crosses is the normalised descriptor rather
-  // than the `core_files.id` the column holds: an identifier is useless to a
-  // reader with no route to resolve it, while the descriptor is already the
-  // allowlisted shape. `user` stays absent - publishing a person is a decision
-  // `core_users` gets to make, not a side effect of an article having an author.
+  // A file is exposed as its normalised descriptor, never as a `core_files.id`.
+  // `user` stays absent: publishing a person is not a side effect of an article
+  // having an author.
   "file",
   "number",
   "relation",
@@ -457,10 +447,6 @@ export const CONTENT_SCHEDULE_CODES = {
   order: "CONTENT_SCHEDULE_ORDER",
   unsupported: "CONTENT_SCHEDULE_UNSUPPORTED",
 } as const;
-
-// ---------------------------------------------------------------------------
-// Content delivery (Stage 8)
-// ---------------------------------------------------------------------------
 
 export const CONTENT_DELIVERY_TITLE_KINDS = ["text"] as const;
 

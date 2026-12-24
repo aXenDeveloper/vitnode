@@ -11,14 +11,13 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminAction,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_ROLE_GRANTS_SCREEN,
   adminScopedQueryKey,
@@ -47,15 +46,12 @@ const fetchRoleGrantsPage = async (params: AdminRoleGrantsParams) => {
     module: "admin/role-grants",
     path: "/list",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the temporary roles list",
-      describeAdminParams(params),
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the temporary roles list",
+    describeAdminParams(params),
+  );
 };
 
 export type AdminRoleGrantsPage = Awaited<
@@ -94,14 +90,8 @@ const fetchUserRoleGrants = async (userId: number) => {
     module: "admin/role-grants",
     path: "/user/{userId}",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the member's temporary roles",
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the member's temporary roles");
 };
 
 export type AdminUserRoleGrants = Awaited<
@@ -127,8 +117,6 @@ export const adminUserRoleGrantsQuery = ({
     staleTime: RECORD_STALE_TIME,
   });
 
-const options = { credentials: "include" } as const;
-
 export interface AdminRoleGrantInput {
   days: number;
   note: null | string;
@@ -144,58 +132,42 @@ export const createAdminRoleGrant = async (
 ): Promise<
   AdminMutationResult<{ expiresAt: Date | null | string; extended: boolean }>
 > =>
-  await runAdminApiMutation({
-    expected: 201,
-    parse: async response =>
-      (await response.json()) as {
-        expiresAt: Date | null | string;
-        extended: boolean;
-      },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body },
         method: "post",
         module: "admin/role-grants",
-        options,
         path: "/",
       }),
-  });
+    201,
+  );
 
 export const extendAdminRoleGrant = async (
   id: number,
   days: number,
 ): Promise<AdminMutationResult<{ expiresAt: Date | string }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as { expiresAt: Date | string },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { days }, params: { id } },
         method: "post",
         module: "admin/role-grants",
-        options,
         path: "/{id}/extend",
       }),
-  });
+  );
 
 /** `keep`: the member keeps the role for good; otherwise the previous role comes back. */
-export const endAdminRoleGrant = async (
-  id: number,
-  keep: boolean,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+export const endAdminRoleGrant = async (id: number, keep: boolean) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { keep }, params: { id } },
         method: "post",
         module: "admin/role-grants",
-        options,
         path: "/{id}/end",
       }),
-  });
+  );

@@ -5,7 +5,7 @@ import { Label } from '@vitnode/core/components/ui/label'
 import { serializeEmojiIcon } from '@vitnode/core/lib/emoji-icon'
 import React from 'react'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 type Allow = "['emoji', 'icon']" | "['emoji']" | "['icon']"
 
@@ -57,15 +57,9 @@ export default definePlayground<Values>({
   },
   controls: {
     allow: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(allow) => set({ allow: allow as Allow })}
-          options={Object.keys(ALLOW)}
-          value={values.allow}
-        />
-      ),
+      kind: 'select',
+      options: Object.keys(ALLOW),
+      showType: true,
     },
     allowRemove: { kind: 'boolean' },
     placeholder: { kind: 'text', placeholder: 'Pick an emoji or icon' },

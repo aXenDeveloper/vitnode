@@ -1,16 +1,12 @@
-import type { ContentfulStatusCode } from "hono/utils/http-status";
-
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import type { SSOApiPlugin } from "@/models/sso";
 
+import { formPost, requestSsoProviderJson } from "@/lib/sso-protocol";
 import { getRedirectUri } from "@/models/sso";
 
 import { GOOGLE_ICON } from "./icons";
-
-// A provider that stops answering would otherwise hang the sign-in request.
-const PROVIDER_TIMEOUT_MS = 10_000;
 
 /**
  * Sign in with Google: an SSO adapter for the API config's
@@ -72,54 +68,26 @@ export const GoogleSSOApiPlugin = ({
         throw new Error("Missing Google client ID or secret");
       }
 
-      const res = await fetch("https://oauth2.googleapis.com/token", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-          Accept: "application/json",
-        },
-        body: new URLSearchParams({
+      return await requestSsoProviderJson({
+        init: formPost({
           code,
           redirect_uri: redirectUri,
           grant_type: "authorization_code",
           client_id: clientId,
           client_secret: clientSecret,
         }),
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+        schema: tokenSchema,
+        step: "token",
+        url: "https://oauth2.googleapis.com/token",
       });
-
-      if (!res.ok) {
-        throw new HTTPException(
-          +res.status.toString() as ContentfulStatusCode,
-          {
-            message: "Internal error requesting token",
-          },
-        );
-      }
-
-      const { data, error } = tokenSchema.safeParse(await res.json());
-      if (error || !data) {
-        throw new HTTPException(400, {
-          message: "Invalid token response",
-        });
-      }
-
-      return data;
     },
     fetchUser: async ({ token_type, access_token }) => {
-      const res = await fetch("https://www.googleapis.com/oauth2/v1/userinfo", {
-        headers: {
-          Authorization: `${token_type} ${access_token}`,
-        },
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      const data = await requestSsoProviderJson({
+        init: { headers: { Authorization: `${token_type} ${access_token}` } },
+        schema: userSchema,
+        step: "profile",
+        url: "https://www.googleapis.com/oauth2/v1/userinfo",
       });
-      const dataFromRes = await res.json();
-      const { data, error } = userSchema.safeParse(dataFromRes);
-      if (error || !data) {
-        throw new HTTPException(400, {
-          message: "Invalid user response",
-        });
-      }
 
       if (!data.verified_email) {
         throw new HTTPException(400, {

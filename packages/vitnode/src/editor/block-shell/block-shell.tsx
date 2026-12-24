@@ -4,18 +4,16 @@ import { PencilIcon, TrashIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
-import { TooltipWithContent } from "@/components/ui/tooltip";
-
 import type { AnyBlockInstance } from "../../blocks/types";
 import type { EditorNodeRef, EditorZoneState } from "../state/types";
 import type { EditableBlockIssue } from "./issue";
 
-import { getDefaultBlockRegistry } from "../../blocks/registry";
 import { useVisualEditorActions, useVisualEditorPreview } from "../context";
 import { useEditorDnd } from "../dnd/context";
 import { useSortableNode } from "../dnd/use-sortable-node";
+import { EditorIconButton } from "../icon-button";
 import { refusesRemoval, zoneCapacity } from "../state/bounds";
+import { zoneRegistry } from "../state/capabilities";
 import { isRepairRemoval } from "../state/repair";
 import {
   DropIndicator,
@@ -79,9 +77,7 @@ export const EditableBlockShell = ({
 
   if (preview) return <>{children}</>;
 
-  const entry = (zone?.registry ?? getDefaultBlockRegistry())?.get(
-    instance.type,
-  );
+  const entry = zoneRegistry(zone)?.get(instance.type);
   const name = entry?.definition.name ?? instance.type;
   const issue = editableBlockIssue({
     allowedBlocks: zone?.allowedBlocks,
@@ -152,37 +148,29 @@ export const EditableBlockShell = ({
             : "pointer-events-none translate-y-1 opacity-0 group-focus-within/block:pointer-events-auto group-focus-within/block:translate-y-0 group-focus-within/block:opacity-100 group-hover/block:pointer-events-auto group-hover/block:translate-y-0 group-hover/block:opacity-100",
         )}
       >
-        <TooltipWithContent text={t("edit")}>
-          <Button
-            aria-label={t("block.edit", { name })}
-            onClick={() => {
-              dispatch({ ref: nodeRef, type: "select" });
-            }}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <PencilIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <EditorIconButton
+          label={t("block.edit", { name })}
+          onClick={() => {
+            dispatch({ ref: nodeRef, type: "select" });
+          }}
+          tooltip={t("edit")}
+        >
+          <PencilIcon aria-hidden weight="duotone" />
+        </EditorIconButton>
 
         <NodeToolbarSeparator />
 
-        <TooltipWithContent text={t("remove")}>
-          <Button
-            aria-label={t("block.remove", { name })}
-            className={NODE_DESTRUCTIVE_ACTION_CLASS}
-            disabled={removeRefused}
-            onClick={() => {
-              dispatch({ ref: nodeRef, type: "remove" });
-            }}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <TrashIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <EditorIconButton
+          className={NODE_DESTRUCTIVE_ACTION_CLASS}
+          disabled={removeRefused}
+          label={t("block.remove", { name })}
+          onClick={() => {
+            dispatch({ ref: nodeRef, type: "remove" });
+          }}
+          tooltip={t("remove")}
+        >
+          <TrashIcon aria-hidden weight="duotone" />
+        </EditorIconButton>
       </NodeToolbar>
 
       {issue === null ? null : (

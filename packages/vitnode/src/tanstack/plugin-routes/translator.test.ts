@@ -24,11 +24,8 @@ const NOTES = {
 };
 
 /**
- * The door `head` translates through.
- *
- * `head` runs outside the React tree - there is no provider to read, so
- * `useTranslations` cannot reach it - and this is what closes that gap without
- * making every route round-trip its title through `loaderData`.
+ * `head` runs outside the React tree, so it translates through this instead of
+ * `useTranslations`.
  */
 describe("a route's translator", () => {
   it("translates a full dotted key", async () => {
@@ -49,11 +46,7 @@ describe("a route's translator", () => {
     expect(t("@acme/notes.home.greeting", { name: "Ada" })).toBe("Cześć Ada");
   });
 
-  /**
-   * The messages are already in the cache - the loader warms them before `load`
-   * runs, and `head` runs after the loader - so a translator costs a cache read
-   * and never a request.
-   */
+  /** The loader warms the messages before `load` and `head` run. */
   it("asks for exactly the namespaces the route declared", async () => {
     const queryClient = clientWith(NOTES);
 
@@ -71,10 +64,7 @@ describe("a route's translator", () => {
     ).toEqual(["vitnode", "intl", "pl", "@acme/notes.home"]);
   });
 
-  /**
-   * Echoing the key back would put `@acme/notes.home.title` in a `<title>` and
-   * nothing would surface it until somebody read a search result.
-   */
+  /** Echoing the key back would ship it in a `<title>`. */
   it("refuses to translate for a route that declared no messages", async () => {
     const t = await pluginRouteTranslator(specWith([]), {
       locale: "pl",

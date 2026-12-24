@@ -5,6 +5,7 @@ import { AUDIT_PERMISSIONS, canAdminAudit } from "@/lib/audit/access";
 import { auditDetailOf } from "@/lib/audit/detail";
 import { findAuditLog, zodAuditDetail } from "@/lib/audit/query";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 export const activityLogDetailAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.activity_logs.canView,
@@ -19,10 +20,7 @@ export const activityLogDetailAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAuditDetail } },
-        description: "The entry",
-      },
+      200: json(zodAuditDetail, "The entry"),
       404: { description: "No such entry" },
     },
   },

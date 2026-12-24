@@ -37,7 +37,12 @@ export type PlaygroundControl<V extends PlaygroundValues> = (
       render: (context: PlaygroundControlContext<V>) => React.ReactNode
     }
   | { kind: 'number'; max?: number; min?: number; step?: number }
-  | { kind: 'select'; options?: readonly string[] }
+  | {
+      kind: 'select'
+      options?: readonly string[]
+      /** Keeps the row's type, for `options` that only stand for real values. */
+      showType?: boolean
+    }
   | { kind: 'text'; placeholder?: string }
 ) & {
   /** Disables the control while the other values make the prop moot. */
@@ -106,12 +111,15 @@ const Description = ({ children }: { children: React.ReactNode }) => (
 
 /** A select of literal values, for playground controls. */
 export const PlaygroundSelect = ({
+  'aria-label': ariaLabel,
   disabled,
   id,
   onChange,
   options,
   value,
 }: {
+  /** Names a select that is not the row's main control. */
+  'aria-label'?: string
   disabled?: boolean
   id: string
   onChange: (value: string) => void
@@ -125,7 +133,11 @@ export const PlaygroundSelect = ({
     }}
     value={value}
   >
-    <SelectTrigger className="w-full max-w-64 font-mono" id={id}>
+    <SelectTrigger
+      aria-label={ariaLabel}
+      className="w-full max-w-64 font-mono"
+      id={id}
+    >
       <SelectValue />
     </SelectTrigger>
     <SelectContent>
@@ -320,6 +332,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
           <span className="text-sm font-medium">Props</span>
           <Button
             disabled={!changed}
+            focusableWhenDisabled
             onClick={() => setValues(definition.initial)}
             size="sm"
             variant="ghost"
@@ -338,7 +351,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
                 key={name}
               >
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  {control && control.kind !== 'custom' ? (
+                  {control ? (
                     <label
                       className="font-mono text-sm font-medium wrap-anywhere"
                       htmlFor={id}
@@ -366,7 +379,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
                     <Description>{node.description}</Description>
                   ) : null}
                   {/* A select lists the literals and a switch says boolean, so their type would repeat it. */}
-                  {control?.kind === 'select' ||
+                  {(control?.kind === 'select' && !control.showType) ||
                   control?.kind === 'boolean' ? null : (
                     <span className="text-muted-foreground font-mono text-xs break-words">
                       {node.type}

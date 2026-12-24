@@ -128,9 +128,8 @@ const harness = async ({
   };
   app.use("*", context);
 
-  // The two fixtures are structurally different content types, and the harness
-  // only needs their routes - so the union collapses here rather than making
-  // every caller generic.
+  // The harness only needs their routes, so the union of the two fixtures
+  // collapses here.
   for (const { handler, route } of buildContentRoutes(
     model as typeof searchable,
     { pluginId: PLUGIN_ID },
@@ -434,8 +433,6 @@ describe("content search lifecycle synchronization", () => {
     });
 
     it("keeps the mutation successful when the logger fails too", async () => {
-      // The logger writes to the database, so it can be down for the same reason
-      // the search engine is. Both are best effort after a committed write.
       const consoleError = vi
         .spyOn(console, "error")
         .mockImplementation(() => undefined);
@@ -456,8 +453,7 @@ describe("content search lifecycle synchronization", () => {
         expect(res.status).toBe(200);
         await expect(res.json()).resolves.toMatchObject({ changed: true });
 
-        // The structured line was attempted, then the console stood in for it -
-        // still carrying the original search error, not the logger's.
+        // The console carries the original search error, not the logger's.
         expect(logged).toHaveLength(1);
         expect(consoleError).toHaveBeenCalledTimes(1);
         const fallback = String(consoleError.mock.calls[0][0]);

@@ -18,9 +18,9 @@ import { AutoFormSelect } from "@/components/form/fields/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 import { contentErrorKey } from "../../lib/mutation-feedback";
+import { ContentPanelError, ContentPanelSkeleton } from "../content-panel";
 import { contentSchedulesQueryOptions } from "../editorial-query";
 import { useContentEditorialTransport } from "../editorial-transport";
 
@@ -60,9 +60,7 @@ const ScheduleRow = ({
       </span>
 
       {overdue ? (
-        <span className="text-xs text-amber-700 dark:text-amber-400">
-          {t("overdue")}
-        </span>
+        <span className="text-warn text-xs">{t("overdue")}</span>
       ) : null}
 
       {schedule.lastError ? (
@@ -75,7 +73,7 @@ const ScheduleRow = ({
       ) : null}
 
       {schedule.effectsError ? (
-        <span className="w-full text-xs wrap-break-word text-amber-700 dark:text-amber-400">
+        <span className="text-warn w-full text-xs wrap-break-word">
           {t("effects_failed")}
         </span>
       ) : null}
@@ -83,7 +81,7 @@ const ScheduleRow = ({
       {pending ? (
         <Button
           aria-label={t("cancel")}
-          className="ml-auto"
+          className="ms-auto"
           disabled={cancelling}
           isLoading={cancelling}
           onClick={() => {
@@ -102,7 +100,7 @@ const ScheduleRow = ({
       ) : (
         <CheckIcon
           aria-hidden
-          className="text-muted-foreground ml-auto size-4"
+          className="text-muted-foreground ms-auto size-4"
         />
       )}
     </li>
@@ -141,15 +139,18 @@ export const SchedulePanel = ({
     });
   };
 
-  if (schedules.isPending)
-    return (
-      <div className="flex items-center justify-center">
-        <Spinner size="xl" />
-      </div>
-    );
+  // A retry keeps the form, with what was typed into it.
+  const isRetrying = schedules.isPending && schedules.errorUpdateCount > 0;
+  if (schedules.isPending && !isRetrying) return <ContentPanelSkeleton />;
 
   const edges = schedules.data?.edges ?? [];
   const pending = edges.filter(entry => entry.status === "pending");
+
+  const describeFailure = (status: number | undefined): string => {
+    const key = contentErrorKey(status);
+
+    return key ? tContentErrors(key) : tErrors("internal_server_error");
+  };
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
     const timing = contentScheduleTimingError({
@@ -179,7 +180,6 @@ export const SchedulePanel = ({
     );
 
     if (mutation.error !== undefined) {
-      const key = contentErrorKey(mutation.status);
       const description = mutation.rejection
         ? t(
             mutation.rejection.code === "CONTENT_SCHEDULE_ORDER"
@@ -188,9 +188,7 @@ export const SchedulePanel = ({
                 ? "errors.in_past"
                 : "errors.unsupported",
           )
-        : key
-          ? tContentErrors(key)
-          : tErrors("internal_server_error");
+        : describeFailure(mutation.status);
 
       toast.error(tErrors("title"), { description });
 
@@ -224,11 +222,8 @@ export const SchedulePanel = ({
                 );
 
                 if (mutation.error !== undefined) {
-                  const key = contentErrorKey(mutation.status);
                   toast.error(tErrors("title"), {
-                    description: key
-                      ? tContentErrors(key)
-                      : tErrors("internal_server_error"),
+                    description: describeFailure(mutation.status),
                   });
 
                   return;
@@ -241,8 +236,14 @@ export const SchedulePanel = ({
             />
           ))}
         </ul>
-      ) : (
+      ) : schedules.data && !schedules.isError ? (
         <p className="text-muted-foreground text-sm">{t("empty")}</p>
+      ) : (
+        <ContentPanelError
+          description={tErrors("internal_server_error")}
+          isRetrying={isRetrying}
+          onRetry={() => void schedules.refetch()}
+        />
       )}
 
       <p className="text-muted-foreground flex items-start gap-2 text-xs leading-relaxed">
@@ -286,7 +287,14 @@ export const SchedulePanel = ({
         ]}
         formSchema={formSchema}
         onSubmit={onSubmit}
-        submitButtonProps={{ children: t("submit") }}
+        submitButtonProps={{
+          children: (
+            <>
+              <CalendarDotsIcon aria-hidden weight="duotone" />
+              {t("submit")}
+            </>
+          ),
+        }}
       />
     </div>
   );

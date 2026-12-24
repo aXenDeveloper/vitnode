@@ -58,55 +58,73 @@ const ContentContainerPoliciesFormContent = React.lazy(async () =>
   })),
 );
 
+interface ContainerSheetProps {
+  container: AdminContentContainer | undefined;
+  formKey: number;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}
+
+const ContainerSheetFrame = ({
+  children,
+  desc,
+  onOpenChange,
+  open,
+  title,
+}: Pick<ContainerSheetProps, "onOpenChange" | "open"> & {
+  children: React.ReactNode;
+  desc: null | string;
+  title: string;
+}) => (
+  <Dialog onOpenChange={onOpenChange} open={open}>
+    <SheetContent
+      className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+      side="right"
+    >
+      <SheetHeader className="border-b pe-12">
+        <SheetTitle className="text-balance">{title}</SheetTitle>
+        <SheetDescription className="truncate">{desc}</SheetDescription>
+      </SheetHeader>
+
+      <React.Suspense fallback={<FormFieldsPendingSkeleton footer="sheet" />}>
+        {children}
+      </React.Suspense>
+    </SheetContent>
+  </Dialog>
+);
+
 export const ContentContainerSheet = ({
+  container,
   formKey,
+  mode,
   onOpenChange,
   open,
   ...form
-}: Omit<ContentContainerFormProps, "container"> & {
-  container: AdminContentContainer | undefined;
-  formKey: number;
-  mode: "create" | "edit";
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}) => {
+}: ContainerSheetProps &
+  Omit<ContentContainerFormProps, "container"> & {
+    mode: "create" | "edit";
+  }) => {
   const t = useTranslations("core.containers");
-  const { container, mode, ...rest } = form;
   const isEdit = mode === "edit";
+  const noun = contentNounArgs(form.labels.singular);
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <SheetContent
-        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
-        side="right"
-      >
-        <SheetHeader className="border-b pe-12">
-          <SheetTitle className="text-balance">
-            {t(
-              isEdit ? "edit.title" : "create.title",
-              contentNounArgs(form.labels.singular),
-            )}
-          </SheetTitle>
-          <SheetDescription className="truncate">
-            {isEdit && container
-              ? containerLabel(container)
-              : t("create.desc", contentNounArgs(form.labels.singular))}
-          </SheetDescription>
-        </SheetHeader>
-
-        {isEdit && !container ? null : (
-          <React.Suspense
-            fallback={<FormFieldsPendingSkeleton footer="sheet" />}
-          >
-            <ContentContainerFormContent
-              container={isEdit ? container : undefined}
-              key={formKey}
-              {...rest}
-            />
-          </React.Suspense>
-        )}
-      </SheetContent>
-    </Dialog>
+    <ContainerSheetFrame
+      desc={
+        isEdit && container ? containerLabel(container) : t("create.desc", noun)
+      }
+      onOpenChange={onOpenChange}
+      open={open}
+      title={t(isEdit ? "edit.title" : "create.title", noun)}
+    >
+      {isEdit && !container ? null : (
+        <ContentContainerFormContent
+          container={isEdit ? container : undefined}
+          key={formKey}
+          {...form}
+        />
+      )}
+    </ContainerSheetFrame>
   );
 };
 
@@ -116,40 +134,25 @@ export const ContentContainerPoliciesSheet = ({
   onOpenChange,
   open,
   ...form
-}: Omit<ContentContainerPoliciesFormProps, "container"> & {
-  container: AdminContentContainer | undefined;
-  formKey: number;
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}) => {
+}: ContainerSheetProps &
+  Omit<ContentContainerPoliciesFormProps, "container">) => {
   const t = useTranslations("core.containers.policies");
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <SheetContent
-        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
-        side="right"
-      >
-        <SheetHeader className="border-b pe-12">
-          <SheetTitle className="text-balance">{t("title")}</SheetTitle>
-          <SheetDescription className="truncate">
-            {container ? containerLabel(container) : null}
-          </SheetDescription>
-        </SheetHeader>
-
-        {container ? (
-          <React.Suspense
-            fallback={<FormFieldsPendingSkeleton footer="sheet" />}
-          >
-            <ContentContainerPoliciesFormContent
-              container={container}
-              key={formKey}
-              {...form}
-            />
-          </React.Suspense>
-        ) : null}
-      </SheetContent>
-    </Dialog>
+    <ContainerSheetFrame
+      desc={container ? containerLabel(container) : null}
+      onOpenChange={onOpenChange}
+      open={open}
+      title={t("title")}
+    >
+      {container ? (
+        <ContentContainerPoliciesFormContent
+          container={container}
+          key={formKey}
+          {...form}
+        />
+      ) : null}
+    </ContainerSheetFrame>
   );
 };
 

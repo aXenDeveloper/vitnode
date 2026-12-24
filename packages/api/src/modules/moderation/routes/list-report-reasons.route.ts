@@ -5,8 +5,7 @@ import {
   listReportReasons,
   reportReasonSchema,
 } from "@/lib/moderation/report-reasons";
-
-import { json } from "../moderation.schema";
+import { json } from "@/modules/openapi";
 
 export const listReportReasonsRoute = buildRoute({
   route: {

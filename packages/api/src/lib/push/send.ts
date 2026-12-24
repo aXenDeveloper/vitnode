@@ -44,8 +44,8 @@ export type PushUrgency = "high" | "low" | "normal" | "very-low";
 /**
  * What became of one send. `gone`: the subscription expired or was revoked
  * (`404`/`410`), delete it. `rejected`: the push service will never accept
- * this request as it is (`400`, `403`, `413`). `retry`: a temporary failure
- * (`429`, `5xx`, network).
+ * this request as it is (`400`, `403`, `413`, a redirect). `retry`: a temporary
+ * failure (`429`, `5xx`, network).
  */
 export interface PushSendOutcome {
   status: number;
@@ -126,7 +126,8 @@ export const sendWebPush = async ({
         ...(topic ? { topic } : {}),
       },
       method: "POST",
-      redirect: "error",
+      // Workers reject "error". An unfollowed redirect comes back as `rejected`.
+      redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
     await response.body?.cancel();

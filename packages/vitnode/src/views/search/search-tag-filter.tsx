@@ -2,27 +2,20 @@ import type { ContentTagSummary } from "@vitnode/api/content";
 
 import {
   HashIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
   TrashIcon,
   WarningIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { CONTENT_TAG_LIMITS } from "@vitnode/api/content/tags/normalize";
-import React from "react";
 import { useDebounce } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { FilterGroup, FilterPicker } from "./search-filter-parts";
 import { searchTagFacetsQueryOptions } from "./search-filters-query";
 import { SEARCH_TERM_DEBOUNCE_MS } from "./search-params";
 
@@ -111,7 +104,7 @@ const TagOptions = ({
 
   return data.tags.map(tag => (
     <button
-      className="hover:bg-muted focus-visible:bg-muted flex min-h-9 items-center gap-2 rounded-md px-2 text-start text-sm focus-visible:outline-none"
+      className="hover:bg-muted focus-visible:bg-muted flex min-h-9 items-center gap-2 rounded-md px-2 text-start text-sm focus-visible:outline-none pointer-coarse:min-h-11"
       key={tag.id}
       onClick={() => onPick(tag)}
       type="button"
@@ -144,27 +137,13 @@ export const SearchTagGroup = ({
   value: readonly string[];
 }) => {
   const t = useTranslations("core.tags");
-  const tFilters = useTranslations("core.search.filters");
-  const [open, setOpen] = React.useState(false);
-  const [term, setTerm] = React.useState("");
   const full = value.length >= CONTENT_TAG_LIMITS.maxSearchTags;
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-1">
-      <div className="flex items-center justify-between gap-2 px-2 pb-1">
-        <legend className="text-foreground text-sm font-semibold">
-          {t("filter_label")}
-        </legend>
-        {value.length > 0 && (
-          <button
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
-            onClick={() => onChange([])}
-            type="button"
-          >
-            {tFilters("reset")}
-          </button>
-        )}
-      </div>
+    <FilterGroup
+      label={t("filter_label")}
+      onReset={value.length > 0 ? () => onChange([]) : undefined}
+    >
       <div className="px-2">
         <div className="bg-card border-input flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border p-1.5 shadow-xs">
           {value.map(slug => (
@@ -175,67 +154,28 @@ export const SearchTagGroup = ({
             />
           ))}
           {!full && (
-            <Popover
-              onOpenChange={next => {
-                setOpen(next);
-                if (!next) setTerm("");
-              }}
-              open={open}
-            >
-              <PopoverTrigger
-                render={
-                  <button
-                    className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-7 items-center gap-1 rounded-full px-2 text-sm focus-visible:ring-2 focus-visible:outline-none [&_svg_path[opacity]]:hidden"
-                    type="button"
+            <FilterPicker
+              label={t("filter_add")}
+              renderOptions={({ close, open, term }) =>
+                open && (
+                  <TagOptions
+                    onPick={tag => {
+                      close();
+                      if (!value.includes(tag.slug)) {
+                        onChange([...value, tag.slug]);
+                      }
+                    }}
+                    selected={value}
+                    term={term}
                   />
-                }
-              >
-                <PlusIcon aria-hidden className="size-4" />
-                {t("filter_add")}
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                className="flex w-72 flex-col gap-0 p-0"
-              >
-                <label className="relative flex items-center border-b">
-                  <span className="sr-only">{t("filter_search")}</span>
-                  <MagnifyingGlassIcon
-                    aria-hidden
-                    className="text-muted-foreground pointer-events-none absolute start-3 size-4"
-                    weight="duotone"
-                  />
-                  <input
-                    autoComplete="off"
-                    className="h-11 w-full bg-transparent ps-9 pe-3 text-base outline-none"
-                    data-1p-ignore
-                    onChange={event => setTerm(event.target.value)}
-                    placeholder={t("filter_search")}
-                    spellCheck={false}
-                    type="search"
-                    value={term}
-                  />
-                </label>
-                <div className="flex max-h-72 flex-col gap-0.5 overflow-y-auto p-1">
-                  {open && (
-                    <TagOptions
-                      onPick={tag => {
-                        setOpen(false);
-                        setTerm("");
-                        if (!value.includes(tag.slug)) {
-                          onChange([...value, tag.slug]);
-                        }
-                      }}
-                      selected={value}
-                      term={term}
-                    />
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
+                )
+              }
+              searchLabel={t("filter_search")}
+            />
           )}
         </div>
       </div>
-    </fieldset>
+    </FilterGroup>
   );
 };
 

@@ -328,6 +328,8 @@ export const LightboxSlide = ({
     const state = gesture.current;
     const [a, b] = [...state.pointers.values()];
     if (!a || !b) return;
+    // The first finger may have been dragging the picture away.
+    if (state.mode === "dismiss") onDragProgress(1);
     state.mode = "pinch";
     state.pinch = {
       distance: Math.max(1, distance(a, b)),

@@ -5,7 +5,7 @@ import { Badge } from '@vitnode/core/components/ui/badge'
 import { type DemoUser, demoUsers } from '../../examples/data-table-demo-users'
 import { resolveLocalTable } from '../../local-table-data'
 import { type ColumnDef, DataTable } from '../../preview-data-table'
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 const FILTER_SETS = ['Status', 'Status and Role'] as const
 
@@ -58,15 +58,9 @@ export default definePlayground<Values>({
   initial: { filters: 'Status and Role', filtersLayout: 'inline' },
   controls: {
     filters: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(filters) => set({ filters: filters as Values['filters'] })}
-          options={FILTER_SETS}
-          value={values.filters}
-        />
-      ),
+      kind: 'select',
+      options: FILTER_SETS,
+      showType: true,
     },
     filtersLayout: { kind: 'select' },
   },

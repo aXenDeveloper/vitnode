@@ -20,13 +20,14 @@ import {
   hasWarningPermission,
   viewableWarningsCondition,
 } from "@/lib/moderation/warnings/access";
+import { json } from "@/modules/openapi";
 
 import { loadReportPeople } from "../lib/people";
 import {
   serializeStaffWarnings,
   staffWarningSchema,
 } from "../lib/warnings-view";
-import { json, reportPersonSchema } from "../moderation.schema";
+import { reportPersonSchema } from "../moderation.schema";
 import { commonResponses } from "../warnings.schema";
 
 const statusCondition = (

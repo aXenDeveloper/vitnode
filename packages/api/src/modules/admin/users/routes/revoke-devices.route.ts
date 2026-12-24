@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { revokeSessions } from "@/models/session-revoke";
+import { json } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 import {
@@ -24,14 +25,10 @@ export const revokeUserDevicesAdminRoute = buildRoute({
       params: z.object({ id: zodTargetUserIdParam }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ ok: z.literal(true) }),
-          },
-        },
-        description: "Every session of the user ended",
-      },
+      200: json(
+        z.object({ ok: z.literal(true) }),
+        "Every session of the user ended",
+      ),
       403: {
         description: "Access Denied",
       },

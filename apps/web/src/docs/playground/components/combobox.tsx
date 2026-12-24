@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from '@vitnode/core/components/ui/avatar'
 import { ComboboxMatch } from '@vitnode/core/components/ui/combobox'
 import { z } from 'zod'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 interface Values extends Record<string, unknown> {
   description: string
@@ -149,15 +149,9 @@ export default definePlayground<Values>({
     label: { kind: 'text' },
     description: { kind: 'text' },
     labels: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(value) => set({ labels: value as Values['labels'] })}
-          options={['flat', 'grouped']}
-          value={values.labels}
-        />
-      ),
+      kind: 'select',
+      options: ['flat', 'grouped'],
+      showType: true,
     },
     placeholder: { kind: 'text', placeholder: 'Select an option' },
     multiple: { kind: 'boolean' },

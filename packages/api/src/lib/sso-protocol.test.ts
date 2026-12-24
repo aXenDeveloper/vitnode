@@ -166,6 +166,16 @@ describe("calling a provider", () => {
       async () => Promise.resolve(Response.json({ error: "invalid_grant" })),
     ],
     [
+      "a redirect",
+      async () =>
+        Promise.resolve(
+          Response.json(
+            { access_token: "a" },
+            { headers: { Location: "https://elsewhere.test" }, status: 307 },
+          ),
+        ),
+    ],
+    [
       "a timeout",
       async () => Promise.reject(new DOMException("timeout", "TimeoutError")),
     ],
@@ -187,7 +197,7 @@ describe("calling a provider", () => {
     },
   );
 
-  it("bounds every request with a timeout", async () => {
+  it("bounds every request with a timeout and follows no redirect", async () => {
     const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) =>
       Promise.resolve(Response.json({ access_token: "a" })),
     );
@@ -200,6 +210,8 @@ describe("calling a provider", () => {
     });
 
     expect(fetch.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    // Workers throw on "error", which would fail every sign-in.
+    expect(fetch.mock.calls[0]?.[1]?.redirect).toBe("manual");
   });
 });
 

@@ -406,6 +406,15 @@ export const contentCommentsActivityQueryOptions = ({
     staleTime: 10_000,
   });
 
+const readPermissions = async <TId extends ContentId>(
+  res: ContentCommentsApiResponse,
+) => {
+  if (!res.ok) throw new Error("Loading permissions failed.");
+
+  // The typed response's `2xx` member is the permissions route's answer.
+  return (await res.json()) as ContentPermissionsResponse<TId>;
+};
+
 /**
  * Warms what `useContentComments` asks `permissions` for the comments a
  * loader already fetched, so a moderator's checkboxes, **Select all** and
@@ -426,15 +435,6 @@ export const contentCommentsActivityQueryOptions = ({
  * });
  * ```
  */
-const readPermissions = async <TId extends ContentId>(
-  res: ContentCommentsApiResponse,
-) => {
-  if (!res.ok) throw new Error("Loading permissions failed.");
-
-  // The typed response's `2xx` member is the permissions route's answer.
-  return (await res.json()) as ContentPermissionsResponse<TId>;
-};
-
 export const queryContentCommentPermissions = async <TId extends ContentId>(
   queryClient: QueryClient,
   {
@@ -578,6 +578,8 @@ export interface ContentCommentsController<
   closedToViewer: boolean;
   /** Whether a signed-in visitor is kept from commenting by access rules. */
   commentLocked: boolean;
+  /** Comments with an edit or reply form open, as `trackDraft` reported them. */
+  draftIds: readonly TId[];
   /** Which actions the plugin wired up. A button also needs the server's `can*` answer. */
   features: {
     create: boolean;
@@ -833,7 +835,7 @@ const useLiveThread = <R extends ContentCommentsApiResponse, TRecord>({
  * given - and a second action on the same thread waits until the first one
  * settles. With `live`, other readers' changes arrive over the shared
  * WebSocket: changed branches are re-read and merged in place, new comments
- * wait for `showNewComments()`, and a failed background read keeps the
+ * are listed in `newCommentIds`, and a failed background read keeps the
  * comments on screen and sets `refreshError`.
  *
  * It renders nothing and shows no messages: hand it to `ContentComments` for
@@ -1025,8 +1027,14 @@ export const useContentComments = <
       live?.reconcile({ jitter: reconnect });
     },
   });
+  // One entry per open form, so a comment being edited and answered at once
+  // stays until both close.
+  const [draftIds, setDraftIds] = React.useState<readonly TId[]>([]);
   const trackDraft = React.useCallback(
     (id: TId, open: boolean) => {
+      setDraftIds(ids =>
+        open ? [...ids, id] : ids.filter((_, at) => at !== ids.lastIndexOf(id)),
+      );
       live?.trackDraft(id, open);
     },
     [live],
@@ -1205,6 +1213,7 @@ export const useContentComments = <
       report: Boolean(report),
       warn: Boolean(report),
     },
+    draftIds,
     field,
     hasMore: comments.hasNextPage,
     newCommentIds,
@@ -1299,7 +1308,7 @@ export const useContentComments = <
       visibility
         ? await run(id, "unhide", async () => await visibility.unhide(id))
         : missing,
-    userId: session.data?.user?.id ?? null,
+    userId: viewerId,
     written: async record => {
       const target = lastWriteRef.current;
       lastWriteRef.current = null;

@@ -59,15 +59,10 @@ export type ContentOnDelete = "cascade" | "restrict" | "set null";
 /** Flattens intersections so editor tooltips show the real shape. */
 export type Prettify<T> = { [K in keyof T]: T[K] } & {};
 
-// ---------------------------------------------------------------------------
-// Field descriptors
-//
-// Descriptors are plain, JSON-shaped data: no Drizzle, no React, no Hono. Only
-// `relation.target` is a function, and only so two content types can reference
-// each other without a circular import. `required` and `nullable` are literal
-// type parameters because create-input optionality and value nullability are
-// derived from them.
-// ---------------------------------------------------------------------------
+// Descriptors are plain, JSON-shaped data; only `relation.target` is a
+// function, so two content types can reference each other without a circular
+// import. `required` and `nullable` are literal type parameters because
+// create-input optionality and value nullability are derived from them.
 
 /** Lets a registered AI action suggest a field's value in the AdminCP form. */
 export interface ContentFieldAiAssist {
@@ -114,14 +109,12 @@ export interface ContentTextField<
   TLocalized extends boolean = boolean,
 > extends ContentFieldShared<TRequired, TNullable> {
   ai?: ContentFieldAiAssist;
-  // Declared non-optional (but possibly `undefined`) so `HasColumnDefault` can
-  // tell "no default" from "defaulted": an optional property would always
-  // include `undefined` in its type and the distinction would be lost.
+  // Not optional: `undefined` in the type would hide "no default" from
+  // `HasColumnDefault`.
   defaultValue: TDefault;
   kind: "text";
-  // Non-optional and literal, for the same reason `required` and `nullable` are:
-  // every partition in this file keys off `{ localized: true }`, and an optional
-  // `boolean | undefined` would resolve every field to the shared branch.
+  // Literal: an optional `boolean | undefined` would resolve every field to the
+  // shared branch of the partitions below.
   localized: TLocalized;
   maxLength?: number;
   minLength?: number;
@@ -408,10 +401,6 @@ export type ContentFieldsConstraint<
 /** Fields that hold a foreign key to another row. */
 export type ContentReferenceField = ContentRelationField | ContentUserField;
 
-// ---------------------------------------------------------------------------
-// Value inference
-// ---------------------------------------------------------------------------
-
 type ApplyNullable<TValue, TField> = TField extends { nullable: true }
   ? null | TValue
   : TValue;
@@ -536,16 +525,10 @@ type RequiredFieldKeys<TFields> = {
   [K in keyof TFields]: TFields[K] extends { required: true } ? K : never;
 }[keyof TFields];
 
-// ---------------------------------------------------------------------------
-// Shared / localized partition
-//
-// One rule, stated once as a type and once (in `partitionContentFields`) as
-// runtime data: a field is localized when its descriptor carries the literal
-// `localized: true`, and shared otherwise. The erased
-// `AnyContentTypeDefinition` carries `localized?: boolean`, which does not
-// extend `true`, so every field of an erased definition is shared - which is
-// exactly how a Stage 1-4 content type behaved before localization existed.
-// ---------------------------------------------------------------------------
+// A field is localized when its descriptor carries the literal `localized:
+// true`, and shared otherwise. `partitionContentFields` states the same rule at
+// runtime. The erased `AnyContentTypeDefinition` has `localized?: boolean`, so
+// all its fields are shared.
 
 type LocalizedFieldKeys<TFields> = {
   [K in keyof TFields]: TFields[K] extends { localized: true } ? K : never;
@@ -606,12 +589,8 @@ export type ContentRepeatableLeafPath<TFields> = string &
 
 /**
  * Everything `changedFields` may name, and everything a nested validation error
- * is keyed by: a scalar field, a group **leaf** path, or a collection name.
- *
- * A group never appears whole - `seo` moving is always one or more of
- * `seo.title`, `seo.description`. A collection always appears whole: which
- * child of `faq` moved is a question the revision snapshot answers, not
- * something a cache tag or an event payload branches on.
+ * is keyed by: a scalar field, a group leaf path (never the group whole), or a
+ * collection name (always whole).
  */
 export type ContentChangedPath<TDefinition> =
   | (CollectionFieldKeys<ContentFieldsOf<TDefinition>> & string)
@@ -619,11 +598,8 @@ export type ContentChangedPath<TDefinition> =
   | (ScalarColumnFieldKeys<ContentFieldsOf<TDefinition>> & string);
 
 /**
- * Field names of a to-many reference - a `relation` or a `user`.
- *
- * One name for both, because the collection API they key is one API: `add`,
- * `remove`, `reorder` and `set` are the same four operations over the same
- * junction rows whether the target is a category or a person.
+ * Field names of a to-many reference - a `relation` or a `user`, as the
+ * collection API (`add`, `remove`, `reorder`, `set`) is the same for both.
  */
 export type ContentRelationCollectionName<TDefinition> = string &
   {
@@ -645,12 +621,9 @@ export type ContentRepeatableFieldName<TDefinition> = string &
   }[keyof ContentFieldsOf<TDefinition>];
 
 /**
- * The advanced collections of one record, loaded on demand.
- *
- * Deliberately **not** part of {@link ContentSelect}: a to-many relation and a
- * repeatable are each an extra query, and an admin list that returned them
- * would issue one per row. They are batch-loaded for a detail read and for the
- * public projections that ask for them, and nowhere else.
+ * The advanced collections of one record, loaded on demand. Not part of {@link
+ * ContentSelect}: each is an extra query, so they are only batch-loaded for a
+ * detail read and for the public projections that ask for them.
  */
 export type ContentAdvancedValues<TDefinition> = Prettify<{
   [
@@ -677,10 +650,6 @@ type CreateValuesOf<TFields, TKeys extends keyof TFields> = Prettify<
   }
 >;
 
-// ---------------------------------------------------------------------------
-// Admin metadata
-// ---------------------------------------------------------------------------
-
 /**
  * `status` and `publishedAt` are addressable in the admin config only once the
  * content type opted into publication.
@@ -694,13 +663,10 @@ type ContentEditorialColumn<TEditorial extends boolean> =
 
 /**
  * Every column name the admin config and `indexes` may address: the declared
- * *shared* fields, the system columns, and whichever generated columns the
- * content type opted into.
- *
- * A localized field is absent on purpose. It is not a column on the base table,
- * so an index on it, a sort by it or an equality filter would all address
- * something that does not exist. {@link ContentDisplayColumn} is the wider set,
- * for the surfaces that only ever *render* a value.
+ * shared fields, the system columns, and the generated columns the content type
+ * opted into. A localized field is not a column on the base table; {@link
+ * ContentDisplayColumn} is the wider set, for surfaces that only render a
+ * value.
  */
 type ContentAddressableColumn<
   TFields,
@@ -713,12 +679,9 @@ type ContentAddressableColumn<
   | ScalarColumnFieldKeys<TFields>;
 
 /**
- * Every column name an AdminCP **presentation** surface may address.
- *
- * The addressable set plus the localized scalars, because showing a value and
- * ordering by one are different capabilities: a list cell renders whatever the
- * record's translation in the reader's language holds, while `orderBy` is SQL on
- * the base table and a localized column is not there to sort by.
+ * Every column name an AdminCP presentation surface may address: the
+ * addressable set plus the localized scalars, which a cell can render in the
+ * reader's language but `orderBy` cannot sort by.
  */
 type ContentDisplayColumn<
   TFields,
@@ -753,11 +716,9 @@ export interface ContentAdminListConfig<
   TEditorial extends boolean = boolean,
 > {
   /**
-   * Columns shown in the DataTable, in order. Defaults to every shared field.
-   *
-   * A localized field may be named here: its cell shows the value from the
-   * record's translation in the reader's own language. Ordering and filtering
-   * still address the base table, so `orderableFields` stays shared-only.
+   * Columns shown in the DataTable, in order. Defaults to every shared field. A
+   * localized field's cell shows the value in the reader's own language, but
+   * `orderableFields` stays shared-only.
    */
   columns?: (
     | ContentDisplayColumn<TFields, TPublication, TEditorial>
@@ -781,47 +742,28 @@ export interface ContentAdminListConfig<
   thumbnailField?: ContentSingleFileFieldKeys<TFields>;
 }
 
-/**
- * How the AdminCP presents a create or an edit form.
- *
- * `dialog` is the default and always will be: every content type written before
- * this existed keeps the screen it had, and opting into `page` is one line.
- */
+/** How the AdminCP presents a create or an edit form. Defaults to `dialog`. */
 export type ContentAdminFormMode = (typeof CONTENT_ADMIN_FORM_MODES)[number];
 
-/**
- * One AdminCP action's presentation.
- *
- * An object rather than a bare string so the shape has somewhere to grow - and
- * so `create: { mode: "page" }` reads the same as every other block in the
- * descriptor.
- */
+/** One AdminCP action's presentation. */
 export interface ContentAdminActionConfig {
   mode?: ContentAdminFormMode;
 }
 
 /**
- * One titled group of fields in the generated form.
- *
- * Carries a `name`, never a heading: the heading is a translation, looked up at
- * `{pluginId}.content.{entity}.form.{name}.title` with `.desc` beside it. A
- * literal string here would be one English heading for every reader, in the one
- * file where the content type is defined once and read in every language.
+ * One titled group of fields in the generated form. Its heading is a
+ * translation, looked up at `{pluginId}.content.{entity}.form.{name}.title`
+ * with `.desc` beside it.
  */
 export interface ContentAdminFormSection<TFields = ContentFieldMap> {
   /**
-   * Fields placed in this section, in order.
-   *
-   * Every field of the form belongs to exactly one section, so a name repeated
-   * across two sections is a define-time error rather than a field rendered
-   * twice into one payload.
+   * Fields placed in this section, in order. A name repeated across two
+   * sections is a define-time error.
    */
   fields: (keyof TFields)[];
   /**
-   * Stable identifier, and the i18n key segment. Lowercase, `a-z0-9_`.
-   *
-   * Renaming it changes which message the heading reads, exactly as renaming a
-   * field changes which message labels it.
+   * Stable identifier, and the i18n key segment of the heading, so renaming it
+   * changes the message. Lowercase, `a-z0-9_`.
    */
   name: string;
 }
@@ -833,13 +775,8 @@ export interface ContentAdminConfig<
 > {
   /**
    * Field holding a colour, shown as a swatch beside the title in pickers and
-   * cells.
-   *
-   * A **display** projection like {@link ContentAdminConfig.titleField}, and a
-   * shared column rather than a localized one: a colour is a property of the
-   * record, not of the language somebody reads it in. Left out, an option is its
-   * name alone - which is right for most content types and wrong for the handful
-   * whose whole point is that they are colour-coded.
+   * cells. A shared column, not a localized one. Left out, an option is its
+   * name alone.
    */
   colorField?: null | string;
   /**
@@ -850,16 +787,12 @@ export interface ContentAdminConfig<
   /** Presentation of the edit form, like `create`. Defaults to `{ mode: "dialog" }`. */
   edit?: ContentAdminActionConfig;
   /**
-   * Which fields the generated form renders, in order, and how they are grouped.
+   * Which fields the generated form renders, in order, and how they are
+   * grouped. A localized field renders with its own language switcher.
    *
-   * Shared and localized alike: there is one form, and a localized field renders
-   * with its own language switcher inside it. Where the value is *stored* is the
-   * engine's business, not the form's.
-   *
-   * `sections` groups them into titled cards and *is* the field list when
-   * present, so `fields` alongside it would be a second, disagreeing answer to
-   * the same question - declaring both is a define-time error. Neither is
-   * required: without them the form renders every field, flat, as it always has.
+   * `sections` groups them into titled cards and is the field list when
+   * present: declaring `fields` as well is a define-time error. Without either
+   * the form renders every field, flat.
    */
   form?: {
     fields?: (keyof TFields)[];
@@ -870,45 +803,30 @@ export interface ContentAdminConfig<
   /** Show the content type in the AdminCP sidebar. Defaults to `true`. */
   navigation?: boolean;
   /**
-   * Where the generated screens live under `/admin/`. Defaults to the id
-   * with its dots as slashes: `blog.post` -> `blog/post`.
+   * Where the generated screens live under `/admin/`. Defaults to the id with
+   * its dots as slashes: `blog.post` -> `blog/post`. Unlike the id, people read
+   * it, so it may differ.
    *
-   * The one part of a content type that is **read by people rather than by code**,
-   * which is why it is the one part allowed to disagree with the id. `blog.post`
-   * stays the event name, the permission key and the message key - none of which
-   * anybody types - while the screen it opens is called "Articles" everywhere else
-   * in the AdminCP, so `blog/articles` is what its address should say.
-   *
-   * Lowercase segments of letters, digits and dashes, separated by `/`. Site-wide
-   * unique: `/admin/{path}` carries no plugin id, so two content types sharing a
-   * path would claim one URL - see `validateContentTypes`. The first segment
-   * cannot be `core`, which the AdminCP's own pages use.
+   * Lowercase segments of letters, digits and dashes, separated by `/`.
+   * Site-wide unique, as `/admin/{path}` carries no plugin id - see
+   * `validateContentTypes`. The first segment cannot be `core`, which the
+   * AdminCP's own pages use.
    */
   path?: string;
   /**
    * Staff permission module name. Defaults to the content type's own id without
    * its plugin segment: `blog.post` -> `post`, `example.kb.article` ->
-   * `kb_article`.
-   *
-   * Derived from the id rather than from a display name, because the id is the
-   * one thing about a content type that is never rewritten for how it reads. A
-   * permission module is stored on every role that grants it, so a name that
-   * moves when somebody improves the wording of a heading moves those grants
-   * with it.
+   * `kb_article`. Every role that grants it stores it, so renaming it moves
+   * those grants.
    */
   permissionModule?: string;
   /**
-   * Field used as the human-readable title in toasts and relation pickers.
+   * Field used as the human-readable title in toasts and relation pickers. It
+   * is only displayed, so a localized field is allowed and resolves in the
+   * reader's own language.
    *
-   * A **display** projection rather than a storage or ordering concern, so a
-   * localized field is allowed: the AdminCP resolves it in the reader's own
-   * language, which is the honest answer for a record whose every text field is
-   * localized. Nothing about `orderBy`, filters or indexes changes - those still
-   * address the base table.
-   *
-   * `null` says the content type genuinely has no title. Left `undefined` the
-   * first shared text field is picked, falling back to the first localized one -
-   * which beats `#123` for a category whose only shared column is a colour.
+   * `null` says the content type has no title. Left `undefined` the first
+   * shared text field is picked, falling back to the first localized one.
    */
   titleField?: null | ScalarDisplayFieldKeys<TFields>;
 }
@@ -916,11 +834,10 @@ export interface ContentAdminConfig<
 /**
  * `admin` after `defineContentType` has filled in every default.
  *
- * Deliberately not generic over the field map: keeping `keyof TFields` here
- * would make `ContentTypeDefinition` invariant, and a concrete definition could
- * no longer be assigned to `AnyContentTypeDefinition` - which every relation
- * thunk and every registry needs. Field names are validated at define time, so
- * the narrower type bought nothing.
+ * Not generic over the field map: `keyof TFields` here would make
+ * `ContentTypeDefinition` invariant, and a concrete definition could no longer
+ * be assigned to `AnyContentTypeDefinition`. Field names are validated at
+ * define time.
  */
 export interface ResolvedContentAdminConfig {
   /** Shared column holding a colour swatch for pickers, or `null`. */
@@ -928,9 +845,8 @@ export interface ResolvedContentAdminConfig {
   create: { mode: ContentAdminFormMode };
   edit: { mode: ContentAdminFormMode };
   /**
-   * `fields` is always the flat list the form renders, sections or not - so
-   * every consumer that only asks "which fields" keeps one place to ask. An
-   * empty `sections` says "render them flat", which is the default.
+   * `fields` is always the flat list the form renders, sections or not. An
+   * empty `sections`, the default, renders them flat.
    */
   form: {
     fields: string[];
@@ -973,17 +889,10 @@ export interface ContentIndexInput<
 }
 
 /**
- * Everything an index may name.
- *
- * The addressable columns, plus every **group leaf** by its canonical path. A
- * leaf is an ordinary column under a generated name, so `{ on: ["seo.title"] }`
- * compiles to exactly the index `{ on: ["title"] }` would have.
- *
- * Repeatable leaves and to-many relations are deliberately absent: neither is a
- * column on the base table, so an index over one would have to be an index on a
- * different table - which the child and junction tables already carry. Naming
- * one is a compile error here and a definition-time error at runtime, rather
- * than something silently dropped.
+ * Everything an index may name: the addressable columns, plus every group leaf
+ * by its canonical path, as in `{ on: ["seo.title"] }`. Repeatable leaves and
+ * to-many relations are not columns on the base table, and their own tables
+ * already carry indexes.
  */
 type ContentIndexColumn<
   TFields,
@@ -1017,10 +926,6 @@ export interface ResolvedContentIndex {
   unique: boolean;
 }
 
-// ---------------------------------------------------------------------------
-// Publication
-// ---------------------------------------------------------------------------
-
 export interface ResolvedContentPublicationConfig<
   TEnabled extends boolean = boolean,
 > {
@@ -1028,11 +933,9 @@ export interface ResolvedContentPublicationConfig<
 }
 
 /**
- * The two generated columns, present only when publication is enabled.
- *
- * `AnyContentTypeDefinition` carries `enabled: boolean`, which does not extend
- * `true`, so the erased definition resolves to the empty branch - generic code
- * sees a row without them, exactly as it did in Stage 1.
+ * The two generated columns, present only when publication is enabled. The
+ * erased `AnyContentTypeDefinition` has `enabled: boolean`, which does not
+ * extend `true`, so generic code sees a row without them.
  */
 type ContentPublicationColumns<TDefinition> = TDefinition extends {
   publication: { enabled: true };
@@ -1322,19 +1225,11 @@ export type ContentDuplicationInput = boolean | ContentDuplicationConfig;
 export type ContentDuplicationEnabled<TDuplication> =
   ContentOptionEnabled<TDuplication>;
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
-
 /**
- * Everything `publicApi.fields` may name.
- *
- * Scalar fields and a few generated columns, as before - plus, in Stage 6,
- * **leaf paths**. A group or a repeatable is never exposed whole: naming `seo`
- * would publish `seo.indexable` because somebody wanted `seo.title`, and that is
- * exactly the accident leaf-level allowlisting exists to prevent. A to-many
- * relation *is* named whole, because its value is a list of identifiers and
- * there is no sub-part of one to keep private.
+ * Everything `publicApi.fields` may name: scalar fields, a few generated
+ * columns and leaf paths. A group or a repeatable is never exposed whole, so
+ * nothing in it becomes public unnamed. A to-many relation is named whole: its
+ * value is a list of identifiers.
  */
 export type ContentPublicExposableField<TFields> =
   | (typeof CONTENT_PUBLIC_EXPOSABLE_COLUMNS)[number]
@@ -1343,10 +1238,7 @@ export type ContentPublicExposableField<TFields> =
   | (ExposableFlatFieldKeys<TFields> & string);
 
 /**
- * Field names `publicApi.fields` may name directly, localized ones included: a
- * public localized read joins the translation it is serving, so where a value is
- * stored is a fact about the query rather than about the response.
- *
+ * Field names `publicApi.fields` may name directly, localized ones included.
  * Groups and repeatables are subtracted because they are exposed leaf by leaf.
  */
 type ExposableFlatFieldKeys<TFields> = Exclude<
@@ -1360,11 +1252,9 @@ type ExposableFlatFieldKeys<TFields> = Exclude<
 >;
 
 /**
- * Opts a content type into a generated, read-only public API.
- *
- * Requires `publication: true` and exactly one exposed slug field, both checked
- * at definition time. Enabling publication on its own never makes anything
- * public - this block is the only thing that does, by being present.
+ * Opts a content type into a generated, read-only public API. Requires
+ * `publication: true` and exactly one exposed slug field, both checked at
+ * definition time. Nothing is public without this block.
  */
 /**
  * The `field.user()` fields `publicApi.people` may name: top-level and shared.
@@ -1418,13 +1308,9 @@ export interface ContentPublicApiConfig<
 }
 
 /**
- * `publicApi` after `defineContentType` has filled in every default.
- *
- * Generic over the exposed field-name *union* and nothing else. `keyof TFields`
- * here would make `ContentTypeDefinition` invariant and break assignability to
- * `AnyContentTypeDefinition` - the exact trap `ResolvedContentAdminConfig`
- * documents. A `TField[]` stays covariant, so `("title" | "slug")[]` is still a
- * `string[]`.
+ * `publicApi` after `defineContentType` has filled in every default. Generic
+ * over the exposed field-name union only: `keyof TFields` would make
+ * `ContentTypeDefinition` invariant - see {@link ResolvedContentAdminConfig}.
  */
 export interface ResolvedContentPublicApiConfig<
   TField extends string = string,
@@ -1564,10 +1450,6 @@ export type ContentPublicWriteResolved<TWrite> = [TWrite] extends [
       >
     : ResolvedContentPublicWriteConfig;
 
-// ---------------------------------------------------------------------------
-// Search
-// ---------------------------------------------------------------------------
-
 /** Field names of one or more kinds, as a union. */
 export type ContentFieldNamesOfKind<TFields, TKind extends string> = string &
   {
@@ -1590,11 +1472,9 @@ export type ContentMoveFieldOf<TFields> = string &
   }[keyof TFields];
 
 /**
- * Leaf paths of one or more kinds, inside the named container kind.
- *
- * `TContainer` is what separates "a group leaf, which is a column on the row"
- * from "a repeatable leaf, which is a column on a child row": a search title has
- * to be one value, so it may come from the first and never from the second.
+ * Leaf paths of one or more kinds, inside the named container kind. A group
+ * leaf is one value on the row; a repeatable leaf is many, on child rows, so a
+ * search title may not come from one.
  */
 type ContentLeafPathsOfKind<
   TFields,
@@ -1626,12 +1506,8 @@ type ContentNonNullableFieldNamesOfKind<
   }[keyof TFields];
 
 /**
- * Field names `search.titleField` accepts.
- *
- * Three rules, one `Extract`: `TPublicField` is the public allowlist, so a field
- * that is not published cannot be indexed; the kind union keeps prose out of the
- * title slot; and the field cannot be nullable, because a `null` heading is not a
- * search result. That is why a private field is a compile error and not a lint.
+ * Field names `search.titleField` accepts: public ones, so an unpublished field
+ * cannot be indexed, of a title kind rather than prose, and not nullable.
  */
 export type ContentSearchTitleField<
   TFields,
@@ -1659,12 +1535,8 @@ type ContentSearchTitleRelationNames<TFields> = string &
 
 /**
  * The generated tables a to-many relation and a repeatable field each get.
- *
- * Resolved once by `defineContentType` and read by the table generator, the
- * services and the migration docs alike, so the name a migration creates and the
- * name a query addresses can never drift. Names are clamped to Postgres'
- * 63-character identifier limit with a deterministic fingerprint, the same way
- * index and translation table names already are.
+ * Resolved once by `defineContentType`, so migrations and queries use one name,
+ * clamped to Postgres' 63 characters with a deterministic fingerprint.
  */
 export interface ContentRelationJunction {
   /** The source field this junction belongs to. */
@@ -1707,12 +1579,9 @@ export type ContentSearchDescriptionField<
 >;
 
 /**
- * Field names and leaf paths `search.contentFields` accepts.
- *
- * Widest of the three, and the only one that reaches into a **repeatable**:
- * `faq.question` is many values rather than one, which rules it out as a
- * heading but makes it exactly the kind of prose a body should carry. The
- * values are concatenated in position order - see `contentSearchDocument`.
+ * Field names and leaf paths `search.contentFields` accepts. The only slot that
+ * reaches into a repeatable: the values of `faq.question` are concatenated in
+ * position order - see `contentSearchDocument`.
  */
 export type ContentSearchTextField<
   TFields,
@@ -1735,17 +1604,13 @@ export type ContentSearchTextField<
 /**
  * Opts a content type into automatic search synchronization.
  *
- * Requires `publication` *and* `publicApi`: only published rows are ever
- * public in the index, and every indexed field has to be publicly readable already - a
- * private value would otherwise leak through a result snippet, a highlighted
- * match, ranking, or the mere fact that a record matched an exact-match probe.
+ * Requires `publication` and `publicApi`: only published rows are public in the
+ * index, and every indexed field has to be publicly readable, or a private
+ * value would leak through a snippet, ranking or an exact-match probe.
  *
- * Generic over the three field-name *unions* rather than over the field map, so
- * `defineContentType` can infer each one from the literal it was given and then
- * check it against `ContentSearchTitleField` and friends. Spelling those out
- * inside the property types instead looks equivalent and is not: `TPublicField`
- * falls back to its constraint while the argument that infers it is still being
- * checked, and a private field name would slip through.
+ * Generic over the field-name unions so `defineContentType` can infer each and
+ * then check it: spelled out in the property types, `TPublicField` falls back
+ * to its constraint and a private field name slips through.
  */
 export interface ContentSearchConfig<
   TTitle extends string = string,
@@ -1795,11 +1660,9 @@ export type ContentOptionEnabled<TOption> = [TOption] extends [object | true]
 export type ContentSearchEnabled<TSearch> = ContentOptionEnabled<TSearch>;
 
 /**
- * `search` after `defineContentType` has filled in every default.
- *
- * Generic over `enabled` for the same reason `publication` and `publicApi` are:
- * a widened `boolean` would make every definition equally (un)searchable, so
- * `SearchableContentTypeDefinition` would only ever match after a cast.
+ * `search` after `defineContentType` has filled in every default. Generic over
+ * `enabled`: with a widened `boolean`, `SearchableContentTypeDefinition` would
+ * only match after a cast.
  */
 export interface ResolvedContentSearchConfig<
   TEnabled extends boolean = boolean,
@@ -1814,21 +1677,13 @@ export interface ResolvedContentSearchConfig<
   titleField: string;
 }
 
-// ---------------------------------------------------------------------------
-// Delivery (Stage 8)
-// ---------------------------------------------------------------------------
-
 export type ContentSitemapChangeFrequency =
   (typeof CONTENT_SITEMAP_CHANGE_FREQUENCIES)[number];
 
 /**
- * Field names and group leaf paths `delivery.seo` may name, of one or more kinds.
- *
- * Three rules, one `Extract`, and they are the same three `ContentSearchTitleField`
- * enforces for the same reasons: `TPublicField` is the public allowlist, so a
- * private field cannot become a `<title>`; the kind union keeps prose out of a
- * title slot and a number out of a description; and a **repeatable** leaf is
- * absent, because a page has one title and a repeatable has many values.
+ * Field names and group leaf paths `delivery.seo` may name, of one or more
+ * kinds. Public ones only, so a private field cannot become a `<title>`, and no
+ * repeatable leaf, because a page has one title.
  */
 export type ContentDeliveryTextField<
   TFields,
@@ -1871,12 +1726,8 @@ export type ContentDeliveryNoIndexField<
 >;
 
 /**
- * Optional Open Graph projection, on top of the SEO one.
- *
- * Separate fields rather than a flag, because the two audiences differ: a
- * `<title>` competes in a search result and an `og:title` competes in a chat
- * preview, and an author who wants them identical simply names the same field
- * twice.
+ * Optional Open Graph projection, on top of the SEO one. To use the same text
+ * for both, name the same field twice.
  *
  * The image is a card the API draws from the title and description, or with
  * `generateImage: false` the record's `imageField` cover itself. See
@@ -1905,12 +1756,9 @@ export interface ContentDeliveryOpenGraphConfig<
 }
 
 /**
- * What a frontend renders in `<head>`, projected from public fields.
- *
- * Every slot is optional and every fallback is explicit. There is no "derive a
- * description from the first 160 characters of the body": a summary somebody did
- * not write is a summary nobody reviewed, and it would silently become the
- * description of every page that forgot to set one.
+ * What a frontend renders in `<head>`, projected from public fields. Every slot
+ * is optional and every fallback explicit: no description is ever derived from
+ * the body.
  */
 export interface ContentDeliverySeoConfig<
   TTitle extends string = string,
@@ -1923,13 +1771,9 @@ export interface ContentDeliverySeoConfig<
   /** Used when `titleField` resolves to `null` or an empty string. */
   fallbackTitleField?: TTitle;
   /**
-   * A **shared** boolean field that keeps one record out of the sitemap and
-   * reports `robots: { index: false }`.
-   *
-   * Shared rather than localized on purpose: the two consumers have to agree, and
-   * a per-locale value would make "is this record in the sitemap" a question with
-   * one answer per language while the record has one canonical decision. A
-   * localized field here is a definition-time error.
+   * A shared boolean field that keeps one record out of the sitemap and reports
+   * `robots: { index: false }`. A localized field here is a definition-time
+   * error, as the record has one canonical decision.
    */
   noIndexField?: TNoIndex;
   openGraph?: ContentDeliveryOpenGraphConfig<TTitle, TDescription>;
@@ -1944,14 +1788,9 @@ export interface ContentDeliverySitemapConfig {
 }
 
 /**
- * `x-default` for a localized content type.
- *
- * `"defaultLocale"` is the only supported mapping, and that is deliberate: an
- * `x-default` has to point at a URL that actually resolves, and the default
- * locale's canonical path is the one URL a localized record is guaranteed to have
- * whenever it is public at all. Omit the block and no `x-default` is emitted -
- * inventing a locale-less route that the engine does not serve would be worse
- * than emitting nothing.
+ * `x-default` for a localized content type. `"defaultLocale"` is the only
+ * supported mapping: its canonical path is the one URL a public localized
+ * record always has. Omit the block and no `x-default` is emitted.
  */
 export interface ContentDeliveryHreflangConfig {
   xDefault: "defaultLocale";
@@ -1962,13 +1801,10 @@ export interface ContentDeliveryHreflangConfig {
  * redirects, localized alternates, SEO projection and sitemap entries.
  *
  * `redirects: true` writes every slug that was ever publicly addressable to
- * `core_content_slug_history`, so an old URL keeps resolving after the row has
- * moved on, and unrelated content cannot inherit somebody else's incoming links.
- * It needs `editorial`, checked at compile time through `TEditorialEnabled`.
- *
- * Delivery itself requires a public API, checked at compile time by
- * `ContentDeliveryInput` and again at definition time - a content type with no
- * public API has no public URL, so there is nothing for delivery to be about.
+ * `core_content_slug_history`, so an old URL keeps resolving and unrelated
+ * content cannot inherit its links. It needs `editorial`. Delivery itself
+ * requires a public API. Both are checked at compile time and at definition
+ * time.
  */
 export interface ContentDeliveryConfig<
   TEditorialEnabled extends boolean = true,
@@ -2047,10 +1883,6 @@ export interface ResolvedContentDeliveryConfig<
   slugScope: "localized" | "none" | "shared";
 }
 
-// ---------------------------------------------------------------------------
-// Editorial
-// ---------------------------------------------------------------------------
-
 export interface ContentEditorialRevisionsConfig {
   /** Newest revisions kept per record. 1-500, defaults to 50. */
   retention?: number;
@@ -2126,10 +1958,6 @@ type ContentEditorialColumns<TDefinition> = TDefinition extends {
 }
   ? { version: number }
   : Record<never, never>;
-
-// ---------------------------------------------------------------------------
-// Localization
-// ---------------------------------------------------------------------------
 
 export type ContentLocalizationFallback =
   (typeof CONTENT_LOCALIZATION_FALLBACKS)[number];
@@ -2229,10 +2057,6 @@ export type ContentTranslationMeta<TDefinition = AnyContentTypeDefinition> =
       version: number;
     }
   >;
-
-// ---------------------------------------------------------------------------
-// Definition
-// ---------------------------------------------------------------------------
 
 export type SearchableContentTypeDefinition = AnyContentTypeDefinition & {
   search: { enabled: true };
@@ -2625,10 +2449,6 @@ export type ContentReferenceFieldName<TDefinition> = FieldNamesOfKind<
   "relation" | "user"
 >;
 
-// ---------------------------------------------------------------------------
-// Public projection
-// ---------------------------------------------------------------------------
-
 export interface ContentPublicRelation<TId = number> {
   id: TId;
 }
@@ -2686,12 +2506,9 @@ type PublicFlatName<TName> = TName extends `${string}.${string}`
   : TName;
 
 /**
- * The nested half of a public response: one key per group or repeatable that
- * has at least one exposed leaf, holding **only** the leaves that were exposed.
- *
- * Leaf-level privacy falls straight out of this: `seo.indexable` is absent from
- * the type and absent from the generated `SELECT`, however many other `seo.*`
- * paths the allowlist names.
+ * The nested half of a public response: one key per group or repeatable with an
+ * exposed leaf, holding only those leaves. An unexposed `seo.indexable` is
+ * absent from the type and from the generated `SELECT`.
  */
 type ContentPublicNested<TFields, TName extends string> = {
   [TOwner in keyof TFields & PublicPathOwner<TName>]: TFields[TOwner] extends {
@@ -2718,11 +2535,9 @@ type ContentPublicNested<TFields, TName extends string> = {
 };
 
 /**
- * One public row: exactly the allowlisted fields, and not one key more.
- *
- * A field the content type declares but `publicApi.fields` does not name is
- * absent from this type *and* absent from the generated `SELECT`, so it never
- * leaves Postgres. Adding a field to the content type does not add it here.
+ * One public row: exactly the allowlisted fields. A field `publicApi.fields`
+ * does not name is absent from this type and from the generated `SELECT`, so it
+ * never leaves Postgres.
  */
 export type ContentPublicSelect<TDefinition> = ContentPublicProjectionOf<
   TDefinition,
@@ -2818,13 +2633,9 @@ type ContentPublicAttributionColumns<TDefinition> = {
 };
 
 /**
- * The language a public row is actually in, on a localized content type.
- *
- * Not always the language that was asked for: with `fallback: "default"` a locale
- * with no translation of its own is served the default one, and a reader that
- * cannot tell the difference cannot render `hreflang`, a language switcher or a
- * "not translated yet" notice. So the served locale is part of the response
- * rather than something inferred from the URL.
+ * The language a public row is actually in, on a localized content type. With
+ * `fallback: "default"` it can differ from the one asked for, and `hreflang`, a
+ * language switcher or a "not translated yet" notice need to know.
  *
  * `defineContentType` reserves the name: a localized content type with a public
  * API may not expose a field called `locale`.
@@ -2846,13 +2657,9 @@ export type ContentPublicListRow<TDefinition> = ContentPublicProjectionOf<
 >;
 
 /**
- * Equality filters the public service accepts.
- *
- * Exposed *and* filterable - a private field can never be filtered on, which is
- * what stops a filter being used to probe a column the response omits. Like the
- * admin equivalent this is one step wider than the runtime: the configured
- * `publicApi.filterableFields` array is not recoverable as a type, so the
- * narrower check is the runtime allowlist.
+ * Equality filters the public service accepts: exposed and filterable, so a
+ * filter cannot probe a column the response omits. One step wider than the
+ * runtime, as `publicApi.filterableFields` is not recoverable as a type.
  */
 export type ContentPublicFilterInput<TDefinition> = Partial<
   ContentCollectionFilters<
@@ -2868,12 +2675,9 @@ export type ContentPublicFilterInput<TDefinition> = Partial<
 >;
 
 /**
- * Columns the public list may be ordered by.
- *
- * Flat names only. A leaf path is a column and could in principle be ordered by,
- * but a repeatable leaf and a to-many relation are not, and one union that
- * accepts all three would put two of them past the compiler and into a runtime
- * allowlist error.
+ * Columns the public list may be ordered by. Flat names only: a union that took
+ * leaf paths would also let repeatable leaves and to-many relations past the
+ * compiler.
  */
 export type ContentPublicOrderableFieldName<TDefinition> =
   | "publishedAt"

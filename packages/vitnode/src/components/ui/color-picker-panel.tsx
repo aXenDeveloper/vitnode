@@ -341,7 +341,7 @@ const HueSlider = ({
 
   return (
     <div
-      className="relative h-3.5 w-full cursor-pointer touch-none rounded-full after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset"
+      className="relative h-3.5 w-full cursor-pointer touch-none rounded-full after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
       style={{
         backgroundImage:
           "linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)",

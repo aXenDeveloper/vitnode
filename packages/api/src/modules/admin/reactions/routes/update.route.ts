@@ -10,7 +10,7 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
 import { authorsOfReaction } from "@/lib/reactions/reputation";
-import { json } from "@/modules/reactions/reactions.schema";
+import { json, jsonBody } from "@/modules/openapi";
 import { queueReputationRecount } from "@/modules/reactions/tasks/recount-reputation.task";
 
 import { deleteReactionFiles } from "../lib/image";
@@ -26,10 +26,7 @@ export const updateReactionAdminRoute = buildRoute({
       "Edit a reaction (Admin only). New points apply to past reactions too: the reputation of everyone who received it is recounted in the background",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: reactionBody } },
-      },
+      body: jsonBody(reactionBody),
     },
     responses: {
       200: json(

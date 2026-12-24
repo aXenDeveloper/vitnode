@@ -61,11 +61,8 @@ const getResFromReCaptcha = async ({
     };
   }
   if (captchaConfig.type === "recaptcha_v3") {
-    // Form-encoded body rather than a query string. Interpolating the
-    // client-supplied token straight into the URL let it carry `&` and add
-    // parameters of its own to the request - and it put the site's secret key in
-    // a URL, which is the part of a request that ends up in proxy logs and
-    // error reports.
+    // A form body, not a query string: the client-supplied token cannot add
+    // parameters of its own, and the secret key stays out of logged URLs.
     const res = await fetch("https://www.google.com/recaptcha/api/siteverify", {
       method: "POST",
       headers: {

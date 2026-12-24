@@ -12,7 +12,6 @@ import { contentVisibilityTransition } from "@vitnode/api/content/visibility";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { AutoFormSubmitButton } from "@/components/form/auto-form";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -27,11 +26,10 @@ import {
   CONTENT_VISIBILITY_ICONS,
   ContentVisibilityDialog,
 } from "../actions/visibility-dialog";
-import { contentNounArgs } from "../content-labels";
 import { useContentForm } from "./context";
 import { ContentFormSubmit } from "./primitives";
+import { ContentPublicationDialog } from "./publication-dialog";
 import { ContentFormButtonSkeleton } from "./skeleton";
-import { useContentFormHidden } from "./visibility";
 
 type ContentFormMenuAction = ContentPublicationAction | ContentVisibilityAction;
 
@@ -39,47 +37,6 @@ const MENU_ICONS: Record<ContentFormMenuAction, React.ReactNode> = {
   ...CONTENT_VISIBILITY_ICONS,
   publish: <PaperPlaneTiltIcon aria-hidden weight="duotone" />,
   unpublish: <FileIcon aria-hidden weight="duotone" />,
-};
-
-const PublicationDialog = ({
-  action,
-  onOpenChange,
-  open,
-  triggerRef,
-}: {
-  action: ContentPublicationAction;
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
-}) => {
-  const t = useTranslations("core.content");
-  const { publication, singular, title } = useContentForm();
-  const hidden = useContentFormHidden();
-  const description = t(`${action}.desc`);
-
-  return (
-    <ConfirmActionAlertDialog
-      description={
-        hidden && action === "publish" ? (
-          <>
-            {description} {t("visibility.publish_note")}
-          </>
-        ) : (
-          description
-        )
-      }
-      finalFocus={triggerRef}
-      icon={MENU_ICONS[action]}
-      onOpenChange={onOpenChange}
-      onSubmit={async ({ onClose }) => {
-        if (await publication.transition?.(action)) onClose();
-      }}
-      open={open}
-      submitVariant={action === "unpublish" ? "destructive" : "default"}
-      textSubmit={t(`${action}.confirm`, contentNounArgs(singular))}
-      title={t(`${action}.title`, { title: title ?? singular })}
-    />
-  );
 };
 
 /**
@@ -165,11 +122,12 @@ export const ContentFormSaveMenu = ({
       </ButtonGroup>
 
       {shown === "publish" || shown === "unpublish" ? (
-        <PublicationDialog
+        <ContentPublicationDialog
           action={shown}
+          finalFocus={triggerRef}
+          icon={MENU_ICONS[shown]}
           onOpenChange={onOpenChange}
           open={open === shown}
-          triggerRef={triggerRef}
         />
       ) : visibilityTransition ? (
         <ContentVisibilityDialog

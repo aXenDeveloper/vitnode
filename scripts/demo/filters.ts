@@ -11,7 +11,7 @@
  */
 import type { Client } from "./lib/client";
 
-import { api, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, CORE_PLUGIN } from "./lib/client";
 
 const WORD_FILTERS = api(CORE_PLUGIN, "/admin/word-filters");
 
@@ -111,7 +111,7 @@ export const seedDemoWordFilters = async ({
   );
   if (!result.ok) {
     log(
-      `word filters: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}; the forum posts meant for them go through unfiltered`,
+      `word filters: ${answerOf(result)}; the forum posts meant for them go through unfiltered`,
     );
 
     return;

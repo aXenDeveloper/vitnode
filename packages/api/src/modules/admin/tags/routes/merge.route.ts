@@ -11,7 +11,7 @@ import { core_tags } from "@/database/tags";
 import { contentTagMergedEvent } from "@/events/content-tags";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 import { queueContentTagMerge } from "@/modules/tags/tasks/tags.tasks";
 
 import { tagErrorResponse } from "../lib/tag-errors";
@@ -81,10 +81,7 @@ export const mergeTagAdminRoute = buildRoute({
       "Merge this tag into `targetId` (Admin only) - also how a member's suggestion becomes an existing tag. Links and search filters for the source resolve to the target at once; its associations move in background batches, shown as `pendingMerge` until done. Merging into a merged tag, or into itself, is refused.",
     request: {
       params: tagIdParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: tagMergeBody } },
-      },
+      body: jsonBody(tagMergeBody),
     },
     responses: {
       202: json(

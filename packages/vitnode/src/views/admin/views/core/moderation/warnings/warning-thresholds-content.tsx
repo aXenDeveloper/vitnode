@@ -1,32 +1,19 @@
-import {
-  GaugeIcon,
-  PencilIcon,
-  PlusIcon,
-  TrashIcon,
-} from "@phosphor-icons/react/ssr";
+import { GaugeIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { WARNING_LIMITS } from "@vitnode/api/lib/moderation/warnings";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
-import { ContentDataTable } from "@/components/table/content";
-import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { Sheet } from "@/components/ui/sheet";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
+import { LimitedCreateButton } from "@/views/admin/views/core/shared/limited-create-button";
+import { StaticDataTable } from "@/views/admin/views/core/shared/static-data-table";
 import { SuspensionDuration } from "@/views/moderation/warnings/warning-format";
 
 import type { WarningThresholdFormProps } from "./warning-threshold-form";
@@ -40,11 +27,6 @@ export type WarningThresholdSheetState =
   | { mode: "create" }
   | { mode: "edit"; threshold: AdminWarningThreshold };
 
-const STATIC_NAVIGATION: DataTableNavigation = {
-  navigate: () => undefined,
-  searchParams: new URLSearchParams(),
-};
-
 export const CreateWarningThresholdButton = ({
   count,
   onCreate,
@@ -53,19 +35,16 @@ export const CreateWarningThresholdButton = ({
   onCreate: () => void;
 }) => {
   const t = useTranslations("admin.moderation.warning_thresholds");
-  const atLimit = count >= WARNING_LIMITS.maxThresholds;
 
   return (
-    <Button
-      disabled={atLimit}
-      disabledTooltip={
-        atLimit ? t("limit", { max: WARNING_LIMITS.maxThresholds }) : undefined
-      }
-      onClick={onCreate}
+    <LimitedCreateButton
+      count={count}
+      limitText={t("limit", { max: WARNING_LIMITS.maxThresholds })}
+      max={WARNING_LIMITS.maxThresholds}
+      onCreate={onCreate}
     >
-      <PlusIcon aria-hidden="true" />
       {t("create")}
-    </Button>
+    </LimitedCreateButton>
   );
 };
 
@@ -95,122 +74,102 @@ export const WarningThresholdsContent = ({
 
   return (
     <>
-      <DataTableNavigationProvider value={STATIC_NAVIGATION}>
-        <ContentDataTable<AdminWarningThreshold>
-          columns={[
-            {
-              accessorKey: "points",
-              cell: ({ row }) => (
-                <span className="font-medium tabular-nums">
-                  {t("at_points", { points: row.points })}
+      <StaticDataTable<AdminWarningThreshold>
+        columns={[
+          {
+            accessorKey: "points",
+            cell: ({ row }) => (
+              <span className="font-medium tabular-nums">
+                {t("at_points", { points: row.points })}
+              </span>
+            ),
+            header: t("columns.points"),
+          },
+          {
+            accessorKey: "action",
+            cell: ({ row }) =>
+              row.action === "suspend_temporary" && row.durationMinutes ? (
+                <span>
+                  {t("suspend_for")}{" "}
+                  <SuspensionDuration minutes={row.durationMinutes} />
                 </span>
+              ) : (
+                <span>{t("suspend_indefinitely")}</span>
               ),
-              header: t("columns.points"),
-            },
-            {
-              accessorKey: "action",
-              cell: ({ row }) =>
-                row.action === "suspend_temporary" && row.durationMinutes ? (
-                  <span>
-                    {t("suspend_for")}{" "}
-                    <SuspensionDuration minutes={row.durationMinutes} />
-                  </span>
-                ) : (
-                  <span>{t("suspend_indefinitely")}</span>
-                ),
-              header: t("columns.action"),
-            },
-            {
-              accessorKey: "enabled",
-              cell: ({ row }) =>
-                row.enabled ? (
-                  <Badge variant="success">{t("enabled")}</Badge>
-                ) : (
-                  <Badge variant="secondary">{t("disabled")}</Badge>
-                ),
-              className: "w-28",
-              header: t("columns.status"),
-            },
-            {
-              align: "right",
-              cell: ({ row }) =>
-                canEdit ? (
-                  <div
-                    aria-label={t("actions_label", { points: row.points })}
-                    className="flex justify-end gap-1"
-                    role="group"
+            header: t("columns.action"),
+          },
+          {
+            accessorKey: "enabled",
+            cell: ({ row }) =>
+              row.enabled ? (
+                <Badge variant="success">{t("enabled")}</Badge>
+              ) : (
+                <Badge variant="secondary">{t("disabled")}</Badge>
+              ),
+            className: "w-28",
+            header: t("columns.status"),
+          },
+          {
+            align: "right",
+            cell: ({ row }) =>
+              canEdit ? (
+                <div
+                  aria-label={t("actions_label", { points: row.points })}
+                  className="flex justify-end gap-1"
+                  role="group"
+                >
+                  <IconAction
+                    onClick={() => {
+                      onOpenSheet({ mode: "edit", threshold: row });
+                    }}
+                    tooltip={t("edit")}
                   >
-                    <TooltipWithContent text={t("edit")}>
-                      <Button
-                        aria-label={t("edit")}
-                        onClick={() => {
-                          onOpenSheet({ mode: "edit", threshold: row });
-                        }}
-                        size="icon"
-                        variant="ghost"
-                      >
-                        <PencilIcon aria-hidden="true" weight="duotone" />
-                      </Button>
-                    </TooltipWithContent>
-                    <TooltipWithContent text={t("delete.button")}>
-                      <Button
-                        aria-label={t("delete.button")}
-                        onClick={() => {
-                          setDeleting(row);
-                        }}
-                        size="icon"
-                        variant="destructive"
-                      >
-                        <TrashIcon aria-hidden="true" weight="duotone" />
-                      </Button>
-                    </TooltipWithContent>
-                  </div>
-                ) : null,
-              className: "w-24",
-              header: "",
-              id: "actions",
-            },
-          ]}
-          customNoResults={{
-            description: t("empty_desc"),
-            icon: <GaugeIcon aria-hidden weight="duotone" />,
-            title: t("empty_title"),
-          }}
-          edges={thresholds}
-          id="warning-thresholds-table"
-          order={{ defaultOrder: { column: "points", order: "asc" } }}
-        />
-      </DataTableNavigationProvider>
+                    <PencilIcon aria-hidden="true" weight="duotone" />
+                  </IconAction>
+                  <IconAction
+                    onClick={() => {
+                      setDeleting(row);
+                    }}
+                    tooltip={t("delete.button")}
+                    variant="destructive"
+                  >
+                    <TrashIcon aria-hidden="true" weight="duotone" />
+                  </IconAction>
+                </div>
+              ) : null,
+            className: "w-24",
+            header: "",
+            id: "actions",
+          },
+        ]}
+        customNoResults={{
+          description: t("empty_desc"),
+          icon: <GaugeIcon aria-hidden weight="duotone" />,
+          title: t("empty_title"),
+        }}
+        edges={thresholds}
+        id="warning-thresholds-table"
+        order={{ defaultOrder: { column: "points", order: "asc" } }}
+      />
 
       <Sheet onOpenChange={onSheetOpenChange} open={sheetOpen}>
-        <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle className="text-balance">
-              {sheet.mode === "edit"
-                ? t("form.edit_title")
-                : t("form.create_title")}
-            </SheetTitle>
-            <SheetDescription className="leading-relaxed text-pretty">
-              {t("form.sheet_desc")}
-            </SheetDescription>
-          </SheetHeader>
-          <React.Suspense
-            fallback={
-              <div className="flex flex-1 items-center justify-center">
-                <Spinner size="xl" />
-              </div>
-            }
-          >
-            <WarningThresholdForm
-              key={sheet.mode === "edit" ? sheet.threshold.id : "new"}
-              onSave={onSave}
-              onSaved={() => {
-                onSheetOpenChange(false);
-              }}
-              threshold={sheet.mode === "edit" ? sheet.threshold : undefined}
-            />
-          </React.Suspense>
-        </SheetContent>
+        <FormSheetContent
+          description={t("form.sheet_desc")}
+          title={
+            sheet.mode === "edit"
+              ? t("form.edit_title")
+              : t("form.create_title")
+          }
+        >
+          <WarningThresholdForm
+            key={sheet.mode === "edit" ? sheet.threshold.id : "new"}
+            onSave={onSave}
+            onSaved={() => {
+              onSheetOpenChange(false);
+            }}
+            threshold={sheet.mode === "edit" ? sheet.threshold : undefined}
+          />
+        </FormSheetContent>
       </Sheet>
 
       <ConfirmActionAlertDialog
@@ -235,7 +194,6 @@ export const WarningThresholdsContent = ({
           onClose();
         }}
         open={openDeleting !== null}
-        submitVariant="destructive"
         textSubmit={
           <>
             <TrashIcon aria-hidden="true" weight="duotone" />

@@ -21,11 +21,9 @@ export * from "./return-to";
 export type { AdminScreenContext } from "./screen";
 export { requireAdminPermission } from "./screen";
 
-// ------------------------------------------------------------------ shell ---
 // The panel itself: the frame, the navigation, the breadcrumb, the palette, the
-// user menu and the sign-in screen - plus the table search contract every
+// user menu and the sign-in screen, plus the table search contract every
 // AdminCP list route validates through.
-// -----------------------------------------------------------------------------
 
 export { AdminSearch } from "./search";
 export type {
@@ -60,17 +58,10 @@ export * from "./transport";
 export { AdminUserBar } from "./user-bar";
 export { adminUserSearchInputSchema, readAdminUserSearch } from "./user-search";
 
-// ---------------------------------------------------------------- screens ---
-// What every AdminCP screen shares - and, by its absence, where each screen
-// lives.
-//
-// The screens themselves are *not* re-exported here, deliberately. Each is its
-// own subpath - `@vitnode/core/tanstack/admin/cron`, `.../queue`, `.../files`,
-// `.../search-index`, `.../debug`, `.../dashboard`, `.../users`, `.../roles`,
-// `.../staff` - so a route bundles the screen it renders and not the other
-// eight. This barrel is what the *shell* imports, and
-// it is loaded on every admin page.
-// -----------------------------------------------------------------------------
+// What every AdminCP screen shares. The screens themselves are not re-exported:
+// each is its own subpath (`@vitnode/core/tanstack/admin/cron`, `.../queue`,
+// ...), so a route bundles only the screen it renders. This barrel is loaded on
+// every admin page.
 
 export {
   AdminRequestError,

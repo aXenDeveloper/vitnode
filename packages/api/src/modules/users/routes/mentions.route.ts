@@ -7,6 +7,8 @@ import {
   MENTION_SUGGESTIONS_MAX,
   searchMentionCandidates,
 } from "@/models/mentions/users";
+import { json } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const mentionSuggestionsRoute = buildRoute({
   route: {
@@ -26,33 +28,26 @@ export const mentionSuggestionsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              users: z.array(
-                z.object({
-                  id: z.number(),
-                  name: z.string(),
-                  nameCode: z.string(),
-                  avatarColor: z.string(),
-                  avatarUrl: z.string().nullable(),
-                }),
-              ),
+      200: json(
+        z.object({
+          users: z.array(
+            z.object({
+              id: z.number(),
+              name: z.string(),
+              nameCode: z.string(),
+              avatarColor: z.string(),
+              avatarUrl: z.string().nullable(),
             }),
-          },
-        },
-        description: "Matching members",
-      },
+          ),
+        }),
+        "Matching members",
+      ),
       401: { description: "Not signed in" },
       403: { description: "None of the member's roles may mention" },
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
     const policy = await resolveMentionPolicy(c);
     if (!policy.canMention) {
       throw new HTTPException(403, { message: "Mentions are not allowed" });

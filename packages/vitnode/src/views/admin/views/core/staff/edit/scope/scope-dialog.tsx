@@ -2,6 +2,8 @@ import type { PermissionStaffScope } from "@vitnode/api/lib/permission-staff";
 
 import {
   ArrowClockwiseIcon,
+  CaretDownIcon,
+  CheckIcon,
   MagnifyingGlassIcon,
   WarningIcon,
   XIcon,
@@ -23,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import {
   staffScopeResourcesQueryOptions,
@@ -113,6 +115,7 @@ export const StaffScopeDialogContent = ({
   }
   const missing = new Set(saved.data?.missing ?? []);
   const items = list.data?.pages.flatMap(page => page.items) ?? [];
+  const selectedIds = new Set(selected);
 
   const toggle = (id: string, checked: boolean) => {
     setSelected(previous =>
@@ -155,15 +158,16 @@ export const StaffScopeDialogContent = ({
 
       {mode === "selected" ? (
         <div className="flex flex-col gap-3">
+          {/* A fixed height, so checking an item never moves the list below. */}
           {selected.length > 0 ? (
             <section
               aria-label={t("selection_title", { count: selected.length })}
-              className="flex flex-col gap-2"
+              className="flex h-16 flex-col gap-2"
             >
               <h3 className="text-muted-foreground text-xs font-semibold uppercase">
                 {t("selection_title", { count: selected.length })}
               </h3>
-              <ul className="flex flex-wrap gap-2">
+              <ul className="flex min-h-0 flex-1 flex-wrap content-start gap-2 overflow-y-auto overscroll-contain">
                 {selected.map(id => {
                   const resource = known.get(id);
                   const gone = missing.has(id);
@@ -192,7 +196,7 @@ export const StaffScopeDialogContent = ({
                       </span>
                       <button
                         aria-label={t("remove", { name })}
-                        className="hover:bg-background/60 rounded p-0.5 [&_svg_path[opacity]]:hidden"
+                        className="hover:bg-background/60 focus-visible:ring-ring/50 relative rounded p-0.5 outline-none after:absolute after:-inset-1.5 focus-visible:ring-3 focus-visible:ring-inset [&_svg_path[opacity]]:hidden"
                         onClick={() => {
                           toggle(id, false);
                         }}
@@ -206,7 +210,7 @@ export const StaffScopeDialogContent = ({
               </ul>
             </section>
           ) : (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground h-16 text-sm">
               {t("none_selected")}
             </p>
           )}
@@ -231,17 +235,22 @@ export const StaffScopeDialogContent = ({
           <div
             aria-busy={list.isFetching && !list.isFetchingNextPage}
             className={cn(
-              "max-h-72 overflow-y-auto overscroll-contain rounded-lg border transition-opacity",
+              "h-72 max-h-[40dvh] overflow-y-auto overscroll-contain rounded-lg border transition-opacity",
               list.isPlaceholderData && "opacity-60",
             )}
           >
             {list.isPending ? (
-              <div
-                className="flex items-center justify-center gap-2 p-4 text-sm"
-                role="status"
-              >
-                <Spinner aria-hidden="true" />
-                {t("loading")}
+              <div className="flex flex-col divide-y" role="status">
+                <span className="sr-only">{t("loading")}</span>
+                {[0, 1, 2, 3, 4].map(index => (
+                  <div
+                    className="flex items-center gap-3 px-3 py-2"
+                    key={index}
+                  >
+                    <Skeleton className="size-4 rounded" />
+                    <Skeleton className="h-5 w-40" />
+                  </div>
+                ))}
               </div>
             ) : list.isError && items.length === 0 ? (
               <div
@@ -271,7 +280,7 @@ export const StaffScopeDialogContent = ({
                   <li key={item.id}>
                     <label className="hover:bg-muted/40 flex items-center gap-3 px-3 py-2">
                       <Checkbox
-                        checked={selected.includes(item.id)}
+                        checked={selectedIds.has(item.id)}
                         onCheckedChange={checked => {
                           toggle(item.id, checked);
                         }}
@@ -296,6 +305,7 @@ export const StaffScopeDialogContent = ({
                   size="sm"
                   variant="ghost"
                 >
+                  <CaretDownIcon aria-hidden="true" />
                   {t("load_more")}
                 </Button>
               </div>
@@ -331,6 +341,7 @@ export const StaffScopeDialogContent = ({
             );
           }}
         >
+          <CheckIcon aria-hidden="true" />
           {t("apply")}
         </Button>
       </div>

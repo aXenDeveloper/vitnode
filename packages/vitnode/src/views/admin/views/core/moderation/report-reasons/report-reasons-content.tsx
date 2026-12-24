@@ -1,32 +1,19 @@
-import {
-  FlagIcon,
-  PencilIcon,
-  PlusIcon,
-  TrashIcon,
-} from "@phosphor-icons/react/ssr";
+import { FlagIcon, PencilIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { MODERATION_LIMITS } from "@vitnode/api/lib/moderation/const";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
-import { ContentDataTable } from "@/components/table/content";
-import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { Sheet } from "@/components/ui/sheet";
 import { useLastPresent } from "@/hooks/use-last-present";
+import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
+import { LimitedCreateButton } from "@/views/admin/views/core/shared/limited-create-button";
+import { StaticDataTable } from "@/views/admin/views/core/shared/static-data-table";
 import { resolveReasonText } from "@/views/moderation/report-reasons-query";
 
 import type { ReportReasonFormProps } from "./report-reason-form";
@@ -47,11 +34,6 @@ export interface ReportReasonsContentProps {
 export type ReportReasonSheetState =
   | { mode: "create" }
   | { mode: "edit"; reason: AdminReportReason };
-
-const STATIC_NAVIGATION: DataTableNavigation = {
-  navigate: () => undefined,
-  searchParams: new URLSearchParams(),
-};
 
 const DeleteReasonDialog = ({
   onClose,
@@ -105,21 +87,16 @@ export const CreateReportReasonButton = ({
   onCreate: () => void;
 }) => {
   const t = useTranslations("admin.moderation.report_reasons");
-  const atLimit = count >= MODERATION_LIMITS.maxReportReasons;
 
   return (
-    <Button
-      disabled={atLimit}
-      disabledTooltip={
-        atLimit
-          ? t("limit", { max: MODERATION_LIMITS.maxReportReasons })
-          : undefined
-      }
-      onClick={onCreate}
+    <LimitedCreateButton
+      count={count}
+      limitText={t("limit", { max: MODERATION_LIMITS.maxReportReasons })}
+      max={MODERATION_LIMITS.maxReportReasons}
+      onCreate={onCreate}
     >
-      <PlusIcon aria-hidden />
       {t("create")}
-    </Button>
+    </LimitedCreateButton>
   );
 };
 
@@ -147,135 +124,117 @@ export const ReportReasonsContent = ({
 
   return (
     <>
-      <DataTableNavigationProvider value={STATIC_NAVIGATION}>
-        <ContentDataTable<AdminReportReason>
-          columns={[
-            {
-              accessorKey: "title",
-              cell: ({ row }) => {
-                const description = resolveReasonText(row.description, locale);
+      <StaticDataTable<AdminReportReason>
+        columns={[
+          {
+            accessorKey: "title",
+            cell: ({ row }) => {
+              const description = resolveReasonText(row.description, locale);
 
-                return (
-                  <span className="flex min-w-0 flex-col gap-0.5 whitespace-normal">
-                    <span className="font-medium text-pretty">
-                      {resolveReasonText(row.title, locale)}
+              return (
+                <span className="flex min-w-0 flex-col gap-0.5 whitespace-normal">
+                  <span className="font-medium text-pretty">
+                    {resolveReasonText(row.title, locale)}
+                  </span>
+                  {description ? (
+                    <span className="text-muted-foreground text-sm leading-relaxed text-pretty">
+                      {description}
                     </span>
-                    {description ? (
-                      <span className="text-muted-foreground text-sm leading-relaxed text-pretty">
-                        {description}
-                      </span>
-                    ) : null}
-                  </span>
-                );
-              },
-              className: "min-w-48",
-              header: t("columns.reason"),
+                  ) : null}
+                </span>
+              );
             },
-            {
-              accessorKey: "requiresDetails",
-              cell: ({ row }) =>
-                row.requiresDetails ? (
-                  <Badge variant="warning">{t("details_required")}</Badge>
-                ) : (
-                  <span className="text-muted-foreground text-sm">
-                    {t("details_optional")}
-                  </span>
-                ),
-              className: "w-32",
-              header: t("columns.details"),
-            },
-            {
-              align: "right",
-              cell: ({ row }) => {
-                const title = resolveReasonText(row.title, locale);
+            className: "min-w-48",
+            header: t("columns.reason"),
+          },
+          {
+            accessorKey: "requiresDetails",
+            cell: ({ row }) =>
+              row.requiresDetails ? (
+                <Badge variant="warning">{t("details_required")}</Badge>
+              ) : (
+                <span className="text-muted-foreground text-sm">
+                  {t("details_optional")}
+                </span>
+              ),
+            className: "w-32",
+            header: t("columns.details"),
+          },
+          {
+            align: "right",
+            cell: ({ row }) => {
+              const title = resolveReasonText(row.title, locale);
 
-                return (
-                  <div
-                    aria-label={t("actions.label", { reason: title })}
-                    className="flex justify-end gap-1"
-                    role="group"
-                  >
-                    {permissions.canEdit ? (
-                      <TooltipWithContent text={t("actions.edit")}>
-                        <Button
-                          aria-label={`${t("actions.edit")}: ${title}`}
-                          onClick={() => {
-                            onOpenSheet({ mode: "edit", reason: row });
-                          }}
-                          size="icon"
-                          variant="ghost"
-                        >
-                          <PencilIcon aria-hidden weight="duotone" />
-                        </Button>
-                      </TooltipWithContent>
-                    ) : null}
-                    {permissions.canDelete ? (
-                      <TooltipWithContent text={t("actions.delete")}>
-                        <Button
-                          aria-label={`${t("actions.delete")}: ${title}`}
-                          onClick={() => {
-                            setDeleting(row);
-                          }}
-                          size="icon"
-                          variant="destructive"
-                        >
-                          <TrashIcon aria-hidden weight="duotone" />
-                        </Button>
-                      </TooltipWithContent>
-                    ) : null}
-                  </div>
-                );
-              },
-              className: "w-24",
-              header: "",
-              id: "actions",
+              return (
+                <div
+                  aria-label={t("actions.label", { reason: title })}
+                  className="flex justify-end gap-1"
+                  role="group"
+                >
+                  {permissions.canEdit ? (
+                    <IconAction
+                      aria-label={`${t("actions.edit")}: ${title}`}
+                      onClick={() => {
+                        onOpenSheet({ mode: "edit", reason: row });
+                      }}
+                      tooltip={t("actions.edit")}
+                    >
+                      <PencilIcon aria-hidden weight="duotone" />
+                    </IconAction>
+                  ) : null}
+                  {permissions.canDelete ? (
+                    <IconAction
+                      aria-label={`${t("actions.delete")}: ${title}`}
+                      onClick={() => {
+                        setDeleting(row);
+                      }}
+                      tooltip={t("actions.delete")}
+                      variant="destructive"
+                    >
+                      <TrashIcon aria-hidden weight="duotone" />
+                    </IconAction>
+                  ) : null}
+                </div>
+              );
             },
-          ]}
-          customNoResults={{
-            description: t("desc"),
-            icon: <FlagIcon aria-hidden weight="duotone" />,
-            title: t("title"),
-          }}
-          edges={reasons}
-          id="report-reasons-table"
-          order={{ defaultOrder: { column: "position", order: "asc" } }}
-          reorderable={{
-            disabled: !permissions.canEdit,
-            getRowLabel: row => resolveReasonText(row.title, locale),
-            onReorder,
-          }}
-        />
-      </DataTableNavigationProvider>
+            className: "w-24",
+            header: "",
+            id: "actions",
+          },
+        ]}
+        customNoResults={{
+          description: t("desc"),
+          icon: <FlagIcon aria-hidden weight="duotone" />,
+          title: t("title"),
+        }}
+        edges={reasons}
+        id="report-reasons-table"
+        order={{ defaultOrder: { column: "position", order: "asc" } }}
+        reorderable={{
+          disabled: !permissions.canEdit,
+          getRowLabel: row => resolveReasonText(row.title, locale),
+          onReorder,
+        }}
+      />
 
       <Sheet onOpenChange={onSheetOpenChange} open={sheetOpen}>
-        <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle className="text-balance">
-              {sheet.mode === "edit"
-                ? t("form.edit_title")
-                : t("form.create_title")}
-            </SheetTitle>
-            <SheetDescription className="leading-relaxed text-pretty">
-              {t("form.sheet_desc")}
-            </SheetDescription>
-          </SheetHeader>
-          <React.Suspense
-            fallback={
-              <div className="flex flex-1 items-center justify-center">
-                <Spinner size="xl" />
-              </div>
-            }
-          >
-            <ReportReasonForm
-              key={sheet.mode === "edit" ? sheet.reason.id : "new"}
-              onSave={onSave}
-              onSaved={() => {
-                onSheetOpenChange(false);
-              }}
-              reason={sheet.mode === "edit" ? sheet.reason : undefined}
-            />
-          </React.Suspense>
-        </SheetContent>
+        <FormSheetContent
+          description={t("form.sheet_desc")}
+          title={
+            sheet.mode === "edit"
+              ? t("form.edit_title")
+              : t("form.create_title")
+          }
+        >
+          <ReportReasonForm
+            key={sheet.mode === "edit" ? sheet.reason.id : "new"}
+            onSave={onSave}
+            onSaved={() => {
+              onSheetOpenChange(false);
+            }}
+            reason={sheet.mode === "edit" ? sheet.reason : undefined}
+          />
+        </FormSheetContent>
       </Sheet>
 
       <DeleteReasonDialog

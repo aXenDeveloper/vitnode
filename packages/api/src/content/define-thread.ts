@@ -26,12 +26,11 @@ const isToOneRelation = (
   field?.kind === "relation" && !field.multiple;
 
 /**
- * Resolves `thread`: records of one content type that answer each other under
- * a shared root - forum replies under a topic, comments under a post.
- *
- * `parent` is a to-one self relation (`null` for a top-level reply), `root` a
- * to-one relation to the record the thread hangs off. Both are set on create
- * and never move, which is what keeps cycles impossible.
+ * Resolves `thread`: records of one content type that answer each other under a
+ * shared root - forum replies under a topic, comments under a post. `parent` is
+ * a to-one self relation (`null` for a top-level reply), `root` a to-one
+ * relation. Both are set on create and never move, which keeps cycles
+ * impossible.
  */
 export const resolveContentThread = (
   id: string,

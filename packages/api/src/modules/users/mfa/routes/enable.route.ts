@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { requireSessionUser } from "../lib/identity";
 import { MFA_INVALID, zodMfaCode } from "../mfa.schema";
@@ -20,40 +21,24 @@ export const buildTotpEnableRoute = ({ admin }: { admin: boolean }) =>
         "Confirm the authenticator app set up with `POST /totp/setup` with its current code. Turns two-factor sign-in on, signs the member out of every other device, and returns ten recovery codes - shown once, never again.",
       path: "/totp/enable",
       request: {
-        body: {
-          required: true,
-          content: { "application/json": { schema: zodMfaEnableSchema } },
-        },
+        body: jsonBody(zodMfaEnableSchema),
       },
       responses: {
-        201: {
-          content: {
-            "application/json": {
-              schema: z.object({ recoveryCodes: z.array(z.string()) }),
-            },
-          },
-          description: "Two-factor sign-in is on",
-        },
-        400: {
-          content: {
-            "application/json": {
-              schema: z.object({ error: z.literal(MFA_INVALID) }),
-            },
-          },
-          description: "The code is wrong or expired",
-        },
+        201: json(
+          z.object({ recoveryCodes: z.array(z.string()) }),
+          "Two-factor sign-in is on",
+        ),
+        400: json(
+          z.object({ error: z.literal(MFA_INVALID) }),
+          "The code is wrong or expired",
+        ),
         401: { description: "Not signed in" },
-        409: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                error: z.enum(["already_enabled", "setup_required"]),
-              }),
-            },
-          },
-          description:
-            "Already on, or no setup was started (`POST /totp/setup` first)",
-        },
+        409: json(
+          z.object({
+            error: z.enum(["already_enabled", "setup_required"]),
+          }),
+          "Already on, or no setup was started (`POST /totp/setup` first)",
+        ),
       },
     },
     handler: async c => {

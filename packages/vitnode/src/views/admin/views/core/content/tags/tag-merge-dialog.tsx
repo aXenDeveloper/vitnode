@@ -1,4 +1,5 @@
 import {
+  ArrowClockwiseIcon,
   ArrowRightIcon,
   GitMergeIcon,
   HashIcon,
@@ -75,6 +76,33 @@ const TagTile = ({
   );
 };
 
+const LoadProblem = ({
+  isLoading,
+  onRetry,
+}: {
+  isLoading: boolean;
+  onRetry: () => void;
+}) => {
+  const t = useTranslations("core.global.errors");
+
+  return (
+    <div className="flex flex-col items-start gap-2 p-2" role="alert">
+      <p className="text-destructive text-sm leading-relaxed">
+        {t("internal_server_error")}
+      </p>
+      <Button
+        isLoading={isLoading}
+        onClick={onRetry}
+        size="sm"
+        variant="outline"
+      >
+        <ArrowClockwiseIcon aria-hidden="true" />
+        {t("try_again")}
+      </Button>
+    </div>
+  );
+};
+
 /**
  * Merge one tag into another: pick the destination, read what changes for the
  * records carrying either, confirm. Lazy-loaded into the tags screen's dialog.
@@ -147,7 +175,7 @@ export const TagMergeDialogBody = ({
           <legend className="text-foreground mb-2 text-sm font-medium">
             {t("target_label")}
           </legend>
-          <label className="border-input bg-card relative flex items-center rounded-md border shadow-xs">
+          <label className="border-input bg-card has-focus-visible:border-ring has-focus-visible:ring-ring/50 relative flex items-center rounded-md border shadow-xs transition-[border-color,box-shadow] has-focus-visible:ring-3">
             <span className="sr-only">{t("target_search")}</span>
             <MagnifyingGlassIcon
               aria-hidden
@@ -167,13 +195,17 @@ export const TagMergeDialogBody = ({
           <div
             aria-busy={candidates.isFetching}
             className="flex max-h-40 min-h-20 flex-col gap-0.5 overflow-y-auto rounded-md border p-1"
-            role="radiogroup"
           >
             {candidates.isPending ? (
               <>
                 <Skeleton className="h-8 rounded-md" />
                 <Skeleton className="h-8 rounded-md" />
               </>
+            ) : candidates.isError ? (
+              <LoadProblem
+                isLoading={candidates.isFetching}
+                onRetry={() => void candidates.refetch()}
+              />
             ) : options.length === 0 ? (
               <p className="text-muted-foreground px-2 py-3 text-sm">
                 {t("target_none")}
@@ -181,11 +213,10 @@ export const TagMergeDialogBody = ({
             ) : (
               options.map(tag => (
                 <button
-                  aria-checked={tag.id === targetId}
-                  className="hover:bg-muted focus-visible:bg-muted aria-checked:bg-muted flex min-h-8 items-center gap-2 rounded-md px-2 text-start text-sm focus-visible:outline-none"
+                  aria-pressed={tag.id === targetId}
+                  className="hover:bg-muted aria-pressed:bg-muted focus-visible:ring-ring/50 flex min-h-8 items-center gap-2 rounded-md px-2 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-inset"
                   key={tag.id}
                   onClick={() => setTargetId(tag.id)}
-                  role="radio"
                   type="button"
                 >
                   <HashIcon
@@ -213,6 +244,11 @@ export const TagMergeDialogBody = ({
               <TagIcon aria-hidden="true" className="size-5" weight="duotone" />
               {t("pick_target")}
             </div>
+          ) : preview.isError ? (
+            <LoadProblem
+              isLoading={preview.isFetching}
+              onRetry={() => void preview.refetch()}
+            />
           ) : !data ? (
             <Skeleton className="flex-1 rounded-lg" />
           ) : (

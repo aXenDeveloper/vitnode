@@ -4,7 +4,11 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@vitnode/core/components/ui/alert";
 import { Button } from "@vitnode/core/components/ui/button";
 import { useSessionQuery } from "@vitnode/core/tanstack/auth";
 import { fetcher } from "@vitnode/core/tanstack/fetcher";
@@ -33,6 +37,7 @@ import {
 } from "./poll/poll-draft";
 import { PollEditorPending } from "./poll/poll-editor-pending";
 import { forumPollKeys, pollViewerQueryOptions } from "./poll/poll-queries";
+import { useSwapFocus } from "./poll/use-swap-focus";
 import { ComposerFrame } from "./topic-composer-ui";
 
 // The editor loads only for a poll that can still be edited.
@@ -83,6 +88,7 @@ export const useTopicEditPoll = ({
     version: number;
   }>(null);
   const [removed, setRemoved] = useState(false);
+  const swapFocus = useSwapFocus();
   const [errors, setErrors] = useState<PollDraftErrors>({});
 
   const base = poll ? draftFromPoll(poll) : null;
@@ -108,8 +114,7 @@ export const useTopicEditPoll = ({
     });
   };
 
-  /** Saves the poll's change, after the topic itself saved. */
-  const save = async (): Promise<TopicEditPollOutcome> => {
+  const saveChange = async (): Promise<TopicEditPollOutcome> => {
     if (!poll || !changed) return "none";
 
     if (removed) {
@@ -173,6 +178,17 @@ export const useTopicEditPoll = ({
     return "failed";
   };
 
+  /** Saves the poll's change, after the topic itself saved. Never rejects. */
+  const save = async (): Promise<TopicEditPollOutcome> => {
+    try {
+      return await saveChange();
+    } catch {
+      setErrors({ poll: "unknown" });
+
+      return "failed";
+    }
+  };
+
   const section = !poll ? (
     <React.Suspense fallback={null}>
       <TopicPoll
@@ -189,8 +205,10 @@ export const useTopicEditPoll = ({
         </AlertDescription>
         <Button
           onClick={() => {
+            swapFocus.request();
             setRemoved(false);
           }}
+          ref={swapFocus.ref}
           size="sm"
           type="button"
           variant="outline"
@@ -201,14 +219,22 @@ export const useTopicEditPoll = ({
       </div>
     </Alert>
   ) : draft ? (
-    <div className="scroll-mt-24" ref={frameRef}>
+    <div className="flex scroll-mt-24 flex-col gap-4" ref={frameRef}>
+      {state?.viewer?.held ? (
+        <Alert variant="warning">
+          <AlertTitle>{t("manage.held.title")}</AlertTitle>
+          <AlertDescription>{t("manage.held.desc")}</AlertDescription>
+        </Alert>
+      ) : null}
       <ComposerFrame
         action={
           <Button
             onClick={() => {
+              swapFocus.request();
               setRemoved(true);
               setErrors({});
             }}
+            ref={swapFocus.ref}
             size="sm"
             type="button"
             variant="ghost"

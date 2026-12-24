@@ -24,7 +24,8 @@ import {
   zodPaginationQuery,
 } from "@/lib/with-pagination";
 import { zodGrantUser } from "@/modules/admin/role-grants/role-grants.schema";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   zodPromotionHistoryItem,
@@ -47,19 +48,14 @@ export const previewPromotionRuleAdminRoute = buildRoute({
     description:
       "How many members a draft rule matches and would change right now, with a sample of those who match (Admin only)",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: draftBody.extend({
-              // The editor counts members before a role is picked.
-              rule: zodPromotionRuleInput.extend({
-                roleId: zodPromotionRuleInput.shape.roleId.nullable(),
-              }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        draftBody.extend({
+          // The editor counts members before a role is picked.
+          rule: zodPromotionRuleInput.extend({
+            roleId: zodPromotionRuleInput.shape.roleId.nullable(),
+          }),
+        }),
+      ),
     },
     responses: {
       200: json(
@@ -91,16 +87,11 @@ export const explainPromotionRuleAdminRoute = buildRoute({
     description:
       "Check a draft rule against one member, condition by condition (Admin only)",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: draftBody.extend({
-              userId: z.number().int().positive(),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        draftBody.extend({
+          userId: z.number().int().positive(),
+        }),
+      ),
     },
     responses: {
       200: json(

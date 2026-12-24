@@ -22,17 +22,9 @@ export const ContentAdminRouteContent = ({
 }: ContentAdminRouteProps) => (
   <RouteMessages namespaces={namespaces}>
     <div className="p-6">
-      {/*
-       * The content type's own heading belongs to the **list**.
-       *
-       * A create or edit screen has a heading of its own - "New article", with a
-       * back link to the list and the record's title under it - which the form
-       * renders through `ContentFormHeader`, and which a plugin's custom layout
-       * renders in whatever position that layout puts it. Rendering this one as
-       * well would put two `h1`s on the page, the first of them naming the list
-       * the person just left. There is exactly one: `ContentListView` draws this
-       * heading and the two page views draw none.
-       */}
+      {/* Only the list gets its heading here. Create and edit screens render
+          their own through `ContentFormHeader` or a plugin's custom layout, and
+          a second one would put two `h1`s on the page. */}
       {action === "list" ? (
         <PageTitle desc={description} h1={title}>
           {actions}

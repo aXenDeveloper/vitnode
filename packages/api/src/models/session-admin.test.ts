@@ -13,27 +13,13 @@ import { core_users, core_users_secondary_roles } from "@/database/users";
 import { hashSessionToken } from "@/lib/session-token";
 import { createTestCache } from "@/tests/cache";
 import { createMemoryDb, type MemoryRow } from "@/tests/memory-db";
+import { SESSION_AUTHORIZATION as AUTHORIZATION } from "@/tests/sessions";
 
 import type { AdminSession } from "./session-cache";
 
 import { SessionAdminModel } from "./session-admin";
 
 const IDLE_TIMEOUT_MS = 1000 * 60 * 60;
-
-const AUTHORIZATION = {
-  adminCookieExpires: IDLE_TIMEOUT_MS,
-  adminCookieName: "vitnode_auth_admin",
-  cookieDomain: undefined,
-  cookie_expires: 1000 * 60 * 60 * 24 * 90,
-  cookieName: "vitnode_auth",
-  cookieSecure: true,
-  deviceCookieExpires: 1000 * 60 * 60 * 24 * 365,
-  deviceCookieName: "vitnode_device",
-  passkeys: { enabled: false, problems: [] },
-  password: { enabled: true },
-  ssoAdapters: [],
-  twoFactor: { passkeysCount: true, requireForAdmins: false },
-} satisfies EnvVariablesVitNode["core"]["authorization"];
 
 interface AdminSessionUpdate {
   expiresAt: Date;

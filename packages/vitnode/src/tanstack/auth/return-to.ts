@@ -18,10 +18,8 @@ const normalize = (value: string): null | string => {
 
   if (url.origin !== SENTINEL_ORIGIN) return null;
 
-  // Rebuilt from the parsed parts rather than returned as given, so the caller
-  // navigates to what was actually validated. The locale prefix rides along in
-  // the pathname untouched: `/pl/discover` is just a path here, which is why
-  // this needs to know nothing about languages.
+  // Rebuilt from the parsed parts, so the caller navigates to what was actually
+  // validated. A locale prefix stays in the pathname untouched.
   if (url.pathname.startsWith("//")) return null;
 
   return `${url.pathname}${url.search}${url.hash}`;
@@ -32,12 +30,9 @@ export const isSafeReturnTo = (value: unknown): value is string =>
   typeof value === "string" && normalize(value) !== null;
 
 /**
- * `value` as a path the application may navigate to, or `fallback`.
- *
- * Total by construction: every input has an answer, so a caller never has to
- * branch on "was it valid" before navigating. An unusable `fallback` is held to
- * the same rule and degrades to {@link DEFAULT_RETURN_TO} rather than being
- * trusted for having been passed in code.
+ * `value` as a path the application may navigate to, or `fallback`. Every input
+ * has an answer. An unusable `fallback` is held to the same rule and degrades
+ * to {@link DEFAULT_RETURN_TO}.
  */
 export const sanitizeReturnTo = (
   value: unknown,

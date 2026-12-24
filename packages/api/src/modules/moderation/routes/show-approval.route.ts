@@ -3,10 +3,10 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { showContentSubmission } from "@/content/approvals/server/queue";
 import { contentAuthorStanding } from "@/lib/moderation/sanctions/load";
+import { json } from "@/modules/openapi";
 
 import { decisionErrorSchema, idParams, itemSchema } from "../approvals.schema";
 import { reviewableSubmission } from "../lib/approvals";
-import { json } from "../moderation.schema";
 
 const detailSchema = itemSchema.extend({
   /** `false` for your own content that a sanction sent here. */

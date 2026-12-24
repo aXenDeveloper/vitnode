@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { jsonBody } from "@/modules/openapi";
 
 const TEST_AI_MAX_OUTPUT_TOKENS = 512;
 
@@ -20,14 +21,7 @@ export const testAiDebugAdminRoute = buildRoute({
       "Stream a completion from a configured AI model to verify the setup.",
     path: "/test-ai",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodTestAiSchema,
-          },
-        },
-      },
+      body: jsonBody(zodTestAiSchema),
     },
     responses: {
       200: {

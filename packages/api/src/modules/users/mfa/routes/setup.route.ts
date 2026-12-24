@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../../lib/credential-limits";
 import { requireSessionUser } from "../lib/identity";
@@ -21,50 +22,27 @@ export const buildTotpSetupRoute = ({ admin }: { admin: boolean }) =>
         "Start setting up an authenticator app: creates a new secret (replacing one not confirmed yet) and returns it with its `otpauth://` URI for a QR code. Asks for the current password, or a sign-in within the last 10 minutes for an account without one. Nothing changes for sign-in until `POST /totp/enable` confirms a code.",
       path: "/totp/setup",
       request: {
-        body: {
-          required: true,
-          content: { "application/json": { schema: zodMfaSetupSchema } },
-        },
+        body: jsonBody(zodMfaSetupSchema),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: zodTotpSecret,
-            },
-          },
-          description: "Secret created; show it once",
-        },
-        400: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                error: z.enum(["invalid_password", "password_required"]),
-              }),
-            },
-          },
-          description: "The password is missing or wrong",
-        },
+        200: json(zodTotpSecret, "Secret created; show it once"),
+        400: json(
+          z.object({
+            error: z.enum(["invalid_password", "password_required"]),
+          }),
+          "The password is missing or wrong",
+        ),
         401: { description: "Not signed in" },
-        403: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                error: z.literal("reauthentication_required"),
-              }),
-            },
-          },
-          description:
-            "The account has no password and this browser signed in more than 10 minutes ago",
-        },
-        409: {
-          content: {
-            "application/json": {
-              schema: z.object({ error: z.literal("already_enabled") }),
-            },
-          },
-          description: "An authenticator app is already on",
-        },
+        403: json(
+          z.object({
+            error: z.literal("reauthentication_required"),
+          }),
+          "The account has no password and this browser signed in more than 10 minutes ago",
+        ),
+        409: json(
+          z.object({ error: z.literal("already_enabled") }),
+          "An authenticator app is already on",
+        ),
       },
     },
     handler: async c => {

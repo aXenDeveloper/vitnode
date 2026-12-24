@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { availableAiActions } from "@/lib/ai/available-actions";
+import { json } from "@/modules/openapi";
 
 export const availableAiActionsRoute = buildRoute({
   route: {
@@ -9,14 +10,10 @@ export const availableAiActionsRoute = buildRoute({
     description: "The AI actions you may start.",
     path: "/available",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ actions: z.array(z.string()) }),
-          },
-        },
-        description: "Available action keys",
-      },
+      200: json(
+        z.object({ actions: z.array(z.string()) }),
+        "Available action keys",
+      ),
     },
   },
   handler: async c => {

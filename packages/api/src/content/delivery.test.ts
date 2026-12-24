@@ -41,8 +41,6 @@ const fields = {
 const articleType = defineContentType({
   ...base,
   id: "delivery.article",
-  // `redirects` needs `editorial`: slug history has to be written in the same
-  // transaction as the slug mutation and its revision.
   editorial: true,
   delivery: {
     redirects: true,
@@ -86,8 +84,7 @@ describe("delivery definition validation", () => {
       defineContentType({
         ...base,
         id: "delivery.private",
-        // Refused by the types too. Cast here because this asserts the
-        // *runtime* guard, which a JavaScript caller still reaches.
+        // Cast to assert the runtime guard a JavaScript caller reaches.
         delivery: true as never,
         fields,
         tableName: "delivery_private",
@@ -100,9 +97,8 @@ describe("delivery definition validation", () => {
       defineContentType({
         ...base,
         id: "delivery.private-seo",
-        // A text field, so the kind check passes - and absent from
-        // `publicApi.fields`, so a `<title>` built from it would publish something
-        // the public API deliberately withholds.
+        // A text field, but not in `publicApi.fields`, so a `<title>` built
+        // from it would leak it.
         delivery: {
           seo: { titleField: "internalCode" as never },
         },
@@ -233,8 +229,6 @@ describe("delivery definition validation", () => {
         id: "delivery.bad-freq",
         delivery: {
           sitemap: {
-            // A crawler ignores an unknown value silently, so a typo has to be
-            // caught here or it is a hint nobody ever receives.
             changeFrequency: "fortnightly" as never,
           },
         },
@@ -303,9 +297,6 @@ describe("delivery definition validation", () => {
       defineContentType({
         ...base,
         id: "delivery.no-editorial",
-        // No `editorial`, so the only mutation path is the plain repository - which
-        // has no version to guard and no history to write. Accepting this would be
-        // accepting a redirect feature that silently records nothing.
         delivery: {
           redirects: true as never,
         },
@@ -353,8 +344,6 @@ describe("delivery definition validation", () => {
   });
 
   it("accepts delivery without redirects and without editorial", () => {
-    // Everything except slug history is a read over data the content type already
-    // has, so none of it needs a transactional mutation path.
     const withoutEditorial = defineContentType({
       ...base,
       id: "delivery.reads-only",
@@ -376,8 +365,6 @@ describe("delivery definition validation", () => {
   });
 
   it("accepts localized delivery reads without editorial", () => {
-    // Stage 5 supports publication and localization without editorial, and Stage 8
-    // must not take that away - only `redirects` needs the extra dependency.
     const localizedReads = defineContentType({
       ...base,
       id: "delivery.localized-reads",
@@ -430,8 +417,6 @@ describe("delivery definition validation", () => {
         },
         localization: { defaultLocale: "en" },
         publicApi: {
-          // No `id`, so alternates and `hreflang` could not be resolved - and an
-          // empty `hreflang` looks exactly like a record with one translation.
           fields: ["title", "slug"],
           path: "articles",
         },
@@ -441,8 +426,6 @@ describe("delivery definition validation", () => {
   });
 
   it("does not require id of a nonlocalized content type", () => {
-    // It has no alternates to resolve, so there is nothing the identifier is needed
-    // for - `itemId` simply comes back `null` on its delivery metadata.
     const withoutId = defineContentType({
       ...base,
       id: "delivery.no-id-flat",
@@ -465,8 +448,6 @@ describe("delivery definition validation", () => {
           seo: { noIndexField: "flags.noIndex" as never },
         },
         fields: {
-          // A localized group's leaves live on the translation table, so the value
-          // would differ per language while the record has one canonical decision.
           flags: field.group({
             fields: { noIndex: field.boolean({ defaultValue: false }) },
             localized: true,
@@ -476,8 +457,7 @@ describe("delivery definition validation", () => {
         },
         localization: { defaultLocale: "en" },
         publicApi: {
-          // `id` because a localized delivery content type has to expose it - see
-          // "refuses a localized content type that withholds id" below.
+          // A localized delivery content type has to expose `id`.
           fields: ["id", "title", "slug", "flags.noIndex"],
           path: "articles",
         },
@@ -856,8 +836,6 @@ describe("SEO projection", () => {
   });
 
   it("cannot read a field the public row does not carry", () => {
-    // The row is the public projection, so a private field is absent from the
-    // object entirely rather than merely skipped.
     expect(contentDeliverySeo(articleType, { views: 9 })).toStrictEqual({
       description: null,
       title: null,

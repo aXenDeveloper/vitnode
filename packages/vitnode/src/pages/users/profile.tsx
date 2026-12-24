@@ -36,7 +36,6 @@ const ProfilePage = ({
 );
 
 export const route = defineRoute<ProfileRouteData, ProfileRouteSearch>({
-  // `head` after `load`, always.
   load: async ({ context, params, t }) =>
     await loadProfileRoute({ ...context, nameCode: params.nameCode, t }),
   head: ({ loaderData }) => ({ robots: "index, follow", ...loaderData }),

@@ -15,6 +15,7 @@ import { parseImageDimensions } from "@/lib/api/upload";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveRoleNames } from "@/lib/resolve-role-names";
 import { withPagination, zodPaginationPageInfo } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 import { roleReferenceSchema } from "../../roles/lib/role-reference";
 
@@ -26,31 +27,27 @@ export const listFilesAdminRoute = buildRoute({
     path: "/",
     request: listFilesRequest,
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                listedFile.extend({
-                  // The uploader, or `null` when uploaded anonymously or the
-                  // user has since been removed. `role.name` carries every
-                  // translation; the frontend resolves the active locale.
-                  user: z
-                    .object({
-                      id: z.number(),
-                      name: z.string(),
-                      nameCode: z.string(),
-                      role: roleReferenceSchema,
-                    })
-                    .nullable(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+      200: json(
+        z.object({
+          edges: z.array(
+            listedFile.extend({
+              // The uploader, or `null` when uploaded anonymously or the
+              // user has since been removed. `role.name` carries every
+              // translation; the frontend resolves the active locale.
+              user: z
+                .object({
+                  id: z.number(),
+                  name: z.string(),
+                  nameCode: z.string(),
+                  role: roleReferenceSchema,
+                })
+                .nullable(),
             }),
-          },
-        },
-        description: "List of uploaded files",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "List of uploaded files",
+      ),
     },
   },
   handler: async c => {

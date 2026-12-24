@@ -7,7 +7,6 @@ import type {
   DemoFiltered,
   DemoForum,
   DemoModeration,
-  DemoReaction,
   DemoReactions,
 } from "./conversations";
 import type { DemoTagsState } from "./tags";
@@ -15,15 +14,16 @@ import type { DemoTagsState } from "./tags";
 import {
   backdateFollows,
   backdateNotification,
+  backdatePostRecords,
   backdateReactions,
   backdateReports,
-  backdateSubmissions,
   backdateWarnings,
   deleteSlugHistory,
 } from "../lib/backdate";
-import { api, CORE_PLUGIN } from "../lib/client";
+import { answerOf, api, CORE_PLUGIN } from "../lib/client";
 import { approveHeld, isHeld, reportReason } from "../lib/moderation";
 import { newPostMedia, postDocument } from "../lib/post-document";
+import { reactToPost } from "../lib/reactions";
 import { demoViewCount, setDemoViews } from "../lib/views";
 import { defineDemoModule } from "../types";
 import { issueDemoWarning } from "../warnings";
@@ -54,8 +54,6 @@ const COMMENT_TYPE = "forum.comment";
 
 /** The timeline the data's `daysAgo` values are written for. */
 const DATA_DAYS = 42;
-/** Accounts that never react: the spammer. */
-const NON_REACTORS = new Set(["deals"]);
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -183,7 +181,7 @@ export const forumDemo = defineDemoModule<ForumState>({
   ],
 
   seed: async (context, state) => {
-    const { admin, log, member, members, now, random } = context;
+    const { admin, log, member, now, random } = context;
     const { timeline } = state;
     const latest = new Date(now.getTime() - 2 * MINUTE);
     const clamp = (at: Date) => (at > latest ? latest : at);
@@ -325,9 +323,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         return null;
       }
       if (!result.ok) {
-        throw new Error(
-          `${label} -> ${String(result.status)} ${JSON.stringify(result.data).slice(0, 400)}`,
-        );
+        throw new Error(`${label} -> ${answerOf(result)}`);
       }
       const created = result.data;
       if (!isHeld(created)) {
@@ -353,41 +349,20 @@ export const forumDemo = defineDemoModule<ForumState>({
       };
     };
 
-    const reactors = members.filter(m => !NON_REACTORS.has(m.handle));
     const react = async (post: Post, wanted: DemoReactions | undefined) => {
-      const plan: [DemoReaction, number][] = wanted
-        ? (Object.entries(wanted) as [DemoReaction, number][])
-        : [["like", Math.floor(random() * 3)]];
-      const pool = reactors
-        .filter(m => m.handle !== post.authorHandle)
-        .sort(() => random() - 0.5);
-      const type = post.kind === "topic" ? TOPIC_TYPE : COMMENT_TYPE;
-      let count = 0;
-      for (const [reaction, wantedCount] of plan) {
-        for (const who of pool.splice(0, wantedCount)) {
-          await who.client.send(api(CORE_PLUGIN, "/reactions"), {
-            body: {
-              id: String(post.id),
-              pluginId: FORUM_PLUGIN,
-              reaction,
-              type,
-            },
-            method: "PUT",
-          });
-          // Most reactions come within a day, a few up to three days later.
-          const at = within(post.at, random() < 0.8 ? 24 : 72);
-          timeline.reactions.push({
-            at: at.toISOString(),
-            id: post.id,
-            type,
-            userId: who.id,
-          });
-          context.activity(who.id, at);
-          count++;
-        }
-      }
-
-      return count;
+      const reactions = await reactToPost(context, {
+        authors: [post.authorHandle],
+        pluginId: FORUM_PLUGIN,
+        target: {
+          at: post.at,
+          id: post.id,
+          type: post.kind === "topic" ? TOPIC_TYPE : COMMENT_TYPE,
+        },
+        wanted,
+        within,
+      });
+      timeline.reactions.push(...reactions);
+      counts.reactions += reactions.length;
     };
 
     /** When each edit happens: after the post, never before the previous edit. */
@@ -725,13 +700,11 @@ export const forumDemo = defineDemoModule<ForumState>({
 
       // Nobody reacts to the spam itself, only to the replies calling it out.
       if (!topic.reportedBy) {
-        counts.reactions += await react(topicPost, topic.react);
+        await react(topicPost, topic.react);
       }
       for (const [index, reply] of topic.replies.entries()) {
         const post = replies[index];
-        if (post && !post.held) {
-          counts.reactions += await react(post, reply.react);
-        }
+        if (post && !post.held) await react(post, reply.react);
       }
 
       if (topic.poll) {
@@ -997,39 +970,15 @@ export const forumDemo = defineDemoModule<ForumState>({
       })),
     ];
     for (const { post, table, type } of posts) {
-      const itemId = String(post.id);
-      const updatedAt = post.edits.at(-1) ?? post.at;
       await sql(
         `update ${table} set "createdAt" = $1::timestamp, "publishedAt" = case when "publishedAt" is null then null else $1::timestamp end, "updatedAt" = $2::timestamp where id = $3`,
-        [post.at, updatedAt, post.id],
+        [post.at, post.edits.at(-1) ?? post.at, post.id],
       );
       await sql(
         `update core_content_revisions set "createdAt" = $1::timestamp where "contentTypeId" = $2 and "itemId" = $3 and operation in ('create', 'publish')`,
-        [post.at, type, itemId],
+        [post.at, type, String(post.id)],
       );
-      await backdateSubmissions(sql, type, post.id, post.at, updatedAt);
-      const updates = await sql(
-        `select id from core_content_revisions where "contentTypeId" = $1 and "itemId" = $2 and operation = 'update' order by id`,
-        [type, itemId],
-      );
-      for (const [index, row] of updates.entries()) {
-        await sql(
-          `update core_content_revisions set "createdAt" = $1::timestamp where id = $2`,
-          [post.edits[index] ?? updatedAt, Number(row.id)],
-        );
-      }
-      await sql(
-        `update core_search_index set "createdAt" = $1::timestamp, "updatedAt" = $2::timestamp, "indexedAt" = $2::timestamp where "itemType" = $3 and "itemId" = $4`,
-        [post.at, updatedAt, type, itemId],
-      );
-      await sql(
-        `update core_mentions set "createdAt" = $1::timestamp where "targetType" = $2 and "targetId" = $3`,
-        [post.at, type, itemId],
-      );
-      await sql(
-        `update core_notifications set "createdAt" = $1::timestamp, "lastActivityAt" = $1::timestamp where "subjectType" = $2 and "subjectId" = $3`,
-        [post.at, type, itemId],
-      );
+      await backdatePostRecords(sql, type, post);
     }
 
     if (tags) await backdateDemoTags(sql, tags, timeline.topics);
@@ -1135,9 +1084,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         method: "DELETE",
       });
       if (!result.ok && result.status !== 404) {
-        log(
-          `forum ${String(id)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-        );
+        log(`forum ${String(id)}: ${answerOf(result)}`);
       }
     }
     log(`forums deleted: ${String(forums.length)}`);
@@ -1159,9 +1106,7 @@ export const forumDemo = defineDemoModule<ForumState>({
         if (result.ok || result.status === 404) {
           restored++;
         } else {
-          log(
-            `poll settings of role ${String(roleId)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-          );
+          log(`poll settings of role ${String(roleId)}: ${answerOf(result)}`);
         }
       }
       log(`poll settings: ${String(restored)} roles back as they were`);
@@ -1176,7 +1121,7 @@ export const forumDemo = defineDemoModule<ForumState>({
       log(
         result.ok
           ? `role ${String(roleId)}: editor uploads back to ${kinds.join(", ") || "none"}`
-          : `role ${String(roleId)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
+          : `role ${String(roleId)}: ${answerOf(result)}`,
       );
     }
   },

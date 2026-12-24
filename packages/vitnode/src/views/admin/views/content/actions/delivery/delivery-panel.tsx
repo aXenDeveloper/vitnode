@@ -6,8 +6,8 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
-import { Spinner } from "@/components/ui/spinner";
 
+import { ContentPanelError, ContentPanelSkeleton } from "../content-panel";
 import { contentDeliveryQueryOptions } from "../editorial-query";
 import { useContentEditorialTransport } from "../editorial-transport";
 
@@ -22,7 +22,7 @@ export const DeliveryPanel = ({
 }) => {
   const t = useTranslations("core.content.delivery");
   const transport = useContentEditorialTransport();
-  const { data, isPending } = useQuery(
+  const { data, isPending, refetch } = useQuery(
     contentDeliveryQueryOptions({
       contentTypeId,
       itemId: id,
@@ -31,18 +31,14 @@ export const DeliveryPanel = ({
     }),
   );
 
-  if (isPending)
-    return (
-      <div className="flex items-center justify-center">
-        <Spinner size="xl" />
-      </div>
-    );
+  if (isPending) return <ContentPanelSkeleton />;
 
   if (!data?.data) {
     return (
-      <p className="text-destructive text-sm leading-relaxed">
-        {t("load_failed")}
-      </p>
+      <ContentPanelError
+        description={t("load_failed")}
+        onRetry={() => void refetch()}
+      />
     );
   }
 
@@ -60,7 +56,11 @@ export const DeliveryPanel = ({
           </p>
         ) : (
           <p className="flex items-center gap-2 text-sm">
-            <LinkIcon aria-hidden className="text-muted-foreground size-4" />
+            <LinkIcon
+              aria-hidden
+              className="text-muted-foreground size-4 shrink-0"
+              weight="duotone"
+            />
             <code className="break-all">{canonicalPath}</code>
           </p>
         )}

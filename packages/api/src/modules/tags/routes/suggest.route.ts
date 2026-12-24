@@ -2,7 +2,6 @@ import type { Context } from "hono";
 
 import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { zodContentTagChoice, zodContentTagLabel } from "@/content/tags/schema";
@@ -22,7 +21,8 @@ import {
 } from "@/lib/moderation/spam/settings";
 import { skipsWordFilter } from "@/lib/moderation/spam/trust";
 import { tagErrorResponse } from "@/modules/admin/tags/lib/tag-errors";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 /** `code` of a refused suggestion, beside the vocabulary's own `TAG_*` codes. */
 export const TAG_SUGGEST_CODES = {
@@ -72,14 +72,7 @@ export const suggestTagRoute = buildRoute({
     description:
       'Suggest a tag the vocabulary lacks (signed-in members whose roles have "Suggest new tags"). Returns a `pending` tag the member can add to their records at once; readers do not see it until staff approve it in AdminCP, and the admins who may create tags are notified. A label that already is a tag returns that tag (`created: false`): active, the tag a merged one now points at, or the suggestion already waiting. A member has at most 10 suggestions waiting.',
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ label: zodContentTagLabel }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ label: zodContentTagLabel })),
     },
     responses: {
       200: json(
@@ -99,10 +92,7 @@ export const suggestTagRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
     const { label } = c.req.valid("json");
     const author = await contentTagAuthorOf(c, user);
     if (!author.canSuggest) {

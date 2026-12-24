@@ -217,17 +217,17 @@ const res = await fetcher({
 })
 ```
 
-| Route                             | Who                                                            | What it does                                                                                                      |
-| --------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET /topics/{id}/poll`           | Anyone who may read the topic                                  | The question, choices and rules. Never a count, so topic pages can cache it                                       |
-| `GET /topics/{id}/poll/viewer`    | Anyone                                                         | The poll with the viewer's `ballot`, `canVote`, `voteBlock` and the `results` they may see. Private, never cached |
-| `PUT /topics/{id}/poll/vote`      | Members with **Vote**                                          | Casts or replaces the ballot                                                                                      |
-| `PATCH /topics/{id}/poll`         | Author or topic moderator                                      | Changes the poll before the first ballot, with `expectedVersion`                                                  |
-| `DELETE /topics/{id}/poll`        | Author or topic moderator                                      | Removes the poll before the first ballot                                                                          |
-| `POST /topics/{id}/poll/close`    | Poll moderator, or author allowed to close own content         | Closes the poll for good                                                                                          |
-| `PUT /topics/{id}/poll/suppress`  | Poll moderator                                                 | Hides the poll from readers, or shows it again                                                                    |
-| `POST /topics/{id}/poll/proposal` | Moderator with **Approve or reject topics waiting for review** | Applies or discards an author's change that waits for review                                                      |
-| `GET /polls/grants`               | Anyone                                                         | Whether the viewer's roles may start polls and vote                                                               |
+| Route                             | Who                                                            | What it does                                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /topics/{id}/poll`           | Anyone who may read the topic                                  | The question, choices and rules. Never a count, so topic pages can cache it                                                                                             |
+| `GET /topics/{id}/poll/viewer`    | Anyone                                                         | The poll with the viewer's `ballot`, `canVote`, `voteBlock` and the `results` they may see; `poll` and `viewer` are `null` when they see no poll. Private, never cached |
+| `PUT /topics/{id}/poll/vote`      | Members with **Vote**                                          | Casts or replaces the ballot                                                                                                                                            |
+| `PATCH /topics/{id}/poll`         | Author or topic moderator                                      | Changes the poll before the first ballot, with `expectedVersion`                                                                                                        |
+| `DELETE /topics/{id}/poll`        | Author or topic moderator                                      | Removes the poll before the first ballot                                                                                                                                |
+| `POST /topics/{id}/poll/close`    | Poll moderator, or author allowed to close own content         | Closes the poll for good                                                                                                                                                |
+| `PUT /topics/{id}/poll/suppress`  | Poll moderator                                                 | Hides the poll from readers, or shows it again                                                                                                                          |
+| `POST /topics/{id}/poll/proposal` | Moderator with **Approve or reject topics waiting for review** | Applies or discards an author's change that waits for review                                                                                                            |
+| `GET /polls/grants`               | Anyone                                                         | Whether the viewer's roles may start polls and vote                                                                                                                     |
 
 A refused poll request answers `{ code, field }`. `voteBlock` and `code` use the same values:
 

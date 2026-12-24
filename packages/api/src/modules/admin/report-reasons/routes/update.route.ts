@@ -8,7 +8,8 @@ import { auditDiff } from "@/lib/audit/diff";
 import { multiLangAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { findReasonRow } from "../lib/reason-rows";
 import { saveReasonWords } from "../lib/reason-words";
@@ -23,10 +24,7 @@ export const updateReportReasonAdminRoute = buildRoute({
       "Edit a report reason (Admin only). Existing reports show the new title",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: reasonBody.partial() } },
-      },
+      body: jsonBody(reasonBody.partial()),
     },
     responses: {
       200: json(z.object({ id: z.number() }), "Report reason updated"),

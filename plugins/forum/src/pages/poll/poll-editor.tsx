@@ -34,6 +34,7 @@ interface PollEditorProps {
   allowResultsBeforeVote?: boolean;
   errors?: PollDraftErrors;
   onChange: (next: PollDraft) => void;
+  questionRef?: React.Ref<HTMLTextAreaElement>;
   value: PollDraft;
 }
 
@@ -43,6 +44,7 @@ export const PollEditor = ({
   errors = {},
   value,
   onChange,
+  questionRef,
 }: PollEditorProps) => {
   const t = useTranslations("@vitnode/forum.polls.editor");
   const id = React.useId();
@@ -79,6 +81,7 @@ export const PollEditor = ({
           maxLength={FORUM_POLL_LIMITS.questionMax}
           onChange={event => set({ question: event.target.value })}
           placeholder={t("question.placeholder")}
+          ref={questionRef}
           rows={1}
           value={value.question}
         />

@@ -6,6 +6,7 @@ import { isStaff } from "@/lib/check-staff-permission";
 import { isMfaRequired } from "@/lib/mfa/policy.server";
 import { mfaDisabledNotification } from "@/lib/notifications/core-types";
 import { acceptMfaCode, deleteMfa, hasTotp } from "@/models/mfa";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_PASSWORD_MAX_LENGTH } from "../../lib/credential-limits";
 import { requireSignedInUser } from "../../passkeys/lib/failure";
@@ -26,60 +27,31 @@ export const mfaTotpDisableRoute = buildRoute({
       "Turn two-factor sign-in off. Asks for the current password (or a sign-in within the last 10 minutes for an account without one) and a current authenticator or recovery code. Deletes the secret and every recovery code.",
     path: "/totp/disable",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodMfaDisableSchema } },
-      },
+      body: jsonBody(zodMfaDisableSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Two-factor sign-in is off",
-      },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.enum([
-                "invalid_password",
-                MFA_INVALID,
-                "password_required",
-              ]),
-            }),
-          },
-        },
-        description: "The password or the code is missing or wrong",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Two-factor sign-in is off"),
+      400: json(
+        z.object({
+          error: z.enum(["invalid_password", MFA_INVALID, "password_required"]),
+        }),
+        "The password or the code is missing or wrong",
+      ),
       401: { description: "Not signed in" },
-      403: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.literal("reauthentication_required"),
-            }),
-          },
-        },
-        description:
-          "The account has no password and this browser signed in more than 10 minutes ago",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.literal("not_enabled") }),
-          },
-        },
-        description: "Two-factor sign-in is not on",
-      },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.literal("required") }),
-          },
-        },
-        description: "A role or the site requires two-factor sign-in",
-      },
+      403: json(
+        z.object({
+          error: z.literal("reauthentication_required"),
+        }),
+        "The account has no password and this browser signed in more than 10 minutes ago",
+      ),
+      404: json(
+        z.object({ error: z.literal("not_enabled") }),
+        "Two-factor sign-in is not on",
+      ),
+      409: json(
+        z.object({ error: z.literal("required") }),
+        "A role or the site requires two-factor sign-in",
+      ),
       ...MFA_LOCKED_RESPONSE,
     },
   },

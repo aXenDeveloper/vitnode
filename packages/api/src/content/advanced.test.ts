@@ -54,9 +54,8 @@ describe("relations", () => {
       ...base,
       fields: {
         name: field.text({ required: true }),
-        // No `target`, and deliberately so: `() => selfReferential` would make
-        // the definition's own inferred type circular, and TypeScript widens
-        // that to `any` rather than reporting it.
+        // No `target`: `() => selfReferential` would make the inferred type
+        // circular, and TypeScript widens that to `any` without reporting it.
         related: field.relation({ multiple: true, ordered: true, self: true }),
       },
     });
@@ -207,8 +206,6 @@ describe("relations", () => {
       },
     });
 
-    // A set of people is stored exactly like a set of anything else: the far
-    // side of the junction happens to be `core_users`.
     expect(definition.advanced.junctions).toStrictEqual([
       {
         field: "authors",
@@ -315,8 +312,6 @@ describe("relations", () => {
       },
     });
 
-    // The empty set is storable and refused - which is the whole point of `min`:
-    // "at least one" is a rule about the record, not about the junction table.
     expect(
       definition.schemas.create.safeParse({ name: "x", many: [] }).success,
     ).toBe(false);
@@ -341,8 +336,6 @@ describe("relations", () => {
       definition.schemas.create.safeParse({ name: "x", authors: [3, 9] })
         .success,
     ).toBe(true);
-    // Saying nothing about a set means the empty one, exactly as it does for a
-    // to-many relation.
     expect(definition.schemas.create.parse({ name: "x" })).toMatchObject({
       authors: [],
     });

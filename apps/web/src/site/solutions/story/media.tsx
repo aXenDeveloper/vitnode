@@ -21,13 +21,11 @@ const photo = (key: Photo): key is keyof typeof photos =>
 export const Shot = ({
   image,
   label,
-  priority = false,
   inset,
 }: {
   image: Photo
   inset?: Photo
   label: string
-  priority?: boolean
 }) => {
   const t = useTranslations('site.solutions.story')
   const tScreens = useTranslations('site.screens')
@@ -36,16 +34,10 @@ export const Shot = ({
       alt={label}
       className="sp-photo"
       imageClassName="rounded-[inherit]"
-      priority={priority}
       src={photos[image]}
     />
   ) : (
-    <ScreenShot
-      alt={tScreens(image)}
-      priority={priority}
-      screen={SCREENS[image]}
-      zoom
-    />
+    <ScreenShot alt={tScreens(image)} screen={SCREENS[image]} zoom />
   )
   return (
     <div className="sp-capture">

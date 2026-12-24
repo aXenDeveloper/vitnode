@@ -16,18 +16,15 @@ import {
   PINK,
   SHADE,
   SKY,
-  SleepyEyes,
   WHITE,
 } from '@vitnode/core/components/pet/parts'
 import { PET_CSS } from '@vitnode/core/components/pet/styles'
-import { cn } from 'cn'
 
-export type Eyes = 'happy' | 'open' | 'sleepy' | 'wide'
+export type Eyes = 'happy' | 'open' | 'wide'
 
 const EYES: Record<Eyes, React.ReactNode> = {
   happy: <HappyEyes />,
   open: <OpenEyes />,
-  sleepy: <SleepyEyes />,
   wide: <OpenEyes wide />,
 }
 
@@ -77,18 +74,12 @@ const Head = ({ eyes }: { eyes: Eyes }) => (
  * Only the head and two paws, for peeking over an edge. The bottom of the
  * drawing is the edge: the paws rest on it.
  */
-export const PeekingTabby = ({
-  className,
-  eyes = 'open',
-}: {
-  className?: string
-  eyes?: Eyes
-}) => (
+export const PeekingTabby = ({ eyes }: { eyes: Eyes }) => (
   <>
     <PetStyle />
     <svg
       aria-hidden
-      className={cn('vitnode-pet block overflow-visible', className)}
+      className="vitnode-pet block overflow-visible"
       fill="none"
       viewBox="30 36 340 304"
     >
@@ -104,18 +95,12 @@ export const PeekingTabby = ({
  * down over the edge and swaying. The ledge runs through the drawing at 71.5%
  * of its height (236 of 330); the paws and the tail hang below it.
  */
-export const LyingTabby = ({
-  className,
-  eyes = 'open',
-}: {
-  className?: string
-  eyes?: Eyes
-}) => (
+export const LyingTabby = ({ eyes }: { eyes: Eyes }) => (
   <>
     <PetStyle />
     <svg
       aria-hidden
-      className={cn('vitnode-pet block overflow-visible', className)}
+      className="vitnode-pet block overflow-visible"
       fill="none"
       viewBox="0 0 560 330"
     >

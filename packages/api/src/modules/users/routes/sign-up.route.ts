@@ -20,6 +20,7 @@ import { EmailVerificationModel } from "@/models/email-verification";
 import { PasswordModel } from "@/models/password";
 import { UserModel } from "@/models/user";
 import { completeSignIn } from "@/models/user/complete-sign-in";
+import { json, jsonBody } from "@/modules/openapi";
 import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 import {
@@ -68,55 +69,36 @@ export const signUpRoute = buildRoute({
     path: "/sign_up",
     withCaptcha: true,
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodSignUpSchema,
-          },
-        },
-      },
+      body: jsonBody(zodSignUpSchema),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-              emailVerified: z.boolean(),
-              email: z.email(),
-            }),
-          },
-        },
-        description:
-          "User created. With `emailVerified: false` no session was started and a confirmation link was emailed instead.",
-      },
+      201: json(
+        z.object({
+          id: z.number(),
+          emailVerified: z.boolean(),
+          email: z.email(),
+        }),
+        "User created. With `emailVerified: false` no session was started and a confirmation link was emailed instead.",
+      ),
       400: {
         description: "Bad Request",
       },
-      403: {
-        content: {
-          "application/json": { schema: zodTermsAcceptanceRequiredError },
-        },
-        description:
-          "A Terms of Service version is effective and the request did not accept it",
-      },
+      403: json(
+        zodTermsAcceptanceRequiredError,
+        "A Terms of Service version is effective and the request did not accept it",
+      ),
       409: {
         description:
           "Email or name already exists, or `TERMS_VERSION_SUPERSEDED`: the accepted Terms version is no longer the effective one (show the new text and ask again)",
       },
-      422: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.literal(CONTENT_FILTERED_ERROR),
-              field: z.string(),
-              words: z.array(z.string()),
-            }),
-          },
-        },
-        description: "A word filter refused the name",
-      },
+      422: json(
+        z.object({
+          error: z.literal(CONTENT_FILTERED_ERROR),
+          field: z.string(),
+          words: z.array(z.string()),
+        }),
+        "A word filter refused the name",
+      ),
     },
   },
   handler: async c => {

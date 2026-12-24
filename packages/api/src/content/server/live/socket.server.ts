@@ -36,9 +36,8 @@ const roomSchema = z.object({
   itemId: contentAnyIdSchema,
 });
 
-// Loaded documents live with the sockets, so a reset or a deleted file that an
-// HTTP request handles is applied where they are: in-process on Node/Bun, in
-// the hub on Cloudflare.
+// Loaded documents live with the sockets, so a reset or a deleted file is
+// applied where they are: in-process on Node/Bun, in the hub on Cloudflare.
 registerRealtimeHostCommand(RESET_COMMAND, async (runtime, payload) => {
   const room = roomSchema.parse(payload);
   const server = await loadLiveServer(runtime);

@@ -24,7 +24,7 @@ import {
 } from "../../mfa-code/mfa-code-fields";
 
 const LINK_BUTTON =
-  "text-primary inline-flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 font-medium underline-offset-4 hover:underline focus-visible:underline outline-none";
+  "text-primary inline-flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 font-medium underline-offset-4 hover:underline rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
 const createCodeSchema = (kind: MfaCodeKind, message: string) =>
   z.object({ code: mfaCodeSchema(kind, message) });

@@ -5,6 +5,7 @@ import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { revokeSessions } from "@/models/session-revoke";
 import { findUserDeviceId } from "@/models/user-devices";
+import { json } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 import {
@@ -30,25 +31,14 @@ export const revokeUserDeviceAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ ok: z.literal(true) }),
-          },
-        },
-        description: "Device signed out",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Device signed out"),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Unknown user, or the user has no session on that device",
-      },
+      404: json(
+        z.object({ error: z.string() }),
+        "Unknown user, or the user has no session on that device",
+      ),
     },
   },
   handler: async c => {

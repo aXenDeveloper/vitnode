@@ -45,9 +45,8 @@ const createDbMock = (results: unknown[][], languages = LANGUAGES) => {
 
     const builder = {
       $dynamic: () => builder,
-      // Always the builder, which is itself thenable: `await select().from()`
-      // (how the language registry is read) resolves through `then` below, and a
-      // longer chain keeps building.
+      // The builder is itself thenable: `await select().from()` resolves
+      // through `then` below, and a longer chain keeps building.
       from: (value: unknown) => record("from", value),
       leftJoin: (value: unknown) => record("leftJoin", value),
       limit: (value: unknown) => record("limit", value),
@@ -67,9 +66,8 @@ const createDbMock = (results: unknown[][], languages = LANGUAGES) => {
 
   const start = (op: string) => (arg: unknown) => {
     calls.push({ arg, op });
-    // The language registry is the one `select` whose projection names `code`
-    // and `isDefault`, so it is answered from `languages` rather than from the
-    // queue - which keeps every test queueing only the rows it cares about.
+    // Only the language registry's projection names `code` and `isDefault`, so
+    // it is answered from `languages` and never uses up the queue.
     const isLanguageSelect =
       op === "select" &&
       typeof arg === "object" &&
@@ -148,8 +146,6 @@ describe("create", () => {
     expect(row.version).toBe(1);
     expect(row.locale).toBe("en");
     expect(row.itemId).toBe(7);
-    // `version` is never written: the column default is what makes it 1, and the
-    // conditional UPDATE is the only thing that ever moves it.
     expect(opsOf(calls, "values")[0]).toEqual({
       itemId: 7,
       languageId: 1,
@@ -164,9 +160,7 @@ describe("create", () => {
       [translationRow({ languageId: 2, version: 4 })],
     ]);
 
-    // The Polish translation existed before and was deleted; its history stops at
-    // 3. Starting again at 1 would collide with the revision its first `create`
-    // wrote, so the row is inserted at 4 and the sequence keeps going.
+    // The history of the translation's first life stops at 3.
     const row = await translations(c).create(
       7,
       "pl",
@@ -272,8 +266,6 @@ describe("create", () => {
 
     await translations(c).create(7, "en", { title: "Hello" });
 
-    // An untargeted `onConflictDoNothing()` would swallow the unique slug index
-    // too, and report "this locale exists" for a URL that is taken.
     expect(opsOf(calls, "onConflictDoNothing")).toHaveLength(1);
   });
 });
@@ -331,8 +323,6 @@ describe("update", () => {
 
     expect(result).toMatchObject({ changed: false, version: 5 });
     expect(result?.changedFields).toEqual([]);
-    // No UPDATE, so no version bump and no `updatedAt` move: an editor who
-    // pressed save twice has not created two versions of anything.
     expect(opsOf(calls, "update")).toEqual([]);
   });
 
@@ -514,8 +504,6 @@ describe("delete", () => {
     await expect(
       translations(c).delete(7, "en", { expectedVersion: 1 }),
     ).rejects.toBeInstanceOf(ContentDefaultTranslationRequired);
-    // Refused before anything is issued: the invariant atomic create establishes
-    // is not something a DELETE gets to test.
     expect(opsOf(calls, "delete")).toEqual([]);
   });
 
@@ -538,8 +526,6 @@ describe("delete", () => {
           : c.get(key),
     } as unknown as Context;
 
-    // Removing content in a language the install has switched off is exactly
-    // what somebody would want to do next.
     expect(
       await translations(context).delete(7, "pl", { expectedVersion: 1 }),
     ).toMatchObject({ locale: "pl" });
@@ -586,8 +572,7 @@ describe("reads", () => {
       [7, "pl"],
       [9, "pl"],
     ]);
-    // One select for the rows and one for the language registry - never one per
-    // record, which is what an admin list would otherwise cost per page.
+    // One select for the rows and one for the language registry.
     expect(opsOf(calls, "select")).toHaveLength(2);
   });
 
@@ -640,8 +625,7 @@ describe("reads", () => {
 
     await translations(c).findManyForItem(7);
 
-    // One select for the rows, one for the language registry. Never one per
-    // translation.
+    // One select for the rows and one for the language registry.
     expect(opsOf(calls, "select")).toHaveLength(2);
   });
 

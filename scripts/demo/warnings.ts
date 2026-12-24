@@ -10,7 +10,7 @@ import { randomUUID } from "node:crypto";
 import type { Client } from "./lib/client";
 import type { DemoContext } from "./types";
 
-import { api, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, CORE_PLUGIN } from "./lib/client";
 import { richText } from "./lib/rich-text";
 
 const REASONS_ADMIN = api(CORE_PLUGIN, "/admin/warnings/reasons");
@@ -82,9 +82,7 @@ export const seedDemoWarningReasons = async ({
   const ids = new Map<string, number>();
   const listed = await admin.request<{ reasons: ReasonEdge[] }>(REASONS_ADMIN);
   if (!listed.ok) {
-    log(
-      `warning reasons: ${String(listed.status)} ${JSON.stringify(listed.data).slice(0, 200)}; skipping warnings`,
-    );
+    log(`warning reasons: ${answerOf(listed)}; skipping warnings`);
 
     return ids;
   }
@@ -143,9 +141,7 @@ export const cleanupDemoWarningReasons = async (
       method: "PATCH",
     });
     if (!result.ok && result.status !== 404) {
-      log(
-        `warning reason ${String(id)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-      );
+      log(`warning reason ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`warning reasons turned off: ${String(ids.length)}`);
@@ -197,7 +193,7 @@ export const issueDemoWarning = async (
   });
   if (!result.ok) {
     context.log(
-      `warning for ${content.targetType} ${String(content.targetId)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
+      `warning for ${content.targetType} ${String(content.targetId)}: ${answerOf(result)}`,
     );
 
     return null;

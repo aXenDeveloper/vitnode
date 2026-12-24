@@ -1,7 +1,9 @@
 import {
   PencilRulerIcon,
+  SignInIcon,
   SignOutIcon,
   TranslateIcon,
+  UserPlusIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
@@ -143,6 +145,7 @@ const GuestActions = ({ onNavigate }: { onNavigate: () => void }) => {
         onClick={onNavigate}
         to={USER_HEADER_HREF.signIn}
       >
+        <SignInIcon aria-hidden />
         {t("login")}
       </Link>
       <Link
@@ -150,6 +153,7 @@ const GuestActions = ({ onNavigate }: { onNavigate: () => void }) => {
         onClick={onNavigate}
         to={USER_HEADER_HREF.signUp}
       >
+        <UserPlusIcon aria-hidden weight="duotone" />
         {t("register")}
       </Link>
     </div>

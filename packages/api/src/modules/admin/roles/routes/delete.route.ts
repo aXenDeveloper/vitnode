@@ -14,6 +14,7 @@ import { forEachSqlBatch } from "@/lib/sql-batches";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { invalidateSessionCacheForUsers } from "@/models/session-revoke";
 import { assertCanAssignPrimaryRole } from "@/modules/admin/users/lib/assert-edit-user-permission";
+import { json } from "@/modules/openapi";
 
 import {
   assertCanManageAdminRole,
@@ -55,40 +56,19 @@ export const deleteRoleAdminRoute = buildRoute({
       200: {
         description: "Role deleted",
       },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Role still has members or an invalid target was given",
-      },
-      403: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description:
-          "Role cannot be deleted, or its members would get or lose restrictions the admin may not change. Nobody was moved",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Role not found",
-      },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description:
-          "`members_changed`: members kept joining the role meanwhile. Nobody was moved",
-      },
+      400: json(
+        z.object({ error: z.string() }),
+        "Role still has members or an invalid target was given",
+      ),
+      403: json(
+        z.object({ error: z.string() }),
+        "Role cannot be deleted, or its members would get or lose restrictions the admin may not change. Nobody was moved",
+      ),
+      404: json(z.object({ error: z.string() }), "Role not found"),
+      409: json(
+        z.object({ error: z.string() }),
+        "`members_changed`: members kept joining the role meanwhile. Nobody was moved",
+      ),
     },
   },
   handler: async c => {

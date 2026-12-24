@@ -9,7 +9,8 @@ import { multiLangAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { WARNING_LIMITS } from "@/lib/moderation/warnings";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { auditedSettings } from "../lib/reason-audit";
 import { saveReasonWords } from "../lib/reason-words";
@@ -24,10 +25,7 @@ export const createWarningReasonAdminRoute = buildRoute({
     path: "/reasons",
     description: `Add a warning reason at the end of the list (Admin only). There can be at most ${WARNING_LIMITS.maxReasons}`,
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: reasonBody } },
-      },
+      body: jsonBody(reasonBody),
     },
     responses: {
       201: json(z.object({ id: z.number() }), "Warning reason created"),

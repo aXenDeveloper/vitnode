@@ -1,7 +1,7 @@
 import { Calendar, type DateRange } from '@vitnode/core/components/ui/calendar'
 import React from 'react'
 
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 type Disabled = 'none' | 'past days' | 'past days and weekends' | 'weekends'
 
@@ -137,15 +137,9 @@ export default definePlayground<Values>({
       disabled: (values) => values.mode !== 'multiple',
     },
     disabled: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(value) => set({ disabled: value as Disabled })}
-          options={['none', 'past days', 'weekends', 'past days and weekends']}
-          value={values.disabled}
-        />
-      ),
+      kind: 'select',
+      options: ['none', 'past days', 'weekends', 'past days and weekends'],
+      showType: true,
     },
     captionLayout: { kind: 'select' },
     fixedWeeks: {

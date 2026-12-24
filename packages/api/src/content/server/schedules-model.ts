@@ -233,8 +233,7 @@ export const createContentSchedulesModel = ({
           eq(core_users.id, core_content_schedules.createdBy),
         )
         .where(scope(itemId))
-        // Pending first whatever their date, then the rest newest-first: the
-        // panel is answering "what is going to happen" before "what happened".
+        // Pending first whatever their date, then the rest newest first.
         .orderBy(
           sql`case when ${core_content_schedules.status} = 'pending' then 0 else 1 end`,
           desc(core_content_schedules.scheduledFor),
@@ -263,9 +262,8 @@ export const createContentSchedulesModel = ({
       scheduledFor,
       tx: outer,
     }) => {
-      // Belt and braces: the route only exists for a schedulable content type,
-      // so this can only fire on a direct call - which is exactly when a clear
-      // error beats a confusing one.
+      // The route only exists for a schedulable content type, so this can only
+      // fire on a direct call.
       if (!definition.editorial.scheduling.enabled) {
         throw new ContentScheduleError(
           `This content type has no scheduling, so there is no "${action}" to schedule.`,
@@ -292,8 +290,7 @@ export const createContentSchedulesModel = ({
           );
         }
 
-        // Cancel-then-insert rather than update: the old row stays in the
-        // history as a cancelled plan, so "we moved it twice" is recoverable.
+        // Cancel-then-insert: the old row stays in the history.
         const [previous] = await tx
           .update(core_content_schedules)
           .set({ status: "cancelled" })
@@ -365,12 +362,9 @@ export const createContentSchedulesModel = ({
 };
 
 /**
- * Removes schedules that no longer describe anything.
- *
- * Two sweeps, both keyed by data rather than by a registry lookup at write
- * time: settled rows past the retention window, and rows for a content type
- * that is no longer registered at all - a plugin removed, or `scheduling`
- * turned off.
+ * Removes schedules that no longer describe anything: settled rows past the
+ * retention window, and rows for a content type that is no longer registered or
+ * has `scheduling` turned off.
  */
 export const pruneContentSchedules = async ({
   db,
@@ -391,9 +385,8 @@ export const pruneContentSchedules = async ({
     )
     .returning({ id: core_content_schedules.id });
 
-  // An empty list genuinely means "no content type schedules any more", so
-  // every remaining row is an orphan. `notInArray` with an empty array is not
-  // valid SQL, hence the branch rather than a clever one-liner.
+  // Empty means no content type schedules any more, so every remaining row is
+  // an orphan, and `notInArray` with an empty array is not valid SQL.
   const orphaned = await db
     .delete(core_content_schedules)
     .where(

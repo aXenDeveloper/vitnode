@@ -9,6 +9,7 @@ import type { AnyContentTypeDefinition } from "../types";
 import type { ContentModel } from "./model";
 
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { contentTypeName } from "../admin/labels";
 import {
   zodContentConflict,
@@ -224,12 +225,8 @@ const guard =
     await next();
   };
 
-const rejection = (description: string) => ({
-  content: {
-    "application/json": { schema: zodContentPublicWriteRejection },
-  },
-  description,
-});
+const rejection = (description: string) =>
+  json(zodContentPublicWriteRejection, description);
 
 /**
  * Every public-write route of one content type (create, the "may I edit"
@@ -264,12 +261,12 @@ export const buildContentPublicWriteRoutes = <
   const service = (c: Context) =>
     createContentPublicWriteService({ c, model, pluginId });
 
-  const conflict = {
-    content: { "application/json": { schema: zodContentConflict } },
-    description: editorial
+  const conflict = json(
+    zodContentConflict,
+    editorial
       ? "A unique value is taken, or the record moved since `expectedVersion`"
       : "A unique value is taken",
-  };
+  );
 
   const create = buildRoute({
     pluginId,
@@ -287,10 +284,7 @@ export const buildContentPublicWriteRoutes = <
         },
       },
       responses: {
-        201: {
-          content: { "application/json": { schema: writeSchemas.record } },
-          description: `${name} created`,
-        },
+        201: json(writeSchemas.record, `${name} created`),
         400: rejection(
           "Invalid input, or a relation target that is not available",
         ),
@@ -325,10 +319,10 @@ export const buildContentPublicWriteRoutes = <
       middleware: [guard(definition)],
       request: { params: schemas.params },
       responses: {
-        200: {
-          content: { "application/json": { schema: writeSchemas.record } },
-          description: `${name} as its owner or a moderator edits it`,
-        },
+        200: json(
+          writeSchemas.record,
+          `${name} as its owner or a moderator edits it`,
+        ),
         401: rejection("Not signed in"),
         403: rejection("Not the owner, and not a moderator"),
         404: rejection(`${name} not found, or not visible to you`),
@@ -367,10 +361,7 @@ export const buildContentPublicWriteRoutes = <
         },
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: writeSchemas.record } },
-          description: `${name} updated`,
-        },
+        200: json(writeSchemas.record, `${name} updated`),
         400: rejection(
           "Invalid input, or a relation target that is not available",
         ),

@@ -71,7 +71,7 @@ export const FinalCtaSection = () => {
       >
         <span className="mk-anim-cta-drift absolute -top-40 left-1/4 size-192 rounded-full bg-radial from-sky-500/80 to-transparent to-65%" />
         <span className="mk-anim-cta-drift-back absolute top-10 -right-40 size-176 rounded-full bg-radial from-blue-400 to-transparent to-65%" />
-        <ParallaxDust tone="white" />
+        <ParallaxDust />
         <span className="absolute inset-0 bg-linear-to-r from-blue-950/80 via-blue-950/30 to-transparent" />
       </div>
 
@@ -128,6 +128,7 @@ export const FinalCtaSection = () => {
               command={CREATE_APP_COMMANDS[manager]}
               copiedLabel={t('hero.copied')}
               copyLabel={t('hero.copy_command')}
+              failedLabel={t('hero.copy_failed')}
               onCopy={() => {
                 setCopies((count) => count + 1)
               }}

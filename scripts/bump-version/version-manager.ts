@@ -233,7 +233,6 @@ export class VersionManager {
   async pushChanges(branch: string): Promise<void> {
     const { GITHUB_ACTOR, GITHUB_TOKEN, GITHUB_REPOSITORY } = this.env;
     const remoteRepo = `https://${GITHUB_ACTOR}:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git`;
-    // push the branch and set upstream so future pushes can be done with just `git push`
     await this.runInWorkspace("git", [
       "push",
       "--set-upstream",
@@ -242,9 +241,6 @@ export class VersionManager {
     ]);
   }
 
-  /**
-   * Runs a command in the workspace
-   */
   async runInWorkspace(
     command: string,
     args: string[],
@@ -258,7 +254,7 @@ export class VersionManager {
       child.stderr.on("data", (chunk: Buffer) => errorMessages.push(chunk));
       child.on("exit", code => {
         if (code === 0) {
-          resolve(undefined);
+          resolve();
         } else {
           reject(
             new Error(
@@ -271,7 +267,6 @@ export class VersionManager {
   }
 
   validateSetup() {
-    // Validate version type
     if (!CONFIG.ALLOWED_VERSION_TYPES.includes(this.env.VERSION_TYPE)) {
       throw new Error(
         `Invalid version type, expected one of: ${CONFIG.ALLOWED_VERSION_TYPES.join(", ")}, got: ${this.env.VERSION_TYPE}`,

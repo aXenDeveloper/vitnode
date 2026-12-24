@@ -59,7 +59,7 @@ import {
   topicHref,
 } from "./forum-links";
 import { forumsQueryOptions, invalidateForumTopics } from "./forum-queries";
-import { forumPageCrumbs, RefusedState } from "./forum-ui";
+import { BackLink, forumPageCrumbs, RefusedState } from "./forum-ui";
 import {
   BodyField,
   isBodyReady,
@@ -415,18 +415,15 @@ const TopicEditForm = ({
           <div className="flex flex-col gap-6">
             <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 flex-col gap-1.5">
-                <HrefLink
-                  className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
-                  data-page-transition="back"
+                <BackLink
                   href={
                     published && current.slug !== null
                       ? topicHref(current.slug)
                       : FORUM_HREF
                   }
                 >
-                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
                   {published ? t("edit.back") : t("new.back")}
-                </HrefLink>
+                </BackLink>
                 <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
                   {t("edit.title")}
                 </h1>
@@ -504,6 +501,7 @@ const TopicEditPage = ({
             className={buttonVariants()}
             href={loginHref(topicEditHref(loaderData.id))}
           >
+            <SignInIcon aria-hidden="true" />
             {t("state.unauthenticated.action")}
           </HrefLink>
         }
@@ -529,6 +527,7 @@ const TopicEditPage = ({
             className={buttonVariants({ variant: "outline" })}
             href={FORUM_HREF}
           >
+            <ArrowLeftIcon aria-hidden="true" />
             {t("state.back")}
           </HrefLink>
         }

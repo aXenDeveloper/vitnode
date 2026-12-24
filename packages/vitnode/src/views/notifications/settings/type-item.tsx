@@ -15,14 +15,12 @@ import { useTranslations } from "use-intl";
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
 import { RevealPanel } from "@/components/reveal-panel";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { SETTINGS_ROW_BLEED } from "@/views/auth/settings/settings-group";
 import { NotificationTypeIcon } from "@/views/notifications/type-icon";
+
+import { EmailModeSelect } from "./email-mode-select";
 
 export type NotificationTypePatch = Partial<
   NotificationPreferenceTypeView["value"]
@@ -228,22 +226,13 @@ const EmailFrequencySelect = ({
       <label className="sr-only" htmlFor={frequencyId}>
         {t("types.frequency_label", { type: type.label })}
       </label>
-      <NativeSelect
-        className="w-44 text-base pointer-fine:text-sm"
+      <EmailModeSelect
+        className="w-44"
         id={frequencyId}
-        onChange={event => {
-          const next = frequencies.find(mode => mode === event.target.value);
-          if (next) onSelect(next);
-        }}
-        size="sm"
+        modes={frequencies}
+        onSelect={onSelect}
         value={type.value.email}
-      >
-        {frequencies.map(mode => (
-          <NativeSelectOption key={mode} value={mode}>
-            {t(`email_modes.${mode}`)}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+      />
     </>
   );
 };

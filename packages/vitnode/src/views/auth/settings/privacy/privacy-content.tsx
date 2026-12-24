@@ -27,7 +27,7 @@ import type {
 } from "./privacy-query";
 
 import { AuthFieldSkeleton } from "../../auth-card";
-import { DeletionCountdown } from "../../deletion-countdown";
+import { DeletionCountdown, DeletionDate } from "../../deletion-countdown";
 import { SettingsGroup, SettingsRow } from "../settings-group";
 import { SettingsPageHeading } from "../settings-page-heading";
 import { DeletionDialogContent } from "./deletion-dialog-content";
@@ -161,23 +161,41 @@ const DAY_MS = 86_400_000;
 
 const GraceCountdown = ({ graceDays }: { graceDays: number }) => {
   const t = useTranslations("core.auth.settings.privacy.delete");
-  const format = useFormatter();
   const now = useNow();
   const scheduledAt = new Date(now.getTime() + graceDays * DAY_MS);
 
   return (
     <DeletionCountdown
       caption={t.rich("deleted_on", {
-        date: () => (
-          <time dateTime={scheduledAt.toISOString()}>
-            {format.dateTime(scheduledAt, { dateStyle: "long" })}
-          </time>
-        ),
+        date: () => <DeletionDate date={scheduledAt} />,
       })}
       days={graceDays}
       enter={staggeredEnter(2)}
       label={t("grace_days", { count: graceDays })}
     />
+  );
+};
+
+const DangerGroup = ({ children }: { children: React.ReactNode }) => {
+  const t = useTranslations("core.auth.settings.privacy.delete");
+
+  return (
+    <SettingsGroup
+      section="delete"
+      title={
+        <>
+          <WarningIcon
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            weight="duotone"
+          />
+          {t("danger_zone")}
+        </>
+      }
+      tone="danger"
+    >
+      {children}
+    </SettingsGroup>
   );
 };
 
@@ -196,68 +214,29 @@ const DeleteAccountGroup = ({
 
   if (status.pending) {
     return (
-      <SettingsGroup
-        section="delete"
-        title={
-          <>
-            <WarningIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
-            {t("danger_zone")}
-          </>
-        }
-        tone="danger"
-      >
+      <DangerGroup>
         <PendingDeletion
           onCancelDeletion={onCancelDeletion}
           pending={status.pending}
         />
-      </SettingsGroup>
+      </DangerGroup>
     );
   }
 
   if (status.staff || !status.allowed) {
     return (
-      <SettingsGroup
-        section="delete"
-        title={
-          <>
-            <WarningIcon
-              aria-hidden="true"
-              className="size-4 shrink-0"
-              weight="duotone"
-            />
-            {t("danger_zone")}
-          </>
-        }
-        tone="danger"
-      >
+      <DangerGroup>
         <SettingsRow
           description={t(status.staff ? "staff_desc" : "not_allowed_desc")}
           icon={ShieldCheckIcon}
           label={t(status.staff ? "staff_title" : "not_allowed_title")}
         />
-      </SettingsGroup>
+      </DangerGroup>
     );
   }
 
   return (
-    <SettingsGroup
-      section="delete"
-      title={
-        <>
-          <WarningIcon
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            weight="duotone"
-          />
-          {t("danger_zone")}
-        </>
-      }
-      tone="danger"
-    >
+    <DangerGroup>
       <SettingsRow
         description={
           <div className="flex flex-col gap-2">
@@ -367,7 +346,7 @@ const DeleteAccountGroup = ({
           scheduledAt={scheduledAt}
         />
       </SettingsRow>
-    </SettingsGroup>
+    </DangerGroup>
   );
 };
 

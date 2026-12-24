@@ -93,10 +93,8 @@ export const resolveContentPublicRowPeople = async (
 };
 
 /**
- * Puts a group's leaves back under their owner.
- *
- * A group leaf is a column, registered under its canonical `"seo.title"` path,
- * so a public statement hands it back flat and this is what re-nests it.
+ * Puts a group's leaves back under their owner: a public statement returns them
+ * flat, as `"seo.title"`.
  */
 export const nestContentPublicRow = (
   row: Record<string, unknown>,
@@ -120,24 +118,17 @@ export const nestContentPublicRow = (
 };
 
 /**
- * Turns the rows one public statement returned into the rows a projector reads.
+ * Turns the rows one public statement returned into the rows a projector reads,
+ * in one batch per page:
  *
- * 1. nest the group leaves back under their owner, since they arrive as
- *    `"seo.title"` columns;
- * 2. batch-load the collections - and only the ones the allowlist actually
- *    exposes, because querying a private junction table to discard its rows
- *    afterwards is work with no answer attached;
+ * 1. nest the group leaves back under their owner;
+ * 2. batch-load the collections the allowlist exposes, and only those;
  * 3. batch-resolve the file fields and the `publicApi.people` summaries.
  *
- * Steps 2 and 3 run side by side: none of them reads what another writes. The
- * exceptions are a `multiple: true` file or people field, which has no column -
- * its identifiers only exist on the row once `loadMany` has put them there - so
- * the files wait for the collections when the allowlist exposes such a file,
- * and the people wait for them when `people` names such a user field.
- *
- * One batch per page either way. Shared by the localized public service and the
- * plain one, whose statements and localization strategies are deliberately
- * different but whose hydration is the same work.
+ * Steps 2 and 3 run side by side, as none reads what another writes. The
+ * exceptions are a `multiple: true` file or people field, whose identifiers
+ * only exist on the row once `loadMany` has put them there: those wait for the
+ * collections.
  */
 export const createContentPublicRowHydrator = ({
   advanced,
@@ -187,8 +178,7 @@ export const createContentPublicRowHydrator = ({
         ? loaded.get(row.id)
         : undefined;
 
-    // The active tags' summaries, one query for the page; never the ids, so an
-    // archived tag is not shown and nothing private is published.
+    // Summaries only, one query for the page: an archived tag is not shown.
     const tagSummaries = definition.tags.enabled
       ? readContentTags(c.get("db"), definition.id, ids.map(contentIdKey))
       : Promise.resolve(undefined);
@@ -222,9 +212,8 @@ export const createContentPublicRowHydrator = ({
               ),
           );
 
-    // The identifier is replaced by the descriptor here rather than in the
-    // projector, so the projector stays the one place that decides *what* is
-    // public and this stays the one place that decides what it looks like.
+    // Descriptors replace identifiers here, so the projector only decides what
+    // is public, not what it looks like.
     if (filesNeedCollections) {
       const [withFiles, overlay] = await Promise.all([
         collections.then(

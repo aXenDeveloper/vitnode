@@ -1,6 +1,7 @@
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 const DECISION_FAILURES = [
   "decided",
@@ -19,17 +20,11 @@ export type ApprovalResult =
   | { data: { id: number; status: string }; ok: true }
   | { failure: ApprovalFailure; ok: false };
 
-const isDecisionFailure = (
-  value: unknown,
-): value is (typeof DECISION_FAILURES)[number] =>
-  DECISION_FAILURES.some(failure => failure === value);
-
 const failureOf = async (response: Response): Promise<ApprovalFailure> => {
   if (response.status === 429) return "rate_limited";
-  const body = (await response.json().catch(() => null)) as null | {
-    error?: unknown;
-  };
-  if (isDecisionFailure(body?.error)) return body.error;
+  const code = await errorCodeOf(response);
+  const reported = DECISION_FAILURES.find(failure => failure === code);
+  if (reported) return reported;
   if (response.status === 403) return "forbidden";
   if (response.status === 404) return "notFound";
 

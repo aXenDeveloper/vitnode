@@ -7,8 +7,10 @@ import { userEmailVerifiedEvent } from "@/events/users";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
+import { json } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const verifyEmailUserAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
@@ -22,30 +24,17 @@ export const verifyEmailUserAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              name: z.string(),
-              emailVerified: z.boolean(),
-            }),
-          },
-        },
-        description: "Email verified",
-      },
+      200: json(
+        z.object({
+          name: z.string(),
+          emailVerified: z.boolean(),
+        }),
+        "Email verified",
+      ),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string(),
-            }),
-          },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {

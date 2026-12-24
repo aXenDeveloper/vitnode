@@ -4,9 +4,11 @@ import { useTranslations } from "use-intl";
 
 import type { SsoConnectionCallbackTarget } from "./connection-callback";
 
+import { useSsoFailureToast } from "./sso-start-feedback";
+
 export const useSsoConnectionNotice = (providerName: string) => {
   const t = useTranslations("core.auth.settings.sso");
-  const tErrors = useTranslations("core.global.errors");
+  const showFailure = useSsoFailureToast(providerName);
 
   return (target: SsoConnectionCallbackTarget): void => {
     if (target.connected) {
@@ -47,19 +49,6 @@ export const useSsoConnectionNotice = (providerName: string) => {
       return;
     }
 
-    const { error } = target;
-    if (!error) return;
-
-    if (error === "server_error") {
-      toast.error(tErrors("title"), {
-        description: tErrors("internal_server_error"),
-      });
-
-      return;
-    }
-
-    toast.error(t(`errors.${error}.title`, { provider: providerName }), {
-      description: t(`errors.${error}.desc`, { provider: providerName }),
-    });
+    if (target.error) showFailure(target.error);
   };
 };

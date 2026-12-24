@@ -183,7 +183,7 @@ export const TimelineHeading = ({
     >
       <span className="text-base font-semibold tracking-tight">
         {day.weekday}
-      </span>
+      </span>{" "}
       <span className="text-muted-foreground text-sm font-normal">
         {day.label}
       </span>
@@ -215,9 +215,7 @@ export const TimelineHeading = ({
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-current={active ? "date" : undefined}
-              aria-label={
-                t("discover.jump") + ", " + day.weekday + " · " + day.label
-              }
+              aria-label={`${day.weekday} ${day.label}, ${t("discover.jump")}`}
               className="group focus-visible:outline-ring flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg text-start outline-offset-2 motion-safe:transition-transform motion-safe:duration-150 motion-safe:active:scale-98"
             >
               {label}

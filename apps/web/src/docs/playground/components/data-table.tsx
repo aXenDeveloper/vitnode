@@ -22,12 +22,7 @@ import { DeleteBulkAction } from '../../delete-bulk-action'
 import { type DemoUser, demoUsers } from '../../examples/data-table-demo-users'
 import { resolveLocalTable } from '../../local-table-data'
 import { type ColumnDef, DataTable } from '../../preview-data-table'
-import {
-  definePlayground,
-  PlaygroundSelect,
-  PlaygroundText,
-  unlessDefault,
-} from '../shell'
+import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
 
 const ROW_COUNTS = ['0', '4', '36'] as const
 
@@ -364,15 +359,8 @@ export default definePlayground<Values>({
     customNoResults: toggle('customNoResults', 'Own empty state'),
     search: { kind: 'boolean' },
     searchPlaceholder: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundText
-          disabled={!values.search}
-          id={id}
-          onChange={(searchPlaceholder) => set({ searchPlaceholder })}
-          value={values.searchPlaceholder}
-        />
-      ),
+      kind: 'text',
+      disabled: (values) => !values.search,
     },
     filters: toggle('filters', 'Status and Role'),
     filtersLayout: { kind: 'select', disabled: (values) => !values.filters },

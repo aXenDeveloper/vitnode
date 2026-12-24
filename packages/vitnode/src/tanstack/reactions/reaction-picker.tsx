@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
+import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
@@ -117,7 +118,12 @@ const ReactionOption = ({
         onDeactivate(index);
       }}
       onClick={event => {
-        if (unavailable) return;
+        if (unavailable) {
+          // Touch has no hover label to say why.
+          toast.info(title, { description: hint });
+
+          return;
+        }
         const icon = event.currentTarget.querySelector(
           `[${REACTION_ICON_ATTRIBUTE}]`,
         );
@@ -183,11 +189,13 @@ export const ReactionPicker = ({
   disabled,
   onPick,
   summary,
+  triggerRef,
 }: {
   catalog: Pick<ReactionsCatalog, "items" | "maxPerItem">;
   disabled: boolean;
   onPick: (code: string, origin: DOMRect | null) => void;
   summary: ReactionSummary;
+  triggerRef?: React.Ref<HTMLButtonElement>;
 }) => {
   const t = useTranslations("core.reactions");
   const reduceMotion = useReducedMotion() ?? false;
@@ -230,11 +238,13 @@ export const ReactionPicker = ({
     >
       <TooltipWithContent text={t("add")}>
         <PopoverPrimitive.Trigger
+          ref={triggerRef}
           render={
             <Button
               aria-label={t("add")}
               className="text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground size-7 rounded-full"
               disabled={disabled}
+              focusableWhenDisabled
               size="icon-xs"
               variant="ghost"
             />

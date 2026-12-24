@@ -9,7 +9,8 @@ import {
   assertCanAssignRoles,
   assertCanEditAdminTarget,
 } from "@/modules/admin/users/lib/assert-edit-user-permission";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { grantErrorResponse } from "../lib/grant-error";
 import { zodGrantDays } from "../role-grants.schema";
@@ -23,28 +24,23 @@ export const createRoleGrantAdminRoute = buildRoute({
     description:
       "Give a member a role for a limited time, or add time to the one they have (Admin only)",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z
-              .object({
-                days: zodGrantDays.optional(),
-                expiresAt: z.coerce.date().optional(),
-                note: z.string().trim().max(500).nullable().optional(),
-                replacePrimary: z.boolean().optional(),
-                roleId: z.number().int().positive(),
-                slot: z.enum(ROLE_GRANT_SLOTS),
-                userId: z.number().int().positive(),
-              })
-              .refine(
-                body =>
-                  (body.days === undefined) !== (body.expiresAt === undefined),
-                { message: "Give either days or expiresAt" },
-              ),
-          },
-        },
-      },
+      body: jsonBody(
+        z
+          .object({
+            days: zodGrantDays.optional(),
+            expiresAt: z.coerce.date().optional(),
+            note: z.string().trim().max(500).nullable().optional(),
+            replacePrimary: z.boolean().optional(),
+            roleId: z.number().int().positive(),
+            slot: z.enum(ROLE_GRANT_SLOTS),
+            userId: z.number().int().positive(),
+          })
+          .refine(
+            body =>
+              (body.days === undefined) !== (body.expiresAt === undefined),
+            { message: "Give either days or expiresAt" },
+          ),
+      ),
     },
     responses: {
       201: json(

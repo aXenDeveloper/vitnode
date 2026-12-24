@@ -35,8 +35,8 @@ import {
 } from "../../components/ui/select";
 import { Slider } from "../../components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
-import { TooltipWithContent } from "../../components/ui/tooltip";
 import { useVisualEditor } from "../context";
+import { EditorIconButton } from "../icon-button";
 import {
   EditorPanelBack,
   EditorPanelHeader,
@@ -159,13 +159,6 @@ const AreaLayoutSelect = ({
   </LabelledControl>
 );
 
-/**
- * A spacing in pixels, dragged rather than typed.
- *
- * The page re-lays out under the thumb as it moves, which is the whole point of
- * a slider here: the number beside it is the answer, but the layout is the
- * thing being chosen.
- */
 const AreaSpacingSlider = ({
   label,
   onSelect,
@@ -240,48 +233,36 @@ export const AreaPropertiesPanelContent = ({
       <EditorPanelHeader
         actions={
           <>
-            <TooltipWithContent text={t("area.duplicate")}>
-              <Button
-                aria-label={t("area.duplicate")}
-                disabled={duplicateRefused}
-                onClick={() => {
-                  dispatch({ ref: target, type: "duplicate" });
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <CopyIcon aria-hidden weight="duotone" />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              disabled={duplicateRefused}
+              label={t("area.duplicate")}
+              onClick={() => {
+                dispatch({ ref: target, type: "duplicate" });
+              }}
+            >
+              <CopyIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
 
-            <TooltipWithContent text={t("area.ungroup")}>
-              <Button
-                aria-label={t("area.ungroup")}
-                disabled={ungroupRefused}
-                onClick={ungroup}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <ExcludeIcon aria-hidden weight="duotone" />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              disabled={ungroupRefused}
+              label={t("area.ungroup")}
+              onClick={ungroup}
+            >
+              <ExcludeIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
 
             <EditorPanelSeparator />
 
-            <TooltipWithContent text={t("area.remove")}>
-              <Button
-                aria-label={t("area.remove")}
-                className="hover:bg-destructive/10 hover:text-destructive -me-2"
-                disabled={removeRefused}
-                onClick={() => {
-                  setConfirming(true);
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <TrashIcon aria-hidden weight="duotone" />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              className="hover:bg-destructive/10 hover:text-destructive -me-2"
+              disabled={removeRefused}
+              label={t("area.remove")}
+              onClick={() => {
+                setConfirming(true);
+              }}
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
           </>
         }
         description={t("area.columns_value", { columns })}

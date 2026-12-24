@@ -31,17 +31,11 @@ import { useDataTableUrl } from "@/components/table/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { Sheet } from "@/components/ui/sheet";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { lineIcon } from "@/lib/line-icon";
+import { FormSheetContent } from "@/views/admin/views/core/shared/form-sheet-content";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
 import type { RoleGrantFormProps } from "./role-grant-forms";
@@ -61,12 +55,6 @@ const RoleGrantExtendForm = React.lazy(async () => ({
 }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const SheetFallback = () => (
-  <div className="flex flex-1 items-center justify-center">
-    <Spinner size="xl" />
-  </div>
-);
 
 /** "12 Jan 2027 · in 32 days", in the warning color inside the expiring window. */
 export const RoleGrantExpiry = ({
@@ -93,7 +81,9 @@ export const RoleGrantExpiry = ({
       {endedAt ? null : (
         <span
           className={
-            soon ? "text-warn text-sm" : "text-muted-foreground text-sm"
+            soon
+              ? cn("text-sm", FEEDBACK_TONE_TEXT.warning)
+              : "text-muted-foreground text-sm"
           }
         >
           {format.relativeTime(date, now)}
@@ -178,27 +168,20 @@ export const useRoleGrantActions = ({
         }}
         open={extending !== null}
       >
-        <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle className="text-balance">
-              {t("extend.title")}
-            </SheetTitle>
-            <SheetDescription className="leading-relaxed text-pretty">
-              {t("extend.desc")}
-            </SheetDescription>
-          </SheetHeader>
-          <React.Suspense fallback={<SheetFallback />}>
-            {shownExtending ? (
-              <RoleGrantExtendForm
-                key={shownExtending.id}
-                onSave={async days => await onExtend(shownExtending.id, days)}
-                onSaved={() => {
-                  setExtending(null);
-                }}
-              />
-            ) : null}
-          </React.Suspense>
-        </SheetContent>
+        <FormSheetContent
+          description={t("extend.desc")}
+          title={t("extend.title")}
+        >
+          {shownExtending ? (
+            <RoleGrantExtendForm
+              key={shownExtending.id}
+              onSave={async days => await onExtend(shownExtending.id, days)}
+              onSaved={() => {
+                setExtending(null);
+              }}
+            />
+          ) : null}
+        </FormSheetContent>
       </Sheet>
 
       <ConfirmActionAlertDialog
@@ -268,42 +251,31 @@ export const useRoleGrantActions = ({
         className="flex justify-end gap-1"
         role="group"
       >
-        <TooltipWithContent text={t("extend.button")}>
-          <Button
-            aria-label={t("extend.button")}
-            onClick={() => {
-              setExtending(grant);
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            <CalendarPlusIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
-        <TooltipWithContent text={t("keep.button")}>
-          <Button
-            aria-label={t("keep.button")}
-            onClick={() => {
-              setEnding({ grant, keep: true });
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            <SealCheckIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
-        <TooltipWithContent text={t("end.button")}>
-          <Button
-            aria-label={t("end.button")}
-            onClick={() => {
-              setEnding({ grant, keep: false });
-            }}
-            size="icon"
-            variant="destructive"
-          >
-            <ArrowUUpLeftIcon aria-hidden="true" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          onClick={() => {
+            setExtending(grant);
+          }}
+          tooltip={t("extend.button")}
+        >
+          <CalendarPlusIcon aria-hidden="true" weight="duotone" />
+        </IconAction>
+        <IconAction
+          onClick={() => {
+            setEnding({ grant, keep: true });
+          }}
+          tooltip={t("keep.button")}
+        >
+          <SealCheckIcon aria-hidden="true" weight="duotone" />
+        </IconAction>
+        <IconAction
+          onClick={() => {
+            setEnding({ grant, keep: false });
+          }}
+          tooltip={t("end.button")}
+          variant="destructive"
+        >
+          <ArrowUUpLeftIcon aria-hidden="true" />
+        </IconAction>
       </div>
     );
 
@@ -327,18 +299,15 @@ export const GrantRoleAction = ({
   return (
     <>
       {compact ? (
-        <TooltipWithContent text={t("create")}>
-          <Button
-            aria-label={t("create")}
-            onClick={() => {
-              setOpen(true);
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <PlusIcon aria-hidden="true" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          onClick={() => {
+            setOpen(true);
+          }}
+          size="icon-sm"
+          tooltip={t("create")}
+        >
+          <PlusIcon aria-hidden="true" />
+        </IconAction>
       ) : (
         <Button
           onClick={() => {
@@ -350,27 +319,19 @@ export const GrantRoleAction = ({
         </Button>
       )}
       <Sheet onOpenChange={setOpen} open={open}>
-        <SheetContent className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
-          <SheetHeader className="border-b pe-14">
-            <SheetTitle className="text-balance">{t("form.title")}</SheetTitle>
-            <SheetDescription className="leading-relaxed text-pretty">
-              {t("form.desc")}
-            </SheetDescription>
-          </SheetHeader>
-          <React.Suspense fallback={<SheetFallback />}>
-            {open ? (
-              <RoleGrantForm
-                defaultUser={defaultUser}
-                onSave={onSave}
-                onSaved={() => {
-                  setOpen(false);
-                }}
-                searchRoles={searchRoles}
-                searchUsers={searchUsers}
-              />
-            ) : null}
-          </React.Suspense>
-        </SheetContent>
+        <FormSheetContent description={t("form.desc")} title={t("form.title")}>
+          {open ? (
+            <RoleGrantForm
+              defaultUser={defaultUser}
+              onSave={onSave}
+              onSaved={() => {
+                setOpen(false);
+              }}
+              searchRoles={searchRoles}
+              searchUsers={searchUsers}
+            />
+          ) : null}
+        </FormSheetContent>
       </Sheet>
     </>
   );

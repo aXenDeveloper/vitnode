@@ -27,8 +27,6 @@ afterEach(() => {
 
 describe("contentPreviewConfigProblems", () => {
   it("is empty for parseable origins", () => {
-    // The signing key is not part of this: the install generates one, so there
-    // is no configuration to get wrong.
     expect(contentPreviewConfigProblems()).toEqual([]);
   });
 
@@ -65,8 +63,6 @@ describe("warnAboutContentPreviewConfig", () => {
   });
 
   it("says nothing when the origins are parseable", () => {
-    // The case that used to warn, and the one this whole change is about: an
-    // install that configured nothing is a working install.
     const warn = spyOnWarn();
 
     warnAboutContentPreviewConfig({ contentTypes: previewable });
@@ -101,8 +97,6 @@ describe("warnAboutContentPreviewConfig", () => {
     ["a production build", "phase-production-build"],
     ["development", ""],
   ])("never throws, including in %s", (_, phase) => {
-    // One content type's opt-in feature must not stop the API from booting - or
-    // a build machine from finishing a build.
     const warn = spyOnWarn();
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PHASE", phase);

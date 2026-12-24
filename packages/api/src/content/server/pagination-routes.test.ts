@@ -3,6 +3,7 @@ import type { MiddlewareHandler } from "hono";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import {
   testArticleContentType,
@@ -21,29 +22,6 @@ const articles = createContentModel(testArticleContentType, {
   references: { category: () => categories.table.id },
 });
 const PLUGIN_ID = "@vitnode/example";
-
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 const harness = async () => {
   const findMany = vi.fn().mockResolvedValue({
@@ -152,9 +130,8 @@ describe("pagination input a list route refuses", () => {
   });
 
   it("refuses a legacy numeric cursor on an ordering that is not the identifier", async () => {
-    // The exact shape of the old bug, refused where the ordering is known: a
-    // bare number says nothing about where `title` was, so honouring it would
-    // skip rows. The service raises it; the route passes it through unchanged.
+    // A bare number says nothing about where `title` was, so honouring it would
+    // skip rows.
     const { app } = await harness();
     const { HTTPException } = await import("hono/http-exception");
     vi.spyOn(articles, "service").mockReturnValue({

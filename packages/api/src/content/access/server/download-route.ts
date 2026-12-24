@@ -12,6 +12,7 @@ import { core_files } from "../../../database/files";
 import { isStaff } from "../../../lib/check-staff-permission";
 import { attachStoredFile } from "../../../lib/file-download";
 import { buildRoute } from "../../../lib/route";
+import { json } from "../../../modules/openapi";
 import { contentTypeName } from "../../admin/labels";
 import { parseContentId } from "../../ids";
 import { contentRecordHasConfirmedFile } from "../../server/file-bindings";
@@ -109,13 +110,10 @@ export const contentFileDownloadRoute = <
           },
           description: "The file",
         },
-        403: {
-          content: {
-            "application/json": { schema: zodContentAccessRequired },
-          },
-          description:
-            "The reader may read the record but not download its attachments",
-        },
+        403: json(
+          zodContentAccessRequired,
+          "The reader may read the record but not download its attachments",
+        ),
         404: {
           description:
             "No such record, no such file, or nothing the reader may read",
@@ -133,9 +131,9 @@ export const contentFileDownloadRoute = <
         );
       if (itemId === null) return missing();
 
-      // Published and readable under the rules of its scopes right now - any
-      // language, so a file of a record without a default translation still
-      // resolves. A hidden record only for those who may see it.
+      // Published and readable now, in any language, so a record without a
+      // default translation still resolves. A hidden one only for those who may
+      // see it.
       const columns = model.columns as Record<string, PgColumn>;
       const table: PgTable = model.table;
       const published = publicationColumns(definition, columns);

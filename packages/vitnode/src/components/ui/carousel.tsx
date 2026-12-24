@@ -237,6 +237,7 @@ function CarouselPrevious({
       )}
       data-slot="carousel-previous"
       disabled={!canScrollPrev}
+      focusableWhenDisabled
       onClick={scrollPrev}
       size={size}
       variant={variant}
@@ -276,6 +277,7 @@ function CarouselNext({
       )}
       data-slot="carousel-next"
       disabled={!canScrollNext}
+      focusableWhenDisabled
       onClick={scrollNext}
       size={size}
       variant={variant}

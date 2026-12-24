@@ -1,5 +1,5 @@
 import {
-  ArrowClockwiseIcon,
+  ArrowDownIcon,
   ClockCounterClockwiseIcon,
 } from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -17,22 +17,15 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   type AiActionTranslate,
   translateAiActionText,
 } from "@/lib/ai/action-text";
 import { formatAiPoints } from "@/lib/ai/format-points";
 import { aiRunStatusVariant, isAiRunStatus } from "@/lib/ai/run-status";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AiHistoryItem, AiUsage, AiUsageAction } from "./ai-usage-query";
 
@@ -221,36 +214,31 @@ const AiFeatureRunsContent = ({
 
   if (runs.isPending) {
     return (
-      <div className="flex justify-center py-2">
-        <Spinner />
+      <div aria-busy="true" className="divide-y border-y">
+        {[0, 1, 2].map(row => (
+          <div className="flex justify-between gap-3 py-2" key={row}>
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        ))}
       </div>
     );
   }
 
-  if (runs.isError) {
+  if (runs.isLoadingError) {
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ClockCounterClockwiseIcon aria-hidden="true" />
-          </EmptyMedia>
-          <EmptyTitle>{t("runs_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("runs_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={runs.isFetching}
-            onClick={() => {
-              void runs.refetch();
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("runs_error.desc")}
+        icon={<ClockCounterClockwiseIcon aria-hidden="true" />}
+        retry={{
+          isLoading: runs.isFetching,
+          label: t("retry"),
+          onClick: () => void runs.refetch(),
+          size: "sm",
+        }}
+        title={t("runs_error.title")}
+      />
     );
   }
 
@@ -267,6 +255,11 @@ const AiFeatureRunsContent = ({
           <AiFeatureRunRow item={item} key={item.id} />
         ))}
       </ul>
+      {runs.isFetchNextPageError ? (
+        <p className="text-destructive text-sm leading-relaxed" role="alert">
+          {t("runs_error.title")}
+        </p>
+      ) : null}
       {runs.hasNextPage ? (
         <Button
           className="self-start"
@@ -277,6 +270,7 @@ const AiFeatureRunsContent = ({
           size="sm"
           variant="ghost"
         >
+          <ArrowDownIcon aria-hidden="true" />
           {t("show_more")}
         </Button>
       ) : null}

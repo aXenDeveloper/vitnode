@@ -1,9 +1,9 @@
 import { z } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { removeUserImage, zodUserImageKind } from "@/lib/user-images";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const deleteUserImageRoute = buildRoute({
   route: {
@@ -25,10 +25,7 @@ export const deleteUserImageRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const { kind } = c.req.valid("param");
     if (kind === "avatar") {

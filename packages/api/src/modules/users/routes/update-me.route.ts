@@ -42,6 +42,8 @@ import {
 } from "@/lib/user-personal-information";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json, jsonBody } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 const nullableText = (max: number) => z.string().max(max).nullable();
 
@@ -91,74 +93,45 @@ export const updateMeRoute = buildRoute({
       "Update the signed-in user's own personal information and custom profile answers, validated together and saved in one transaction.",
     path: "/me",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodUpdateMeSchema,
-          },
-        },
-      },
+      body: jsonBody(zodUpdateMeSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodPersonalInformation,
-          },
-        },
-        description: "Personal information as it now stands",
-      },
+      200: json(
+        zodPersonalInformation,
+        "Personal information as it now stands",
+      ),
       401: {
         description: "Not signed in",
       },
-      403: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description:
-          "The user's roles do not allow editing personal information",
-      },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.literal("stale_profile_fields"),
-              revision: z.string(),
-            }),
-          },
-        },
-        description:
-          "The custom profile fields changed since the form loaded; nothing was saved. Reload them from `GET /me/profile-fields`",
-      },
-      422: {
-        content: {
-          "application/json": {
-            schema: z.union([
-              z.object({
-                error: z.literal(CONTENT_FILTERED_ERROR),
-                field: z.string(),
-                words: z.array(z.string()),
-              }),
-              z.object({
-                error: z.literal("invalid_profile_fields"),
-                fields: z.array(profileFieldErrorSchema),
-              }),
-            ]),
-          },
-        },
-        description:
-          "A word filter refused a name or the headline, or custom answers were refused (each with its field id and code); nothing was saved",
-      },
+      403: json(
+        z.object({ error: z.string() }),
+        "The user's roles do not allow editing personal information",
+      ),
+      409: json(
+        z.object({
+          error: z.literal("stale_profile_fields"),
+          revision: z.string(),
+        }),
+        "The custom profile fields changed since the form loaded; nothing was saved. Reload them from `GET /me/profile-fields`",
+      ),
+      422: json(
+        z.union([
+          z.object({
+            error: z.literal(CONTENT_FILTERED_ERROR),
+            field: z.string(),
+            words: z.array(z.string()),
+          }),
+          z.object({
+            error: z.literal("invalid_profile_fields"),
+            fields: z.array(profileFieldErrorSchema),
+          }),
+        ]),
+        "A word filter refused a name or the headline, or custom answers were refused (each with its field id and code); nothing was saved",
+      ),
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const { profileFields, ...personal } = c.req.valid("json");
     const touchesPersonal = Object.values(personal).some(

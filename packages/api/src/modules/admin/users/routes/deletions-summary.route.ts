@@ -8,6 +8,7 @@ import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { manifest } from "@/manifest";
 import { accountDeletionCron } from "@/modules/cron/cron/account-deletion.cron";
+import { json } from "@/modules/openapi";
 
 import { countWhere } from "../../status-counts";
 
@@ -25,38 +26,32 @@ export const accountDeletionsSummaryAdminRoute = buildRoute({
       "How account deletion is doing, for the Debug Panel: counts, the oldest open request against the one-month GDPR deadline, the requests that need staff (failed, or past their grace period) and the hourly job (Admin only)",
     path: "/account-deletions/summary",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              attention: z.array(
-                z.object({
-                  attempts: z.number(),
-                  id: z.number(),
-                  lastError: z.string().nullable(),
-                  scheduledAt: z.date(),
-                  status: z.enum(["pending", "failed"]),
-                  user: z
-                    .object({ id: z.number(), name: z.string() })
-                    .nullable(),
-                }),
-              ),
-              deadlineDays: z.number(),
-              erasedLast30Days: z.number(),
-              failed: z.number(),
-              job: z.object({
-                lastRun: z.date().nullable(),
-                nextRun: z.date().nullable(),
-              }),
-              nextScheduledAt: z.date().nullable(),
-              oldestOpenAt: z.date().nullable(),
-              overdue: z.number(),
-              pending: z.number(),
+      200: json(
+        z.object({
+          attention: z.array(
+            z.object({
+              attempts: z.number(),
+              id: z.number(),
+              lastError: z.string().nullable(),
+              scheduledAt: z.date(),
+              status: z.enum(["pending", "failed"]),
+              user: z.object({ id: z.number(), name: z.string() }).nullable(),
             }),
-          },
-        },
-        description: "Account deletion health",
-      },
+          ),
+          deadlineDays: z.number(),
+          erasedLast30Days: z.number(),
+          failed: z.number(),
+          job: z.object({
+            lastRun: z.date().nullable(),
+            nextRun: z.date().nullable(),
+          }),
+          nextScheduledAt: z.date().nullable(),
+          oldestOpenAt: z.date().nullable(),
+          overdue: z.number(),
+          pending: z.number(),
+        }),
+        "Account deletion health",
+      ),
     },
   },
   handler: async c => {

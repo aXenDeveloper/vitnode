@@ -11,6 +11,7 @@ import {
 } from "@/lib/ai/overview-range";
 import { localDayOf } from "@/lib/ai/periods";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 const zodUsageTotals = z.object({
   chargedUsd: z.string(),
@@ -85,10 +86,7 @@ export const aiOverviewAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAiOverview } },
-        description: "AI overview",
-      },
+      200: json(zodAiOverview, "AI overview"),
     },
   },
   handler: async c => {

@@ -25,20 +25,16 @@ export type ChartConfig = Record<
   }
 >;
 
-interface ChartContextProps {
-  config: ChartConfig;
-}
-
-const ChartContext = React.createContext<ChartContextProps | null>(null);
+const ChartContext = React.createContext<ChartConfig | null>(null);
 
 function useChart() {
-  const context = React.use(ChartContext);
+  const config = React.use(ChartContext);
 
-  if (!context) {
+  if (!config) {
     throw new Error("useChart must be used within a <ChartContainer />");
   }
 
-  return context;
+  return config;
 }
 
 const CHART_THEME = {
@@ -81,7 +77,7 @@ function ChartContainer({
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`;
 
   return (
-    <ChartContext.Provider value={{ config }}>
+    <ChartContext.Provider value={config}>
       <div
         className={cn(
           "text-muted-foreground [&_.ts-chart:focus-visible]:outline-ring flex w-full min-w-0 flex-col gap-4 text-xs tabular-nums [&_.ts-chart]:rounded-sm [&_.ts-chart]:outline-hidden [&_.ts-chart:focus-visible]:outline-2 [&_[data-ts-key=grid]]:[stroke-dasharray:3_3] [&_[data-ts-key=grid]]:[stroke-opacity:0.18]",
@@ -192,7 +188,7 @@ function ChartTooltipContent({
   nameKey?: string;
   valueKey?: string;
 }) {
-  const { config } = useChart();
+  const config = useChart();
   const locale = useLocale();
 
   if (!points.length) {
@@ -327,7 +323,7 @@ function ChartLegend({
   hideIcon?: boolean;
   keys?: readonly string[];
 }) {
-  const { config } = useChart();
+  const config = useChart();
   const items = keys ?? chartColorKeys(config);
 
   if (!items.length) {

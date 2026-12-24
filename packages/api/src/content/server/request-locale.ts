@@ -47,9 +47,7 @@ export const resolveContentRequestLocale = async (
 
   return resolveContentPublicLocale({
     acceptLanguage: c.req.header("accept-language"),
-    // Only the locales this install actually serves. A disabled language is
-    // readable in the AdminCP and unreachable in public, which is the read-side
-    // half of the rule that already stops content being written into one.
+    // A disabled language is readable in the AdminCP and unreachable in public.
     available: languages
       .filter(language => language.isEnabled)
       .map(language => language.locale),

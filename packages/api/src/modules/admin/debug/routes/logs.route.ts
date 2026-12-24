@@ -4,6 +4,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { core_logs } from "@/database/logs";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { core_users } from "../../../../database/users";
 import {
@@ -25,37 +26,33 @@ export const logsDebugAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              id: z.number(),
+              pluginId: z.string(),
+              type: z.enum(["warn", "error", "debug"]),
+              content: z.string(),
+              createdAt: z.date(),
+              ipAddress: z.string(),
+              method: z.string(),
+              path: z.string(),
+              userAgent: z.string().nullable(),
+              statusCode: z.number(),
+              user: z
+                .object({
                   id: z.number(),
-                  pluginId: z.string(),
-                  type: z.enum(["warn", "error", "debug"]),
-                  content: z.string(),
-                  createdAt: z.date(),
-                  ipAddress: z.string(),
-                  method: z.string(),
-                  path: z.string(),
-                  userAgent: z.string().nullable(),
-                  statusCode: z.number(),
-                  user: z
-                    .object({
-                      id: z.number(),
-                      name: z.string(),
-                      nameCode: z.string(),
-                    })
-                    .nullable(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+                  name: z.string(),
+                  nameCode: z.string(),
+                })
+                .nullable(),
             }),
-          },
-        },
-        description: "List of users",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "List of users",
+      ),
     },
   },
   handler: async c => {

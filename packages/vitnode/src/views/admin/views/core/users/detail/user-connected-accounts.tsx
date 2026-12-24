@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowsClockwiseIcon,
   KeyIcon,
   PlugsIcon,
@@ -18,23 +17,16 @@ import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-ac
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  TooltipWithContent,
 } from "@/components/ui/tooltip";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 import {
   SETTINGS_ROW,
   SettingsGroup,
@@ -45,6 +37,7 @@ import {
   normalizeSSOProviders,
   type SSOProvider,
 } from "@/views/auth/sso/providers";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminUserDetail } from "./user-query";
 
@@ -58,7 +51,6 @@ import {
   adminUserSsoQueryOptions,
   countSignInMethods,
 } from "./user-account-query";
-import { DetailFrame } from "./user-profile-cards";
 import { adminUserQueryKey } from "./user-query";
 
 type Provider = SsoConnectionsApi["providers"][number];
@@ -121,15 +113,9 @@ const EditSsoDialog = ({
 
   return (
     <Dialog>
-      <TooltipWithContent text={t("edit")}>
-        <DialogTrigger
-          render={
-            <Button aria-label={t("edit")} size="icon-sm" variant="ghost" />
-          }
-        >
-          <SlidersHorizontalIcon aria-hidden weight="duotone" />
-        </DialogTrigger>
-      </TooltipWithContent>
+      <IconDialogTrigger tooltip={t("edit")}>
+        <SlidersHorizontalIcon aria-hidden weight="duotone" />
+      </IconDialogTrigger>
       <EditSheetContent
         description={t("editDesc", { name: user.name })}
         title={t("editTitle")}
@@ -235,13 +221,15 @@ const DisconnectButton = ({
 
   if (disabledReason) {
     return (
-      <TooltipWithContent text={disabledReason}>
-        <span>
-          <Button aria-label={label} disabled size="icon-sm" variant="ghost">
-            <PlugsIcon aria-hidden weight="duotone" />
-          </Button>
-        </span>
-      </TooltipWithContent>
+      <Button
+        aria-label={label}
+        disabled
+        disabledTooltip={disabledReason}
+        size="icon-sm"
+        variant="ghost"
+      >
+        <PlugsIcon aria-hidden weight="duotone" />
+      </Button>
     );
   }
 
@@ -320,28 +308,18 @@ export const UserConnectedAccountsCard = ({
           <Skeleton className="h-12 w-full" />
         </div>
       ) : isError ? (
-        <Empty className="md:p-6" role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <PlugsIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("loadError.title")}</EmptyTitle>
-            <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={isFetching}
-              onClick={() => {
-                void refetch();
-              }}
-              size="sm"
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          className="md:p-6"
+          description={t("loadError.desc")}
+          icon={<PlugsIcon aria-hidden="true" weight="duotone" />}
+          retry={{
+            isLoading: isFetching,
+            label: tError("try_again"),
+            onClick: () => void refetch(),
+            size: "sm",
+          }}
+          title={t("loadError.title")}
+        />
       ) : connected.length === 0 ? (
         <p className="text-muted-foreground text-sm leading-relaxed">
           {t("empty")}

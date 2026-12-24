@@ -136,6 +136,9 @@ the stored file (`{ id, name, size, url, mimeType? }`). The field saves its `id`
 - Throw if the upload fails. The row shows a localized error and a retry action.
   A file rejected before upload can only be dismissed.
 
+While a file uploads, the form doesn't submit and a toast says why. If you call
+`form.handleSubmit` yourself, check `canSubmit()` from `useFormApi` first.
+
 `fetch` can't report upload progress, so use `XMLHttpRequest` for the bar:
 
 ```ts

@@ -10,12 +10,7 @@ import {
   AlertTitle,
 } from '@vitnode/core/components/ui/alert'
 
-import {
-  definePlayground,
-  PlaygroundSelect,
-  PlaygroundText,
-  unlessDefault,
-} from '../shell'
+import { definePlayground, PlaygroundText, unlessDefault } from '../shell'
 
 const ICONS = {
   BellIcon,
@@ -57,15 +52,9 @@ export default definePlayground<Values>({
   controls: {
     variant: { kind: 'select' },
     icon: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(icon) => set({ icon: icon as IconName })}
-          options={['variant', 'null', ...Object.keys(ICONS)]}
-          value={values.icon}
-        />
-      ),
+      kind: 'select',
+      options: ['variant', 'null', ...Object.keys(ICONS)],
+      showType: true,
     },
     children: {
       kind: 'custom',

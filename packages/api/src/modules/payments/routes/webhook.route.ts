@@ -5,6 +5,7 @@ import {
   PaymentError,
   PaymentWebhookVerificationError,
 } from "@/lib/payments/errors";
+import { json } from "@/modules/openapi";
 
 const outcomeSchema = z.object({
   outcome: z.enum([
@@ -28,11 +29,10 @@ export const paymentWebhookRoute = buildRoute({
       params: z.object({ providerId: z.string().min(1).max(100) }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: outcomeSchema } },
-        description:
-          "Verified and handled, or verified and not relevant. Redeliveries answer `duplicate`.",
-      },
+      200: json(
+        outcomeSchema,
+        "Verified and handled, or verified and not relevant. Redeliveries answer `duplicate`.",
+      ),
       400: { description: "The signature or payload did not verify." },
       404: { description: "No provider instance has this id." },
       500: {

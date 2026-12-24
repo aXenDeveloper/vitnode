@@ -9,8 +9,7 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import type { FilterDataTable, FilterOption } from "./filters";
-
+import { OptionsError } from "../options-error";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import {
@@ -21,8 +20,13 @@ import {
   SelectValue,
 } from "../ui/select";
 import { SlidingNumber } from "../ui/sliding-number";
+import {
+  type FilterDataTable,
+  type FilterOption,
+  filterSelectionOf,
+  withFilterSelection,
+} from "./filters";
 import { useDataTableUrl } from "./navigation";
-import { readTableFilter, withTableFilter } from "./url-state";
 
 const ALL = "__all__";
 
@@ -31,8 +35,11 @@ export const activeFiltersCount = (
   searchParams: URLSearchParams,
   filters: FilterDataTable[],
 ): number =>
-  filters.filter(filter => readTableFilter(searchParams, filter.id).length)
-    .length;
+  filters.filter(
+    filter =>
+      searchParams.has(filter.id) &&
+      filterSelectionOf(filter, searchParams).length > 0,
+  ).length;
 
 /**
  * The button that opens and closes a {@link FiltersPanelDataTable}, with the
@@ -88,7 +95,9 @@ export const FiltersPanelToggle = ({
   );
 };
 
-const useFieldOptions = (filter: FilterDataTable): FilterOption[] => {
+const useFieldOptions = (
+  filter: FilterDataTable,
+): { options: FilterOption[]; retry?: () => void } => {
   const { onSearch } = filter;
   const remote = useQuery({
     enabled: Boolean(onSearch),
@@ -97,7 +106,13 @@ const useFieldOptions = (filter: FilterDataTable): FilterOption[] => {
     retry: false,
   });
 
-  return onSearch ? (remote.data ?? []) : (filter.options ?? []);
+  if (!onSearch) return { options: filter.options ?? [] };
+
+  return {
+    options: remote.data ?? [],
+    retry:
+      remote.isError && !remote.data ? () => void remote.refetch() : undefined,
+  };
 };
 
 const FilterField = ({
@@ -110,13 +125,22 @@ const FilterField = ({
   value: string[];
 }) => {
   const t = useTranslations("core.global.filters_panel");
-  const options = useFieldOptions(filter);
+  const { options, retry } = useFieldOptions(filter);
   const id = React.useId();
   const allLabel = filter.single?.allLabel ?? t("all");
   const items = [
     ...(filter.single ? [{ label: allLabel, value: ALL }] : []),
     ...options.map(option => ({ label: option.label, value: option.value })),
   ];
+  const list = (
+    <SelectContent>
+      {items.map(item => (
+        <SelectItem key={item.value} value={item.value}>
+          {item.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -132,13 +156,7 @@ const FilterField = ({
           <SelectTrigger className="w-full" id={id}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            {items.map(item => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          {list}
         </Select>
       ) : (
         <Select
@@ -158,25 +176,17 @@ const FilterField = ({
           <SelectTrigger className="w-full" id={id}>
             <SelectValue placeholder={allLabel} />
           </SelectTrigger>
-          <SelectContent>
-            {items.map(item => (
-              <SelectItem key={item.value} value={item.value}>
-                {item.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
+          {list}
         </Select>
       )}
+      {retry ? <OptionsError onRetry={retry} /> : null}
     </div>
   );
 };
 
 const draftOf = (searchParams: URLSearchParams, filters: FilterDataTable[]) =>
   Object.fromEntries(
-    filters.map(filter => [
-      filter.id,
-      readTableFilter(searchParams, filter.id),
-    ]),
+    filters.map(filter => [filter.id, filterSelectionOf(filter, searchParams)]),
   );
 
 /**
@@ -214,6 +224,16 @@ export const FiltersPanelDataTable = ({
     if (isOpen) setDraft(draftOf(searchParams, filters));
   }
 
+  // The closed panel is inert, which would drop focus to the page.
+  const close = () => {
+    if (!onApplied) return;
+
+    onApplied();
+    document
+      .querySelector<HTMLElement>(`[aria-controls="${CSS.escape(id)}"]`)
+      ?.focus();
+  };
+
   return (
     <div
       className={cn(
@@ -230,19 +250,18 @@ export const FiltersPanelDataTable = ({
           aria-label={t("toggle")}
           className="mt-3 flex flex-col gap-4"
           onKeyDown={event => {
-            if (event.key === "Escape") onApplied?.();
+            // An open select's list is portaled, so its Escape bubbles here too.
+            const isInside = event.currentTarget.contains(event.target as Node);
+            if (event.key === "Escape" && isInside) close();
           }}
           onSubmit={event => {
             event.preventDefault();
             let next = searchParams.toString();
             for (const filter of filters) {
-              next = withTableFilter(next, {
-                id: filter.id,
-                values: draft[filter.id] ?? [],
-              });
+              next = withFilterSelection(filter, next, draft[filter.id] ?? []);
             }
             navigate(next);
-            onApplied?.();
+            close();
           }}
         >
           <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">

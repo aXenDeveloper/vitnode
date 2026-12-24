@@ -148,8 +148,7 @@ export const useAdminRoleMutations = (): {
         return result;
       },
       onSaved: () => {
-        // The dialogs already invalidated on success, and a router with a query
-        // cache needs nothing more.
+        // The dialogs already invalidated on success.
       },
     }),
     [adminUserId, queryClient],

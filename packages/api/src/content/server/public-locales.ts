@@ -48,8 +48,7 @@ export const contentPublicLocaleStates = async <
   if (!translationColumns || !translationTable) return [];
 
   const columns = model.columns as Record<string, PgColumn>;
-  // Widened, not asserted: the generated table type carries every column as a
-  // literal, which Drizzle's `.from()` overloads cannot resolve through a generic.
+  // Widened, not asserted: `.from()` cannot resolve a generic table type.
   const table: PgTable = model.table;
   const slugField = publicApi.slugField;
   const { localizedFields } = partitionContentFields(definition.fields);
@@ -124,9 +123,8 @@ export const contentPublicLocaleStates = async <
       };
     }
 
-    // Not its own, so this locale is whatever the fallback says it is. The
-    // fallback's slug travels with it: a fallback page answers to the default
-    // translation's URL, under this locale's tag.
+    // A fallback page answers to the default translation's slug, under this
+    // locale's tag.
     if (localization.fallback === "default" && defaultIsPublic) {
       return {
         hasOwnTranslation: false,
@@ -140,9 +138,8 @@ export const contentPublicLocaleStates = async <
       hasOwnTranslation: false,
       isPublic: false,
       locale: language.locale,
-      // The URL it *used* to answer to, when there is a row to read one off.
-      // Reported even though it is not public, because the caller compares two
-      // snapshots and this is the side that has to expire a withdrawn page.
+      // The URL it used to answer to, reported even when not public: the caller
+      // compares two snapshots and has to expire a withdrawn page.
       slug: slugOf(own),
     };
   });

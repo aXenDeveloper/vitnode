@@ -6,10 +6,8 @@ import type { AdminTableParams } from "@/views/admin/table/params";
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export {
   ACCOUNT_DELETION_DEFAULT_STATUSES,
@@ -32,15 +30,11 @@ export const fetchAccountDeletionsPage = async (
     path: "/account-deletions",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the account deletions list",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the account deletions list",
+    describeAdminParams(params),
+  );
 };
 
 export type AccountDeletionsPage = Awaited<
@@ -57,14 +51,7 @@ export const fetchAccountDeletionsSummary = async () => {
     path: "/account-deletions/summary",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the account deletions summary",
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the account deletions summary");
 };
 
 export type AccountDeletionsSummary = Awaited<

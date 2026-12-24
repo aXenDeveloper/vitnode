@@ -86,13 +86,9 @@ const held = (queryClient: QueryClient, key: unknown[]): boolean =>
   queryClient.getQueryData(key) !== undefined;
 
 /**
- * The roots are prefixes of the keys they are meant to collect.
- *
- * The half that would fail silently if the two drifted: `removeQueries` matches
- * a key element by element, so a root that stopped being a prefix would collect
- * nothing and report nothing. Asserted against the real factories, so a
- * partition scheme that changes in one place and not the other fails here rather
- * than in a browser.
+ * `removeQueries` matches a key element by element, so a root that stopped
+ * being a prefix would silently collect nothing. Asserted against the real
+ * factories.
  */
 describe("the identity roots prefix the keys they collect", () => {
   it("covers every page of every visitor's files", () => {
@@ -121,10 +117,8 @@ describe("the identity roots prefix the keys they collect", () => {
   });
 
   /**
-   * And is genuinely *above* the per-owner root rather than equal to it. A
-   * cleanup written as `myFilesQueryRoot(currentUser)` would drop the visitor
-   * signing out and leave the one before them, which is the case that motivates
-   * dropping a prefix at all.
+   * `myFilesQueryRoot(currentUser)` would drop the visitor signing out and
+   * leave the one before them.
    */
   it("is wider than one owner's partition", () => {
     expect(MY_FILES_IDENTITY_ROOT.length).toBeLessThan(
@@ -176,10 +170,8 @@ describe("removeUserIdentityQueries", () => {
   });
 
   /**
-   * Removal, not invalidation: nothing is left for the next render to paint.
-   * An invalidated entry keeps its value, so the previous visitor's rows would
-   * still be on screen until a refetch returned - which is the frame this whole
-   * function exists to remove.
+   * Removal, not invalidation: an invalidated entry keeps its value, so the
+   * previous visitor's rows would stay on screen until a refetch returned.
    */
   it("removes rather than marking stale", () => {
     const queryClient = seeded();
@@ -195,11 +187,9 @@ describe("removeUserIdentityQueries", () => {
   });
 
   /**
-   * Never `queryClient.clear()`: a sign-out *writes* the anonymous session and
-   * then invalidates it, so an entry has to be there to write. The messages and
-   * the middleware config say the same thing to every visitor. Everything else
-   * - search, plugin content, AdminCP screens - may depend on whose roles asked
-   * once access rules restrict anything, so it goes.
+   * Never `queryClient.clear()`: a sign-out writes the anonymous session, so an
+   * entry has to be there, and messages and middleware config are the same for
+   * every visitor. Everything else may depend on the viewer's roles.
    */
   it("keeps only the session, translations and the middleware config", () => {
     const queryClient = seeded();

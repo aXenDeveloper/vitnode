@@ -14,6 +14,7 @@ import {
   EmailCardHeader,
   EmailCardTitle,
 } from "./ui/card";
+import { PREVIEW_USER } from "./ui/preview-user";
 
 export interface LegalAnnouncementEmailTemplateProps extends DefaultTemplateEmailProps {
   /** Absolute link to the comparison with the preceding version, if there is one. */
@@ -48,13 +49,7 @@ LegalAnnouncementEmailTemplate.PreviewProps = {
     "We clarified how account suspensions work and added a section on paid features.",
   title: "Terms of Service",
   version: 3,
-  user: {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    language: "en",
-    nameCode: "john-doe",
-  },
+  user: PREVIEW_USER,
   i18n: {
     ...DefaultTemplateEmail.PreviewProps.i18n,
     messages: {

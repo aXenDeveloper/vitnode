@@ -25,7 +25,6 @@ const getDefaultData = async (
 }> => {
   const [countUsers] = await db.select({ count: count() }).from(core_users);
 
-  // If no users, return root group
   if (countUsers.count === 0) {
     const [defaultRole] = await db
       .select({

@@ -58,9 +58,8 @@ const toFieldSnapshot = (
     let allNull = true;
 
     for (const leaf of leaves) {
-      // Reads the flattened column on a database row and the nested value on a
-      // logical one - a base snapshot is taken from the first, a translation
-      // snapshot from the second, and both have to produce the same shape.
+      // A base snapshot reads flattened columns and a translation snapshot
+      // nested values; both have to produce the same shape.
       const snapshot = toSnapshotValue(readContentLeaf(values, name, leaf));
       if (snapshot !== null) allNull = false;
 
@@ -116,9 +115,8 @@ export const contentRevisionSnapshot = (
     definition.fields,
   );
 
-  // Collections included, in declaration order alongside the shared fields: a
-  // record's categories and its FAQ entries are part of its editable state, so
-  // a history that left them out could not restore the state it claims to.
+  // Collections are part of a record's editable state, so a history without
+  // them could not restore it.
   const snapshotFields: ContentFieldMap = {
     ...sharedFields,
     ...collectionFields,
@@ -126,8 +124,7 @@ export const contentRevisionSnapshot = (
   for (const [name, fieldValue] of Object.entries(snapshotFields)) {
     fields[name] = toFieldSnapshot(definition, name, fieldValue, values);
   }
-  // A record's tags are part of its editable state too: restoring a revision
-  // restores the tags it had (see `withContentTagsStore`).
+  // Restoring a revision restores its tags (see `withContentTagsStore`).
   if (definition.tags.enabled) {
     fields.tags = Array.isArray(values.tags)
       ? values.tags.filter(
@@ -186,8 +183,7 @@ export const projectRevisionSnapshot = (
     { ...sharedFields, ...collectionFields },
     snapshot.fields,
   );
-  // A revision taken before the content type had tags has none to restore,
-  // so the record keeps the ones it has.
+  // A revision from before tags existed leaves the record's own alone.
   if (definition.tags.enabled && Array.isArray(snapshot.fields.tags)) {
     projected.tags = snapshot.fields.tags;
   }
@@ -206,10 +202,8 @@ const projectSnapshotFields = (
 
     const value = stored[name];
 
-    // A leaf the group has since dropped is ignored, for exactly the reason a
-    // dropped field is: the snapshot records the past, and the past is allowed
-    // to mention things that no longer exist. Left in, it would hit the strict
-    // object schema and turn every old revision into a permanent 422.
+    // A leaf the group has since dropped is ignored, like a dropped field: the
+    // strict object schema would turn every old revision into a permanent 422.
     if (fieldValue.kind === "group" || fieldValue.kind === "repeatable") {
       const leaves = Object.keys(contentInnerFields(fieldValue));
 
@@ -258,10 +252,8 @@ export const contentTranslationRevisionSnapshot = (
   const fields: Record<string, ContentSnapshotValue> = {};
   const { localizedFields } = partitionContentFields(definition.fields);
 
-  // The same field snapshotter the shared half uses, so a localized group is
-  // recorded in its canonical nested shape rather than run through the scalar
-  // coercion - which returns `null` for an object, and would silently record
-  // every localized group as absent.
+  // The shared half's snapshotter: the scalar coercion returns `null` for an
+  // object and would silently record every localized group as absent.
   for (const [name, fieldValue] of Object.entries(localizedFields)) {
     fields[name] = toFieldSnapshot(definition, name, fieldValue, values);
   }

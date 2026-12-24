@@ -10,10 +10,7 @@ import {
   FloppyDiskIcon,
 } from "@phosphor-icons/react/ssr";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import {
-  flattenConditions,
-  ROLE_GRANT_MAX_DAYS,
-} from "@vitnode/api/lib/shared/role-automation";
+import { flattenConditions } from "@vitnode/api/lib/shared/role-automation";
 import { cn } from "cn";
 import { AnimatePresence, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
@@ -40,7 +37,6 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { DialogFooter, useDialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
@@ -58,6 +54,7 @@ import type {
   AdminPromotionRuleInput,
 } from "./role-promotions-api";
 
+import { DurationDaysInput } from "./duration-days-input";
 import { ConditionEditor, EASE } from "./promotion-conditions";
 import {
   RolesPicker,
@@ -331,21 +328,11 @@ const WhatStep = ({ draft, update, ...pickerProps }: StepProps) => {
             >
               <span className="flex items-center gap-2">
                 {draft.durationDays === null ? null : (
-                  <Input
-                    aria-label={t("duration_days")}
-                    className="w-18 text-center tabular-nums transition-[opacity,translate] duration-200 motion-reduce:transition-none starting:translate-x-1.5 starting:opacity-0"
-                    inputMode="numeric"
-                    max={ROLE_GRANT_MAX_DAYS}
-                    min={1}
-                    onChange={event => {
-                      const next = Number.parseInt(event.target.value, 10);
-                      update({
-                        durationDays: Number.isNaN(next)
-                          ? 1
-                          : Math.min(ROLE_GRANT_MAX_DAYS, Math.max(1, next)),
-                      });
+                  <DurationDaysInput
+                    label={t("duration_days")}
+                    onChange={durationDays => {
+                      update({ durationDays });
                     }}
-                    type="number"
                     value={draft.durationDays}
                   />
                 )}

@@ -95,9 +95,7 @@ describe("expected database failures map onto stable contracts", () => {
   });
 
   it("reads the SQLSTATE through the wrapper Drizzle puts around it", async () => {
-    // `DrizzleQueryError.code` is undefined and the real error is on `cause`, so
-    // a mapper reading `error.code` alone would turn every constraint failure
-    // into a 500.
+    // `DrizzleQueryError.code` is undefined; the real error is on `cause`.
     const bare = Object.assign(new Error("duplicate"), { code: "23505" });
 
     await expect(responseOf(throwing(bare))).resolves.toMatchObject({
@@ -106,9 +104,8 @@ describe("expected database failures map onto stable contracts", () => {
   });
 
   it("answers a delete blocked by a reference with 409, not 400", async () => {
-    // The same SQLSTATE means different things by verb: on a create it is "the
-    // thing you pointed at is gone", on a delete it is "something still points
-    // at this".
+    // On a create "the thing you pointed at is gone", on a delete "something
+    // still points at this".
     try {
       await withHttpErrors(
         "delete",
@@ -141,8 +138,6 @@ describe("expected database failures map onto stable contracts", () => {
   });
 
   it("rethrows an unrecognised failure for the global handler", async () => {
-    // A 500 with nothing in it beats a guessed status: `app.onError` logs the
-    // detail and answers "Internal Server Error" in production.
     const unknown = Object.assign(new Error("connection terminated"), {
       code: "57P01",
     });
@@ -237,10 +232,6 @@ describe("domain failures map onto their documented codes", () => {
   });
 
   it("keeps the reserved address out of the unique-clash arm", async () => {
-    // The two share a status and mean different things: a unique clash is
-    // "another record holds that address now", and this is "another record used
-    // to hold it and it still redirects there". A client that could not tell them
-    // apart could not word either one.
     const result = await responseOf(
       throwing(
         new ContentDeliverySlugReserved({
@@ -417,9 +408,6 @@ describe("translation failures keep their own union", () => {
       "CONTENT_LANGUAGE_DISABLED",
     ],
     [
-      // In the delivery union rather than translated into the translation one:
-      // the translation mapper rewrites every 409 the shared mapper produces
-      // into the unique-clash arm, so this has to be caught before it.
       "a localized address another record's history owns",
       new ContentDeliverySlugReserved({
         contentTypeId: CONTENT_TYPE_ID,
@@ -437,8 +425,6 @@ describe("translation failures keep their own union", () => {
   });
 
   it("answers an unknown locale with 404 rather than a conflict", async () => {
-    // "There is no such language" and "this install switched it off" want
-    // different answers: only the second is something an admin can undo.
     const result = await translationResponseOf(
       throwing(
         new ContentLanguageError({
@@ -528,9 +514,8 @@ describe("no internal detail crosses the boundary", () => {
   });
 
   it("never serialises an Error object into a body", async () => {
-    // A body of `{}` is what `JSON.stringify(new Error(...))` produces, and a
-    // body of `{"message":...,"stack":...}` is what a helpful serializer
-    // produces. Neither is a contract.
+    // The bodies `JSON.stringify(new Error(...))` and a helpful serializer
+    // produce.
     const result = await responseOf(throwing(driverError("23505", "boom")), {
       itemId: 7,
       structured: true,

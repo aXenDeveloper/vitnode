@@ -1,4 +1,3 @@
-import { AI_FEATURES, type AiFeatureKey } from '@/site/home/ai-features'
 import adminArticlesDarkSmall from '@/site/home/assets/admin-articles-dark-800.webp'
 import adminArticlesDark from '@/site/home/assets/admin-articles-dark.webp'
 import adminArticlesLightSmall from '@/site/home/assets/admin-articles-light-800.webp'
@@ -22,6 +21,12 @@ import adminRolesDarkSmall from '@/site/home/assets/admin-roles-dark-800.webp'
 import adminRolesDark from '@/site/home/assets/admin-roles-dark.webp'
 import adminRolesLightSmall from '@/site/home/assets/admin-roles-light-800.webp'
 import adminRolesLight from '@/site/home/assets/admin-roles-light.webp'
+import aiUsageSmall from '@/site/home/assets/ai-window-more-800.webp'
+import aiUsage from '@/site/home/assets/ai-window-more.webp'
+import aiReviewSmall from '@/site/home/assets/ai-window-review-800.webp'
+import aiReview from '@/site/home/assets/ai-window-review.webp'
+import aiTranslationSmall from '@/site/home/assets/ai-window-translate-800.webp'
+import aiTranslation from '@/site/home/assets/ai-window-translate.webp'
 import publicBlogIndexDarkSmall from '@/site/home/assets/public-blog-index-dark-800.webp'
 import publicBlogIndexDark from '@/site/home/assets/public-blog-index-dark.webp'
 import publicBlogIndexLightSmall from '@/site/home/assets/public-blog-index-light-800.webp'
@@ -72,18 +77,25 @@ export interface Screen {
 export const SCREEN_SMALL_WIDTH = 800
 
 // The AI walkthrough was captured in the dark theme only.
-const aiScreen = (key: AiFeatureKey): Screen => {
-  const feature = AI_FEATURES.find((entry) => entry.key === key)
-  if (!feature) throw new Error(`Unknown AI feature: ${key}`)
-  const { large, small, url } = feature.window
-  const image = { large, small }
-  return { dark: image, light: image, url }
-}
+const darkOnly = (image: ScreenImage, url: string): Screen => ({
+  dark: image,
+  light: image,
+  url,
+})
 
 export const SCREENS = {
-  aiReview: aiScreen('review'),
-  aiTranslation: aiScreen('translate'),
-  aiUsage: aiScreen('more'),
+  aiReview: darkOnly(
+    { large: aiReview, small: aiReviewSmall },
+    'yourcommunity.com/admin/blog/articles/19/edit',
+  ),
+  aiTranslation: darkOnly(
+    { large: aiTranslation, small: aiTranslationSmall },
+    'yourcommunity.com/pl/forum/topics/iced-filter-coffee',
+  ),
+  aiUsage: darkOnly(
+    { large: aiUsage, small: aiUsageSmall },
+    'yourcommunity.com/admin/core/ai',
+  ),
   adminArticles: {
     dark: { large: adminArticlesDark, small: adminArticlesDarkSmall },
     light: {

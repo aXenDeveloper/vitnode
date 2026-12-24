@@ -102,9 +102,8 @@ describe("vitNodeEnv", () => {
   });
 
   it("publishes nothing to the client beyond the listed keys", async () => {
-    // The point of an explicit list. A secret reaching a browser bundle is not
-    // recoverable by rotating a build, and `VITNODE_UNLISTED` shows that
-    // even a public-looking name is not enough to get there.
+    // A secret that reached a browser bundle cannot be recalled by rotating a
+    // build.
     const define = clientDefine(await runConfig(root));
 
     for (const secret of ["POSTGRES_URL", "CRON_SECRET", "REDIS_PASSWORD"]) {
@@ -115,9 +114,8 @@ describe("vitNodeEnv", () => {
   });
 
   it("leaves the server bundle reading the live environment", async () => {
-    // Nothing is defined for `ssr`, so `CONFIG`'s lazy getters keep reading
-    // `process.env` at request time and a built server can be pointed at a
-    // different API by its host.
+    // `CONFIG`'s lazy getters keep reading `process.env` at request time, so a
+    // host can point a built server at a different API.
     const result = await runConfig(root);
 
     expect(result?.define).toBeUndefined();
@@ -162,11 +160,8 @@ describe("vitNodeEnv", () => {
     });
 
     it("does not let an app publish a secret by naming it", async () => {
-      // Worth pinning rather than assuming: the option widens the list, so the
-      // list is the only thing standing between a `.env` and a browser. Naming
-      // `CRON_SECRET` here *would* publish it - which is precisely why this is
-      // an explicit argument at a call site somebody reviews, and not a prefix
-      // rule. The assertion is that nothing is published implicitly.
+      // Naming `CRON_SECRET` here would publish it, which is why this is an
+      // explicit argument at a reviewed call site and not a prefix rule.
       const define = clientDefine(await runConfig(root, { clientEnv: [] }));
 
       expect(Object.keys(define)).toStrictEqual([

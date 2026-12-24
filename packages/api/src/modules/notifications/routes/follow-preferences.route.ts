@@ -8,6 +8,7 @@ import {
   getFollowPreferences,
   updateFollowPreferences,
 } from "@/models/notifications/follow-preferences";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import { unauthorizedResponse } from "../notifications.schema";
@@ -21,12 +22,7 @@ export const getFollowPreferencesRoute = buildRoute({
       "The signed-in member's follow defaults: whether a reply starts a follow, and how a new follow delivers.",
     path: "/follow-preferences",
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: followPreferencesViewSchema },
-        },
-        description: "Follow defaults",
-      },
+      200: json(followPreferencesViewSchema, "Follow defaults"),
       ...unauthorizedResponse,
     },
   },
@@ -48,18 +44,10 @@ export const updateFollowPreferencesRoute = buildRoute({
       "Replace the signed-in member's follow defaults. Existing follows keep their delivery.",
     path: "/follow-preferences",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: followPreferencesSchema } },
-      },
+      body: jsonBody(followPreferencesSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: followPreferencesViewSchema },
-        },
-        description: "Saved follow defaults",
-      },
+      200: json(followPreferencesViewSchema, "Saved follow defaults"),
       400: { description: "Malformed settings" },
       ...unauthorizedResponse,
     },

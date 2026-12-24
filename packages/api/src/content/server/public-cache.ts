@@ -77,9 +77,8 @@ const pinnedGeneration = async (
 
 /**
  * A generation-keyed read-through: `<prefix>:g<generation>:<sha256(key)>`.
- *
- * Concurrent misses for the same key in one process share one load, and the
- * value is wrapped so a cached `null` is a hit rather than a miss.
+ * Concurrent misses in one process share one load, and the value is wrapped so
+ * a cached `null` is a hit.
  */
 const rememberInGeneration = async <T>(
   c: Context,

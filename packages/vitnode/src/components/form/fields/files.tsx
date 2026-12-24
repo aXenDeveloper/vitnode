@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl, useFormPendingUpload } from "@/components/ui/form";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
@@ -19,8 +19,7 @@ import type { FileGalleryRow } from "./file-gallery";
 import type { AutoFormFileValue } from "./file-shared";
 import type { FileUploadOptions, FileUploadQueue } from "./file-upload-queue";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import { FileGallery } from "./file-gallery";
 import { planFileGallery, removeFileId } from "./file-order";
 import {
@@ -74,12 +73,6 @@ export const AutoFormFiles = ({
   ordered = true,
   otherProps: { isOptional },
   tip,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element below. A file is never localized.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
 }: AutoFormFilesProps) => {
   const t = useTranslations("core.global.file");
   const failureMessage = useUploadFailureMessage();
@@ -145,6 +138,7 @@ export const AutoFormFiles = ({
     }));
 
   const pending = queued.pending;
+  useFormPendingUpload(pending.length > 0);
   const remaining = maxItems - ids.length - pending.length;
 
   const pick = (chosen: File[]) => {
@@ -293,17 +287,13 @@ export const AutoFormFiles = ({
           : "idle";
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <FormControl>
         <div className="flex flex-col gap-2">
           <FileDropzone
@@ -401,9 +391,6 @@ export const AutoFormFiles = ({
           </FileDropzone>
         </div>
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

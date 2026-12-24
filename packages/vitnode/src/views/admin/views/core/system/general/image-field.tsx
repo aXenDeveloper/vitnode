@@ -1,6 +1,7 @@
 import type { SiteSettingsImageKind } from "@vitnode/api/lib/site-settings";
 
 import {
+  ArrowCounterClockwiseIcon,
   ArrowsClockwiseIcon,
   ImageBrokenIcon,
   ImageIcon,
@@ -453,6 +454,7 @@ export const InheritableImageField = ({
                 type="button"
                 variant="ghost"
               >
+                <ArrowCounterClockwiseIcon aria-hidden="true" />
                 {tInherit("use_default")}
               </Button>
             )}

@@ -4,7 +4,8 @@ import {
   WARNING_LIMITS,
   WARNING_THRESHOLD_ACTIONS,
 } from "@/lib/moderation/warnings";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 export const thresholdBody = z
   .object({

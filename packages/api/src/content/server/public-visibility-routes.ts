@@ -11,11 +11,14 @@ import type { ContentVisibilityAction } from "../visibility";
 import type { AnyContentModel, ContentModel } from "./model";
 
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { canAccessContentRecord } from "../access/server/decide";
 import { contentTypeName } from "../admin/labels";
+import { cancelContentSubmissions } from "../approvals/server/submissions";
 import { CONTENT_HIDDEN_REASON_MAX_LENGTH } from "../const";
 import { contentIdKey } from "../ids";
 import { resolveContentActor } from "./actor";
+import { contentAuditLabel, recordContentAudit } from "./audit";
 import {
   canDeleteContentRecord,
   canHideContentRecord,
@@ -24,6 +27,7 @@ import { contentEditorialEffects } from "./editorial-effects";
 import { emitContentEvent } from "./emit";
 import { withHttpErrors } from "./http-errors";
 import { resetContentLiveRecord } from "./live/hooks";
+import { recordContentNotificationCleanup } from "./notifications/intents";
 import { contentPublicStateOf } from "./page-cache";
 import { contentPublicWriteRefusal } from "./public-write-authorization";
 import { visibilityAction } from "./report-target";
@@ -75,18 +79,14 @@ export const contentPublicVisibilityRoutes = <
   const name = contentTypeName(definition.id);
 
   const response = {
-    200: {
-      content: {
-        "application/json": {
-          schema: z.object({
-            changed: z.boolean(),
-            hidden: z.boolean(),
-            id: schemas.params.shape.id,
-          }),
-        },
-      },
-      description: `The ${name}'s visibility now`,
-    },
+    200: json(
+      z.object({
+        changed: z.boolean(),
+        hidden: z.boolean(),
+        id: schemas.params.shape.id,
+      }),
+      `The ${name}'s visibility now`,
+    ),
     401: { description: "Not signed in" },
     403: { description: `Not allowed to change this ${name}` },
     404: { description: `${name} not found, or not published` },
@@ -210,14 +210,7 @@ export const contentPublicDeleteRoute = <
       description: `Delete a ${name}, as a moderator or its author`,
       request: { params: schemas.params },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({ id: schemas.params.shape.id }),
-            },
-          },
-          description: `${name} deleted`,
-        },
+        200: json(z.object({ id: schemas.params.shape.id }), `${name} deleted`),
         401: { description: "Not signed in" },
         403: { description: `Not allowed to delete this ${name}` },
         404: { description: `${name} not found` },
@@ -258,6 +251,28 @@ export const contentPublicDeleteRoute = <
         return reply !== undefined;
       };
 
+      const announceDeleted = async (
+        deleted: Record<string, unknown>,
+        contentId: ContentId,
+      ) => {
+        await emitContentEvent(
+          c,
+          definition,
+          "deleted",
+          { contentId },
+          {
+            pluginId,
+            publicState: contentPublicStateOf(definition, deleted, null),
+            row: deleted,
+          },
+        );
+        await syncContentSearch(c, definition, {
+          operation: "delete",
+          pluginId,
+          row: deleted,
+        });
+      };
+
       const removeRow = async (target: Record<string, unknown>) => {
         const targetId = target.id as ContentId;
         if (definition.editorial.enabled && model.editorialService) {
@@ -295,46 +310,30 @@ export const contentPublicDeleteRoute = <
           async () => await model.service(c).delete(targetId as never),
         );
         if (!deleted) return;
-        await emitContentEvent(
-          c,
-          definition,
-          "deleted",
-          { contentId: deleted.id },
-          {
-            pluginId,
-            publicState: contentPublicStateOf(definition, deleted, null),
-            row: deleted,
-          },
-        );
-        await syncContentSearch(c, definition, {
-          operation: "delete",
-          pluginId,
-          row: deleted,
-        });
+        await announceDeleted(deleted, deleted.id);
       };
 
       if (await hasReplies(id)) {
-        await c
-          .get("db")
-          .update(table)
-          .set({ deletedAt: new Date(), deletedBy: user.id })
-          .where(eq(columns.id, id as never));
-        await emitContentEvent(
-          c,
-          definition,
-          "deleted",
-          { contentId: id },
-          {
+        await c.get("db").transaction(async tx => {
+          await tx
+            .update(table)
+            .set({ deletedAt: new Date(), deletedBy: user.id })
+            .where(eq(columns.id, id as never));
+          await cancelContentSubmissions(tx, definition, id);
+          await recordContentNotificationCleanup(c, tx, {
+            definition,
+            itemId: id,
+          });
+          await recordContentAudit(c, tx, {
+            action: "deleted",
+            actor: resolveContentActor(c),
+            definition,
+            itemId: id,
+            label: contentAuditLabel(definition, row),
             pluginId,
-            publicState: contentPublicStateOf(definition, row, null),
-            row,
-          },
-        );
-        await syncContentSearch(c, definition, {
-          operation: "delete",
-          pluginId,
-          row,
+          });
         });
+        await announceDeleted(row, id);
 
         return c.json({ id }, 200, { "Cache-Control": "private, no-store" });
       }

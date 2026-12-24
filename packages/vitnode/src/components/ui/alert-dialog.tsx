@@ -240,8 +240,6 @@ function AlertDialogDescription({
   );
 }
 
-type AlertDialogButtonSize = "default" | "lg" | "sm" | "xs";
-
 /**
  * A {@link Button} that closes the dialog. `variant` and `size` default to
  * `"default"`; the label defaults to the translated "Confirm".
@@ -254,7 +252,7 @@ function AlertDialogAction({
   ...props
 }: AlertDialogPrimitive.Close.Props &
   Pick<React.ComponentProps<typeof Button>, "variant"> & {
-    size?: AlertDialogButtonSize;
+    size?: "default" | "lg" | "sm" | "xs";
   }) {
   const t = useTranslations("core.global");
 
@@ -277,25 +275,19 @@ function AlertDialogAction({
  */
 function AlertDialogCancel({
   children,
-  className,
   variant = "outline",
-  size = "default",
   ...props
-}: AlertDialogPrimitive.Close.Props &
-  Pick<React.ComponentProps<typeof Button>, "variant"> & {
-    size?: AlertDialogButtonSize;
-  }) {
+}: React.ComponentProps<typeof AlertDialogAction>) {
   const t = useTranslations("core.global");
 
   return (
-    <AlertDialogPrimitive.Close
-      className={cn(className)}
+    <AlertDialogAction
       data-slot="alert-dialog-cancel"
-      render={<Button size={size} variant={variant} />}
+      variant={variant}
       {...props}
     >
       {children ?? t("cancel")}
-    </AlertDialogPrimitive.Close>
+    </AlertDialogAction>
   );
 }
 

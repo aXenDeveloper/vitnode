@@ -50,8 +50,7 @@ export const createContentTranslationTable = <
     );
   }
 
-  // Flattened, so a localized group contributes its leaf columns here exactly
-  // as a shared one does on the base table.
+  // Flattened, so a localized group contributes its leaf columns.
   const localizedFields = contentStorageColumns(
     partitionContentFields(definition.fields).localizedFields,
   );
@@ -63,9 +62,8 @@ export const createContentTranslationTable = <
       itemStrategy: definition.idStrategy,
       languageReference: () => core_languages.id,
     }),
-    // Only with publication, matching the base table exactly. Without a global
-    // draft state there is nothing for a translation's own status to be
-    // subordinate to, and the column would gate a visibility nothing consults.
+    // Only with publication, like the base table: otherwise the column would
+    // gate a visibility nothing consults.
     ...(definition.publication.enabled
       ? buildTranslationPublicationColumns()
       : {}),
@@ -84,9 +82,8 @@ export const createContentTranslationTable = <
       const columnMap = translationTable as unknown as Record<string, PgColumn>;
 
       return [
-        // `(itemId, languageId)` rather than a surrogate key: the identity of a
-        // translation *is* the record plus the language, and a serial id would
-        // make "one translation per locale" a constraint somebody could forget.
+        // Not a surrogate key, which would make "one translation per locale" a
+        // constraint somebody could forget.
         primaryKey({
           columns: [columnMap.itemId, columnMap.languageId],
           name: contentTranslationPrimaryKeyName(translationTableName),

@@ -1,20 +1,12 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 
-import { ArrowClockwiseIcon, SealCheckIcon } from "@phosphor-icons/react/ssr";
+import { SealCheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { useFormatter, useNow, useTranslations } from "use-intl";
 
 import { RoleFormat } from "@/components/role-format";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { Membership } from "./memberships-api";
 
@@ -42,30 +34,22 @@ const LoadError = ({ query }: { query: UseQueryResult }) => {
     query.error.status === 403;
 
   return (
-    <Empty className="border" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <SealCheckIcon aria-hidden="true" weight="duotone" />
-        </EmptyMedia>
-        <EmptyTitle>{t("title")}</EmptyTitle>
-        <EmptyDescription>{t("desc")}</EmptyDescription>
-      </EmptyHeader>
-      {forbidden ? null : (
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => {
-              void query.refetch();
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      )}
-    </Empty>
+    <LoadErrorEmpty
+      className="border"
+      description={t("desc")}
+      icon={<SealCheckIcon aria-hidden="true" weight="duotone" />}
+      retry={
+        forbidden
+          ? undefined
+          : {
+              isLoading: query.isFetching,
+              label: t("retry"),
+              onClick: () => void query.refetch(),
+              size: "sm",
+            }
+      }
+      title={t("title")}
+    />
   );
 };
 

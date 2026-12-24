@@ -4,6 +4,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { contentAnyIdSchema } from "@/content/ids";
 import { core_ai_translation_sources } from "@/database/ai";
+import { json } from "@/modules/openapi";
 
 import { assertCanEditContentItem } from "../lib/assert-can-edit-content-item";
 
@@ -30,14 +31,10 @@ export const getTranslationSourcesAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ records: z.array(zodTranslationSourceRecord) }),
-          },
-        },
-        description: "Translation source records",
-      },
+      200: json(
+        z.object({ records: z.array(zodTranslationSourceRecord) }),
+        "Translation source records",
+      ),
     },
   },
   handler: async c => {

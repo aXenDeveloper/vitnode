@@ -12,50 +12,18 @@ export interface OklchColor {
 
 export const convertColor = {
   hslToHex: ({ h, l, s }: HslColor): string => {
-    l /= 100;
-    const a = (s * Math.min(l, 1 - l)) / 100;
-    const f = (n: number) => {
-      const k = (n + h / 30) % 12;
-      const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    const { r, g, b } = convertColor.hslToRgb(h, s, l);
 
-      return Math.round(255 * color)
-        .toString(16)
-        .padStart(2, "0");
-    };
-
-    return `${f(0)}${f(8)}${f(4)}`;
+    return `${r}${g}${b}`;
   },
 
   hexToHSL: (hex: string): HslColor | undefined => {
-    if (!hexRegex.test(hex)) return undefined;
+    const channels = hex.startsWith("#")
+      ? getRgbChannelsFromHex(hex)
+      : undefined;
+    if (!channels) return undefined;
 
-    let b = 0;
-    let g = 0;
-    let r = 0;
-
-    // 3 digits
-    if (hex.length === 4) {
-      r = parseInt(hex[1] + hex[1], 16);
-      g = parseInt(hex[2] + hex[2], 16);
-      b = parseInt(hex[3] + hex[3], 16);
-    }
-    // 6 digits
-    else if (hex.length === 7) {
-      r = parseInt(hex[1] + hex[2], 16);
-      g = parseInt(hex[3] + hex[4], 16);
-      b = parseInt(hex[5] + hex[6], 16);
-    } else {
-      return undefined;
-    }
-
-    if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) {
-      return undefined;
-    }
-
-    r /= 255;
-    g /= 255;
-    b /= 255;
-
+    const [r, g, b] = channels.map(channel => channel / 255);
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
     const l = (max + min) / 2;
@@ -89,21 +57,15 @@ export const convertColor = {
   },
 
   RGBToHSL(r: number, g: number, b: number): HslColor {
-    // Make r, g, and b fractions of 1
     r /= 255;
     g /= 255;
     b /= 255;
 
-    // Find greatest and smallest channel values
     const cmax = Math.max(r, g, b);
     const cmin = Math.min(r, g, b);
     const delta = cmax - cmin;
 
     let h = 0;
-    let l = 0;
-    let s = 0;
-
-    // Calculate hue
     if (delta === 0) h = 0;
     else if (cmax === r) h = ((g - b) / delta) % 6;
     else if (cmax === g) h = (b - r) / delta + 2;
@@ -111,23 +73,15 @@ export const convertColor = {
 
     h = Math.round(h * 60);
 
-    // Make negative hues positive behind 360°
     if (h < 0) h += 360;
 
-    // Calculate lightness
-    l = (cmax + cmin) / 2;
-
-    // Calculate saturation
-    s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
-
-    // Multiply l and s by 100
-    s = +(s * 100).toFixed(1);
-    l = +(l * 100).toFixed(1);
+    const l = (cmax + cmin) / 2;
+    const s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
 
     return {
       h,
-      s,
-      l,
+      s: +(s * 100).toFixed(1),
+      l: +(l * 100).toFixed(1),
     };
   },
 
@@ -176,7 +130,7 @@ export const convertColor = {
 
       return Math.round(255 * color)
         .toString(16)
-        .padStart(2, "0"); // convert to Hex and prefix "0" if needed
+        .padStart(2, "0");
     };
 
     return {
@@ -291,9 +245,8 @@ export const getHSLFromString = (string: string): HslColor | null => {
   return { h, s, l };
 };
 
-export const getStringFromHSL = ({ h, l, s }: HslColor): string => {
-  return `hsl(${h}, ${s}%, ${l}%)`;
-};
+export const getStringFromHSL = ({ h, l, s }: HslColor): string =>
+  `hsl(${h}, ${s}%, ${l}%)`;
 
 export const normalizeColorString = (value: string): string =>
   value.trim().toLowerCase().replace(/\s+/g, " ");

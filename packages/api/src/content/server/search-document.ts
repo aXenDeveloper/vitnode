@@ -150,14 +150,12 @@ export const contentSearchDocument = (
       : null;
   if (isPublic && url === null) return null;
 
-  // A published row always carries `publishedAt`, so this resolves to the
-  // publication date - which is the date the feed and the timeline sort by.
+  // The publication date, which the feed and the timeline sort by.
   const createdAt = toDate(values.publishedAt) ?? toDate(values.createdAt);
   if (!createdAt) return null;
 
-  // The description leads the body so it shows up first in a result excerpt.
-  // Skipped when it is already one of the content fields, so it is not indexed
-  // twice and does not distort ranking.
+  // The description leads the body so it shows first in an excerpt. Skipped
+  // when it is already a content field, so it does not distort ranking.
   const sources = search.contentFields.includes(search.descriptionField ?? "")
     ? search.contentFields
     : [
@@ -169,11 +167,9 @@ export const contentSearchDocument = (
     authorIds: search.authorField
       ? toAuthorIds(values[search.authorField])
       : [],
-    // `SearchModel.index` strips HTML from `content` (but never from `title`,
-    // which is why the title is normalized above).
-    // `readSearchValue` has already collapsed the whitespace *inside* each
-    // value; normalizing again here would flatten the newlines that separate
-    // one repeatable child's answer from the next's into single spaces.
+    // `SearchModel.index` strips HTML from `content`, but never from `title`.
+    // `readSearchValue` collapsed the whitespace inside each value; doing it
+    // again here would flatten the newlines between repeatable children.
     content: sources
       .map(name => readSearchValue(values, name))
       .filter(value => value !== "")
@@ -185,15 +181,12 @@ export const contentSearchDocument = (
     isHidden: !isPublic && isHidden && url !== null,
     isPublic,
     itemId,
-    // Content type ids are globally unique and already namespaced as
-    // `plugin.entity`, so the id alone is a collision-free item type.
+    // Globally unique and namespaced as `plugin.entity`.
     itemType: definition.id,
-    // The owning plugin, so a rebuild - which runs in the core cron request -
-    // stores the same ownership a live write did.
+    // A rebuild in the core cron request stores the same owner as a live write.
     ...(pluginId === undefined ? {} : { pluginId }),
-    // `""` for a content type that is not localized - the language-agnostic
-    // value that matches every locale, and what every document written before
-    // Stage 5D already carries. A localized one is indexed once per language.
+    // `""`, which matches every locale, for a content type that is not
+    // localized.
     ...(locale === undefined || locale === "" ? {} : { languageCode: locale }),
     // Deliberately absent: `metadata` (nothing reads it).
     ...(context
@@ -258,17 +251,14 @@ export const contentTranslationSearchDocument = (
     !isPublic && isContentHidden(baseValues) && translationVisible(null);
 
   const { localizedFields } = partitionContentFields(definition.fields);
-  // The localized half wins, and only for declared localized fields: a
-  // translation row also carries its own `createdAt`, `version` and publication
-  // state, and letting those through would describe the translation rather than
-  // the page.
+  // Declared localized fields only: the translation row's own `createdAt`,
+  // `version` and publication state would describe it rather than the page.
   const merged: Record<string, unknown> = { ...baseValues };
   for (const name of Object.keys(localizedFields)) {
     merged[name] = translationValues[name];
   }
 
-  // `publishedAt` decides the document's date, and this language's is the honest
-  // one.
+  // `publishedAt` decides the document's date: use this language's.
   merged.publishedAt = translationValues.publishedAt ?? baseValues.publishedAt;
   merged.updatedAt = translationValues.updatedAt ?? baseValues.updatedAt;
 

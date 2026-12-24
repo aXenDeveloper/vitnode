@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { updateNotificationTypePolicy } from "@/models/notifications/admin";
 import { zodNotificationEmailMode } from "@/modules/notifications/notifications.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 export const updateNotificationTypePolicyRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.notifications.canEdit,
@@ -14,30 +15,20 @@ export const updateNotificationTypePolicyRoute = buildRoute({
     path: "/types/{type}",
     request: {
       params: z.object({ type: z.string().max(100) }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              allowEmail: z.boolean().optional(),
-              allowInApp: z.boolean().optional(),
-              allowPush: z.boolean().optional(),
-              email: zodNotificationEmailMode.optional(),
-              enabled: z.boolean().optional(),
-              inApp: z.boolean().optional(),
-              memberCanEdit: z.boolean().optional(),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          allowEmail: z.boolean().optional(),
+          allowInApp: z.boolean().optional(),
+          allowPush: z.boolean().optional(),
+          email: zodNotificationEmailMode.optional(),
+          enabled: z.boolean().optional(),
+          inApp: z.boolean().optional(),
+          memberCanEdit: z.boolean().optional(),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ success: z.boolean() }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ success: z.boolean() }), "Saved"),
       400: { description: "Email for a type without an email channel" },
       403: { description: "Access Denied" },
       404: { description: "Unknown type" },

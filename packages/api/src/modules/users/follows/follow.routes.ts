@@ -22,10 +22,10 @@ import {
 import { MEMBER_FOLLOW_CONTEXT_TYPE } from "@/lib/member-follows/limits";
 import { newFollowerNotification } from "@/lib/member-follows/notification";
 import { maxFollowingOf } from "@/lib/member-follows/policy";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   findFollowTarget,
-  json,
   requireFollowViewer,
   zodFollowError,
   zodFollowUserParams,
@@ -92,10 +92,7 @@ export const saveMemberFollowRoute = buildRoute({
     description:
       "Follow a member: `{}` with the account follow defaults, or a `delivery` and `anonymous` to save. Refused with 403 `follow_unavailable` for yourself or a member who does not accept followers, and `follow_limit` when your roles allow no more follows",
     request: {
-      body: {
-        content: { "application/json": { schema: zodContentFollowBody } },
-        required: true,
-      },
+      body: jsonBody(zodContentFollowBody),
       params: zodFollowUserParams,
     },
     responses: {

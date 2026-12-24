@@ -72,6 +72,15 @@ export const pollViewerQueryOptions = (
     staleTime: 0,
   });
 
+/**
+ * Whether to ask for a poll the shared descriptor leaves out: only the topic's
+ * author and moderators may have a hidden one, and the server decides that.
+ */
+export const mayHaveHiddenPoll = (
+  user: null | undefined | { id: number; isModerator: boolean },
+  authorId: null | number,
+): boolean => !!user && (user.isModerator || user.id === authorId);
+
 /** Whether the signed-in member may start polls and vote. */
 export const pollGrantsQueryOptions = (userId: null | number) =>
   queryOptions({

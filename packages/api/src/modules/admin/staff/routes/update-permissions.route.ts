@@ -13,6 +13,7 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { assertStaffPermission } from "@/lib/check-staff-permission";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { manifest } from "@/manifest";
+import { json } from "@/modules/openapi";
 
 import { sanitizeStaffGrants } from "../lib/scoped-grants";
 import { findMutableStaffEntry } from "../lib/staff-entry";
@@ -46,26 +47,14 @@ export const updatePermissionsStaffAdminRoute = buildRoute({
       },
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: staffPermissionsSchema,
-          },
-        },
-        description: "Updated permissions",
-      },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string(),
-              issues: z.array(staffGrantIssueSchema),
-            }),
-          },
-        },
-        description:
-          "A scope is missing, malformed, names unknown resources, or is wider than its dependency's. The default and guest roles cannot be given staff access either",
-      },
+      200: json(staffPermissionsSchema, "Updated permissions"),
+      400: json(
+        z.object({
+          error: z.string(),
+          issues: z.array(staffGrantIssueSchema),
+        }),
+        "A scope is missing, malformed, names unknown resources, or is wider than its dependency's. The default and guest roles cannot be given staff access either",
+      ),
       403: {
         description: "Access Denied",
       },

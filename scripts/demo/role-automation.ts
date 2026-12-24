@@ -15,7 +15,7 @@ import type { Client } from "./lib/client";
 import type { DemoContext, DemoSql } from "./types";
 
 import { backdateNotification } from "./lib/backdate";
-import { api, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, CORE_PLUGIN } from "./lib/client";
 import { defineDemoModule } from "./types";
 
 const GRANTS = api(CORE_PLUGIN, "/admin/role-grants");
@@ -229,9 +229,6 @@ interface RoleAutomationState {
 const isoAt = (context: DemoContext, daysAgo: number) =>
   new Date(context.now.getTime() - daysAgo * DAY).toISOString();
 
-const answer = (result: { data: unknown; status: number }) =>
-  `${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}`;
-
 /**
  * Gives the role through the API and, when it should be over by now, ends it
  * the same way, so the member gets their previous role back.
@@ -256,7 +253,7 @@ const seedGrant = async (
   });
   if (!created.ok) {
     context.log(
-      `${plan.role} for ${plan.handle}: ${answer(created)}; skipping`,
+      `${plan.role} for ${plan.handle}: ${answerOf(created)}; skipping`,
     );
 
     return;
@@ -290,7 +287,7 @@ const seedRules = async (context: DemoContext, state: RoleAutomationState) => {
     `${RULES}/list`,
   );
   if (!listed.ok) {
-    context.log(`promotion rules: ${answer(listed)}; skipping`);
+    context.log(`promotion rules: ${answerOf(listed)}; skipping`);
 
     return;
   }
@@ -315,7 +312,7 @@ const seedRules = async (context: DemoContext, state: RoleAutomationState) => {
     });
     if (!created.ok) {
       // For example a condition on forum topics without the forum installed.
-      context.log(`rule "${plan.name}": ${answer(created)}; skipping`);
+      context.log(`rule "${plan.name}": ${answerOf(created)}; skipping`);
       continue;
     }
     const { id } = created.data;
@@ -449,7 +446,7 @@ const deleteAll = async (
     });
     if (result.ok) deleted++;
     else if (result.status !== 404) {
-      log(`${label} ${String(id)}: ${answer(result)}`);
+      log(`${label} ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`${label}s deleted: ${String(deleted)}`);

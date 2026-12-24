@@ -1,21 +1,12 @@
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+
+import { findMonorepoRoot } from "../../src/lib/find-monorepo-root.js";
 
 export function findRepoRoot(startPath: string): string {
-  let currentPath = startPath;
-  while (currentPath !== resolve(currentPath, "..")) {
-    const turboConfigPath = join(currentPath, "turbo.json");
-
-    if (existsSync(turboConfigPath)) {
-      return currentPath;
-    }
-    currentPath = resolve(currentPath, "..");
-  }
-
-  const packagePath = join(startPath, "package.json");
-  if (existsSync(packagePath)) {
-    return startPath;
-  }
+  const root = findMonorepoRoot(startPath);
+  if (root !== null) return root;
+  if (existsSync(join(startPath, "package.json"))) return startPath;
 
   throw new Error("❌ Could not locate project root");
 }

@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { countRecoveryCodesLeft, findMfa } from "@/models/mfa";
+import { json } from "@/modules/openapi";
 
 import {
   findTargetUserId,
@@ -20,17 +21,13 @@ export const userMfaAdminRoute = buildRoute({
     path: "/{id}/mfa",
     request: { params: zodTargetUserParams },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              enabledAt: z.date().nullable(),
-              recoveryCodesLeft: z.number().int(),
-            }),
-          },
-        },
-        description: "Two-factor status",
-      },
+      200: json(
+        z.object({
+          enabledAt: z.date().nullable(),
+          recoveryCodesLeft: z.number().int(),
+        }),
+        "Two-factor status",
+      ),
       404: userNotFoundResponse,
     },
   },

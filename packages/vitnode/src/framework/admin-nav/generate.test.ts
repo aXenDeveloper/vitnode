@@ -9,16 +9,12 @@ describe("generateAdminNavSource", () => {
     expect(source).toContain(
       "export const pluginAdminNav: AdminNavPluginSource[] = []",
     );
-    // Nothing to import, so no plugin alias: a stray one would be an unused
-    // binding in an app's own `src/`. The bundle's own import is not an alias.
+    // No plugin alias: a stray one would be an unused binding in an app's
+    // `src/`.
     expect(source).not.toContain("import { adminNav as");
   });
 
-  /**
-   * The derived export is what an application actually consumes, so it is in
-   * every generated file - an app with no plugins still renders the AdminCP's
-   * own navigation, and still must not need a wrapper module to get it.
-   */
+  /** An app with no plugins still renders the AdminCP's own navigation. */
   it("derives adminNav in the empty case too", () => {
     const source = generateAdminNavSource([]);
 
@@ -40,16 +36,14 @@ describe("generateAdminNavSource", () => {
     expect(source).toContain(
       "export const adminNav = adminNavBundle({ plugins: pluginAdminNav })",
     );
-    // Declared before it is read, whatever the plugin list is.
     expect(source.indexOf("export const pluginAdminNav")).toBeLessThan(
       source.indexOf("export const adminNav ="),
     );
   });
 
   /**
-   * `adminNav` is a module-level binding and every plugin's export is called
-   * `adminNav` too, so the positional aliases are what keep the derived export
-   * from colliding with an import.
+   * Every plugin's export is called `adminNav` too, so without the aliases it
+   * would collide with the derived export.
    */
   it("never lets a plugin import shadow the derived export", () => {
     const source = generateAdminNavSource([
@@ -71,10 +65,6 @@ describe("generateAdminNavSource", () => {
     expect(source).toContain("satisfies AdminNavPluginSource[]");
   });
 
-  /**
-   * Sorted here rather than trusted to arrive sorted, so the ordering is a
-   * property of the function instead of a promise about how it is called.
-   */
   it("is the same bytes whichever order the plugins arrive in", () => {
     const modules = [
       { pluginId: "@vitnode/example", specifier: "@vitnode/example/admin/nav" },

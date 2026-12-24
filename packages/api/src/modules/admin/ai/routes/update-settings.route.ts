@@ -8,6 +8,7 @@ import { saveAiSettings } from "@/lib/ai/settings-store";
 import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { zodAiSettings } from "../ai.schema";
 
@@ -18,18 +19,10 @@ export const updateAiSettingsAdminRoute = buildRoute({
     description: "Update site-wide AI settings.",
     path: "/settings",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodAiSettings } },
-      },
+      body: jsonBody(zodAiSettings),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
       400: { description: "Automatic ALT needs a site budget" },
     },
   },

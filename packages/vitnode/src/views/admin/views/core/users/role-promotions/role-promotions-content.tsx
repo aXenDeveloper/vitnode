@@ -47,9 +47,9 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { RolesTabHeader } from "@/views/admin/views/core/users/roles/roles-tab-header";
 
 import type { KnownRoles } from "./promotion-shared";
@@ -204,18 +204,15 @@ const RuleCard = ({
             <span className="flex items-center px-1.5 @max-2xl/rule:first:ms-auto">
               <EnabledSwitch label={label} onSave={onSave} rule={rule} />
             </span>
-            <TooltipWithContent text={t("edit")}>
-              <Button
-                aria-label={t("edit")}
-                onClick={() => {
-                  onOpen("edit");
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <PencilIcon aria-hidden="true" weight="duotone" />
-              </Button>
-            </TooltipWithContent>
+            <IconAction
+              onClick={() => {
+                onOpen("edit");
+              }}
+              size="icon-sm"
+              tooltip={t("edit")}
+            >
+              <PencilIcon aria-hidden="true" weight="duotone" />
+            </IconAction>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -516,7 +513,6 @@ export const RolePromotionsContent = ({
           onClose();
         }}
         open={dialog?.type === "delete"}
-        submitVariant="destructive"
         textSubmit={
           <>
             <TrashIcon aria-hidden="true" weight="duotone" />

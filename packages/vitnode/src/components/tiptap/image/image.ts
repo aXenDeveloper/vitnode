@@ -1,22 +1,21 @@
 import { mergeAttributes, Node, ReactNodeViewRenderer } from "@tiptap/react";
-import {
-  sanitizeRichTextAlign,
-  sanitizeRichTextSrc,
-} from "@vitnode/api/content/rich-text/elements";
+import { sanitizeRichTextSrc } from "@vitnode/api/content/rich-text/elements";
 import {
   EDITOR_IMAGE_MAX_ALT_LENGTH,
-  editorPositiveIntegerOf,
   isEditorImageWrap,
-  normalizeEditorImageWidth,
 } from "@vitnode/api/lib/shared/editor-uploads";
 
 import { EDITOR_IMAGE_NODE } from "../uploads/flow";
+import {
+  mediaAttributes,
+  mediaFigureAttributes,
+  uploadAttribute,
+  uploadStateAttributes,
+} from "../uploads/node-attributes";
 import { EditorImageNodeView } from "./image-node-view";
 
 const readImageElement = (element: HTMLElement): HTMLImageElement | null =>
   element instanceof HTMLImageElement ? element : element.querySelector("img");
-
-const hidden = () => ({});
 
 /**
  * A block image with alt text, a width in percent of the column and a text
@@ -32,73 +31,22 @@ export const EditorImage = Node.create({
 
   addAttributes() {
     return {
-      src: {
-        default: null,
-        parseHTML: element =>
-          sanitizeRichTextSrc(readImageElement(element)?.getAttribute("src")),
-        renderHTML: hidden,
-      },
-      alt: {
-        default: "",
-        parseHTML: element =>
-          (readImageElement(element)?.getAttribute("alt") ?? "").slice(
-            0,
-            EDITOR_IMAGE_MAX_ALT_LENGTH,
-          ),
-        renderHTML: hidden,
-      },
-      fileId: {
-        default: null,
-        parseHTML: element =>
-          editorPositiveIntegerOf(
-            readImageElement(element)?.getAttribute("data-file-id") ?? null,
-          ),
-        renderHTML: hidden,
-      },
-      naturalWidth: {
-        default: null,
-        parseHTML: element =>
-          editorPositiveIntegerOf(
-            readImageElement(element)?.getAttribute("width") ?? null,
-          ),
-        renderHTML: hidden,
-      },
-      naturalHeight: {
-        default: null,
-        parseHTML: element =>
-          editorPositiveIntegerOf(
-            readImageElement(element)?.getAttribute("height") ?? null,
-          ),
-        renderHTML: hidden,
-      },
-      width: {
-        default: null,
-        parseHTML: element =>
-          normalizeEditorImageWidth(
-            element instanceof HTMLImageElement
-              ? null
-              : element.style.width.replace("%", ""),
-          ),
-        renderHTML: hidden,
-      },
-      wrap: {
-        default: "none",
-        parseHTML: element => {
-          const wrap = element.getAttribute("data-wrap");
+      src: uploadAttribute<null | string>(null, element =>
+        sanitizeRichTextSrc(readImageElement(element)?.getAttribute("src")),
+      ),
+      alt: uploadAttribute("", element =>
+        (readImageElement(element)?.getAttribute("alt") ?? "").slice(
+          0,
+          EDITOR_IMAGE_MAX_ALT_LENGTH,
+        ),
+      ),
+      ...mediaAttributes(readImageElement),
+      wrap: uploadAttribute("none", element => {
+        const wrap = element.getAttribute("data-wrap");
 
-          return isEditorImageWrap(wrap) ? wrap : "none";
-        },
-        renderHTML: hidden,
-      },
-      deleted: {
-        default: false,
-        parseHTML: element => element.getAttribute("data-deleted") === "true",
-        renderHTML: hidden,
-      },
-      uploadId: {
-        default: null,
-        rendered: false,
-      },
+        return isEditorImageWrap(wrap) ? wrap : "none";
+      }),
+      ...uploadStateAttributes,
     };
   },
 
@@ -107,7 +55,6 @@ export const EditorImage = Node.create({
   },
 
   renderHTML({ node }) {
-    const width = normalizeEditorImageWidth(node.attrs.width);
     const wrap = isEditorImageWrap(node.attrs.wrap) ? node.attrs.wrap : "none";
     const img: Record<string, number | string> = {
       alt: typeof node.attrs.alt === "string" ? node.attrs.alt : "",
@@ -122,20 +69,11 @@ export const EditorImage = Node.create({
         : {}),
     };
 
-    const align = sanitizeRichTextAlign(node.attrs.textAlign);
-    const style = [
-      align === null ? "" : `text-align: ${align}`,
-      width === null ? "" : `width: ${width}%`,
-    ]
-      .filter(Boolean)
-      .join("; ");
-
     return [
       "figure",
       mergeAttributes(
         { class: "tiptap-image", "data-wrap": wrap },
-        align === null ? {} : { "data-align": align },
-        style === "" ? {} : { style },
+        mediaFigureAttributes(node.attrs),
       ),
       ["img", img],
     ];

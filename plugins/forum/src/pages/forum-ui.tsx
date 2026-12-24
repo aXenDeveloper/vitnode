@@ -1,4 +1,4 @@
-import { ChatsIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon, ChatsIcon } from "@phosphor-icons/react/ssr";
 import { parseContentContainerColor } from "@vitnode/api/content/containers/color";
 import { parseContentContainerIcon } from "@vitnode/api/content/containers/icon";
 import { AuthorAttribution } from "@vitnode/core/components/author-attribution";
@@ -56,6 +56,24 @@ export const forumPageCrumbs = (Page: React.ComponentType) => ({
     </>
   ),
 });
+
+/** The way back above a page's title. */
+export const BackLink = ({
+  children,
+  href,
+}: {
+  children: React.ReactNode;
+  href: string;
+}) => (
+  <HrefLink
+    className="text-muted-foreground hover:text-foreground relative flex w-fit items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3"
+    data-page-transition="back"
+    href={href}
+  >
+    <ArrowLeftIcon aria-hidden="true" className="size-4 rtl:rotate-180" />
+    {children}
+  </HrefLink>
+);
 
 export const ForumShell = ({
   actions,

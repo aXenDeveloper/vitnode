@@ -1,8 +1,4 @@
-import {
-  ArrowRightIcon,
-  LockIcon,
-  ShieldCheckIcon,
-} from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
@@ -13,9 +9,8 @@ import {
   AutoFormSubmitButton,
   setFormFieldError,
 } from "@/components/form/auto-form";
-import { AutoFormInput } from "@/components/form/fields/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import { CurrentPasswordInput } from "@/views/auth/auth-inputs";
 
 import type { AuthenticatorSecret } from "./authenticator-app";
 import type { TwoFactorActions } from "./two-factor-content";
@@ -67,17 +62,11 @@ export const SetupVerification = ({
                 {
                   id: "password",
                   component: props => (
-                    <AutoFormInput
+                    <CurrentPasswordInput
                       {...props}
-                      autoComplete="current-password"
                       autoFocus={autoFocus}
                       label={t("password")}
-                      type="password"
-                    >
-                      <InputGroupAddon>
-                        <LockIcon aria-hidden weight="duotone" />
-                      </InputGroupAddon>
-                    </AutoFormInput>
+                    />
                   ),
                 },
               ]

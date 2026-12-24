@@ -1,31 +1,16 @@
 import type { FollowPreferences } from "@vitnode/api/lib/notifications/follow";
 
 import {
-  ArrowClockwiseIcon,
   BellRingingIcon,
   ChatCircleIcon,
   EnvelopeIcon,
 } from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -33,12 +18,14 @@ import {
   SettingsGroup,
   SettingsRow,
 } from "@/views/auth/settings/settings-group";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import { updateFollowPreferencesInBrowser } from "../notifications-actions";
 import {
   followPreferencesQueryKey,
   followPreferencesQueryOptions,
 } from "../notifications-query";
+import { EmailModeSelect } from "./email-mode-select";
 
 /**
  * The account follow defaults on `/settings/notifications`: whether a reply
@@ -106,25 +93,16 @@ export const FollowPreferencesCard = ({
   if (query.isError) {
     return (
       <SettingsGroup {...group} list={false}>
-        <Empty role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <BellRingingIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("follow.load_error.title")}</EmptyTitle>
-            <EmptyDescription>{t("follow.load_error.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={query.isFetching}
-              onClick={() => void query.refetch()}
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" />
-              {tErrors("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          description={t("follow.load_error.desc")}
+          icon={<BellRingingIcon aria-hidden="true" weight="duotone" />}
+          retry={{
+            isLoading: query.isFetching,
+            label: tErrors("try_again"),
+            onClick: () => void query.refetch(),
+          }}
+          title={t("follow.load_error.title")}
+        />
       </SettingsGroup>
     );
   }
@@ -193,29 +171,14 @@ export const FollowPreferencesCard = ({
         labelFor={emailId}
         stacked
       >
-        <NativeSelect
-          className="w-40 text-base pointer-fine:text-sm"
+        <EmailModeSelect
           disabled={mutation.isPending || !emailAvailable}
           id={emailId}
-          onChange={event => {
-            const email = NOTIFICATION_EMAIL_MODES.find(
-              mode => mode === event.target.value,
-            );
-            if (email) {
-              save({
-                defaultDelivery: { ...value.defaultDelivery, email },
-              });
-            }
+          onSelect={email => {
+            save({ defaultDelivery: { ...value.defaultDelivery, email } });
           }}
-          size="sm"
           value={value.defaultDelivery.email}
-        >
-          {NOTIFICATION_EMAIL_MODES.map(mode => (
-            <NativeSelectOption key={mode} value={mode}>
-              {t(`email_modes.${mode}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        />
       </SettingsRow>
     </SettingsGroup>
   );

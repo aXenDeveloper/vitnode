@@ -115,13 +115,11 @@ const messagesOf = (
   results.map(result => result.data?.messages);
 
 /**
- * The palette's index, findable in every installed language.
- *
- * The active language comes with the shell. The others are loaded only when
- * `prepare` runs - on hover, focus or the shortcut, before the palette opens -
- * through the same message queries a language switch uses, so they are cached
- * like any other strings. Until they arrive, or if one fails, the index simply
- * matches the active language alone.
+ * The palette's index, findable in every installed language. The active one
+ * comes with the shell; the others load only when `prepare` runs (on hover,
+ * focus or the shortcut) through the same message queries a language switch
+ * uses. Until they arrive, or if one fails, the index matches the active
+ * language alone.
  */
 export const useAdminSearchIndex = (): {
   items: AdminSearchNavItem[];

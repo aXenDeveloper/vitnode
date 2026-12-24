@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { PASSKEY_NAME_MAX_LENGTH } from "@/lib/passkey";
+import { json } from "@/modules/openapi";
 
 const base64Url = (max: number) =>
   z
@@ -122,14 +123,8 @@ export const zodPasskeyErrorSchema = z.object({
 
 export type PasskeyErrorCode = z.infer<typeof zodPasskeyErrorSchema>["error"];
 
-export const passkeyErrorResponse = (description: string) => ({
-  content: {
-    "application/json": {
-      schema: zodPasskeyErrorSchema,
-    },
-  },
-  description,
-});
+export const passkeyErrorResponse = (description: string) =>
+  json(zodPasskeyErrorSchema, description);
 
 export const PASSKEY_ERROR_RESPONSES = {
   400: passkeyErrorResponse("The challenge or the credential was rejected"),

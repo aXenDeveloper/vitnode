@@ -131,16 +131,12 @@ const LoadedRouteMessages = ({
 
   if (!hostIntlProvider) return provided;
 
-  // `createElement` rather than JSX: the component comes out of the registry, so
-  // naming it in render would read as one declared there - which is the thing
-  // that remounts a subtree every render, and what `static-components` bans. It
-  // is a single module-scope reference registered once per process, so the
-  // element type is stable and nothing below it ever remounts.
+  // `createElement` rather than JSX: the component comes out of the registry,
+  // and `static-components` bans naming one in render. It is a stable
+  // module-scope reference, so nothing below it remounts.
   //
-  // `children` goes in the props rather than in `createElement`'s third
-  // argument because `HostIntlProvider` requires it - `use-intl`'s own
-  // `IntlProvider` does, and widening the registry's type to make it optional
-  // would stop that provider satisfying it. It is the same element either way.
+  // `children` goes in the props because `HostIntlProvider`, like `use-intl`'s
+  // own `IntlProvider`, requires it there.
   // oxlint-disable-next-line react/no-children-prop
   return createElement(hostIntlProvider, { ...intlProps, children: provided });
 };

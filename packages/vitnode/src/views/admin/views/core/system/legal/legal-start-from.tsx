@@ -5,7 +5,6 @@ import {
   FileIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
-import { useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { pickLegalTranslation } from "@vitnode/api/lib/legal";
 import { cn } from "cn";
@@ -26,7 +25,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useFormApi } from "@/components/ui/form";
 import { modalActionsClassName } from "@/components/ui/modal-scrim";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatLegalDay } from "@/views/legal/format";
@@ -34,6 +32,8 @@ import { formatLegalDay } from "@/views/legal/format";
 import type { AdminLegalDocument } from "./legal-admin-query";
 
 import { adminLegalVersionQueryOptions } from "./legal-admin-query";
+import { LegalLoadError } from "./legal-load-error";
+import { useHasUnsavedLegalDraft } from "./legal-unsaved";
 
 /** The new preview settles in: a 4px rise and a fade, fade only with reduced motion. */
 const ENTER =
@@ -56,6 +56,14 @@ const VersionText = ({
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-5/6" />
       </div>
+    );
+  }
+  if (query.isError) {
+    return (
+      <LegalLoadError
+        isLoading={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
     );
   }
   const translation = query.data
@@ -103,13 +111,12 @@ const Option = ({
 
   return (
     <button
-      aria-selected={selected}
+      aria-pressed={selected}
       className={cn(
-        "relative flex w-full items-start gap-3 rounded-md px-3 py-2 text-start transition-colors duration-150 outline-none",
+        "focus-visible:ring-ring/50 relative flex w-full items-start gap-3 rounded-md px-3 py-2 text-start transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-inset",
         selected ? "text-foreground" : "hover:bg-muted focus-visible:bg-muted",
       )}
       onClick={onSelect}
-      role="option"
       type="button"
     >
       {selected ? (
@@ -154,8 +161,7 @@ export const LegalStartFromButton = ({
   const t = useTranslations("admin.system.legal.editor");
   const tStatus = useTranslations("core.legal.status");
   const locale = useLocale();
-  const { form } = useFormApi();
-  const isDirty = useSelector(form.store, state => !state.isDefaultValue);
+  const isDirty = useHasUnsavedLegalDraft();
   const [open, setOpen] = React.useState(false);
   const [selected, setSelected] = React.useState<null | number>(
     document.effective?.version ?? document.versions[0]?.version ?? null,
@@ -186,7 +192,6 @@ export const LegalStartFromButton = ({
               <ul
                 aria-label={t("versions")}
                 className="flex flex-col gap-1 overflow-y-auto overscroll-contain max-md:max-h-48"
-                role="listbox"
               >
                 {document.versions.map(item => (
                   <li key={item.version}>

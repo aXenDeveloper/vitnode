@@ -1,4 +1,3 @@
-import { program } from "commander";
 import { existsSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import color from "picocolors";
@@ -8,24 +7,13 @@ import { isWriteable } from "./helpers/is-writeable.js";
 import { validateNpmName } from "./helpers/validate-pkg.js";
 
 export const validationProject = async (projectPath: string) => {
-  if (!projectPath) {
-    console.log(
-      "\nSpecify the project directory:\n" +
-        `  ${color.cyan(program.name())} ${color.green("<project-directory>")}\n` +
-        "For example:\n" +
-        `  ${color.cyan(program.name())} ${color.green("my-vitnode-app")}\n\n` +
-        `Run ${color.cyan(`${program.name()} --help`)} to see all options.`,
-    );
-    process.exit(1);
-  }
-
-  const resolvedProjectPath = resolve(projectPath);
-  const projectName = basename(resolvedProjectPath);
-  const validation = validateNpmName({ name: projectName });
+  const root = resolve(projectPath);
+  const appName = basename(root);
+  const validation = validateNpmName({ name: appName });
   if (!validation.valid) {
     console.error(
       `Couldn’t create a project called ${color.red(
-        `"${projectName}"`,
+        `"${appName}"`,
       )} because npm doesn’t allow this name:`,
     );
 
@@ -35,10 +23,7 @@ export const validationProject = async (projectPath: string) => {
     process.exit(1);
   }
 
-  const root = resolve(resolvedProjectPath);
-  const appName = basename(root);
-  const folderExists = existsSync(root);
-  if (folderExists && !isFolderEmpty(root, appName)) {
+  if (existsSync(root) && !isFolderEmpty(root, appName)) {
     console.error(
       "This directory isn’t empty. Use another name, or empty it first.",
     );

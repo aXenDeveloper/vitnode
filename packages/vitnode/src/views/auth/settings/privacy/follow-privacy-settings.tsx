@@ -1,26 +1,14 @@
-import {
-  ArrowClockwiseIcon,
-  UserPlusIcon,
-  UsersIcon,
-} from "@phosphor-icons/react/ssr";
+import { UserPlusIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryOptions } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { fetcher } from "@/tanstack/fetcher";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { PROFILE_QUERY_ROOT } from "@/views/profile/profile-query";
 
 import { SETTINGS_ROW, SettingsGroup, SettingsRow } from "../settings-group";
@@ -133,25 +121,16 @@ export const FollowPrivacySettings = ({ userId }: { userId: number }) => {
     return (
       <SettingsGroup section="followers" title={t("title")}>
         <li>
-          <Empty role="alert">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <UsersIcon aria-hidden="true" weight="duotone" />
-              </EmptyMedia>
-              <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-              <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button
-                isLoading={query.isFetching}
-                onClick={() => void query.refetch()}
-                variant="outline"
-              >
-                <ArrowClockwiseIcon aria-hidden="true" />
-                {tErrors("try_again")}
-              </Button>
-            </EmptyContent>
-          </Empty>
+          <LoadErrorEmpty
+            description={t("load_error.desc")}
+            icon={<UsersIcon aria-hidden="true" weight="duotone" />}
+            retry={{
+              isLoading: query.isFetching,
+              label: tErrors("try_again"),
+              onClick: () => void query.refetch(),
+            }}
+            title={t("load_error.title")}
+          />
         </li>
       </SettingsGroup>
     );

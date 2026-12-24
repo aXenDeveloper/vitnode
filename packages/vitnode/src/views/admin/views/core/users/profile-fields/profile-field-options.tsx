@@ -87,7 +87,7 @@ export const ProfileFieldOptionsEditor = ({
               <span className="text-muted-foreground flex items-center gap-2 text-xs">
                 <span className="tabular-nums">#{index + 1}</span>
                 {option.id ? (
-                  <code className="text-[0.7rem]">{option.id}</code>
+                  <code className="text-xs">{option.id}</code>
                 ) : (
                   <Badge variant="outline">{t("new")}</Badge>
                 )}
@@ -99,6 +99,7 @@ export const ProfileFieldOptionsEditor = ({
                 <Button
                   aria-label={t("move_up", { index: index + 1 })}
                   disabled={index === 0}
+                  focusableWhenDisabled
                   onClick={() => {
                     move(index, -1);
                   }}
@@ -106,11 +107,12 @@ export const ProfileFieldOptionsEditor = ({
                   type="button"
                   variant="ghost"
                 >
-                  <ArrowUpIcon aria-hidden weight="duotone" />
+                  <ArrowUpIcon aria-hidden />
                 </Button>
                 <Button
                   aria-label={t("move_down", { index: index + 1 })}
                   disabled={index === options.length - 1}
+                  focusableWhenDisabled
                   onClick={() => {
                     move(index, 1);
                   }}
@@ -118,7 +120,7 @@ export const ProfileFieldOptionsEditor = ({
                   type="button"
                   variant="ghost"
                 >
-                  <ArrowDownIcon aria-hidden weight="duotone" />
+                  <ArrowDownIcon aria-hidden />
                 </Button>
                 {option.id ? (
                   <Button
@@ -136,10 +138,7 @@ export const ProfileFieldOptionsEditor = ({
                       value={option.archived ? "restore" : "archive"}
                     >
                       {option.archived ? (
-                        <ArrowCounterClockwiseIcon
-                          aria-hidden
-                          weight="duotone"
-                        />
+                        <ArrowCounterClockwiseIcon aria-hidden />
                       ) : (
                         <ArchiveIcon aria-hidden weight="duotone" />
                       )}
@@ -205,7 +204,7 @@ export const ProfileFieldOptionsEditor = ({
         type="button"
         variant="outline"
       >
-        <PlusIcon aria-hidden weight="duotone" />
+        <PlusIcon aria-hidden />
         {t("add")}
       </Button>
       <p className="text-muted-foreground text-xs leading-relaxed">

@@ -22,6 +22,13 @@ type Db = Omit<Context["var"]["db"], "$client">;
 type AccountSanctionRow = typeof core_moderation_sanctions.$inferSelect;
 type RoleSanctionRow = typeof core_moderation_role_sanctions.$inferSelect;
 
+const lockMember = async (tx: Db, userId: number) =>
+  await tx
+    .select({ id: core_users.id })
+    .from(core_users)
+    .where(eq(core_users.id, userId))
+    .for("update");
+
 /** Who applies a sanction. Decided by server code, never by a request body. */
 export type SanctionActor =
   | { type: "staff"; userId: number }
@@ -216,11 +223,7 @@ export const insertAccountSanction = async (
     throw new SanctionError("self");
   }
   const period = periodOf(input);
-  const [user] = await tx
-    .select({ id: core_users.id })
-    .from(core_users)
-    .where(eq(core_users.id, userId))
-    .for("update");
+  const [user] = await lockMember(tx, userId);
   if (!user) throw new SanctionError("not_found");
   if ((await findRootHolders(tx, [userId])).has(userId)) {
     throw new SanctionError("root_user");
@@ -304,11 +307,7 @@ export const applySystemAccountSanction = async (
       : null;
   };
 
-  const [user] = await tx
-    .select({ id: core_users.id })
-    .from(core_users)
-    .where(eq(core_users.id, userId))
-    .for("update");
+  const [user] = await lockMember(tx, userId);
   // Under the member's lock, and before the period is checked: the first one may
   // be over by now.
   // react-doctor-disable-next-line react-doctor/server-sequential-independent-await
@@ -507,11 +506,7 @@ export const liftAccountSanction = async (
     userId,
   }: { id: number; reason: string; revokedById: number; userId: number },
 ): Promise<null | typeof core_moderation_sanctions.$inferSelect> => {
-  await tx
-    .select({ id: core_users.id })
-    .from(core_users)
-    .where(eq(core_users.id, userId))
-    .for("update");
+  await lockMember(tx, userId);
   const [row] = await tx
     .update(core_moderation_sanctions)
     .set(revocation(revokedById, reason))

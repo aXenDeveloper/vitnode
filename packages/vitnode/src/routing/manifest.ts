@@ -23,23 +23,17 @@ export const pluginRouteId = (pluginId: string, routeId: string): string =>
   `${pluginId}${PLUGIN_ROUTE_ID_SEPARATOR}${routeId}`;
 
 /**
- * Every plugin route in an application, with the behaviour each one carries.
- *
- * The manifest is the data half - what routes exist, where, in which shape - and
- * the two maps are the halves that cannot be serialised: the lazy component of
- * each route, and the search schema of each route that declared one. All three
- * come out of one pass over one set of declarations, so a route cannot appear in
- * the manifest without its component or the other way round.
+ * Every plugin route in an application: the manifest is the data, and the maps
+ * hold what data cannot, such as each route's lazy component and search schema.
+ * All of them come out of one pass over one set of declarations, so they cannot
+ * disagree.
  */
 export interface CompiledPluginRouteTrees {
   components: Map<string, PluginRouteLazyComponent>;
   manifest: PluginRouteManifest;
   /**
-   * Each route's pending component, for the routes that declared one.
-   *
-   * A map rather than a field on {@link PluginRoute} for the same reason the
-   * lazy components are: the manifest is data, and a component is not something
-   * data can hold.
+   * Each route's pending component, for the routes that declared one. A map,
+   * because the manifest is data and cannot hold a component.
    */
   pendingComponents: Map<string, React.FunctionComponent>;
   searchValidators: Map<string, PluginRouteSearchValidator>;
@@ -78,22 +72,13 @@ const builtRoute = (pluginId: string, flat: FlatPluginRoute): PluginRoute => ({
 });
 
 /**
- * Every configured plugin's route tree, flattened, validated and ordered.
+ * Every configured plugin's route tree, flattened, validated and ordered. Pure.
+ * Throws a {@link PluginRouteError} naming the plugin, the route and, on a
+ * collision, both sides of it; it never drops a route quietly.
  *
- * Pure, and total in the only sense that matters: it either returns routes no
- * framework can misread, or it throws a {@link PluginRouteError} naming the
- * plugin, the route and - on a collision - both sides of it. There is no third
- * outcome where a route is quietly dropped, because a page that silently stops
- * existing is the failure mode this whole function is for.
- *
- * Three kinds of check, in three places, because they answer different
- * questions. `flattenPluginRoutes`: is each route legal on its own, and does the
- * tree it was written in make sense. Here: does any two of them claim one URL.
- * In `buildPluginRouteGraph`, which this calls last: does the hierarchy the
- * flattened list describes hold together.
- *
- * Registration order affects nothing but which plugin an error message calls
- * "first".
+ * `flattenPluginRoutes` checks each route and its tree, this checks that no two
+ * routes claim one URL, and `buildPluginRouteGraph` checks the hierarchy.
+ * Registration order only decides which plugin an error calls "first".
  */
 export const compilePluginRouteGraph = (
   sources: readonly PluginRouteSource[],
@@ -129,21 +114,13 @@ export const compilePluginRouteGraph = (
       }
 
       // Keyed on the URLs the route matches rather than on its text, so
-      // `/blog/:slug` and `/blog/:postId` collide - they are one route spelled
-      // twice.
+      // `/blog/:slug` and `/blog/:postId` collide. `area` is not part of the
+      // key: both shells are pathless, so `main /foo` and `admin /foo` are one
+      // URL claimed twice.
       //
-      // **`area` is deliberately not part of this key.** Both shells a host
-      // mounts these under are *pathless* - `_main` and `_admin` contribute no
-      // segment - so an area changes which frame draws the page and never which
-      // URL it answers. `main /foo` and `admin /foo` are therefore one URL
-      // claimed twice, and keying by area would have let the router's own
-      // ranking decide which of them a browser reaches.
-      //
-      // Scoped by kind, and that is what nesting costs. A layout claims no URL,
-      // so a layout at `/settings` and the index page inside it both spell
-      // `/settings` and are not a collision - they are the two halves of one
-      // screen. Two *pages* there still are one, and so are two layouts, which
-      // would be two frames competing for one subtree.
+      // Scoped by kind: a layout claims no URL, so a layout at `/settings` and
+      // its index page are not a collision, while two pages or two layouts
+      // there are.
       const pathKey = `${route.kind} ${routeMatchKey(route.segments)}`;
       const existingByPath = byPath.get(pathKey);
 

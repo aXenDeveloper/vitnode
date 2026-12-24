@@ -35,10 +35,8 @@ const keyFor = (query: string, userId: number = USER) =>
 
 describe("the route schema reads a table request out of the URL", () => {
   it("is nothing at all for the page with no query string", () => {
-    // `/files` is the canonical address of this page. A schema that answered
-    // `{ first: 10 }` here would write `?first=10` into every link the router
-    // builds to it - including the one a guest's `?returnTo=` comes back
-    // through.
+    // Answering `{ first: 10 }` would write `?first=10` into every link the
+    // router builds to this page.
     expect(searchFor("")).toEqual({});
   });
 
@@ -57,8 +55,6 @@ describe("the route schema reads a table request out of the URL", () => {
   });
 
   it("carries no parameter this route does not have", () => {
-    // Rule 3: nothing a visitor puts in the query string is accepted unless the
-    // route asked for it. `?tab=` is not validated, not carried, and not sent.
     expect(searchFor("orderBy=name&tab=2&utm_source=x&__proto__=y")).toEqual({
       orderBy: "name",
     });
@@ -80,11 +76,8 @@ describe("the route schema reads a table request out of the URL", () => {
   });
 
   it("reads the numbers the router has already parsed", () => {
-    // `?first=20` reaches `validateSearch` as a number and `?search=1` as one
-    // too, while the shared normaliser is written against a query string, where
-    // everything is a string. Without the coercion in between, `search.trim()`
-    // throws inside the schema and a perfectly ordinary search becomes a router
-    // error screen.
+    // `validateSearch` gets numbers for `?first=20` and `?search=1`, while the
+    // shared normaliser expects strings: `search.trim()` would throw.
     expect(searchFor("first=20&search=1")).toEqual({ first: 20, search: "1" });
   });
 });
@@ -101,18 +94,15 @@ describe("a query string typed by hand renders the table anyway", () => {
     ["a cursor that cannot be one", "cursor=%F0%9F%92%A5"],
     ["a search of nothing but blanks", "search=%20%20"],
   ])("renders the default table for %s", (_case, query) => {
-    // Not an error screen, and not a 400 from the API: an unusable value becomes
-    // an absent one, so an unrecognised `orderBy` falls back to the list's own
-    // `createdAt desc` rather than being sent.
+    // Neither an error screen nor a 400 from the API: an unrecognised `orderBy`
+    // falls back to the list's own default.
     expect(searchFor(query)).toEqual({});
     expect(keyFor(query)).toBe(keyFor(""));
   });
 
   it("settles rather than drifting when applied to its own output", () => {
-    // The schema runs twice on every navigation - once on the query string a
-    // control produced, once more when the router validates the location that
-    // makes. A rule that moved the value on the second pass would drift a step
-    // per click.
+    // The schema runs twice on every navigation, so a rule that moved the value
+    // on the second pass would drift a step per click.
     for (const query of [
       "",
       "first=10",
@@ -129,8 +119,7 @@ describe("a query string typed by hand renders the table anyway", () => {
 
 describe("the request the URL is asking for", () => {
   it("always names a page size, because a request must", () => {
-    // The URL need not, and does not - see above. The default is applied here,
-    // where the query key can see it, rather than inside the URL builder.
+    // Applied here, where the query key can see it, rather than inside the URL.
     expect(myFilesRouteParams(searchFor(""))).toEqual({
       first: String(DEFAULT_TABLE_PAGE_SIZE),
     });
@@ -145,10 +134,8 @@ describe("the request the URL is asking for", () => {
   });
 
   it("ignores whatever else the router merged into the search", () => {
-    // The router merges a route's validated search over the *raw* parsed one, so
-    // `Route.useSearch()` still carries the rest of the query string. Going back
-    // through the same normalisation is what makes the request depend on the
-    // six.
+    // The router merges validated search over the raw one, so
+    // `Route.useSearch()` still carries the rest of the query string.
     expect(myFilesRouteParams({ orderBy: "name", tab: "2" })).toEqual(
       myFilesRouteParams({ orderBy: "name" }),
     );
@@ -163,13 +150,8 @@ describe("one URL, one cache entry", () => {
   });
 
   /**
-   * The privacy invariant at this namespace's own seam.
-   *
-   * The key contract belongs to `views/files/my-files-query` and is asserted
-   * there; what is asserted here is that *this* query definition carries the
-   * owner through, so the entry a loader fills for one visitor cannot be the
-   * entry another visitor's loader reads. Same URL, same normalised parameters,
-   * two visitors, two entries.
+   * The key contract is asserted by `views/files/my-files-query`; this asserts
+   * that this query definition carries the owner through.
    */
   it("gives two visitors two entries for the identical URL", () => {
     for (const query of ["", "orderBy=name&order=asc", "search=logo"]) {
@@ -195,12 +177,9 @@ describe("the table changes the URL through the route, not around it", () => {
   });
 
   it("cannot write a sort column this route does not have", () => {
-    // The return leg re-validates, so a control - or a plugin handing one a
-    // column list of its own - cannot put a column in the URL that the API would
-    // 400 on. The *direction* survives, and deliberately: `order` alone is what
-    // the list route reads as its own default column in that direction
-    // (`orderBy: query.orderBy ? ... : core_files.createdAt`). One contract for
-    // the whole app - not two normalisations that agree until they don't.
+    // The return leg re-validates, so a control cannot put a column in the URL
+    // that the API would 400 on. The direction survives: `order` alone is the
+    // default column in that direction.
     expect(
       afterControl("", search =>
         toggleTableOrder(search, { column: "password", defaultOrder }),
@@ -225,13 +204,8 @@ describe("the table changes the URL through the route, not around it", () => {
 });
 
 /**
- * A page of no files, as `MyFilesPage` rather than as an approximation of it.
- *
- * `setQueryData` is typed from the query's own options, so what these tests seed
- * has to be a real page - and it is worth it being one. What they assert is
- * which *entries* a delete invalidates, so the contents are irrelevant, but a
- * fixture that drifts from the type would mean the keys were being checked
- * against a cache shape the application never stores.
+ * A page of no files. The tests assert which entries a delete invalidates, so
+ * the contents do not matter.
  */
 const emptyPage = (): MyFilesPage => ({
   edges: [],
@@ -259,9 +233,7 @@ describe("a delete makes the visitor's files stale, and only those", () => {
       params: myFilesRouteParams(searchFor("orderBy=name&order=asc")),
       userId: USER,
     });
-    // A partition left behind by a visitor who signed out on this browser. It is
-    // unreachable - every authenticated route builds its key from the current
-    // session - and a delete must not reach it either.
+    // A partition left behind by a visitor who signed out on this browser.
     const otherVisitor = myFilesQuery({
       params: myFilesRouteParams(searchFor("")),
       userId: OTHER_USER,
@@ -280,8 +252,7 @@ describe("a delete makes the visitor's files stale, and only those", () => {
     queryClient.getQueryState(queryKey)?.isInvalidated === true;
 
   it("marks every page, sort and search of the list, not just the one on screen", () => {
-    // A delete changes which rows exist, so the pages the visitor reaches by
-    // pressing a button - and reads from the cache - are wrong too.
+    // A delete shifts the rows of every other page too.
     const { firstPage, queryClient, sorted } = seed();
 
     void invalidateMyFiles(queryClient, USER);
@@ -291,9 +262,7 @@ describe("a delete makes the visitor's files stale, and only those", () => {
   });
 
   it("leaves a previous visitor's partition untouched", () => {
-    // Prefix matching is the whole of it: `['files','user',10]` is not a prefix
-    // of `['files','user',20,...]`, so one visitor's delete cannot refetch a
-    // list on behalf of somebody who has signed out.
+    // `['files','user',10]` is not a prefix of `['files','user',20,...]`.
     const { otherVisitor, queryClient } = seed();
 
     void invalidateMyFiles(queryClient, USER);
@@ -302,8 +271,6 @@ describe("a delete makes the visitor's files stale, and only those", () => {
   });
 
   it("leaves everything else in the cache alone", () => {
-    // Emphatically not `invalidateQueries()` with no key: the session and the
-    // messages have not changed because a file was deleted.
     const { queryClient, session } = seed();
 
     void invalidateMyFiles(queryClient, USER);

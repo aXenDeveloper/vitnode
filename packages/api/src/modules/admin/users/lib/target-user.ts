@@ -4,6 +4,7 @@ import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
 
 import { core_users } from "@/database/users";
+import { json } from "@/modules/openapi";
 
 const MAX_USER_ID = 2_147_483_647;
 
@@ -11,14 +12,10 @@ export const zodTargetUserIdParam = z.string().openapi({ example: "1" });
 
 export const zodTargetUserParams = z.object({ id: zodTargetUserIdParam });
 
-export const userNotFoundResponse = {
-  content: {
-    "application/json": {
-      schema: z.object({ error: z.string() }),
-    },
-  },
-  description: "User not found",
-};
+export const userNotFoundResponse = json(
+  z.object({ error: z.string() }),
+  "User not found",
+);
 
 export const USER_NOT_FOUND = { error: "User not found" };
 

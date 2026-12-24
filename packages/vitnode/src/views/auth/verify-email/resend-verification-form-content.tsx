@@ -9,10 +9,9 @@ import { useTranslations } from "use-intl";
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormInput } from "@/components/form/fields/input";
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import { EmailInput } from "@/views/auth/auth-inputs";
 
 import type {
   ResendVerificationFormSchema,
@@ -107,17 +106,11 @@ export const ResendVerificationFormContent = ({
                 {
                   id: "email",
                   component: props => (
-                    <AutoFormInput
+                    <EmailInput
                       {...props}
-                      autoComplete="email"
                       autoFocus
-                      inputMode="email"
                       label={tSignUp("email.label")}
-                    >
-                      <InputGroupAddon>
-                        <EnvelopeIcon aria-hidden weight="duotone" />
-                      </InputGroupAddon>
-                    </AutoFormInput>
+                    />
                   ),
                 },
               ]}

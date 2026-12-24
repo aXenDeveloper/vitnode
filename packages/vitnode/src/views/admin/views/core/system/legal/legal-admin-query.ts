@@ -6,17 +6,15 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 /** Root of every AdminCP legal query; a save or announcement refreshes them all. */
 export const adminLegalQueryRoot = adminQueryRoot("legal");
-
-const options = { credentials: "include" } as const;
 
 /** Both documents: effective, upcoming, draft, history and email status. */
 export const adminLegalOverviewQueryOptions = () =>
@@ -28,10 +26,7 @@ export const adminLegalOverviewQueryOptions = () =>
         module: "admin/legal",
         path: "/",
       });
-      if (!response.ok)
-        throw new AdminRequestError(response.status, "the legal documents");
-
-      return await response.json();
+      return await readAdminJson(response, "the legal documents");
     },
     queryKey: [...adminLegalQueryRoot, "overview"],
     retry: false,
@@ -57,10 +52,7 @@ export const adminLegalDraftQueryOptions = (kind: LegalDocumentKind) =>
         module: "admin/legal",
         path: "/{kind}/draft",
       });
-      if (!response.ok)
-        throw new AdminRequestError(response.status, "the draft");
-
-      return await response.json();
+      return await readAdminJson(response, "the draft");
     },
     queryKey: [...adminLegalQueryRoot, kind, "draft"],
     retry: false,
@@ -87,10 +79,7 @@ export const adminLegalVersionQueryOptions = (
         module: "admin/legal",
         path: "/{kind}/versions/{version}",
       });
-      if (!response.ok)
-        throw new AdminRequestError(response.status, "the version");
-
-      return await response.json();
+      return await readAdminJson(response, "the version");
     },
     queryKey: [...adminLegalQueryRoot, kind, "version", version],
     retry: false,
@@ -102,19 +91,16 @@ export const saveAdminLegalDraft = async (
   kind: LegalDocumentKind,
   body: LegalDraftSave,
 ): Promise<AdminMutationResult<{ revision: number }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as { revision: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { kind } },
         method: "put",
         module: "admin/legal",
-        options,
         path: "/{kind}/draft",
       }),
-  });
+  );
 
 /** Announces exactly `draftRevision`; retrying with the same `requestKey` is safe. */
 export const announceAdminLegalDraft = async (
@@ -127,60 +113,45 @@ export const announceAdminLegalDraft = async (
     version: number;
   }>
 > =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as {
-        effectiveAt: string;
-        replayed: boolean;
-        version: number;
-      },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { kind } },
         method: "post",
         module: "admin/legal",
-        options,
         path: "/{kind}/announce",
       }),
-  });
+  );
 
 /** Renders the announcement email of the saved draft, without sending it. */
 export const previewAdminLegalEmail = async (
   kind: LegalDocumentKind,
   languageCode: string,
 ): Promise<AdminMutationResult<{ html: string; subject: string }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as { html: string; subject: string },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { languageCode }, params: { kind } },
         method: "post",
         module: "admin/legal",
-        options,
         path: "/{kind}/draft/email-preview",
       }),
-  });
+  );
 
 /** Queues the failed deliveries of a version again. */
 export const retryAdminLegalDeliveries = async (
   kind: LegalDocumentKind,
   version: number,
 ): Promise<AdminMutationResult<{ retried: number }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as { retried: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: {}, params: { kind, version } },
         method: "post",
         module: "admin/legal",
-        options,
         path: "/{kind}/versions/{version}/deliveries/retry",
       }),
-  });
+  );

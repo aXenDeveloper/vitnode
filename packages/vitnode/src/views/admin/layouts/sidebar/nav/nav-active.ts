@@ -20,17 +20,9 @@ export const isNavItemActive = (pathname: string, href: string): boolean =>
   normalizeUrl(pathname) === normalizeUrl(href);
 
 /**
- * The sub-item the current pathname belongs to, or `null`.
- *
- * **Longest match wins**, which is the whole reason this is not a `find`. A
- * parent's sub-items routinely nest - `/admin/core/users` and
- * `/admin/core/users/roles` are siblings in the sidebar but ancestor and
- * descendant in the URL - so on `/admin/core/users/roles` both are "under" the
- * pathname and a first-match rule highlights whichever happens to be declared
- * first. Comparing lengths picks the one that actually describes the page.
- *
- * Drives two things at once: which sub-item is highlighted, and whether the
- * parent's collapsible starts open.
+ * The sub-item the current pathname belongs to, or `null`. The longest match
+ * wins: `/admin/core/users` and `/admin/core/users/roles` are siblings in the
+ * sidebar, and on the second both are "under" the pathname.
  */
 export const activeChildHref = (
   pathname: string,
@@ -45,14 +37,7 @@ export const activeChildHref = (
       : best;
   }, null);
 
-/**
- * Everything one rendered entry needs to know about where the visitor is.
- *
- * Returned together rather than computed at three call sites, because the three
- * answers have to agree: a parent that reports `hasActiveChild` while
- * `activeChild` is `null` would open a collapsible with nothing highlighted in
- * it.
- */
+/** Where the visitor is, relative to one rendered entry. */
 export const navItemActivity = (
   pathname: string,
   item: Pick<AdminNavItem, "href" | "items">,

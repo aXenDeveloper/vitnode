@@ -68,7 +68,7 @@ const useFieldChanged = (name: string) => {
 const ChangeBar = ({ on }: { on: boolean }) => (
   <span
     aria-hidden
-    className="ease-fluid pointer-events-none absolute inset-y-4 -start-2 w-0.5 origin-center scale-y-50 rounded-full bg-amber-500 opacity-0 transition-[opacity,scale] duration-150 data-on:scale-y-100 data-on:opacity-100 data-on:duration-200 motion-reduce:scale-y-100 sm:-start-2.5"
+    className="ease-fluid bg-warn pointer-events-none absolute inset-y-4 -start-2 w-0.5 origin-center scale-y-50 rounded-full opacity-0 transition-[opacity,scale] duration-150 data-on:scale-y-100 data-on:opacity-100 data-on:duration-200 motion-reduce:scale-y-100 sm:-start-2.5"
     data-on={on ? "" : undefined}
   />
 );

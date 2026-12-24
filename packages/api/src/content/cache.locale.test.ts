@@ -21,8 +21,6 @@ const ID = "example.article";
 
 describe("locale-aware cache tags", () => {
   it("leaves a locale-less tag byte-identical to what it always was", () => {
-    // Every Stage 1-4 content type has to keep the tags it already produced, or
-    // one deploy invalidates nothing anybody was holding.
     expect(contentPublicListTag(ID)).toBe("content:example.article:list");
     expect(contentPublicItemTag(ID, 7)).toBe("content:example.article:item:7");
     expect(contentPublicSlugTag(ID, "hello")).toBe(
@@ -53,8 +51,6 @@ describe("locale-aware cache tags", () => {
   });
 
   it("keeps two languages on the same slug apart", () => {
-    // `/en/about` and `/pl/about` are different pages that happen to share a
-    // slug. One tag for both would make one language's edit expire the other's.
     expect(contentPublicSlugTag(ID, "about", "en")).not.toBe(
       contentPublicSlugTag(ID, "about", "pl"),
     );
@@ -65,8 +61,6 @@ describe("contentInvalidationTags with locales", () => {
   const base = { contentTypeId: ID, id: 7, isPublic: true, wasPublic: true };
 
   it("emits per-locale tags and no locale-less ones", () => {
-    // A localized content type has no locale-less public URL, so a tag without a
-    // locale segment would name a page that does not exist.
     expect(
       contentInvalidationTags({
         ...base,
@@ -128,8 +122,6 @@ describe("contentInvalidationTags with locales", () => {
   });
 
   it("ignores the flat fields entirely when locales are present", () => {
-    // The flat pair describes a record; a localized record's pages are per
-    // language, and mixing the two would expire a tag nothing is stored under.
     expect(
       contentInvalidationTags({
         ...base,
@@ -180,8 +172,6 @@ describe("contentLocaleInvalidations", () => {
     }).map(entry => entry.locale);
 
   it("reaches every locale for a shared change", () => {
-    // A shared field is in every language's response, and the base row's
-    // publication state gates all of them.
     expect(locales({ changed: "shared" })).toEqual(["en", "pl", "de"]);
   });
 
@@ -191,8 +181,7 @@ describe("contentLocaleInvalidations", () => {
   });
 
   it("reaches the fallback consumers when the default translation moves", () => {
-    // `de` has no translation of its own, so its page was built from the row
-    // that just changed. `pl` has one and is untouched.
+    // Only `de` has no translation, so its page came from the changed row.
     expect(locales({ changed: "translation", locale: "en" })).toEqual([
       "en",
       "de",
@@ -253,8 +242,6 @@ describe("contentLocaleInvalidationMode", () => {
   });
 
   it("expires immediately when one locale lost its page", () => {
-    // One withdrawn page makes the whole invalidation immediate: serving it once
-    // more is exactly the failure being prevented.
     expect(
       contentLocaleInvalidationMode([
         entry(),

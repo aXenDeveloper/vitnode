@@ -52,14 +52,10 @@ const describeTableOwner = (owner: TableOwner): string =>
   `${describe(owner.entry)} (${owner.origin})`;
 
 /**
- * Every physical table one content type puts into the schema.
- *
- * The base table and the translation table are declared; a junction and a
- * repeatable child table are **generated** from a field name, clamped to
- * Postgres' 63-character limit. Two content types can therefore reach the same
- * physical name without either author writing it down - which Postgres would
- * accept, because the second `CREATE TABLE` simply never happens and both
- * definitions then read and write one table.
+ * Every physical table one content type puts into the schema. Junction and
+ * child table names are generated from a field name and clamped to 63
+ * characters, so two content types can reach the same one without either author
+ * writing it down, and both would then read and write one table.
  */
 const physicalTables = (
   entry: RegisteredContentType,
@@ -104,13 +100,9 @@ const physicalTables = (
 };
 
 /**
- * Every index and constraint name one content type puts into the schema.
- *
- * Same namespace problem as the tables, one level down: `UNIQUE (itemId,
- * position)` on a junction is named after the junction, which is named after a
- * field, which is clamped. Postgres keeps index and constraint names unique per
- * schema, so two of them colliding is a migration that fails at deploy time -
- * or, with the truncation, one that silently constrains the wrong table.
+ * Every index and constraint name one content type puts into the schema. They
+ * are unique per schema in Postgres, and generated ones are clamped like the
+ * tables, so a collision fails the migration or constrains the wrong table.
  */
 const physicalIndexes = (
   entry: RegisteredContentType,
@@ -165,22 +157,15 @@ const physicalIndexes = (
 };
 
 /**
- * Validates a set of content types coming from one or more plugins.
+ * Validates a set of content types coming from one or more plugins. Runs at
+ * boot (or at plugin build time), never per request. Returns the entries sorted
+ * by id, so registries stay deterministic across processes.
  *
- * Runs at boot (or at plugin build time), never per request, so a
- * misconfiguration fails loudly and immediately. Returns the entries sorted by
- * id so registries stay deterministic across processes.
- *
- * This is the only place that sees *every* installed content type at once,
- * which makes it the only place that can catch a schema-wide clash: a duplicate
- * table name, or two content types resolving to the same Postgres index name.
- * Permission modules and public paths are checked per plugin, because the
- * plugin id is part of the key each one is addressed by.
- *
- * **Delivery paths and admin paths are the exceptions**, and the asymmetry is
- * deliberate: an API route carries the plugin id and a browser URL does not, so the
- * second is a site-wide namespace where the first is not. See `byDeliveryPath` and
- * `byAdminPath` below.
+ * The only place that sees every installed content type at once, so it catches
+ * schema-wide clashes of table and index names. Permission modules and public
+ * paths are checked per plugin, because the plugin id is part of their key.
+ * Delivery and admin paths carry no plugin id, so they are site-wide - see
+ * `byDeliveryPath` and `byAdminPath`.
  */
 export const validateContentTypes = (
   entries: RegisteredContentType[],
@@ -190,27 +175,16 @@ export const validateContentTypes = (
   const byPermission = new Map<string, RegisteredContentType>();
   const byPublicPath = new Map<string, RegisteredContentType>();
   /**
-   * Delivery paths, keyed by the path alone.
-   *
-   * A **second** map rather than a different key on `byPublicPath`, because the two
-   * namespaces are genuinely different and both have to be checked. A generated API
-   * route is `/api/{pluginId}/content/{path}`, so `plugin-a` and `plugin-b` may both
-   * publish `articles` - and forbidding that would make an app fail to boot over a
-   * name neither author can see. A **canonical delivery URL** is `/articles/{slug}`
-   * with no plugin id in it at all, so the same pair really would claim one site-wide
-   * namespace and `/articles/example` would have two owners.
+   * Delivery paths, keyed by the path alone. Two plugins may both publish
+   * `articles`, as a generated API route is `/api/{pluginId}/content/{path}`,
+   * but a canonical delivery URL is `/articles/{slug}` and can have only one
+   * owner.
    */
   const byDeliveryPath = new Map<string, RegisteredContentType>();
   /**
-   * AdminCP paths, keyed by the path alone - a site-wide namespace, like delivery
-   * and for the same reason.
-   *
-   * `/admin/{admin.path}` has no plugin id in it, and one catch-all route
-   * serves every content type: two of them answering to one path would give the
-   * screen a first-registered-wins owner, and the other content type would simply
-   * have no AdminCP at all. The id-derived default makes that nearly impossible;
-   * `admin.path` is what makes it worth checking, because two plugins are each
-   * free to think `blog/articles` is theirs.
+   * AdminCP paths, keyed by the path alone: `/admin/{admin.path}` has no plugin
+   * id and one catch-all route serves every content type, so of two sharing a
+   * path the second would have no AdminCP at all.
    */
   const byAdminPath = new Map<string, RegisteredContentType>();
   const byIndexName = new Map<string, IndexOwner>();
@@ -227,13 +201,10 @@ export const validateContentTypes = (
     }
     byId.set(definition.id, entry);
 
-    // Base, translation, junction and child tables all in one map: they share
-    // one Postgres namespace, so a content type called
-    // `example_articles_translations` and a localized `example_articles` would
-    // collide - and so would a repeatable called `tags` on `example_articles`
-    // and a content type whose own table is `example_articles_tags`. The
-    // shortening clamp makes every one of those reachable with two long names
-    // that differ only past character 63, and Postgres truncates silently.
+    // Base, translation, junction and child tables share one Postgres
+    // namespace, so they share one map. The shortening clamp makes a collision
+    // reachable with two long names that differ only past character 63, which
+    // Postgres truncates silently.
     for (const { name, origin } of physicalTables(entry)) {
       const owner = byTable.get(name);
       if (owner) {
@@ -246,7 +217,7 @@ export const validateContentTypes = (
     }
 
     // Permission modules are scoped per plugin, so only a collision inside one
-    // plugin is ambiguous.
+    // is ambiguous.
     const permissionKey = `${pluginId}:${definition.permissionModule}`;
     const duplicatePermission = byPermission.get(permissionKey);
     if (duplicatePermission) {
@@ -276,12 +247,9 @@ export const validateContentTypes = (
 
     assertFilterKeys(definition);
 
-    // Scoped per plugin, like permission modules and for the same reason: the
-    // route is `/api/{pluginId}/content/{path}`, so the plugin id already
-    // separates two of them. Two plugins both publishing "articles" is normal
-    // and works; forbidding it would make an app fail to boot over a name
-    // neither author can see, and force one of them to rename a public URL.
-    // Inside one plugin the two really would collide, so that is an error.
+    // Scoped per plugin, because the route `/api/{pluginId}/content/{path}` is:
+    // two plugins may both publish "articles", but inside one plugin they
+    // collide.
     if (definition.publicApi.enabled) {
       const path = definition.publicApi.path;
       const pathKey = `${pluginId}:${path}`;
@@ -294,16 +262,10 @@ export const validateContentTypes = (
       }
       byPublicPath.set(pathKey, entry);
 
-      // Delivery is the exception, and only delivery. Its canonical URLs are
-      // framework-neutral **site** paths - `/articles/my-article`,
-      // `/pl/articles/moj-artykul` - built from `publicApi.path` with no plugin id in
-      // them, so two delivery-enabled content types sharing a path would give
-      // `/articles/example` two owners: two resolvers claiming one URL, two sitemaps
-      // listing it, and one slug reservation table with no way to say which of them a
-      // retired address belonged to.
-      //
-      // The fix is the check, not a prefix: adding the plugin id to the URL would
-      // solve the ambiguity by making every public content URL uglier for everybody.
+      // Delivery is the exception: its canonical URLs are site paths built from
+      // `publicApi.path` with no plugin id, so two delivery-enabled content
+      // types sharing a path would give one URL two owners - two resolvers, two
+      // sitemaps and one ambiguous slug reservation.
       if (definition.delivery.enabled) {
         const duplicateDeliveryPath = byDeliveryPath.get(path);
         if (duplicateDeliveryPath) {
@@ -316,12 +278,10 @@ export const validateContentTypes = (
       }
     }
 
-    // `resolveContentIndexes` already rejects a collision inside one content
-    // type. Postgres index and constraint names are unique per *schema*,
-    // though, so two content types - from one plugin or from two - cannot share
-    // one either. The generated junction and repeatable names are in here too:
-    // they are derived from a field name and clamped, so they are exactly the
-    // ones nobody wrote down and nobody would think to check.
+    // `resolveContentIndexes` rejects a collision inside one content type, but
+    // Postgres index names are unique per schema, so two content types cannot
+    // share one either. Generated junction and repeatable names are checked
+    // too.
     for (const index of physicalIndexes(entry)) {
       const owner = byIndexName.get(index.name);
       if (owner) {
@@ -392,11 +352,9 @@ export const contentAdminHref = (definition: ContentAdminAddressable): string =>
   `/admin/${definition.admin.path}`;
 
 /**
- * `/admin/blog/articles/create` - the generated create **page**.
- *
- * Built off `contentAdminHref` rather than spelled out again, so the list URL
- * and the two form URLs cannot drift apart. Only meaningful for a content type
- * whose `admin.create.mode` is `page`; the resolver refuses it otherwise.
+ * `/admin/blog/articles/create` - the generated create page. Only meaningful
+ * for a content type whose `admin.create.mode` is `page`; the resolver refuses
+ * it otherwise.
  */
 export const contentCreateHref = (
   definition: ContentAdminAddressable,
@@ -410,11 +368,8 @@ export const contentEditHref = (
   `${contentAdminHref(definition)}/${contentIdKey(itemId)}/${CONTENT_ADMIN_EDIT_SEGMENT}`;
 
 /**
- * The edit URL with `{id}` still in it.
- *
- * The identifier only exists once the mutation has answered, so the screen is
- * handed a template rather than a callback - a second copy of the URL shape
- * would be free to drift from {@link contentEditHref}.
+ * The edit URL with `{id}` still in it, for a screen whose identifier only
+ * exists once the mutation has answered.
  */
 export const contentEditHrefTemplate = (
   definition: ContentAdminAddressable,
@@ -425,12 +380,9 @@ export const CONTENT_EDIT_HREF_PLACEHOLDER = "{id}";
 
 /**
  * The permissions every content type gets. `can_view` gates the list and the
- * nav item; the writes depend on it so a role cannot create rows it cannot see.
- *
- * `can_publish` is added only for a content type with publication enabled -
- * publishing is the one generated operation that changes what anonymous
- * visitors can see, so it is worth its own gate. It depends on `can_view` like
- * the rest, which leaves "may publish but not edit" expressible.
+ * nav item, and the writes depend on it, so a role cannot create rows it cannot
+ * see. `can_publish` is added only with publication and depends on `can_view`
+ * alone, so "may publish but not edit" is expressible.
  */
 export const contentPermissionEntries = (
   definition?: AnyContentTypeDefinition,
@@ -464,8 +416,7 @@ export const contentPermissionEntries = (
         },
       ]
     : []),
-  // Moving files a record somewhere else, which can change who may read it, so
-  // it is its own gate rather than a side effect of `can_edit`.
+  // Moving can change who may read a record, so it has its own gate.
   ...(definition?.move.enabled
     ? [
         {
@@ -474,10 +425,9 @@ export const contentPermissionEntries = (
         },
       ]
     : []),
-  // Restoring is the one generated operation that rewrites many fields at once
-  // from a source the editor did not type, so it gets its own gate. It depends
-  // on `can_edit` rather than `can_view`: somebody who may not edit must not
-  // reach the same outcome through the history.
+  // Restoring rewrites many fields from a source the editor did not type, so it
+  // has its own gate. It depends on `can_edit`: the history must not be a way
+  // around it.
   ...(definition?.editorial.enabled
     ? [
         {
@@ -486,9 +436,7 @@ export const contentPermissionEntries = (
         },
       ]
     : []),
-  // Localization adds no permission of its own. Writing a translation is
-  // editing the record in one language, so it is `can_edit` - and a role that
-  // may edit an article may edit every language of it.
+  // Localization adds no permission: writing a translation is `can_edit`.
 ];
 
 /** One of the Content Engine's permission names, e.g. `can_edit`. */
@@ -631,29 +579,14 @@ export const orderableColumns = (
 ];
 
 /**
- * Query-string keys the generated **admin list** route accepts as filters.
+ * Query-string keys the generated admin list route accepts as filters: the
+ * client-side reading of `filterShape(writableFields)` in `content/schemas.ts`.
+ * An extra key would split a cache entry in two; a missing one would silently
+ * stop filtering.
  *
- * The client-side reading of `filterShape(writableFields)` in
- * `content/schemas.ts`, and it has to stay the client-side reading of *that*
- * rather than a rule of its own. Two things depend on getting it right, and they
- * fail in opposite directions:
- *
- * - Claim a key the route ignores and it is carried in the URL and folded into
- *   a cache key, so two identical requests become two entries.
- * - Miss a key the route honours and a filter silently stops filtering - the
- *   list renders every record and nothing says why.
- *
- * Three rules, each mirroring one line of the schema:
- *
- * - **A filterable kind.** `CONTENT_FILTERABLE_FIELD_KINDS`, the same list the
- *   query builder branches on. A `group`, a `repeatable`, a `date` and a `file`
- *   have no filter and never did.
- * - **Not localized.** The schema filters `writableFields`, which is the shared
- *   and collection halves - a localized `slug` or `text` lives on the
- *   translation table and has no column on the row being filtered.
- * - **Plus `status`**, for a content type with publication. It is not a declared
- *   field, so nothing above would find it, and it is the one filter the AdminCP
- *   list actually uses in practice.
+ * - A filterable kind, from `CONTENT_FILTERABLE_FIELD_KINDS`.
+ * - Not localized: such a field has no column on the row being filtered.
+ * - Plus `status`, with publication: it is not a declared field.
  *
  * Sorted, so the set is deterministic wherever it is compared or serialised.
  */
@@ -674,12 +607,9 @@ export const contentFilterableFields = (
 };
 
 /**
- * Column names the *public* list route may order by.
- *
- * Deliberately not `orderableColumns`: the admin allowlist includes system
- * columns and every field an editor may sort by, and reusing it would let an
- * anonymous request order by a column the projection does not expose. Already
- * resolved at definition time, so this only restates where it lives.
+ * Column names the public list route may order by. Not `orderableColumns`: the
+ * admin allowlist would let an anonymous request order by a column the
+ * projection does not expose.
  */
 export const publicOrderableColumns = (
   definition: AnyContentTypeDefinition,

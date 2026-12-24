@@ -6,9 +6,10 @@ import { core_reactions_entries } from "@/database/reactions";
 import { loadPublicPeople } from "@/lib/public-people";
 import { getReactionCatalog } from "@/lib/reactions/catalog";
 import { REACTIONS_LIMITS } from "@/lib/reactions/const";
+import { json } from "@/modules/openapi";
 
 import { reactionTargetOf } from "../lib/target";
-import { json, reactionUserSchema, targetFields } from "../reactions.schema";
+import { reactionUserSchema, targetFields } from "../reactions.schema";
 
 export const reactionUsersRoute = buildRoute({
   route: {

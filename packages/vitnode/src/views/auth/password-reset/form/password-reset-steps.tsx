@@ -8,9 +8,8 @@ import {
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormInput } from "@/components/form/fields/input";
-import { InputGroupAddon } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import { EmailInput } from "@/views/auth/auth-inputs";
 
 import type {
   PasswordReset,
@@ -44,17 +43,7 @@ const PasswordResetRequestStep = ({
         {
           id: "email",
           component: props => (
-            <AutoFormInput
-              {...props}
-              autoComplete="email"
-              autoFocus
-              inputMode="email"
-              label={t("address.label")}
-            >
-              <InputGroupAddon>
-                <EnvelopeIcon aria-hidden weight="duotone" />
-              </InputGroupAddon>
-            </AutoFormInput>
+            <EmailInput {...props} autoFocus label={t("address.label")} />
           ),
         },
       ]}

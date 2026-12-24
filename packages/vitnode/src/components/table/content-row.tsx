@@ -60,13 +60,11 @@ const OpenableRowDataTable = <T extends DataTableTMin>({
       className="focus-visible:bg-muted/60 focus-visible:outline-ring active:not-has-[:is(a,button,input,label,select,textarea):active]:bg-muted cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2"
       motion={motion}
       onClick={event => {
-        // A control inside the row answers for itself,
-        // and a reader who has selected text in a cell
-        // was reading it rather than asking to leave.
-        if (isInsideControl(event.target)) {
-          return;
-        }
-        if (window.getSelection()?.toString()) {
+        // Selecting text in a cell is reading it, not asking to leave.
+        if (
+          isInsideControl(event.target) ||
+          window.getSelection()?.toString()
+        ) {
           return;
         }
         rowOpens(row);
@@ -110,11 +108,6 @@ export const RowDataTable = <T extends DataTableTMin>({
 }) => {
   const cells = columns.map(column => (
     <TableCell
-      // The column's own class reaches the cell as well as the
-      // head. It reached the head alone, so a caller could
-      // neither align a value under its own header nor let a
-      // long name wrap, and both had to be redone on an element
-      // inside the cell.
       className={cn(
         alignClassName(column.align),
         isPinnedColumn(column) && pinnedCellClassName,
@@ -180,8 +173,8 @@ export const EmptyBodyDataTable = ({
               title={customNoResults?.title}
             />
           </EmptyHeader>
-          {customNoResults?.footer ?? (
-            <EmptyContent>{customNoResults?.footer}</EmptyContent>
+          {!!customNoResults?.footer && (
+            <EmptyContent>{customNoResults.footer}</EmptyContent>
           )}
         </Empty>
       </TableCell>

@@ -24,7 +24,7 @@ const GLIDE: Transition = {
   opacity: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
 };
 
-const EXIT: Transition = { duration: 0.15, ease: "easeIn" };
+const EXIT: Transition = { duration: 0.15, ease: "easeOut" };
 
 export const ContentLiveFieldOutline = ({
   members,

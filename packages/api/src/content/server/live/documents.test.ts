@@ -453,6 +453,28 @@ describe("persistence", () => {
     expect(ben.seeds()).toEqual([]);
   });
 
+  it("keeps a document whose last save failed, and tries again", async () => {
+    vi.useFakeTimers();
+    const { live, tab } = setup();
+    const save = vi
+      .spyOn(live.store.store, "save")
+      .mockRejectedValueOnce(new Error("offline"));
+    const anna = await tab(1, "anna-1");
+    await anna.open();
+    await anna.edit(text => text.insert(0, "Kept"));
+
+    await anna.close();
+
+    expect(live.store.has(doc)).toBe(false);
+    expect(live.server.documents.loaded(doc)).not.toBe(undefined);
+
+    await vi.advanceTimersByTimeAsync(CONTENT_DOCUMENT_PERSIST_MS);
+
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(live.store.has(doc)).toBe(true);
+    expect(live.server.documents.loaded(doc)).toBe(undefined);
+  });
+
   it("stores nothing for a document nobody seeded, and frees its claim", async () => {
     const { live, tab } = setup();
     const anna = await tab(1, "anna-1");

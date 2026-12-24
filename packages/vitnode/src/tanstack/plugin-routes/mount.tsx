@@ -17,8 +17,8 @@ import type { PluginRouteGuardArgs } from "./guard";
 import type { PluginRouteLoaderData } from "./loader-data";
 import type { PluginRouteSpec } from "./specs";
 
-// Loaded for its `declare module` augmentation, which is what puts `breadcrumb`
-// on a route's `staticData` - see `../breadcrumb/model`.
+// Loaded for its `declare module` augmentation, which puts `breadcrumb` on a
+// route's `staticData`.
 import "../breadcrumb/model";
 import { pageHead as defaultPageHead } from "../metadata";
 import {
@@ -62,9 +62,8 @@ export interface PluginRoutesMountOptions {
    */
   mountUnder?: PluginRouteAreaRoutes;
   /**
-   * Optional, and only for an application that formats its titles differently:
-   * `pageHead` reads the site's own metadata from the VitNode config itself, so
-   * the default is already this application's.
+   * Only for an application that formats its titles differently: the default
+   * `pageHead` already reads the site's metadata from the VitNode config.
    */
   pageHead?: PluginRoutePageHead;
 }
@@ -131,9 +130,8 @@ const pluginRouteHead =
         loaderData: envelope.data,
         params,
         search: envelope.search ?? {},
-        // `head` runs outside the React tree, so `useTranslations` cannot
-        // reach it. The namespaces are already cached by the loader, so this
-        // resolves without a request.
+        // `head` runs outside the React tree, so `useTranslations` cannot reach
+        // it. The loader has already cached the namespaces.
         t: await pluginRouteTranslator(spec, match.context),
       }),
     );
@@ -179,18 +177,12 @@ const pluginRouteLoader =
   };
 
 /**
- * The screen a route shows when it - or its loader - answers `notFound()`.
+ * The screen a route shows when it, or its loader, answers `notFound()`. Lazy,
+ * because it is only rendered after the route has been matched.
  *
- * Lazy, and deliberately so: unlike the pending skeleton, which has to exist
- * before the module does, a not-found screen is only ever rendered after the
- * route has been matched. It can live in the module's own chunk and cost an
- * unvisited route nothing.
- *
- * Every route gets one, because whether a module declares `notFound` is not
- * knowable until the module has loaded and a route's options are fixed when the
- * route is built. A module that declares none falls through to the application's
- * own `defaultNotFoundComponent`, which is what the route would have reached had
- * it declared nothing at all - so the fallback is the default, not a blank page.
+ * Every route gets one: a route's options are fixed before its module has
+ * loaded and could declare `notFound`. A module that declares none falls
+ * through to the application's own `defaultNotFoundComponent`.
  */
 const pluginRouteNotFound = (spec: PluginRouteSpec) =>
   lazyRouteComponent(async () => {
@@ -226,9 +218,8 @@ const pluginRouteOptions = (
     ...(policy === undefined
       ? {}
       : { preload: policy === true || policy === "full" }),
-    // Absent rather than `undefined`, so a route that declares none leaves the
-    // router's own `defaultPendingComponent` in place instead of overriding it
-    // with nothing.
+    // Absent rather than `undefined`, so the router's own
+    // `defaultPendingComponent` stays in place.
     ...(spec.pendingComponent
       ? { pendingComponent: spec.pendingComponent }
       : {}),
@@ -272,10 +263,8 @@ const specsByMountPoint = (
       );
     }
 
-    // Read-modify-write rather than `get(...)?.push(...)`: the loop above has
-    // already created a bucket for every named area, so the optional call could
-    // only ever be a no-op - and a no-op here is a route that vanishes from the
-    // tree without anybody being told.
+    // The loop above created a bucket for every named area.
+    // `get(...)?.push(...)` would silently drop a route if that ever changed.
     const mounted = byMountPoint.get(mountPoint) ?? [];
 
     mounted.push(spec);
@@ -307,9 +296,8 @@ const mountPluginSubtree = (
   });
 
   const routes = new Map<string, AnyRoute>();
-  // Keyed by parent id, with `null` for the roots - a real `null` key rather
-  // than the container's id, so nothing depends on a plugin route being unable
-  // to be called `_plugins`.
+  // Keyed by parent id, with a real `null` key for the roots, so no plugin
+  // route id can collide with the container's.
   const children = new Map<null | string, AnyRoute[]>();
 
   for (const spec of specs) {
@@ -318,9 +306,7 @@ const mountPluginSubtree = (
 
     if (!parent) {
       // Unreachable: the graph orders parents before children, and a child is
-      // in its parent's area so it is in this group. Stated rather than asserted
-      // away, because the alternative is a `!` that would hide a future ordering
-      // change behind a null-pointer error at import time.
+      // in its parent's area. Thrown so a future ordering change fails loudly.
       throw new Error(
         `[VitNode plugin routes] Plugin route "${spec.route.id}" is nested inside "${spec.parentId}", which has not been built yet.`,
       );
@@ -349,13 +335,8 @@ const mountPluginSubtree = (
 };
 
 /**
- * Mounts every declared route - core's own and every configured plugin's - into
+ * Mounts every declared route, core's own and every configured plugin's, into
  * an application's route tree.
- *
- * One call, because there is one kind of route now. `@vitnode/core` reaches this
- * through the same registry a plugin does, so an application no longer composes
- * `withCoreRootRoutes(withCoreAdminRoutes(withCoreMainRoutes(…)))` around it
- * and can no longer get that nesting wrong.
  *
  * @throws When a route's area has no mount point, or a plugin route claims a
  * URL the app's own file routes already answer.
@@ -380,20 +361,17 @@ export const withVitNodeRoutes = <TRouteTree extends AnyRoute>(
   specs: PluginRouteSpec[],
   { mountUnder, pageHead = defaultPageHead }: PluginRoutesMountOptions,
 ): TRouteTree => {
-  // Stage 11's default, kept: an application that names no shell has its plugin
-  // pages hang from the tree's root, which is what a host with no chrome wants.
-  // It applies only when the option is absent entirely - a host that passes the
-  // record has answered the question, and an area missing from its answer is
-  // missing rather than defaulted somewhere else.
+  // Without the option, plugin pages hang from the tree's root. A host that
+  // passes the record has answered for every area, so one missing from it is
+  // missing rather than defaulted.
   const areaRoutes: PluginRouteAreaRoutes = mountUnder ?? {
     blank: routeTree,
     main: routeTree,
   };
   const byMountPoint = specsByMountPoint(areaRoutes, specs);
 
-  // Once, over every spec and against the whole tree from its root - a plugin
-  // route may not shadow a URL this app answers, whichever shell either of them
-  // renders in.
+  // Against the whole tree: a plugin route may not shadow a URL this app
+  // answers, whichever shell either of them renders in.
   if (specs.length > 0) assertNoAppCollision(specs, fileRoutePaths(routeTree));
 
   for (const [mountPoint, mountedSpecs] of byMountPoint) {

@@ -19,18 +19,16 @@ import type {
 } from "../../blocks/types";
 import type { EditorNodeRef } from "../state/types";
 
-import { getDefaultBlockRegistry } from "../../blocks/registry";
 import {
   AutoForm,
   type ItemAutoFormComponentProps,
 } from "../../components/form/auto-form";
-import { Button } from "../../components/ui/button";
 import { Card, CardPanel } from "../../components/ui/card";
 import { useFormApi } from "../../components/ui/form";
-import { TooltipWithContent } from "../../components/ui/tooltip";
 import { buildFormSchemaFromSpec } from "../../content/admin/spec";
 import { BlockGlyph } from "../block-picker/block-glyph";
 import { useVisualEditor, useVisualEditorActions } from "../context";
+import { EditorIconButton } from "../icon-button";
 import { blockInstanceIssue } from "../instance/defaults";
 import {
   EditorPanelBack,
@@ -42,6 +40,7 @@ import {
   refusesRemoval,
   zoneCapacity,
 } from "../state/bounds";
+import { zoneRegistry } from "../state/capabilities";
 import { containerNodes, sameValue } from "../state/reducer";
 import { isRepairRemoval } from "../state/repair";
 import { AreaPropertiesPanelContent } from "./area-panel";
@@ -205,11 +204,7 @@ const BlockPropertiesPanelContent = ({
 
   const zone = state.zones[target.zoneId];
   const capacity = zoneCapacity(zone);
-  const siblings =
-    containerNodes(state, {
-      areaId: target.areaId,
-      zoneId: target.zoneId,
-    })?.length ?? 0;
+  const siblings = containerNodes(state, target)?.length ?? 0;
   const duplicateRefused = refusesDuplicate(
     capacity,
     1,
@@ -221,7 +216,7 @@ const BlockPropertiesPanelContent = ({
     zone !== undefined && isRepairRemoval(zone, instance),
   );
 
-  const registry = zone.registry ?? getDefaultBlockRegistry();
+  const registry = zoneRegistry(zone);
   const entry = registry?.get(instance.type);
   const issue = blockInstanceIssue(registry, instance);
   const name = entry ? blockDisplayName(entry) : t("block.unknown.title");
@@ -231,37 +226,31 @@ const BlockPropertiesPanelContent = ({
       <EditorPanelHeader
         actions={
           <>
-            <TooltipWithContent text={t("duplicate")}>
-              <Button
-                aria-label={t("block.duplicate", { name })}
-                disabled={duplicateRefused}
-                onClick={() => {
-                  dispatch({ ref: target, type: "duplicate" });
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <CopyIcon aria-hidden weight="duotone" />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              disabled={duplicateRefused}
+              label={t("block.duplicate", { name })}
+              onClick={() => {
+                dispatch({ ref: target, type: "duplicate" });
+              }}
+              tooltip={t("duplicate")}
+            >
+              <CopyIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
 
             <EditorPanelSeparator />
 
-            <TooltipWithContent text={tGlobal("remove")}>
-              <Button
-                aria-label={t("block.remove", { name })}
-                className="hover:bg-destructive/10 hover:text-destructive -me-2"
-                disabled={removeRefused}
-                onClick={() => {
-                  dispatch({ ref: target, type: "remove" });
-                  setPanel();
-                }}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <TrashIcon aria-hidden weight="duotone" />
-              </Button>
-            </TooltipWithContent>
+            <EditorIconButton
+              className="hover:bg-destructive/10 hover:text-destructive -me-2"
+              disabled={removeRefused}
+              label={t("block.remove", { name })}
+              onClick={() => {
+                dispatch({ ref: target, type: "remove" });
+                setPanel();
+              }}
+              tooltip={tGlobal("remove")}
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+            </EditorIconButton>
           </>
         }
         description={<span className="font-mono">{instance.type}</span>}

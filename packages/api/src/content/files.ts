@@ -136,9 +136,8 @@ export const contentFileFolder = ({
 }): string => {
   const plugin = pluginId
     .toLowerCase()
-    // The scope separator becomes a hyphen; the leading `@` and anything else a
-    // segment may not hold go the same way, collapsed and trimmed so a package
-    // name can never produce an empty segment or a double hyphen.
+    // Collapsed and trimmed, so a package name can never produce an empty
+    // segment or a double hyphen.
     .replace(/[^a-z0-9]+/g, CONTENT_FILE_PLUGIN_SEPARATOR)
     .replace(/^-+|-+$/g, "");
 

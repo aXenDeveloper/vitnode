@@ -189,6 +189,23 @@ export const assertRoutePath = (path: string): string => {
   return path;
 };
 
+/** A prompt validator that shows the message `check` throws. */
+const acceptedBy = (check: (value: string) => unknown) => (value: string) => {
+  try {
+    check(value);
+
+    return true;
+  } catch (error) {
+    return errorMessage(error);
+  }
+};
+
+const parseIdType = (idType = "string"): ParamType => {
+  if (idType === "string" || idType === "number") return idType;
+
+  throw new UserError(`--id-type must be string or number, not "${idType}".`);
+};
+
 const withAdmin = (path: string[], admin: boolean | undefined): string[] => {
   if (!admin) return path;
   if (path[0] === "admin") {
@@ -475,15 +492,7 @@ const pickPath = async (
     await context.prompter.text(
       "Path, relative to the module (e.g. / or /{id})",
       {
-        validate: value => {
-          try {
-            assertRoutePath(value);
-
-            return true;
-          } catch (error) {
-            return errorMessage(error);
-          }
-        },
+        validate: acceptedBy(assertRoutePath),
       },
     ),
   );
@@ -578,10 +587,7 @@ export const runGenerateRouteCommand = async (
 
   const name = segments[segments.length - 1] ?? "";
   const modulePath = withAdmin(segments.slice(0, -1), options.admin);
-  const idType = options.idType ?? "string";
-  if (idType !== "string" && idType !== "number") {
-    throw new UserError(`--id-type must be string or number, not "${idType}".`);
-  }
+  const idType = parseIdType(options.idType);
 
   const ctx = await start(context, "Generate a route", options);
   const method = await pickMethod(context, name, options.method);
@@ -721,10 +727,7 @@ export const runGenerateResourceCommand = async (
     options.admin,
   );
   const isAdmin = isAdminApiPath(path.join("/"));
-  const idType = options.idType ?? "string";
-  if (idType !== "string" && idType !== "number") {
-    throw new UserError(`--id-type must be string or number, not "${idType}".`);
-  }
+  const idType = parseIdType(options.idType);
   if (
     !isAdmin &&
     (options.permissionModule !== undefined || options.declarePermission)
@@ -745,15 +748,7 @@ export const runGenerateResourceCommand = async (
       "Fields as name:type, comma-separated (string, number, int, boolean; name?: for optional). Empty for an id-only scaffold",
       {
         default: "",
-        validate: value => {
-          try {
-            parseFields(value);
-
-            return true;
-          } catch (error) {
-            return errorMessage(error);
-          }
-        },
+        validate: acceptedBy(parseFields),
       },
     );
   }
@@ -859,15 +854,7 @@ const runContentResource = async (
     fieldsInput = await context.prompter.text(
       "Fields as name:type, comma-separated (text, richText, boolean, int, number; name?: for optional)",
       {
-        validate: value => {
-          try {
-            parseContentFields(value);
-
-            return true;
-          } catch (error) {
-            return errorMessage(error);
-          }
-        },
+        validate: acceptedBy(parseContentFields),
       },
     );
   }

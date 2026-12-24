@@ -39,9 +39,8 @@ const readRules = async (
 
   const rules = core_content_access_rules;
   const roles = core_content_access_rule_roles;
-  // Preserve a roles rule even when its last role was deleted, along with its
-  // guest grant. An empty audience denies access, whereas an absent rule would
-  // inherit.
+  // A roles rule stays even when its last role was deleted: an empty audience
+  // denies access, whereas an absent rule would inherit.
   const rows = await db
     .select({
       action: rules.action,

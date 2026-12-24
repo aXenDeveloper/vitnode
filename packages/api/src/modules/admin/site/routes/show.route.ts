@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { loadSiteStatus } from "@/lib/site-status.server";
+import { json } from "@/modules/openapi";
 
 import { zodSiteStatusAdmin } from "../site.schema";
 
@@ -15,10 +16,7 @@ export const showSiteStatusAdminRoute = buildRoute({
       "The site status with its message in every language and who changed it last.",
     path: "/status",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteStatusAdmin } },
-        description: "Site status",
-      },
+      200: json(zodSiteStatusAdmin, "Site status"),
     },
   },
   handler: async c => {

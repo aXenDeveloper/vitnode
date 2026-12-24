@@ -14,6 +14,7 @@ import {
   EmailCardHeader,
   EmailCardTitle,
 } from "./ui/card";
+import { PREVIEW_USER } from "./ui/preview-user";
 
 interface AccountDeletionScheduledEmailTemplateProps extends DefaultTemplateEmailProps {
   /** `true` when staff scheduled the deletion rather than the member. */
@@ -31,13 +32,7 @@ AccountDeletionScheduledEmailTemplate.PreviewProps = {
   cancelUrl: "https://example.com/settings/privacy",
   name: "John Doe",
   scheduledAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-  user: {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    language: "en",
-    nameCode: "john-doe",
-  },
+  user: PREVIEW_USER,
   i18n: {
     ...DefaultTemplateEmail.PreviewProps.i18n,
     messages: {

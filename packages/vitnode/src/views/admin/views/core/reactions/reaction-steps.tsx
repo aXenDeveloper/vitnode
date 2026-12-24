@@ -203,7 +203,7 @@ const StepBadge = ({
             ...BADGE_GLYPH_HIDDEN,
             transition: reduceMotion
               ? NO_MOTION
-              : { duration: 0.12, ease: "easeIn" },
+              : { duration: 0.12, ease: EASE_OUT },
           }}
           initial={BADGE_GLYPH_HIDDEN}
           key={showCheck ? "done" : "number"}
@@ -366,7 +366,7 @@ const FooterAction = ({ children }: { children: React.ReactNode }) => {
         scale: 0.96,
         transition: reduceMotion
           ? { duration: 0 }
-          : { duration: 0.12, ease: "easeIn" },
+          : { duration: 0.12, ease: EASE_OUT },
       }}
       initial={{ opacity: 0, scale: 0.96 }}
       layout="position"
@@ -392,7 +392,7 @@ export const ReactionStepFooter = ({
 }) => {
   const t = useTranslations("admin.reactions.form");
   const tGlobal = useTranslations("core.global");
-  const { form } = useFormApi();
+  const { canSubmit, form } = useFormApi();
   const isDirty = useSelector(form.store, state => !state.isDefaultValue);
   const isSubmitting = useSelector(form.store, state => state.isSubmitting);
   const reduceMotion = useReducedMotion();
@@ -402,6 +402,7 @@ export const ReactionStepFooter = ({
 
   const submit = async (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
+    if (!canSubmit()) return;
     await form.handleSubmit({});
     const [firstInvalid] = invalidStepsOf(form.state);
     if (!firstInvalid) return;

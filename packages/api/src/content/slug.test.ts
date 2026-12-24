@@ -31,8 +31,6 @@ describe("slugify", () => {
   });
 
   it("is deterministic", () => {
-    // Nothing random and nothing numeric is appended - two calls with the same
-    // input have to agree, or a slug could not be regenerated or asserted on.
     expect(slugify("Hello World")).toBe(slugify("Hello World"));
     expect(slugify("Hello World")).not.toContain("2");
   });
@@ -46,8 +44,6 @@ describe("slugify", () => {
     ["🎉", ""],
     ["---", ""],
   ])("folds %j to an empty slug", (input, expected) => {
-    // The caller decides what to do about it. There is no random or numeric
-    // fallback: an unaddressable row is better refused than silently invented.
     expect(slugify(input)).toBe(expected);
   });
 

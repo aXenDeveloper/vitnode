@@ -3,6 +3,7 @@ import {
   GaugeIcon,
   GearSixIcon,
   WarningIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
@@ -307,6 +308,7 @@ export const AiActionsContent = ({
                     }}
                     variant="outline"
                   >
+                    <XIcon aria-hidden="true" />
                     {t("no_results.clear")}
                   </Button>
                 ),

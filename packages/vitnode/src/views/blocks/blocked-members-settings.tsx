@@ -1,7 +1,6 @@
 import type { UserBlockLevel } from "@vitnode/api/lib/user-blocks/const";
 
 import {
-  ArrowClockwiseIcon,
   CaretDownIcon,
   UserCheckIcon,
   UserMinusIcon,
@@ -18,20 +17,13 @@ import { Avatar } from "@/components/avatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { userProfileHref } from "@/components/user-profile-href";
 import { sharedItemPart } from "@/tanstack/view-transitions/shared";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import {
   SETTINGS_ROW,
@@ -174,25 +166,17 @@ export const BlockedMembersSettings = ({ viewerId }: { viewerId: number }) => {
 
   if (query.isError && !query.data) {
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UserMinusIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {tErrors("try_again")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("load_error.desc")}
+        icon={<UserMinusIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: tErrors("try_again"),
+          onClick: () => void query.refetch(),
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 

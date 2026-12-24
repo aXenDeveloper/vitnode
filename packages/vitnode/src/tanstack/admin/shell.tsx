@@ -39,9 +39,8 @@ export const AdminShellContent = ({
   onNavigate?: (href: string) => void;
   searchUsers?: AdminUserSearch;
 }) => {
-  // Memoised on the bundle rather than recomputed per render: this list is the
-  // `RouteMessages` query's input, and a host holds its bundle at module scope,
-  // so one array identity per bundle is one provider that never re-mounts.
+  // Memoised on the bundle: this list is the `RouteMessages` query's input, so
+  // a stable identity keeps the provider from re-mounting.
   const namespaces = React.useMemo(
     () => adminShellNamespaces(nav?.namespaces),
     [nav],

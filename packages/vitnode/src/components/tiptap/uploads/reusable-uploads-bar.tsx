@@ -1,6 +1,10 @@
 import type { Editor } from "@tiptap/react";
 
-import { CopySimpleIcon, FilmStripIcon } from "@phosphor-icons/react/ssr";
+import {
+  CopySimpleIcon,
+  FilmStripIcon,
+  PlusIcon,
+} from "@phosphor-icons/react/ssr";
 import { richTextToHtml } from "@vitnode/api/content/rich-text/html";
 import {
   editorAttachmentKindOf,
@@ -156,6 +160,7 @@ export const ReusableUploadsBar = ({ editor }: { editor: Editor }) => {
           size="sm"
           variant="ghost"
         >
+          <PlusIcon aria-hidden />
           {t("insert_all", { count: uploads.length })}
         </Button>
       )}

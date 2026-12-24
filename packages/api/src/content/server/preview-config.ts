@@ -14,13 +14,9 @@ const originProblem = (name: string, read: () => URL): null | string => {
 };
 
 /**
- * Everything standing between this install and a working preview link.
- *
- * Only the origins: the signing key is no longer something a deployment can get
- * wrong, because the install generates one for itself the first time anything
- * asks (see `ensureContentPreviewSecret`). What is left is the half a generated
- * value cannot supply - an unparseable `VITNODE_WEB_URL` means the link
- * that comes back is not a link.
+ * Everything standing between this install and a working preview link: only the
+ * origins, because the install generates its own signing key (see
+ * `ensureContentPreviewSecret`).
  */
 export const contentPreviewConfigProblems = (): string[] => {
   const problems = [
@@ -33,15 +29,10 @@ export const contentPreviewConfigProblems = (): string[] => {
 
 /**
  * Says, at boot, that this install has preview enabled but cannot build a link.
+ * Called once, after every plugin's content types are known.
  *
- * Called once, after every plugin's content types are known, because "is
- * preview enabled anywhere" is not answerable before that. An install with no
- * previewable content type is silent - there is nothing to link to.
- *
- * **A warning in every environment, fatal in none.** One content type's opt-in
- * feature must not turn into a boot requirement for the entire API - on the
- * build machine too. Loud rather than silent, though, because the alternative
- * symptom is a 503 from a button somebody clicks three days later.
+ * A warning in every environment, fatal in none: one content type's opt-in
+ * feature must not become a boot requirement for the entire API.
  */
 export const warnAboutContentPreviewConfig = ({
   contentTypes,

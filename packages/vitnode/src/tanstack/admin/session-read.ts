@@ -20,12 +20,10 @@ export interface AdminSessionAnswer<TSession> {
 
 /**
  * One read of the admin session endpoint, whichever fetcher made the request.
- *
- * `200` is the only granted answer, `403` is a decision rather than a failure,
- * and nothing here throws - so a route guard always reaches one of the four
- * states. The body is read inside the requester and therefore inside this
- * `try`, which is what turns an unparseable `200` into a failure instead of a
- * grant carrying nothing.
+ * Never throws, so a route guard always reaches one of the four states. The
+ * body is read inside the requester, and therefore inside this `try`, which
+ * turns an unparseable `200` into a failure instead of a grant carrying
+ * nothing.
  */
 export const readAdminSessionThrough = async <TSession>(
   request: () => Promise<AdminSessionAnswer<TSession>>,

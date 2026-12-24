@@ -18,6 +18,7 @@ import {
   type ProfileFieldsDb,
   readProfileFieldDefinition,
 } from "@/lib/profile-fields/service.server";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   answerCounts,
@@ -26,7 +27,6 @@ import {
   auditableDefinition,
   errorSchema,
   idParams,
-  json,
   knownRoleIds,
   LOCK_PROFILE_FIELDS,
   resolveFieldCategory,
@@ -50,12 +50,7 @@ export const updateProfileFieldAdminRoute = buildRoute({
       "Edit a custom profile field (Admin only). Answers are kept. A used field cannot change type (except short to multiline text), a used choice must be archived instead of removed, and widening the audience needs `confirmWiden`: answers saved under the narrower audience stay that private until each member confirms",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: profileFieldUpdateInputSchema },
-        },
-      },
+      body: jsonBody(profileFieldUpdateInputSchema),
     },
     responses: {
       200: json(
@@ -207,14 +202,7 @@ export const moveProfileNameRoute = buildRoute({
       "Move an account name to the end of another profile field category.",
     request: {
       params: z.object({ key: z.enum(PROFILE_NAME_KEYS) }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ categoryId: z.number().int().positive() }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ categoryId: z.number().int().positive() })),
     },
     responses: {
       200: { description: "Name placement saved" },

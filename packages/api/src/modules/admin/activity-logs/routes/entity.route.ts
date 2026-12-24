@@ -15,6 +15,7 @@ import {
   listAuditLogsWithDetails,
   zodAuditEntityPage,
 } from "@/lib/audit/query";
+import { json } from "@/modules/openapi";
 
 /**
  * Whether the admin may read one entity's history: with the Activity Logs
@@ -47,10 +48,10 @@ export const activityLogEntityAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAuditEntityPage } },
-        description: "One page of the resource's history, newest first",
-      },
+      200: json(
+        zodAuditEntityPage,
+        "One page of the resource's history, newest first",
+      ),
       403: { description: "May not read this resource's history" },
     },
   },

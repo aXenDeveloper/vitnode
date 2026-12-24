@@ -1,8 +1,4 @@
-import {
-  ArrowClockwiseIcon,
-  DevicesIcon,
-  ListIcon,
-} from "@phosphor-icons/react/ssr";
+import { DevicesIcon, ListIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
@@ -11,16 +7,10 @@ import { useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminUserDevice } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -35,7 +25,6 @@ import {
   adminUserDevicesQueryOptions,
 } from "./user-account-query";
 import { DeviceRow, SignOutAllButton, useDeviceName } from "./user-device-row";
-import { DetailFrame } from "./user-profile-cards";
 
 const VISIBLE_DEVICES = 3;
 
@@ -192,28 +181,18 @@ export const UserDevicesCard = ({
           <Skeleton className="h-10 w-full" />
         </div>
       ) : isError ? (
-        <Empty className="md:p-6" role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <DevicesIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("loadError.title")}</EmptyTitle>
-            <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={isFetching}
-              onClick={() => {
-                void refetch();
-              }}
-              size="sm"
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          className="md:p-6"
+          description={t("loadError.desc")}
+          icon={<DevicesIcon aria-hidden="true" weight="duotone" />}
+          retry={{
+            isLoading: isFetching,
+            label: tError("try_again"),
+            onClick: () => void refetch(),
+            size: "sm",
+          }}
+          title={t("loadError.title")}
+        />
       ) : devices.length === 0 ? (
         <p className="text-muted-foreground text-sm leading-relaxed">
           {t("empty")}

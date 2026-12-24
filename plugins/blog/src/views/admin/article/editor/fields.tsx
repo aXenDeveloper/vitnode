@@ -6,7 +6,11 @@ import {
   MultiLangLabel,
   useMultiLangField,
 } from "@vitnode/core/components/form/fields/multi-lang";
-import { FormControl, FormMessage } from "@vitnode/core/components/ui/form";
+import {
+  FormControl,
+  FormMessage,
+  useFormDescriptionId,
+} from "@vitnode/core/components/ui/form";
 import {
   InputGroup,
   InputGroupAddon,
@@ -60,11 +64,13 @@ export const ArticleFieldSourceContext =
 const SourceHint = ({ prefix = "" }: { prefix?: string }) => {
   const t = useTranslations("@vitnode/blog.admin.article.editor.translate");
   const source = React.use(ArticleFieldSourceContext);
+  const descriptionId = useFormDescriptionId();
   if (!source?.text) return null;
 
   return (
     <p
       className="text-muted-foreground truncate text-xs leading-relaxed"
+      id={descriptionId}
       title={source.text}
     >
       <span className="font-medium">
@@ -98,6 +104,7 @@ export const ArticleTitleField = ({ field }: ItemAutoFormComponentProps) => {
     setValue,
   } = useMultiLangField(field as MultiLangFieldProps["field"]);
   const source = React.use(ArticleFieldSourceContext);
+  const descriptionId = useFormDescriptionId();
 
   return (
     <div className="flex flex-col gap-2">
@@ -129,7 +136,10 @@ export const ArticleTitleField = ({ field }: ItemAutoFormComponentProps) => {
       {source?.text ? (
         <SourceHint />
       ) : (
-        <p className="text-muted-foreground text-xs leading-relaxed">
+        <p
+          className="text-muted-foreground text-xs leading-relaxed"
+          id={descriptionId}
+        >
           {t("admin.article.editor.counter.title", {
             max: RECOMMENDED_LENGTH.title,
           })}

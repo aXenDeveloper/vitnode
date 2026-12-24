@@ -1,5 +1,7 @@
 import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
 
+import type { SuccessJson } from "./admin-read";
+
 export interface AdminMutationError {
   /** See {@link isAdminConfirmationCancelled}. */
   cancelled?: true;
@@ -18,6 +20,17 @@ export const isAdminMutationError = <TData>(
   result: AdminMutationResult<TData>,
 ): result is { error: AdminMutationError } => "error" in result;
 
+const parseErrorBody = (message: string | undefined): null | object => {
+  if (!message) return null;
+  try {
+    const body = JSON.parse(message) as unknown;
+
+    return typeof body === "object" ? body : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Reads the JSON error body of a refused request (`AdminMutationError.message`),
  * or `null` when it has none. Trusts the route's documented error schema.
@@ -25,35 +38,20 @@ export const isAdminMutationError = <TData>(
 export const adminErrorBodyOf = <TBody extends { code: string }>(
   message: string | undefined,
 ): null | TBody => {
-  if (!message) return null;
-  try {
-    const body = JSON.parse(message) as unknown;
+  const body = parseErrorBody(message);
 
-    return typeof body === "object" && body !== null && "code" in body
-      ? (body as TBody)
-      : null;
-  } catch {
-    return null;
-  }
+  return body && "code" in body ? (body as TBody) : null;
 };
 
 /** The `{ error }` code of a refused request (`AdminMutationError.message`), if it has one. */
 export const adminErrorCodeOf = (
   message: string | undefined,
 ): null | string => {
-  if (!message) return null;
-  try {
-    const body = JSON.parse(message) as unknown;
+  const body = parseErrorBody(message);
 
-    return typeof body === "object" &&
-      body !== null &&
-      "error" in body &&
-      typeof body.error === "string"
-      ? body.error
-      : null;
-  } catch {
-    return null;
-  }
+  return body && "error" in body && typeof body.error === "string"
+    ? body.error
+    : null;
 };
 
 /**
@@ -115,3 +113,21 @@ export const runAdminApiMutation = async <TData>({
     return { error: { status: ADMIN_MUTATION_UNREACHABLE } };
   }
 };
+
+/** {@link runAdminApiMutation} for a write whose reply has nothing to read. */
+export const runAdminAction = async (
+  request: () => Promise<Response>,
+  expected: number | readonly number[] = 200,
+) =>
+  await runAdminApiMutation({ expected, parse: () => true as const, request });
+
+/** {@link runAdminApiMutation} for a write that answers JSON, typed by its route. */
+export const runAdminJsonAction = async <TResponse extends Response>(
+  request: () => Promise<TResponse>,
+  expected: number | readonly number[] = 200,
+) =>
+  await runAdminApiMutation({
+    expected,
+    parse: async response => (await response.json()) as SuccessJson<TResponse>,
+    request,
+  });

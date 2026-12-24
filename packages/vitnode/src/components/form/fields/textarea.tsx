@@ -2,17 +2,16 @@ import type React from "react";
 
 import { getMultiLangConstraints } from "@vitnode/api/lib/helpers/multi-lang";
 
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 import { InputGroup, InputGroupTextarea } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import {
+  MultiLangFieldFrame,
   type MultiLangFieldProps,
-  MultiLangLabel,
   useMultiLangField,
 } from "./multi-lang";
 
@@ -39,29 +38,18 @@ const MultiLangTextarea = ({
   > & {
     isOptional?: boolean;
   }) => {
-  const {
-    canSelect,
-    languages,
-    selected,
-    setSelected,
-    currentValue,
-    setValue,
-  } = useMultiLangField(field);
+  const { currentValue, setValue, ...selection } = useMultiLangField(field);
   const { maxLength, minLength } = getMultiLangConstraints(itemParams);
 
   return (
-    <>
-      <MultiLangLabel
-        canSelect={canSelect}
-        isOptional={isOptional}
-        label={label}
-        labelRight={labelRight}
-        languages={languages}
-        onSelect={setSelected}
-        selected={selected}
-        tip={tip}
-      />
-
+    <MultiLangFieldFrame
+      {...selection}
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <FormControl>
         <Textarea
           {...props}
@@ -78,10 +66,7 @@ const MultiLangTextarea = ({
           value={currentValue}
         />
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </MultiLangFieldFrame>
   );
 };
 
@@ -118,60 +103,41 @@ export const AutoFormTextarea = ({
   }
 
   const { isOptional, maxLength, minLength } = otherProps;
+  const textareaProps = {
+    maxLength,
+    minLength,
+    value: field.value ?? "",
+    ...props,
+    onBlur: (e: React.FocusEvent<HTMLTextAreaElement>) => {
+      field.onBlur();
+      props.onBlur?.(e);
+    },
+    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      field.onChange(e);
+      props.onChange?.(e);
+    },
+  };
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       {children ? (
         <InputGroup>
           <FormControl>
-            <InputGroupTextarea
-              maxLength={maxLength}
-              minLength={minLength}
-              onBlur={e => {
-                field.onBlur();
-                props.onBlur?.(e);
-              }}
-              onChange={e => {
-                field.onChange(e);
-                props.onChange?.(e);
-              }}
-              value={field.value ?? ""}
-              {...props}
-            />
+            <InputGroupTextarea {...textareaProps} />
           </FormControl>
           {children}
         </InputGroup>
       ) : (
         <FormControl>
-          <Textarea
-            maxLength={maxLength}
-            minLength={minLength}
-            onBlur={e => {
-              field.onBlur();
-              props.onBlur?.(e);
-            }}
-            onChange={e => {
-              field.onChange(e);
-              props.onChange?.(e);
-            }}
-            value={field.value ?? ""}
-            {...props}
-          />
+          <Textarea {...textareaProps} />
         </FormControl>
       )}
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

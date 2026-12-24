@@ -29,7 +29,6 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import {
-  ArrowClockwiseIcon,
   ArrowsInLineVerticalIcon,
   ArrowSquareOutIcon,
   CaretUpDownIcon,
@@ -66,6 +65,7 @@ import { FinePointerSensor } from "@/lib/dnd/sensors";
 import { getIntlRuntime } from "@/tanstack/i18n/runtime";
 import { isAdminRequestError } from "@/views/admin/admin-request";
 import { ContentAccessDialog } from "@/views/admin/views/access/access-dialog";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type {
   ContentContainerIconUpload,
@@ -189,25 +189,13 @@ const ContainerListError = ({
   const forbidden = isAdminRequestError(error) && error.status === 403;
 
   return (
-    <Empty className="border" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <TreeStructureIcon aria-hidden weight="duotone" />
-        </EmptyMedia>
-        <EmptyTitle>{t("title", contentNounArgs(plural))}</EmptyTitle>
-        <EmptyDescription>
-          {t(forbidden ? "forbidden" : "desc")}
-        </EmptyDescription>
-      </EmptyHeader>
-      {forbidden ? null : (
-        <EmptyContent>
-          <Button onClick={onRetry} variant="outline">
-            <ArrowClockwiseIcon aria-hidden />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      )}
-    </Empty>
+    <LoadErrorEmpty
+      className="border"
+      description={t(forbidden ? "forbidden" : "desc")}
+      icon={<TreeStructureIcon aria-hidden weight="duotone" />}
+      retry={forbidden ? undefined : { label: t("retry"), onClick: onRetry }}
+      title={t("title", contentNounArgs(plural))}
+    />
   );
 };
 
@@ -325,12 +313,11 @@ export const ContentContainerManager = ({
     .filter(record => (childCounts.get(record.id) ?? 0) > 0)
     .map(record => record.id);
 
-  const activeRecord =
-    activeId === null
-      ? undefined
-      : ordered.find(record => record.id === activeId);
+  const recordOf = (id: null | number) =>
+    ordered.find(record => record.id === id);
+  const activeRecord = recordOf(activeId);
   const nameOf = (id: UniqueIdentifier) => {
-    const record = ordered.find(candidate => candidate.id === Number(id));
+    const record = recordOf(Number(id));
 
     return record ? containerLabel(record) : String(id);
   };
@@ -474,13 +461,6 @@ export const ContentContainerManager = ({
     reset();
 
     if (dragged === null || !drop) return;
-    if (drop.check.kind === "invalid") {
-      toast.error(t("list.moveFailed", { name: nameOf(dragged) }), {
-        description: t(`errors.${drop.check.code}`),
-      });
-
-      return;
-    }
 
     commitMove({
       id: dragged,
@@ -735,22 +715,8 @@ export const ContentContainerManager = ({
     );
   };
 
-  const sheetContainer =
-    sheet.id === null
-      ? undefined
-      : ordered.find(record => record.id === sheet.id);
-  const policiesContainer =
-    policies.id === null
-      ? undefined
-      : ordered.find(record => record.id === policies.id);
-  const accessContainer =
-    access.id === null
-      ? undefined
-      : ordered.find(record => record.id === access.id);
-  const deletingContainer =
-    deleting.id === null
-      ? undefined
-      : ordered.find(record => record.id === deleting.id);
+  const accessContainer = recordOf(access.id);
+  const deletingContainer = recordOf(deleting.id);
   const titleCreateButton =
     records === undefined || ordered.length === 0 ? null : createButton;
 
@@ -768,7 +734,7 @@ export const ContentContainerManager = ({
       {renderBody()}
 
       <ContentContainerSheet
-        container={sheetContainer}
+        container={recordOf(sheet.id)}
         definition={definition}
         formKey={sheet.session}
         labels={labels}
@@ -785,7 +751,7 @@ export const ContentContainerManager = ({
 
       {definition.policies.enabled && onSavePolicies ? (
         <ContentContainerPoliciesSheet
-          container={policiesContainer}
+          container={recordOf(policies.id)}
           definition={definition}
           formKey={policies.session}
           onOpenChange={policies.setOpen}

@@ -6,7 +6,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
-import { useFormatter, useNow, useTranslations } from "use-intl";
+import { useNow, useTranslations } from "use-intl";
 
 import { StepSwap } from "@/components/step-transition";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,12 @@ import { Button } from "@/components/ui/button";
 import type { CancelDeletionSignInSubmit, HeldSignIn } from "./schema";
 
 import { AuthCard, AuthCardHeading, AuthFrame } from "../../auth-card";
-import { DeletionCountdown } from "../../deletion-countdown";
+import { DeletionCountdown, DeletionDate } from "../../deletion-countdown";
 
 const DAY_MS = 86_400_000;
 
 const Countdown = ({ scheduledAt }: { scheduledAt: Date }) => {
   const t = useTranslations("core.auth.sign_in.deletion_hold");
-  const format = useFormatter();
   const now = useNow();
   const daysLeft = Math.max(
     0,
@@ -30,11 +29,7 @@ const Countdown = ({ scheduledAt }: { scheduledAt: Date }) => {
   return (
     <DeletionCountdown
       caption={t.rich("deleted_on", {
-        date: () => (
-          <time dateTime={scheduledAt.toISOString()}>
-            {format.dateTime(scheduledAt, { dateStyle: "long" })}
-          </time>
-        ),
+        date: () => <DeletionDate date={scheduledAt} />,
       })}
       days={daysLeft}
       label={t("days_left", { count: daysLeft })}

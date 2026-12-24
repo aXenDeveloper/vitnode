@@ -14,7 +14,7 @@ import {
 } from "@/lib/account-holds/auth-state";
 import { deleteAuthCookie, setAuthCookie } from "@/lib/auth-cookie";
 import { cacheStore } from "@/lib/cache";
-import { hashSessionToken } from "@/lib/session-token";
+import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 import { realtime } from "@/ws/registry";
 
 import { DeviceModel } from "./device";
@@ -96,15 +96,7 @@ export class SessionModel {
     userId: number,
     { identityConfirmed = false }: { identityConfirmed?: boolean } = {},
   ) {
-    // Generate secure random bytes using Web Crypto API
-    const randomBytes = new Uint8Array(64);
-    crypto.getRandomValues(randomBytes);
-
-    let token = "";
-    for (const byte of randomBytes) {
-      token += byte.toString(16).padStart(2, "0");
-    }
-
+    const token = createRandomToken(64);
     const device = await new DeviceModel(this.c).getOrCreateDeviceId();
     const hashedToken = await hashSessionToken(token);
 
@@ -140,7 +132,6 @@ export class SessionModel {
     );
     const device = await new DeviceModel(this.c).getExistingDeviceId();
 
-    // Ensure both token and deviceId exist before proceeding
     if (!(token && device?.id)) {
       deleteAuthCookie(this.c, this.c.get("core").authorization.cookieName);
 
@@ -152,7 +143,6 @@ export class SessionModel {
     const deleted = await this.c
       .get("db")
       .delete(core_sessions)
-      // Harden the query to ensure a user can only delete their own device's session
       .where(
         and(
           eq(core_sessions.token, hashedToken),

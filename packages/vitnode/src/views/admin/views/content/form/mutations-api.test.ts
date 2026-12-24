@@ -338,4 +338,12 @@ describe("picker options", () => {
       loadContentOptionsInBrowser(TARGET, "categoryId", "", [1]),
     ).resolves.toHaveLength(1);
   });
+
+  it("rejects when the lookup fails, so a picker never shows it as empty", async () => {
+    refuses(500, "");
+
+    await expect(
+      loadContentOptionsInBrowser(TARGET, "categoryId", "ne"),
+    ).rejects.toThrow();
+  });
 });

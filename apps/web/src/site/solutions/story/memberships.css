@@ -49,7 +49,7 @@
   outline: 3px solid var(--ring);
   outline-offset: 3px;
 }
-.sm-club button:disabled {
+.sm-club button[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;
 }
@@ -226,7 +226,7 @@
     background: color-mix(in oklab, var(--card) 50%, transparent);
     color: var(--card-foreground);
   }
-  .sm-club-heading button:enabled:hover {
+  .sm-club-heading button:not([aria-disabled='true']):hover {
     text-decoration: underline;
     text-underline-offset: 0.25rem;
   }
@@ -237,7 +237,7 @@
       background-color 160ms ease-out,
       transform 150ms ease-out;
   }
-  .sm-club button:enabled:active {
+  .sm-club button:not([aria-disabled='true']):active {
     transform: scale(0.97);
   }
   .sm-club-switch {

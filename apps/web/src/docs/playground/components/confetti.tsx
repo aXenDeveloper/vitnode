@@ -2,7 +2,7 @@ import { ConfettiIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import { confetti } from '@vitnode/core/components/ui/confetti'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 const PALETTES = {
   theme: undefined,
@@ -56,15 +56,9 @@ export default definePlayground<Values>({
     spread: { kind: 'number', min: 10, max: 180, step: 10 },
     power: { kind: 'number', min: 0.5, max: 2, step: 0.25 },
     colors: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(colors) => set({ colors: colors as Palette })}
-          options={Object.keys(PALETTES)}
-          value={values.colors}
-        />
-      ),
+      kind: 'select',
+      options: Object.keys(PALETTES),
+      showType: true,
     },
   },
   render: (values) => (

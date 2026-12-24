@@ -4,7 +4,7 @@ import { contentTagCreatedEvent } from "@/events/content-tags";
 import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { tagErrorResponse } from "../lib/tag-errors";
 import {
@@ -21,10 +21,7 @@ export const createTagAdminRoute = buildRoute({
     description:
       "Add a tag to the vocabulary (Admin only), optionally recommended or only for some roles (`roleIds`). A label that normalizes to an existing tag's - other case, extra spaces, full-width letters - returns that tag with `created: false` and `200`, its options unchanged.",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: tagCreateBody } },
-      },
+      body: jsonBody(tagCreateBody),
     },
     responses: {
       200: json(adminTagWriteSchema, "The tag already existed"),

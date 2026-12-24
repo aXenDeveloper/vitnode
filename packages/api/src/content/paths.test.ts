@@ -52,8 +52,6 @@ describe("paths", () => {
   });
 
   it("refuses a two-level path rather than reading it as one", () => {
-    // `a.b.c` is not something this engine can mean anything by, and silently
-    // reading it as `a` + `b.c` would generate a column nobody declared.
     expect(splitContentFieldPath("a.b.c")).toBeNull();
   });
 
@@ -99,8 +97,6 @@ describe("contentStorageColumns", () => {
   it("keeps a leaf's own nullability", () => {
     const columns = contentStorageColumns(fields);
 
-    // The definition-time rules already prove both states are storable, so
-    // nothing is relaxed here - `syndicationIndexable` stays NOT NULL DEFAULT.
     expect(columns.syndicationIndexable.nullable).toBe(false);
     expect(columns.seoTitle.nullable).toBe(true);
   });
@@ -128,8 +124,7 @@ describe("partitionContentStorage", () => {
 
 describe("contentValuesToColumns", () => {
   it("emits only the leaves the caller supplied", () => {
-    // The whole of what makes a partial group update partial: `seoTitle` is not
-    // in the statement, so a concurrent edit of it is not overwritten.
+    // `seoTitle` is not in the statement, so a concurrent edit survives.
     expect(
       contentValuesToColumns(fields, { seo: { description: "New" } }),
     ).toStrictEqual({ seoDescription: "New" });
@@ -177,8 +172,6 @@ describe("contentColumnsToValues", () => {
       seoTitle: null,
     });
 
-    // The exact inverse of what writing `null` does - which is why a nullable
-    // group requires nullable leaves.
     expect(values.seo).toBeNull();
   });
 
@@ -192,8 +185,6 @@ describe("contentColumnsToValues", () => {
   });
 
   it("omits a group whose columns were not selected", () => {
-    // A projection that left `seo` out must not make it look as if the record
-    // has no SEO.
     expect(contentColumnsToValues(fields, { title: "Hello" })).toStrictEqual({
       title: "Hello",
     });

@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { zodSsoAssertion } from "@/lib/shared/sso-assertion";
 import { SSO_CONNECTION_INTENTS } from "@/lib/shared/sso-profile";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { requireSignedInUser } from "../../../passkeys/lib/failure";
 import {
@@ -33,27 +34,17 @@ export const ssoConnectionCallbackRoute = buildRoute({
     path: "/{providerId}/callback",
     request: {
       params: z.object({ providerId: zodSsoProviderIdParam }),
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodSsoConnectionCallbackSchema },
-        },
-      },
+      body: jsonBody(zodSsoConnectionCallbackSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              intent: z.enum(SSO_CONNECTION_INTENTS),
-              providerId: z.string(),
-              results: zodSsoFieldOutcomes.optional(),
-            }),
-          },
-        },
-        description:
-          "The account was connected, or its profile is ready to review",
-      },
+      200: json(
+        z.object({
+          intent: z.enum(SSO_CONNECTION_INTENTS),
+          providerId: z.string(),
+          results: zodSsoFieldOutcomes.optional(),
+        }),
+        "The account was connected, or its profile is ready to review",
+      ),
       ...SSO_CONNECTION_ERROR_RESPONSES,
     },
   },

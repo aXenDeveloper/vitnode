@@ -5,10 +5,11 @@ import type {
 import type { ContentId } from "@vitnode/api/content/ids";
 import type { ContentVisibilityAction } from "@vitnode/api/content/visibility";
 
+import { useSelector } from "@tanstack/react-form";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import React from "react";
 import { toast } from "sonner";
-import { useLocale, useTranslations } from "use-intl";
+import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import type {
   AnyFormFieldApi,
@@ -51,6 +52,8 @@ import type { ContentConflictState } from "./conflict-notice";
 
 import { ContentFormProvider } from "../form/context";
 import {
+  applyContentTranslations,
+  confirmContentTranslations,
   contentSharedChanged,
   contentTranslationDiff,
   type IncompleteContentTranslation,
@@ -65,6 +68,7 @@ import {
   ContentFormSkeleton,
   contentSpecSkeletonShape,
 } from "../form/skeleton";
+import { ContentTranslationsError } from "../form/translations-error";
 import { useContentFormTransport } from "../form/transport";
 import { ContentFormHiddenNotice } from "../form/visibility";
 import { ContentField } from "../lib/field-component";
@@ -100,6 +104,8 @@ export interface ContentFormProps {
   translations?: readonly TranslationRow[];
   visibility?: boolean;
 }
+
+type SavedListener = (saved: { itemId: ContentId }) => Promise<void> | void;
 
 interface ContentSlugTarget {
   /** Languages whose slug is already saved, so the title no longer moves it. */
@@ -148,6 +154,29 @@ const ContentSlugSource = ({
   return <>{children({ ...field, onChange })}</>;
 };
 
+/**
+ * Moves the version a save is checked against to a refetched row's, but only
+ * while the form is untouched: a touched form keeps its old values, so its save
+ * has to conflict with the one that came in between.
+ */
+const ContentFormVersionSync = ({
+  onFollow,
+  version,
+}: {
+  onFollow: () => void;
+  version: number | undefined;
+}) => {
+  const { form } = useFormApi();
+  const isTouched = useSelector(form.store, state => state.isTouched);
+  const follow = React.useEffectEvent(onFollow);
+
+  React.useEffect(() => {
+    if (!isTouched) follow();
+  }, [isTouched, version]);
+
+  return null;
+};
+
 export const ContentForm = ({
   data,
   fieldSkeletons,
@@ -160,16 +189,21 @@ export const ContentForm = ({
   const [loaded, setLoaded] = React.useState<null | readonly TranslationRow[]>(
     translations ?? (localized && data ? null : []),
   );
+  const [attempt, setAttempt] = React.useState(0);
+  const [failedAttempt, setFailedAttempt] = React.useState<null | number>(null);
   const [reloaded, setReloaded] = React.useState<null | {
     for: NonNullable<ContentFormProps["data"]>;
     row: NonNullable<ContentFormProps["data"]>;
   }>(null);
-  const row: ContentFormProps["data"] =
-    data === undefined || missingContentCollections(spec, data).length === 0
-      ? data
-      : reloaded?.for === data
-        ? reloaded.row
-        : undefined;
+  const incomplete =
+    data !== undefined && missingContentCollections(spec, data).length > 0;
+  // A refetched row is read in the background: the form stays mounted on the
+  // previous one, with what was typed into it.
+  const row: ContentFormProps["data"] = !incomplete
+    ? data
+    : reloaded?.for.id === data.id
+      ? reloaded.row
+      : undefined;
 
   const contentTypeId = spec.contentTypeId;
   const itemId = data?.id;
@@ -180,30 +214,49 @@ export const ContentForm = ({
 
     let active = true;
 
-    void transport.listTranslations(contentTypeId, itemId).then(({ edges }) => {
-      if (active) setLoaded(edges);
+    void transport.listTranslations(contentTypeId, itemId).then(list => {
+      if (!active) return;
+      if (list.error === undefined) setLoaded(list.edges);
+      else setFailedAttempt(attempt);
     });
 
     return () => {
       active = false;
     };
-  }, [contentTypeId, itemId, loaded, transport]);
+  }, [attempt, contentTypeId, itemId, loaded, transport]);
 
   React.useEffect(() => {
-    if (!pendingRow || data === undefined) return;
+    if (!incomplete || data === undefined || reloaded?.for === data) return;
 
     let active = true;
 
     void transport.reloadRow(contentTypeId, data.id).then(({ row: fresh }) => {
-      if (active) {
-        setReloaded({ for: data, row: fresh ? { ...data, ...fresh } : data });
-      }
+      if (!active) return;
+      if (fresh) setReloaded({ for: data, row: { ...data, ...fresh } });
+      else if (pendingRow) setFailedAttempt(attempt);
     });
 
     return () => {
       active = false;
     };
-  }, [contentTypeId, data, pendingRow, transport]);
+  }, [
+    attempt,
+    contentTypeId,
+    data,
+    incomplete,
+    pendingRow,
+    reloaded,
+    transport,
+  ]);
+
+  if ((loaded === null || pendingRow) && failedAttempt !== null) {
+    return (
+      <ContentTranslationsError
+        isRetrying={attempt !== failedAttempt}
+        onRetry={() => setAttempt(attempt + 1)}
+      />
+    );
+  }
 
   const skeleton = (
     <ContentFormSkeleton
@@ -256,7 +309,7 @@ const ContentFormFields = ({
   data,
   fieldOverrides = {},
   header,
-  layout,
+  layout: Layout,
   live,
   onCreated,
   presentation = "dialog",
@@ -276,13 +329,12 @@ const ContentFormFields = ({
   const { refresh } = useContentFormNavigation();
   const transport = useContentFormTransport();
   const locale = useLocale();
+  const format = useFormatter();
   const invalidateOptions = useInvalidateContentOptions();
 
-  const languages = new Intl.DisplayNames([locale], { type: "language" });
-  const conjunction = new Intl.ListFormat(locale, { type: "conjunction" });
   const languageName = (code: string) =>
-    languages.of(code) ?? code.toUpperCase();
-  const formatList = (items: string[]) => conjunction.format(items);
+    new Intl.DisplayNames([locale], { type: "language" }).of(code) ??
+    code.toUpperCase();
 
   const describeFailure = (failure: ContentMutationResult): string => {
     const errorKey = contentErrorKey(failure.status, failure);
@@ -293,7 +345,7 @@ const ContentFormFields = ({
 
     const { invalid, required } = contentInvalidFields(spec, failure.invalid);
     const named = (fields: ContentInvalidField[]) =>
-      formatList(
+      format.list(
         fields.map(field =>
           field.locale === null
             ? field.label
@@ -314,6 +366,9 @@ const ContentFormFields = ({
     ].filter(sentence => sentence !== null);
 
     return sentences.length > 0 ? sentences.join(" ") : fallback;
+  };
+  const showFailure = (failure: ContentMutationResult) => {
+    toast.error(tErrors("title"), { description: describeFailure(failure) });
   };
   const liveSession = useContentLive();
   const canPublish = useAdminStaffPermission({
@@ -360,20 +415,39 @@ const ContentFormFields = ({
   );
   const localized = localizedFields.length > 0;
 
-  const [expectedVersion, setExpectedVersion] = React.useState(() =>
-    typeof data?.version === "number" ? data.version : undefined,
-  );
   const serverVersion =
     typeof data?.version === "number" ? data.version : undefined;
-  if (
-    serverVersion !== undefined &&
-    expectedVersion !== undefined &&
-    serverVersion > expectedVersion
-  ) {
-    setExpectedVersion(serverVersion);
-  }
+  // The row the values in the form came from. `data` moves on when it is
+  // refetched, while a form with unsaved changes stays on this one.
+  const [base, setBase] = React.useState({
+    row: data,
+    version: serverVersion,
+  });
+  const expectedVersion = base.version;
+  const openedRow = serverVersion === undefined ? data : base.row;
+  const followServer = () => {
+    setBase(current =>
+      serverVersion !== undefined &&
+      current.version !== undefined &&
+      serverVersion > current.version
+        ? { row: data, version: serverVersion }
+        : current,
+    );
+  };
+  // Each write raises the version by one. Any further, and someone else saved
+  // in between: the old version stays, so the next save reports it.
+  const followOwnWrite = (version: number | undefined) => {
+    if (version === undefined) return;
+
+    setBase(current =>
+      current.version === undefined || version === current.version + 1
+        ? { ...current, version }
+        : current,
+    );
+  };
 
   const [opened, setOpened] = React.useState(() => translations);
+  const unconfirmedRef = React.useRef(false);
 
   const drafts = live?.drafts ?? null;
   const draftLabels = live?.labels;
@@ -428,23 +502,33 @@ const ContentFormFields = ({
   );
 
   const onReload = async () => {
-    const { row } = await transport.reloadRow(
+    const { error, row, status } = await transport.reloadRow(
       spec.contentTypeId,
       data?.id ?? 0,
     );
-    if (!row) return;
+    if (!row) {
+      showFailure({ error, status });
+
+      return;
+    }
 
     setConflict({
       currentVersion: typeof row.version === "number" ? row.version : 0,
       latest: row,
     });
-    if (typeof row.version === "number") setExpectedVersion(row.version);
+    const { version } = row;
+    if (typeof version === "number") {
+      setBase(current => ({ ...current, version }));
+    }
   };
 
-  const translationPayload = (submitted: Record<string, unknown>) =>
+  const translationPayload = (
+    submitted: Record<string, unknown>,
+    stored: readonly TranslationRow[],
+  ) =>
     splitIncompleteTranslations(
       spec,
-      contentTranslationDiff(spec, submitted, opened),
+      contentTranslationDiff(spec, submitted, stored),
     );
 
   const warnIncomplete = (incomplete: IncompleteContentTranslation[]) => {
@@ -455,11 +539,27 @@ const ContentFormFields = ({
         }),
         {
           description: t("translations.incomplete.desc", {
-            fields: formatList(translation.missing),
+            fields: format.list(translation.missing),
           }),
         },
       );
     }
+  };
+
+  const savedListenersRef = React.useRef(new Set<SavedListener>());
+  const onSaved = React.useCallback((listener: SavedListener) => {
+    savedListenersRef.current.add(listener);
+
+    return () => {
+      savedListenersRef.current.delete(listener);
+    };
+  }, []);
+  const notifySaved = async (itemId: ContentId) => {
+    await Promise.allSettled(
+      [...savedListenersRef.current].map(
+        async listener => await listener({ itemId }),
+      ),
+    );
   };
 
   const transition = async (action: "publish" | "unpublish") => {
@@ -471,23 +571,14 @@ const ContentFormFields = ({
         : await transport.unpublish(spec.contentTypeId, data.id);
 
     if (mutation.error !== undefined) {
-      toast.error(tErrors("title"), {
-        description: describeFailure(mutation),
-      });
+      showFailure(mutation);
 
       return false;
     }
 
-    if (mutation.version !== undefined) setExpectedVersion(mutation.version);
+    followOwnWrite(mutation.version);
 
-    const savedId = mutation.id ?? data?.id;
-    if (savedId !== undefined) {
-      await Promise.allSettled(
-        [...savedListenersRef.current].map(async listener => {
-          await listener({ itemId: savedId });
-        }),
-      );
-    }
+    await notifySaved(mutation.id ?? data.id);
 
     toast.success(t(`${action}.success`, { name: singular }), {
       description: title,
@@ -497,19 +588,6 @@ const ContentFormFields = ({
     return true;
   };
 
-  const savedListenersRef = React.useRef(
-    new Set<(saved: { itemId: ContentId }) => Promise<void> | void>(),
-  );
-  const onSaved = React.useCallback(
-    (listener: (saved: { itemId: ContentId }) => Promise<void> | void) => {
-      savedListenersRef.current.add(listener);
-
-      return () => {
-        savedListenersRef.current.delete(listener);
-      };
-    },
-    [],
-  );
   const visibilityTransition = async (action: ContentVisibilityAction) => {
     if (!data) return false;
 
@@ -527,14 +605,12 @@ const ContentFormFields = ({
         return true;
       }
 
-      toast.error(tErrors("title"), {
-        description: describeFailure(mutation),
-      });
+      showFailure(mutation);
 
       return false;
     }
 
-    if (mutation.version !== undefined) setExpectedVersion(mutation.version);
+    followOwnWrite(mutation.version);
     setHidden(current => ({
       ...current,
       value: action === "hide" ? new Date().toISOString() : null,
@@ -554,16 +630,32 @@ const ContentFormFields = ({
     { intent },
   ) => {
     const payload = contentFormValuesToPayload(spec, submitted);
+    let stored = opened;
+    if (data && unconfirmedRef.current) {
+      const list = await transport.listTranslations(
+        spec.contentTypeId,
+        data.id,
+      );
+      if (list.error !== undefined) {
+        showFailure({ error: list.error });
+
+        return;
+      }
+      stored = confirmContentTranslations(opened, list.edges);
+      unconfirmedRef.current = false;
+      setOpened(stored);
+    }
     const { incomplete, ready: translations } = localized
-      ? translationPayload(submitted)
+      ? translationPayload(submitted, stored)
       : { incomplete: [], ready: [] };
 
+    const savesShared = !localized || contentSharedChanged(openedRow, payload);
     const mutation = localized
       ? data
         ? await transport.editLocalized(
             spec.contentTypeId,
             data.id,
-            contentSharedChanged(data, payload) ? payload : undefined,
+            savesShared ? payload : undefined,
             translations,
             expectedVersion,
           )
@@ -596,12 +688,14 @@ const ContentFormFields = ({
         return;
       }
 
-      toast.error(tErrors("title"), {
-        description: describeFailure(mutation),
-      });
+      showFailure(mutation);
 
       return;
     }
+
+    const savedId = mutation.id ?? data?.id;
+    // Also when no text changed: marking a translation as reviewed edits none.
+    if (savedId !== undefined) await notifySaved(savedId);
 
     if (mutation.unchanged) {
       if (incomplete.length > 0) warnIncomplete(incomplete);
@@ -614,7 +708,15 @@ const ContentFormFields = ({
       return;
     }
 
-    if (mutation.version !== undefined) setExpectedVersion(mutation.version);
+    const { version } = mutation;
+    // A save of translations alone is not checked against the record's version,
+    // so the one it answers with may be someone else's.
+    if (version !== undefined && savesShared) {
+      setBase(current => ({
+        row: current.row && { ...current.row, ...payload },
+        version,
+      }));
+    }
 
     invalidateOptions(spec.contentTypeId);
     await liveSession?.reloadDrafts();
@@ -637,9 +739,7 @@ const ContentFormFields = ({
       toast.success(t("create.success", { name: singular }), {
         description: toastTitle,
       });
-      toast.error(tErrors("title"), {
-        description: describeFailure(published),
-      });
+      showFailure(published);
     } else {
       toast.success(
         t(
@@ -662,7 +762,13 @@ const ContentFormFields = ({
         return;
       }
 
-      setOpened(mutation.translations ?? opened);
+      if (localized && data) {
+        unconfirmedRef.current = mutation.translations === undefined;
+        setOpened(
+          mutation.translations ??
+            applyContentTranslations(stored, translations, data.id),
+        );
+      }
       refresh();
 
       return;
@@ -735,19 +841,16 @@ const ContentFormFields = ({
     }),
   );
 
-  const Layout = layout;
-  const sections = Layout ? [] : spec.sections;
-
   return (
     <>
-      {shownConflict && data ? (
+      {shownConflict && openedRow ? (
         <ConflictNotice
           conflict={shownConflict}
           name={singular}
           onDismiss={() => setConflict(null)}
           onReload={onReload}
           open={conflict !== null}
-          opened={data}
+          opened={openedRow}
           spec={spec}
         />
       ) : null}
@@ -791,6 +894,10 @@ const ContentFormFields = ({
                 },
               }}
             >
+              <ContentFormVersionSync
+                onFollow={followServer}
+                version={serverVersion}
+              />
               {Layout ? (
                 <Layout
                   contentTypeId={spec.contentTypeId}
@@ -822,7 +929,7 @@ const ContentFormFields = ({
                     </div>
                   ) : null}
 
-                  <ContentFormSections sections={sections} />
+                  <ContentFormSections sections={spec.sections} />
                 </>
               )}
             </ContentFormProvider>

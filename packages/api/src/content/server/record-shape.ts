@@ -14,6 +14,7 @@ import {
   CONTENT_EDITORIAL_FIELDS,
   CONTENT_PUBLICATION_FIELDS,
   CONTENT_SYSTEM_FIELDS,
+  CONTENT_THREAD_FIELDS,
   CONTENT_VISIBILITY_FIELDS,
 } from "../const";
 import { partitionContentFields } from "../localization";
@@ -37,6 +38,8 @@ export const contentRecordShape = (
     ...(definition.publication.enabled ? CONTENT_PUBLICATION_FIELDS : []),
     ...(definition.editorial.enabled ? CONTENT_EDITORIAL_FIELDS : []),
     ...(definition.visibility.enabled ? CONTENT_VISIBILITY_FIELDS : []),
+    // A deleted reply with answers keeps its row; without these it reads as public.
+    ...(definition.thread.enabled ? CONTENT_THREAD_FIELDS : []),
   ];
   const ownColumnNames = [
     ...generatedColumnNames,

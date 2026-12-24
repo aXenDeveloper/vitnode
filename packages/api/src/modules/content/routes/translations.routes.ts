@@ -18,11 +18,7 @@ import {
   requestAutoTranslations,
 } from "@/lib/content-translation/service";
 import { loadContentTranslationSettings } from "@/lib/content-translation/settings";
-
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { "application/json": { schema } },
-  description,
-});
+import { json, jsonBody } from "@/modules/openapi";
 
 const GUEST_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
 
@@ -78,12 +74,7 @@ export const autoTranslatePreferenceRoute = buildRoute({
     description:
       "Turn automatic translation on or off for this reader: stored on the account when signed in, in a cookie for guests",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: z.object({ auto: z.boolean() }) },
-        },
-      },
+      body: jsonBody(z.object({ auto: z.boolean() })),
     },
     responses: {
       200: json(z.object({ auto: z.boolean() }), "Saved"),
@@ -123,10 +114,7 @@ export const autoTranslateLookupRoute = buildRoute({
     description:
       "Saved machine translations of public records in one language, with each field's state. Read-only: never queues work or calls a model",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodAutoTranslateLookupBody } },
-      },
+      body: jsonBody(zodAutoTranslateLookupBody),
     },
     responses: {
       200: json(zodAutoTranslateResponse, "Translation states"),
@@ -147,12 +135,7 @@ export const autoTranslateRequestRoute = buildRoute({
     description:
       "Saved machine translations of public records, and for a signed-in reader, new translations queued for the eligible misses",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodAutoTranslateRequestBody },
-        },
-      },
+      body: jsonBody(zodAutoTranslateRequestBody),
     },
     responses: {
       200: json(zodAutoTranslateResponse, "Translation states"),

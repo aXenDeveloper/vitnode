@@ -7,7 +7,8 @@ import { moderationReportReasonDeletedEvent } from "@/events/moderation";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { REPORT_REASON_WORDS } from "@/lib/moderation/report-reasons";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { findReasonRow, LOCK_REASONS } from "../lib/reason-rows";
 import { idParams } from "../report-reasons.schema";

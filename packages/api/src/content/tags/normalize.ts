@@ -69,8 +69,7 @@ export const contentTagLabelIssue = (
   return null;
 };
 
-// Symbols that carry meaning in technology names and would otherwise vanish
-// from the slug, collapsing `C`, `C++` and `C#` onto one URL.
+// Would otherwise vanish, collapsing `C`, `C++` and `C#` onto one slug.
 const SLUG_SYMBOLS: [RegExp, string][] = [
   [/\+/gu, " plus "],
   [/#/gu, " sharp "],

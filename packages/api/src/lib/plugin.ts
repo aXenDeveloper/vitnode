@@ -299,7 +299,6 @@ export function buildApiPlugin<
   searchIndexers?: SearchIndexer[];
 }): BuildPluginApiReturn<P, Modules> {
   const pluginId = manifest.id;
-  // Run for checking if the plugin is valid
   checkPluginId(pluginId);
   assertPluginManifest(pluginId, manifest, "buildApiPlugin()");
 
@@ -352,10 +351,12 @@ export function buildApiPlugin<
     contentContainers.push(
       ...collectModuleTree(handler, m => m.contentContainers),
     );
-    contentModels.push(...collectContentModels(handler));
-    contentTypes.push(...collectContentTypes(handler));
-    publicContentTypes.push(...collectPublicContentTypes(handler));
-    indexers.push(...collectSearchIndexers(handler));
+    contentModels.push(...collectModuleTree(handler, m => m.contentModels));
+    contentTypes.push(...collectModuleTree(handler, m => m.contentTypes));
+    publicContentTypes.push(
+      ...collectModuleTree(handler, m => m.publicContentTypes),
+    );
+    indexers.push(...collectModuleTree(handler, m => m.searchIndexers));
     pluginNotificationTypes.push(
       ...collectModuleTree(handler, m => m.notificationTypes),
     );
@@ -542,46 +543,10 @@ function withContainerPermissions(
 }
 
 /**
- * Walks the whole module tree. Content types are collected recursively - unlike
- * `events`, `cronJobs` and friends, which only come from top-level modules - so
- * a generated content module can be nested inside the plugin's `admin` module
- * and still register its permissions.
+ * Walks the whole module tree - unlike `events`, `cronJobs` and friends, which
+ * only come from top-level modules - so a generated content module can be nested
+ * inside the plugin's `admin` module and still register its permissions.
  */
-function collectContentTypes(
-  module: BaseBuildModuleReturn,
-): AnyContentTypeDefinition[] {
-  return [
-    ...(module.contentTypes ?? []),
-    ...(module.modules ?? []).flatMap(collectContentTypes),
-  ];
-}
-
-function collectPublicContentTypes(
-  module: BaseBuildModuleReturn,
-): AnyContentTypeDefinition[] {
-  return [
-    ...(module.publicContentTypes ?? []),
-    ...(module.modules ?? []).flatMap(collectPublicContentTypes),
-  ];
-}
-
-/** Same walk as {@link collectContentTypes}, and for the same reason. */
-function collectContentModels(
-  module: BaseBuildModuleReturn,
-): AnyContentModel[] {
-  return [
-    ...(module.contentModels ?? []),
-    ...(module.modules ?? []).flatMap(collectContentModels),
-  ];
-}
-
-function collectSearchIndexers(module: BaseBuildModuleReturn): SearchIndexer[] {
-  return [
-    ...(module.searchIndexers ?? []),
-    ...(module.modules ?? []).flatMap(collectSearchIndexers),
-  ];
-}
-
 function collectModuleTree<T>(
   module: BaseBuildModuleReturn,
   pick: (module: BaseBuildModuleReturn) => T[] | undefined,

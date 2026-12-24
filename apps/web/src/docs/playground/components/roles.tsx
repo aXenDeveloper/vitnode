@@ -4,7 +4,7 @@ import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormRoles } from '@vitnode/core/components/form/fields/input-roles'
 import { z } from 'zod'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 interface Values extends Record<string, unknown> {
   description: string
@@ -82,28 +82,14 @@ export default definePlayground<Values>({
     placeholder: { kind: 'text', placeholder: 'Select an option' },
     searchPlaceholder: { kind: 'text', placeholder: 'Search…' },
     selected: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(value) => set({ selected: value as Values['selected'] })}
-          options={['[]', '[Editor]']}
-          value={values.selected}
-        />
-      ),
+      kind: 'select',
+      options: ['[]', '[Editor]'],
+      showType: true,
     },
     excludeIds: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(value) =>
-            set({ excludeIds: value as Values['excludeIds'] })
-          }
-          options={['[]', '[1]']}
-          value={values.excludeIds}
-        />
-      ),
+      kind: 'select',
+      options: ['[]', '[1]'],
+      showType: true,
     },
     disabled: { kind: 'boolean' },
   },

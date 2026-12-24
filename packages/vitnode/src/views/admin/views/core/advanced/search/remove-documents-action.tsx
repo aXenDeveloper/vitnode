@@ -38,7 +38,6 @@ export const RemoveCollectionDocumentsAction = ({
         });
         onClose();
       }}
-      submitVariant="destructive"
       textSubmit={t("removeDocuments")}
       title={t("removeConfirmTitle", { collection: label })}
     >

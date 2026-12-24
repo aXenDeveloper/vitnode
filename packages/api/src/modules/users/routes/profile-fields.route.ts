@@ -29,26 +29,19 @@ import {
   readStoredProfileFieldValues,
 } from "@/lib/profile-fields/service.server";
 import { getUserRoleIds } from "@/lib/user-roles";
+import { json } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 const userParams = z.object({
   userId: z.coerce.number().int().positive().openapi({ example: 1 }),
 });
 
-const fieldsResponse = {
-  content: {
-    "application/json": {
-      schema: z.object({ fields: z.array(profileFieldDisplaySchema) }),
-    },
-  },
-  description: "Answers the viewer may see, in field order",
-};
+const fieldsResponse = json(
+  z.object({ fields: z.array(profileFieldDisplaySchema) }),
+  "Answers the viewer may see, in field order",
+);
 
-const notFound = {
-  content: {
-    "application/json": { schema: z.object({ error: z.string() }) },
-  },
-  description: "User not found",
-};
+const notFound = json(z.object({ error: z.string() }), "User not found");
 
 /** The profile's member, unless they are missing or leaving and `viewerId` isn't them. */
 const findProfileMember = async (
@@ -77,29 +70,24 @@ export const myProfileFieldsRoute = buildRoute({
       "The signed-in member's own custom profile fields: what they may fill in or only read, their stored answers and the revision to send back with `PATCH /me`. Private.",
     path: "/me/profile-fields",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: profileFieldFormSchema.extend({
-              builtIn: z.array(
-                z.object({
-                  key: z.enum(PROFILE_NAME_KEYS),
-                  category: profileFieldCategorySchema,
-                  position: z.number().int(),
-                  id: z.number().int(),
-                }),
-              ),
+      200: json(
+        profileFieldFormSchema.extend({
+          builtIn: z.array(
+            z.object({
+              key: z.enum(PROFILE_NAME_KEYS),
+              category: profileFieldCategorySchema,
+              position: z.number().int(),
+              id: z.number().int(),
             }),
-          },
-        },
-        description: "The member's custom fields",
-      },
+          ),
+        }),
+        "The member's custom fields",
+      ),
       401: { description: "Not signed in" },
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) throw new HTTPException(401, { message: "Unauthorized" });
+    const user = requireSignedInUser(c.get("user"));
 
     const db = c.get("db");
     const [layout, stored, facts] = await Promise.all([

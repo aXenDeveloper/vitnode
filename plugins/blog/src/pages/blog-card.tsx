@@ -326,7 +326,8 @@ export const BlogPostTile = ({
         {...sharedCover(post)}
       >
         <BlogPostCover
-          className="size-full"
+          // White text sits on it, so a missing cover needs a dark ground.
+          className={cn("size-full", !post.coverImage && "bg-neutral-500")}
           isPriority={isLead}
           post={post}
           sizes={

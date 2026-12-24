@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
+import { json } from "@/modules/openapi";
 
 import { searchSuggestionsLimit } from "../lib/query-params";
 import { zodSearchSuggestion, zodSearchTagSuggestion } from "../search.schema";
@@ -22,18 +23,14 @@ export const suggestRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              items: z.array(zodSearchSuggestion),
-              /** Tags in use on what this viewer may read that match the term. */
-              tags: z.array(zodSearchTagSuggestion),
-            }),
-          },
-        },
-        description: "Suggestions",
-      },
+      200: json(
+        z.object({
+          items: z.array(zodSearchSuggestion),
+          /** Tags in use on what this viewer may read that match the term. */
+          tags: z.array(zodSearchTagSuggestion),
+        }),
+        "Suggestions",
+      ),
     },
   },
   handler: async c => {

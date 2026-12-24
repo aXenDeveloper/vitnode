@@ -15,6 +15,7 @@ import { core_logs } from "@/database/logs";
 import { core_search_index } from "@/database/search";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { searchDocumentOwner } from "@/models/search";
+import { json } from "@/modules/openapi";
 
 const CONTENT_SEARCH_LOG_PREFIX = "[content-search]";
 
@@ -61,22 +62,18 @@ export const searchStatusDebugAdminRoute = buildRoute({
       "Report the active search engine, its health, and per-collection index coverage.",
     path: "/search/status",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              collections: z.array(collectionSchema),
-              engine: z.string(),
-              hasCronAdapter: z.boolean(),
-              healthy: z.boolean(),
-              lastIndexedAt: z.date().nullable(),
-              syncErrors: z.array(syncErrorSchema),
-              total: z.number(),
-            }),
-          },
-        },
-        description: "Search engine status",
-      },
+      200: json(
+        z.object({
+          collections: z.array(collectionSchema),
+          engine: z.string(),
+          hasCronAdapter: z.boolean(),
+          healthy: z.boolean(),
+          lastIndexedAt: z.date().nullable(),
+          syncErrors: z.array(syncErrorSchema),
+          total: z.number(),
+        }),
+        "Search engine status",
+      ),
     },
   },
   handler: async c => {

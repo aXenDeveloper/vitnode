@@ -9,6 +9,7 @@ import type {
 } from "@vitnode/api/models/search";
 
 import { Client, errors, HttpConnection } from "@elastic/elasticsearch";
+import { SearchDocumentsRejectedError } from "@vitnode/api/models/search";
 import { queueSearchStoreFill } from "@vitnode/api/modules/search/lib/rebuild";
 
 const DEFAULT_INDEX = "vitnode";
@@ -80,22 +81,19 @@ interface EsSource {
   url: null | string;
 }
 
-const itemKeyOf = (itemId: ContentId): string => String(itemId);
-
 const docId = (
   itemType: string,
   itemId: ContentId,
   languageCode: string,
-): string => `${itemType}:${itemKeyOf(itemId)}:${languageCode}`;
+): string => `${itemType}:${String(itemId)}:${languageCode}`;
 
 interface EsErrorBody {
   error?: { type?: string };
 }
 
-const isIndexAlreadyExistsError = (error: unknown): boolean =>
+const isErrorOfType = (error: unknown, type: string): boolean =>
   error instanceof errors.ResponseError &&
-  (error.body as EsErrorBody | undefined)?.error?.type ===
-    "resource_already_exists_exception";
+  (error.body as EsErrorBody | undefined)?.error?.type === type;
 
 const toSource = (doc: SearchDocument): EsSource => ({
   // `SearchModel` resolves ownership before any provider sees the document, so
@@ -104,7 +102,7 @@ const toSource = (doc: SearchDocument): EsSource => ({
   pluginId: doc.pluginId ?? "core",
   itemType: doc.itemType,
   ...(typeof doc.itemId === "number" ? { itemId: doc.itemId } : {}),
-  itemKey: itemKeyOf(doc.itemId),
+  itemKey: String(doc.itemId),
   languageCode: doc.languageCode ?? "",
   authorIds: [...new Set(doc.authorIds ?? [])],
   title: doc.title,
@@ -408,7 +406,9 @@ export const ElasticsearchSearchAdapter = (
 
       return true;
     } catch (error) {
-      if (!isIndexAlreadyExistsError(error)) throw error;
+      if (!isErrorOfType(error, "resource_already_exists_exception")) {
+        throw error;
+      }
 
       return false;
     }
@@ -433,6 +433,39 @@ export const ElasticsearchSearchAdapter = (
     } catch (error) {
       ensuring = undefined;
       throw error;
+    }
+  };
+
+  const deleteMany: SearchProviderApiPlugin["deleteMany"] = async (
+    c,
+    itemType,
+    itemIds,
+  ) => {
+    if (itemIds.length === 0) return;
+    await ensureIndex(c);
+
+    for (let start = 0; start < itemIds.length; start += DELETE_MANY_CHUNK) {
+      const chunk = itemIds.slice(start, start + DELETE_MANY_CHUNK);
+      const numericIds = chunk.filter(id => typeof id === "number");
+
+      await getClient().deleteByQuery(
+        {
+          index,
+          query: {
+            bool: {
+              filter: [{ term: { itemType } }],
+              minimum_should_match: 1,
+              should: [
+                { terms: { itemKey: chunk.map(String) } },
+                ...(numericIds.length > 0
+                  ? [{ terms: { itemId: numericIds } }]
+                  : []),
+              ],
+            },
+          },
+        },
+        { ignore: [404] },
+      );
     }
   };
 
@@ -500,12 +533,7 @@ export const ElasticsearchSearchAdapter = (
           },
         })
         .catch((error: unknown) => {
-          if (
-            error instanceof errors.ResponseError &&
-            (error.body as EsErrorBody | undefined)?.error?.type ===
-              "index_not_found_exception"
-          )
-            return null;
+          if (isErrorOfType(error, "index_not_found_exception")) return null;
           throw error;
         });
       if (response === null) return new Map(itemTypes.map(type => [type, 0]));
@@ -549,7 +577,16 @@ export const ElasticsearchSearchAdapter = (
         toSource(doc),
       ]);
 
-      await getClient().bulk({ operations, refresh: false });
+      const response = await getClient().bulk({ operations, refresh: false });
+      if (!response.errors) return;
+
+      // A bulk request answers 200 even when it refused some of the documents.
+      const refused = response.items.flatMap(({ index: item }) =>
+        item?.error ? [item] : [],
+      );
+      throw new SearchDocumentsRejectedError(
+        `Elasticsearch refused ${refused.length} of ${docs.length} documents. First: ${refused[0]?._id}: ${refused[0]?.error?.reason ?? refused[0]?.error?.type}`,
+      );
     },
 
     // One document per language shares an (itemType, itemId), so removing
@@ -565,53 +602,10 @@ export const ElasticsearchSearchAdapter = (
         return;
       }
 
-      await ensureIndex(c);
-      await getClient().deleteByQuery(
-        {
-          index,
-          query: {
-            bool: {
-              filter: [{ term: { itemType } }],
-              minimum_should_match: 1,
-              should: [
-                { term: { itemKey: itemKeyOf(itemId) } },
-                ...(typeof itemId === "number" ? [{ term: { itemId } }] : []),
-              ],
-            },
-          },
-        },
-        { ignore: [404] },
-      );
+      await deleteMany(c, itemType, [itemId]);
     },
 
-    deleteMany: async (c, itemType, itemIds) => {
-      if (itemIds.length === 0) return;
-      await ensureIndex(c);
-
-      for (let start = 0; start < itemIds.length; start += DELETE_MANY_CHUNK) {
-        const chunk = itemIds.slice(start, start + DELETE_MANY_CHUNK);
-        const numericIds = chunk.filter(id => typeof id === "number");
-
-        await getClient().deleteByQuery(
-          {
-            index,
-            query: {
-              bool: {
-                filter: [{ term: { itemType } }],
-                minimum_should_match: 1,
-                should: [
-                  { terms: { itemKey: chunk.map(itemKeyOf) } },
-                  ...(numericIds.length > 0
-                    ? [{ terms: { itemId: numericIds } }]
-                    : []),
-                ],
-              },
-            },
-          },
-          { ignore: [404] },
-        );
-      }
-    },
+    deleteMany,
 
     clear: async (_c, itemType) => {
       await getClient().deleteByQuery(

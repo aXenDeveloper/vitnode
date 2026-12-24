@@ -2,7 +2,7 @@ import type React from "react";
 
 import { useTranslations } from "use-intl";
 
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 import {
   Select,
   SelectContent,
@@ -13,8 +13,7 @@ import {
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 /**
  * A dropdown for an `AutoForm` enum field: the options are the schema's
@@ -23,12 +22,8 @@ import { AutoFormLabel } from "../common/label";
 export const AutoFormSelect = ({
   label,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   description,
   otherProps: { enum: enumValues = [], isOptional },
   placeholder,
@@ -62,17 +57,13 @@ export const AutoFormSelect = ({
       : undefined;
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <Select
         items={values}
         value={field.value ?? null}
@@ -109,9 +100,6 @@ export const AutoFormSelect = ({
           ))}
         </SelectContent>
       </Select>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

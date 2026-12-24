@@ -113,7 +113,7 @@ const SuggestedForumChip = ({
   <button
     aria-pressed={isSelected}
     className={cn(
-      "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-48 min-w-0 flex-none items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset active:scale-[0.97]",
+      "hover:bg-muted focus-visible:ring-ring/50 flex h-8 max-w-48 min-w-0 flex-none items-center gap-1.5 rounded-full border ps-1 pe-2.5 text-xs font-medium transition-[background-color,border-color,scale] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset active:scale-[0.97] pointer-coarse:h-11",
       isSelected && "border-primary bg-primary/8 hover:bg-primary/10",
     )}
     onClick={onSelect}
@@ -172,7 +172,7 @@ export const TopicForumField = ({
           {t("suggested")}
         </span>
         {suggested.length > 0 ? (
-          <div className="scroll-fade-x no-scrollbar flex h-8 min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain">
+          <div className="scroll-fade-x no-scrollbar flex h-8 min-w-0 gap-1.5 overflow-x-auto overscroll-x-contain pointer-coarse:h-11">
             {suggested.map(forum => (
               <SuggestedForumChip
                 forum={forum}
@@ -185,7 +185,7 @@ export const TopicForumField = ({
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground flex h-8 min-w-0 items-center text-sm leading-relaxed">
+          <p className="text-muted-foreground flex h-8 min-w-0 items-center text-sm leading-relaxed pointer-coarse:h-11">
             <span className="truncate">
               {t(searched ? "suggested_none" : "suggested_idle")}
             </span>

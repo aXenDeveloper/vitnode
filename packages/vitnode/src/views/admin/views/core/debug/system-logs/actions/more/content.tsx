@@ -37,7 +37,7 @@ export const ContentMoreActionSystemLogs = ({
   const t = useTranslations("admin.debug.logs.more");
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -45,24 +45,25 @@ export const ContentMoreActionSystemLogs = ({
             {t("log_overview.title")}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="flex flex-col gap-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="space-y-2">
-              <Label
-                className="text-muted-foreground text-xs font-medium"
-                htmlFor="log-type"
-              >
+            <div className="flex flex-col gap-2">
+              <span className="text-muted-foreground text-xs font-medium">
                 {t("log_overview.log_type")}
-              </Label>
-              <BadgeTypeLog type={type} />
+              </span>
+              <div className="flex">
+                <BadgeTypeLog type={type} />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label className="text-muted-foreground text-xs font-medium">
+            <div className="flex flex-col gap-2">
+              <span className="text-muted-foreground text-xs font-medium">
                 {t("log_overview.status_code")}
-              </Label>
-              <BadgeStatus statusCode={statusCode} />
+              </span>
+              <div className="flex">
+                <BadgeStatus statusCode={statusCode} />
+              </div>
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label
                 className="text-muted-foreground text-xs font-medium"
                 htmlFor="log-id"
@@ -74,19 +75,16 @@ export const ContentMoreActionSystemLogs = ({
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="space-y-2">
-              <Label
-                className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
-                htmlFor="created-at"
-              >
+            <div className="flex flex-col gap-2">
+              <span className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
                 <CalendarIcon aria-hidden className="size-3" weight="duotone" />
                 {t("log_overview.created_at")}
-              </Label>
-              <div className="text-sm" id="created-at">
+              </span>
+              <div className="text-sm">
                 <DateFormat date={createdAt} />
               </div>
             </div>
-            <div className="space-y-2">
+            <div className="flex flex-col gap-2">
               <Label
                 className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
                 htmlFor="plugin-id"
@@ -97,17 +95,13 @@ export const ContentMoreActionSystemLogs = ({
               <Input id="plugin-id" readOnly value={pluginId} />
             </div>
             {user && (
-              <div className="space-y-2">
-                <Label
-                  className="text-muted-foreground flex items-center gap-1 text-xs font-medium"
-                  htmlFor="user-link"
-                >
+              <div className="flex flex-col gap-2">
+                <span className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
                   <UserIcon aria-hidden className="size-3" weight="duotone" />
                   {t("log_overview.user")}
-                </Label>
+                </span>
                 <Link
-                  className="border-input bg-background hover:bg-accent hover:text-accent-foreground block rounded-md border px-3 py-2 text-sm font-medium"
-                  id="user-link"
+                  className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/50 block rounded-md border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3"
                   to={`/admin/core/users/${user.id}`}
                 >
                   {user.name} (#{user.id})
@@ -125,9 +119,9 @@ export const ContentMoreActionSystemLogs = ({
             {t("request_information.title")}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="flex flex-col gap-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               <Label
                 className="text-muted-foreground text-xs font-medium"
                 htmlFor="ip-address"
@@ -136,26 +130,19 @@ export const ContentMoreActionSystemLogs = ({
               </Label>
               <Input id="ip-address" readOnly value={ipAddress} />
             </div>
-            <div className="space-y-3">
-              <Label
-                className="text-muted-foreground text-xs font-medium"
-                htmlFor="request-method"
-              >
+            <div className="flex flex-col gap-3">
+              <span className="text-muted-foreground text-xs font-medium">
                 {t("request_information.request_method")}
-              </Label>
+              </span>
               <div className="flex">
-                <Badge
-                  className="px-3 py-1"
-                  id="request-method"
-                  variant="outline"
-                >
+                <Badge className="px-3 py-1" variant="outline">
                   {method}
                 </Badge>
               </div>
             </div>
           </div>
 
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             <Label
               className="text-muted-foreground text-xs font-medium"
               htmlFor="request-url"
@@ -166,7 +153,7 @@ export const ContentMoreActionSystemLogs = ({
           </div>
 
           {userAgent && (
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3">
               <Label
                 className="text-muted-foreground text-xs font-medium"
                 htmlFor="user-agent"
@@ -192,7 +179,7 @@ export const ContentMoreActionSystemLogs = ({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-2">
             <Label
               className="text-muted-foreground text-xs font-medium"
               htmlFor="log-content"
@@ -200,7 +187,7 @@ export const ContentMoreActionSystemLogs = ({
               {t("log_content.full_log")}
             </Label>
             <Textarea
-              className="min-h-[120px] font-mono"
+              className="min-h-30 font-mono"
               id="log-content"
               readOnly
               value={content}

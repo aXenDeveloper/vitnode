@@ -3,11 +3,9 @@ import { z } from "@hono/zod-openapi";
 import { zodPublicPerson } from "@/lib/public-people";
 import { reactionImageSchema } from "@/lib/reactions/catalog";
 import { REACTION_KINDS } from "@/lib/reactions/const";
+import { json } from "@/modules/openapi";
 
-export const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { "application/json": { schema } },
-  description,
-});
+export { json };
 
 export const reactionErrorSchema = z.object({
   error: z.string(),

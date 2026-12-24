@@ -151,6 +151,8 @@
           "done_desc": "New topics and replies will show up as unread."
         },
         "load_more": "Load more topics",
+        "load_more_error": "Couldn’t load more topics. Try again in a moment.",
+        "retry": "Try again",
         "loaded": "{count, plural, one {# topic loaded} other {# topics loaded}}",
         "end": "No more topics.",
         "back_to_top": "Back to top",

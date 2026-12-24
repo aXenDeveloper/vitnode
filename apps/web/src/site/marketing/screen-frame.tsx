@@ -48,8 +48,8 @@ const ScreenImg = ({
 }
 
 /** The three muted dots at the start of a browser window's top bar. */
-export const WindowDots = ({ className }: { className?: string }) => (
-  <span aria-hidden className={cn('flex shrink-0 gap-1.5', className)}>
+export const WindowDots = () => (
+  <span aria-hidden className="flex shrink-0 gap-1.5">
     <span className="bg-foreground/15 size-2.5 rounded-full" />
     <span className="bg-foreground/15 size-2.5 rounded-full" />
     <span className="bg-foreground/15 size-2.5 rounded-full" />

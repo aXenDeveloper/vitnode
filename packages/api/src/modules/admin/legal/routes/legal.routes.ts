@@ -42,6 +42,7 @@ import {
   legalCampaignDedupeKey,
   legalCampaignTask,
 } from "@/modules/legal/tasks/campaign.task";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   zodAdminLegalDraft,
@@ -63,10 +64,8 @@ const versionParam = z.object({
   version: z.coerce.number().int().min(1),
 });
 
-const errorResponse = (description: string) => ({
-  content: { "application/json": { schema: zodLegalAdminError } },
-  description,
-});
+const errorResponse = (description: string) =>
+  json(zodLegalAdminError, description);
 
 const adminUserOf = (admin: null | undefined | { user: { id: number } }) => {
   if (!admin) throw new HTTPException(403);
@@ -83,10 +82,7 @@ export const showLegalOverviewAdminRoute = buildRoute({
       "Both legal documents: effective and upcoming versions, the draft, the history and aggregate delivery and acceptance counts (Admin only).",
     path: "/",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAdminLegalOverview } },
-        description: "Overview",
-      },
+      200: json(zodAdminLegalOverview, "Overview"),
     },
   },
   handler: async c => c.json(await loadAdminLegalOverview(c), 200),
@@ -102,10 +98,7 @@ export const showLegalDraftAdminRoute = buildRoute({
     path: "/{kind}/draft",
     request: { params: kindParam },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAdminLegalDraft } },
-        description: "Draft",
-      },
+      200: json(zodAdminLegalDraft, "Draft"),
     },
   },
   handler: async c => {
@@ -147,20 +140,10 @@ export const saveLegalDraftAdminRoute = buildRoute({
     path: "/{kind}/draft",
     request: {
       params: kindParam,
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodLegalDraftSave } },
-      },
+      body: jsonBody(zodLegalDraftSave),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ revision: z.number().int() }),
-          },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ revision: z.number().int() }), "Saved"),
       400: errorResponse("EFFECTIVE_AT_IN_PAST"),
       409: errorResponse("STALE_DRAFT: saved by someone else since it loaded"),
     },
@@ -201,24 +184,17 @@ export const announceLegalAdminRoute = buildRoute({
     path: "/{kind}/announce",
     request: {
       params: kindParam,
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodLegalAnnounce } },
-      },
+      body: jsonBody(zodLegalAnnounce),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              effectiveAt: z.string(),
-              replayed: z.boolean(),
-              version: z.number().int(),
-            }),
-          },
-        },
-        description: "Announced (or already announced by this request)",
-      },
+      200: json(
+        z.object({
+          effectiveAt: z.string(),
+          replayed: z.boolean(),
+          version: z.number().int(),
+        }),
+        "Announced (or already announced by this request)",
+      ),
       400: errorResponse(
         "INCOMPLETE_TRANSLATIONS, EFFECTIVE_AT_IN_PAST or EMAIL_UNAVAILABLE",
       ),
@@ -291,10 +267,7 @@ export const showLegalVersionAdminRoute = buildRoute({
     path: "/{kind}/versions/{version}",
     request: { params: versionParam },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAdminLegalVersionDetail } },
-        description: "Version",
-      },
+      200: json(zodAdminLegalVersionDetail, "Version"),
       404: { description: "Not found" },
     },
   },
@@ -327,24 +300,13 @@ export const previewLegalEmailAdminRoute = buildRoute({
     path: "/{kind}/draft/email-preview",
     request: {
       params: kindParam,
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ languageCode: z.string().min(1).max(20) }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ languageCode: z.string().min(1).max(20) })),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ html: z.string(), subject: z.string() }),
-          },
-        },
-        description: "Rendered email",
-      },
+      200: json(
+        z.object({ html: z.string(), subject: z.string() }),
+        "Rendered email",
+      ),
     },
   },
   handler: async c => {
@@ -427,31 +389,27 @@ export const listLegalDeliveriesAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              items: z.array(
-                z.object({
-                  id: z.number().int(),
-                  user: z.object({
-                    id: z.number().int(),
-                    name: z.string(),
-                    nameCode: z.string(),
-                  }),
-                  status: z.enum(LEGAL_DELIVERY_STATUSES),
-                  attempts: z.number().int(),
-                  skipReason: z.string().nullable(),
-                  lastError: z.string().nullable(),
-                  updatedAt: z.string(),
-                }),
-              ),
-              nextCursor: z.number().int().nullable(),
+      200: json(
+        z.object({
+          items: z.array(
+            z.object({
+              id: z.number().int(),
+              user: z.object({
+                id: z.number().int(),
+                name: z.string(),
+                nameCode: z.string(),
+              }),
+              status: z.enum(LEGAL_DELIVERY_STATUSES),
+              attempts: z.number().int(),
+              skipReason: z.string().nullable(),
+              lastError: z.string().nullable(),
+              updatedAt: z.string(),
             }),
-          },
-        },
-        description: "Deliveries",
-      },
+          ),
+          nextCursor: z.number().int().nullable(),
+        }),
+        "Deliveries",
+      ),
       404: { description: "Not found" },
     },
   },
@@ -519,26 +477,14 @@ export const retryLegalDeliveriesAdminRoute = buildRoute({
     path: "/{kind}/versions/{version}/deliveries/retry",
     request: {
       params: versionParam,
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              ids: z.array(z.number().int()).max(500).optional(),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          ids: z.array(z.number().int()).max(500).optional(),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ retried: z.number().int() }),
-          },
-        },
-        description: "Queued again",
-      },
+      200: json(z.object({ retried: z.number().int() }), "Queued again"),
       404: { description: "Not found" },
     },
   },
@@ -623,28 +569,24 @@ export const listLegalAcceptancesAdminRoute = buildRoute({
       query: z.object({ cursor: z.coerce.number().int().min(0).optional() }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              items: z.array(
-                z.object({
-                  user: z.object({
-                    id: z.number().int(),
-                    name: z.string(),
-                    nameCode: z.string(),
-                  }),
-                  acceptedAt: z.string(),
-                  languageCode: z.string(),
-                  source: z.string(),
-                }),
-              ),
-              nextCursor: z.number().int().nullable(),
+      200: json(
+        z.object({
+          items: z.array(
+            z.object({
+              user: z.object({
+                id: z.number().int(),
+                name: z.string(),
+                nameCode: z.string(),
+              }),
+              acceptedAt: z.string(),
+              languageCode: z.string(),
+              source: z.string(),
             }),
-          },
-        },
-        description: "Acceptances",
-      },
+          ),
+          nextCursor: z.number().int().nullable(),
+        }),
+        "Acceptances",
+      ),
       404: { description: "Not found" },
     },
   },

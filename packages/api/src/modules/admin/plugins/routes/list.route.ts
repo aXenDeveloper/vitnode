@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { authorOf } from "@/lib/installed-plugins";
 import { manifest } from "@/manifest";
+import { json } from "@/modules/openapi";
 
 const registrationSchema = z
   .object({
@@ -26,37 +27,33 @@ export const listPluginsAdminRoute = buildRoute({
       "The plugins this application is configured with, from its build-generated metadata",
     path: "/",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              core: z.object({
-                author: authorSchema,
-                license: z.string().nullable(),
-                version: z.string(),
+      200: json(
+        z.object({
+          core: z.object({
+            author: authorSchema,
+            license: z.string().nullable(),
+            version: z.string(),
+          }),
+          frontendInventory: z.boolean(),
+          plugins: z.array(
+            z.object({
+              id: z.string(),
+              title: z.string(),
+              icon: z.string().nullable(),
+              description: z.string().nullable(),
+              author: authorSchema,
+              license: z.string().nullable(),
+              version: z.string().nullable(),
+              versionMismatch: z.boolean(),
+              registrations: z.object({
+                api: registrationSchema,
+                frontend: registrationSchema,
               }),
-              frontendInventory: z.boolean(),
-              plugins: z.array(
-                z.object({
-                  id: z.string(),
-                  title: z.string(),
-                  icon: z.string().nullable(),
-                  description: z.string().nullable(),
-                  author: authorSchema,
-                  license: z.string().nullable(),
-                  version: z.string().nullable(),
-                  versionMismatch: z.boolean(),
-                  registrations: z.object({
-                    api: registrationSchema,
-                    frontend: registrationSchema,
-                  }),
-                }),
-              ),
             }),
-          },
-        },
-        description: "Installed plugins",
-      },
+          ),
+        }),
+        "Installed plugins",
+      ),
       403: { description: "Access Denied" },
     },
   },

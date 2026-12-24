@@ -1,5 +1,3 @@
-import { HTTPException } from "hono/http-exception";
-
 import { buildRoute } from "@/builders";
 import { resolveEditorUploadKinds } from "@/lib/editor-upload-policy";
 import {
@@ -7,6 +5,7 @@ import {
   editorUploadResponses,
   storeEditorUpload,
 } from "@/lib/editor-uploads";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 export const uploadEditorFileRoute = buildRoute({
   route: {
@@ -21,10 +20,7 @@ export const uploadEditorFileRoute = buildRoute({
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const { contentType, file } = c.req.valid("form");
     const outcome = await storeEditorUpload(c, {

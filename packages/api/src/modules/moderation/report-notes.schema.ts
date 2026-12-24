@@ -1,6 +1,8 @@
 import { z } from "@hono/zod-openapi";
 
-import { errorSchema, json, reportIdParams } from "./moderation.schema";
+import { json } from "@/modules/openapi";
+
+import { errorSchema, reportIdParams } from "./moderation.schema";
 
 export const noteParams = reportIdParams.extend({
   noteId: z.coerce.number().int().positive().openapi({ example: 1 }),

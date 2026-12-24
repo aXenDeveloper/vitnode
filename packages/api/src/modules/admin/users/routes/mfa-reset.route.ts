@@ -8,6 +8,7 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { mfaDisabledNotification } from "@/lib/notifications/core-types";
 import { deleteMfa, findMfa } from "@/models/mfa";
+import { json } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 import {
@@ -27,22 +28,13 @@ export const resetUserMfaAdminRoute = buildRoute({
     path: "/{id}/mfa",
     request: { params: zodTargetUserParams },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Two-factor sign-in reset",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Two-factor sign-in reset"),
       403: { description: "Access Denied" },
       404: userNotFoundResponse,
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.literal("not_enabled") }),
-          },
-        },
-        description: "The user has no authenticator app to reset",
-      },
+      409: json(
+        z.object({ error: z.literal("not_enabled") }),
+        "The user has no authenticator app to reset",
+      ),
     },
   },
   handler: async c => {

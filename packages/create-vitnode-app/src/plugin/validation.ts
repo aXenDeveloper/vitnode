@@ -1,4 +1,3 @@
-import { program } from "commander";
 import { existsSync } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
@@ -36,23 +35,10 @@ export const reservedPluginNameProblem = (name: string): null | string =>
     : null;
 
 export const validationProjectForPlugin = async (projectPath: string) => {
-  if (!projectPath) {
-    console.log(
-      "\nSpecify the plugin directory:\n" +
-        `  ${color.cyan(program.name())} ${color.green("<plugin-directory>")}\n` +
-        "For example:\n" +
-        `  ${color.cyan(program.name())} ${color.green("my-vitnode-plugin")}\n\n` +
-        `Run ${color.cyan(`${program.name()} --help`)} to see all options.`,
-    );
-    process.exit(1);
-  }
-
-  // Verify we're in a monorepo with turbo.json and package.json
   const cwd = process.cwd();
-  const turboJsonPath = join(cwd, "turbo.json");
   const packageJsonPath = join(cwd, "package.json");
 
-  if (!existsSync(turboJsonPath)) {
+  if (!existsSync(join(cwd, "turbo.json"))) {
     console.error(
       `${color.red("Error:")} Couldn’t find ${color.cyan("turbo.json")} in the current directory.`,
     );
@@ -94,9 +80,7 @@ export const validationProjectForPlugin = async (projectPath: string) => {
     }
 
     oxlint = !!(
-      packageJson.dependencies?.oxlint ??
-      packageJson.devDependencies?.oxlint ??
-      false
+      packageJson.dependencies?.oxlint ?? packageJson.devDependencies?.oxlint
     );
   } catch (error) {
     console.error(
@@ -106,12 +90,12 @@ export const validationProjectForPlugin = async (projectPath: string) => {
     process.exit(1);
   }
 
-  const projectName = basename(resolve(projectPath));
-  const validation = validateNpmName({ name: projectName });
+  const pluginName = basename(resolve(projectPath));
+  const validation = validateNpmName({ name: pluginName });
   if (!validation.valid) {
     console.error(
       `Couldn’t create a plugin called ${color.red(
-        `"${projectName}"`,
+        `"${pluginName}"`,
       )} because npm doesn’t allow this name:`,
     );
 
@@ -121,27 +105,23 @@ export const validationProjectForPlugin = async (projectPath: string) => {
     process.exit(1);
   }
 
-  const reserved = reservedPluginNameProblem(projectName);
+  const reserved = reservedPluginNameProblem(pluginName);
   if (reserved !== null) {
     console.error(`${color.red("Error:")} ${reserved}`);
     process.exit(1);
   }
 
   const pluginsDir = join(cwd, "plugins");
-  const pluginPath = join(pluginsDir, projectName);
-  const pluginName = basename(pluginPath);
+  const pluginPath = join(pluginsDir, pluginName);
 
-  const folderExists = existsSync(pluginPath);
-  if (folderExists && !isFolderEmpty(pluginPath, pluginName)) {
+  if (existsSync(pluginPath) && !isFolderEmpty(pluginPath, pluginName)) {
     console.error(
       `The directory ${color.cyan(`plugins/${pluginName}`)} isn’t empty. Use another name, or empty it first.`,
     );
     process.exit(1);
   }
 
-  if (!existsSync(pluginsDir)) {
-    await mkdir(pluginsDir, { recursive: true });
-  }
+  await mkdir(pluginsDir, { recursive: true });
 
   if (!(await isWriteable(pluginsDir))) {
     console.error(

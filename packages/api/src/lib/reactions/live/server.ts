@@ -105,6 +105,13 @@ export const createReactionsLiveServer = ({
   const bySocket = new Map<WSContext, Map<string, Membership>>();
   const byRoom = new Map<string, Set<Membership>>();
   const queues = new WeakMap<WSContext, Promise<void>>();
+
+  const removeFromRoom = (membership: Membership): void => {
+    const members = byRoom.get(membership.room);
+    members?.delete(membership);
+    if (members?.size === 0) byRoom.delete(membership.room);
+  };
+
   const drop = (membership: Membership, clientId: string): void => {
     registry.leave(membership.ws, membership.room, clientId);
     membership.clientIds.delete(clientId);
@@ -113,9 +120,7 @@ export const createReactionsLiveServer = ({
     const rooms = bySocket.get(membership.ws);
     rooms?.delete(membership.room);
     if (rooms?.size === 0) bySocket.delete(membership.ws);
-    const members = byRoom.get(membership.room);
-    members?.delete(membership);
-    if (members?.size === 0) byRoom.delete(membership.room);
+    removeFromRoom(membership);
   };
 
   const revoke = (membership: Membership): void => {
@@ -320,11 +325,7 @@ export const createReactionsLiveServer = ({
       const rooms = bySocket.get(ws);
       if (!rooms) return;
       bySocket.delete(ws);
-      for (const membership of rooms.values()) {
-        const members = byRoom.get(membership.room);
-        members?.delete(membership);
-        if (members?.size === 0) byRoom.delete(membership.room);
-      }
+      for (const membership of rooms.values()) removeFromRoom(membership);
     },
     /** Drops every local member of `room` at once - its target was deleted. */
     revokeRoom: (room: string): void => {

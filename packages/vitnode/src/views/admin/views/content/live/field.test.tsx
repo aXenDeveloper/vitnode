@@ -480,4 +480,24 @@ describe("ContentLiveField", () => {
 
     expect(screen.getByText("local editor")).toBeTruthy();
   });
+
+  it("shows another editor's rich text without a socket", () => {
+    const document = { content: [{ type: "paragraph" }], type: "doc" };
+    const { draftListeners, field } = setup({ target: content, value: [] });
+
+    act(() => {
+      for (const listener of draftListeners) {
+        listener({
+          by: { id: ANNA, name: "Anna" },
+          locale: "en",
+          updatedAt: new Date().toISOString(),
+          values: { content: document },
+        });
+      }
+    });
+
+    expect(field.onChange).toHaveBeenCalledWith([
+      { languageCode: "en", value: document },
+    ]);
+  });
 });

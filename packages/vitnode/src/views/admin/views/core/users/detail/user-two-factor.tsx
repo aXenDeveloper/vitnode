@@ -15,13 +15,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
-  type AdminMutationResult,
   isAdminConfirmationCancelled,
-  runAdminApiMutation,
+  runAdminAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import type { AdminUserDetail } from "./user-query";
 
@@ -53,15 +52,12 @@ const fetchAdminUserMfa = async (userId: number) => {
     module: "admin/users",
     path: "/{id}/mfa",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a user's two-factor sign-in",
-      `id=${userId}`,
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "a user's two-factor sign-in",
+    `id=${userId}`,
+  );
 };
 
 const adminUserMfaQueryOptions = (key: AdminUserMfaKey) =>
@@ -72,22 +68,17 @@ const adminUserMfaQueryOptions = (key: AdminUserMfaKey) =>
     staleTime: RECORD_STALE_TIME,
   });
 
-const resetAdminUserMfa = async (
-  userId: number,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+const resetAdminUserMfa = async (userId: number) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id: String(userId) } },
         method: "delete",
         module: "admin/users",
-        options: { credentials: "include" },
         path: "/{id}/mfa",
       }),
-  });
+  );
 
 /**
  * AdminCP → user → Security: whether the user has two-factor sign-in on, and

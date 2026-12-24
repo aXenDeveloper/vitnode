@@ -5,8 +5,9 @@ import { buildRoute } from "@/builders";
 import { CONTENT_ACCESS_PRIVATE_HEADERS } from "@/content/access/server/http";
 import { core_users } from "@/database/users";
 import { userUpdatedEvent } from "@/events/users";
+import { json, jsonBody } from "@/modules/openapi";
 
-import { json, requireFollowViewer } from "./follows.lib";
+import { requireFollowViewer } from "./follows.lib";
 
 /** A member's follow privacy, in **Settings → Privacy**. */
 export const zodMemberFollowSettings = z
@@ -61,10 +62,7 @@ export const updateMemberFollowSettingsRoute = buildRoute({
     description:
       "Save the signed-in member's follow privacy. Turning off `allowFollowers` stops new follows; existing ones stay until each follower unfollows",
     request: {
-      body: {
-        content: { "application/json": { schema: zodMemberFollowSettings } },
-        required: true,
-      },
+      body: jsonBody(zodMemberFollowSettings),
     },
     responses: {
       200: settingsResponse,

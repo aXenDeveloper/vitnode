@@ -123,8 +123,7 @@ describe("revision pagination", () => {
   });
 
   it("does not repeat the boundary revision on the next page", async () => {
-    // The bug: an inclusive `<=` cursor returns version 36 again, and a UI that
-    // appends shows it twice.
+    // An inclusive `<=` cursor would return version 36 again.
     const { model } = harness({ total: 60 });
 
     const first = await model.list(7, { limit: 25 });
@@ -140,8 +139,6 @@ describe("revision pagination", () => {
   });
 
   it("reaches every retained revision", async () => {
-    // The other half of the bug: the default retention is 50 and the default
-    // page is 25, so one page left half the history unreachable.
     const { model } = harness({ total: 50 });
 
     const versions: number[] = [];
@@ -191,9 +188,8 @@ describe("revision pagination", () => {
   });
 
   it("keeps a newer revision from shifting the page under a reader", async () => {
-    // A cursor on `version` is stable in a way an offset is not: a revision
-    // added between two requests is newer than the cursor, so page two returns
-    // exactly what it would have returned before.
+    // A revision added between two requests is newer than the cursor, so page
+    // two is unaffected.
     const growing = harness({ total: 60 });
     const first = await growing.model.list(7, { limit: 25 });
 

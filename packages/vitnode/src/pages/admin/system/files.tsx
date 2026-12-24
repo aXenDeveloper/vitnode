@@ -20,7 +20,6 @@ export const route = defineAdminRoute<
   AdminFilesRouteData,
   AdminFilesRouteSearch
 >({
-  // `head` after `load`, always.
   load: async ({ context, search, t }) =>
     await loadAdminFilesRoute({
       ...context,

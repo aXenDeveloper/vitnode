@@ -441,11 +441,10 @@ export const showContentSubmission = async (
     )
     .limit(20);
 
-  const [self] = await toListItems(c, [row]);
-  const history = await toListItems(
-    c,
-    historyRows.filter(entry => entry.id !== row.id),
-  );
+  const [self, ...history] = await toListItems(c, [
+    row,
+    ...historyRows.filter(entry => entry.id !== row.id),
+  ]);
 
   return {
     ...self,

@@ -6,7 +6,6 @@ import type {
 import type { ContentAccessAdminResponse } from "@vitnode/api/content/access/schemas";
 
 import {
-  ArrowClockwiseIcon,
   FloppyDiskIcon,
   GlobeIcon,
   PaperclipIcon,
@@ -37,17 +36,10 @@ import { AutoForm } from "@/components/form/auto-form";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
 import { DialogClose, useDialog } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { useFormApi } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DOCS_URLS } from "@/lib/docs-links";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { ContentAccessRuleValue } from "./access-matrix";
 import type { ContentAccessApiTarget } from "./access-request";
@@ -506,10 +498,7 @@ const AccessForm = ({
   scopeName,
   scopeNames,
   target,
-}: Omit<ContentAccessFormProps, "scopeId"> & {
-  response: ContentAccessAdminResponse;
-  scopeId: string;
-}) => {
+}: ContentAccessFormProps & { response: ContentAccessAdminResponse }) => {
   const t = useTranslations("core.access.admin");
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -585,27 +574,18 @@ export const ContentAccessFormContent = (props: ContentAccessFormProps) => {
 
   if (!query.data) {
     return (
-      <Empty role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ShieldWarningIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("loadError.title")}</EmptyTitle>
-          <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => {
-              void query.refetch();
-            }}
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        description={t("loadError.desc")}
+        icon={<ShieldWarningIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => {
+            void query.refetch();
+          },
+        }}
+        title={t("loadError.title")}
+      />
     );
   }
 

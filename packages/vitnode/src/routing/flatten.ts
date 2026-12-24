@@ -156,13 +156,9 @@ const readComponent = (
 };
 
 /**
- * A route's pending component, checked.
- *
- * The one declaration field a router reads *before* the route's module exists,
- * which is why it is imported here rather than named through `lazy()`: there is
- * nothing to wait for it. That also means it is in the initial bundle, so this
- * refuses anything that is not a component rather than letting a stray value
- * become a render-time crash.
+ * A route's pending component, checked. A router needs it before the route's
+ * module exists, so it is imported directly and must be a component, not a
+ * stray value that crashes at render time.
  */
 const readPendingComponent = (
   pendingComponent: unknown,
@@ -378,9 +374,8 @@ const readNode = ({
     });
   }
 
-  // A catch-all swallows every remaining segment, so a layout ending in one
-  // leaves its children no URL to claim: the parent would match first and match
-  // everything. `page()` is the only shape a catch-all makes sense on.
+  // A layout ending in a catch-all leaves its children no URL to claim: it
+  // would match first and match everything.
   if (declared.kind === "layout" && parsed.segments.at(-1)?.kind === "splat") {
     return fail({
       code: "invalid-path",

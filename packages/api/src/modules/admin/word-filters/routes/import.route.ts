@@ -10,7 +10,8 @@ import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { WORD_FILTER_LIMITS } from "@/lib/moderation/spam/const";
 import { forgetWordFilters } from "@/lib/moderation/spam/settings";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { savedWordFilterValues, wordFilterValues } from "../lib/values";
 import { wordFilterImportBody } from "../word-filters.schema";
@@ -25,10 +26,7 @@ export const importWordFiltersAdminRoute = buildRoute({
     path: "/import",
     description: `Add many word filters at once (Admin only). A filter whose pattern and match are already saved is skipped, or with \`overwrite\` takes the imported settings; repeats inside the request count once. All or nothing: past ${WORD_FILTER_LIMITS.maxFilters} filters nothing is saved`,
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: wordFilterImportBody } },
-      },
+      body: jsonBody(wordFilterImportBody),
     },
     responses: {
       200: json(

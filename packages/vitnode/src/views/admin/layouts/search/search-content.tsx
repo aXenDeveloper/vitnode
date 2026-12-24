@@ -27,6 +27,8 @@ import type {
 const importSearchAdminDialog = async () =>
   await import("./search-dialog-content");
 
+const subscribeToNothing = () => () => undefined;
+
 const SearchAdminDialogSkeleton = () => {
   const t = useTranslations("admin.global");
 
@@ -76,12 +78,11 @@ export const SearchAdminContent = ({
     null | typeof SearchAdminDialogContent
   >(null);
   const pendingHrefRef = React.useRef<null | string>(null);
-  const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
-
-  React.useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    setIsApple(/Mac|iPhone|iPad|iPod/.test(navigator.userAgent));
-  }, []);
+  const isApple = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
+    () => undefined,
+  );
 
   const prepare = async () => {
     prepareRef.current ??= Promise.all([

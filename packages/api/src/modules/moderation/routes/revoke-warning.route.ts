@@ -2,9 +2,9 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { requireModerator } from "@/lib/moderation/access";
+import { json } from "@/modules/openapi";
 
 import { revokeWarning } from "../lib/warnings";
-import { json } from "../moderation.schema";
 import {
   body,
   commonResponses,

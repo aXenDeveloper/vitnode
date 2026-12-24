@@ -177,9 +177,8 @@ export const refreshContentSubmissionValues = async (
     requirement?: ContentSubmissionRequirement | null;
   } = {},
 ): Promise<void> => {
-  // Merged, not replaced: review values a create contribution added (a
-  // forum poll beside its topic) are not fields, and an edit to the record's
-  // fields leaves them as they are.
+  // Merged, not replaced: review values a create contribution added (a forum
+  // poll beside its topic) are not fields and stay as they are.
   await tx
     .update(core_content_submissions)
     .set({

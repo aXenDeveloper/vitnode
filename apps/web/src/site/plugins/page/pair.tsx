@@ -54,7 +54,7 @@ const Card = ({ card }: { card: PairCard }) => {
               className="text-muted-foreground size-5 shrink-0"
               weight="duotone"
             />
-            <FeatureText as="h4" feature={feature} />
+            <FeatureText feature={feature} />
           </li>
         ))}
       </ul>

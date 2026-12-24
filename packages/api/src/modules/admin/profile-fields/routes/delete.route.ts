@@ -13,11 +13,11 @@ import {
   invalidateProfileFieldPages,
   readProfileFieldDefinition,
 } from "@/lib/profile-fields/service.server";
+import { json } from "@/modules/openapi";
 
 import {
   errorSchema,
   idParams,
-  json,
   LOCK_PROFILE_FIELDS,
 } from "../lib/definition-input";
 

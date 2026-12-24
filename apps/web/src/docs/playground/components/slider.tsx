@@ -5,7 +5,7 @@ import {
   ToggleGroupItem,
 } from '@vitnode/core/components/ui/toggle-group'
 
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 interface Values extends Record<string, unknown> {
   disabled: boolean
@@ -102,15 +102,9 @@ export default definePlayground<Values>({
     },
     showValue: { kind: 'boolean' },
     format: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(format) => set({ format: format as Values['format'] })}
-          options={['none', 'USD']}
-          value={values.format}
-        />
-      ),
+      kind: 'select',
+      options: ['none', 'USD'],
+      showType: true,
     },
     orientation: { kind: 'select' },
     min: { kind: 'number' },

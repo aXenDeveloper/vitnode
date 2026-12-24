@@ -1,8 +1,6 @@
 import {
   ArrowCounterClockwiseIcon,
-  ArrowsClockwiseIcon,
   CaretDownIcon,
-  FloppyDiskIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { SITE_SETTINGS_LIMITS } from "@vitnode/api/lib/site-settings";
@@ -13,10 +11,7 @@ import { z } from "zod";
 
 import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 
-import { DateFormat } from "@/components/date-format";
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormStickyFooter } from "@/components/form/auto-form-sticky-footer";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -37,6 +32,11 @@ import type {
 } from "./general-query";
 import type { GeneralPreviewSection } from "./previews";
 
+import {
+  RevisionAlert,
+  RevisionedFooter,
+  useRevisionedDraft,
+} from "../shared/revisioned-draft";
 import { useGeneralFields } from "./general-fields";
 import {
   draftPublicSettings,
@@ -217,7 +217,7 @@ const AdditionalOptions = ({ children }: { children: React.ReactNode }) => {
   const t = useTranslations("admin.system.general.sections.social");
 
   return (
-    <Collapsible className="flex flex-col gap-4">
+    <Collapsible className="flex flex-col">
       <CollapsibleTrigger
         render={
           <Button
@@ -234,66 +234,10 @@ const AdditionalOptions = ({ children }: { children: React.ReactNode }) => {
         />
         {t("additional")}
       </CollapsibleTrigger>
-      <CollapsibleContent className="flex flex-col gap-6">
-        {children}
+      <CollapsibleContent className="-mx-3 h-(--collapsible-panel-height) overflow-hidden px-3 transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
+        <div className="flex flex-col gap-6 pt-4">{children}</div>
       </CollapsibleContent>
     </Collapsible>
-  );
-};
-
-/**
- * Why the draft may be out of date: a save refused because someone else saved
- * first, or a newer save seen in the background. Either offers a reload.
- */
-const RevisionAlert = ({
-  conflict,
-  isReloading,
-  newer,
-  onReload,
-  onTakeNewer,
-}: {
-  conflict: boolean;
-  isReloading: boolean;
-  newer: boolean;
-  onReload: () => void;
-  onTakeNewer: () => void;
-}) => {
-  const t = useTranslations("admin.system.general");
-
-  if (conflict) {
-    return (
-      <Alert variant="warning">
-        <AlertTitle>{t("conflict.title")}</AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-3">
-          <span>{t("conflict.alert")}</span>
-          <Button
-            isLoading={isReloading}
-            onClick={onReload}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <ArrowsClockwiseIcon aria-hidden="true" />
-            {t("conflict.reload")}
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  if (!newer) return null;
-
-  return (
-    <Alert>
-      <AlertTitle>{t("newer.title")}</AlertTitle>
-      <AlertDescription className="flex flex-col items-start gap-3">
-        <span>{t("newer.desc")}</span>
-        <Button onClick={onTakeNewer} size="sm" type="button" variant="outline">
-          <ArrowsClockwiseIcon aria-hidden="true" />
-          {t("conflict.reload")}
-        </Button>
-      </AlertDescription>
-    </Alert>
   );
 };
 
@@ -316,12 +260,8 @@ export const GeneralSettingsForm = ({
   const t = useTranslations("admin.system.general");
   const config = getVitNodeConfig();
   const defaults = React.useMemo(() => generalDefaultsOf(config), [config]);
-  // What the draft was started from: refetches in the background do not
-  // replace it, so a draft is never lost to someone else's save.
-  const [base, setBase] = React.useState(data);
-  const [justSaved, setJustSaved] = React.useState(false);
-  const [conflict, setConflict] = React.useState(false);
-  const [isReloading, setIsReloading] = React.useState(false);
+  const draft = useRevisionedDraft(data, onReload);
+  const { base } = draft;
   // Uploads and library picks of this visit, on top of the saved images.
   const [added, setAdded] = React.useState<SiteSettingsAdminImage[]>([]);
   const remember = React.useCallback((more: SiteSettingsAdminImage[]) => {
@@ -336,7 +276,6 @@ export const GeneralSettingsForm = ({
     () => generalFormValuesOf(base, defaults),
     [base, defaults],
   );
-  const newerElsewhere = data.revision > base.revision;
 
   const issueMessage = ({ count, field, message }: GeneralFormIssue) =>
     message === "errors.over_limit"
@@ -397,7 +336,7 @@ export const GeneralSettingsForm = ({
         result.error.message,
       );
       if (result.error.status === 409 || body?.code === "STALE_REVISION") {
-        setConflict(true);
+        draft.markConflict();
         toast.error(t("conflict.title"), { description: t("conflict.desc") });
 
         return;
@@ -419,15 +358,8 @@ export const GeneralSettingsForm = ({
       return;
     }
 
-    const { revision } = result.data;
-    setBase(current => ({ ...current, overrides, revision }));
-    setConflict(false);
-    setJustSaved(true);
     formApi.reset(values);
-    // Picks up who saved and when; the draft stays as it is.
-    void onReload().then(fresh => {
-      if (fresh?.revision === revision) setBase(fresh);
-    });
+    draft.markSaved({ overrides, revision: result.data.revision });
     toast.success(t("toast.saved.title"), {
       description: result.data.changed
         ? t("toast.saved.desc")
@@ -435,20 +367,6 @@ export const GeneralSettingsForm = ({
     });
   };
 
-  /** Drops the draft and starts over from what is saved now. */
-  const reload = async () => {
-    setIsReloading(true);
-    try {
-      const fresh = await onReload();
-      if (fresh) {
-        setBase(fresh);
-        setConflict(false);
-        setJustSaved(false);
-      }
-    } finally {
-      setIsReloading(false);
-    }
-  };
   const fields = useGeneralFields({
     apiDefaultTitle:
       initial.siteName.inherit && data.apiDefaults.title !== defaults.siteName
@@ -472,16 +390,7 @@ export const GeneralSettingsForm = ({
                   <RestoreDefaultsButton defaults={defaults} />
                 </PageTitle>
 
-                <RevisionAlert
-                  conflict={conflict}
-                  isReloading={isReloading}
-                  newer={newerElsewhere}
-                  onReload={() => void reload()}
-                  onTakeNewer={() => {
-                    setBase(data);
-                    setJustSaved(false);
-                  }}
-                />
+                <RevisionAlert draft={draft} namespace="admin.system.general" />
 
                 {SECTIONS.map(({ fields, id }, index) => (
                   <React.Fragment key={id}>
@@ -506,25 +415,10 @@ export const GeneralSettingsForm = ({
                   </React.Fragment>
                 ))}
 
-                <AutoFormStickyFooter
-                  className="-mx-4 px-4 sm:-mx-6 sm:px-6"
-                  status={
-                    justSaved ? (
-                      t("save_bar.saved")
-                    ) : base.updatedAt ? (
-                      // One span: the note lays its children out as separate items.
-                      <span>
-                        {t("last_saved")} <DateFormat date={base.updatedAt} />
-                        {base.updatedBy
-                          ? ` · ${t("by", { name: base.updatedBy.name })}`
-                          : null}
-                      </span>
-                    ) : null
-                  }
-                >
-                  <FloppyDiskIcon aria-hidden="true" weight="duotone" />
-                  {t("save_bar.save")}
-                </AutoFormStickyFooter>
+                <RevisionedFooter
+                  draft={draft}
+                  namespace="admin.system.general"
+                />
               </div>
             )}
             onSubmit={onSubmit}

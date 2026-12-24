@@ -2,6 +2,7 @@ import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
 } from "./default-template";
 import { ActionLinkEmail } from "./ui/action-link-email";
+import { PREVIEW_USER } from "./ui/preview-user";
 
 interface VerifyEmailTemplateProps extends DefaultTemplateEmailProps {
   expiryDate: Date;
@@ -14,13 +15,7 @@ VerifyEmailTemplate.PreviewProps = {
   verifyUrl: "https://example.com/login/verify-email?token=abc123",
   expiryDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
   userIpAddress: "192.168.1.1",
-  user: {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    language: "en",
-    nameCode: "john-doe",
-  },
+  user: PREVIEW_USER,
   i18n: {
     ...DefaultTemplateEmail.PreviewProps.i18n,
     messages: {

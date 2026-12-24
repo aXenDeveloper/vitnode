@@ -3,8 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { contentSubmissionFilters } from "@/content/approvals/server/queue";
 import { requireModerator } from "@/lib/moderation/access";
-
-import { json } from "../moderation.schema";
+import { json } from "@/modules/openapi";
 
 export const approvalFiltersRoute = buildRoute({
   route: {

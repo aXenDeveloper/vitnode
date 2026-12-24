@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { isBlockedByMember } from "@/lib/user-blocks/server";
+import { json } from "@/modules/openapi";
 import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 import {
@@ -19,14 +20,10 @@ export const userBlockStatusRoute = buildRoute({
       params: z.object({ userId: zodBlockedUserIdParam }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ blocksYou: z.boolean() }),
-          },
-        },
-        description: "The member's block towards the signed-in member",
-      },
+      200: json(
+        z.object({ blocksYou: z.boolean() }),
+        "The member's block towards the signed-in member",
+      ),
       401: { description: "Not signed in" },
     },
   },

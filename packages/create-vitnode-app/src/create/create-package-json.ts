@@ -39,9 +39,6 @@ export const runtimeOf = (deploy: DeployTarget): Runtime =>
 const viteCommand = (command: "build" | "dev", runtime: Runtime): string =>
   runtime === "bun" ? `bun --bun vitnode ${command}` : `vitnode ${command}`;
 
-/**
- * Shared blocks
- */
 const oxlintScripts = {
   lint: "oxlint --type-aware",
   "lint:fix": "oxlint --type-aware --fix",
@@ -80,8 +77,15 @@ const i18nRootScripts = (pm: string, appDir: string) =>
     ]),
   );
 
+/** Compose allows only `a-z0-9_-` in `-p`, and a letter or digit first. */
+const composeProjectOf = (appName: string): string =>
+  `${appName}-vitnode-dev`
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[_-]+/, "");
+
 const dockerDevScript = (appName: string) =>
-  `docker compose -f ./docker-compose.yml -p ${appName}-vitnode-dev up -d`;
+  `docker compose -f ./docker-compose.yml -p ${composeProjectOf(appName)} up -d`;
 
 /**
  * The root of a generated monorepo.
@@ -174,20 +178,6 @@ export const apiScripts = (
  * directory and `vitnode.api.config.ts`, and it serves `/api/*` from its own
  * process - so it is the schema's owner as much as a standalone API app is, and
  * `vitnode dev` runs the database bootstrap before Vite starts.
- *
- * That line went missing in Stage 17 and it is the regression this file was
- * fixed for. The reasoning at the time was correct about the half it was looking
- * at: `init` also copied every installed plugin's pages into the host app, and a
- * plugin's routes are compiled into `src/generated/plugin-routes.gen.ts` by the app's own
- * Vite plugin now - so the *plugin* half of `init` really had nothing left to
- * do. But
- * `init` had a second responsibility nobody was auditing, and dropping the whole
- * command dropped it too: apply pending migrations and seed the roles,
- * languages and permissions a VitNode installation cannot answer a request
- * without. A fresh clone then started Vite against an empty database.
- *
- * `vitnode db:prepare` is that half, under a name that says only what it does.
- * It never touches a plugin page - see `@vitnode/core/framework/vite`.
  */
 export const singleAppScripts = (
   oxlint: boolean,
@@ -223,9 +213,6 @@ export const webScripts = (oxlint: boolean, runtime: Runtime = "node") => ({
   ...withIf(oxlint, oxlintScripts),
 });
 
-/**
- * Dependency builders
- */
 const rootDevDeps = (oxlint: boolean) => ({
   "@types/node": versionsPackageJson.typesNode,
   "@vitnode/config": "",
@@ -337,9 +324,6 @@ const webDevDeps = (oxlint: boolean) => ({
   ...withIf(oxlint, oxcDevDeps),
 });
 
-/**
- * Main
- */
 export const createPackageJSON = async ({
   appName,
   deploy = "node",
@@ -376,7 +360,6 @@ export const createPackageJSON = async ({
   const isOnlyApi = mode === "onlyApi";
   const isSingleApp = mode === "singleApp";
 
-  // 1) Root package.json (for monorepo/apiMonorepo)
   if (isApiMonorepo) {
     const rootPkg: PackageJSON = {
       name: appName,
@@ -400,7 +383,6 @@ export const createPackageJSON = async ({
     await writeJson(join(p.root, "package.json"), rootPkg);
   }
 
-  // 2) API package.json (shared by onlyApi and apiMonorepo)
   const apiPkg: PackageJSON = {
     name: isApiMonorepo ? "api" : appName,
     version: "0.1.0",
@@ -427,7 +409,6 @@ export const createPackageJSON = async ({
     vitnode: { runtime },
   };
 
-  // 3) Single app (TanStack Start + the Hono API inside one app)
   if (isSingleApp) {
     const singlePkg: PackageJSON = {
       name: monorepo ? "web" : appName,
@@ -453,7 +434,6 @@ export const createPackageJSON = async ({
     await writeJson(join(monorepo ? p.web : p.root, "package.json"), singlePkg);
   }
 
-  // 4) apiMonorepo: write API + WEB
   if (mode === "apiMonorepo") {
     await writeJson(join(p.api, "package.json"), apiPkg);
 
@@ -480,7 +460,6 @@ export const createPackageJSON = async ({
     await writeJson(join(p.web, "package.json"), webPkg);
   }
 
-  // 5) onlyApi: write API (in root or in monorepo structure if requested)
   if (isOnlyApi) {
     await writeJson(join(monorepo ? p.api : p.root, "package.json"), apiPkg);
   }

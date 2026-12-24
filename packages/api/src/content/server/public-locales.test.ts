@@ -116,8 +116,6 @@ describe("contentPublicLocaleStates", () => {
       7,
     );
 
-    // Public, and explicitly not by a translation of its own - which is what
-    // makes it a downstream consumer of the default locale's cache.
     expect(states.find(state => state.locale === "de")).toEqual({
       hasOwnTranslation: false,
       isPublic: true,
@@ -159,8 +157,6 @@ describe("contentPublicLocaleStates", () => {
   });
 
   it("makes every locale private when the record itself is a draft", async () => {
-    // Subordination: publishing a translation of a draft record puts nothing on
-    // the internet, in any language.
     const states = await contentPublicLocaleStates(
       contextWithRow({ ...draft }, [
         { ...published, languageId: 1, slug: "hello" },
@@ -195,9 +191,8 @@ describe("contentPublicLocaleStates", () => {
   });
 
   it("reads the base row from the caller when it already has one", async () => {
-    // No base query at all - so the *first* result set the fake hands out is
-    // the translations. The schedule handler holds the row its transition
-    // returned, and re-reading it could see a later edit.
+    // No base query, so the first result set the fake returns is the
+    // translations.
     const states = await contentPublicLocaleStates(
       context([{ ...published, languageId: 2, slug: "witaj" }]),
       fallbackPages,

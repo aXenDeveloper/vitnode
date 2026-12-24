@@ -4,6 +4,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 import { roleReferenceSchema as staffRoleSchema } from "../roles/lib/role-reference";
 
@@ -87,14 +88,10 @@ export const staffEntryParams = z.object({
   id: z.string().openapi({ example: "1" }),
 });
 
-export const staffEntryNotFound = {
-  content: {
-    "application/json": {
-      schema: z.object({ error: z.string() }),
-    },
-  },
-  description: "Staff entry not found",
-};
+export const staffEntryNotFound = json(
+  z.object({ error: z.string() }),
+  "Staff entry not found",
+);
 
 export const staffPermissionsSchema = z.object({
   unrestricted: z.boolean(),

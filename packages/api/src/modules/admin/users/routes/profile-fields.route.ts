@@ -24,19 +24,14 @@ import {
 } from "@/lib/profile-fields/service.server";
 import { planProfileFieldWrite } from "@/lib/profile-fields/write";
 import { getUserRoleIds } from "@/lib/user-roles";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
+import { userNotFoundResponse } from "../lib/target-user";
 
 const params = z.object({
   id: z.coerce.number().int().positive().openapi({ example: 1 }),
 });
-
-const notFound = {
-  content: {
-    "application/json": { schema: z.object({ error: z.string() }) },
-  },
-  description: "User not found",
-};
 
 const findMember = async (
   c: Parameters<typeof getUserRoleIds>[0],
@@ -83,12 +78,9 @@ export const userProfileFieldsAdminRoute = buildRoute({
       "A member's custom profile answers, staff-only and owner-only ones included (Admin only, `users:can_view_profile_fields`). Managing definitions alone does not grant this",
     request: { params },
     responses: {
-      200: {
-        content: { "application/json": { schema: profileFieldFormSchema } },
-        description: "The member's custom fields",
-      },
+      200: json(profileFieldFormSchema, "The member's custom fields"),
       403: { description: "Access Denied" },
-      404: notFound,
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {
@@ -110,40 +102,29 @@ export const updateUserProfileFieldsAdminRoute = buildRoute({
       "Change a member's custom profile answers (Admin only, `users:can_edit_profile_fields`; staff accounts also need `users:can_edit_admin`). Same validation as the member's own save; staff may fill staff-only fields and never widen the audience a member agreed to. Applied atomically",
     request: {
       params,
-      body: {
-        required: true,
-        content: { "application/json": { schema: profileFieldsWriteSchema } },
-      },
+      body: jsonBody(profileFieldsWriteSchema),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: profileFieldFormSchema } },
-        description: "The member's custom fields as they now stand",
-      },
+      200: json(
+        profileFieldFormSchema,
+        "The member's custom fields as they now stand",
+      ),
       403: { description: "Access Denied" },
-      404: notFound,
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.literal("stale_profile_fields"),
-              revision: z.string(),
-            }),
-          },
-        },
-        description: "The definitions changed since the form loaded",
-      },
-      422: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.literal("invalid_profile_fields"),
-              fields: z.array(profileFieldErrorSchema),
-            }),
-          },
-        },
-        description: "Answers refused; nothing was saved",
-      },
+      404: userNotFoundResponse,
+      409: json(
+        z.object({
+          error: z.literal("stale_profile_fields"),
+          revision: z.string(),
+        }),
+        "The definitions changed since the form loaded",
+      ),
+      422: json(
+        z.object({
+          error: z.literal("invalid_profile_fields"),
+          fields: z.array(profileFieldErrorSchema),
+        }),
+        "Answers refused; nothing was saved",
+      ),
     },
   },
   handler: async c => {

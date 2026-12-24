@@ -358,13 +358,8 @@ export function ContentDataTable<T extends DataTableTMin>({
         searchPlaceholder={searchPlaceholder}
       />
 
-      {/* THE TABLE SCROLLS, NEVER THE PAGE. `<main>` is `flex-1` with
-          `min-width: auto`, so a table wider than the shell grows the page
-          instead of overflowing inside it — measured at 1440, the page went
-          from 1201 to 1312 and the title and the last filter clipped with it.
-          A single-column grid track gives the container a definite width, which
-          the table's own `overflow-x-auto` then works against. It lives here
-          because every caller sits in that same `<main>`. */}
+      {/* The table scrolls, never the page: `<main>` has `min-width: auto`, so
+          only a grid track with a definite width lets `overflow-x-auto` work. */}
       <div className={tablePanelClassName}>
         <div
           className={expandable || rows.length === 0 ? "@container" : undefined}

@@ -57,8 +57,6 @@ describe("contentRevisionDiff", () => {
   });
 
   it("skips a field the content type no longer declares", () => {
-    // Present in both snapshots, absent from `names` - it is history, not a
-    // change, and showing it would invite a restore that cannot happen.
     const before = snapshot({ sinceRemoved: "a", title: "Hello" });
     const after = snapshot({ sinceRemoved: "b", title: "Hello" });
 

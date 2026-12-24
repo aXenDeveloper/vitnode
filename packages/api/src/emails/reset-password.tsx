@@ -2,6 +2,7 @@ import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
 } from "./default-template";
 import { ActionLinkEmail } from "./ui/action-link-email";
+import { PREVIEW_USER } from "./ui/preview-user";
 
 interface ResetPasswordEmailTemplateProps extends DefaultTemplateEmailProps {
   expiryDate: Date;
@@ -14,13 +15,7 @@ ResetPasswordEmailTemplate.PreviewProps = {
   resetUrl: "https://example.com/reset-password?token=abc123",
   expiryDate: new Date(Date.now() + 30 * 60 * 1000), // 30 minutes from now
   userIpAddress: "192.168.1.1",
-  user: {
-    id: 1,
-    name: "John Doe",
-    email: "john@example.com",
-    language: "en",
-    nameCode: "john-doe",
-  },
+  user: PREVIEW_USER,
   i18n: {
     ...DefaultTemplateEmail.PreviewProps.i18n,
     messages: {

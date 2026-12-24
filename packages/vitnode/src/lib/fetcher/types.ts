@@ -54,11 +54,9 @@ export type RegisteredPluginId = Extract<keyof ApiPluginRegistry, string>;
  * The three things a call reads off a registry entry, each behind its own
  * inference so that reading one never resolves the others.
  *
- * `ApiPluginRegistry` is an open interface, so an indexed access on it cannot be
- * proven valid for an entry some augmentation adds - hence the conditional. It
- * matches on one member at a time on purpose: a guard stated as the whole
- * contract would resolve `endpoints` too, and flattening every endpoint an
- * installation serves is work no ordinary call needs.
+ * The conditional is needed because `ApiPluginRegistry` is an open interface. It
+ * matches one member at a time: a guard on the whole contract would resolve
+ * `endpoints` too.
  */
 type ModulePathsOf<P extends RegisteredPluginId> =
   ApiPluginRegistry[P] extends { modulePaths: infer Paths extends string }
@@ -121,21 +119,13 @@ type ValidMethod<
     : Method;
 
 /**
- * The route half of a call.
+ * The route half of a call. Two things depend on this shape:
  *
- * Each field is its own type parameter intersected with what the registry says
- * is valid there. Two things depend on that shape and would break without it:
- *
- * - The intersection with the bare parameter is what keeps the literal. A field
- *   typed as the conditional alone makes the compiler compute a base constraint
- *   it cannot finish on a cold checker, and the literal widens to `string` -
- *   after which inference falls back to the union of every route and nothing is
- *   checked at all.
- * - Inferring the four fields separately, rather than the request object as a
- *   whole, is what leaves `args` typed by the route instead of by whatever the
- *   caller wrote. Excess property checking only fires against a parameter's own
- *   declared property type, so this is what rejects a key the Zod schema does
- *   not declare.
+ * - Intersecting with the bare parameter keeps the literal. The conditional
+ *   alone widens it to `string` on a cold checker, and inference falls back to
+ *   the union of every route, so nothing is checked.
+ * - Inferring the four fields separately lets the route type `args`, so a key
+ *   the Zod schema does not declare is rejected.
  */
 export interface FetcherRoute<
   P extends RegisteredPluginId,
@@ -160,15 +150,10 @@ type ChildrenOf<M extends ApiModuleContract> = Extract<
 >;
 
 /**
- * The module a path names, resolved a segment at a time.
- *
- * Every step compares against one module's own children on the `name` property
- * alone - a handful of siblings, one property each - so `admin/advanced/cron`
- * costs three small comparisons. Filtering a flat union of every endpoint the
- * plugin serves costs one comparison per endpoint instead, on every call.
- *
- * Indexed access rather than `infer`: both answer the same type, and the extra
- * conditional an `infer` needs is paid at every segment of every call.
+ * The module a path names, resolved a segment at a time: comparing only a
+ * module's own children is far cheaper than filtering a flat union of every
+ * endpoint on every call. Indexed access rather than `infer`, whose extra
+ * conditional would be paid at every segment.
  */
 type ResolveModule<
   Modules extends readonly ApiModuleContract[],
@@ -334,11 +319,8 @@ export type InferResponseType<RouteCfg> = RouteCfg extends {
 /**
  * One endpoint as the four fields that identify it.
  *
- * Deliberately without `args`: this union holds every endpoint the installation
- * serves, and inferring each one's Zod body, params and query here would make
- * every call site pay for the arguments of every *other* route. A call's own
- * arguments are resolved once, from the route it selected - see
- * {@link FetcherCall}.
+ * Deliberately without `args`: inferring every endpoint's Zod types here would
+ * make each call site pay for all of them. See {@link FetcherCall}.
  */
 type RequestForEndpoint<E> = E extends ApiEndpoint
   ? {
@@ -352,12 +334,9 @@ type RequestForEndpoint<E> = E extends ApiEndpoint
 /**
  * Every call the configured plugins accept, as one discriminated union.
  *
- * `plugin`, `module`, `path` and `method` are literal in every member, so the
- * compiler picks the endpoint a caller wrote rather than testing members one by
- * one - and reports a wrong `method` or `args` against that endpoint instead of
- * against the whole union. It is also what a completion inside a call reads:
- * one indexed access into a union the compiler has already built, where
- * enumerating a plugin's module paths used to re-walk its module tree.
+ * `plugin`, `module`, `path` and `method` are literal in every member, so a wrong
+ * `method` or `args` is reported against the endpoint the caller wrote, not the
+ * whole union.
  */
 export type ApiRequest = RequestForEndpoint<AllEndpoints>;
 

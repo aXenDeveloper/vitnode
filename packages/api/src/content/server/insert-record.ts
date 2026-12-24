@@ -71,9 +71,8 @@ export const insertContentRecord = async (
     })
     .returning(ownSelection());
 
-  // In the same transaction as the row it belongs to: a create that
-  // committed its categories and rolled back its article would leave
-  // junction rows pointing at nothing.
+  // In the row's transaction, or a rolled-back create would leave junction rows
+  // pointing at nothing.
   const itemId = requireContentId(definition.idStrategy, row.id, contentTypeId);
   if (store?.enabled) await store.write(tx, itemId, parsed);
 

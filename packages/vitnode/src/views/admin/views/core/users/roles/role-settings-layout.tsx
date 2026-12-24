@@ -1,5 +1,6 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { getBy, useSelector } from "@tanstack/react-form";
 import { cn } from "cn";
 import React from "react";
@@ -230,10 +231,7 @@ const NavDot = ({ count }: { count: number }) => {
   return (
     <span
       aria-label={count ? t("unsaved_count", { count }) : undefined}
-      className={cn(
-        "ms-auto size-1.5 shrink-0 rounded-full bg-amber-500",
-        POP_IN,
-      )}
+      className={cn("bg-warn ms-auto size-1.5 shrink-0 rounded-full", POP_IN)}
       data-on={count ? "" : undefined}
       role={count ? "img" : undefined}
     />
@@ -260,7 +258,7 @@ const Footer = ({
       >
         <span
           aria-hidden
-          className={cn("size-1.5 shrink-0 rounded-full bg-amber-500", POP_IN)}
+          className={cn("bg-warn size-1.5 shrink-0 rounded-full", POP_IN)}
           data-on={isDirty ? "" : undefined}
         />
         <ValueSwap swapKey={isDirty ? "dirty" : "clean"}>
@@ -283,7 +281,8 @@ const Footer = ({
           type="button"
           variant="ghost"
         >
-          {t("discard")}
+          <ArrowCounterClockwiseIcon aria-hidden />
+          <span className="max-[24rem]:sr-only">{t("discard")}</span>
         </Button>
         <AutoFormSubmitButton disabled={!isDirty}>
           {submitLabel}
@@ -398,7 +397,7 @@ export const RoleSettingsLayout = ({
                   <button
                     aria-current={isActive ? "location" : undefined}
                     className={cn(
-                      "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 @max-xl/role-editor:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-[0.97]",
+                      "text-foreground/75 hover:text-foreground focus-visible:ring-ring/50 @max-xl/role-editor:hover:bg-muted relative flex shrink-0 items-center gap-3 rounded-md px-3 py-2 text-start text-sm transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-[0.97] pointer-coarse:py-3",
                       isActive &&
                         "text-foreground @max-xl/role-editor:bg-muted",
                     )}

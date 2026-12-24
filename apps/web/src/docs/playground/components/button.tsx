@@ -10,18 +10,10 @@ import {
   WarningIcon,
 } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@vitnode/core/components/ui/toggle-group'
 
+import { iconText } from '../icon-text'
 import { iconWeight } from '../icon-weight'
-import {
-  definePlayground,
-  PlaygroundSelect,
-  PlaygroundText,
-  unlessDefault,
-} from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 const ICONS = {
   ArrowRightIcon,
@@ -101,41 +93,11 @@ export default definePlayground<Values>({
   controls: {
     variant: { kind: 'select' },
     size: { kind: 'select' },
-    children: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <div className="flex flex-col gap-2">
-          <PlaygroundText
-            id={id}
-            onChange={(children) => set({ children })}
-            value={values.children}
-          />
-          <div className="flex flex-wrap gap-2">
-            <div className="w-48">
-              <PlaygroundSelect
-                id={`${id}-icon`}
-                onChange={(icon) => set({ icon: icon as IconName })}
-                options={['none', ...Object.keys(ICONS)]}
-                value={values.icon}
-              />
-            </div>
-            <ToggleGroup
-              aria-label="Icon position"
-              disabled={values.icon === 'none' || isIconSize(values.size)}
-              onValueChange={(value: string[]) => {
-                const [next] = value
-                if (next === 'start' || next === 'end')
-                  set({ iconPosition: next })
-              }}
-              value={[values.iconPosition]}
-            >
-              <ToggleGroupItem value="start">Start</ToggleGroupItem>
-              <ToggleGroupItem value="end">End</ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-        </div>
-      ),
-    },
+    children: iconText({
+      icons: ICONS,
+      isPositionFixed: (values) => isIconSize(values.size),
+      label: 'Button icon',
+    }),
     isLoading: { kind: 'boolean' },
     disabled: { kind: 'boolean' },
     disabledTooltip: {

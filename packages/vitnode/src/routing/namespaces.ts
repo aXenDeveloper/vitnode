@@ -30,8 +30,7 @@ export const namespaceProblem = (value: unknown): null | string => {
   }
 
   for (const segment of segments) {
-    // `core..global`, a leading dot, a trailing dot - all malformed, and all of
-    // them paths that would walk somewhere nobody meant.
+    // Rejects `core..global` and a leading or trailing dot.
     if (segment.length === 0) return "must not contain an empty segment.";
     if (UNSAFE_NAMESPACE_SEGMENTS.has(segment)) {
       return "contains a forbidden segment.";
@@ -42,15 +41,10 @@ export const namespaceProblem = (value: unknown): null | string => {
 };
 
 /**
- * A namespace list in a form two writers cannot spell differently.
- *
- * De-duplicated and sorted by **code unit**, not by `localeCompare`: this list
- * is written into a generated file, and a manifest that reorders itself on a
- * machine with a different locale is a diff that only appears on someone else's
- * laptop.
- *
- * Normalisation only - it assumes strings and says nothing about whether they
- * are acceptable. That is {@link namespaceProblem}'s job.
+ * A namespace list in a form two writers cannot spell differently:
+ * de-duplicated and sorted by code unit, not by `localeCompare`, so the
+ * generated file does not depend on the machine's locale. It does not validate;
+ * that is {@link namespaceProblem}'s job.
  */
 export const normalizeNamespaceList = (
   namespaces: readonly string[],

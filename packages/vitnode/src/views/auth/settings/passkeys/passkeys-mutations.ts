@@ -2,6 +2,7 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirmation";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 import type { PasskeyCeremonyFailure } from "../../passkeys/webauthn";
 import type { Passkey } from "./passkeys-query";
@@ -53,16 +54,10 @@ const failed = <Failure>(failure: Failure) => ({ failure, ok: false as const });
 
 const forbiddenReason = async (
   response: Response,
-): Promise<"admin_session_required" | "reauthentication_required"> => {
-  const body: unknown = await response.json().catch(() => null);
-
-  return body !== null &&
-    typeof body === "object" &&
-    "error" in body &&
-    body.error === "reauthentication_required"
+): Promise<"admin_session_required" | "reauthentication_required"> =>
+  (await errorCodeOf(response)) === "reauthentication_required"
     ? "reauthentication_required"
     : "admin_session_required";
-};
 
 export const addPasskeyInBrowser: AddPasskey = async () => {
   try {

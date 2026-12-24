@@ -2,15 +2,14 @@ import React from "react";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { FormControl, FormMessage } from "../../ui/form";
+import { FormControl } from "../../ui/form";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSeparator,
   InputOTPSlot,
 } from "../../ui/input-otp";
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 const DEFAULT_CODE_LENGTH = 6;
 
@@ -49,12 +48,9 @@ export const AutoFormInputOTP = ({
   maxLength,
   pattern,
   onChange,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
-  // oxlint-disable-next-line no-unused-vars
-  children,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
+  children: _children,
   ...props
 }: AutoFormInputOTPProps) => {
   const length = maxLength ?? otherProps.maxLength ?? DEFAULT_CODE_LENGTH;
@@ -64,17 +60,13 @@ export const AutoFormInputOTP = ({
   );
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={otherProps.isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={otherProps.isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <FormControl>
         <InputOTP
           disabled={field.disabled}
@@ -103,9 +95,6 @@ export const AutoFormInputOTP = ({
           ))}
         </InputOTP>
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

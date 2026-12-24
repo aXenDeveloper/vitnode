@@ -50,6 +50,11 @@ import {
 export const DEFAULT_IMAGE_INPUT_TOKENS = 2_000;
 const PROMPT_OVERHEAD_TOKENS = 64;
 const LEASE_SLACK_MS = 60_000;
+const NO_TELEMETRY = {
+  isEnabled: false,
+  recordInputs: false,
+  recordOutputs: false,
+};
 
 export interface AiRunRequest {
   action: string;
@@ -181,6 +186,22 @@ export class AiRunner {
   private readonly models: AIModelDefinition[];
   private readonly registry: AiActionRegistry;
 
+  private async beginCall(
+    model: ResolvedModel,
+    runId: number,
+    attempt: number,
+    startedAt: Date,
+  ): Promise<number> {
+    return await this.ledger.beginCall({
+      attempt,
+      modelId: model.definition.id,
+      provider: model.provider,
+      providerModelId: model.providerModelId,
+      runId,
+      startedAt,
+    });
+  }
+
   private async callOnce(
     sdk: typeof AiSdk,
     plan: ExecutionPlan,
@@ -191,14 +212,7 @@ export class AiRunner {
   ): Promise<{ outcome: CallOutcome; output?: unknown; text?: string }> {
     const { definition } = plan.action;
     const startedAt = new Date();
-    const callId = await this.ledger.beginCall({
-      attempt,
-      modelId: model.definition.id,
-      provider: model.provider,
-      providerModelId: model.providerModelId,
-      runId,
-      startedAt,
-    });
+    const callId = await this.beginCall(model, runId, attempt, startedAt);
     const abortSignal = combineSignals(signal, plan.timeoutMs);
 
     try {
@@ -209,11 +223,7 @@ export class AiRunner {
         maxRetries: 0,
         model: model.definition.model,
         stopWhen: sdk.stepCountIs(plan.maxSteps),
-        telemetry: {
-          isEnabled: false,
-          recordInputs: false,
-          recordOutputs: false,
-        },
+        telemetry: NO_TELEMETRY,
         ...(definition.output === "object"
           ? { output: sdk.Output.object({ schema: definition.outputSchema }) }
           : {}),
@@ -240,25 +250,10 @@ export class AiRunner {
                 usage: result.usage,
               }),
             ];
-      await this.ledger.finishCall(callId, {
-        ...first,
-        finishedAt: new Date(),
-        pricingSnapshot: model.pricing?.pricing ?? null,
-      });
+      await this.finishCall(callId, model, first);
       for (const extra of rest) {
-        const extraId = await this.ledger.beginCall({
-          attempt,
-          modelId: model.definition.id,
-          provider: model.provider,
-          providerModelId: model.providerModelId,
-          runId,
-          startedAt,
-        });
-        await this.ledger.finishCall(extraId, {
-          ...extra,
-          finishedAt: new Date(),
-          pricingSnapshot: model.pricing?.pricing ?? null,
-        });
+        const extraId = await this.beginCall(model, runId, attempt, startedAt);
+        await this.finishCall(extraId, model, extra);
       }
 
       return {
@@ -271,11 +266,7 @@ export class AiRunner {
       if (outcome.errorCode === "AI_PROVIDER_FAILED") {
         await this.logProviderFailure(model, error);
       }
-      await this.ledger.finishCall(callId, {
-        ...outcome,
-        finishedAt: new Date(),
-        pricingSnapshot: model.pricing?.pricing ?? null,
-      });
+      await this.finishCall(callId, model, outcome);
 
       return { outcome };
     }
@@ -469,7 +460,19 @@ export class AiRunner {
       userId: actor.userId,
     });
 
-    throw new AiError(lastError, failureMessage(lastError), { runId });
+    throw runError(lastError, runId);
+  }
+
+  private async finishCall(
+    callId: number,
+    model: ResolvedModel,
+    outcome: CallOutcome,
+  ): Promise<void> {
+    await this.ledger.finishCall(callId, {
+      ...outcome,
+      finishedAt: new Date(),
+      pricingSnapshot: model.pricing?.pricing ?? null,
+    });
   }
 
   private leaseMs(plan: ExecutionPlan): number {
@@ -797,11 +800,7 @@ export class AiRunner {
       const outputSent = !delivered && text.length > 0;
       signal?.removeEventListener("abort", forward);
       if (callId !== null) {
-        await this.ledger.finishCall(callId, {
-          ...outcome,
-          finishedAt: new Date(),
-          pricingSnapshot: model.pricing?.pricing ?? null,
-        });
+        await this.finishCall(callId, model, outcome);
       }
       const settled = await this.settle(runId, {
         delivered,
@@ -836,25 +835,14 @@ export class AiRunner {
       pull: async streamController => {
         try {
           if (!active) {
-            callId = await this.ledger.beginCall({
-              attempt: 1,
-              modelId: model.definition.id,
-              provider: model.provider,
-              providerModelId: model.providerModelId,
-              runId,
-              startedAt: new Date(),
-            });
+            callId = await this.beginCall(model, runId, 1, new Date());
             const stream = sdk.streamText({
               ...promptArgs(plan.prompt),
               abortSignal: combineSignals(controller.signal, plan.timeoutMs),
               maxOutputTokens: plan.maxOutputTokens,
               maxRetries: 0,
               model: model.definition.model,
-              telemetry: {
-                isEnabled: false,
-                recordInputs: false,
-                recordOutputs: false,
-              },
+              telemetry: NO_TELEMETRY,
             });
             active = { reader: stream.textStream.getReader(), stream };
           }
@@ -870,23 +858,17 @@ export class AiRunner {
             active.stream.usage,
             active.stream.finalStep,
           ]);
-          const metadata = finalStep.providerMetadata;
-          const response = finalStep.response;
           const outcome = this.describeCall(model, {
             images: plan.promptImages,
-            metadata,
-            responseId: response.id,
-            responseModelId: response.modelId,
+            metadata: finalStep.providerMetadata,
+            responseId: finalStep.response.id,
+            responseModelId: finalStep.response.modelId,
             usage,
           });
           const parsed = this.validateOutput(plan, text, undefined);
           if (!parsed.ok) {
             await finish(outcome, false, "AI_INVALID_OUTPUT");
-            const error = new AiError(
-              "AI_INVALID_OUTPUT",
-              failureMessage("AI_INVALID_OUTPUT"),
-              { runId },
-            );
+            const error = runError("AI_INVALID_OUTPUT", runId);
             rejectResult(error);
             streamController.error(error);
 
@@ -912,10 +894,9 @@ export class AiRunner {
             controller.signal,
           );
           await finish(outcome, false, outcome.errorCode);
-          const aiError = new AiError(
+          const aiError = runError(
             outcome.errorCode ?? "AI_PROVIDER_FAILED",
-            failureMessage(outcome.errorCode ?? "AI_PROVIDER_FAILED"),
-            { runId },
+            runId,
           );
           rejectResult(aiError);
           streamController.error(aiError);
@@ -940,9 +921,7 @@ export class AiRunner {
           false,
           "AI_CANCELED",
         );
-        rejectResult(
-          new AiError("AI_CANCELED", failureMessage("AI_CANCELED"), { runId }),
-        );
+        rejectResult(runError("AI_CANCELED", runId));
       },
     });
 
@@ -1077,3 +1056,6 @@ const FAILURE_MESSAGES: Partial<Record<AiErrorCode, string>> = {
 
 export const failureMessage = (code: AiErrorCode): string =>
   FAILURE_MESSAGES[code] ?? "The AI request failed.";
+
+const runError = (code: AiErrorCode, runId: number): AiError =>
+  new AiError(code, failureMessage(code), { runId });

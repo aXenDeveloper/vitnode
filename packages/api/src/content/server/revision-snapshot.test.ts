@@ -74,8 +74,6 @@ describe("contentRevisionSnapshot", () => {
   });
 
   it("survives a JSON round trip unchanged", () => {
-    // The whole point of flattening: a snapshot read back years later needs
-    // nothing but `JSON.parse`.
     expect(JSON.parse(JSON.stringify(snapshot))).toEqual(snapshot);
   });
 
@@ -98,8 +96,6 @@ describe("contentRevisionSnapshot", () => {
   });
 
   it("refuses to stringify an unrecognised value", () => {
-    // A future column type must not smuggle "[object Object]" into a snapshot
-    // and have a restore write it back as a real value.
     const odd = contentRevisionSnapshot(testEditorialPostContentType, {
       ...row,
       title: { nested: true },

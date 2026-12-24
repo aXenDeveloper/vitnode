@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   CaretRightIcon,
   ChatTeardropTextIcon,
@@ -14,20 +13,14 @@ import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { TooltipWithContent } from "@/components/ui/tooltip";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { WarnDialog } from "@/tanstack/moderation/warn-button";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { ModcpRequestError } from "@/views/moderation/modcp/modcp-query";
 import { PersonName } from "@/views/moderation/modcp/report-tone";
 import {
@@ -51,6 +44,7 @@ import {
 import {
   LiftLabel,
   reasonTextOf,
+  RestrictionStatus,
   SuspensionLength,
   SuspensionNode,
   SuspensionTitle,
@@ -241,8 +235,6 @@ const EntryRow = ({
 
 const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
   const t = useTranslations("core.moderation.profile_card");
-  const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
   const tTypes = useTranslations("core.moderation.warn.sanctions.types");
   const restriction = standing.restrictions.at(0);
 
@@ -261,17 +253,7 @@ const StatusLine = ({ standing }: { standing: ProfileStanding }) => {
         FEEDBACK_TONE_TEXT.destructive,
       )}
     >
-      {restriction.type === "suspension"
-        ? restriction.endsAt
-          ? t("suspended_until", {
-              relative: format.relativeTime(restriction.endsAt, now),
-            })
-          : t("suspended_indefinitely")
-        : restriction.endsAt
-          ? t(`restricted_until.${restriction.type}`, {
-              relative: format.relativeTime(restriction.endsAt, now),
-            })
-          : t(`restricted_indefinitely.${restriction.type}`)}
+      <RestrictionStatus restriction={restriction} />
       {restriction.fromRole ? (
         <span className="text-muted-foreground block font-normal">
           {t("from_role", { type: tTypes(restriction.type) })}
@@ -291,12 +273,10 @@ const StandingCard = ({
   const t = useTranslations("core.moderation.profile_card");
   const titleId = React.useId();
   const [target, setTarget] = React.useState<StandingTarget>(null);
-  const [shownTarget, setShownTarget] = React.useState(target);
+  const shownTarget = useLastPresent(target);
   const [confirm, setConfirm] = React.useState<StandingConfirm>(null);
-  const [shownConfirm, setShownConfirm] = React.useState(confirm);
+  const shownConfirm = useLastPresent(confirm);
   const [warning, setWarning] = React.useState(false);
-  if (target && target !== shownTarget) setShownTarget(target);
-  if (confirm && confirm !== shownConfirm) setShownConfirm(confirm);
 
   const suspension = activeSanctionOf(standing);
   const entries = standingEntries(standing);
@@ -396,7 +376,7 @@ const StandingCard = ({
       {entries.length > 0 ? (
         <div className="flex justify-end border-t px-2 py-1.5">
           <Link
-            className="text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3"
+            className="text-foreground focus-visible:ring-ring/50 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 pointer-coarse:min-h-11"
             to={standing.seeAllHref}
           >
             {t("see_all")}
@@ -545,25 +525,17 @@ export const ProfileWarnings = ({
     if (forbidden(query.error)) return null;
 
     return (
-      <Empty className="border" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="border"
+        description={t("load_error.desc")}
+        icon={<ChatTeardropTextIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: t("retry"),
+          onClick: () => void query.refetch(),
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 

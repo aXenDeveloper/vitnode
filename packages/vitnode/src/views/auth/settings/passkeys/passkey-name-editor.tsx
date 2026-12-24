@@ -1,3 +1,4 @@
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import { PASSKEY_NAME_MAX_LENGTH } from "@vitnode/api/lib/passkey";
 import React from "react";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 import { AutoForm, AutoFormSubmitButton } from "@/components/form/auto-form";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { Button } from "@/components/ui/button";
+import { isCoarsePointer } from "@/lib/coarse-pointer";
 
 import type { RenamePasskey } from "./passkeys-mutations";
 
@@ -26,9 +28,7 @@ export const PasskeyNameEditor = ({
   const t = useTranslations("core.auth.settings.passkeys");
   const tGlobal = useTranslations("core.global");
   const tErrors = useTranslations("core.global.errors");
-  const [autoFocus] = React.useState(
-    () => !window.matchMedia("(pointer: coarse)").matches,
-  );
+  const [autoFocus] = React.useState(() => !isCoarsePointer());
 
   const formSchema = z.object({
     name: z.string().trim().min(1).max(PASSKEY_NAME_MAX_LENGTH).default(name),
@@ -85,7 +85,10 @@ export const PasskeyNameEditor = ({
             <Button onClick={onClose} type="button" variant="ghost">
               {tGlobal("cancel")}
             </Button>
-            <AutoFormSubmitButton>{t("rename.save")}</AutoFormSubmitButton>
+            <AutoFormSubmitButton>
+              <CheckIcon aria-hidden="true" />
+              {t("rename.save")}
+            </AutoFormSubmitButton>
           </div>
         </>
       )}

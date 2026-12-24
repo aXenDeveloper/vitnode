@@ -79,31 +79,56 @@ const requestArgs = (target: ContentContainerApiTarget) => ({
   prefixPath: "/admin",
 });
 
-export const fetchContentContainers = async (
+const read = async <TSchema extends z.ZodType>(
   target: ContentContainerApiTarget,
-  { signal }: { signal?: AbortSignal } = {},
-): Promise<AdminContentContainer[]> => {
+  {
+    description,
+    schema,
+    signal,
+    ...request
+  }: {
+    description: string;
+    params?: Record<string, number>;
+    path: string;
+    schema: TSchema;
+    signal?: AbortSignal;
+  },
+): Promise<z.infer<TSchema>> => {
   const response = await rawFetcher({
     ...requestArgs(target),
+    ...request,
     method: "get",
     options: { signal },
-    path: "/",
   });
 
   if (!response.ok) {
-    throw new AdminRequestError(response.status, describe(target));
+    throw new AdminRequestError(response.status, description);
   }
 
-  const parsed = listSchema.safeParse(await response.json());
+  const parsed = schema.safeParse(await response.json());
   if (!parsed.success) {
     throw new AdminRequestError(
       response.status,
-      describe(target),
+      description,
       "the API returned a response this collection does not describe",
     );
   }
 
-  return parsed.data.items;
+  return parsed.data;
+};
+
+export const fetchContentContainers = async (
+  target: ContentContainerApiTarget,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<AdminContentContainer[]> => {
+  const { items } = await read(target, {
+    description: describe(target),
+    path: "/",
+    schema: listSchema,
+    signal,
+  });
+
+  return items;
 };
 
 export type ContentContainerMutationResult<T> =
@@ -220,29 +245,15 @@ export const fetchContentContainerUsage = async (
   id: number,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<AdminContentContainerUsage[]> => {
-  const description = `the content of container ${String(id)} in ${describe(target)}`;
-  const response = await rawFetcher({
-    ...requestArgs(target),
-    method: "get",
-    options: { signal },
+  const { items } = await read(target, {
+    description: `the content of container ${String(id)} in ${describe(target)}`,
     params: { id },
     path: "/{id}/usage",
+    schema: usageSchema,
+    signal,
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, description);
-  }
-
-  const parsed = usageSchema.safeParse(await response.json());
-  if (!parsed.success) {
-    throw new AdminRequestError(
-      response.status,
-      description,
-      "the API returned a response this collection does not describe",
-    );
-  }
-
-  return parsed.data.items;
+  return items;
 };
 
 const policySourceSchema = z.union([
@@ -276,31 +287,14 @@ export const fetchContentContainerPolicies = async (
   target: ContentContainerApiTarget,
   id: number,
   { signal }: { signal?: AbortSignal } = {},
-): Promise<AdminContentContainerPolicyReport> => {
-  const description = `the publishing rules of container ${String(id)} in ${describe(target)}`;
-  const response = await rawFetcher({
-    ...requestArgs(target),
-    method: "get",
-    options: { signal },
+): Promise<AdminContentContainerPolicyReport> =>
+  await read(target, {
+    description: `the publishing rules of container ${String(id)} in ${describe(target)}`,
     params: { id },
     path: "/{id}/policies",
+    schema: policyReportSchema,
+    signal,
   });
-
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, description);
-  }
-
-  const parsed = policyReportSchema.safeParse(await response.json());
-  if (!parsed.success) {
-    throw new AdminRequestError(
-      response.status,
-      description,
-      "the API returned a response this collection does not describe",
-    );
-  }
-
-  return parsed.data;
-};
 
 export const updateContentContainerPolicies = async (
   target: ContentContainerApiTarget,

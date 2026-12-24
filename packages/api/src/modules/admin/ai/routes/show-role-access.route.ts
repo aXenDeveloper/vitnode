@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_ai_role_permissions, core_ai_role_policies } from "@/database/ai";
 import { core_roles } from "@/database/roles";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { decimalOrNull } from "../lib/decimal-or-null";
 
@@ -19,43 +20,39 @@ export const getAiRoleAccessAdminRoute = buildRoute({
       query: z.object({ roleId: z.coerce.number().int().optional() }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              permissions: z.array(
+      200: json(
+        z.object({
+          permissions: z.array(
+            z.object({
+              actions: z.array(
                 z.object({
-                  actions: z.array(
-                    z.object({
-                      description: z.string(),
-                      icon: z.string().nullable(),
-                      key: z.string(),
-                      title: z.string(),
-                    }),
-                  ),
-                  defaultGranted: z.boolean(),
+                  description: z.string(),
+                  icon: z.string().nullable(),
                   key: z.string(),
+                  title: z.string(),
                 }),
               ),
-              role: z
-                .object({
-                  grants: z.array(
-                    z.object({
-                      dailyLimit: z.number().nullable(),
-                      granted: z.boolean(),
-                      permission: z.string(),
-                    }),
-                  ),
-                  monthlyPoints: z.string().nullable(),
-                  root: z.boolean(),
-                  unlimited: z.boolean(),
-                })
-                .nullable(),
+              defaultGranted: z.boolean(),
+              key: z.string(),
             }),
-          },
-        },
-        description: "AI access of a role",
-      },
+          ),
+          role: z
+            .object({
+              grants: z.array(
+                z.object({
+                  dailyLimit: z.number().nullable(),
+                  granted: z.boolean(),
+                  permission: z.string(),
+                }),
+              ),
+              monthlyPoints: z.string().nullable(),
+              root: z.boolean(),
+              unlimited: z.boolean(),
+            })
+            .nullable(),
+        }),
+        "AI access of a role",
+      ),
     },
   },
   handler: async c => {

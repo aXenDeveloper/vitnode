@@ -159,12 +159,9 @@ export const switchLocaleOn = async (
     return;
   }
 
-  // Fetched before the URL moves, not after. The location store updates the
-  // moment history does, so the provider re-renders under the new locale - and
-  // therefore the new query key - while the root loader is still resolving it.
-  // That is a suspend, and a suspend caused by a store update cannot be
-  // deferred: the page would blank for a round trip. Warmed first, the switch
-  // is a re-render with the messages already in hand.
+  // Fetched before the URL moves: the provider re-renders under the new locale
+  // as soon as history does, and a suspend caused by a store update cannot be
+  // deferred, so the page would blank for a round trip.
   await warmMessages(router, locale, readHost);
 
   if (plan.kind === "history") router.history.push(plan.href);
@@ -177,9 +174,9 @@ export const useSwitchLocale = () => {
   const router = useRouter();
 
   return (locale: string) => {
-    // Remembered for the routes whose URL carries no locale - `/admin` - and for
-    // the next visit. `Secure` only over HTTPS: set on plain `http://localhost`
-    // the browser drops it without a word, and the choice never sticks.
+    // Remembered for the routes whose URL carries no locale (`/admin`) and for
+    // the next visit. `Secure` only over HTTPS: on plain `http://localhost` the
+    // browser silently drops it.
     if (
       getIntlRuntime().localeRouting.isSupportedLocale(locale) &&
       planFor(router, locale, readRequestHost).kind !== "document"

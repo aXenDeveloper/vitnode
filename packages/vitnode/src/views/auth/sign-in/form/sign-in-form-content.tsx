@@ -1,13 +1,12 @@
-import { EnvelopeIcon, LockIcon } from "@phosphor-icons/react/ssr";
+import { SignInIcon } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormInput } from "@/components/form/fields/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { useFormApi } from "@/components/ui/form";
-import { InputGroupAddon } from "@/components/ui/input-group";
+import { CurrentPasswordInput, EmailInput } from "@/views/auth/auth-inputs";
 
 import type { PasswordReset } from "../../password-reset/form/use-password-reset-form";
 
@@ -73,36 +72,21 @@ export const SignInFormContent = ({
           {
             id: "email",
             component: props => (
-              <AutoFormInput
-                autoComplete="email"
-                inputMode="email"
-                label={t("email.label")}
-                {...props}
-              >
-                <InputGroupAddon>
-                  <EnvelopeIcon aria-hidden weight="duotone" />
-                </InputGroupAddon>
-              </AutoFormInput>
+              <EmailInput label={t("email.label")} {...props} />
             ),
           },
           {
             id: "password",
             component: props => (
-              <AutoFormInput
-                autoComplete="current-password"
+              <CurrentPasswordInput
                 label={t("password.label")}
                 labelRight={
                   reset?.canRequest ? (
                     <ResetPasswordButton reset={reset} />
                   ) : undefined
                 }
-                type="password"
                 {...props}
-              >
-                <InputGroupAddon>
-                  <LockIcon aria-hidden weight="duotone" />
-                </InputGroupAddon>
-              </AutoFormInput>
+              />
             ),
           },
         ]}
@@ -110,7 +94,12 @@ export const SignInFormContent = ({
         onSubmit={onSubmit}
         submitButtonProps={{
           className: "w-full",
-          children: t("submit"),
+          children: (
+            <>
+              <SignInIcon aria-hidden />
+              {t("submit")}
+            </>
+          ),
         }}
       />
     </AuthStep>

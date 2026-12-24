@@ -23,18 +23,9 @@ export const Highlight = ({ text }: { text: string }) => (
 );
 
 /**
- * The schemes a search result is allowed to link to.
- *
- * An allowlist rather than a denylist, and that direction is the whole point. A
- * search document's `url` is written by whichever plugin indexed it, so this is
- * data, not code - and the previous rule ("anything with a scheme is external,
- * render it in an `<a href>`") happily passed `javascript:` and
- * `data:text/html,...` straight through. React 19 blocks `javascript:` at
- * render, but that is React's backstop, not this component's policy, and it
- * covers neither `data:` nor whatever the next scheme turns out to be.
- *
- * `mailto:` and `tel:` are here because a plugin indexing a contact record has
- * a real reason to emit them. Anything outside this set is refused.
+ * The schemes a search result may link to. An allowlist, because a document's
+ * `url` is written by whichever plugin indexed it: `javascript:`, `data:` and
+ * any other scheme are refused.
  */
 const SAFE_EXTERNAL_SCHEMES: ReadonlySet<string> = new Set([
   "http:",
@@ -44,12 +35,9 @@ const SAFE_EXTERNAL_SCHEMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Control characters and spaces removed, because they hide a scheme:
- * `java\nscript:` and `\u0000javascript:` are both followed by a browser.
- *
- * Printable ASCII without spaces needs no copy. Otherwise filter code points: a character
- * class containing a literal NUL is what `no-control-regex` exists to catch,
- * and the intent - "drop anything at or below a space" - reads better this way.
+ * Drops control characters and spaces, because they hide a scheme: browsers
+ * follow both `java\nscript:` and `\u0000javascript:`. Printable ASCII is
+ * returned as is.
  */
 const withoutControlCharacters = (value: string): string =>
   /^[!-~]*$/.test(value)
@@ -61,15 +49,10 @@ export type SearchFeedHrefKind = "external" | "internal" | "unsafe";
 /**
  * What kind of destination an indexed `url` is.
  *
- * - `internal` - a path this app routes. The router's `Link` gets it.
- * - `external` - an allowlisted scheme, or a protocol-relative `//host/path`
- *   (kept because it is existing behaviour). A bare `<a>` gets it; no router
- *   would accept it anyway.
- * - `unsafe` - everything else. Nothing gets it: {@link ResultLink} renders the
- *   title as text. A result that cannot be linked to safely is still a result.
- *
- * Exported for the tests, which is the only way to state the policy directly
- * rather than through rendered markup.
+ * - `internal` - a path this app routes, for the router's `Link`.
+ * - `external` - an allowlisted scheme, or a protocol-relative `//host/path`,
+ *   for a bare `<a>`.
+ * - `unsafe` - everything else: {@link ResultLink} renders the title as text.
  */
 export const classifySearchFeedHref = (href: string): SearchFeedHrefKind => {
   const cleaned = withoutControlCharacters(href);

@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseContentPublicWriteRejection } from "@vitnode/api/content/conflicts";
 import {
@@ -267,6 +268,7 @@ export const useContentPublicWrite = <
             size="sm"
             variant="outline"
           >
+            <CheckIcon aria-hidden="true" />
             {t("conflict.keep")}
           </Button>
         ) : null}
@@ -277,6 +279,7 @@ export const useContentPublicWrite = <
           size="sm"
           variant="ghost"
         >
+          <ArrowClockwiseIcon aria-hidden="true" />
           {t("conflict.reload")}
         </Button>
       </div>

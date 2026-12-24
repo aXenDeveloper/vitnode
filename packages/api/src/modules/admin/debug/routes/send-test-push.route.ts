@@ -6,6 +6,7 @@ import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { DeviceModel } from "@/models/device";
 import { sendTestPush } from "@/models/notifications/push-delivery";
 import { isPushConfigured } from "@/models/notifications/shared";
+import { json } from "@/modules/openapi";
 
 export const sendTestPushDebugAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.system.canTestPush,
@@ -15,15 +16,10 @@ export const sendTestPushDebugAdminRoute = buildRoute({
       "Send a test push to the administrator's own browser, to check that web push is configured. Push must be on in this browser (Settings -> Notifications).",
     path: "/send-test-push",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ removed: z.number(), sent: z.number() }),
-          },
-        },
-        description:
-          "The push services' answers: `sent` accepted, `removed` expired subscriptions",
-      },
+      200: json(
+        z.object({ removed: z.number(), sent: z.number() }),
+        "The push services' answers: `sent` accepted, `removed` expired subscriptions",
+      ),
       400: { description: "Push is not configured" },
       403: { description: "Access Denied" },
       404: { description: "Push is not on in this browser" },

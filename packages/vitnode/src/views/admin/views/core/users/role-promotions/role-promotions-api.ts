@@ -12,11 +12,12 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminAction,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_ROLE_PROMOTIONS_SCREEN,
   adminScopedQueryKey,
@@ -24,8 +25,6 @@ import {
 } from "@/views/admin/views/core/shared/admin-scope";
 
 export const PROMOTION_HISTORY_PAGE_SIZE = 10;
-
-const options = { credentials: "include" } as const;
 
 /** What the rule editor sends: a rule without its id and stats. */
 export interface AdminPromotionRuleInput {
@@ -56,11 +55,8 @@ const fetchPromotionCriteria = async () => {
     module: "admin/role-promotions",
     path: "/criteria",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the promotion conditions");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the promotion conditions");
 };
 
 export type AdminPromotionCriteria = Awaited<
@@ -74,11 +70,8 @@ const fetchPromotionRules = async () => {
     module: "admin/role-promotions",
     path: "/list",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the promotion rules");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the promotion rules");
 };
 
 export type AdminPromotionRule = Awaited<
@@ -144,14 +137,10 @@ const fetchPromotionHistory = async ({
     },
     method: "get",
     module: "admin/role-promotions",
-    options,
     path: "/{id}/history",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the promotion history");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the promotion history");
 };
 
 export type AdminPromotionHistoryItem = Awaited<
@@ -189,17 +178,14 @@ export const saveAdminPromotionRule = async ({
   id?: number;
   values: AdminPromotionRuleInput;
 }): Promise<AdminMutationResult<{ id: number }>> =>
-  await runAdminApiMutation({
-    expected: id === undefined ? 201 : 200,
-    parse: async response => (await response.json()) as { id: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       id === undefined
         ? await fetcherClient({
             plugin: manifest.id,
             args: { body: values },
             method: "post",
             module: "admin/role-promotions",
-            options,
             path: "/",
           })
         : await fetcherClient({
@@ -207,62 +193,48 @@ export const saveAdminPromotionRule = async ({
             args: { body: values, params: { id } },
             method: "put",
             module: "admin/role-promotions",
-            options,
             path: "/{id}",
           }),
-  });
+    id === undefined ? 201 : 200,
+  );
 
-export const deleteAdminPromotionRule = async (
-  id: number,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+export const deleteAdminPromotionRule = async (id: number) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id } },
         method: "delete",
         module: "admin/role-promotions",
-        options,
         path: "/{id}",
       }),
-  });
+  );
 
-export const reorderAdminPromotionRules = async (
-  ids: number[],
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+export const reorderAdminPromotionRules = async (ids: number[]) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { ids } },
         method: "put",
         module: "admin/role-promotions",
-        options,
         path: "/reorder",
       }),
-  });
+  );
 
 export const runAdminPromotionRule = async (
   id: number,
 ): Promise<AdminMutationResult<{ applied: number; reverted: number }>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response =>
-      (await response.json()) as { applied: number; reverted: number },
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id } },
         method: "post",
         module: "admin/role-promotions",
-        options,
         path: "/{id}/run",
       }),
-  });
+  );
 
 /** Counts the members a draft rule matches. */
 export const previewAdminPromotionRule = async ({
@@ -277,14 +249,10 @@ export const previewAdminPromotionRule = async ({
     args: { body: { id, rule } },
     method: "post",
     module: "admin/role-promotions",
-    options,
     path: "/preview",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the promotion preview");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the promotion preview");
 };
 
 /** Checks a draft rule against one member. */
@@ -302,14 +270,10 @@ export const explainAdminPromotionRule = async ({
     args: { body: { id, rule, userId } },
     method: "post",
     module: "admin/role-promotions",
-    options,
     path: "/explain",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the promotion check");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the promotion check");
 };
 
 export type AdminPromotionExplanation = Awaited<

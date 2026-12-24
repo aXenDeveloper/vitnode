@@ -6,7 +6,7 @@ import { fetcherClient } from "@/lib/fetcher-client";
 import { readApiErrorMessage } from "@/lib/read-api-error";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
 
 /**
@@ -44,19 +44,16 @@ export const updateAdminUser = async (
   id: number,
   body: AdminUserUpdateInput,
 ): Promise<AdminMutationResult<AdminUserUpdated>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as AdminUserUpdated,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { id: String(id) } },
         method: "patch",
         module: "admin/users",
-        options: { credentials: "include" },
         path: "/{id}",
       }),
-  });
+  );
 
 export const updateAdminUserRoles = async (
   id: number,
@@ -78,19 +75,16 @@ export interface AdminUserVerified {
 export const verifyAdminUserEmail = async (
   id: number,
 ): Promise<AdminMutationResult<AdminUserVerified>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as AdminUserVerified,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { id: String(id) } },
         method: "post",
         module: "admin/users",
-        options: { credentials: "include" },
         path: "/{id}/verify-email",
       }),
-  });
+  );
 
 export interface AdminUserCreateInput {
   email: string;
@@ -107,19 +101,17 @@ export interface AdminUserCreated {
 export const createAdminUser = async (
   body: AdminUserCreateInput,
 ): Promise<AdminMutationResult<AdminUserCreated>> =>
-  await runAdminApiMutation({
-    expected: 201,
-    parse: async response => (await response.json()) as AdminUserCreated,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body },
         method: "post",
         module: "admin/users",
-        options: { credentials: "include" },
         path: "/create",
       }),
-  });
+    201,
+  );
 
 export const adminUserCreateConflictField = (
   message: string,
@@ -164,7 +156,6 @@ export const uploadAdminUserImage = async (
     formData,
     method: "post",
     module: "admin/users",
-    options: { credentials: "include" },
     path: "/{id}/images/{kind}",
   });
 
@@ -187,7 +178,6 @@ export const removeAdminUserImage = async (
     args: { params: { id: String(id), kind } },
     method: "delete",
     module: "admin/users",
-    options: { credentials: "include" },
     path: "/{id}/images/{kind}",
   });
 

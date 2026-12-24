@@ -2,8 +2,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export interface AdminPluginRegistration {
   version: null | string;
@@ -49,11 +49,7 @@ export const fetchInstalledPlugins: InstalledPluginsFetcher = async () => {
     path: "/",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the plugin catalog");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the plugin catalog");
 };
 
 export const installedPluginsQueryKey = adminQueryRoot("plugins");

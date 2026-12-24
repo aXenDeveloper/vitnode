@@ -1,5 +1,13 @@
-import { LockIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowSquareOutIcon,
+  FunnelIcon,
+  LockIcon,
+} from "@phosphor-icons/react/ssr";
+import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
+
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 import type { ActivityDetail } from "./activity-query";
 
@@ -59,6 +67,71 @@ export const activityChangeRows = (
     name,
     redacted: change.redacted === true,
   }));
+
+/** The fields of the content revision an entry points at, as change rows. */
+export const activityRevisionRows = (
+  revision: ActivityDetail["revision"],
+  label: (name: string) => string,
+): ActivityChangeRow[] =>
+  (revision?.fields ?? []).map(({ after, before, name }) => ({
+    after,
+    before,
+    label: label(name),
+    name,
+  }));
+
+export const ActivityFieldBadges = ({
+  label,
+  names,
+  ...props
+}: React.ComponentProps<"ul"> & {
+  label: (name: string) => string;
+  names: string[];
+}) => (
+  <ul {...props}>
+    {names.map(name => (
+      <li key={name}>
+        <Badge variant="secondary">{label(name)}</Badge>
+      </li>
+    ))}
+  </ul>
+);
+
+export const ActivityEntryActions = ({
+  entry: { actor, targetHref },
+  onFilterActor,
+}: {
+  entry: Pick<ActivityDetail, "actor" | "targetHref">;
+  onFilterActor?: (actor: { id: number; name: string }) => void;
+}) => {
+  const t = useTranslations("core.activity_logs.detail");
+
+  return (
+    <>
+      {targetHref ? (
+        <Link
+          className={buttonVariants({ size: "sm", variant: "outline" })}
+          to={targetHref}
+        >
+          <ArrowSquareOutIcon aria-hidden />
+          {t("open_target")}
+        </Link>
+      ) : null}
+      {onFilterActor && actor ? (
+        <Button
+          onClick={() => {
+            onFilterActor(actor);
+          }}
+          size="sm"
+          variant="ghost"
+        >
+          <FunnelIcon aria-hidden weight="duotone" />
+          {t("filter_actor")}
+        </Button>
+      ) : null}
+    </>
+  );
+};
 
 /**
  * Changes an operation recorded as metadata pairs - `pointsBefore` and

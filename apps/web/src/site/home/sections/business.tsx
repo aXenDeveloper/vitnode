@@ -21,7 +21,6 @@ import {
 import { useLocale, useTranslations } from 'use-intl'
 
 import { HomePet } from '@/site/home/home-pet'
-import { REDUCED_MOTION } from '@/site/home/use-auto-advance'
 
 const DEFAULTS = {
   sales: 2000,
@@ -110,7 +109,8 @@ const useReveal = () => {
   useEffect(() => {
     const node = ref.current
 
-    if (!node || window.matchMedia(REDUCED_MOTION).matches) return
+    if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return
 
     // The first callback reports where the block sits on mount: on screen
     // means no entrance, below the fold arms it until it scrolls in.

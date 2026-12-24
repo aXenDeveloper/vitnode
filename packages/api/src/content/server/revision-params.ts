@@ -34,8 +34,7 @@ export const revisionQuery = z.object({
     .optional(),
 });
 
-// A revision describes the same metadata for every content type. Keep the two
-// operation lists distinct: only a base revision can hide or unhide a record.
+// Two operation lists: only a base revision can hide or unhide a record.
 const revisionMeta = z.object({
   actorName: z.string().nullable(),
   actorRoleColor: z.string().nullable(),

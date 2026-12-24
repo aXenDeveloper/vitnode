@@ -12,7 +12,7 @@ import React from 'react'
 
 import type { JsxNode } from '../jsx-code'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 const PATTERNS = {
   none: undefined,
@@ -107,15 +107,9 @@ export default definePlayground<Values>({
   controls: {
     maxLength: { kind: 'number', max: 8, min: 1 },
     pattern: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(pattern) => set({ pattern: pattern as PatternName })}
-          options={Object.keys(PATTERNS)}
-          value={values.pattern}
-        />
-      ),
+      kind: 'select',
+      options: Object.keys(PATTERNS),
+      showType: true,
     },
     disabled: { kind: 'boolean' },
     isVerifying: { kind: 'boolean' },

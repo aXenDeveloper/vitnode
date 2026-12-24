@@ -190,12 +190,12 @@ const ENTER_CLASS =
 const COLLAPSIBLE_PANEL_CLASS =
   "ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]";
 
-const recordField = (record: unknown, name: string): unknown =>
+export const recordField = (record: unknown, name: string): unknown =>
   typeof record === "object" && record !== null && name in record
     ? (record as Record<string, unknown>)[name]
     : undefined;
 
-const readDate = (record: unknown, name: string): null | string => {
+export const readDate = (record: unknown, name: string): null | string => {
   const value = recordField(record, name);
 
   return typeof value === "string" ? value : null;
@@ -220,7 +220,7 @@ export const commentAnchorIdOf = (
     ? `${CONTENT_COMMENT_ANCHOR_PREFIX}${display.anchorKey ? display.anchorKey(node.record) : String(node.id)}`
     : null;
 
-const permalinkOf = (display: AnyCommentsDisplay, anchorId: string) =>
+export const permalinkOf = (display: AnyCommentsDisplay, anchorId: string) =>
   display.permalink ? display.permalink(anchorId) : `#${anchorId}`;
 
 /** Every reply below `node`, at any depth, each with the comment it answers. */
@@ -296,14 +296,14 @@ const anchorProps = (entry: Entry, className?: string) => ({
   tabIndex: entry.anchorId ? -1 : undefined,
 });
 
-const CommentAvatar = ({ entry }: { entry: Entry }) =>
-  entry.author ? (
+export const CommentAvatar = ({ author }: Pick<Entry, "author">) =>
+  author ? (
     <UserPreview
       className="shrink-0 rounded-full"
       decorative
-      nameCode={entry.author.nameCode}
+      nameCode={author.nameCode}
     >
-      <Avatar alt="" className="size-8" size={32} user={entry.author} />
+      <Avatar alt="" className="size-8" size={32} user={author} />
     </UserPreview>
   ) : (
     <span
@@ -408,14 +408,13 @@ const QuoteButton = ({
       content={t("quote_reply")}
       render={
         <Button
+          aria-describedby={entry.authorId}
           aria-label={t("quote_reply")}
           className="text-muted-foreground"
           disabled={entry.item.isReplying}
           onClick={onQuote}
           onFocus={preloadContentCommentComposer}
-          onMouseDown={event => {
-            event.preventDefault();
-          }}
+          onMouseDown={event => event.preventDefault()}
           onPointerEnter={preloadContentCommentComposer}
           size="icon-sm"
           variant="ghost"
@@ -825,7 +824,7 @@ const ReplyRow = ({
                     isFirst ? "bg-transparent" : "bg-border",
                   )}
                 />
-                <CommentAvatar entry={entry} />
+                <CommentAvatar author={entry.author} />
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -875,6 +874,7 @@ const ReplyRow = ({
                               content={t("reply")}
                               render={
                                 <Button
+                                  aria-describedby={entry.authorId}
                                   aria-expanded={entry.item.isReplying}
                                   aria-label={t("reply")}
                                   className="text-muted-foreground"
@@ -991,7 +991,7 @@ const ThreadHead = ({
         )}
       >
         <div className="flex items-center gap-3">
-          <CommentAvatar entry={entry} />
+          <CommentAvatar author={entry.author} />
           <div className="min-w-0 flex-1">
             <CommentHeader entry={entry} />
           </div>

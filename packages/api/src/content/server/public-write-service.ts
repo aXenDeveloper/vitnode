@@ -281,8 +281,7 @@ export const createContentPublicWriteService = <
   const collectionFields = readable.filter(name =>
     isContentReferenceCollection(definition.fields[name]),
   );
-  // Tags travel with the record's values like a collection: read back for the
-  // author, proposed with an edit that needs review, applied on approval.
+  // Tags travel with the values like a collection, submissions included.
   const tagged = definition.tags.enabled;
   const storedCollections = tagged
     ? [...collectionFields, CONTENT_TAGS_KEY]
@@ -707,10 +706,8 @@ export const createContentPublicWriteService = <
     const slug = slugField ? row[slugField] : null;
     const values = await valuesOf(row);
     const approvalState = approval ? toContentApprovalState(approval) : null;
-    // The author's form shows labels: the stored ids - and a pending edit's
-    // proposed ones - as summaries in their order, suggestions still waiting
-    // for staff marked `pending`. Submissions keep the bare ids (see
-    // `valuesOf`).
+    // The form shows tags as summaries, in order, suggestions waiting for staff
+    // marked `pending`. Submissions keep the bare ids (see `valuesOf`).
     if (tagged) {
       const idsIn = (source: null | Record<string, unknown> | undefined) =>
         Array.isArray(source?.[CONTENT_TAGS_KEY])
@@ -1039,8 +1036,7 @@ export const createContentPublicWriteService = <
             async () => await service.create(stamped as never, { tx }),
           );
           const review = await contribute(tx, created, decision);
-          // A published reply, or one now waiting for a moderator, counts as
-          // replying; a plain draft does not.
+          // A plain draft does not count as replying.
           const follow = async () =>
             await autoFollowContentThreadRoot(c, tx, {
               definition,
@@ -1217,8 +1213,7 @@ export const createContentPublicWriteService = <
       const result = await c.get("db").transaction(async tx => {
         const standing = await lockContentAuthorStanding(tx, actor.userId);
         const authorized = await authorize(tx, actor, await lockRow(tx, id));
-        // A sanction is about the member's own content. What they moderate of
-        // others stays as it is.
+        // A sanction is about the member's own content, not what they moderate.
         const own =
           contentPublicWriteOwnerOf(definition, authorized.row) ===
           actor.userId;

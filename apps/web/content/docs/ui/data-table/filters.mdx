@@ -155,7 +155,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
     onSearch: {
       description:
-        'Async source, called on open and as the user types. Replaces `options`.',
+        'Async source, called on open and as the user types. Replaces `options`. Throw to show an error with a **Try again** button.',
       type: '(search: string) => Promise<FilterOption[]>',
     },
     single: {
@@ -165,7 +165,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
     defaultValues: {
       description:
-        "Selected while the URL has no parameter for this filter. Match your query's default.",
+        "Selected while the URL has no parameter for this filter. Match your query's default. With `single`, clearing the filter sets `?{id}=all`, which your query must read as no filter.",
       type: 'readonly string[]',
     },
   }}

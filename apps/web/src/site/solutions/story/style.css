@@ -188,59 +188,6 @@
   box-shadow: 0 0 0 1px var(--border);
 }
 .sp-brief {
-  display: grid;
-  gap: clamp(2rem, 4vw, 4.25rem);
-  align-items: center;
-}
-.sp-capture {
-  position: relative;
-  isolation: isolate;
-  background: var(--sp-tint);
-  color: var(--foreground);
-  padding: clamp(0.75rem, 3.8vw, 4rem);
-  border-radius: clamp(1rem, 2vw, 2rem);
-}
-.sp-image {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1600/866;
-  overflow: hidden;
-  border-radius: 0.625rem;
-}
-.sp-image:has(> div) {
-  box-shadow: 0 12px 32px -10px
-    color-mix(in oklab, var(--sp-pine) 30%, transparent);
-}
-/* Only the main shot has a fixed frame. The inset follows its own image. */
-.sp-chapter > .sp-capture > .sp-image {
-  container-type: size;
-}
-.sp-chapter > .sp-capture > .sp-image .sp-photo img {
-  max-height: 100cqh;
-}
-.sp-capture [data-slot='lightbox-image']::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.sp-zoom {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: end;
-  padding: 0.75rem;
-  pointer-events: none;
-  border-radius: inherit;
-}
-.sp-zoom svg {
-  background: var(--card);
-  color: var(--card-foreground);
-  border-radius: 50%;
-  padding: 0.75rem;
-  box-shadow: 0 0 0 1px var(--border);
-}
-.sp-brief {
   background: var(--sp-tint);
   color: var(--foreground);
   padding: clamp(1.375rem, 5vw, 4.875rem);

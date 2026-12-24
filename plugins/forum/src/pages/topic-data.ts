@@ -47,6 +47,7 @@ import {
   topicPinnedQueryOptions,
 } from "./forum-queries";
 import {
+  mayHaveHiddenPoll,
   pollDescriptorQueryOptions,
   pollViewerQueryOptions,
 } from "./poll/poll-queries";
@@ -221,17 +222,21 @@ export const loadTopic = async (
     }
     const controls = viewer?.fetcher ?? fetcher;
     const shared = isSharedRenderRequest();
-    const userId = shared
+    const user = shared
       ? null
-      : ((await queryClient.query(sessionQueryOptions()).catch(() => null))
-          ?.user?.id ?? null);
+      : (await queryClient.query(sessionQueryOptions()).catch(() => null))
+          ?.user;
+    const userId = user?.id ?? null;
     const loadPoll = async () => {
       // The descriptor is the same for every reader and safe in shared HTML;
       // the viewer's own ballot and totals are never warmed for one.
       const poll = await queryClient
         .query(pollDescriptorQueryOptions(topic.id))
         .catch(() => null);
-      if (poll && !shared) {
+      if (
+        !shared &&
+        (poll || mayHaveHiddenPoll(user, topic.author?.id ?? null))
+      ) {
         await queryClient
           .query(pollViewerQueryOptions(topic.id, userId))
           .catch(() => null);

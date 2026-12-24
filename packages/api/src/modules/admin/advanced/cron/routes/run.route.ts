@@ -8,6 +8,7 @@ import { core_cron } from "@/database/cron";
 import { AUDIT_SYSTEM_ACTOR, withAuditContext } from "@/lib/audit/context";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 export const runCronRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.cron.canRun,
@@ -21,39 +22,27 @@ export const runCronRoute = buildRoute({
       }),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              message: z.string().optional(),
-              error: z.string().optional(),
-            }),
-          },
-        },
-        description: "Cron job executed successfully",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              message: z.string().optional(),
-              error: z.string().optional(),
-            }),
-          },
-        },
-        description: "Cron job not found",
-      },
-      500: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              message: z.string().optional(),
-              error: z.string().optional(),
-            }),
-          },
-        },
-        description: "Internal server error",
-      },
+      201: json(
+        z.object({
+          message: z.string().optional(),
+          error: z.string().optional(),
+        }),
+        "Cron job executed successfully",
+      ),
+      404: json(
+        z.object({
+          message: z.string().optional(),
+          error: z.string().optional(),
+        }),
+        "Cron job not found",
+      ),
+      500: json(
+        z.object({
+          message: z.string().optional(),
+          error: z.string().optional(),
+        }),
+        "Internal server error",
+      ),
     },
   },
   handler: async c => {

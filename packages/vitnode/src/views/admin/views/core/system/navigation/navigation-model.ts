@@ -90,6 +90,18 @@ const copyItem = (
 ): null | SiteNavigationItemRef =>
   item ? { itemId: item.itemId, pluginId: item.pluginId } : null;
 
+type SavedLink = Omit<Partial<DraftLink>, "label"> &
+  Pick<DraftLink, "href" | "id"> & { label?: DraftText };
+
+const draftLinkOf = (link: SavedLink): DraftLink => ({
+  href: link.href,
+  icon: link.icon ?? null,
+  id: link.id,
+  isOpenInNewTab: link.isOpenInNewTab ?? false,
+  item: copyItem(link.item),
+  label: copyText(link.label),
+});
+
 /** The editor state of a saved document, or inherit for `null`. */
 export const draftOfDocument = (
   document: null | SiteNavigationDocument,
@@ -98,31 +110,14 @@ export const draftOfDocument = (
 
   return {
     header: document.header.map(item => ({
-      href: item.href,
-      icon: item.icon ?? null,
-      id: item.id,
+      ...draftLinkOf(item),
       isDropdown: Boolean(item.items?.length),
-      isOpenInNewTab: item.isOpenInNewTab ?? false,
-      item: copyItem(item.item),
       items: (item.items ?? []).map(child => ({
+        ...draftLinkOf(child),
         description: copyText(child.description),
-        href: child.href,
-        icon: child.icon ?? null,
-        id: child.id,
-        isOpenInNewTab: child.isOpenInNewTab ?? false,
-        item: copyItem(child.item),
-        label: copyText(child.label),
       })),
-      label: copyText(item.label),
     })),
-    mobileBottomBar: document.mobileBottomBar.map(link => ({
-      href: link.href,
-      icon: link.icon ?? null,
-      id: link.id,
-      isOpenInNewTab: link.isOpenInNewTab ?? false,
-      item: copyItem(link.item),
-      label: copyText(link.label),
-    })),
+    mobileBottomBar: document.mobileBottomBar.map(draftLinkOf),
     mode: "override",
   };
 };
@@ -278,25 +273,24 @@ export interface HeaderTreeRow {
   link: DraftChild | DraftHeaderItem;
 }
 
+const linkOnly = ({
+  href,
+  icon,
+  id,
+  isOpenInNewTab,
+  item,
+  label,
+}: DraftLink): DraftLink => ({ href, icon, id, isOpenInNewTab, item, label });
+
 const asHeaderItem = (link: DraftLink): DraftHeaderItem => ({
-  href: link.href,
-  icon: link.icon,
-  id: link.id,
+  ...linkOnly(link),
   isDropdown: false,
-  isOpenInNewTab: link.isOpenInNewTab,
-  item: link.item,
   items: [],
-  label: link.label,
 });
 
 const asChild = (link: DraftChild | DraftHeaderItem): DraftChild => ({
+  ...linkOnly(link),
   description: "description" in link ? link.description : [],
-  href: link.href,
-  icon: link.icon,
-  id: link.id,
-  isOpenInNewTab: link.isOpenInNewTab,
-  item: link.item,
-  label: link.label,
 });
 
 /** The header as rows in tree order, each dropdown followed by its links. */
@@ -561,12 +555,8 @@ export const barRoom = (draft: NavigationDraft): number =>
  * reach the other.
  */
 export const shortcutOf = (link: DraftLink): DraftLink => ({
-  href: link.href,
-  icon: link.icon,
+  ...draftLinkOf(link),
   id: newRowId(),
-  isOpenInNewTab: link.isOpenInNewTab,
-  item: copyItem(link.item),
-  label: copyText(link.label),
 });
 
 /** Whether a row goes somewhere: an href of its own, or a plugin item. */

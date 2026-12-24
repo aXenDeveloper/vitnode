@@ -68,7 +68,7 @@ export const CheckRow = ({ check }: { check: DebugCheck }) => {
 };
 
 const ISSUE_ROW_LINK =
-  "hover:bg-muted/50 focus-visible:bg-muted/50 flex items-center gap-3 px-4 py-3 text-start transition-colors outline-none";
+  "hover:bg-muted/50 focus-visible:bg-muted/50 flex items-center gap-3 px-4 py-3 text-start transition-colors outline-none focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:ring-inset";
 
 export const IssueRow = ({ issue }: { issue: DebugCheck }) => {
   const t = useTranslations("admin.debug.health");

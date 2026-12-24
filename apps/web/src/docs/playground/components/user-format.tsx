@@ -55,6 +55,7 @@ export default definePlayground<Values>({
             value={values.fullName}
           />
           <PlaygroundSelect
+            aria-label="Role"
             id={`${id}-role`}
             onChange={(role) => set({ role: role as RoleName })}
             options={Object.keys(ROLES)}

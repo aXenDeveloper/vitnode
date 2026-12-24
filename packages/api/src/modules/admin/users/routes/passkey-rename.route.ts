@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { PasskeyModel } from "@/models/passkey";
+import { json, jsonBody } from "@/modules/openapi";
 import { passkeyFailure } from "@/modules/users/passkeys/lib/failure";
 import {
   PASSKEY_ERROR_RESPONSES,
@@ -30,24 +31,10 @@ export const renameUserPasskeyAdminRoute = buildRoute({
         id: zodTargetUserIdParam,
         passkeyId: zodPasskeyIdParam,
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ name: zodPasskeyNameSchema }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ name: zodPasskeyNameSchema })),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodPasskeySchema,
-          },
-        },
-        description: "Passkey renamed",
-      },
+      200: json(zodPasskeySchema, "Passkey renamed"),
       ...PASSKEY_ERROR_RESPONSES,
       404: {
         ...userNotFoundResponse,

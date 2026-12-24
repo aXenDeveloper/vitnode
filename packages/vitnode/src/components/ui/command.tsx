@@ -2,6 +2,7 @@ import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import React from "react";
+import { useTranslations } from "use-intl";
 
 import {
   Dialog,
@@ -41,12 +42,12 @@ function Command({
 
 /**
  * A {@link Command} inside a dialog, e.g. a command palette. `title` and
- * `description` are read by screen readers only and default to English text, so
- * pass translated ones; `showCloseButton` defaults to `false`.
+ * `description` are read by screen readers only; `showCloseButton` defaults to
+ * `false`.
  */
 function CommandDialog({
-  title = "Command palette",
-  description = "Search for a command to run…",
+  title,
+  description,
   children,
   className,
   showCloseButton = false,
@@ -57,6 +58,8 @@ function CommandDialog({
   showCloseButton?: boolean;
   title?: string;
 }) {
+  const t = useTranslations("core.global.command_palette");
+
   return (
     <Dialog {...props}>
       <DialogContent
@@ -71,8 +74,8 @@ function CommandDialog({
         showCloseButton={showCloseButton}
       >
         <DialogHeader className="sr-only">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogTitle>{title ?? t("title")}</DialogTitle>
+          <DialogDescription>{description ?? t("desc")}</DialogDescription>
         </DialogHeader>
         {children}
       </DialogContent>

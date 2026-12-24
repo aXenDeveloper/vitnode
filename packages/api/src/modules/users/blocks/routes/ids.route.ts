@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { loadUserBlockIds } from "@/lib/user-blocks/server";
+import { json } from "@/modules/openapi";
 import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 import { userBlocksResponseHeaders } from "../blocks.schema";
@@ -13,17 +14,13 @@ export const userBlockIdsRoute = buildRoute({
       "Ids of the members the signed-in member ignores (`ignored`, every level) and blocks (`blocked`, a subset), for collapsing their content in the browser.",
     path: "/ids",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              blocked: z.array(z.number().int()),
-              ignored: z.array(z.number().int()),
-            }),
-          },
-        },
-        description: "The member's ignored and blocked ids",
-      },
+      200: json(
+        z.object({
+          blocked: z.array(z.number().int()),
+          ignored: z.array(z.number().int()),
+        }),
+        "The member's ignored and blocked ids",
+      ),
       401: { description: "Not signed in" },
     },
   },

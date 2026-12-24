@@ -29,10 +29,8 @@ const withMessages = (
   children: React.ReactNode,
 ): React.ReactElement =>
   namespaces.length === 0 ? (
-    // Wrapped rather than returned straight: React 19 types `ReactNode` as
-    // including a promise, so a component whose return type is one reads as an
-    // async component to every rule that looks for one - and one of those rules
-    // will helpfully add the `async` keyword for you.
+    // Wrapped, because React 19's `ReactNode` includes a promise and lint rules
+    // would read a component returning one as async.
     <>{children}</>
   ) : (
     <RouteMessages namespaces={namespaces}>{children}</RouteMessages>
@@ -68,9 +66,8 @@ export const pluginPageComponent = (
   >;
 
   return function PluginPage() {
-    // `createElement` rather than JSX, here and below: the element type comes
-    // out of a module rather than being declared in this file, and naming it in
-    // render is the thing that reads as a component defined during render.
+    // `createElement` rather than JSX, here and below: JSX on an element type
+    // out of a module reads as a component defined during render.
     return withMessages(
       namespaces,
       createElement(Page, { ...usePluginRoutePageProps() }),
@@ -89,10 +86,9 @@ export const pluginLayoutComponent = (
   return function PluginLayout() {
     return withMessages(
       namespaces,
-      // `children` in the props rather than as `createElement`'s third argument
-      // because it is the layout's own prop - the plugin declares it - and it is
-      // applied last so a loader that returned a key of that name cannot
-      // displace the outlet.
+      // The plugin declares `children` as the layout's own prop. Applied last,
+      // so a loader that returned a key of that name cannot displace the
+      // outlet.
       createElement(Layout, {
         ...usePluginRoutePageProps(),
         // oxlint-disable-next-line react/no-children-prop
@@ -177,9 +173,7 @@ export const pluginRouteBreadcrumb = (
       }
 
       // A group draws its own `<BreadcrumbItem>`s, so it stays a group all the
-      // way to the trail - wrapping it in one would nest items inside an item.
-      // Only the component inside it is wrapped, and it is wrapped the same way
-      // a plain crumb is.
+      // way to the trail. Only the component inside it is wrapped.
       return isBreadcrumbGroup(declared)
         ? { group: componentFor(declared.group) }
         : componentFor(declared);

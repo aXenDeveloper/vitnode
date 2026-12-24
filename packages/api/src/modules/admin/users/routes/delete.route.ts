@@ -8,6 +8,7 @@ import {
 } from "@/lib/account-deletion/requests";
 import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 import {
@@ -27,47 +28,31 @@ export const deleteUserAdminRoute = buildRoute({
     path: "/{id}",
     request: {
       params: z.object({ id: zodTargetUserIdParam }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              immediately: z.boolean().openapi({ example: true }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          immediately: z.boolean().openapi({ example: true }),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              filesKept: z.number().int(),
-              scheduledAt: z.date().nullable(),
-              status: z.enum(["completed", "scheduled"]),
-            }),
-          },
-        },
-        description: "Account erased or scheduled for deletion",
-      },
-      400: {
-        content: {
-          "application/json": { schema: z.object({ error: z.string() }) },
-        },
-        description: "Admins cannot delete their own account here",
-      },
+      200: json(
+        z.object({
+          filesKept: z.number().int(),
+          scheduledAt: z.date().nullable(),
+          status: z.enum(["completed", "scheduled"]),
+        }),
+        "Account erased or scheduled for deletion",
+      ),
+      400: json(
+        z.object({ error: z.string() }),
+        "Admins cannot delete their own account here",
+      ),
       403: { description: "Access Denied" },
       404: userNotFoundResponse,
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string(), lastError: z.string() }),
-          },
-        },
-        description:
-          "Erasure failed; the account was kept and the request is retried hourly",
-      },
+      409: json(
+        z.object({ error: z.string(), lastError: z.string() }),
+        "Erasure failed; the account was kept and the request is retried hourly",
+      ),
     },
   },
   handler: async c => {

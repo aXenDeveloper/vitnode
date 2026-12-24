@@ -84,13 +84,15 @@ const Reply = ({
           <Layer as="span" shown={!isTranslated}>
             {t('written', { language })}
           </Layer>
-          <Layer as="span" shown={isTranslated && !isOriginal}>
-            {t('translated', { language })} ·{' '}
+          {/* One button for both states, so a press never hides the focused one. */}
+          <Layer as="span" shown={isTranslated}>
+            {t(isOriginal ? 'original' : 'translated', { language })} ·{' '}
             <ToggleOriginal isOriginal={isOriginal} onToggle={onToggle} />
           </Layer>
-          <Layer as="span" shown={isTranslated && isOriginal}>
-            {t('original', { language })} ·{' '}
-            <ToggleOriginal isOriginal={isOriginal} onToggle={onToggle} />
+          {/* Keeps the height of the longer line. */}
+          <Layer as="span" className="font-medium" shown={false}>
+            {t(isOriginal ? 'translated' : 'original', { language })} ·{' '}
+            {t('show_original')}
           </Layer>
         </Stack>
       </div>

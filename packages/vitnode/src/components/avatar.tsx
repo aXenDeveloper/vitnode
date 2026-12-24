@@ -18,16 +18,9 @@ export interface AvatarUser {
 }
 
 /**
- * A plain `<img>` rather than a host's image component, on purpose.
- *
- * The `src` is either the stored avatar or a `data:` URI built in this file, so
- * there is nothing for an optimizer to do - and reaching for one would cost the
- * whole component tree that renders an avatar its portability: the search feed,
- * the user bar and the AdminCP tables would all be pinned to one host the moment
- * any of them shows a face.
- *
- * `loading` and `decoding` are spelled out rather than left to a default, and a
- * data URI is inline anyway - the browser has the bytes before it can defer.
+ * A plain `<img>` rather than a host's image component: the `src` is a stored
+ * avatar or a `data:` URI built in this file, so there is nothing to optimize,
+ * and every component that shows an avatar stays portable.
  */
 export const Avatar = ({
   user: { avatarColor, avatarUrl, name, nameCode },

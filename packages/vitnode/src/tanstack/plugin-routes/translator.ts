@@ -14,11 +14,8 @@ interface IntlMessages {
 }
 
 /**
- * The translator for a route that declared no `messages`.
- *
- * It throws rather than echoing the key back, because the alternative is a
- * `<title>` that reads `@acme/site-notes.home.title` in production - a mistake
- * nothing would surface until somebody looked at a search result.
+ * The translator for a route that declared no `messages`. It throws rather than
+ * echoing the key back, which would ship as a `<title>`.
  */
 const untranslatable =
   (routeId: string): PluginRouteTranslator =>
@@ -49,10 +46,9 @@ export const pluginRouteTranslator = async (
   // state on the first call from load or head.
   let translate: ReturnType<typeof createTranslator> | undefined;
 
-  // Cast at the boundary, and only here: `createTranslator` types its keys from
-  // a message tree it can see at compile time, and a plugin's tree is loaded at
-  // runtime. The key is a string either way, and a missing one is use-intl's own
-  // error rather than a silent blank.
+  // `createTranslator` types its keys from a message tree it can see at compile
+  // time, and a plugin's tree is loaded at runtime. A missing key is use-intl's
+  // own error.
   return (key, values) => {
     translate ??= createTranslator({ locale, messages: intl.messages });
     return (

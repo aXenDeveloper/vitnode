@@ -5,6 +5,7 @@ import type { I18nContext } from "./i18n-shared.js";
 
 import { EXIT_CODE } from "./cli/errors.js";
 import {
+  APP_MESSAGES_FILE,
   effectiveDefaultTree,
   findI18nSourceFile,
   i18nRoot,
@@ -34,9 +35,6 @@ const stringLiteral = (value: string): string => JSON.stringify(value);
 /** True when the char right after an opening bracket starts a new line. */
 const opensOnNewLine = (source: string, afterOpen: number): boolean =>
   /^[^\S\n]*\n/.test(source.slice(afterOpen));
-
-/** Where an app keeps the message overrides its server config registers. */
-const APP_MESSAGES_FILE = join("src", "locales", "app.ts");
 
 /**
  * Adds a `<code>: { ...loaders }` block to an app's `appMessages` map.
@@ -338,9 +336,8 @@ export const i18nCreate = async ({
     validate: validateName,
   });
 
-  // 1. Seed one override file per package with that package's default-locale
-  //    strings for the trees this app uses, so every key is present to
-  //    translate in place instead of starting from an empty object.
+  // Each override file is seeded with its package's default-locale strings, so
+  // every key is present to translate in place.
   const repoRoot = i18nRoot(appDir);
   const created: string[] = [];
   const skipped: string[] = [];
@@ -387,11 +384,8 @@ export const i18nCreate = async ({
     ui.line(dim(`  skipped  ${pluginId} (no strings for this app)`));
   }
 
-  // 2. Wire the loaders into the app's own message map, which is where a
-  //    server config reads them from. Attempted first and independently of the
-  //    locale list below: the two live in different files now - the loaders in
-  //    `src/locales/app.ts`, the languages in the shared config - and a project
-  //    that has one and not the other should still get the half it has.
+  // Independent of the locale list below: a project can have the loaders'
+  // `src/locales/app.ts` without the shared config's languages, or the reverse.
   const appMessagesPath = join(appDir, APP_MESSAGES_FILE);
   let wroteAppMessages = false;
 
@@ -408,7 +402,6 @@ export const i18nCreate = async ({
     }
   }
 
-  // 3. Wire the locale into the i18n config.
   const sourceFile = findI18nSourceFile(appDir);
 
   if (!sourceFile) {

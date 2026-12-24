@@ -109,8 +109,6 @@ describe("resolveContentPublicLocale", () => {
   });
 
   it("refuses an explicit locale that names no available language", () => {
-    // Not a substitution: answering a `/de/` URL with English would be the
-    // wrong page, cached under the German tag.
     expect(resolve({ explicit: "de" })).toBeNull();
   });
 
@@ -126,8 +124,6 @@ describe("resolveContentPublicLocale", () => {
   });
 
   it("falls through to the default when nothing negotiates", () => {
-    // A preference, not an instruction: a visitor whose browser asks for
-    // Icelandic gets the site rather than a 404.
     expect(resolve({ acceptLanguage: "is" })).toEqual({
       locale: "en",
       source: "default",
@@ -153,8 +149,6 @@ describe("resolveContentPublicLocale", () => {
   });
 
   it("still answers when the default itself is not in the available set", () => {
-    // A misconfigured install is the boot guard's problem to report, not a
-    // reason for every public URL to 404.
     expect(
       resolveContentPublicLocale({
         available: ["pl"],

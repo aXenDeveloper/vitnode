@@ -14,7 +14,6 @@ const SearchPage = ({
 );
 
 export const route = defineRoute<SearchRouteData, SearchRouteSearch>({
-  // `head` after `load`, always.
   load: async ({ context, search, t }) =>
     await loadSearchRoute({
       ...context,

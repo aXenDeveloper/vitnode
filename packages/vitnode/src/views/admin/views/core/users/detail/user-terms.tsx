@@ -16,9 +16,9 @@ import { Button } from "@/components/ui/button";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lineIcon } from "@/lib/line-icon";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
-import { DetailFrame } from "./user-profile-cards";
 import { adminUserTermsQueryOptions } from "./user-terms-query";
 
 type MemberTerms = Awaited<

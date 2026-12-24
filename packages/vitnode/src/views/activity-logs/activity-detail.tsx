@@ -1,11 +1,8 @@
-import { ArrowSquareOutIcon, FunnelIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
 
 import type { ActivityFilterOptions } from "./activity-query";
 
@@ -13,6 +10,9 @@ import {
   activityChangedFields,
   activityChangeRows,
   ActivityChanges,
+  ActivityEntryActions,
+  ActivityFieldBadges,
+  activityRevisionRows,
   formatActivityValue,
 } from "./activity-changes";
 import { ActivityDetailPending } from "./activity-detail-pending";
@@ -69,7 +69,7 @@ export const ActivityDetailContent = ({
   const labels = useActivityLabels(plugins);
   const { data: entry, isError } = useQuery(activityDetailQueryOptions(id));
 
-  if (isError) {
+  if (isError && !entry) {
     return (
       <p className="text-muted-foreground text-sm leading-relaxed" role="alert">
         {t("not_found")}
@@ -78,15 +78,9 @@ export const ActivityDetailContent = ({
   }
   if (!entry) return <ActivityDetailPending />;
 
-  const changes = activityChangeRows(entry.changes, name =>
-    labels.field(entry, name),
-  );
-  const revisionRows = (entry.revision?.fields ?? []).map(field => ({
-    after: field.after,
-    before: field.before,
-    label: labels.field(entry, field.name),
-    name: field.name,
-  }));
+  const field = (name: string) => labels.field(entry, name);
+  const changes = activityChangeRows(entry.changes, field);
+  const revisionRows = activityRevisionRows(entry.revision, field);
   const changedNames = activityChangedFields(entry.metadata);
   const { changedFields: _changedFields, locale, ...metadata } = entry.metadata;
 
@@ -123,40 +117,18 @@ export const ActivityDetailContent = ({
       </dl>
 
       <div className="flex flex-wrap gap-2">
-        {entry.targetHref ? (
-          <Link
-            className={buttonVariants({ size: "sm", variant: "outline" })}
-            to={entry.targetHref}
-          >
-            <ArrowSquareOutIcon aria-hidden />
-            {t("open_target")}
-          </Link>
-        ) : null}
-        {onFilterActor && entry.actor ? (
-          <Button
-            onClick={() => {
-              if (entry.actor) onFilterActor(entry.actor);
-            }}
-            size="sm"
-            variant="ghost"
-          >
-            <FunnelIcon aria-hidden weight="duotone" />
-            {t("filter_actor")}
-          </Button>
-        ) : null}
+        <ActivityEntryActions entry={entry} onFilterActor={onFilterActor} />
       </div>
 
       <Section title={t("changes")}>
         {changedNames.length > 0 &&
         changes.length === 0 &&
         revisionRows.length === 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {changedNames.map(name => (
-              <li key={name}>
-                <Badge variant="secondary">{labels.field(entry, name)}</Badge>
-              </li>
-            ))}
-          </ul>
+          <ActivityFieldBadges
+            className="flex flex-wrap gap-2"
+            label={field}
+            names={changedNames}
+          />
         ) : (
           <ActivityChanges rows={[...changes, ...revisionRows]} />
         )}
@@ -180,7 +152,7 @@ export const ActivityDetailContent = ({
         <Section title={t("metadata")}>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {Object.entries(metadata).map(([key, value]) => (
-              <Fact key={key} label={labels.field(entry, key)}>
+              <Fact key={key} label={field(key)}>
                 <span className="font-mono text-xs break-words">
                   {formatActivityValue(value)}
                 </span>

@@ -12,7 +12,10 @@ import type { RegisteredContentModel } from "./model";
 import type { ContentSearchContext } from "./search-document";
 
 import { core_search_index } from "../../database/search";
-import { searchItemIdFromKey } from "../../models/search";
+import {
+  SearchDocumentsRejectedError,
+  searchItemIdFromKey,
+} from "../../models/search";
 import { contentSearchDependentsQueueTask } from "../../modules/content/tasks/content-search-dependents.task";
 import { contentContainerFieldOf } from "../containers/association";
 import { parseContentId } from "../ids";
@@ -103,19 +106,16 @@ const decide = (
 ): "delete" | "skip" | "upsert" => {
   if (operation === "delete") return "delete";
 
-  // An idempotent transition is a no-op for the same reason it emits no event:
-  // the document is already there and would be rewritten byte for byte.
+  // An idempotent transition would rewrite the document byte for byte.
   if (isReachabilityOperation(operation)) {
     return changed === true ? "upsert" : "skip";
   }
 
   if (operation === "create") return "upsert";
 
-  // `update` and `restore` both write field values and neither can change
-  // `status` - a restore projects only declared fields, and the publication
-  // columns are not among them. So nothing to write unless a field the document
-  // is built from actually moved. A slug change is covered, because the exposed
-  // slug is one of the indexed field names.
+  // `update` and `restore` cannot change `status`, so there is nothing to write
+  // unless a field the document is built from moved. The exposed slug is one of
+  // them.
   const indexed = contentSearchIndexedPaths(definition);
   const access = accessFieldsOf(definition);
 
@@ -160,9 +160,8 @@ export const syncContentSearch = async (
   const decided = decide(definition, input);
   if (decided === "skip") return { action: decided, documentId };
 
-  // A row the mapper will not build - a title that is only whitespace, say - has
-  // its document removed rather than left holding whatever text it was indexed
-  // with last time.
+  // A row the mapper will not build, like one with a blank title, has its
+  // document removed rather than left with stale text.
   const contextKey = contentSearchContextKey(definition, values);
   const context =
     decided === "upsert" && contextKey !== null
@@ -251,6 +250,7 @@ const reindexContentSearchDependent = async (
   const dependent = contentDefinitionOf(model);
   const indexer = createContentSearchIndexer(model, { pluginId });
   let after = start;
+  let rejected: SearchDocumentsRejectedError | undefined;
 
   for (;;) {
     const page = await indexer.loadByRelation(c, {
@@ -262,7 +262,13 @@ const reindexContentSearchDependent = async (
     });
 
     if (page.documents.length > 0) {
-      await c.get("search").bulkIndex(page.documents);
+      try {
+        await c.get("search").bulkIndex(page.documents);
+      } catch (error) {
+        // The other pages are still written; the failure is reported after.
+        if (!(error instanceof SearchDocumentsRejectedError)) throw error;
+        rejected ??= error;
+      }
     }
     for (
       let index = 0;
@@ -278,12 +284,15 @@ const reindexContentSearchDependent = async (
 
     const read = page.documents.length + page.unindexed.length;
     if (page.lastId === null || read < CONTENT_SEARCH_DEPENDENT_PAGE_SIZE) {
+      if (rejected) throw rejected;
+
       return;
     }
     after = page.lastId;
 
     if (defer) {
       await defer(after);
+      if (rejected) throw rejected;
 
       return;
     }
@@ -292,10 +301,8 @@ const reindexContentSearchDependent = async (
 
 /**
  * The queue's half of a dependent reindex: the pages after the one the write's
- * own request already wrote.
- *
- * The record is read back rather than carried in the payload, so a title edited
- * again before the queue drains is indexed as it is now, not as it was.
+ * own request wrote. The record is read back, so a title edited again before
+ * the queue drains is indexed as it is now.
  */
 export const runContentSearchDependentsTask = async (
   c: Context,
@@ -381,13 +388,11 @@ const syncContentSearchDependents = async (
         }
         if (!context) continue;
 
-        // Absent outside a full request - a test, a script - which keeps the
-        // whole walk inline.
+        // Absent outside a full request, which keeps the whole walk inline.
         const queue: QueueModel | undefined = c.get("queue");
 
-        // The first page is written here, so a record with a handful of
-        // comments is consistent the moment the edit returns. Thousands of them
-        // are the queue's job, not the editor's request.
+        // The first page inline, so a record with a handful of comments is
+        // consistent when the edit returns; the queue takes the rest.
         await reindexContentSearchDependent(c, entry, {
           context,
           ...(queue
@@ -454,15 +459,11 @@ export const syncContentSearchContainerDependents = async (
 /** {@link ContentSearchSyncInput} for a localized content type. */
 export interface ContentLocalizedSearchSyncInput {
   /**
-   * The record's shared advanced collections, when the content type indexes one.
-   *
-   * A localized document is built from three sources - the base row, the shared
-   * collections and one translation - and every path that builds one has to
-   * supply all three or the documents differ. Passed in rather than loaded here
-   * for the same reason the non-localized input takes it: this function is
-   * model-free by design, and the effects layer already holds the model.
-   *
-   * A collection is shared, so the same values feed **every** locale's document.
+   * The record's shared advanced collections, when the content type indexes
+   * one. A localized document is built from the base row, these and one
+   * translation, and every path that builds one has to supply all three. Passed
+   * in because this function is model-free. The same values feed every locale's
+   * document.
    */
   advanced?: Record<string, unknown>;
   /**
@@ -476,14 +477,9 @@ export interface ContentLocalizedSearchSyncInput {
    */
   changedFields?: readonly string[];
   /**
-   * One locale, for a mutation that touched one translation.
-   *
-   * Omitted for a mutation of the *record* - publishing it, editing a shared
-   * field - which changes every language's document at once, because every one of
-   * them is built from that row.
-   *
-   * On `delete` it is the difference between "this translation went away" and
-   * "the record went away", which is one document against all of them.
+   * One locale, for a mutation that touched one translation. Omitted for a
+   * mutation of the record, which changes every language's document. On
+   * `delete` it decides between one document and all of them.
    */
   locale?: string;
   operation: ContentSearchOperation;
@@ -511,9 +507,8 @@ const readTranslations = async (
   const { localizedFields } = partitionContentFields(
     contentDefinitionOf(model).fields,
   );
-  // Flattened, so a localized group is selected as its leaf columns - and then
-  // folded back below, so the document builder sees the same nested shape a
-  // public read would.
+  // Flattened to select a localized group's leaf columns, and folded back below
+  // into the nested shape the document builder reads.
   const storage = contentStorageColumns(localizedFields);
 
   const rows = await c
@@ -544,23 +539,16 @@ const readTranslations = async (
 };
 
 /**
- * Brings the search index in line with one mutation of a **localized** record.
- *
- * One document per translation, so this is a loop rather than a single
- * decision - and the loop is the point: a record's own publish or unpublish moves
- * every language at once, while a translation's moves exactly one. `locale` is
- * what distinguishes the two, and omitting it on a translation mutation would
+ * Brings the search index in line with one mutation of a localized record: one
+ * document per translation. Omitting `locale` on a translation mutation would
  * rewrite every other language's document for nothing.
  *
  * A draft translation, or one whose record is a draft, stays in the index as a
- * private document. A translation that cannot be indexed - a blank title - has
- * its document **deleted for that language only**. Taking the Polish copy down
- * must leave the English one exactly where it is, which is why
- * `SearchModel.delete` takes a language.
+ * private document. One that cannot be indexed - a blank title - has its
+ * document deleted for that language only.
  *
- * The same rules as the base sync otherwise: call it only after the write has
- * returned, never inside the transaction, and a failing search engine never turns
- * a successful write into a failed one.
+ * Call it only after the write has returned, never inside the transaction. A
+ * failing search engine never turns a successful write into a failed one.
  */
 export const syncContentLocalizedSearch = async (
   c: Context,
@@ -579,16 +567,18 @@ export const syncContentLocalizedSearch = async (
     return [];
   }
 
-  // A delete never enumerates translations: by the time this runs the row it
-  // would read is gone. `locale` is the whole difference between the two kinds
-  // of delete, and getting it wrong is not a slow path but a wrong one.
-  //
-  //   locale present  -  one *translation* was deleted  ->  one document
-  //   locale absent   -  the *record* was deleted       ->  every document
-  //
-  // Deleting the Polish translation must leave the English document exactly
-  // where it is; omitting the language here would empty the whole record out of
-  // the index and only the next rebuild would notice.
+  const syncDependents = async () => {
+    await syncContentSearchDependents(c, definition, {
+      documentId: contentSearchDocumentId(definition, itemId),
+      input,
+      itemId,
+    });
+  };
+
+  // A delete never enumerates translations: the row it would read is gone. With
+  // a `locale`, one translation was deleted and only its document goes; without
+  // one, the record was and every document does. Mixing them up would empty the
+  // other languages out of the index until the next rebuild.
   if (input.operation === "delete") {
     const locale = input.locale?.trim();
     const scoped = locale === undefined || locale === "" ? undefined : locale;
@@ -598,6 +588,7 @@ export const syncContentLocalizedSearch = async (
         documentId: contentSearchDocumentId(definition, itemId, scoped),
         run: async () => {
           await c.get("search").delete(definition.id, itemId, scoped);
+          if (scoped === undefined) await syncDependents();
         },
         action: "delete",
         input,
@@ -606,14 +597,12 @@ export const syncContentLocalizedSearch = async (
     ];
   }
 
-  // An idempotent transition is a no-op for the same reason it emits no event:
-  // every document is already exactly what it would be rewritten to.
+  // An idempotent transition would rewrite every document unchanged.
   if (isReachabilityOperation(input.operation) && input.changed !== true) {
     return [];
   }
 
-  // A write that moved no indexed field changes no document. `status` is not a
-  // declared field, so a publish never reaches this.
+  // `status` is not a declared field, so a publish never reaches this.
   if (input.operation === "update" || input.operation === "restore") {
     const indexed = contentSearchIndexedPaths(definition);
     const access = accessFieldsOf(definition);
@@ -641,19 +630,16 @@ export const syncContentLocalizedSearch = async (
 
   const planned = translations.flatMap(translation => {
     const locale = localeOf.get(translation.languageId);
-    // A translation whose language row has been deleted has no locale to index
-    // under. Its document is unreachable rather than wrong, and a rebuild is what
-    // removes it - inventing a code here would create a document nothing queries.
+    // A translation whose language row is deleted has no locale to index under.
+    // A rebuild removes its unreachable document.
     if (locale === undefined) return [];
     if (wanted !== undefined && locale.toLowerCase() !== wanted) return [];
 
     const document = contentTranslationSearchDocument(
       definition,
       {
-        // The shared half of the document: the row *and* its shared
-        // collections. Omitting the second would rebuild every locale's
-        // document without its repeatable text - so editing one localized leaf
-        // would silently drop the FAQ out of the index.
+        // The row and its shared collections: without them, editing one
+        // localized leaf would drop the FAQ out of every document.
         base: { ...input.row, ...input.advanced },
         locale,
         translation: translation.values,
@@ -667,9 +653,8 @@ export const syncContentLocalizedSearch = async (
   const documents = planned.flatMap(({ document }) =>
     document ? [document] : [],
   );
-  // One write for every language at once. Not for a record that hangs off
-  // another one: `index` is what notices a new comment and credits its parent,
-  // and a bulk write would skip that.
+  // One write for every language, except for a record that hangs off another
+  // one: `index` notices a new comment and credits its parent.
   const batch =
     documents.length > 1 &&
     contentSearchContextSource(definition)?.kind !== "relation"
@@ -711,8 +696,7 @@ export const syncContentLocalizedSearch = async (
             return;
           }
 
-          // Scoped to this language: unpublishing the Polish copy must leave the
-          // English document exactly where it is.
+          // Scoped to this language: the other documents stay where they are.
           await c.get("search").delete(definition.id, itemId, locale);
         },
       }),
@@ -727,8 +711,37 @@ export const syncContentLocalizedSearch = async (
   ) {
     await refreshContentSearchDependentAccess(c, definition, itemId);
   }
+  await syncDependents();
 
   return outcomes;
+};
+
+/**
+ * Syncs a written record's search documents: one per language when its type is
+ * localized, the single one otherwise.
+ */
+export const syncContentRecordSearch = async (
+  c: Context,
+  model: AnyContentModel,
+  input: Omit<ContentSearchSyncInput, "advanced">,
+): Promise<void> => {
+  const definition = contentDefinitionOf(model);
+  if (!definition.search.enabled) return;
+
+  const itemId = parseContentId(
+    definition.idStrategy,
+    (input.row as Record<string, unknown>).id,
+  );
+  const advanced =
+    itemId === null
+      ? undefined
+      : await contentSearchAdvancedValues(c, model, itemId);
+
+  if (definition.localization.enabled) {
+    await syncContentLocalizedSearch(c, model, { ...input, advanced });
+  } else {
+    await syncContentSearch(c, definition, { ...input, advanced });
+  }
 };
 
 /**
@@ -776,15 +789,10 @@ export const refreshContentSearchDependentAccess = async (
 };
 
 /**
- * The shared collections a search document needs, or `undefined`.
- *
- * The one place the "does this document depend on collection values" question is
- * asked, so the live path, the translation path and the base editorial path
- * cannot answer it differently - which is exactly how two of them ended up
- * writing documents the third would not reproduce.
- *
- * Loads **only** the indexed collections. A content type that indexes none -
- * every Stage 1-5 one - costs a boolean check and no query.
+ * The shared collections a search document needs, or `undefined`. The one place
+ * that decides it, so the live, translation and base editorial paths write the
+ * same document. Loads only the indexed collections, and queries nothing when
+ * there are none.
  */
 export const contentSearchAdvancedValues = async (
   c: Context,
@@ -798,12 +806,8 @@ export const contentSearchAdvancedValues = async (
 };
 
 /**
- * Runs one index write and turns a failure into an outcome rather than a throw.
- *
- * Shared by the localized paths so the "log it, keep the error, never fail the
- * mutation" rule is stated once - it is the same rule `syncContentSearch` follows
- * for the non-localized case, and a second copy of it would be the one that
- * eventually throws.
+ * Runs one index write and turns a failure into an outcome rather than a throw,
+ * as `syncContentSearch` does for the non-localized case.
  */
 const write = async (
   c: Context,

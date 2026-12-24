@@ -7,11 +7,10 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { FormFieldsPendingSkeleton } from "@/tanstack/pending";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 
 import type {
   AdminDashboardWidgetSpan,
@@ -101,11 +100,11 @@ const WidgetSettingsSection = ({ widget }: { widget: DashboardWidgetView }) => {
   const { actions, refreshWidget, select } = useDashboardBoard();
   const [isPending, startTransition] = React.useTransition();
   const [form] = React.useState(async () =>
-    actions
-      .loadWidgetSettings(widget.instanceId)
-      .catch(() => (
-        <p className="text-destructive text-sm">{t("settings.load_error")}</p>
-      )),
+    actions.loadWidgetSettings(widget.instanceId).catch(() => (
+      <p className="text-destructive text-sm" role="alert">
+        {t("settings.load_error")}
+      </p>
+    )),
   );
 
   const save = React.useCallback(
@@ -152,13 +151,7 @@ const WidgetSettingsSection = ({ widget }: { widget: DashboardWidgetView }) => {
 
   return (
     <WidgetSettingsDialogContext value={value}>
-      <React.Suspense
-        fallback={
-          <div className="flex items-center justify-center">
-            <Spinner size="xl" />
-          </div>
-        }
-      >
+      <React.Suspense fallback={<FormFieldsPendingSkeleton />}>
         <SettingsForm form={form} />
       </React.Suspense>
     </WidgetSettingsDialogContext>
@@ -184,19 +177,16 @@ export const WidgetPropertiesPanel = ({
       data-dashboard-properties=""
     >
       <header className="border-sidebar-border bg-sidebar sticky top-0 z-10 flex items-center gap-2 border-b p-4">
-        <TooltipWithContent text={t("panel.back")}>
-          <Button
-            aria-label={t("panel.back")}
-            className="-ms-2"
-            onClick={() => {
-              select(null);
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          className="-ms-2"
+          onClick={() => {
+            select(null);
+          }}
+          size="icon-sm"
+          tooltip={t("panel.back")}
+        >
+          <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
+        </IconAction>
 
         <span
           aria-hidden="true"
@@ -214,19 +204,16 @@ export const WidgetPropertiesPanel = ({
           </p>
         </div>
 
-        <TooltipWithContent text={t("remove", { title: widget.title })}>
-          <Button
-            aria-label={t("remove", { title: widget.title })}
-            className="hover:bg-destructive/10 hover:text-destructive -me-2"
-            onClick={() => {
-              dispatch({ id: widget.instanceId, type: "remove" });
-            }}
-            size="icon-sm"
-            variant="ghost"
-          >
-            <TrashIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          className="hover:bg-destructive/10 hover:text-destructive -me-2"
+          onClick={() => {
+            dispatch({ id: widget.instanceId, type: "remove" });
+          }}
+          size="icon-sm"
+          tooltip={t("remove", { title: widget.title })}
+        >
+          <TrashIcon aria-hidden weight="duotone" />
+        </IconAction>
       </header>
 
       <div className="flex flex-col gap-8 p-4">

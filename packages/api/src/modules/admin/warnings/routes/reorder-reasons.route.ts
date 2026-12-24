@@ -4,7 +4,8 @@ import { buildRoute } from "@/builders";
 import { core_moderation_warning_reasons } from "@/database/warnings";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { hasExactIds, positionById, reorderRequest } from "../../reorder";
 

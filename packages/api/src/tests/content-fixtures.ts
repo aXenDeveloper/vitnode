@@ -678,22 +678,6 @@ export const testDuplicableArticleContentType = defineContentType({
   },
 });
 
-export const testDuplicableNoteContentType = defineContentType({
-  id: "test.duplicable-note",
-  tableName: "test_duplicable_notes",
-  publication: true,
-  duplication: true,
-  fields: {
-    title: field.text({ required: true, minLength: 1, maxLength: 200 }),
-    slug: field.slug({ source: "title" }),
-    code: field.text({ required: true, unique: true, maxLength: 40 }),
-  },
-  admin: {
-    titleField: "title",
-    list: { columns: ["title", "status", "updatedAt"] },
-  },
-});
-
 export const testHideablePostContentType = defineContentType({
   id: "test.hideable-post",
   tableName: "test_hideable_posts",
@@ -843,35 +827,6 @@ export const testBigintEventContentType = defineContentType({
   admin: { titleField: "title", list: { columns: ["title", "tags"] } },
 });
 
-export const testBigintPageContentType = defineContentType({
-  id: "test.bigint-page",
-  tableName: "test_bigint_pages",
-  idStrategy: "bigint",
-  localization: { defaultLocale: "en", fallback: "default" },
-  publication: true,
-  editorial: true,
-  fields: {
-    title: field.text({ localized: true, required: true, maxLength: 200 }),
-    slug: field.slug({ localized: true, source: "title" }),
-  },
-  publicApi: {
-    path: "bigint-pages",
-    fields: ["id", "title", "slug", "publishedAt"],
-    defaultOrderBy: "publishedAt",
-  },
-  search: {
-    titleField: "title",
-    contentFields: ["title"],
-    pathTemplate: "/{locale}/bigint-pages/{slug}",
-  },
-  delivery: {
-    redirects: true,
-    hreflang: { xDefault: "defaultLocale" },
-    seo: { titleField: "title" },
-    sitemap: true,
-  },
-});
-
 export const testForumContentType = defineContentType({
   id: "test.forum",
   tableName: "test_forums",
@@ -946,11 +901,6 @@ export const testBoardContainers = defineContentContainer({
   },
   hierarchy: { maxDepth: 3 },
   publicApi: { path: "boards", fields: ["description", "color"] },
-});
-
-export const testSectionContainers = defineContentContainer({
-  id: "test.sections",
-  publicApi: { path: "sections" },
 });
 
 export const testThreadContentType = defineContentType({

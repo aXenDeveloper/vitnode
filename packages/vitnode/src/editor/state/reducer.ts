@@ -278,11 +278,7 @@ export const changedZoneIds = (state: VisualEditorState): string[] =>
   });
 
 export const isVisualEditorDirty = (state: VisualEditorState): boolean =>
-  state.order.some(zoneId => {
-    const zone = state.zones[zoneId];
-
-    return zone !== undefined && zoneChanged(zone);
-  });
+  changedZoneIds(state).length > 0;
 
 const holdsRejectedBlock = (zone: EditorZoneState): boolean =>
   contentNodeBlocks(zone.nodes).some(block => isRepairRemoval(zone, block));
@@ -347,18 +343,28 @@ const withoutPendingIncoming = (zone: EditorZoneState): EditorZoneState => {
   return rest;
 };
 
+const withStored = (
+  zone: EditorZoneState,
+  {
+    invalid,
+    nodes,
+  }: Pick<EditorZoneState, "nodes"> & {
+    invalid: readonly EditorZoneInvalidEntry[];
+  },
+): EditorZoneState => ({
+  ...withoutPendingIncoming(zone),
+  initial: nodes,
+  initialInvalid: invalid,
+  invalid,
+  nodes,
+});
+
 const settlePendingIfClean = (zone: EditorZoneState): EditorZoneState => {
   const pending = zone.pendingIncoming;
 
-  if (pending === undefined || zoneChanged(zone)) return zone;
-
-  return {
-    ...withoutPendingIncoming(zone),
-    initial: pending.nodes,
-    initialInvalid: pending.invalid,
-    invalid: pending.invalid,
-    nodes: pending.nodes,
-  };
+  return pending === undefined || zoneChanged(zone)
+    ? zone
+    : withStored(zone, pending);
 };
 
 const withZones = (
@@ -530,14 +536,7 @@ const relocate = (
 
   return {
     idMap,
-    node:
-      idMap.size === 0
-        ? node
-        : {
-            ...node,
-            children,
-            id,
-          },
+    node: idMap.size === 0 ? node : { ...node, children, id },
   };
 };
 
@@ -630,17 +629,11 @@ const syncMountedZone = (
         });
   }
 
-  const nodes = [...next.nodes];
-  const invalid = [...next.invalid];
-
-  return withZones(withResolvableSelection(state, next.id, nodes), {
-    [next.id]: {
-      ...withoutPendingIncoming(synced),
-      initial: nodes,
-      initialInvalid: invalid,
-      invalid,
-      nodes,
-    },
+  return withZones(withResolvableSelection(state, next.id, next.nodes), {
+    [next.id]: withStored(synced, {
+      invalid: [...next.invalid],
+      nodes: [...next.nodes],
+    }),
   });
 };
 
@@ -648,11 +641,8 @@ const mountZone = (
   state: VisualEditorState,
   next: EditorZoneMount,
 ): VisualEditorState => {
-  const zone = Object.hasOwn(state.zones, next.id)
-    ? state.zones[next.id]
-    : undefined;
-
-  if (zone !== undefined) return syncMountedZone(state, zone, next);
+  const zone = state.zones[next.id];
+  if (zone) return syncMountedZone(state, zone, next);
 
   const nodes = [...next.nodes];
   const invalid = [...next.invalid];
@@ -684,10 +674,8 @@ const unmountZone = (
   state: VisualEditorState,
   zoneId: string,
 ): VisualEditorState => {
-  const zone = Object.hasOwn(state.zones, zoneId)
-    ? state.zones[zoneId]
-    : undefined;
-  if (zone === undefined) return state;
+  const zone = state.zones[zoneId];
+  if (!zone) return state;
 
   const dropped = zoneChanged(zone) && !state.droppedZoneIds.includes(zoneId);
 
@@ -707,14 +695,7 @@ const discardedZone = (zone: EditorZoneState): EditorZoneState => {
   const pending = zone.pendingIncoming;
 
   if (pending !== undefined) {
-    return {
-      ...withoutPendingIncoming(zone),
-      initial: pending.nodes,
-      initialInvalid: pending.invalid,
-      invalid: pending.invalid,
-      nodes: pending.nodes,
-      superseded: [],
-    };
+    return { ...withStored(zone, pending), superseded: [] };
   }
 
   return zoneChanged(zone)
@@ -821,12 +802,7 @@ const moveNode = (
 
   const selected = movedSelection(
     state,
-    {
-      areaId: action.from.areaId,
-      kind,
-      nodeId: action.nodeId,
-      zoneId: action.from.zoneId,
-    },
+    { ...action.from, kind, nodeId: action.nodeId },
     action.to,
     idMap,
   );
@@ -877,10 +853,9 @@ export const visualEditorReducer = (
         {
           ...state,
           selected: {
-            areaId: found.container.areaId,
+            ...found.container,
             kind: action.ref.kind,
             nodeId: copy.id,
-            zoneId: zone.id,
           },
         },
         { [zone.id]: next },
@@ -1040,15 +1015,7 @@ export const visualEditorReducer = (
       const selected = state.selected;
       const unwrapped =
         selected !== null && selectionInside(selected, action.ref)
-          ? {
-              ...state,
-              selected: {
-                areaId: null,
-                kind: selected.kind,
-                nodeId: selected.nodeId,
-                zoneId: selected.zoneId,
-              },
-            }
+          ? { ...state, selected: { ...selected, areaId: null } }
           : withoutSelectionOn(state, action.ref);
 
       return withZones(unwrapped, { [zone.id]: { ...zone, nodes } });

@@ -214,6 +214,15 @@ const FieldControl = ({
     value: option.id,
   }));
 
+  const choice = {
+    ...shared,
+    labels: options,
+    otherProps: {
+      ...shared.otherProps,
+      enum: options.map(option => option.value),
+    },
+  };
+
   switch (definition.type) {
     case "checkbox":
       return <AutoFormSwitch {...shared} />;
@@ -251,29 +260,9 @@ const FieldControl = ({
         </Suspense>
       );
     case "multiselect":
-      return (
-        <AutoFormCombobox
-          {...shared}
-          labels={options}
-          multiple
-          otherProps={{
-            ...shared.otherProps,
-            enum: options.map(option => option.value),
-          }}
-        />
-      );
+      return <AutoFormCombobox {...choice} multiple />;
     case "select":
-      return (
-        <AutoFormCombobox
-          {...shared}
-          labels={options}
-          otherProps={{
-            ...shared.otherProps,
-            enum: options.map(option => option.value),
-          }}
-          showClear={!definition.required}
-        />
-      );
+      return <AutoFormCombobox {...choice} showClear={!definition.required} />;
     case "textarea":
       return (
         <AutoFormTextarea

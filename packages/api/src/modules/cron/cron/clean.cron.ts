@@ -40,11 +40,9 @@ export const isOrphanedDevice = (
 export const cleanCron = buildCron({
   name: "clean",
   description: "Clean up expired sessions, tokens and finished queue tasks",
-  // Run every 1 hour
   schedule: "0 * * * *",
   handler: async c => {
     await c.get("db").transaction(async tx => {
-      // Delete expired sessions
       await tx
         .delete(core_sessions)
         .where(lt(core_sessions.expiresAt, new Date()));
@@ -71,12 +69,10 @@ export const cleanCron = buildCron({
         .delete(core_password_attempts)
         .where(lt(core_password_attempts.expiresAt, new Date()));
 
-      // Delete expired forgot password tokens
       await tx
         .delete(core_users_forgot_password)
         .where(lt(core_users_forgot_password.expiresAt, new Date()));
 
-      // Delete expired email confirmation tokens
       await tx
         .delete(core_users_confirm_emails)
         .where(lt(core_users_confirm_emails.expiresAt, new Date()));

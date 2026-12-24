@@ -13,6 +13,7 @@ import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
 import { invalidateAllStaffPermissions } from "@/lib/staff-permission-cache";
 import { assertIdentityConfirmed } from "@/models/identity-confirmation";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { assertCanManageAdminRole } from "../lib/assert-manage-admin-role";
 import {
@@ -71,35 +72,14 @@ export const updateRoleAdminRoute = buildRoute({
       params: z.object({
         id: z.string().openapi({ example: "1" }),
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodUpdateRoleAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodUpdateRoleAdminSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ id: z.number() }),
-          },
-        },
-        description: "Role updated",
-      },
+      200: json(z.object({ id: z.number() }), "Role updated"),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Role not found",
-      },
+      404: json(z.object({ error: z.string() }), "Role not found"),
     },
   },
   handler: async c => {

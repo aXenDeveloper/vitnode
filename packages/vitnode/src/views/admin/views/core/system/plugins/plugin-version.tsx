@@ -21,7 +21,9 @@ export const PluginVersion = ({
   }
 
   return (
-    <span className={cn("inline-flex items-center gap-1.5", className)}>
+    <span
+      className={cn("inline-flex flex-wrap items-center gap-1.5", className)}
+    >
       <span className="font-mono whitespace-nowrap tabular-nums">
         {version}
       </span>

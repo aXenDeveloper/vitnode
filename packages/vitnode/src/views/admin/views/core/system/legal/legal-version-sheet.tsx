@@ -15,12 +15,6 @@ import { RichTextContent } from "@/components/rich-text";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -43,6 +37,7 @@ import {
   adminLegalVersionQueryOptions,
   retryAdminLegalDeliveries,
 } from "./legal-admin-query";
+import { LegalLoadError } from "./legal-load-error";
 
 type VersionDetail = Awaited<
   ReturnType<
@@ -79,34 +74,6 @@ const SheetPending = () => (
     <Skeleton className="h-4 w-5/6 max-w-prose" />
   </div>
 );
-
-const LoadError = ({
-  isLoading,
-  onRetry,
-}: {
-  isLoading: boolean;
-  onRetry: () => void;
-}) => {
-  const t = useTranslations("admin.system.legal");
-
-  return (
-    <Empty className="m-6" role="alert">
-      <EmptyHeader>
-        <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-        <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-      </EmptyHeader>
-      <Button
-        isLoading={isLoading}
-        onClick={onRetry}
-        size="sm"
-        variant="outline"
-      >
-        <ArrowsClockwiseIcon aria-hidden="true" />
-        {t("load_error.retry")}
-      </Button>
-    </Empty>
-  );
-};
 
 const RailSection = ({
   children,
@@ -400,7 +367,8 @@ export const LegalVersionSheet = ({
         {query.isPending ? (
           <SheetPending />
         ) : query.isError || !detail ? (
-          <LoadError
+          <LegalLoadError
+            className="m-6"
             isLoading={query.isFetching}
             onRetry={() => void query.refetch()}
           />
@@ -466,7 +434,7 @@ export const LegalVersionSheet = ({
                   {previousQuery.isPending ? (
                     <SheetPending />
                   ) : previousQuery.isError ? (
-                    <LoadError
+                    <LegalLoadError
                       isLoading={previousQuery.isFetching}
                       onRetry={() => void previousQuery.refetch()}
                     />

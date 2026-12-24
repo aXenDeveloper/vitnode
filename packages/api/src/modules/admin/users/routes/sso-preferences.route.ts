@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json, jsonBody } from "@/modules/openapi";
 import {
   zodSsoConnectionErrorSchema,
   zodSsoPreferencesSchema,
@@ -16,12 +17,8 @@ import {
   zodTargetUserParams,
 } from "../lib/target-user";
 
-const ssoErrorResponse = (description: string) => ({
-  content: {
-    "application/json": { schema: zodSsoConnectionErrorSchema },
-  },
-  description,
-});
+const ssoErrorResponse = (description: string) =>
+  json(zodSsoConnectionErrorSchema, description);
 
 export const updateUserSsoPreferencesAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canEdit,
@@ -32,18 +29,10 @@ export const updateUserSsoPreferencesAdminRoute = buildRoute({
     path: "/{id}/sso/preferences",
     request: {
       params: zodTargetUserParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSsoPreferencesSchema } },
-      },
+      body: jsonBody(zodSsoPreferencesSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Preferences saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Preferences saved"),
       400: ssoErrorResponse(
         "A source or sync provider the user is not connected to",
       ),

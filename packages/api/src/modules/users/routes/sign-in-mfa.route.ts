@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { zodAccountDeletionHold } from "@/lib/account-deletion/sign-in-hold";
 import { consumeMfaChallenge } from "@/models/mfa";
 import { finishSignIn } from "@/models/user/complete-sign-in";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   MFA_INVALID,
@@ -26,38 +27,25 @@ export const signInMfaRoute = buildRoute({
       "Finish a sign-in that answered `401 { error: 'mfa_required' }` with an authenticator or recovery code. The challenge works once, in the browser that started it, for 5 minutes and 5 wrong codes. Starts the session the first step would have started (AdminCP or normal).",
     path: "/sign_in/mfa",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSignInMfaSchema } },
-      },
+      body: jsonBody(zodSignInMfaSchema),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-              /** Set when a recovery code was used: how many are left. */
-              recoveryCodesLeft: z.number().int().nullable(),
-            }),
-          },
-        },
-        description: "Signed in",
-      },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.literal(MFA_INVALID) }),
-          },
-        },
-        description:
-          "Wrong code, or the challenge is expired, spent, unknown or from another browser - one answer for all",
-      },
-      403: {
-        content: { "application/json": { schema: zodAccountDeletionHold } },
-        description:
-          "The account is scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`. An AdminCP sign-in answers with no body",
-      },
+      201: json(
+        z.object({
+          id: z.number(),
+          /** Set when a recovery code was used: how many are left. */
+          recoveryCodesLeft: z.number().int().nullable(),
+        }),
+        "Signed in",
+      ),
+      400: json(
+        z.object({ error: z.literal(MFA_INVALID) }),
+        "Wrong code, or the challenge is expired, spent, unknown or from another browser - one answer for all",
+      ),
+      403: json(
+        zodAccountDeletionHold,
+        "The account is scheduled for deletion. No session starts until `POST /sign_in/cancel-deletion` confirms with `token`. An AdminCP sign-in answers with no body",
+      ),
       ...MFA_LOCKED_RESPONSE,
     },
   },

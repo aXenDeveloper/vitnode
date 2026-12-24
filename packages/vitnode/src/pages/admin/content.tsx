@@ -22,12 +22,8 @@ import {
 } from "@/tanstack/plugin-routes";
 
 /**
- * The registry, resolved once per module load and shared by the loader and the
- * component.
- *
- * Deliberately *not* loader data: it carries every content type's editor fields
- * and form layouts, so returning it would serialise the whole thing into the
- * SSR payload.
+ * The registry, resolved once per module load. Deliberately *not* loader data:
+ * that would serialise every content type's fields into the SSR payload.
  */
 const registry: ContentFrontendRegistry = await getContentRegistryLoader()();
 
@@ -106,7 +102,6 @@ const ContentAdminPage = ({
 };
 
 export const route = defineAdminRoute<ContentPageData, ContentListRouteSearch>({
-  // `head` after `load`, always.
   load: async ({ context, params, search }) =>
     await loadContentPage({ context, params, search }),
   head: ({ loaderData }) => ({ ...loaderData }),

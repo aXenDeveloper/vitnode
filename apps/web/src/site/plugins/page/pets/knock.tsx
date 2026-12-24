@@ -9,12 +9,13 @@ import {
   WHITE,
 } from '@vitnode/core/components/pet/parts'
 import { PET_CSS } from '@vitnode/core/components/pet/styles'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 import type { FragmentCut } from '@/site/marketing/fragment'
 
 import { HomePet } from '@/site/home/home-pet'
+import { useTimeline } from '@/site/home/use-timeline'
 import { Fragment } from '@/site/marketing/fragment'
 
 type CatPhase = 'fresh' | 'idle' | 'swat' | 'watch'
@@ -22,23 +23,6 @@ type BallPhase = 'fall' | 'fresh' | 'gone' | 'rest'
 
 /** How far below the block the draft is still falling when it fades. */
 const FALL_PAST = 150
-
-/** Runs a list of timed steps and clears whatever is left on unmount. */
-const useTimeline = () => {
-  const timers = useRef<number[]>([])
-
-  useEffect(
-    () => () => {
-      for (const timer of timers.current) window.clearTimeout(timer)
-    },
-    [],
-  )
-
-  return (steps: readonly (readonly [number, () => void])[]) => {
-    for (const timer of timers.current) window.clearTimeout(timer)
-    timers.current = steps.map(([delay, run]) => window.setTimeout(run, delay))
-  }
-}
 
 const KNOCK_EYES: Record<CatPhase, React.ReactNode> = {
   fresh: <HappyEyes />,
@@ -125,24 +109,9 @@ const KnockPet = ({ copies }: { copies: number }) => {
     )
     setCat('swat')
     play([
-      [
-        150,
-        () => {
-          setBall('fall')
-        },
-      ],
-      [
-        330,
-        () => {
-          setCat('watch')
-        },
-      ],
-      [
-        980,
-        () => {
-          setBall('gone')
-        },
-      ],
+      [150, () => setBall('fall')],
+      [330, () => setCat('watch')],
+      [980, () => setBall('gone')],
       [
         1500,
         () => {

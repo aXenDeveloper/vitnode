@@ -219,10 +219,9 @@ export const loadContentAdminRoute = async ({
     locale,
     messages: intl.messages,
     onError: () => {
-      // A missing key is the *expected* case here - every label key is optional
-      // and the resolver falls back to a humanised field name. Left unhandled,
-      // `use-intl` logs one console error per absent translation, which for an
-      // untranslated plugin is a screenful of noise on every render.
+      // A missing key is expected: every label is optional and the resolver
+      // falls back to a humanised field name. Left unhandled, `use-intl` logs
+      // one console error per absent translation.
     },
   }) as unknown as ContentLabelTranslator;
 

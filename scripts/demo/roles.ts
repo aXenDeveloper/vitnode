@@ -6,7 +6,7 @@
 import type { Client } from "./lib/client";
 import type { DemoMember } from "./types";
 
-import { api, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, CORE_PLUGIN } from "./lib/client";
 import { DEMO_PEOPLE, DEMO_ROLES } from "./people";
 
 const ROLES_ADMIN = api(CORE_PLUGIN, "/admin/roles");
@@ -175,9 +175,7 @@ export const cleanupDemoRoles = async (
       },
     );
     if (!result.ok && result.status !== 404) {
-      log(
-        `role ${String(id)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-      );
+      log(`role ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`roles deleted: ${String(ids.length)}`);

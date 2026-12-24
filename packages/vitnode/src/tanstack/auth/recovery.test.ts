@@ -27,11 +27,9 @@ describe("the reset-password search schema", () => {
   });
 
   it("never coerces the account id, so the URL round-trips", () => {
-    // The one thing this schema must not do. The default stringifier is
-    // `JSON.parse`'s inverse, so the string '123' serialises back as
-    // `?userId=%22123%22` - a different location than the one that arrived, which
-    // the server's canonical-href check answers with a 307. Both spellings are
-    // therefore returned exactly as they came in.
+    // A string `'123'` would serialise back as `?userId=%22123%22`, a different
+    // location than the one that arrived, which the server's canonical-href
+    // check answers with a 307.
     expect(normalizePasswordResetSearch({ userId: 123 }).userId).toBe(123);
     expect(normalizePasswordResetSearch({ userId: "123" }).userId).toBe("123");
   });
@@ -71,9 +69,8 @@ describe("a recovery URL survives the router serialising it back", () => {
   it.each([
     // The ordinary link.
     `?token=${TOKEN}&userId=123`,
-    // A token starting with a digit, and one starting with `-`. Both trip the
-    // stringifier's "does this look like JSON?" test and both fall through to
-    // being returned verbatim, because neither actually parses.
+    // Both trip the stringifier's "does this look like JSON?" test and are
+    // returned verbatim, because neither parses.
     `?token=7${TOKEN.slice(1)}&userId=1`,
     `?token=-${TOKEN.slice(1)}&userId=1`,
     // The bare request form.
@@ -85,9 +82,8 @@ describe("a recovery URL survives the router serialising it back", () => {
   });
 
   it("would not, if the account id were coerced to a string", () => {
-    // The control, and the reason `PasswordResetSearch.userId` is `number |
-    // string`: a schema that normalised `123` to `'123'` would send every
-    // recovery link through a 307 to a quoted URL.
+    // The reason `PasswordResetSearch.userId` is `number | string`: normalising
+    // to `'123'` would send every recovery link through a 307.
     expect(defaultStringifySearch({ userId: 123 })).toBe("?userId=123");
     expect(defaultStringifySearch({ userId: "123" })).toBe("?userId=%22123%22");
   });
@@ -113,8 +109,6 @@ describe("which recovery screen a URL asks for", () => {
     ["a token with no account", { token: TOKEN }],
     ["an account with no token", { userId: 123 }],
   ])("falls back to the request screen for %s", (_case, search) => {
-    // "Do not pass partially present credentials to the API", stated as a test:
-    // there is no shape in which half a link reaches the change-password form.
     expect(passwordResetMode(search)).toEqual({ mode: "request" });
   });
 
@@ -131,12 +125,8 @@ describe("which recovery screen a URL asks for", () => {
 });
 
 /**
- * Whether this deployment has password recovery, and the third answer.
- *
- * The decision layer only - what the route *does* with each answer is asserted
- * nowhere here, because that would mean rendering a router. What matters is that
- * three inputs produce three answers rather than two, since the bug this closes
- * was exactly two answers where three were needed.
+ * The decision layer only; what the route does with each answer would need a
+ * router.
  */
 describe("whether this deployment has password recovery at all", () => {
   it("follows the email adapter when the configuration was read", () => {
@@ -167,11 +157,8 @@ describe("whether this deployment has password recovery at all", () => {
   });
 
   /**
-   * The regression. The fallback the config query degrades to says
-   * `isEmail: false` - the right guess for the login form, which still renders
-   * its fields - and reading that as a boolean made an API outage answer 404 on
-   * this route: the application asserting the page does not exist because it
-   * could not reach its own API.
+   * The fallback config says `isEmail: false`, so reading it as a boolean made
+   * an API outage answer 404 on this route.
    */
   it('does not read an unreadable configuration as "disabled"', () => {
     expect(passwordRecoveryAvailability(UNKNOWN_MIDDLEWARE_CONFIG)).toBe(
@@ -183,8 +170,8 @@ describe("whether this deployment has password recovery at all", () => {
   });
 
   it("is unknown whatever the fallback happens to guess", () => {
-    // `isKnown` decides on its own: even were the fallback to start guessing
-    // `isEmail: true`, an unread configuration still may not answer "available".
+    // An unread configuration may not answer "available", whatever the fallback
+    // guesses.
     expect(
       passwordRecoveryAvailability({
         isEmail: true,
@@ -195,8 +182,6 @@ describe("whether this deployment has password recovery at all", () => {
   });
 
   it("marks a configuration the API actually answered as known", () => {
-    // The other half of the contract: a real read must not look like an outage,
-    // or a deployment with no email adapter would stop answering 404.
     expect(
       knownMiddlewareConfig({
         ai: { models: [] },
@@ -220,8 +205,6 @@ describe("whether this deployment has password recovery at all", () => {
   });
 
   it("leaves the fallback usable as a login configuration", () => {
-    // The degradation password recovery must not inherit, kept deliberately: an
-    // outage still renders a login form, with no providers and no captcha.
     expect(UNKNOWN_MIDDLEWARE_CONFIG.isEmail).toBe(false);
     expect(UNKNOWN_MIDDLEWARE_CONFIG.sso).toEqual([]);
     expect(UNKNOWN_MIDDLEWARE_CONFIG.captcha).toBeUndefined();

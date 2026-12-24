@@ -14,6 +14,7 @@ import { manifest } from "@vitnode/api/manifest";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { sessionQueryOptions } from "@/tanstack/auth/session-query";
 import { fetcher } from "@/tanstack/fetcher";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 /** Everything the signed-in member's block lists are cached under. */
 export const USER_BLOCKS_QUERY_ROOT = ["vitnode", "user-blocks"] as const;
@@ -182,11 +183,7 @@ export const invalidateUserBlocks = async (queryClient: QueryClient) =>
   await queryClient.invalidateQueries({ queryKey: USER_BLOCKS_QUERY_ROOT });
 
 const failureOf = async (response: Response): Promise<UserBlockFailure> => {
-  const body: unknown = await response.json().catch(() => null);
-  const code =
-    body !== null && typeof body === "object" && "error" in body
-      ? body.error
-      : null;
+  const code = await errorCodeOf(response);
 
   return USER_BLOCK_ERROR_CODES.find(known => known === code) ?? "server_error";
 };

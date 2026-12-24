@@ -2,8 +2,6 @@ import type { AbstractIntlMessages } from "use-intl";
 
 import {
   ArrowCounterClockwiseIcon,
-  ArrowsClockwiseIcon,
-  FloppyDiskIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
@@ -20,9 +18,7 @@ import type {
 } from "@/components/form/auto-form";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
-import { DateFormat } from "@/components/date-format";
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormStickyFooter } from "@/components/form/auto-form-sticky-footer";
 import { useLanguages } from "@/components/languages-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -47,6 +43,11 @@ import type {
 } from "./navigation-query";
 
 import { GeneralLanguageProvider } from "../general/preview-language";
+import {
+  RevisionAlert,
+  RevisionedFooter,
+  useRevisionedDraft,
+} from "../shared/revisioned-draft";
 import { NavigationEditor } from "./navigation-editor";
 import {
   documentOfDraft,
@@ -259,45 +260,6 @@ const useConfigDraft = () => {
   }, [defaultLocale, languages, messages]);
 };
 
-/** Why the draft may be out of date, with a reload. */
-const RevisionAlert = ({
-  conflict,
-  isReloading,
-  newer,
-  onReload,
-  onTakeNewer,
-}: {
-  conflict: boolean;
-  isReloading: boolean;
-  newer: boolean;
-  onReload: () => void;
-  onTakeNewer: () => void;
-}) => {
-  const t = useTranslations("admin.system.navigation");
-  if (!conflict && !newer) return null;
-
-  return (
-    <Alert variant={conflict ? "warning" : "default"}>
-      <AlertTitle>
-        {conflict ? t("conflict.title") : t("newer.title")}
-      </AlertTitle>
-      <AlertDescription className="flex flex-col items-start gap-3">
-        <span>{conflict ? t("conflict.alert") : t("newer.desc")}</span>
-        <Button
-          isLoading={isReloading}
-          onClick={conflict ? onReload : onTakeNewer}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <ArrowsClockwiseIcon aria-hidden="true" />
-          {t("conflict.reload")}
-        </Button>
-      </AlertDescription>
-    </Alert>
-  );
-};
-
 /**
  * AdminCP → System → Navigation: the header menu and the mobile bottom bar,
  * edited as one draft and published by one save, with a live preview. Opens
@@ -317,11 +279,8 @@ export const NavigationForm = ({
 }) => {
   const t = useTranslations("admin.system.navigation");
   const { defaultLocale } = getVitNodeConfig().i18n;
-  // What the draft was started from: background refetches never replace it.
-  const [base, setBase] = React.useState(data);
-  const [justSaved, setJustSaved] = React.useState(false);
-  const [conflict, setConflict] = React.useState(false);
-  const [isReloading, setIsReloading] = React.useState(false);
+  const draft = useRevisionedDraft(data, onReload);
+  const { base } = draft;
   const config = useConfigDraft();
   const initial = React.useMemo(
     () =>
@@ -355,7 +314,7 @@ export const NavigationForm = ({
         result.error.message,
       );
       if (result.error.status === 409 || body?.code === "STALE_REVISION") {
-        setConflict(true);
+        draft.markConflict();
         toast.error(t("conflict.title"), { description: t("conflict.desc") });
 
         return;
@@ -378,34 +337,14 @@ export const NavigationForm = ({
     }
 
     const { changed, revision } = result.data;
-    setBase(current => ({ ...current, document, revision }));
-    setConflict(false);
-    setJustSaved(true);
     formApi.reset({
       navigation: document === null ? config.draft : draftOfDocument(document),
     });
-    void onReload().then(fresh => {
-      if (fresh?.revision === revision) setBase(fresh);
-    });
+    draft.markSaved({ document, revision });
     let toastDescription = t("toast.saved.desc");
     if (!changed) toastDescription = t("toast.unchanged.desc");
     else if (document === null) toastDescription = t("toast.reset.desc");
     toast.success(t("toast.saved.title"), { description: toastDescription });
-  };
-
-  /** Drops the draft and starts over from what is saved now. */
-  const reload = async () => {
-    setIsReloading(true);
-    try {
-      const fresh = await onReload();
-      if (fresh) {
-        setBase(fresh);
-        setConflict(false);
-        setJustSaved(false);
-      }
-    } finally {
-      setIsReloading(false);
-    }
   };
 
   return (
@@ -429,40 +368,16 @@ export const NavigationForm = ({
           <div className="flex flex-col gap-6">
             <PageTitle className="mb-0" desc={description} h1={title} />
 
-            <RevisionAlert
-              conflict={conflict}
-              isReloading={isReloading}
-              newer={data.revision > base.revision}
-              onReload={() => void reload()}
-              onTakeNewer={() => {
-                setBase(data);
-                setJustSaved(false);
-              }}
-            />
+            <RevisionAlert draft={draft} namespace="admin.system.navigation" />
 
             {rendered.navigation}
 
             <UnsavedChangesGuard />
-            <AutoFormStickyFooter
-              className="-mx-4 px-4 sm:-mx-6 sm:px-6"
-              status={
-                justSaved ? (
-                  t("save_bar.saved")
-                ) : base.updatedAt ? (
-                  // One span: the note lays its children out as separate items.
-                  <span>
-                    {t("last_saved")} <DateFormat date={base.updatedAt} />
-                    {base.updatedBy
-                      ? ` · ${t("by", { name: base.updatedBy.name })}`
-                      : null}
-                  </span>
-                ) : null
-              }
+            <RevisionedFooter
+              draft={draft}
+              namespace="admin.system.navigation"
               trailing={<ResetToDefault configDraft={config.draft} />}
-            >
-              <FloppyDiskIcon aria-hidden="true" weight="duotone" />
-              {t("save_bar.save")}
-            </AutoFormStickyFooter>
+            />
           </div>
         )}
         onSubmit={onSubmit}

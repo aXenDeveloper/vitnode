@@ -10,7 +10,8 @@ import {
 import { Pet } from '@vitnode/core/components/pet/pet'
 import { ActionSwapButton } from '@vitnode/core/components/ui/action-swap'
 import { cn } from 'cn'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslations } from 'use-intl'
 
 import { InboxScene } from '@/site/home/illustrations/bento/inbox'
@@ -64,7 +65,13 @@ const Passkey = () => {
 
 const Moderation = () => {
   const t = useTranslations('site.home.features.moderation')
-  const [verdict, decide] = useState<'hidden' | 'kept' | null>(null)
+  const [verdict, setVerdict] = useState<'hidden' | 'kept' | null>(null)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  // The pressed button is replaced, so the focus moves to the one after it.
+  const decide = (next: typeof verdict) => {
+    flushSync(() => setVerdict(next))
+    actionsRef.current?.querySelector('button')?.focus({ preventScroll: true })
+  }
   return (
     <div className={cn('overflow-hidden text-sm', SURFACE)}>
       <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
@@ -106,7 +113,7 @@ const Moderation = () => {
           </span>
         </div>
       </div>
-      <div className="border-t p-3">
+      <div className="border-t p-3" ref={actionsRef}>
         {verdict ? (
           <button
             className="vn-mini w-full"

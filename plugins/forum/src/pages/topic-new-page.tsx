@@ -3,11 +3,9 @@ import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
   ArrowLeftIcon,
-  ChartBarHorizontalIcon,
   LockIcon,
   PaperPlaneTiltIcon,
   PencilLineIcon,
-  TrashIcon,
   TreeStructureIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,9 +16,8 @@ import {
   AutoFormSubmitButton,
   setFormFieldError,
 } from "@vitnode/core/components/form/auto-form";
-import { MotionFeatures } from "@vitnode/core/components/motion-features";
 import { Alert, AlertDescription } from "@vitnode/core/components/ui/alert";
-import { Button, buttonVariants } from "@vitnode/core/components/ui/button";
+import { buttonVariants } from "@vitnode/core/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -43,8 +40,6 @@ import {
   PageWidgets,
   PageWidgetsZone,
 } from "@vitnode/core/tanstack/widgets";
-import { AnimatePresence, useReducedMotion } from "motion/react";
-import * as m from "motion/react-m";
 import React, { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -53,11 +48,7 @@ import {
   forumNewTopicPage,
 } from "@/editable-pages/forum-new-topic";
 import { manifest } from "@/manifest.gen";
-import {
-  effectivePollResults,
-  type ForumPollSettings,
-  forumPollSettingsOf,
-} from "@/polls/forum-settings";
+import { effectivePollResults } from "@/polls/forum-settings";
 
 import type { Forum } from "./forum-data";
 import type { TopicNewSearch } from "./forum-links";
@@ -71,14 +62,12 @@ import {
   invalidateForumTopics,
   refetchForums,
 } from "./forum-queries";
-import { forumPageCrumbs } from "./forum-ui";
+import { BackLink, forumPageCrumbs } from "./forum-ui";
 import {
-  emptyPollDraft,
   pollErrorKeyOf,
   pollInputOf,
   validatePollDraft,
 } from "./poll/poll-draft";
-import { PollEditorPending } from "./poll/poll-editor-pending";
 import { pollGrantsQueryOptions } from "./poll/poll-queries";
 import {
   BodyField,
@@ -99,17 +88,14 @@ import {
   type TopicCreateFormSchema,
 } from "./topic-form";
 import { TopicForumField } from "./topic-forum-picker";
+import {
+  NewTopicPollPreview,
+  NewTopicPollSection,
+  pollSettingsOfForum,
+} from "./topic-new-poll";
 import { TopicSimilarDropdown } from "./topic-similar";
 
 type TopicNewData = Forum[];
-
-// The poll editor loads only once a member adds a poll.
-const PollEditor = React.lazy(async () => ({
-  default: (await import("./poll/poll-editor")).PollEditor,
-}));
-const PollPreview = React.lazy(async () => ({
-  default: (await import("./poll/poll-preview")).PollPreview,
-}));
 
 const TopicNewBreadcrumb = () => {
   const t = useTranslations("@vitnode/forum.topics.new");
@@ -149,137 +135,6 @@ const TitleWithSimilar = ({
     {children}
   </TopicSimilarDropdown>
 );
-
-/** The picked forum's poll settings; a forum not in the list gets the defaults. */
-const pollSettingsOfForum = (
-  forums: readonly Forum[],
-  forumId: string | undefined,
-): ForumPollSettings =>
-  forumPollSettingsOf(
-    forums.find(forum => String(forum.id) === forumId)?.metadata,
-  );
-
-/**
- * The poll part of the composer, following the forum picked above: **Add
- * poll** only where the forum takes polls, **Always** only where it shows
- * results before voting. A poll drafted before switching to a forum without
- * polls stays, with a note, until it is removed or the forum changes back.
- */
-const NewTopicPollSection = ({
-  canCreate,
-  errors,
-  forums,
-  frameRef,
-  onChange,
-  onRemove,
-  poll,
-}: {
-  canCreate: boolean;
-  errors: PollDraftErrors;
-  forums: readonly Forum[];
-  frameRef: React.RefObject<HTMLDivElement | null>;
-  onChange: (next: PollDraft) => void;
-  onRemove: () => void;
-  poll: null | PollDraft;
-}) => {
-  const tPoll = useTranslations("@vitnode/forum.polls");
-  const settings = pollSettingsOfForum(forums, useDraft().forum);
-
-  const reduced = useReducedMotion();
-  if (!poll && (!canCreate || !settings.polls)) return null;
-
-  return (
-    <MotionFeatures>
-      <AnimatePresence initial={false} mode="wait">
-        {!poll ? (
-          <Button
-            className="self-start"
-            key="add"
-            onClick={() => {
-              onChange(emptyPollDraft());
-            }}
-            type="button"
-            variant="outline"
-          >
-            <ChartBarHorizontalIcon aria-hidden weight="duotone" />
-            {tPoll("composer.add")}
-          </Button>
-        ) : (
-          <m.div
-            animate={{ height: "auto", opacity: 1 }}
-            className="scroll-mt-24 overflow-clip p-px"
-            exit={
-              reduced
-                ? { opacity: 0 }
-                : {
-                    height: 36,
-                    opacity: 0,
-                    transition: { duration: 0.16, ease: "easeInOut" },
-                  }
-            }
-            initial={reduced ? { opacity: 0 } : { height: 36, opacity: 0 }}
-            key="poll"
-            ref={frameRef}
-            transition={{ duration: 0.23, ease: [0.23, 1, 0.32, 1] }}
-          >
-            <ComposerFrame
-              action={
-                <Button
-                  onClick={onRemove}
-                  size="sm"
-                  type="button"
-                  variant="ghost"
-                >
-                  <TrashIcon aria-hidden weight="duotone" />
-                  {tPoll("composer.remove")}
-                </Button>
-              }
-              icon={ChartBarHorizontalIcon}
-              panelClassName="gap-6 p-4 sm:p-6"
-              title={tPoll("composer.title")}
-            >
-              {settings.polls ? null : (
-                <Alert role="alert" variant="warning">
-                  <AlertDescription>
-                    {tPoll("composer.forum_off")}
-                  </AlertDescription>
-                </Alert>
-              )}
-              <React.Suspense
-                fallback={<PollEditorPending count={poll.options.length} />}
-              >
-                <PollEditor
-                  allowResultsBeforeVote={settings.resultsBeforeVote}
-                  errors={errors}
-                  onChange={onChange}
-                  value={{
-                    ...poll,
-                    results: effectivePollResults(poll.results, settings),
-                  }}
-                />
-              </React.Suspense>
-            </ComposerFrame>
-          </m.div>
-        )}
-      </AnimatePresence>
-    </MotionFeatures>
-  );
-};
-
-const NewTopicPollPreview = ({
-  poll,
-  forums,
-}: {
-  forums: readonly Forum[];
-  poll: PollDraft;
-}) => {
-  const settings = pollSettingsOfForum(forums, useDraft().forum);
-  return (
-    <PollPreview
-      draft={{ ...poll, results: effectivePollResults(poll.results, settings) }}
-    />
-  );
-};
 
 const NewTopicReadyFrame = ({ poll }: { poll: null | PollDraft }) => {
   const t = useTranslations("@vitnode/forum.topics.new");
@@ -346,6 +201,7 @@ const NoForums = ({ reason }: { reason: "no_access" | "no_forums" }) => {
             className={buttonVariants({ variant: "outline" })}
             href={FORUM_HREF}
           >
+            <ArrowLeftIcon aria-hidden="true" />
             {t("no_forums.action")}
           </HrefLink>
         </EmptyContent>
@@ -489,10 +345,7 @@ const TopicNewPage = ({
       if (issues.length > 0) {
         setPollErrors(
           Object.fromEntries(
-            issues.map(issue => [
-              pollErrorKeyOf(issue.field),
-              issue.code === "filtered_word" ? "filtered_word" : issue.code,
-            ]),
+            issues.map(issue => [pollErrorKeyOf(issue.field), issue.code]),
           ),
         );
         pollFrameRef.current?.scrollIntoView({ block: "start" });
@@ -559,13 +412,7 @@ const TopicNewPage = ({
           layout={fields => (
             <div className="flex flex-col gap-6">
               <header className="flex min-w-0 flex-col items-start gap-1.5">
-                <HrefLink
-                  className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
-                  href={FORUM_HREF}
-                >
-                  <ArrowLeftIcon aria-hidden="true" className="size-4" />
-                  {t("new.back")}
-                </HrefLink>
+                <BackLink href={FORUM_HREF}>{t("new.back")}</BackLink>
                 <h1 className="text-foreground text-3xl font-semibold tracking-tight text-balance">
                   {t("new.title")}
                 </h1>

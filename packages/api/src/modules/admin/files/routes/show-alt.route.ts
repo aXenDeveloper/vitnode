@@ -6,6 +6,7 @@ import { buildRoute } from "@/builders";
 import { core_files, core_files_alt } from "@/database/files";
 import { core_languages } from "@/database/languages";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { zodAltPolicy } from "../alt.schema";
 
@@ -17,26 +18,22 @@ export const getFileAltAdminRoute = buildRoute({
     path: "/{id}/alt",
     request: { params: z.object({ id: z.coerce.number().int() }) },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              altPolicy: zodAltPolicy,
-              languages: z.array(
-                z.object({
-                  code: z.string(),
-                  name: z.string(),
-                  origin: z.enum(["ai", "human"]).nullable(),
-                  stale: z.boolean(),
-                  text: z.string().nullable(),
-                  updatedAt: z.date().nullable(),
-                }),
-              ),
+      200: json(
+        z.object({
+          altPolicy: zodAltPolicy,
+          languages: z.array(
+            z.object({
+              code: z.string(),
+              name: z.string(),
+              origin: z.enum(["ai", "human"]).nullable(),
+              stale: z.boolean(),
+              text: z.string().nullable(),
+              updatedAt: z.date().nullable(),
             }),
-          },
-        },
-        description: "Alt texts",
-      },
+          ),
+        }),
+        "Alt texts",
+      ),
       404: { description: "No such file" },
     },
   },

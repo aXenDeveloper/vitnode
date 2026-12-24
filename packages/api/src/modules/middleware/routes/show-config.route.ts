@@ -1,4 +1,5 @@
 import { buildRoute } from "@/builders";
+import { json } from "@/modules/openapi";
 
 import { routeMiddlewareSchema } from "../middleware.schema";
 
@@ -9,14 +10,7 @@ export const routeMiddleware = buildRoute({
     method: "get",
     description: "Middleware route with user authentication",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: routeMiddlewareSchema,
-          },
-        },
-        description: "Middleware route",
-      },
+      200: json(routeMiddlewareSchema, "Middleware route"),
     },
   },
   handler: c => {

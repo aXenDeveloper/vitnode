@@ -191,12 +191,16 @@ export const decideAutoTranslateField = ({
 
 type Db = Context["var"]["db"];
 
-const jobKey = (
-  contentTypeId: string,
-  recordId: string,
-  field: string,
-  fingerprint: string,
-) => `${contentTypeId}\u0000${recordId}\u0000${field}\u0000${fingerprint}`;
+const jobKey = ({
+  contentTypeId,
+  field,
+  recordId,
+  sourceFingerprint,
+}: Pick<
+  typeof core_content_ai_translation_jobs.$inferSelect,
+  "contentTypeId" | "field" | "recordId" | "sourceFingerprint"
+>) =>
+  `${contentTypeId}\u0000${recordId}\u0000${field}\u0000${sourceFingerprint}`;
 
 const loadState = async (
   db: Db,
@@ -253,25 +257,10 @@ const loadState = async (
   ]);
 
   return {
-    jobs: new Map(
-      jobs.map(row => [
-        jobKey(
-          row.contentTypeId,
-          row.recordId,
-          row.field,
-          row.sourceFingerprint,
-        ),
-        row,
-      ]),
-    ),
+    jobs: new Map(jobs.map(row => [jobKey(row), row])),
     stored: new Map(
       stored.map(row => [
-        jobKey(
-          row.contentTypeId,
-          row.recordId,
-          row.field,
-          row.sourceFingerprint,
-        ),
+        jobKey(row),
         { sourceLocale: row.sourceLocale, value: row.value },
       ]),
     ),
@@ -345,12 +334,12 @@ const resolveBatch = async (
               },
             };
           }
-          const key = jobKey(
-            target.contentTypeId,
-            target.recordId,
-            source.name,
-            source.fingerprint,
-          );
+          const key = jobKey({
+            contentTypeId: target.contentTypeId,
+            field: source.name,
+            recordId: target.recordId,
+            sourceFingerprint: source.fingerprint,
+          });
 
           return {
             decision: decideAutoTranslateField({
@@ -524,14 +513,7 @@ const queueJobs = async (
         sourceFingerprint: jobs.sourceFingerprint,
       });
     for (const row of rows) {
-      queuedKeys.add(
-        jobKey(
-          row.contentTypeId,
-          row.recordId,
-          row.field,
-          row.sourceFingerprint,
-        ),
-      );
+      queuedKeys.add(jobKey(row));
     }
     if (rows.length === 0) return null;
 
@@ -569,12 +551,13 @@ const queueRequestedTranslations = async (
   const resolved = await resolveBatch(c, body, body.mode);
   const user = c.get("user");
   const wanted = wantedFields(resolved);
-
-  if (wanted.length === 0) {
-    await emitServed(c, body.locale, body.mode, resolved, 0);
+  const respond = async (queued = 0) => {
+    await emitServed(c, body.locale, body.mode, resolved, queued);
 
     return toResponse(body.locale, resolved);
-  }
+  };
+
+  if (wanted.length === 0) return await respond();
 
   const refuse = (reason: AutoTranslateReason, from = 0) => {
     for (const { decision } of wanted.slice(from)) {
@@ -585,9 +568,7 @@ const queueRequestedTranslations = async (
 
   if (!user) {
     refuse("sign_in");
-    await emitServed(c, body.locale, body.mode, resolved, 0);
-
-    return toResponse(body.locale, resolved);
+    return await respond();
   }
 
   const [settings, { spentUsd }] = await Promise.all([
@@ -596,9 +577,7 @@ const queueRequestedTranslations = async (
   ]);
   if (!fitsContentTranslationBudget(settings.monthlyBudgetUsd, spentUsd)) {
     refuse("budget");
-    await emitServed(c, body.locale, body.mode, resolved, 0);
-
-    return toResponse(body.locale, resolved);
+    return await respond();
   }
 
   const db = c.get("db");
@@ -633,9 +612,7 @@ const queueRequestedTranslations = async (
   });
   for (const { decision } of allowed) decision.state = "pending";
 
-  await emitServed(c, body.locale, body.mode, resolved, queuedKeys.size);
-
-  return toResponse(body.locale, resolved);
+  return await respond(queuedKeys.size);
 };
 
 const MANUAL_TRANSLATION_WAIT_MS = 20_000;

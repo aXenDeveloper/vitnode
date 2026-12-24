@@ -1,11 +1,12 @@
 import { z } from "@hono/zod-openapi";
 
 import { SANCTION_TYPES, WARNING_LIMITS } from "@/lib/moderation/warnings";
+import { json, jsonBody } from "@/modules/openapi";
 
-import { errorSchema, json } from "./moderation.schema";
+import { errorSchema } from "./moderation.schema";
 
 export const body = <T extends z.ZodType>(schema: T) => ({
-  body: { content: { "application/json": { schema } }, required: true },
+  body: jsonBody(schema),
 });
 
 export const idParams = z.object({

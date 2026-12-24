@@ -196,9 +196,7 @@ export const createContentTranslationEditorialService = <
         : [name],
   ) as ContentLocalizedFieldName<TDefinition>[];
 
-  // The localized slug, if there is one. A content type may declare at most one
-  // per language in practice; the first is what a URL is built from, and it is
-  // what the locale-scoped cache tag keys off in Stage 5C.
+  // The localized slug, if there is one: a URL is built from the first.
   const slugField =
     Object.keys(localizedFields).find(
       name => localizedFields[name].kind === "slug",
@@ -209,9 +207,8 @@ export const createContentTranslationEditorialService = <
     localizedFields,
   );
 
-  // Only a **localized** slug is this service's business. A shared one is a column
-  // on the base row, so a translation mutation cannot move it - see the base
-  // editorial service, which owns that history.
+  // Only a localized slug is this service's business; the base editorial
+  // service owns a shared slug's history.
   const deliveryEnabled =
     definition.delivery.enabled &&
     definition.delivery.slugScope === "localized";
@@ -362,8 +359,7 @@ export const createContentTranslationEditorialService = <
       version,
     });
 
-    // In the transaction, beside the revision it points at - see the shared
-    // service's `capture`.
+    // In the transaction - see the shared service's `capture`.
     await recordContentAudit(c, tx, {
       action: CONTENT_TRANSLATION_REVISION_AUDIT_ACTIONS[operation],
       actor,
@@ -401,6 +397,64 @@ export const createContentTranslationEditorialService = <
     version: row.version,
   });
 
+  /**
+   * What every translation write that moved something ends with, in its
+   * transaction: the revision, then the delivery change, then the outcome.
+   */
+  const committed = async (
+    tx: ContentDatabase,
+    {
+      actor,
+      before,
+      changedFields = [],
+      operation,
+      restoredFromRevisionId,
+      row,
+      version,
+    }: {
+      actor: ContentActor;
+      before: ContentTranslationRow<TDefinition> | null;
+      changedFields?: ContentLocalizedFieldName<TDefinition>[];
+      operation: ContentTranslationRevisionOperation;
+      restoredFromRevisionId?: number;
+      row: ContentTranslationRow<TDefinition>;
+      version: number;
+    },
+  ): Promise<ContentTranslationEditorialOutcome<TDefinition>> => {
+    const { itemId, languageId, locale } = row;
+    const revisionId = await capture(tx, {
+      actor,
+      changedFields,
+      languageId,
+      locale,
+      operation,
+      restoredFromRevisionId,
+      row,
+      version,
+    });
+    const delivery = await applyDelivery(tx, {
+      after: operation === "delete" ? null : row,
+      before,
+      itemId,
+      languageId,
+      locale,
+    });
+
+    return {
+      changed: true,
+      changedFields,
+      ...(delivery === undefined ? {} : { delivery }),
+      languageId,
+      locale,
+      operation,
+      previousSlug: slugOf(before),
+      restoredFromRevisionId: restoredFromRevisionId ?? null,
+      revisionId,
+      row,
+      version,
+    };
+  };
+
   /** Publish and unpublish, which differ only in which model method they call. */
   const transition = async (
     itemId: ContentIdOf<TDefinition>,
@@ -416,56 +470,29 @@ export const createContentTranslationEditorialService = <
       if (!result) return null;
       if (!result.changed) return unchanged(operation, result.row);
 
-      const revisionId = await capture(tx, {
+      // Publishing makes the address live, so it is reserved here. Unpublishing
+      // writes nothing: the resolver reads the live publication state, not the
+      // history.
+      return await committed(tx, {
         actor: options.actor,
-        changedFields: [],
-        languageId: result.row.languageId,
-        locale: result.row.locale,
-        operation,
-        row: result.row,
-        version: result.version,
-      });
-
-      // Publishing a language is the moment its address becomes live, so this is
-      // where the reservation is taken. Unpublishing writes nothing: the history
-      // stays, and the resolver stops redirecting to it because it reads the live
-      // publication state rather than the history.
-      const delivery = await applyDelivery(tx, {
-        after: result.row,
         before: invertTranslation(operation, result.row),
-        itemId: result.row.itemId,
-        languageId: result.row.languageId,
-        locale: result.row.locale,
-      });
-
-      return {
-        changed: true,
-        changedFields: [],
-        ...(delivery === undefined ? {} : { delivery }),
-        languageId: result.row.languageId,
-        locale: result.row.locale,
         operation,
-        previousSlug: slugOf(result.row),
-        restoredFromRevisionId: null,
-        revisionId,
         row: result.row,
         version: result.version,
-      };
+      });
     });
 
   return {
     create: async (itemId, locale, values, options) =>
       await transact(options, async tx => {
-        // Resolved here, before the write, because the version this translation
-        // starts at is a fact about *this locale's* history - and history is
-        // keyed by language id, which only the registry can supply.
+        // Before the write: the version to start at comes from this locale's
+        // history, which is keyed by language id.
         const target = await language(locale, { requireEnabled: true, tx });
 
-        // A translation row is deleted physically; its history is not. Starting
-        // a recreated locale at 1 would collide with the `create` revision the
-        // first life wrote, so the new row picks up where the old one left off:
-        // create 1, update 2, delete 3, recreate 4. Read inside the transaction,
-        // so the number cannot be taken by another writer in between.
+        // A translation row is deleted physically, its history is not: starting
+        // again at 1 would collide with the first life's `create` revision, so
+        // the new row continues the count. Read inside the transaction, so no
+        // other writer can take the number.
         const previous = await revisionsFor(target.id).latest(itemId, tx);
 
         const row = await translations.create(itemId, target.locale, values, {
@@ -473,36 +500,22 @@ export const createContentTranslationEditorialService = <
           tx,
         });
 
-        const revisionId = await capture(tx, {
+        // A draft reserves nothing, but a taken address is better reported now
+        // than at publish time.
+        const created = await committed(tx, {
           actor: options.actor,
-          // Everything is new, so every localized field "changed" - which is
-          // what the history should say about a create.
+          before: null,
+          // Everything is new, so every localized field "changed".
           changedFields: localizedPaths,
-          languageId: row.languageId,
-          locale: row.locale,
           operation: "create",
           row,
           version: row.version,
         });
 
-        // A new translation starts as a draft, so it reserves nothing - but its slug
-        // is checked, because "that address belongs to an article that moved" is far
-        // better heard now than at publish time.
-        const delivery = await applyDelivery(tx, {
-          after: row,
-          before: null,
-          itemId: row.itemId,
-          languageId: row.languageId,
-          locale: row.locale,
-        });
-
-        // ...unless the record it belongs to is already published, in which case
-        // this language is published with it. Publication is the record's decision
-        // - publishing a record moves every language it has - so a language added
-        // afterwards that stayed a draft would be a language nothing can publish.
-        // It goes through the ordinary transition, in this transaction, so it
-        // reserves its address and records the publish in its own history exactly
-        // as any other publish does.
+        // ...unless the record is already published. Publishing a record moves
+        // every language it has, so one added afterwards as a draft could never
+        // be published. It takes the ordinary transition, in this transaction,
+        // so it reserves its address and records the publish.
         const base = await translations.findBasePublication(itemId, { tx });
         const published =
           base?.status === "published"
@@ -513,21 +526,15 @@ export const createContentTranslationEditorialService = <
                 "publish",
               )
             : null;
-        const live = published?.changed === true ? published : null;
-        const outcome = live?.delivery ?? delivery;
+        if (published?.changed !== true) return created;
 
         return {
-          changed: true,
-          changedFields: localizedPaths,
-          ...(outcome === undefined ? {} : { delivery: outcome }),
-          languageId: row.languageId,
-          locale: row.locale,
-          operation: "create" as const,
-          previousSlug: null,
-          restoredFromRevisionId: null,
-          revisionId,
-          row: live?.row ?? row,
-          version: live?.version ?? row.version,
+          ...created,
+          ...(published.delivery === undefined
+            ? {}
+            : { delivery: published.delivery }),
+          row: published.row,
+          version: published.version,
         };
       }),
 
@@ -539,51 +546,22 @@ export const createContentTranslationEditorialService = <
         });
         if (!row) return null;
 
-        // The row is gone, so no version survives to hold this one. Recording
-        // `version + 1` keeps the per-locale history strictly increasing and the
-        // partial unique index meaningful - the alternative collides with the
-        // revision that last wrote this version.
-        const version = row.version + 1;
-        const revisionId = await capture(tx, {
+        // The row is gone, so `version + 1` keeps the per-locale history
+        // strictly increasing instead of colliding with the revision that last
+        // wrote this version. The slug history is kept: the resolver answers 404
+        // for the URL by finding no live translation.
+        return await committed(tx, {
           actor: options.actor,
-          changedFields: [],
-          languageId: row.languageId,
-          locale: row.locale,
+          before: row,
           operation: "delete",
           row,
-          version,
+          version: row.version + 1,
         });
-
-        // The history of a deleted translation is kept, exactly as a deleted
-        // record's is: the URL existed, and the resolver answers 404 for it by
-        // finding no live translation rather than by having forgotten it.
-        const delivery = await applyDelivery(tx, {
-          after: null,
-          before: row,
-          itemId: row.itemId,
-          languageId: row.languageId,
-          locale: row.locale,
-        });
-
-        return {
-          changed: true,
-          changedFields: [],
-          ...(delivery === undefined ? {} : { delivery }),
-          languageId: row.languageId,
-          locale: row.locale,
-          operation: "delete" as const,
-          previousSlug: slugOf(row),
-          restoredFromRevisionId: null,
-          revisionId,
-          row,
-          version,
-        };
       }),
 
     findRevision: async (itemId, locale, revisionId) => {
-      // The language is resolved without `requireEnabled`: reading the history of
-      // a locale the install has switched off is exactly what somebody auditing
-      // it would want to do.
+      // Without `requireEnabled`: the history of a switched-off locale stays
+      // readable.
       const target = await language(locale, { requireEnabled: false });
       const revision = await revisionsFor(target.id).findById(
         itemId,
@@ -627,10 +605,9 @@ export const createContentTranslationEditorialService = <
           revision.snapshot,
         );
 
-        // Validated against the *current* localized schemas, not the ones in
-        // force when the snapshot was taken. A field that has since become
-        // required and is absent from the snapshot fails here, before anything is
-        // written, so a restore is all or nothing.
+        // Validated against the current localized schemas. A field that has
+        // since become required fails here, before anything is written, so a
+        // restore is all or nothing.
         const parsed = schemas.update.safeParse(projected);
         if (!parsed.success) {
           throw new ContentRevisionNotRestorable({
@@ -657,13 +634,7 @@ export const createContentTranslationEditorialService = <
           patch,
         ) as ContentLocalizedFieldName<TDefinition>[];
 
-        if (changedFields.length === 0) {
-          return {
-            ...unchanged("restore", current),
-            // Nothing was restored, so nothing was restored *from*.
-            restoredFromRevisionId: null,
-          };
-        }
+        if (changedFields.length === 0) return unchanged("restore", current);
 
         // Through the model rather than a second `UPDATE` here: the slug
         // uniqueness, the version guard and the locale scope are all its rules,
@@ -671,9 +642,8 @@ export const createContentTranslationEditorialService = <
         const result = await translations.update(
           itemId,
           target.locale,
-          // Keyed by the *owner* of each changed path, so a group is written
-          // whole: the projected snapshot is the group's complete historical
-          // value, and writing one leaf of it would restore half a state.
+          // Keyed by the owner of each changed path, so a group is written
+          // whole: one leaf of it would restore half a state.
           Object.fromEntries(
             [
               ...new Set(
@@ -687,51 +657,21 @@ export const createContentTranslationEditorialService = <
         );
         if (!result) return null;
 
-        // Unreachable in practice - the diff above proved something moved, and the
-        // update ran in this transaction - but a no-op here must not write a
-        // revision claiming a restore happened.
-        if (!result.changed) {
-          return {
-            ...unchanged("restore", result.row),
-            restoredFromRevisionId: null,
-          };
-        }
+        // Unreachable in practice, as the diff proved something moved, but a
+        // no-op must not write a revision claiming a restore.
+        if (!result.changed) return unchanged("restore", result.row);
 
-        const newRevisionId = await capture(tx, {
+        // Restoring an older localized slug moves the canonical URL like an
+        // edit does; a restore that changed no slug writes nothing.
+        return await committed(tx, {
           actor: options.actor,
+          before: current,
           changedFields: result.changedFields,
-          languageId: result.row.languageId,
-          locale: result.row.locale,
           operation: "restore",
           restoredFromRevisionId: revisionId,
           row: result.row,
           version: result.version,
         });
-
-        // A restore that brings an older localized slug back moves this language's
-        // canonical URL exactly as an edit does - and one that changed no slug
-        // writes nothing, which is why it runs after the diff proved something moved.
-        const delivery = await applyDelivery(tx, {
-          after: result.row,
-          before: current,
-          itemId: result.row.itemId,
-          languageId: result.row.languageId,
-          locale: result.row.locale,
-        });
-
-        return {
-          changed: true,
-          changedFields: result.changedFields,
-          ...(delivery === undefined ? {} : { delivery }),
-          languageId: result.row.languageId,
-          locale: result.row.locale,
-          operation: "restore" as const,
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: revisionId,
-          revisionId: newRevisionId,
-          row: result.row,
-          version: result.version,
-        };
       }),
 
     unpublish: async (itemId, locale, options) =>
@@ -739,8 +679,7 @@ export const createContentTranslationEditorialService = <
 
     update: async (itemId, locale, values, options) =>
       await transact(options, async tx => {
-        // Read first, so the outcome can carry the slug this translation answered
-        // to before the write - the one thing that cannot be recovered afterwards.
+        // Read first: the old slug cannot be recovered after the write.
         const before = await translations.findByLocale(itemId, locale, { tx });
 
         const result = await translations.update(itemId, locale, values, {
@@ -751,39 +690,16 @@ export const createContentTranslationEditorialService = <
 
         if (!result.changed) return unchanged("update", result.row);
 
-        const revisionId = await capture(tx, {
+        // After the guarded write, so the reservation is only taken by the writer
+        // that actually won this locale's version race.
+        return await committed(tx, {
           actor: options.actor,
+          before,
           changedFields: result.changedFields,
-          languageId: result.row.languageId,
-          locale: result.row.locale,
           operation: "update",
           row: result.row,
           version: result.version,
         });
-
-        // After the guarded write, so the reservation is only taken by the writer
-        // that actually won this locale's version race.
-        const delivery = await applyDelivery(tx, {
-          after: result.row,
-          before,
-          itemId: result.row.itemId,
-          languageId: result.row.languageId,
-          locale: result.row.locale,
-        });
-
-        return {
-          changed: true,
-          changedFields: result.changedFields,
-          ...(delivery === undefined ? {} : { delivery }),
-          languageId: result.row.languageId,
-          locale: result.row.locale,
-          operation: "update" as const,
-          previousSlug: slugOf(before),
-          restoredFromRevisionId: null,
-          revisionId,
-          row: result.row,
-          version: result.version,
-        };
       }),
   };
 };

@@ -1,3 +1,4 @@
+import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
@@ -8,6 +9,7 @@ import { AutoFormDesc } from "@/components/form/common/desc";
 import { AutoFormLabel } from "@/components/form/common/label";
 import { RoleFormat } from "@/components/role-format";
 import { resolveRoleName } from "@/components/role-name";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormMessage, useFormApi } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,6 +39,7 @@ export const ReactionRolesField = ({
     state => (state.values as { allRoles?: boolean }).allRoles !== false,
   );
   const t = useTranslations("admin.reactions.form");
+  const tError = useTranslations("core.global.errors");
   const locale = useLocale();
   const roles = useQuery(adminReactionRolesQueryOptions(useAdminIdentity()));
   const value = (
@@ -59,9 +62,21 @@ export const ReactionRolesField = ({
           <Skeleton className="h-10 w-full" />
         </div>
       ) : roles.isError ? (
-        <p className="text-destructive text-sm" role="alert">
-          {t("roles_load_error")}
-        </p>
+        <div className="flex flex-col items-start gap-3" role="alert">
+          <p className="text-destructive text-sm">{t("roles_load_error")}</p>
+          <Button
+            isLoading={roles.isFetching}
+            onClick={() => {
+              void roles.refetch();
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <ArrowClockwiseIcon aria-hidden="true" />
+            {tError("try_again")}
+          </Button>
+        </div>
       ) : (
         <ul className="divide-y rounded-lg border">
           {roles.data.map(role => {

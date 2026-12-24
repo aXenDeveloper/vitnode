@@ -1,21 +1,6 @@
-import { ArrowRightIcon, WarningIcon } from '@phosphor-icons/react/ssr'
-import { Link } from '@tanstack/react-router'
-import { badgeVariants } from '@vitnode/core/components/ui/badge'
-import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { cn } from 'cn'
 
-import { REPOSITORY_URL } from './links'
-
 export const BUTTON = 'h-11 rounded-lg px-5 text-base'
-
-export const SURFACE = {
-  dark: 'dark bg-background text-foreground rounded-xl border',
-  primary: 'bg-primary text-primary-foreground rounded-xl',
-  soft: 'bg-muted/60 rounded-xl',
-  tint: 'bg-primary/5 rounded-xl',
-} as const
-
-export type Surface = keyof typeof SURFACE
 
 export const GitHubIcon = ({ className }: { className?: string }) => (
   <svg
@@ -31,26 +16,6 @@ export const GitHubIcon = ({ className }: { className?: string }) => (
   </svg>
 )
 
-/** The badge a section's short label sits in, above its heading. */
-export const EYEBROW = cn(
-  badgeVariants({ variant: 'outline' }),
-  'bg-muted h-6 px-2.5',
-)
-
-export const Eyebrow = ({
-  children,
-  className,
-  style,
-}: {
-  children: React.ReactNode
-  className?: string
-  style?: React.CSSProperties
-}) => (
-  <p className={cn(EYEBROW, className)} style={style}>
-    {children}
-  </p>
-)
-
 /** Sets `--mk-n`, the step a staggered entrance or animation delay counts from. */
 export const staggerStyle = (order: number) =>
   ({ '--mk-n': order }) as React.CSSProperties
@@ -58,135 +23,28 @@ export const staggerStyle = (order: number) =>
 /**
  * Renders the `<mark>` tag of a heading message: the words that carry the
  * point of the heading, painted in the primary colour.
- *
- * @example
- * <SectionHeading title={t.rich('title', { mark: headingMark })} />
  */
 export const headingMark = (chunks: React.ReactNode) => (
   <span className="mk-title-mark">{chunks}</span>
 )
 
-export const SectionHeading = ({
-  align = 'start',
-  children,
-  eyebrow,
-  id,
-  title,
-}: {
-  align?: 'center' | 'start'
-  children?: React.ReactNode
-  eyebrow?: string
-  id: string
-  title: React.ReactNode
-}) => (
-  <div
-    className={cn(
-      'flex max-w-2xl flex-col gap-4',
-      align === 'center' && 'mx-auto items-center text-center',
-    )}
-  >
-    {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-    <h2
-      className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl"
-      id={id}
-    >
-      {title}
-    </h2>
-    {children ? (
-      <p className="text-muted-foreground font-book text-lg leading-relaxed text-pretty">
-        {children}
-      </p>
-    ) : null}
-  </div>
-)
-
-export const SectionRow = ({
-  action,
-  children,
-}: {
-  action?: React.ReactNode
-  children: React.ReactNode
-}) => (
-  <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
-    {children}
-    {action ? <div className="shrink-0">{action}</div> : null}
-  </div>
-)
-
-export const MarketingSection = ({
-  children,
-  className,
-  id,
-  labelledBy,
-}: {
-  children: React.ReactNode
-  className?: string
-  id?: string
-  labelledBy: string
-}) => (
-  <section
-    aria-labelledby={labelledBy}
-    className={cn(
-      'mk-section-anchor container mx-auto flex flex-col gap-10 px-4 py-16 sm:px-6 sm:py-24',
-      className,
-    )}
-    id={id}
-  >
-    {children}
-  </section>
-)
-
-export const MarketingActions = ({ className }: { className?: string }) => (
-  <div className={cn('flex flex-wrap items-center gap-3', className)}>
-    <Link
-      className={cn(buttonVariants({ size: 'lg' }), BUTTON)}
-      params={{ _splat: 'dev/setup' }}
-      to="/docs/$"
-    >
-      Start building
-      <ArrowRightIcon aria-hidden />
-    </Link>
-
-    <a
-      className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), BUTTON)}
-      href={REPOSITORY_URL}
-      rel="noopener noreferrer"
-      target="_blank"
-    >
-      <GitHubIcon />
-      Star on GitHub
-    </a>
-  </div>
-)
-
 export const CanaryPill = ({
-  children = 'VitNode 2.0 · Canary · very early build',
+  children,
   className,
-  tone = 'primary',
 }: {
-  /** The label; pass a translated one where the page is translated. */
-  children?: React.ReactNode
+  children: React.ReactNode
   className?: string
-  /** `warning` swaps the pulsing dot for a warning sign, in the warning colour. */
-  tone?: 'primary' | 'warning'
 }) => (
   <span
     className={cn(
-      'inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold',
-      tone === 'warning'
-        ? 'bg-warn/10 text-warn dark:bg-warn/20'
-        : 'bg-primary/10 text-primary',
+      'bg-primary/10 text-primary inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold',
       className,
     )}
   >
-    {tone === 'warning' ? (
-      <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="duotone" />
-    ) : (
-      <span aria-hidden className="relative flex size-2">
-        <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
-        <span className="bg-primary relative inline-flex size-2 rounded-full" />
-      </span>
-    )}
+    <span aria-hidden className="relative flex size-2">
+      <span className="bg-primary absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
+      <span className="bg-primary relative inline-flex size-2 rounded-full" />
+    </span>
     {children}
   </span>
 )

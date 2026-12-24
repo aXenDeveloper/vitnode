@@ -7,13 +7,10 @@ import { profileFieldReorderedEvent } from "@/events/profile-fields";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { invalidateProfileFieldPages } from "@/lib/profile-fields/service.server";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { hasExactIds, positionById } from "../../reorder";
-import {
-  errorSchema,
-  json,
-  LOCK_PROFILE_FIELDS,
-} from "../lib/definition-input";
+import { errorSchema, LOCK_PROFILE_FIELDS } from "../lib/definition-input";
 
 export const reorderProfileFieldsAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.profile_fields.canManage,
@@ -23,17 +20,12 @@ export const reorderProfileFieldsAdminRoute = buildRoute({
     description:
       "Order all current fields in the given category. Omit categoryId to reorder the entire list.",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              categoryId: z.number().int().positive().optional(),
-              ids: z.array(z.number().int()).min(1),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          categoryId: z.number().int().positive().optional(),
+          ids: z.array(z.number().int()).min(1),
+        }),
+      ),
     },
     responses: {
       200: { description: "Order saved" },

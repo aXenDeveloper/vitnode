@@ -391,10 +391,9 @@ export const createContentEditorialService = <
     ? createContentSchedulesModel({ c, definition, pluginId })
     : undefined;
 
-  // Only a **shared** slug is this service's business. A localized slug is a column
-  // on the translation table, so a base-row mutation cannot move it and
-  // `translation-editorial-service` owns its history - which is also why a localized
-  // content type's redirects are per language while a shared slug's are not.
+  // Only a shared slug is this service's business: a localized one is a column
+  // on the translation table, and `translation-editorial-service` owns its
+  // history.
   const deliveryEnabled =
     definition.delivery.enabled && definition.delivery.slugScope === "shared";
   const slugHistory = contentSlugHistoryFor({ c, definition, pluginId });
@@ -420,12 +419,9 @@ export const createContentEditorialService = <
       : {};
 
   /**
-   * The row as it stood *before* a publish or an unpublish.
-   *
-   * Reconstructed rather than re-read, and it is not a guess: a transition is
-   * guarded on the state it changes, so a `publish` that returned a row can only
-   * have found it unpublished, and an `unpublish` can only have found it published.
-   * A second `SELECT` would race with the writer that just won.
+   * The row as it stood before a publish or an unpublish. Reconstructed, not
+   * re-read: the transition is guarded on the state it changes, and a second
+   * `SELECT` would race with the writer that just won.
    */
   const invert = (
     operation: "publish" | "unpublish",
@@ -437,11 +433,9 @@ export const createContentEditorialService = <
   });
 
   /**
-   * The delivery half of one mutation, inside its transaction.
-   *
-   * `undefined` for a content type without delivery, which is what keeps every
-   * Stage 1-7 outcome byte-identical - and `before`/`after` are the rows the caller
-   * already holds on each side of its own guarded write, never a re-read.
+   * The delivery half of one mutation, inside its transaction. `before` and
+   * `after` are the rows the caller holds on each side of its guarded write,
+   * never a re-read. `undefined` for a content type without delivery.
    */
   const applyDelivery = async (
     tx: ContentDatabase,
@@ -551,10 +545,9 @@ export const createContentEditorialService = <
       row.id,
       contentTypeId,
     );
-    // Read **after** the write and **inside** the transaction, so the snapshot
-    // is the post-mutation state rather than the state the caller sent. A delete
-    // is the one case where the rows are already gone, and the caller passes the
-    // collections it read beforehand instead.
+    // Read after the write and inside the transaction, so the snapshot is the
+    // post-mutation state. A delete passes the collections it read beforehand,
+    // as the rows are already gone.
     const collections =
       operation === "delete"
         ? ((row.__collections as Record<string, unknown> | undefined) ?? {})
@@ -569,23 +562,19 @@ export const createContentEditorialService = <
     const revisionId = await revisions.capture(tx, {
       actor,
       changedFields,
-      // Pinned in the same statement batch as the revision: a snapshot naming a
-      // file has to keep that file undeletable for as long as it is retained, or
-      // "restore version 3" restores a broken image. Empty for every content
-      // type with no file fields.
+      // Pinned with the revision: a file named by a retained snapshot has to
+      // stay undeletable, or a restore brings back a broken image.
       fileIds: contentSnapshotFileIds(definition, snapshot),
       itemId,
       operation,
       restoredFromRevisionId,
-      // Stamped with the version the record now holds, which for a delete is the
-      // one it would have had - see `remove` below.
+      // The version the record now holds; for a delete see `remove` below.
       snapshot,
       version,
     });
 
-    // One revision, one audit entry, one transaction: the entry exists exactly
-    // when the write does. It points at the revision rather than copying the
-    // values, which the revision already holds.
+    // In the revision's transaction, so the entry exists exactly when the write
+    // does. It points at the revision, which already holds the values.
     await recordContentAudit(c, tx, {
       action: CONTENT_REVISION_AUDIT_ACTIONS[operation],
       actor,
@@ -608,13 +597,33 @@ export const createContentEditorialService = <
   };
 
   /**
-   * The conditional write every editorial mutation goes through.
-   *
-   * `WHERE id = $id AND version = $expected` is the whole locking mechanism:
-   * two editors racing produce one `UPDATE` that matches and one that does not,
-   * with no read-then-write window in between. The follow-up `SELECT` runs only
-   * when nothing matched, to tell a deleted record (404) from a moved one (409)
-   * - the same shape `transition` in the plain service already uses.
+   * After a guarded write matched nothing: `null` for a record that is gone
+   * (404), a conflict for one that moved (409).
+   */
+  const goneOrConflict = async (
+    tx: ContentDatabase,
+    id: ContentId,
+    expectedVersion: number,
+  ): Promise<null> => {
+    const [current] = await tx
+      .select({ version: versionColumn })
+      .from(table)
+      .where(eq(primaryCursor, id))
+      .limit(1);
+    if (!current) return null;
+
+    throw new ContentVersionConflict({
+      contentTypeId,
+      currentVersion: versionOf(current),
+      expectedVersion,
+      itemId: id,
+    });
+  };
+
+  /**
+   * The conditional write every editorial mutation goes through. `WHERE id =
+   * $id AND version = $expected` is the whole locking mechanism, with no
+   * read-then-write window.
    */
   const guardedWrite = async (
     tx: ContentDatabase,
@@ -628,40 +637,17 @@ export const createContentEditorialService = <
       .where(and(eq(primaryCursor, id), eq(versionColumn, expectedVersion)))
       .returning(ownSelection());
 
-    if (row) return row;
-
-    const [current] = await tx
-      .select({ version: versionColumn })
-      .from(table)
-      .where(eq(primaryCursor, id))
-      .limit(1);
-
-    if (!current) return null;
-
-    throw new ContentVersionConflict({
-      contentTypeId,
-      currentVersion: versionOf(current),
-      expectedVersion,
-      itemId: id,
-    });
+    return row ?? (await goneOrConflict(tx, id, expectedVersion));
   };
 
   /**
    * Moves every language of one record with the record itself.
    *
-   * Publishing an article means the article is published - in the languages it
-   * has. Before this, a record's publish moved only the base row, so a localized
-   * record stayed unreachable in every language and unindexed by search until each
-   * translation was published separately: the AdminCP said "published" and the
-   * canonical URL said "not published", and both were telling the truth about
-   * different rows.
-   *
-   * Each language goes through the translation editorial layer rather than through
-   * one bulk `UPDATE`, in this transaction. Two columns would be the wrong shortcut
-   * twice over: a published language needs its delivery address reserved, or it is
-   * marked published and still resolves nowhere, and its history should say when it
-   * went out. Those transitions are guarded on state, so a language already in the
-   * requested state is untouched and a republish stays a no-op for it.
+   * Each goes through the translation editorial layer, in this transaction,
+   * rather than one bulk `UPDATE`: a published language needs its delivery
+   * address reserved, or it resolves nowhere, and its history should say when
+   * it went out. Those transitions are guarded on state, so a language already
+   * in the requested one is untouched.
    */
   const cascade = async (
     tx: ContentDatabase,
@@ -675,14 +661,24 @@ export const createContentEditorialService = <
     return await cascadeTranslations({ actor, itemId, operation, tx });
   };
 
+  const unchanged = (
+    operation: ContentRevisionOperation,
+    current: Record<string, unknown>,
+  ): ContentEditorialOutcome<TDefinition> => ({
+    changed: false,
+    changedFields: [],
+    operation,
+    previousSlug: slugOf(current),
+    restoredFromRevisionId: null,
+    revisionId: null,
+    row: toRow(current),
+    version: versionOf(current),
+  });
+
   /**
-   * Publish and unpublish, which guard on the *state* rather than the version.
-   *
-   * The state guard is what makes them idempotent, and idempotency is what makes
-   * a retried queue task harmless. An `expectedVersion`, when supplied, is
-   * `AND`ed on top rather than replacing it.
-   *
-   * A localized record moves its translations with it - see
+   * Publish and unpublish, which guard on the state rather than the version, so
+   * a retried queue task is harmless. A supplied `expectedVersion` is `AND`ed
+   * on top. A localized record moves its translations with it - see
    * `cascadeTranslations`.
    */
   const transition = async (
@@ -698,9 +694,8 @@ export const createContentEditorialService = <
         conditions.push(eq(versionColumn, options.expectedVersion));
       }
 
-      // `publishedAt` is never rewritten, so NULL under the row lock means
-      // this is the record's first publication - read only when a content
-      // notification rule wants to know.
+      // `publishedAt` is never rewritten, so NULL under the row lock means the
+      // first publication - read only when a notification rule wants to know.
       const [unpublished] =
         operation === "publish" &&
         hasContentFirstPublicationRules(c, definition)
@@ -745,32 +740,21 @@ export const createContentEditorialService = <
           });
         }
 
-        // The base row was already where it was asked to be - but its languages
-        // may not be, and this is the only request that can say so. A record
-        // published before publishing meant "publish the languages too" has a
-        // published base row and draft translations, and nothing else would ever
-        // reconcile them: the transition is guarded on the base row, so it would
-        // short-circuit here for ever. Publishing means "make this published",
-        // and each language's own guard keeps it a no-op once it is.
+        // The base row was already there, but its languages may not be: a
+        // record can be published with draft translations, and nothing else
+        // would reconcile them. Each language's own guard keeps it a no-op once
+        // it is published.
         const { entries, result: moved } = await cascadeAudited();
         // The record did not move, so there is no entry to fold into: each
         // language that did move is its own operation after all.
         await writeContentAuditEntries(c, tx, entries);
 
         return {
-          changed: false,
-          changedFields: [],
-          operation,
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: null,
-          revisionId: null,
-          // `changed` describes the base row, which did not move. The languages
-          // that did are reported separately, so a caller can invalidate what it
-          // has to: an idempotent transition that nonetheless published three
-          // languages is not a no-op for search or for the sitemap.
+          ...unchanged(operation, current),
+          // `changed` describes the base row; the languages that moved are
+          // reported separately, because they still matter to search and the
+          // sitemap.
           ...(moved === 0 ? {} : { movedTranslations: moved }),
-          row: toRow(current),
-          version: versionOf(current),
         };
       }
 
@@ -798,10 +782,8 @@ export const createContentEditorialService = <
         version,
       });
 
-      // The moment an address becomes - or stops being - publicly addressable, which
-      // is exactly when a slug earns its reservation. A publish reserves the current
-      // slug; an unpublish leaves the history where it is, because the record is
-      // coming back and its old URLs should redirect again when it does.
+      // A publish reserves the current slug; an unpublish leaves the history,
+      // so the old URLs redirect again when the record comes back.
       const before = invert(operation, row);
       const delivery = await applyDelivery(tx, {
         after: row,
@@ -851,16 +833,7 @@ export const createContentEditorialService = <
       }
 
       if (isInVisibilityState(action, current)) {
-        return {
-          changed: false,
-          changedFields: [],
-          operation: action,
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: null,
-          revisionId: null,
-          row: toRow(current),
-          version: versionOf(current),
-        };
+        return unchanged(action, current);
       }
 
       const row = await guardedWrite(
@@ -914,10 +887,8 @@ export const createContentEditorialService = <
 
   /**
    * Every editorial collection mutation needs an actor and an expected version.
-   *
-   * Checked rather than defaulted: a collection mutation is an edit of the record,
-   * and defaulting the version would make this the one editorial write that
-   * silently overwrites whatever it finds.
+   * Checked, not defaulted: a defaulted version would silently overwrite
+   * whatever it finds.
    */
   const assertWriteOptions = (
     field: string,
@@ -941,17 +912,15 @@ export const createContentEditorialService = <
     locked?: Record<string, unknown>,
   ): Promise<ContentEditorialOutcome<TDefinition> | null> =>
     await transact(options, async tx => {
-      // Parsed before the row is read, so an invalid payload never costs a
-      // query. Slugs are normalised before the diff, so re-sending the stored
-      // slug in a different case counts as no change.
+      // Parsed before the row is read, so an invalid payload costs no query,
+      // and slugs normalised before the diff, so a different case is no change.
       const patch = withUpdateSlugs(schemas.update.parse(values), { id });
 
       // Locked before the collections are read, so a collection mutation
       // derives its next state from the committed one. The version guard below
-      // is still what decides the winner - the lock only makes the loser wait
-      // long enough to be told it lost, instead of overwriting from a state it
-      // read before the winner existed. Without collections the guarded `UPDATE`
-      // alone serialises the write, so there is nothing to lock for.
+      // still decides the winner; the lock makes the loser wait to be told it
+      // lost. Without collections the guarded `UPDATE` alone serialises the
+      // write.
       const current =
         locked ??
         (await readOne(id, tx, {
@@ -960,32 +929,18 @@ export const createContentEditorialService = <
       if (!current) return null;
 
       const changedPaths = diffChangedPaths(fields, current, patch);
-      // Computed before the guarded write, so "nothing moved" is one decision:
-      // a reorder to the order that is already stored is a no-op exactly like
-      // re-sending an unchanged title.
+      // Before the guarded write, so a reorder to the stored order is a no-op
+      // exactly like re-sending an unchanged title.
       const collections = await prepareCollectionWrite(store, tx, id, patch);
       const changedFields = [
         ...changedPaths,
         ...collections.fields,
       ] as ContentChangedPath<TDefinition>[];
 
-      // A no-op is still a *successful* write from the caller's point of view,
-      // but it must not bump the version or leave a revision: an editor who
-      // pressed save twice has not created two versions of anything. The stale
-      // `expectedVersion` is deliberately not checked here - there is nothing
-      // to overwrite, so there is nothing to conflict about.
-      if (changedFields.length === 0) {
-        return {
-          changed: false,
-          changedFields,
-          operation: "update" as const,
-          previousSlug: slugOf(current),
-          restoredFromRevisionId: null,
-          revisionId: null,
-          row: toRow(current),
-          version: versionOf(current),
-        };
-      }
+      // A no-op succeeds without bumping the version or leaving a revision. A
+      // stale `expectedVersion` is deliberately not checked: there is nothing
+      // to overwrite.
+      if (changedFields.length === 0) return unchanged("update", current);
 
       await assertContentFileReferences(c, definition, patch, tx, {
         existing: async () => ({
@@ -1004,12 +959,9 @@ export const createContentEditorialService = <
       );
       await resolveContentContainerAssignment(tx, definition, patch);
 
-      // The version guard runs **first**, before a single junction or child
-      // row is touched. That ordering is the whole concurrency story: a writer
-      // holding a stale `expectedVersion` fails here and leaves the
-      // collections exactly as it found them, so there is no partial mutation
-      // to roll back and no window where one writer's categories sit under
-      // another writer's version.
+      // The version guard runs first, before a junction or child row is
+      // touched: a writer with a stale `expectedVersion` fails here and leaves
+      // the collections as it found them.
       const row = await guardedWrite(
         tx,
         id,
@@ -1049,9 +1001,8 @@ export const createContentEditorialService = <
           : { tagsAfter: patch[CONTENT_TAGS_KEY], tagsBefore }),
       });
 
-      // After the guarded write, so the reservation is only taken by the writer
-      // that actually won the version race - a loser throws above and leaves the
-      // history exactly as it found it.
+      // After the guarded write, so only the writer that won the version race
+      // takes the reservation.
       const delivery = await applyDelivery(tx, {
         after: row,
         before: current,
@@ -1116,9 +1067,7 @@ export const createContentEditorialService = <
       options: Partial<ContentEditorialWriteOptions> | undefined,
     ) => {
       // `set` replaces the collection whole, so it reads nothing and needs no
-      // lock of its own - the guarded `UPDATE` inside `update` is the whole
-      // story. It still needs the actor and the expected version, for the same
-      // reason every other editorial write does.
+      // lock of its own; the guarded `UPDATE` inside `update` serialises it.
       const write = assertWriteOptions(field, options);
 
       return await editorial.update(
@@ -1156,17 +1105,15 @@ export const createContentEditorialService = <
         const version = versionOf(row);
         const revisionId = await capture(tx, {
           actor: options.actor,
-          // Everything is new, so every path "changed" - which is what the
-          // history should say about a create.
+          // Everything is new, so every path "changed".
           changedFields: allPaths,
           operation: "create",
           row,
           version,
         });
 
-        // A created row is a draft, so it reserves nothing - but its slug is still
-        // checked against the reservations, because "that address belongs to an
-        // article that moved" is far better heard now than at publish time.
+        // A created row is a draft and reserves nothing, but a taken address is
+        // better reported now than at publish time.
         const delivery = await applyDelivery(tx, {
           after: row,
           before: null,
@@ -1189,9 +1136,8 @@ export const createContentEditorialService = <
 
     delete: async (id, options) =>
       await transact(options, async tx => {
-        // Read before the `DELETE`: `ON DELETE CASCADE` takes the junction and
-        // child rows with the record, so this is the last moment the history can
-        // record what the record was related to.
+        // Before the `DELETE`, whose cascade takes the junction and child rows:
+        // the last moment the history can record them.
         const collections = (await store?.load(id, tx)) ?? {};
         // Likewise the title: a localized one goes with the translation rows.
         const label = definition.localization.enabled
@@ -1217,29 +1163,11 @@ export const createContentEditorialService = <
           )
           .returning(ownSelection());
 
-        if (!row) {
-          const [current] = await tx
-            .select({ version: versionColumn })
-            .from(table)
-            .where(eq(primaryCursor, id))
-            .limit(1);
+        if (!row) return await goneOrConflict(tx, id, options.expectedVersion);
 
-          // Gone already is a 404 and not a conflict: the caller wanted the
-          // record removed, and it is.
-          if (!current) return null;
-
-          throw new ContentVersionConflict({
-            contentTypeId,
-            currentVersion: versionOf(current),
-            expectedVersion: options.expectedVersion,
-            itemId: id,
-          });
-        }
-
-        // The row is gone, so no version survives to hold this one. Recording
-        // `version + 1` keeps the per-record history strictly increasing and
-        // keeps the unique index meaningful - the alternative collides with the
-        // revision that last wrote this version.
+        // The row is gone, so `version + 1` keeps the history strictly
+        // increasing instead of colliding with the revision that last wrote
+        // this version.
         const version = versionOf(row) + 1;
         const revisionId = await capture(tx, {
           actor: options.actor,
@@ -1250,10 +1178,9 @@ export const createContentEditorialService = <
           version,
         });
 
-        // History is deliberately **kept**: an incoming link to a deleted article is
-        // exactly the diagnostic somebody will want, and the resolver answers 404
-        // for it by reading the live record rather than by having forgotten the URL.
-        // So there is nothing to write here - only a sitemap that has lost a line.
+        // The history is kept: the resolver answers 404 by reading the live
+        // record, and an incoming link to a deleted article stays diagnosable.
+        // Only the sitemap has lost a line.
         const delivery = await applyDelivery(tx, {
           after: null,
           before: row,
@@ -1310,9 +1237,8 @@ export const createContentEditorialService = <
         });
         if (!current) return null;
 
-        // Currently declared fields only. A field the content type has since
-        // dropped is ignored; one added since is absent, so the record keeps
-        // what it has.
+        // Declared fields only: a dropped one is ignored, and one added since
+        // is absent, so the record keeps what it has.
         const projected = projectRevisionSnapshot(
           definition,
           revision.snapshot,
@@ -1322,8 +1248,7 @@ export const createContentEditorialService = <
         if (!parsed.success) {
           throw new ContentRevisionNotRestorable({
             contentTypeId,
-            // Field names only - never the issue tree, which names internal
-            // paths and is already described by the route's OpenAPI schema.
+            // Field names only: the issue tree names internal paths.
             fields: [
               ...new Set(
                 parsed.error.issues
@@ -1335,10 +1260,9 @@ export const createContentEditorialService = <
           });
         }
 
-        // Made applicable to the record as it stands *before* anything is
-        // compared: a child whose id is gone comes back as a new entry, and a
-        // relation target that is gone stops the restore entirely rather than
-        // letting it write half a state.
+        // Made applicable to the record as it stands before anything is
+        // compared: a child whose id is gone becomes a new entry, and a missing
+        // relation target stops the restore entirely.
         const prepared = (await store?.prepareRestore(tx, id, parsed.data)) ?? {
           missingRelations: [],
           patch: parsed.data,
@@ -1356,12 +1280,10 @@ export const createContentEditorialService = <
 
         const patch = withUpdateSlugs(prepared.patch, { id });
 
-        // A restore is the one write whose file ids come from the past, so a
-        // rejection means the field's rules changed after the snapshot was taken -
-        // "this version no longer fits", not "your payload is wrong". The pin on
-        // the revision guarantees the file still *exists*; whether it still
-        // satisfies a `maxBytes` somebody has since lowered is a different
-        // question, and the answer is the same 422 a dropped column gets.
+        // A restore's file ids come from the past, so a rejection means the
+        // field's rules changed since: "this version no longer fits", the 422 a
+        // dropped column gets. The revision's pin guarantees the file still
+        // exists, not that it satisfies a lowered `maxBytes`.
         try {
           await assertContentFileReferences(c, definition, patch, tx, {
             existing: async () => Promise.resolve(patch),
@@ -1389,19 +1311,7 @@ export const createContentEditorialService = <
           ...collections.fields,
         ] as ContentChangedPath<TDefinition>[];
 
-        if (changedFields.length === 0) {
-          return {
-            changed: false,
-            changedFields,
-            operation: "restore" as const,
-            previousSlug: slugOf(current),
-            // Nothing was restored, so nothing was restored *from*.
-            restoredFromRevisionId: null,
-            revisionId: null,
-            row: toRow(current),
-            version: versionOf(current),
-          };
-        }
+        if (changedFields.length === 0) return unchanged("restore", current);
 
         const row = await guardedWrite(
           tx,
@@ -1427,10 +1337,9 @@ export const createContentEditorialService = <
           version,
         });
 
-        // A restore that brings an older slug back moves the canonical URL exactly
-        // like an edit does, so it retires the current address and redirects it at
-        // the restored one. A restore that changed no slug writes nothing - which is
-        // also why this runs after the guarded write rather than before it.
+        // Restoring an older slug moves the canonical URL like an edit does.
+        // After the guarded write, so a restore that changed no slug writes
+        // nothing.
         const delivery = await applyDelivery(tx, {
           after: row,
           before: current,

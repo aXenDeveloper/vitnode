@@ -146,29 +146,24 @@ const settleReceipts = async (
   userId: number,
   { dropped, replan }: { dropped: number[]; replan: number[] },
 ) => {
-  const db = c.get("db");
-  if (dropped.length > 0) {
-    await db
+  const update = async (
+    eventIds: number[],
+    values: { emailDeliveryId: null } | { emailPending: false },
+  ) => {
+    if (eventIds.length === 0) return;
+    await c
+      .get("db")
       .update(core_notification_receipts)
-      .set({ emailPending: false })
+      .set(values)
       .where(
         and(
           eq(core_notification_receipts.userId, userId),
-          inArray(core_notification_receipts.eventId, dropped),
+          inArray(core_notification_receipts.eventId, eventIds),
         ),
       );
-  }
-  if (replan.length > 0) {
-    await db
-      .update(core_notification_receipts)
-      .set({ emailDeliveryId: null })
-      .where(
-        and(
-          eq(core_notification_receipts.userId, userId),
-          inArray(core_notification_receipts.eventId, replan),
-        ),
-      );
-  }
+  };
+  await update(dropped, { emailPending: false });
+  await update(replan, { emailDeliveryId: null });
 };
 
 const loadEventIdsHandledByUser = async (
@@ -200,10 +195,9 @@ const loadEventIdsHandledByUser = async (
           return false;
         }
         const notification = notificationById.get(receipt.notificationId);
-        const removed = !notification;
 
         return (
-          removed ||
+          !notification ||
           notification.archivedAt !== null ||
           notification.readSeq >= receipt.seq
         );

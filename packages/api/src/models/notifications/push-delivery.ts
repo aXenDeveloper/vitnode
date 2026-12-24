@@ -342,24 +342,14 @@ export const sendNotificationPush = async (
           locale,
         }).shortTitle;
 
+        const content =
+          row.pushPreviews === false
+            ? { title: t("core.notifications.push.private_title", { site }) }
+            : { body: presented.body, title: presented.title };
+
         return [
           row.userId,
-          row.pushPreviews === false
-            ? {
-                notificationId,
-                tag,
-                title: t("core.notifications.push.private_title", { site }),
-                url: path,
-                v: 1,
-              }
-            : {
-                body: presented.body,
-                notificationId,
-                tag,
-                title: presented.title,
-                url: path,
-                v: 1,
-              },
+          { ...content, notificationId, tag, url: path, v: 1 },
         ];
       }),
     );

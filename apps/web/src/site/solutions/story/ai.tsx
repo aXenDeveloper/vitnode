@@ -119,10 +119,10 @@ export const AiDemo = () => {
                 {t('edit')}
               </label>
               <button
+                aria-disabled={prompt === makePrompt(project.request)}
                 aria-label={t('reset_label', {
                   name: t(`projects.${project.id}.name`),
                 })}
-                disabled={prompt === makePrompt(project.request)}
                 onClick={() => update(makePrompt(project.request))}
                 title={t('reset')}
                 type="button"

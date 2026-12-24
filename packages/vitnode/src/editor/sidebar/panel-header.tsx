@@ -3,10 +3,8 @@ import type { ReactElement, ReactNode } from "react";
 import { CaretLeftIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
-import { TooltipWithContent } from "@/components/ui/tooltip";
-
 import { useVisualEditorActions } from "../context";
+import { EditorIconButton } from "../icon-button";
 
 export const EditorPanelHeader = ({
   actions,
@@ -60,17 +58,13 @@ export const EditorPanelBack = (): ReactElement => {
   const t = useTranslations("core.editor");
 
   return (
-    <TooltipWithContent text={t("back_to_widgets")}>
-      <Button
-        aria-label={t("back_to_widgets")}
-        className="-ms-2"
-        onClick={setPanel}
-        size="icon-sm"
-        variant="ghost"
-      >
-        <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
-      </Button>
-    </TooltipWithContent>
+    <EditorIconButton
+      className="-ms-2"
+      label={t("back_to_widgets")}
+      onClick={setPanel}
+    >
+      <CaretLeftIcon aria-hidden className="rtl:rotate-180" />
+    </EditorIconButton>
   );
 };
 

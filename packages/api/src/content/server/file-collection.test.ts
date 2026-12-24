@@ -80,9 +80,6 @@ const rejectionOf = async (
 
 describe("contentFileFields", () => {
   it("finds both arities, because both hold files", () => {
-    // A single file is a column and a gallery is a junction table, so the two sit
-    // in different halves of the field partition - and every caller here is
-    // asking about the *field*, not about where its rows live.
     expect(Object.keys(contentFileFields(testFileGalleryContentType))).toEqual([
       "cover",
       "gallery",
@@ -130,8 +127,7 @@ describe("withContentRowFiles", () => {
   it("says nothing about a collection the response did not load", async () => {
     const { ctx } = makeCtx([fileRow(1)]);
 
-    // What an admin *list* row looks like: the columns are there and no junction
-    // table was touched. An empty array would claim the gallery is empty.
+    // An admin list row: no junction table was read, which is not "empty".
     const [row] = await withContentRowFiles(ctx, testFileGalleryContentType, [
       { cover: 1, id: 1 },
     ]);
@@ -186,8 +182,6 @@ describe("resolveContentPublicRowFiles", () => {
   it("leaves a collection the allowlist withholds alone", async () => {
     const { ctx } = makeCtx([fileRow(7)]);
 
-    // `attachments` is not in `publicApi.fields`, so a public read never selects
-    // it - and nothing here invents a descriptor for one that leaked in.
     const [row] = await resolveContentPublicRowFiles(
       ctx,
       testFileGalleryContentType,
@@ -210,8 +204,7 @@ describe("assertContentFileReferences", () => {
   });
 
   it("names the field and the offending file when one entry is too large", async () => {
-    // Six megabytes into a five-megabyte field. `maxBytes` is a per-file ceiling,
-    // so the other entry passing says nothing about this one.
+    // `maxBytes` is a per-file ceiling.
     const error = await rejectionOf({ gallery: [7, 3] }, [
       fileRow(7),
       fileRow(3, { size: 6 * 1024 * 1024 }),
@@ -230,8 +223,6 @@ describe("assertContentFileReferences", () => {
   });
 
   it("checks a file against the field it is being written to", async () => {
-    // The PDF is a perfectly good upload - for `attachments`. Assigning it to the
-    // gallery is a different question, and this is the one that answers it.
     const { ctx } = makeCtx([
       fileRow(7, { mimeType: "application/pdf", name: "brief.pdf" }),
     ]);
@@ -251,9 +242,8 @@ describe("assertContentFileReferences", () => {
 
 describe("contentSnapshotFileIds", () => {
   it("pins every entry of a gallery, not just the field", () => {
-    // The reason it matters: removing one image drops exactly one junction row,
-    // and without a pin that file becomes deletable while every retained revision
-    // still shows it.
+    // Without a pin the removed file becomes deletable while every retained
+    // revision still shows it.
     expect(
       contentSnapshotFileIds(testFileGalleryContentType, {
         fields: { attachments: [11], cover: 1, gallery: [7, 3, 9] },

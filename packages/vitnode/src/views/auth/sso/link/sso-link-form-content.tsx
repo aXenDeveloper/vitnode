@@ -1,17 +1,16 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 import type { z } from "zod";
 
-import { KeyIcon, LinkIcon, LockIcon } from "@phosphor-icons/react/ssr";
+import { KeyIcon, LinkIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormInput } from "@/components/form/fields/input";
 import { StepSwap } from "@/components/step-transition";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { Button } from "@/components/ui/button";
-import { InputGroupAddon } from "@/components/ui/input-group";
 import { lineIcon } from "@/lib/line-icon";
+import { CurrentPasswordInput } from "@/views/auth/auth-inputs";
 
 import type { SSOLinkOffer } from "./schema";
 
@@ -71,8 +70,7 @@ const LinkAction = ({
         {
           id: "password",
           component: props => (
-            <AutoFormInput
-              autoComplete="current-password"
+            <CurrentPasswordInput
               autoFocus
               label={t("password.label")}
               labelRight={
@@ -87,13 +85,8 @@ const LinkAction = ({
                   </PasswordResetTrigger>
                 ) : undefined
               }
-              type="password"
               {...props}
-            >
-              <InputGroupAddon>
-                <LockIcon aria-hidden weight="duotone" />
-              </InputGroupAddon>
-            </AutoFormInput>
+            />
           ),
         },
       ]}

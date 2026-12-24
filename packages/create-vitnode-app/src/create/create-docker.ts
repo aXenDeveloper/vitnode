@@ -227,10 +227,12 @@ export const dockerfile = ({
 
 /** Keeps secrets, local data and anything the build regenerates out of the image. */
 export const DOCKERIGNORE = `# Never send secrets or local data to the build
-.env
-.env.*
-!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 docker/dev
+**/public/uploads
+**/storage/private
 
 # Rebuilt inside the image
 **/node_modules

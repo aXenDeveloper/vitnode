@@ -78,32 +78,16 @@ export const Preview = ({
   // than throwing: a broken demo must not take the page it illustrates with it.
   if (!Example) return null
 
-  if (withoutBackground) {
-    return (
-      <div
-        className="[&_p]:m-0 [&_table]:my-0 [&_table]:rounded-md [&_table]:border-none [&_table]:bg-transparent"
-        data-docs-preview={name}
-      >
-        <React.Suspense
-          fallback={
-            <div className="flex items-center justify-center">
-              <Spinner size="xl" />
-            </div>
-          }
-          key={name}
-        >
-          <Example />
-        </React.Suspense>
-      </div>
-    )
-  }
-
   return (
     <div
-      className={cn(
-        'docs-stage flex min-h-72 items-center justify-center rounded-xl border p-3 sm:p-6 *:max-w-120 [&_p]:m-0',
-        className,
-      )}
+      className={
+        withoutBackground
+          ? '[&_p]:m-0 [&_table]:my-0 [&_table]:rounded-md [&_table]:border-none [&_table]:bg-transparent'
+          : cn(
+              'docs-stage flex min-h-72 items-center justify-center rounded-xl border p-3 sm:p-6 *:max-w-120 [&_p]:m-0',
+              className,
+            )
+      }
       data-docs-preview={name}
     >
       <React.Suspense

@@ -15,10 +15,10 @@ import {
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import { DeletedUpload } from "@/components/rich-text/deleted-upload";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
+import { DeletedUploadNodeView } from "../uploads/deleted-upload-node-view";
 import { finishedEditorUpload } from "../uploads/flow";
 
 const KIND_ICONS: Record<EditorAttachmentKind, React.ReactElement> = {
@@ -49,14 +49,7 @@ export const EditorAttachmentNodeView = ({
   const kind = editorAttachmentKindOf(node.attrs.mimeType) ?? "pdf";
 
   if (node.attrs.deleted === true) {
-    return (
-      <NodeViewWrapper
-        data-drag-handle=""
-        data-selected={selected ? "" : undefined}
-      >
-        <DeletedUpload attrs={node.attrs} type={node.type.name} />
-      </NodeViewWrapper>
-    );
+    return <DeletedUploadNodeView node={node} selected={selected} />;
   }
 
   return (

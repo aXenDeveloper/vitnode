@@ -10,6 +10,7 @@ import {
 } from "@/lib/moderation/warnings";
 import { hasWarningPermission } from "@/lib/moderation/warnings/access";
 import { findActiveSuspension } from "@/lib/moderation/warnings/suspension";
+import { json } from "@/modules/openapi";
 
 import { loadReportPeople } from "../lib/people";
 import { requireWarner } from "../lib/require-warner";
@@ -19,7 +20,7 @@ import {
   serializeStaffWarnings,
   staffWarningSchema,
 } from "../lib/warnings-view";
-import { json, reportPersonSchema } from "../moderation.schema";
+import { reportPersonSchema } from "../moderation.schema";
 import { body, commonResponses, draftSchema } from "../warnings.schema";
 
 const projectedSanctionSchema = z.object({

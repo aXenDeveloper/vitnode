@@ -15,6 +15,7 @@ import { canWarnForContent } from "../../lib/moderation/warnings/access";
 import { getReactionCatalog } from "../../lib/reactions/catalog";
 import { resolveReactionPolicy } from "../../lib/reactions/policy";
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { CONTENT_ACCESS_OPEN_FLAGS } from "../access/policy";
 import { contentRecordAccessFlags } from "../access/server/decide";
 import { contentAccessSourceOf } from "../access/server/source";
@@ -137,8 +138,7 @@ export const resolveContentViewerPermissions = async (
     typeof contentRecordAccessFlags
   >[1];
   // Replies are edited under their parent's `comment` rule, everything else
-  // under the scope's `read` rule - never `create`, which only decides who
-  // starts a new record.
+  // under the scope's `read` rule; `create` only decides who starts a record.
   const writeFlag: keyof ContentAccessFlags =
     contentAccessSourceOf(c, accessModel)?.kind === "parent"
       ? "canComment"
@@ -202,8 +202,7 @@ export const resolveContentViewerPermissions = async (
       const id = row.id as ContentId;
       const access =
         accessFlags.get(contentIdKey(id)) ?? CONTENT_ACCESS_OPEN_FLAGS;
-      // A record the viewer may not read is not described at all - not even
-      // to its author, whose access may have been taken away since.
+      // Not even described to its author, whose access may be gone.
       if (!access.canRead) return null;
       const isPublic = isContentBaseRowPublic(row);
       const ownerId = contentPublicWriteOwnerOf(definition, row);
@@ -332,33 +331,29 @@ export const contentPermissionsRoute = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                items: z.array(
-                  z.object({
-                    canClose: z.boolean(),
-                    canComment: z.boolean(),
-                    canCreate: z.boolean(),
-                    canDelete: z.boolean(),
-                    canDownloadAttachments: z.boolean(),
-                    canEdit: z.boolean(),
-                    canHide: z.boolean(),
-                    canMove: z.boolean(),
-                    canRead: z.boolean(),
-                    canReact: z.boolean(),
-                    canReport: z.boolean(),
-                    canView: z.boolean(),
-                    canWarn: z.boolean(),
-                    id: schemas.params.shape.id,
-                  }),
-                ),
+        200: json(
+          z.object({
+            items: z.array(
+              z.object({
+                canClose: z.boolean(),
+                canComment: z.boolean(),
+                canCreate: z.boolean(),
+                canDelete: z.boolean(),
+                canDownloadAttachments: z.boolean(),
+                canEdit: z.boolean(),
+                canHide: z.boolean(),
+                canMove: z.boolean(),
+                canRead: z.boolean(),
+                canReact: z.boolean(),
+                canReport: z.boolean(),
+                canView: z.boolean(),
+                canWarn: z.boolean(),
+                id: schemas.params.shape.id,
               }),
-            },
-          },
-          description: `One entry per ${name} the visitor may see, in the order asked. Others are left out`,
-        },
+            ),
+          }),
+          `One entry per ${name} the visitor may see, in the order asked. Others are left out`,
+        ),
         400: { description: `More than ${CONTENT_PUBLIC_MAX_PAGE_SIZE} ids` },
       },
     },

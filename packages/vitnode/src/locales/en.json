@@ -582,6 +582,11 @@
       "more_navigation": "More",
       "breadcrumb": "Breadcrumb",
       "breadcrumb_more": "Show {count, plural, one {# more level} other {# more levels}}",
+      "add_item": "Add item",
+      "command_palette": {
+        "title": "Command palette",
+        "desc": "Search for a command to run…"
+      },
       "mobile_nav": {
         "label": "Main navigation",
         "menu": "Menu",
@@ -621,6 +626,7 @@
         "move": "to move",
         "toggle": "to toggle"
       },
+      "options_error": "Couldn’t load the options. Check your connection and try again.",
       "selected_count": "<number>{count}</number> selected",
       "clear_filters": "Clear filters",
       "filters_panel": {
@@ -764,6 +770,8 @@
         "dismiss_named": "Dismiss {name}",
         "removed": "File removed",
         "removed_desc": "{name} is no longer in this field.",
+        "pending_submit": "A file is still uploading",
+        "pending_submit_desc": "Wait for the upload to finish, then try again.",
         "undo": "Undo",
         "release": "Release to upload",
         "remaining": "<number>{seconds}</number>s left",
@@ -2920,7 +2928,7 @@
           "success": "{name} restored",
           "success_desc": "Restored from version {version}."
         },
-        "list_load_failed": "Couldn’t load the history. Close this panel and open it again."
+        "list_load_failed": "Couldn’t load the history. Try again in a moment."
       },
       "preview": {
         "title": "Preview link",
@@ -3860,6 +3868,7 @@
             "updated": "Updated",
             "resolved": "Closed",
             "assign_to_me": "Assign to me",
+            "assignees_load_failed": "Couldn’t load the moderators.",
             "unassigned": "Unassigned",
             "you": "you"
           },

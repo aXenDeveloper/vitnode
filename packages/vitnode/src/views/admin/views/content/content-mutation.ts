@@ -34,6 +34,7 @@ export type ContentRow = Record<string, unknown> & { id: ContentId };
 export interface ContentRowResult {
   error?: string;
   row?: ContentRow;
+  status?: number;
 }
 
 export interface ContentMutationResult {
@@ -52,6 +53,7 @@ export interface ContentMutationResult {
 
   translationConflict?: ContentTranslationConflict;
 
+  /** Missing after an edit whose languages could not be read back. */
   translations?: TranslationRow[];
 
   unchanged?: boolean;

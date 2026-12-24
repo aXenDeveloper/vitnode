@@ -1,12 +1,11 @@
 import type React from "react";
 
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 /** `2026-08-02T10:00:00.000Z` -> `2026-08-02T10:00`, what the input expects. */
 const toInputValue = (value: unknown): string => {
@@ -16,7 +15,7 @@ const toInputValue = (value: unknown): string => {
 
   const pad = (part: number) => String(part).padStart(2, "0");
 
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${String(date.getFullYear()).padStart(4, "0")}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
 /**
@@ -33,12 +32,8 @@ export const AutoFormDateTime = ({
   description,
   tip,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   otherProps: { clearsToEmpty, isOptional },
   onBlur,
   onChange,
@@ -48,17 +43,13 @@ export const AutoFormDateTime = ({
   const cleared = clearsToEmpty ? "" : null;
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <FormControl>
         <Input
           onBlur={event => {
@@ -80,9 +71,6 @@ export const AutoFormDateTime = ({
           {...props}
         />
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

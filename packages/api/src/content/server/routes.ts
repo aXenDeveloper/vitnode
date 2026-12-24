@@ -10,6 +10,7 @@ import type {
   ContentFilterInput,
   ContentOrderableFieldName,
   ContentReferenceFieldName,
+  ContentSelect,
 } from "../types";
 import type { ContentVisibilityAction } from "../visibility";
 import type {
@@ -18,7 +19,7 @@ import type {
   ContentEditorialDuplicationMethods,
 } from "./duplicate";
 import type { ContentEditorialOutcome } from "./editorial-service";
-import type { AnyContentModel, ContentModel } from "./model";
+import type { ContentModel } from "./model";
 import type { ContentPreviewTarget } from "./preview-target";
 import type { ContentDatabase } from "./service";
 
@@ -102,7 +103,6 @@ import { resetContentLiveRecord } from "./live/hooks";
 import { contentLocaleRouting } from "./locale-routing";
 import { buildContentLocalizedAdminRoutes } from "./localized-admin-routes";
 import { resolveContentLocalizedValues } from "./localized-display";
-import { contentDefinitionOf } from "./model";
 import {
   moveContentRecord,
   parseContentMoveTarget,
@@ -130,7 +130,7 @@ import {
   readJson,
   readOptionalJson,
 } from "./route-helpers";
-import { contentSearchAdvancedValues, syncContentSearch } from "./search-sync";
+import { syncContentRecordSearch, syncContentSearch } from "./search-sync";
 import { buildContentTranslationRoutes } from "./translation-routes";
 import { editorialVisibilityMethods, visibilityMethods } from "./visibility";
 import { contentVisibilityEffects } from "./visibility-effects";
@@ -153,8 +153,7 @@ const zodOptionsOf = (value: z.ZodType) =>
 const zodOptions = zodOptionsOf(z.number());
 const zodOptionsAnyId = zodOptionsOf(z.union([z.number(), z.string()]));
 
-// These contracts are independent of the content type. Keep model-specific
-// IDs, fields and permissions in buildContentRoutes.
+// Independent of the content type, unlike what `buildContentRoutes` holds.
 const versionSchema = z.number().int().positive();
 const versionEnvelope = z.strictObject({ expectedVersion: versionSchema });
 const visibilityBody = z.strictObject({
@@ -186,12 +185,9 @@ const zodSchedule = z.object({
 const schedulePage = z.object({
   edges: z.array(zodSchedule),
   /**
-   * Whether an in-process scheduler is actually running.
-   *
-   * Carried on this route rather than read from the debug endpoint,
-   * which needs a different permission the editor may not have. It is
-   * not sensitive - it says whether background jobs run - and without
-   * it the dialog would happily accept schedules that never fire.
+   * Whether an in-process scheduler is running, so the dialog can refuse
+   * schedules that would never fire. On this route because the debug endpoint
+   * needs a permission the editor may not have.
    */
   hasCronAdapter: z.boolean(),
 });
@@ -206,11 +202,8 @@ const deliveryState = z.object({
   /** `null` while the record has no public URL - a draft, say. */
   canonicalPath: z.string().nullable(),
   /**
-   * Every address it has ever answered to, current one first.
-   *
-   * The storage columns behind it - `languageId`,
-   * `pluginId`, the row id - are deliberately absent: they are details of
-   * `core_content_slug_history` rather than part of this contract.
+   * Every address it has ever answered to, current one first, without the
+   * storage columns of `core_content_slug_history`.
    */
   history: z.array(
     z.object({
@@ -252,28 +245,6 @@ const notFound = (definition: AnyContentTypeDefinition): HTTPException =>
   });
 
 /**
- * The collections a search document is made of, or nothing.
- *
- * Read after the write has returned, and only when the search configuration
- * actually names a collection leaf - `contentSearchAdvancedValues` owns that
- * decision so every effects path answers it identically.
- */
-const advancedForSearch = async (
-  c: Context,
-  model: AnyContentModel,
-  row: object,
-): Promise<Record<string, unknown> | undefined> => {
-  const id = parseContentId(
-    contentDefinitionOf(model).idStrategy,
-    (row as { id?: unknown }).id,
-  );
-
-  return id === null
-    ? undefined
-    : await contentSearchAdvancedValues(c, model, id);
-};
-
-/**
  * The five CRUD routes plus the picker-options route for one content type,
  * and every admin route its options add (revisions, schedules, translations,
  * duplicates, uploads and more). `buildContentAdminModule` mounts them; plugins
@@ -300,9 +271,8 @@ export const buildContentRoutes = <
   const localized = definition.localization.enabled;
 
   /**
-   * The file fields, by name. Empty for every content type without one - which is
-   * exactly when the upload route is not mounted and no `files` key is added to
-   * any response, so every existing content type's API is untouched.
+   * The file fields, by name. Without one the upload route is not mounted and
+   * no `files` key is added to any response.
    */
   const fileFields = contentFileFields(definition);
   const hasFileFields = Object.keys(fileFields).length > 0;
@@ -310,13 +280,10 @@ export const buildContentRoutes = <
   const hasReferenceLists = contentReferenceListColumns(definition).length > 0;
 
   /**
-   * The resolved descriptor of each file field, keyed by field name.
-   *
-   * Beside the row rather than replacing the column: the form's value is the
-   * identifier it will submit back, and the descriptor is what the uploader
-   * previews and the list cell renders. `null` for a field holding no file, and a
-   * **list** in stored order for a `multiple: true` one - absent entirely on the
-   * list route, which loads no junction table by design.
+   * The resolved descriptor of each file field, keyed by field name, beside the
+   * row: the form submits the identifier back and previews the descriptor.
+   * `null` for a field holding no file, a list in stored order for a `multiple:
+   * true` one - absent on the list route, which loads no junction table.
    */
   const zodFiles = z.record(z.string(), zodContentFileFieldValue);
 
@@ -327,11 +294,9 @@ export const buildContentRoutes = <
     hasFileFields ? await withContentRowFiles(c, definition, rows) : [...rows];
 
   /**
-   * One row's state in the language the list is being viewed in.
-   *
-   * `null` when that language has no translation, which is a state the table
-   * renders as `Missing` rather than as an error. Present only on a localized
-   * content type, so every other list response is unchanged.
+   * One row's state in the language the list is being viewed in, only on a
+   * localized content type. `null` when that language has no translation, which
+   * the table renders as `Missing`.
    */
   const zodRowTranslation = z
     .object({
@@ -340,12 +305,9 @@ export const buildContentRoutes = <
       status: z.string().optional(),
       title: z.string(),
       /**
-       * Every localized value of that translation.
-       *
-       * The list shows localized columns in the reader's own language, so the
-       * row it renders is the base row joined to one translation. Loose in its
-       * value type because the shape is the content type's own and this schema
-       * is generic over all of them.
+       * Every localized value of that translation: the list shows localized
+       * columns in the reader's own language. Loose, because the shape is the
+       * content type's own.
        */
       values: z.record(z.string(), z.unknown()),
       version: z.number(),
@@ -354,18 +316,10 @@ export const buildContentRoutes = <
 
   /**
    * One record, as the form that edits it needs it: the base row, the labels
-   * behind its to-one references, **and** its collections.
-   *
-   * The collections are the part a list response deliberately leaves out - two
-   * queries per collection field is one page of the table's worth of round trips
-   * - but a detail read is one record, and the form editing it holds every
-   * to-many reference and every repeatable it has. Without them the edit form
-   * opens on the empty set for each: a `min: 1` field is then invalid the moment
-   * it loads, so the Save button never enables, and one that saves anyway saves
-   * an emptied collection.
-   *
-   * `schemas.advancedSelect` is empty for a content type that declares neither,
-   * so this stays byte-identical to what it was for every other one.
+   * behind its to-one references, and its collections. A list response leaves
+   * the collections out, but without them the edit form would open on empty
+   * sets and save them. `schemas.advancedSelect` is empty for a content type
+   * that declares none.
    */
   const detailRow = schemas.selectObject.extend({
     labels: zodLabels,
@@ -407,16 +361,14 @@ export const buildContentRoutes = <
     )
     .map(([name]) => name);
 
-  // A predicate rather than a cast: the picker route takes its field name from
-  // the URL, so membership has to be proven at runtime anyway.
+  // A predicate, not a cast: the picker route takes the field from the URL.
   const isReferenceField = (
     value: string,
   ): value is ContentReferenceFieldName<TDefinition> =>
     referenceFieldNames.includes(value);
 
-  // `orderBy` is an enum rather than a string so a column outside the allowlist
-  // is a 400 at validation time and shows up in the OpenAPI document. The
-  // service keeps its own allowlist check as defence in depth.
+  // A literal enum, so a column outside the allowlist is a 400 and shows in the
+  // OpenAPI document. The service re-checks as defence in depth.
   const orderable = orderableColumns(definition) as [string, ...string[]];
   const paginationQuery = zodPaginationQuery.extend({
     order: z.enum(["asc", "desc"]).optional(),
@@ -434,14 +386,10 @@ export const buildContentRoutes = <
         )
       : jsonResponse(zodContentInvalidInput, description);
 
-  // An editorial content type answers both conflict kinds with a JSON body, so
-  // a client can tell "someone saved first" from "that value is taken" and act
-  // on the difference. Everything else keeps the plain-text 409 it has always
-  // returned - a Stage 1-3 route's contract does not change.
-  // A content type with `delivery.redirects` adds a third arm: an address another
-  // record's URL history still owns. Declared as a union with the editorial pair
-  // rather than replacing it, so a client generated before Stage 8 still parses the
-  // two arms it knows and only fails to recognise the new one.
+  // An editorial content type answers conflicts with a JSON body, so a client
+  // can tell "someone saved first" from "that value is taken"; everything else
+  // keeps the plain-text 409. `delivery.redirects` adds a third arm to the
+  // union: an address another record's URL history still owns.
   const conflictSchema =
     definition.delivery.enabled && definition.delivery.redirects.enabled
       ? z.union([zodContentConflict, zodContentDeliveryConflict])
@@ -457,11 +405,9 @@ export const buildContentRoutes = <
     : { description: "A record with these values already exists" };
 
   /**
-   * The editorial service, for a route that only exists when there is one.
-   *
-   * The plugin id travels in rather than being read from the request: a
-   * revision is stamped with its owner, and `c.get("plugin")` is the plugin
-   * handling the request, which is only the same thing by coincidence.
+   * The editorial service, for a route that only exists when there is one. A
+   * revision is stamped with the content type's owner, so the plugin id is
+   * passed in: `c.get("plugin")` is the plugin handling the request.
    */
   const editorialService = (c: Context) => {
     const build = model.editorialService;
@@ -502,9 +448,8 @@ export const buildContentRoutes = <
       request: {
         query: paginationQuery.extend({
           ...schemas.filters.shape,
-          // The language the list is being *viewed* in. It never filters: an
-          // admin list is a list of records, and hiding the ones a translator has
-          // not reached yet is the opposite of what the selector is for.
+          // The language the list is viewed in. It never filters: an admin list
+          // shows the records a translator has not reached yet too.
           ...(localized
             ? {
                 locale: z
@@ -528,33 +473,24 @@ export const buildContentRoutes = <
       },
     },
     handler: async c => {
-      // The whole query string goes through both schemas, each of which reads
-      // only the keys it owns:
-      //
-      //   paginationQuery   cursor, first, last, order, orderBy, page, search
-      //   schemas.filters   one entry per declared filterable field
-      //
-      // Neither is strict, so anything else - a stale bookmark, a tracking
-      // parameter - is ignored rather than turned into a 400. `orderBy` is the
-      // exception: it is a literal enum, so a *present* but unknown column is a
-      // 400 at validation time.
+      // Each schema reads only the keys it owns and neither is strict, so a
+      // stale bookmark or tracking parameter is ignored. A present but unknown
+      // `orderBy` is a 400: it is a literal enum.
       const raw = c.req.query();
       const { cursor, first, last, order, orderBy, page, search } =
         paginationQuery.parse(raw);
-      // Every value is coerced here (query strings carry numbers and booleans as
-      // text), and an unsupported field cannot survive the parse - so this path
-      // never hands `buildFilterCondition` a kind it rejects. The service checks
-      // kind and nullability again for callers that did not come through here.
+      // Values are coerced from text here and an unsupported field cannot
+      // survive the parse. The service checks kind and nullability again for
+      // direct callers.
       const filters = schemas.filters.parse(raw) as ContentFilterInput<
         typeof definition
       >;
 
       const data = await model.service(c).findMany({
         filters,
-        // `orderBy` came out of a `z.enum(orderableColumns(definition))`, which
-        // is the same allowlist `ContentOrderableFieldName` approximates - but
-        // that type is still deferred here, because `TDefinition` is open. The
-        // service re-checks the name against the runtime allowlist regardless.
+        // From `z.enum(orderableColumns(definition))`, the allowlist
+        // `ContentOrderableFieldName` approximates, but that type is deferred
+        // while `TDefinition` is open. The service re-checks the name.
         orderBy: {
           column: orderBy as ContentOrderableFieldName<TDefinition>,
           order,
@@ -587,17 +523,12 @@ export const buildContentRoutes = <
   });
 
   /**
-   * Attaches each row's translation in the language the list is being viewed in.
+   * Attaches each row's translation in the language the list is being viewed
+   * in. One extra query for the page rather than a join, which would make the
+   * page size depend on how many languages a record has.
    *
-   * One extra query for the whole page rather than a join, and deliberately so:
-   * the list is a query over the base table and its pagination, ordering and
-   * filters are all defined there. Joining a translation in would make the page
-   * size depend on how many languages a record has - and adding it afterwards
-   * keeps every existing list behaving exactly as it did.
-   *
-   * A locale with no translation comes back as `null` rather than being dropped:
-   * an admin list is a list of *records*, and the whole point of the selector is
-   * to see which ones a translator has not reached yet.
+   * A locale with no translation comes back as `null` rather than being
+   * dropped, so the list shows which records a translator has not reached yet.
    */
   const withRowTranslations = async (
     c: Context,
@@ -607,9 +538,8 @@ export const buildContentRoutes = <
     const build = model.translationService;
     if (!localized || !build) return data;
 
-    // An unknown locale reads as "no translation in that language" rather than
-    // as an error: the selector is a view control, and a stale bookmark naming a
-    // language that has since been removed should still show the list.
+    // An unknown locale means "no translation", not an error: a stale bookmark
+    // naming a removed language should still show the list.
     const language =
       locale === undefined || locale.trim() === ""
         ? null
@@ -618,9 +548,7 @@ export const buildContentRoutes = <
     const translations = build(c);
     const { localizedFields } = partitionContentFields(definition.fields);
     const localizedFieldNames = Object.keys(localizedFields);
-    // The first localized text field, in declaration order - the same rule the
-    // locale editor's tab titles follow, so the list and the editor agree about
-    // which value names a translation.
+    // The first localized text field, like the locale editor's tab titles.
     const titleField =
       Object.entries(localizedFields).find(
         ([, fieldValue]) => fieldValue.kind === "text",
@@ -689,12 +617,8 @@ export const buildContentRoutes = <
         query: z.object({
           /**
            * Label these identifiers instead of searching - a comma-separated
-           * list, because a query string is where this arrives from.
-           *
-           * How a form that opens holding references shows names for them. A
-           * to-many field has no label on the row it belongs to, so without this
-           * an editor would open their article and find their co-authors listed
-           * as `7` and `12`.
+           * list. A form that opens holding to-many references has no labels on
+           * its row, and would otherwise show co-authors as `7` and `12`.
            */
           ids: z.string().optional(),
           search: z.string().optional(),
@@ -739,33 +663,21 @@ export const buildContentRoutes = <
   });
 
   /**
-   * The generated binary endpoint: one `multipart/form-data` upload per `file`
-   * field.
+   * The generated binary endpoint: one `multipart/form-data` upload per
+   * request. The bytes travel here, and the JSON mutation carries an
+   * identifier.
    *
-   * It exists because a Content Engine mutation is JSON - `{ "coverImage": 42 }`
-   * - and always will be. Bytes travel here, once, and the mutation carries an
-   * identifier. Nothing is base64-encoded into a JSON body, where a
-   * five-megabyte image becomes a five-megabyte string that is buffered whole,
-   * with no progress, no streaming and a platform body limit that is not the
-   * field's `maxBytes`.
+   * The field is resolved from the URL and its descriptor is the authority:
+   * `maxBytes`, `allowedMimeTypes` and `allowedExtensions` are the ones the
+   * save-time check reads.
    *
-   * The field is resolved from the URL, so there is exactly one upload route per
-   * content type rather than one per field, and its **descriptor is the
-   * authority**: `maxBytes`, `allowedMimeTypes` and `allowedExtensions` are read
-   * off the same object the save-time check and the AdminCP constraint line read.
-   * They cannot drift, because there is only one of them.
+   * One file per request, `multiple: true` or not: the AdminCP uploads a
+   * gallery concurrently, and each file has its own progress, outcome and
+   * error.
    *
-   * **One file per request, `multiple: true` or not.** A gallery of ten images is
-   * ten requests, which the AdminCP issues concurrently - and that is the point:
-   * each one has its own progress, its own outcome and its own error, so nine
-   * good images are stored and the tenth says why it was refused. A single
-   * request carrying ten files would have to answer "partly", and there is no
-   * useful shape for that.
-   *
-   * Gated on `can_view` by the middleware and on `can_create` **or** `can_edit`
-   * in the handler. One permission would be wrong either way: a create-only role
-   * could not upload a cover for the article it is allowed to create, and an
-   * edit-only role could not replace one.
+   * Gated on `can_view` by the middleware and on `can_create` or `can_edit` in
+   * the handler: a create-only role has to upload a cover for its new article,
+   * and an edit-only role to replace one.
    */
   const uploadForm = z.object({
     file: z.instanceof(File).openapi({ format: "binary", type: "string" }),
@@ -807,11 +719,9 @@ export const buildContentRoutes = <
     handler: async c => {
       const field = c.req.param("field");
       const fieldValue = fileFields[field];
-      // Every rejection below is a JSON `{ code, message }`, never a bare
-      // `HTTPException`. Hono renders an exception's message as *plain text*, and
-      // the browser cannot tell that apart from an HTML error page - so the
-      // uploader falls back to "the upload failed", which is the one thing an
-      // editor cannot act on. A code and a sentence can both be acted on.
+      // Every rejection below is a JSON `{ code, message }`: Hono renders an
+      // `HTTPException` as plain text, which the browser cannot tell from an
+      // HTML error page, and the uploader would only say "the upload failed".
       if (!fieldValue) {
         return c.json(
           {
@@ -844,15 +754,13 @@ export const buildContentRoutes = <
         );
       }
 
-      // Re-parsed rather than read through `c.req.valid("form")`, which cannot
-      // infer through a generic route config - the same reason `readJson` exists.
-      // Hono caches the parsed body, so this is not a second read of the stream.
+      // `c.req.valid("form")` cannot infer through a generic route config. Hono
+      // caches the parsed body, so the stream is not read twice.
       const { file } = uploadForm.parse(await c.req.parseBody());
 
       const constraints = contentFileConstraints(fieldValue);
 
-      // Before a single byte reaches the storage adapter: size, then media type,
-      // then extension, every configured rule having to pass.
+      // Every configured rule, before a byte reaches the storage adapter.
       const rejected = validateContentFile(constraints, {
         mimeType: file.type === "" ? null : file.type,
         name: file.name,
@@ -865,9 +773,7 @@ export const buildContentRoutes = <
         stored = await c.get("storage").upload({
           file,
           folder: contentFileFolder({ module, pluginId }),
-          // Handed to the adapter too, as defence in depth: a direct
-          // `storage.upload` from somewhere else should not be able to exceed
-          // what this field declares.
+          // Handed to the adapter too, as defence in depth.
           ...(constraints.allowedMimeTypes
             ? { allowedMimeTypes: [...constraints.allowedMimeTypes] }
             : {}),
@@ -878,17 +784,11 @@ export const buildContentRoutes = <
           visibility: contentUploadVisibility(c, model),
         });
       } catch (error) {
-        // `StorageModel` speaks in `HTTPException`s, whose messages are exactly
-        // what the person needs to read: which limit the image exceeded, what
-        // libvips said about the bytes, which adapter is missing from the config.
-        // Re-shaped rather than rethrown so they arrive as JSON instead of as
-        // text the uploader has to guess at - a misconfigured install must say
-        // so, not say "please try again" for ever.
-        //
-        // `StorageImageUnprocessableError` is picked out because it is the one
-        // 400 that is *not* a bad file: the image read fine and only the
-        // conversion refused it, so calling it `invalid` would have somebody
-        // re-exporting a PNG that was never broken.
+        // `StorageModel` throws `HTTPException`s whose messages the person
+        // needs to read, so they are re-shaped into JSON rather than
+        // rethrown. `StorageImageUnprocessableError` is the one 400 that is not
+        // a bad file: only the conversion refused it, so `invalid` would have
+        // somebody re-export a PNG that was never broken.
         if (!(error instanceof HTTPException)) throw error;
 
         const code =
@@ -906,13 +806,10 @@ export const buildContentRoutes = <
 
       const descriptor = contentFileDescriptorFromUpload(stored);
 
-      // The same rules again, against what was actually **stored**. An install
-      // with `storage.image.webp` re-encodes a PNG to WebP, so the stored name
-      // ends `.webp` - and a field that allows only `.png` has to say so now,
-      // loudly, rather than accepting the upload and refusing the save. It cuts
-      // the other way too: an image over WebP's 16383px per side is stored in the
-      // format it arrived in, so a `.webp`-only field refuses that one. The file
-      // is removed because this request created it and nothing else refers to it.
+      // The same rules against what was stored: `storage.image.webp` re-encodes
+      // a PNG to `.webp`, which a `.png`-only field has to refuse now rather
+      // than at save - and an image over WebP's 16383px per side keeps its own
+      // format. The file is removed because nothing else refers to it.
       const stale = validateContentFile(constraints, descriptor);
       if (stale) {
         await c.get("storage").deleteFile(stored.id);
@@ -939,10 +836,8 @@ export const buildContentRoutes = <
       description: `Get one ${name}`,
       request: { params: schemas.params },
       responses: {
-        // `labels` alongside the record, the same way the list returns them:
-        // a `relation` holds an identifier, and the form that edits it has to
-        // show the name behind it. Additive to the row every earlier client
-        // already parses.
+        // `labels` like the list returns: a `relation` holds an identifier, and
+        // the form has to show the name behind it.
         200: jsonResponse(detailRow, `${name} found`),
         400: invalidIdentifier,
         404: { description: `${name} not found` },
@@ -954,9 +849,8 @@ export const buildContentRoutes = <
       const row = await service.findRowById(id);
       if (!row) throw notFound(definition);
 
-      // Two queries per collection field, and none at all for a content type
-      // that declares none - `advanced` is the no-op store then. Spread after
-      // the row because a collection is never one of its columns.
+      // Two queries per collection field, none without one. Spread after the
+      // row because a collection is never one of its columns.
       const [withFileDescriptors] = await withFiles(c, [
         { ...row, ...(await service.advanced(id)) },
       ]);
@@ -983,9 +877,8 @@ export const buildContentRoutes = <
     handler: async c => {
       const values = await readJson(c, schemas.create);
 
-      // An editorial content type creates through the transactional service, so
-      // the row and its first revision land together - a record whose history
-      // starts at "edited" would have nothing to restore back to.
+      // The transactional service writes the row and its first revision
+      // together, so the history always has a state to restore back to.
       if (editorial) {
         const result = await withHttpErrors(
           "create",
@@ -1022,10 +915,8 @@ export const buildContentRoutes = <
           ),
       );
 
-      // Emitted only once the write has returned, never inside a transaction.
-      // `pluginId` is passed on every content event, interactive or scheduled,
-      // so the envelope's owner is the content type's plugin rather than
-      // whichever module happened to invoke the helper.
+      // After the write has returned, never inside a transaction. `pluginId`
+      // makes the envelope's owner the content type's plugin on every path.
       await emitContentEvent(
         c,
         definition,
@@ -1038,10 +929,8 @@ export const buildContentRoutes = <
         },
       );
 
-      // A new record is a draft, so this normally indexes a private document -
-      // but its visibility is computed from the row rather than assumed.
-      await syncContentSearch(c, definition, {
-        advanced: await advancedForSearch(c, model, row),
+      // Normally a draft, but visibility is computed from the row.
+      await syncContentRecordSearch(c, model, {
         operation: "create",
         pluginId,
         row,
@@ -1076,6 +965,21 @@ export const buildContentRoutes = <
     row: schemas.selectObject,
     skippedLocales: z.array(z.string()),
     sourceId: duplicateId,
+  });
+
+  const copyOf = (
+    sourceId: ContentIdOf<TDefinition>,
+    copy: {
+      row: ContentSelect<TDefinition>;
+      skippedLocales: string[];
+      translations: { locale: string }[];
+    },
+  ) => ({
+    id: requireContentId(definition.idStrategy, copy.row.id, definition.id),
+    locales: copy.translations.map(entry => entry.locale),
+    row: copy.row,
+    skippedLocales: copy.skippedLocales,
+    sourceId,
   });
 
   const duplicate = buildRoute({
@@ -1155,20 +1059,7 @@ export const buildContentRoutes = <
           { actorUserId: actor.userId, pluginId },
         );
 
-        return c.json(
-          {
-            id: requireContentId(
-              definition.idStrategy,
-              outcome.row.id,
-              definition.id,
-            ),
-            locales: outcome.translations.map(entry => entry.locale),
-            row: outcome.row,
-            skippedLocales: outcome.skippedLocales,
-            sourceId: id,
-          },
-          201,
-        );
+        return c.json(copyOf(id, outcome), 201);
       }
 
       const result = await withHttpErrors(
@@ -1195,31 +1086,15 @@ export const buildContentRoutes = <
         { actorUserId: actor.userId, pluginId },
       );
 
-      return c.json(
-        {
-          id: requireContentId(
-            definition.idStrategy,
-            result.row.id,
-            definition.id,
-          ),
-          locales: result.translations.map(entry => entry.locale),
-          row: result.row,
-          skippedLocales: result.skippedLocales,
-          sourceId: id,
-        },
-        201,
-      );
+      return c.json(copyOf(id, result), 201);
     },
   });
 
   /**
    * The editorial `PUT`: same path and method, one extra key in the body.
-   *
-   * `expectedVersion` sits beside `values` rather than inside it because
-   * `schemas.update` is a strict object of the content type's own fields, and a
-   * precondition is transport, not content. It is required rather than
-   * optional - an update that does not say which version it read is exactly the
-   * lost write this stage exists to prevent.
+   * `expectedVersion` sits beside `values` because `schemas.update` is a strict
+   * object of the content type's own fields. It is required: an update that
+   * does not say which version it read could be a lost write.
    */
   const editorialUpdate = buildRoute({
     pluginId,
@@ -1266,9 +1141,8 @@ export const buildContentRoutes = <
       );
       if (!result) throw notFound(definition);
 
-      // One call rather than an event branch plus a search branch: which event
-      // and which search operation an outcome deserves is a rule, and it is
-      // stated once, in `contentEditorialEffects`.
+      // `contentEditorialEffects` owns which event and which search operation
+      // an outcome gets.
       await contentEditorialEffects(c, definition, result, { model, pluginId });
 
       if (definition.liveEditing.enabled) {
@@ -1339,8 +1213,7 @@ export const buildContentRoutes = <
 
       // A slug change is just a rewritten `url`: the search document is keyed by
       // item type and id, so there is no stale document to clean up.
-      await syncContentSearch(c, definition, {
-        advanced: await advancedForSearch(c, model, result.row),
+      await syncContentRecordSearch(c, model, {
         changedFields: result.changedFields,
         operation: "update",
         pluginId,
@@ -1351,10 +1224,9 @@ export const buildContentRoutes = <
     },
   });
 
-  // Publishing is a domain operation, not a field update: `status` and
-  // `publishedAt` are absent from the strict create/update schemas, so these
-  // two routes are the only way to move them over HTTP. Both are idempotent -
-  // publishing an already-published record is a 200 that changed nothing.
+  // `status` and `publishedAt` are absent from the strict create/update
+  // schemas, so only these two routes move them over HTTP. Both are idempotent:
+  // publishing a published record is a 200 that changed nothing.
   const publicationRoute = (action: "publish" | "unpublish") =>
     buildRoute({
       pluginId,
@@ -1402,8 +1274,7 @@ export const buildContentRoutes = <
           );
           if (!result) throw notFound(definition);
 
-          // Still idempotent: a no-op outcome emits nothing, indexes nothing
-          // and - because the version did not move - leaves no revision.
+          // A no-op emits nothing, indexes nothing and leaves no revision.
           await contentEditorialEffects(c, definition, result, {
             model,
             pluginId,
@@ -1421,8 +1292,7 @@ export const buildContentRoutes = <
         );
         if (!result) throw notFound(definition);
 
-        // A no-op emits nothing: there is no outbox, so a listener that fires
-        // on every button press would be doing duplicate work for free.
+        // A no-op emits nothing.
         if (result.changed) {
           await emitContentEvent(
             c,
@@ -1447,8 +1317,7 @@ export const buildContentRoutes = <
           );
         }
 
-        await syncContentSearch(c, definition, {
-          advanced: await advancedForSearch(c, model, result.row),
+        await syncContentRecordSearch(c, model, {
           changed: result.changed,
           operation: action,
           pluginId,
@@ -1502,8 +1371,7 @@ export const buildContentRoutes = <
         const { expectedVersion } = await readOptionalJson(c, visibilityBody);
         const actor = resolveContentActor(c);
 
-        // Showing one's own record again puts it on the site, so it is an edit
-        // of it. Hiding it is not.
+        // Showing one's own record again is an edit of it. Hiding it is not.
         const transition = async <TResult>(
           write: (tx?: ContentDatabase) => Promise<TResult>,
         ): Promise<TResult> =>
@@ -1654,14 +1522,11 @@ export const buildContentRoutes = <
       },
     },
     handler: async c => {
-      // Parsed through the same schema the route declares, rather than
-      // re-derived with `Number(...)`: `?first=abc` is a 400 here and `NaN`
-      // there, and `NaN` would silently fall through to the default page size.
+      // Through the declared schema: `Number("abc")` would be `NaN` and
+      // silently fall through to the default page size.
       const { cursor, first } = revisionQuery.parse(c.req.query());
 
-      // Metadata only. Opening the history must not drag every historical
-      // snapshot of a long article across the wire; the detail route loads one
-      // on demand.
+      // Metadata only: the detail route loads one snapshot on demand.
       const page = await editorialService(c).revisions.list(
         contentIdentifier(c, definition),
         {
@@ -1772,15 +1637,8 @@ export const buildContentRoutes = <
 
   /**
    * The delivery state of one record: where it lives, and where it used to.
-   *
-   * `can_view` rather than a permission of its own, and deliberately so. This is
-   * read-only - it reports what the slug mutations already did - so the permission
-   * that allowed the mutation is the only one it needs, and inventing a
-   * `can_manage_redirects` for a screen that manages nothing would be a permission
-   * every install has to configure for no decision it can make.
-   *
-   * `locale` scopes it to one language on a content type whose slug is localized,
-   * which is what lets the AdminCP's Polish tab show Polish URLs and nothing else.
+   * `can_view` is enough, as it only reports what the slug mutations already
+   * did. `locale` scopes it to one language when the slug is localized.
    */
   const deliveryDetail = buildRoute({
     pluginId,
@@ -1809,9 +1667,8 @@ export const buildContentRoutes = <
       const locale = c.req.query("locale");
       const delivery = build(c, { pluginId });
 
-      // The canonical path comes from the public read, so a draft reports `null`
-      // rather than a URL that answers 404 - "this is where it *would* live" is a
-      // different claim from "this is where it lives", and the panel says so.
+      // The canonical path comes from the public read, so a draft reports
+      // `null` rather than a URL that answers 404.
       const metadata = await delivery.findById(id, { locale });
       const history = await delivery.history(id, { locale });
 
@@ -1833,15 +1690,12 @@ export const buildContentRoutes = <
   });
 
   /**
-   * Mints a preview link for the record's newest revision.
+   * Mints a preview link for the record's newest revision. `can_view` is
+   * enough, as a preview shows what the public route would; from there on the
+   * link itself is the credential.
    *
-   * `can_view` rather than `can_edit`: a preview shows what the public route
-   * would show, so anyone allowed to read the record in the AdminCP is already
-   * allowed to see this. The link itself is the credential from there on.
-   *
-   * The token is minted on demand, never handed out with the list payload -
-   * a table of 25 rows must not be 25 live bearer tokens for unpublished
-   * records sitting in a browser's memory.
+   * Minted on demand, never with the list payload: a table of 25 rows must not
+   * be 25 live bearer tokens for unpublished records in a browser's memory.
    */
   const livePreviewPeople = buildRoute({
     pluginId,
@@ -1911,23 +1765,19 @@ export const buildContentRoutes = <
       const row = await model.service(c).findById(id);
       if (!row) throw notFound(definition);
 
-      // The newest revision is the one the editor was just looking at, and the
-      // last one retention will prune - so a shared link stays resolvable for
-      // as long as any link would.
+      // The newest revision is what the editor was looking at and the last one
+      // retention prunes, so a shared link lasts as long as any could.
       const latest = await editorialService(c).revisions.latest(id);
       const version = (row as Record<string, unknown>).version;
 
-      // Which page this previews, and - on a localized content type - which
-      // language it is bound to. A localized token *must* carry one: the public
-      // preview route resolves a locale for every localized read and refuses a
-      // token that names a different one, so a locale-less token would be a link
-      // that 404s wherever it pointed.
+      // Which page this previews, and in which language. A localized token must
+      // carry one: the public preview route refuses a token that names a
+      // different locale than it resolved.
       const target = await resolveContentPreviewTarget(c, model, { id, row });
 
-      // The translation's own newest revision, so both halves of a localized
-      // preview are frozen rather than only the shared one. `0` when there is
-      // nothing recorded for that language, which the reader treats as "read it
-      // live" - the same answer `revisionId: 0` gets for the base row.
+      // The translation's own newest revision, so both halves of the preview
+      // are frozen. `0` means "read it live", like `revisionId: 0` for the base
+      // row.
       const translationRevisionId =
         target.locale !== undefined && model.translationEditorialService
           ? ((
@@ -2006,9 +1856,7 @@ export const buildContentRoutes = <
   const scheduleCreate = () =>
     buildRoute({
       pluginId,
-      // `can_publish`, not `can_edit`: booking a publication *is* publishing, just
-      // later. A role trusted to write drafts is not automatically trusted to put
-      // one on the internet at 9am on Monday.
+      // `can_publish`, not `can_edit`: booking a publication is publishing.
       adminStaffPermission: staffPermission(CONTENT_PERMISSIONS.publish),
       route: {
         method: "post",
@@ -2032,8 +1880,7 @@ export const buildContentRoutes = <
         const id = contentIdentifier(c, definition);
         const { action, scheduledFor } = await readJson(c, scheduleBody);
 
-        // Checked before anything is written: scheduling a publication for a
-        // record that is not there would be a row nothing can ever act on.
+        // Before anything is written: a schedule for a missing record is dead.
         const row = await model.service(c).findById(id);
         if (!row) throw notFound(definition);
 
@@ -2066,8 +1913,7 @@ export const buildContentRoutes = <
         );
 
         // Scheduling changes no field value, so it writes no revision and burns
-        // no version - but it is still something other plugins may want to react
-        // to, so it gets an event of its own.
+        // no version, but other plugins may react to it.
         await emitContentEvent(
           c,
           definition,
@@ -2136,24 +1982,17 @@ export const buildContentRoutes = <
           { pluginId },
         );
 
-        // The queued task is deliberately left alone. It will wake up, find the
-        // row cancelled, and do nothing - which is far more reliable than trying
-        // to hunt down and delete a queue row.
+        // The queued task is left alone: it wakes up, finds the row cancelled
+        // and does nothing.
         return c.json({ cancelled: true }, 200);
       },
     });
 
   /**
-   * The editorial `DELETE`: same path and method, one required body key.
-   *
-   * A body on a `DELETE` is unusual, and it is still the right shape here: the
-   * precondition belongs with the request that acts on it, and the alternative
-   * - a query parameter - puts a value that must not be guessed into access
-   * logs and browser history.
-   *
-   * Required rather than optional. Deleting is the widest overwrite there is,
-   * and a confirmation dialog that names a record cannot describe a change the
-   * person has not seen.
+   * The editorial `DELETE`: same path and method, one required body key. In the
+   * body because a query parameter would end up in access logs and browser
+   * history. Required because deleting is the widest overwrite there is, and
+   * the dialog cannot describe a change the person has not seen.
    */
   const editorialRemove = buildRoute({
     pluginId,
@@ -2236,9 +2075,8 @@ export const buildContentRoutes = <
         },
       );
 
-      // Drafts are indexed as private documents, so every delete removes one - a
-      // delete of a document that is not there costs one statement and repairs
-      // any drift.
+      // Drafts are indexed as private documents, so every delete removes one;
+      // deleting a missing document is harmless and repairs drift.
       await syncContentSearch(c, definition, {
         operation: "delete",
         pluginId,
@@ -2278,10 +2116,8 @@ export const buildContentRoutes = <
     ...(definition.editorial.scheduling.enabled
       ? [scheduleList, scheduleCreate(), scheduleCancel()]
       : []),
-    // Mounted under the same module and the same permissions, so a localized
-    // content type gets its translation routes without a second registration.
-    // A scope content type (a blog category) gets the same access editor
-    // routes a container collection has; one filed under scopes gets the
+    // Same module, same permissions. A scope content type gets the access
+    // editor routes a container collection has; one filed under scopes gets the
     // effective-access check its editor shows.
     ...(definition.access.scope.enabled
       ? buildContentAccessAdminRoutes({
@@ -2305,8 +2141,7 @@ export const buildContentRoutes = <
     ...(definition.localization.enabled
       ? [
           ...buildContentTranslationRoutes(model, { pluginId }),
-          // The composite pair the AdminCP's single Save button posts to: one
-          // transaction across the base row and every language it changed.
+          // One transaction across the base row and every language it changed.
           ...buildContentLocalizedAdminRoutes(model, { pluginId }),
         ]
       : []),

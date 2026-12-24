@@ -6,16 +6,16 @@ import {
   CheckCircleIcon,
   EyeIcon,
   FileTextIcon,
-  InfoIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
+import { useId } from "react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
+import { AutoFormTip } from "@/components/form/common/tip";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Progress, ProgressLabel } from "@/components/ui/progress";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 import { formatLegalDay, languageName } from "@/views/legal/format";
 
 import type {
@@ -160,12 +160,13 @@ const Metric = ({
   share,
 }: {
   indicatorClassName?: string;
-  /** Explains the number, behind an (i) button with a tooltip. */
+  /** Explains the number, behind a question mark that opens on tap too. */
   info?: string;
   label: string;
   share: number;
 }) => {
   const format = useFormatter();
+  const labelId = useId();
 
   return (
     <Progress
@@ -177,21 +178,17 @@ const Metric = ({
         <span className="text-foreground text-2xl font-semibold tracking-tight tabular-nums">
           {format.number(share / 100, { style: "percent" })}
         </span>
-        <span className="text-muted-foreground min-w-0 truncate text-sm">
+        <span
+          className="text-muted-foreground min-w-0 truncate text-sm"
+          id={labelId}
+        >
           {label}
         </span>
       </ProgressLabel>
       {info ? (
-        <TooltipWithContent className="max-w-64 text-pretty" text={info}>
-          <Button
-            aria-label={info}
-            className="text-muted-foreground -ms-2"
-            size="icon-xs"
-            variant="ghost"
-          >
-            <InfoIcon aria-hidden="true" weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <AutoFormTip className="self-center" labelId={labelId}>
+          {info}
+        </AutoFormTip>
       ) : null}
     </Progress>
   );
@@ -221,18 +218,15 @@ export const LegalStatusTiles = ({
     const label = t("view_version", { version: version.version });
 
     return (
-      <TooltipWithContent text={label}>
-        <Button
-          aria-label={label}
-          onClick={() => {
-            onOpenVersion(version.version);
-          }}
-          size="icon-sm"
-          variant="ghost"
-        >
-          <EyeIcon aria-hidden="true" weight="duotone" />
-        </Button>
-      </TooltipWithContent>
+      <IconAction
+        onClick={() => {
+          onOpenVersion(version.version);
+        }}
+        size="icon-sm"
+        tooltip={label}
+      >
+        <EyeIcon aria-hidden="true" weight="duotone" />
+      </IconAction>
     );
   };
 

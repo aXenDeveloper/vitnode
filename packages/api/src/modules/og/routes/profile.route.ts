@@ -8,6 +8,7 @@ import {
   ogImageResponse,
 } from "@/lib/og-image";
 import { UserModel } from "@/models/user";
+import { json } from "@/modules/openapi";
 
 import { profileCardProps, profileCardVersion } from "../lib/profile-card";
 
@@ -33,12 +34,10 @@ export const profileOgImageRoute = buildRoute({
         },
         description: `A ${OG_IMAGE_WIDTH} × ${OG_IMAGE_HEIGHT} PNG`,
       },
-      404: {
-        content: {
-          "application/json": { schema: z.object({ error: z.string() }) },
-        },
-        description: "No such member, or social cards are off",
-      },
+      404: json(
+        z.object({ error: z.string() }),
+        "No such member, or social cards are off",
+      ),
       503: { description: "The renderer failed; retry later" },
     },
   },

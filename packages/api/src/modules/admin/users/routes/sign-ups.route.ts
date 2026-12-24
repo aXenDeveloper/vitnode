@@ -4,6 +4,7 @@ import { count, gte, sql } from "drizzle-orm";
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 const DAY_MS = 86_400_000;
 
@@ -29,10 +30,7 @@ export const signUpsAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSignUps } },
-        description: "Daily sign-ups",
-      },
+      200: json(zodSignUps, "Daily sign-ups"),
     },
   },
   handler: async c => {

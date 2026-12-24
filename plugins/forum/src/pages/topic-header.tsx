@@ -1,8 +1,6 @@
 import type { ContentPermissions } from "@vitnode/core/tanstack/content";
 
-import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { ContentTagLinks } from "@vitnode/core/components/tags/tag-links";
-import { HrefLink } from "@vitnode/core/tanstack/link";
 import { sharedPagePart } from "@vitnode/core/tanstack/view-transitions";
 import { useTranslations } from "use-intl";
 
@@ -10,7 +8,7 @@ import type { TopicPageData } from "./topic-data";
 import type { TopicRailProps } from "./topic-rail";
 
 import { FORUM_HREF, forumHref } from "./forum-links";
-import { PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
+import { BackLink, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicActionsMenu } from "./topic-actions-menu";
 import { TopicLabels } from "./topic-labels";
 import { TopicDetails } from "./topic-rail";
@@ -58,14 +56,9 @@ export const TopicHeader = ({
     <header className="flex flex-col gap-4 border-b pb-6">
       <div className="flex flex-col items-start gap-1.5">
         {/* Back to the topic's forum, like the new and edit topic pages. */}
-        <HrefLink
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm underline-offset-4 transition-colors duration-150 hover:underline"
-          data-page-transition="back"
-          href={forum ? forumHref(forum.slug) : FORUM_HREF}
-        >
-          <ArrowLeftIcon aria-hidden="true" className="size-4" />
+        <BackLink href={forum ? forumHref(forum.slug) : FORUM_HREF}>
           {forum ? tForums("back", { name: forum.name }) : tNew("back")}
-        </HrefLink>
+        </BackLink>
         {/* No gap: the pill's folding part brings its own space above. */}
         <div className="flex w-full flex-col">
           <div className="flex items-start gap-3">

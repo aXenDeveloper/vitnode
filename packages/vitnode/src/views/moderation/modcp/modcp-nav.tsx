@@ -6,6 +6,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import React from "react";
 import { useTranslations } from "use-intl";
 
 import { SideNav, SideNavLink, SideNavList } from "@/components/side-nav";
@@ -75,12 +76,24 @@ const ModcpNavChip = ({
 export const ModcpNavContent = ({ pathname }: { pathname: string }) => {
   const t = useTranslations("core.moderation.modcp");
   const counts = useNavCounts();
+  const chipsRef = React.useRef<HTMLElement>(null);
+
+  // On a phone the open section's chip can sit past the edge of the row.
+  React.useEffect(() => {
+    const chips = chipsRef.current;
+    const active = chips?.querySelector("[aria-current]");
+    if (!chips || !active) return;
+    const row = chips.getBoundingClientRect();
+    const chip = active.getBoundingClientRect();
+    chips.scrollLeft += chip.x + chip.width / 2 - (row.x + row.width / 2);
+  }, [pathname]);
 
   return (
     <>
       <nav
         aria-label={t("title")}
         className="-mx-4 overflow-x-auto px-4 md:hidden"
+        ref={chipsRef}
       >
         <ul className="flex w-max gap-2">
           {MODCP_NAV_ITEMS.map(item => (

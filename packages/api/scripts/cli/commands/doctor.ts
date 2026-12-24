@@ -1,5 +1,3 @@
-import { relative } from "node:path";
-
 import type { CommandContext, OutputOptions } from "../context";
 import type {
   InspectedPermissionRef,
@@ -29,8 +27,8 @@ import {
 import { findAppRoot } from "../plugins/discover";
 import { validatePlugin } from "../plugins/validate";
 import { findWorkspaceRoot } from "../plugins/workspace";
-import { plural, toDisplayPath } from "../ui/format";
-import { renderCheck } from "./plugin-validate";
+import { plural } from "../ui/format";
+import { renderCheck, renderTarget } from "./plugin-validate";
 
 export interface DoctorOptions extends OutputOptions {
   name?: string;
@@ -243,15 +241,7 @@ export const runDoctorCommand = async (
 
   for (const [index, target] of targets.entries()) {
     if (index > 0) ui.line();
-    const where =
-      target.root === null
-        ? ""
-        : toDisplayPath(relative(cwd, target.root)) || ".";
-    ui.line(
-      ui.mode === "plain"
-        ? `${target.id}${where ? ` (${where})` : ""}`
-        : `  ${ui.colors.bold(target.id)}  ${ui.colors.muted(where)}`,
-    );
+    renderTarget(ui, cwd, target);
 
     const checks: PluginCheck[] = [];
     if (target.root === null) {

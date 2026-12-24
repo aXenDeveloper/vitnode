@@ -14,7 +14,7 @@ import React from 'react'
 
 import type { JsxNode } from '../jsx-code'
 
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 const CONTROLS = {
   Input: {
@@ -134,15 +134,9 @@ export default definePlayground<Values>({
     'data-invalid': { kind: 'boolean' },
     'data-disabled': { kind: 'boolean' },
     children: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(next) => set({ children: next as ControlName })}
-          options={Object.keys(CONTROLS)}
-          value={values.children}
-        />
-      ),
+      kind: 'select',
+      options: Object.keys(CONTROLS),
+      showType: true,
     },
   },
   render: (values) => <FieldPreview values={values} />,

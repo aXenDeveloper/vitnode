@@ -14,12 +14,8 @@ export const moduleFileVersion = ({
 }: ModuleFileVersionSource): string => `${size}-${mtimeMs}`;
 
 /**
- * A file's URL, carrying a version Node's module cache will treat as new when
- * the file changes and as familiar when it has not.
- *
- * `searchParams.set` rather than string concatenation, so a path that already
- * contains a `?` or a `#` - or one whose name needs percent-encoding - is
- * handled by the URL parser instead of by this function.
+ * A file's URL with a version, so Node's module cache treats it as new only
+ * when the file changes.
  */
 export const versionedModuleUrl = (
   file: string,

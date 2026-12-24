@@ -29,6 +29,7 @@ import type {
 import { core_content_containers } from "../../../database/content-containers";
 import { core_content_drafts } from "../../../database/content-drafts";
 import { core_content_follows } from "../../../database/content-follows";
+import { core_content_submissions } from "../../../database/content-submissions";
 import {
   contentContainerCreatedEvent,
   contentContainerDeletedEvent,
@@ -648,6 +649,17 @@ export const createContentContainerService = <
 
       moved.push({ entry, ids: rows.map(row => row.id) });
     }
+    // A queue is scoped to the moderators of a container.
+    await tx
+      .update(core_content_submissions)
+      .set({ containerId: targetId })
+      .where(
+        and(
+          eq(core_content_submissions.containerDefinitionId, definitionId),
+          eq(core_content_submissions.containerId, id),
+          eq(core_content_submissions.status, "pending"),
+        ),
+      );
 
     return moved;
   };
@@ -769,8 +781,8 @@ export const createContentContainerService = <
       const target = content?.action === "move" ? content.targetId : null;
 
       if (content?.action === "delete") {
-        // Checked before a single record goes: a refusal after the content
-        // is gone would leave the container standing and empty.
+        // Checked before a record goes: a refusal later would leave the
+        // container empty.
         const plan = planContentContainerDelete(await readAll(c.get("db")), id);
         if (!plan.ok) refuse(plan.code);
 

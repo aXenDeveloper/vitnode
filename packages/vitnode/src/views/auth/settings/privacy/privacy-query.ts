@@ -6,6 +6,7 @@ import { isIdentityConfirmationCancelled } from "@/lib/fetcher/identity-confirma
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { saveBlob } from "@/lib/save-blob";
 import { fetcher } from "@/tanstack/fetcher";
+import { errorCodeOf } from "@/views/auth/sso/error-code-of";
 
 export class AccountDeletionRequestError extends Error {
   constructor(status: number) {
@@ -42,7 +43,7 @@ export const accountDeletionQueryOptions = ({ userId }: { userId: number }) =>
     queryFn: fetchAccountDeletionStatus,
     queryKey: accountDeletionQueryKey(userId),
     retry: false,
-    /** {@link RECORD_STALE_TIME} - Staff can schedule or cancel from the AdminCP. */
+    /** Staff can schedule or cancel from the AdminCP. */
     staleTime: RECORD_STALE_TIME,
   });
 
@@ -93,11 +94,7 @@ export const requestAccountDeletion = async ({
       return { error: "cancelled", ok: false };
     }
 
-    const body: unknown = await response.json().catch(() => null);
-    const error =
-      typeof body === "object" && body !== null && "error" in body
-        ? body.error
-        : null;
+    const error = await errorCodeOf(response);
 
     return { error: isKnownError(error) ? error : "server_error", ok: false };
   } catch {

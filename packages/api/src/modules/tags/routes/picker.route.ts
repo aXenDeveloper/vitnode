@@ -1,5 +1,4 @@
 import { z } from "@hono/zod-openapi";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { CONTENT_TAG_LIMITS } from "@/content/tags/normalize";
@@ -9,6 +8,8 @@ import {
   hasActiveContentTags,
   searchContentTagVocabulary,
 } from "@/content/tags/server/vocabulary";
+import { json } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 import { positiveIntListOrUndefined } from "../../search/lib/query-params";
 
@@ -25,26 +26,19 @@ export const pickerTagsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              canSuggest: z.boolean(),
-              empty: z.boolean(),
-              tags: z.array(zodContentTagChoice),
-            }),
-          },
-        },
-        description: "Tags to pick from",
-      },
+      200: json(
+        z.object({
+          canSuggest: z.boolean(),
+          empty: z.boolean(),
+          tags: z.array(zodContentTagChoice),
+        }),
+        "Tags to pick from",
+      ),
       401: { description: "Not signed in" },
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
     const { exclude, search } = c.req.valid("query");
     const db = c.get("db");
     const author = await contentTagAuthorOf(c, user);

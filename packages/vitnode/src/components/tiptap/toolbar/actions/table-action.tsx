@@ -20,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import { useToolbarEditor } from "../use-toolbar-editor";
 
@@ -79,18 +80,20 @@ export const TableAction = () => {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={t("label")}
-            className={cn({ "bg-accent": isInTable })}
-            size="icon-sm"
-            variant="ghost"
-          />
-        }
-      >
-        <GridNineIcon aria-hidden weight="duotone" />
-      </DropdownMenuTrigger>
+      <TooltipWithContent text={t("label")}>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              aria-label={t("label")}
+              className={cn({ "bg-accent": isInTable })}
+              size="icon-sm"
+              variant="ghost"
+            />
+          }
+        >
+          <GridNineIcon aria-hidden weight="duotone" />
+        </DropdownMenuTrigger>
+      </TooltipWithContent>
 
       <DropdownMenuContent className="min-w-56">
         <DropdownMenuItem

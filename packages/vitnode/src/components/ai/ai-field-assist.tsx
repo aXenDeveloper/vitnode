@@ -1,6 +1,10 @@
 import type { ContentFieldAiAssist } from "@vitnode/api/content/types";
 
-import { SparkleIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowsClockwiseIcon,
+  CheckIcon,
+  SparkleIcon,
+} from "@phosphor-icons/react/ssr";
 import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
@@ -248,9 +252,11 @@ export const AiSuggestionBody = ({
               type="button"
               variant="outline"
             >
+              <ArrowsClockwiseIcon aria-hidden />
               {t("regenerate")}
             </Button>
             <Button onClick={onAccept} size="sm" type="button">
+              <CheckIcon aria-hidden />
               <ActionSwapText value={targetEdited ? "replace" : "accept"}>
                 {targetEdited ? t("replace_anyway") : t("accept")}
               </ActionSwapText>
@@ -263,6 +269,7 @@ export const AiSuggestionBody = ({
             size="sm"
             type="button"
           >
+            <SparkleIcon aria-hidden weight="duotone" />
             {t("generate")}
           </Button>
         )}

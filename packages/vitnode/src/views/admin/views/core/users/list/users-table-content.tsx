@@ -20,11 +20,12 @@ import { RoleFormat } from "@/components/role-format";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserFormat } from "@/components/user-format";
 import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 
 import type { AdminUserRow, AdminUsersPage } from "./users-query";
 
@@ -64,7 +65,7 @@ const UserRowActions = ({
       <TooltipWithContent text={t("edit")}>
         <Link
           aria-label={t("edit")}
-          className={buttonVariants({ variant: "ghost" })}
+          className={buttonVariants({ size: "icon", variant: "ghost" })}
           to={`/admin/core/users/${row.id}`}
         >
           <PenIcon aria-hidden weight="duotone" />
@@ -117,31 +118,29 @@ const VerifyEmailButton = ({
   if (emailVerified) return null;
 
   return (
-    <TooltipWithContent text={t("label")}>
-      <Button
-        aria-label={t("label")}
-        isLoading={isPending}
-        onClick={() => {
-          startTransition(async () => {
-            const result = await onVerifyEmail(id);
+    <IconAction
+      isLoading={isPending}
+      onClick={() => {
+        startTransition(async () => {
+          const result = await onVerifyEmail(id);
 
-            if (result.error) {
-              toast.error(tError("title"), {
-                description: tError("internal_server_error"),
-              });
+          if (result.error) {
+            toast.error(tError("title"), {
+              description: tError("internal_server_error"),
+            });
 
-              return;
-            }
+            return;
+          }
 
-            toast.success(t("success"), { description: result.name });
-          });
-        }}
-        size="icon"
-        type="button"
-      >
-        <CheckIcon aria-hidden />
-      </Button>
-    </TooltipWithContent>
+          toast.success(t("success"), { description: result.name });
+        });
+      }}
+      tooltip={t("label")}
+      type="button"
+      variant="default"
+    >
+      <CheckIcon aria-hidden />
+    </IconAction>
   );
 };
 
@@ -241,6 +240,7 @@ export const UsersAdminTableContent = ({
                     weight="duotone"
                   />
                 </TooltipWithContent>
+                <span className="sr-only">{t("emailNotVerified")}</span>
 
                 <span className="text-muted-foreground italic">
                   {row.email}

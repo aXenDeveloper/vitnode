@@ -18,6 +18,7 @@ import { core_roles } from "../../../database/roles";
 import { contentAccessUpdatedEvent } from "../../../events/content-access";
 import { resolveRoleNames } from "../../../lib/resolve-role-names";
 import { buildRoute } from "../../../lib/route";
+import { json, jsonBody } from "../../../modules/openapi";
 import { findContentModel } from "../../server/model";
 import {
   CONTENT_ACCESS_ACTIONS,
@@ -146,10 +147,8 @@ const validationHook: RouteValidationHook = (result, c) => {
   );
 };
 
-const errorResponse = (description: string) => ({
-  content: { "application/json": { schema: zodContentAccessError } },
-  description,
-});
+const errorResponse = (description: string) =>
+  json(zodContentAccessError, description);
 
 const idParams = z.object({
   id: z.string().regex(/^[A-Za-z0-9-]{1,64}$/),
@@ -204,10 +203,7 @@ export const buildContentAccessAdminRoutes = <P extends string>({
       description: `Read one scope's access rules in ${familyId}: its own rules, what it inherits and every requirement its ancestors add (Admin only)`,
       request: { params: idParams },
       responses: {
-        200: {
-          content: { "application/json": { schema: zodAccessResponse } },
-          description: "The scope's access report",
-        },
+        200: json(zodAccessResponse, "The scope's access report"),
         403: { description: "Access Denied" },
         404: errorResponse("No such scope"),
       },
@@ -231,20 +227,13 @@ export const buildContentAccessAdminRoutes = <P extends string>({
       description: `Preview what one scope's access would be with other rules, without saving them, in ${familyId} (Admin only)`,
       request: {
         params: idParams,
-        body: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: z.object({ overrides: zodContentAccessOverrides }),
-            },
-          },
-        },
+        body: jsonBody(z.object({ overrides: zodContentAccessOverrides })),
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: zodAccessResponse } },
-          description: "The scope's access report with the previewed rules",
-        },
+        200: json(
+          zodAccessResponse,
+          "The scope's access report with the previewed rules",
+        ),
         400: errorResponse("An invalid rule"),
         403: { description: "Access Denied" },
         404: errorResponse("No such scope"),
@@ -272,20 +261,10 @@ export const buildContentAccessAdminRoutes = <P extends string>({
       description: `Replace one scope's access rules in ${familyId}. An action left out inherits from the parent and the definition (Admin only)`,
       request: {
         params: idParams,
-        body: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: z.object({ overrides: zodContentAccessOverrides }),
-            },
-          },
-        },
+        body: jsonBody(z.object({ overrides: zodContentAccessOverrides })),
       },
       responses: {
-        200: {
-          content: { "application/json": { schema: zodAccessResponse } },
-          description: "Rules saved",
-        },
+        200: json(zodAccessResponse, "Rules saved"),
         400: errorResponse(
           "An invalid rule, an unknown role, or protected downloads without private storage",
         ),
@@ -303,10 +282,9 @@ export const buildContentAccessAdminRoutes = <P extends string>({
       }
 
       const before = state.rules.get(id) ?? {};
-      // A download rule that keeps anybody out is a promise about bytes, which
-      // only private storage can keep: refuse it rather than claim it. One
-      // saved while there was a private store may stay as it is, so editing
-      // another action neither fails nor has to drop it.
+      // Only private storage can keep anybody from downloading, so refuse the
+      // rule without it. One saved earlier may stay, so editing another action
+      // neither fails nor has to drop it.
       const download = overrides.downloadAttachments;
       if (
         download &&
@@ -383,12 +361,7 @@ export const buildContentAccessAdminRoutes = <P extends string>({
       path: "/access/files",
       description: `How many files the content of ${familyId} references, private and still public (Admin only)`,
       responses: {
-        200: {
-          content: {
-            "application/json": { schema: zodContentAccessFileStatus },
-          },
-          description: "File counts by storage",
-        },
+        200: json(zodContentAccessFileStatus, "File counts by storage"),
         403: { description: "Access Denied" },
       },
     },
@@ -411,12 +384,10 @@ export const buildContentAccessAdminRoutes = <P extends string>({
       path: "/access/files/protect",
       description: `Move up to ${CONTENT_ACCESS_PROTECT_BATCH} public files of ${familyId} into private storage. Files other content also uses stay public (Admin only)`,
       responses: {
-        200: {
-          content: {
-            "application/json": { schema: zodContentAccessProtectResult },
-          },
-          description: "What moved, what is left and what is shared",
-        },
+        200: json(
+          zodContentAccessProtectResult,
+          "What moved, what is left and what is shared",
+        ),
         400: errorResponse("The storage adapter has no private store"),
         403: { description: "Access Denied" },
       },
@@ -467,26 +438,16 @@ export const buildContentAccessEffectiveRoute = <P extends string>({
       path: "/access/effective",
       description: `What a ${contentTypeId} record filed in these scopes would require of a reader, every scope together (Admin only)`,
       request: {
-        body: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: z.object({
-                scopeIds: z
-                  .array(z.union([z.string().max(64), z.number().int()]))
-                  .max(CONTENT_ACCESS_MAX_EFFECTIVE_SCOPES),
-              }),
-            },
-          },
-        },
+        body: jsonBody(
+          z.object({
+            scopeIds: z
+              .array(z.union([z.string().max(64), z.number().int()]))
+              .max(CONTENT_ACCESS_MAX_EFFECTIVE_SCOPES),
+          }),
+        ),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": { schema: zodContentAccessEffectiveResponse },
-          },
-          description: "Requirements per action",
-        },
+        200: json(zodContentAccessEffectiveResponse, "Requirements per action"),
         403: { description: "Access Denied" },
         404: errorResponse("The content type is not filed under scopes"),
       },

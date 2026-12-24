@@ -330,8 +330,8 @@ export const i18nUpdateAi = async ({
   }
   const concurrency = requestedConcurrency ?? DEFAULT_CONCURRENCY;
 
-  // 1. Which languages to translate from English - every one, ticked, so
-  //    Enter takes them all.
+  // Which languages to translate from English - every one, ticked, so
+  // Enter takes them all.
   let selectedLocales: string[];
   if (argLocales.length > 0) {
     const unknown = argLocales.filter(code => !byLocale.has(code));
@@ -356,7 +356,6 @@ export const i18nUpdateAi = async ({
     });
   }
 
-  // 2. Which model to translate with - the first entry is the default.
   let selectedModel: AIModelDefinition;
   if (requestedModel !== undefined) {
     const found = models.find(entry => entry.id === requestedModel);
@@ -396,8 +395,8 @@ export const i18nUpdateAi = async ({
   );
   ui.line();
 
-  // 1. One job per (locale, file): reconcile against English and collect the
-  //    leaves still in English.
+  // One job per (locale, file): reconcile against English and collect the
+  // leaves still in English.
   const jobs: FileJob[] = [];
   for (const locale of selectedLocales) {
     for (const file of byLocale.get(locale) ?? []) {
@@ -416,8 +415,8 @@ export const i18nUpdateAi = async ({
     }
   }
 
-  // 2. Dedup each locale's leaves into unique sources and cut uniform batches
-  //    across every locale into one work list for the pool.
+  // Dedup each locale's leaves into unique sources and cut uniform batches
+  // across every locale into one work list for the pool.
   const tasks: BatchTask[] = [];
   for (const [locale, localeJobs] of Map.groupBy(jobs, job => job.locale)) {
     const leaves = localeJobs.flatMap(job => job.untranslated);
@@ -433,7 +432,7 @@ export const i18nUpdateAi = async ({
     );
   }
 
-  // 3. Translate every batch through a bounded pool - locale -> source -> value.
+  // locale -> source -> value
   const translationsByLocale = new Map<string, Map<string, string>>();
   const failures: unknown[] = [];
 
@@ -480,8 +479,6 @@ export const i18nUpdateAi = async ({
     }
   }
 
-  // 4. Apply each locale's translations to its files, keeping the reconciled
-  //    shape, and write only what changed.
   let filesChanged = 0;
   let translatedTotal = 0;
   let notTranslated = 0;
@@ -510,8 +507,6 @@ export const i18nUpdateAi = async ({
     notTranslated += job.untranslated.length - entries.length;
   }
 
-  // 5. Surface any batches that never succeeded - their strings stay in English
-  //    for a re-run - rather than failing the whole command.
   ui.line();
 
   if (filesChanged > 0) {

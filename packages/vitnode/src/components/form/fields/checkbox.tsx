@@ -17,12 +17,8 @@ export const AutoFormCheckbox = ({
   otherProps: { isOptional },
   field,
   className,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   ...props
 }: ItemAutoFormComponentProps &
   Omit<React.ComponentProps<typeof Checkbox>, "checked">) => {
@@ -31,12 +27,12 @@ export const AutoFormCheckbox = ({
     <FormControl>
       <Checkbox
         checked={field.value ?? false}
+        {...field}
+        {...props}
         onCheckedChange={(checked, eventDetails) => {
           field.onChange(checked);
           props.onCheckedChange?.(checked, eventDetails);
         }}
-        {...field}
-        {...props}
       />
     </FormControl>
   );

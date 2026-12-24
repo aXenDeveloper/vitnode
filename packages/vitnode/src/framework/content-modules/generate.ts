@@ -9,7 +9,6 @@ const alias = (index: number): string => `contentModule${index}`;
 
 /** The part of `src/generated/api-config.gen.ts` that `contentModules` needs. */
 export interface ContentModulesSection {
-  /** `contentModules` itself. */
   declaration: string;
   /** One `import * as` line per module, or an empty string. */
   imports: string;

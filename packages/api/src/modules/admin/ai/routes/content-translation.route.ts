@@ -16,6 +16,7 @@ import {
   saveContentTranslationSettings,
 } from "@/lib/content-translation/settings";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { countWhere } from "../../status-counts";
 import { zodDecimalString } from "../ai.schema";
@@ -55,12 +56,10 @@ export const getContentTranslationAdminRoute = buildRoute({
       "Automatic translation settings, and this month's translation usage.",
     path: "/content-translation",
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodContentTranslationAdminResponse },
-        },
-        description: "Automatic translation settings and usage",
-      },
+      200: json(
+        zodContentTranslationAdminResponse,
+        "Automatic translation settings and usage",
+      ),
     },
   },
   handler: async c => {
@@ -130,20 +129,10 @@ export const updateContentTranslationAdminRoute = buildRoute({
     description: "Update the automatic translation settings.",
     path: "/content-translation",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: zodContentTranslationSettings },
-        },
-      },
+      body: jsonBody(zodContentTranslationSettings),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
     },
   },
   handler: async c => {

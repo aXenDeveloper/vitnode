@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { getDashboardWidgets, zodStoredDashboardWidget } from "../lib/layout";
 
@@ -13,16 +14,12 @@ export const getDashboardLayoutAdminRoute = buildRoute({
     description: "Get the signed-in admin's own dashboard widget layout",
     path: "/",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              widgets: z.array(zodStoredDashboardWidget),
-            }),
-          },
-        },
-        description: "The admin's dashboard layout",
-      },
+      200: json(
+        z.object({
+          widgets: z.array(zodStoredDashboardWidget),
+        }),
+        "The admin's dashboard layout",
+      ),
     },
   },
   handler: async c => {

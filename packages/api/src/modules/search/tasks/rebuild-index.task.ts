@@ -8,6 +8,7 @@ import { core_queue } from "@/database/queue";
 import {
   normalizeSearchIndexerPage,
   searchDocumentOwner,
+  SearchDocumentsRejectedError,
 } from "@/models/search";
 
 import { searchCollectionsOutOfSync } from "../lib/engine-drift";
@@ -95,6 +96,8 @@ export const rebuildSearchIndexTask = buildQueueTask({
     // never wipes the rest of the index.
     await search.clear(itemType);
 
+    let rejected: SearchDocumentsRejectedError | undefined;
+
     for (const indexer of indexers) {
       // The cursor advances by source rows read, never by documents produced: an
       // indexer may emit several documents per item, or none for a page whose
@@ -115,17 +118,26 @@ export const rebuildSearchIndexTask = buildQueueTask({
           // This task runs inside the core cron request, so the request's plugin
           // is not the owner. Stamp the registering plugin on any document that
           // did not name one, or a rebuild would relabel it as core.
-          await search.bulkIndex(
-            page.documents.map(document => ({
-              ...document,
-              pluginId:
-                searchDocumentOwner(document.pluginId) ?? indexer.pluginId,
-            })),
-          );
+          try {
+            await search.bulkIndex(
+              page.documents.map(document => ({
+                ...document,
+                pluginId:
+                  searchDocumentOwner(document.pluginId) ?? indexer.pluginId,
+              })),
+            );
+          } catch (error) {
+            // The collection is already cleared: a few refused documents must
+            // not leave the pages after them out of the index.
+            if (!(error instanceof SearchDocumentsRejectedError)) throw error;
+            rejected ??= error;
+          }
         }
 
         offset += page.itemsRead;
       }
     }
+
+    if (rejected) throw rejected;
   },
 });

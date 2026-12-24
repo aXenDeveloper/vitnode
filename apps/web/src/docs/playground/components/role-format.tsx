@@ -76,6 +76,7 @@ export default definePlayground<Values>({
           <div className="flex flex-wrap gap-2">
             <div className="w-40">
               <PlaygroundSelect
+                aria-label="Color"
                 id={`${id}-color`}
                 onChange={(color) => set({ color: color as Values['color'] })}
                 options={COLORS}
@@ -84,6 +85,7 @@ export default definePlayground<Values>({
             </div>
             <div className="w-44">
               <PlaygroundSelect
+                aria-label="Prefix"
                 id={`${id}-prefix`}
                 onChange={(prefix) =>
                   set({ prefix: prefix as Values['prefix'] })

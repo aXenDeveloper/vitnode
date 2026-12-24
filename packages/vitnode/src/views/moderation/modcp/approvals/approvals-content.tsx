@@ -28,6 +28,8 @@ import type {
   ModcpApprovalStatus,
 } from "../modcp-query";
 
+import { pageInfoOf } from "../../page-info";
+import { ModcpPageHeader } from "../modcp-page-header";
 import {
   MODCP_APPROVAL_STATUSES,
   modcpApprovalFiltersQueryOptions,
@@ -220,7 +222,6 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
   const t = useTranslations("core.moderation.modcp.approvals");
   const { data } = useSuspenseQuery(modcpApprovalsQueryOptions(filter));
   const { isPending } = useDataTableUrl();
-  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
   const isFiltered =
     filter.contentTypeId !== undefined || filter.containerId !== undefined;
 
@@ -265,19 +266,7 @@ const Queue = ({ filter }: { filter: ModcpApprovalsFilter }) => {
         </ul>
       )}
 
-      <PaginationDataTable
-        pageInfo={{
-          count: data.items.length,
-          currentPage: data.page,
-          endCursor: null,
-          hasNextPage: data.page < totalPages,
-          hasPreviousPage: data.page > 1,
-          pageSize: data.pageSize,
-          startCursor: null,
-          totalCount: data.total,
-          totalPages,
-        }}
-      />
+      <PaginationDataTable pageInfo={pageInfoOf(data)} />
     </>
   );
 };
@@ -303,14 +292,7 @@ export const ModcpApprovalsContent = ({
       )}
     >
       <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-foreground text-2xl font-semibold tracking-tight text-balance md:text-3xl">
-            {title}
-          </h1>
-          <p className="text-muted-foreground leading-relaxed text-pretty">
-            {description}
-          </p>
-        </header>
+        <ModcpPageHeader description={description} title={title} />
 
         <div className="flex flex-col gap-4">
           <StatusTabs status={filter.status} />

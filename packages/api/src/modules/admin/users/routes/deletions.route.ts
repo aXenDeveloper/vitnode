@@ -1,6 +1,10 @@
+import type { Context } from "hono";
+
 import { z } from "@hono/zod-openapi";
 import { and, eq, exists, ilike, inArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+
+import type { EnvVitNode } from "@/middlewares/global.middleware";
 
 import { buildRoute } from "@/builders";
 import {
@@ -10,7 +14,10 @@ import {
 } from "@/database/account-deletions";
 import { core_users } from "@/database/users";
 import { eraseAccount } from "@/lib/account-deletion/erase";
-import { cancelAccountDeletion } from "@/lib/account-deletion/requests";
+import {
+  cancelAccountDeletion,
+  OPEN_ACCOUNT_DELETION_STATUSES,
+} from "@/lib/account-deletion/requests";
 import { containsLikePattern } from "@/lib/api/like-pattern";
 import { writeAuditLogBestEffort } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
@@ -19,6 +26,9 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
+
+import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
 
 const requester = alias(core_users, "deletion_requester");
 
@@ -38,11 +48,29 @@ const zodDeletionId = z.object({
     .openapi({ example: "1" }),
 });
 
-const notFound = {
-  content: {
-    "application/json": { schema: z.object({ error: z.string() }) },
-  },
-  description: "No such request in a state that allows this",
+const notFound = json(
+  z.object({ error: z.string() }),
+  "No such request in a state that allows this",
+);
+
+/** The account an open (pending or failed) request still holds. */
+const findOpenDeletionUserId = async (
+  c: Context<EnvVitNode>,
+  deletionId: number,
+): Promise<null | number> => {
+  const [row] = await c
+    .get("db")
+    .select({ userId: core_users_deletions.userId })
+    .from(core_users_deletions)
+    .where(
+      and(
+        eq(core_users_deletions.id, deletionId),
+        inArray(core_users_deletions.status, OPEN_ACCOUNT_DELETION_STATUSES),
+      ),
+    )
+    .limit(1);
+
+  return row?.userId ?? null;
 };
 
 export const listAccountDeletionsAdminRoute = buildRoute({
@@ -62,42 +90,38 @@ export const listAccountDeletionsAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              id: z.number(),
+              erasedUserId: z.number(),
+              user: z
+                .object({
                   id: z.number(),
-                  erasedUserId: z.number(),
-                  user: z
-                    .object({
-                      id: z.number(),
-                      name: z.string(),
-                      nameCode: z.string(),
-                    })
-                    .nullable(),
-                  requestedBy: z
-                    .object({ id: z.number(), name: z.string() })
-                    .nullable(),
-                  source: z.enum(ACCOUNT_DELETION_SOURCES),
-                  status: z.enum(ACCOUNT_DELETION_STATUSES),
-                  scheduledAt: z.date(),
-                  createdAt: z.date(),
-                  completedAt: z.date().nullable(),
-                  cancelledAt: z.date().nullable(),
-                  attempts: z.number(),
-                  lastError: z.string().nullable(),
-                  filesDeleted: z.number(),
-                  filesKept: z.number(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+                  name: z.string(),
+                  nameCode: z.string(),
+                })
+                .nullable(),
+              requestedBy: z
+                .object({ id: z.number(), name: z.string() })
+                .nullable(),
+              source: z.enum(ACCOUNT_DELETION_SOURCES),
+              status: z.enum(ACCOUNT_DELETION_STATUSES),
+              scheduledAt: z.date(),
+              createdAt: z.date(),
+              completedAt: z.date().nullable(),
+              cancelledAt: z.date().nullable(),
+              attempts: z.number(),
+              lastError: z.string().nullable(),
+              filesDeleted: z.number(),
+              filesKept: z.number(),
             }),
-          },
-        },
-        description: "Account deletion requests",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "Account deletion requests",
+      ),
     },
   },
   handler: async c => {
@@ -216,6 +240,7 @@ export const listAccountDeletionsAdminRoute = buildRoute({
 });
 
 export const retryAccountDeletionAdminRoute = buildRoute({
+  confirmIdentity: true,
   adminStaffPermission: coreStaffPermissions.admin.users.canDelete,
   route: {
     method: "post",
@@ -224,20 +249,28 @@ export const retryAccountDeletionAdminRoute = buildRoute({
     path: "/account-deletions/{deletionId}/retry",
     request: { params: zodDeletionId },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ status: z.enum(["completed", "failed"]) }),
-          },
-        },
-        description: "The erasure ran",
-      },
+      200: json(
+        z.object({ status: z.enum(["completed", "failed"]) }),
+        "The erasure ran",
+      ),
+      400: json(
+        z.object({ error: z.string() }),
+        "Admins cannot delete their own account here",
+      ),
       403: { description: "Access Denied" },
       404: notFound,
     },
   },
   handler: async c => {
     const deletionId = Number(c.req.valid("param").deletionId);
+    const userId = await findOpenDeletionUserId(c, deletionId);
+    if (userId === null) {
+      return c.json({ error: "No account is waiting for this request" }, 404);
+    }
+    if (c.get("admin")?.user.id === userId) {
+      return c.json({ error: "You cannot delete your own account" }, 400);
+    }
+    await assertCanEditAdminTarget(c, userId);
 
     const [row] = await c
       .get("db")
@@ -246,22 +279,16 @@ export const retryAccountDeletionAdminRoute = buildRoute({
       .where(
         and(
           eq(core_users_deletions.id, deletionId),
-          inArray(core_users_deletions.status, ["failed", "pending"]),
+          inArray(core_users_deletions.status, OPEN_ACCOUNT_DELETION_STATUSES),
         ),
       )
-      .returning({
-        status: core_users_deletions.status,
-        userId: core_users_deletions.userId,
-      });
-
-    if (!row?.userId) {
+      .returning({ id: core_users_deletions.id });
+    // Cancelled or finished since it was read.
+    if (!row) {
       return c.json({ error: "No account is waiting for this request" }, 404);
     }
 
-    const result = await eraseAccount(c, {
-      deletionId,
-      userId: row.userId,
-    });
+    const result = await eraseAccount(c, { deletionId, userId });
 
     return c.json(
       { status: result.status === "failed" ? "failed" : "completed" },
@@ -275,7 +302,7 @@ export const cancelAccountDeletionAdminRoute = buildRoute({
   route: {
     method: "delete",
     description:
-      "Cancel a pending account deletion; the account stays (Admin only)",
+      "Cancel a pending or failed account deletion; the account stays (Admin only)",
     path: "/account-deletions/{deletionId}",
     request: { params: zodDeletionId },
     responses: {
@@ -287,25 +314,17 @@ export const cancelAccountDeletionAdminRoute = buildRoute({
   handler: async c => {
     const deletionId = Number(c.req.valid("param").deletionId);
 
-    const [row] = await c
-      .get("db")
-      .select({ userId: core_users_deletions.userId })
-      .from(core_users_deletions)
-      .where(
-        and(
-          eq(core_users_deletions.id, deletionId),
-          eq(core_users_deletions.status, "pending"),
-        ),
-      )
-      .limit(1);
+    const userId = await findOpenDeletionUserId(c, deletionId);
+    if (userId === null) return c.json({ error: "No open request" }, 404);
+    await assertCanEditAdminTarget(c, userId);
 
-    if (!row?.userId || !(await cancelAccountDeletion(c, row.userId))) {
-      return c.json({ error: "No pending request" }, 404);
+    if (!(await cancelAccountDeletion(c, userId))) {
+      return c.json({ error: "No open request" }, 404);
     }
 
     await writeAuditLogBestEffort(c, {
       action: "user.deletion_cancelled",
-      target: { id: row.userId, type: "user" },
+      target: { id: userId, type: "user" },
     });
 
     return c.body(null, 200);

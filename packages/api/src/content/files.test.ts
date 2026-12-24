@@ -25,8 +25,7 @@ const gif = {
 
 describe("field.file - maxBytes", () => {
   it("is required at definition time", () => {
-    // `field.file({})` is a compile error too - `maxBytes` is not optional on the
-    // argument type - so this is the JavaScript caller and the widened value.
+    // A compile error too, so this is the JavaScript caller.
     expect(() => field.file({} as unknown as { maxBytes: number })).toThrow(
       /needs `maxBytes`/,
     );
@@ -58,8 +57,6 @@ describe("field.file - maxBytes", () => {
   });
 
   it("leaves no way to declare an unlimited file field", () => {
-    // Every route out is covered above; this states the intent so a future
-    // `maxBytes?: number` has to delete a test rather than slip through.
     const descriptor = field.file({ maxBytes: 1 });
 
     expect(typeof descriptor.maxBytes).toBe("number");
@@ -197,8 +194,6 @@ describe("validateContentFile", () => {
     });
 
     expect(rejection?.code).toBe("CONTENT_FILE_TOO_LARGE");
-    // The message carries both sizes in human units, because "10485760 bytes" is
-    // not a sentence anybody can act on.
     expect(rejection?.message).toContain("10 MB");
   });
 
@@ -320,8 +315,7 @@ describe("contentFileFolder", () => {
   });
 
   it("is a folder `sanitizeFolder` accepts", () => {
-    // The two have to agree or every upload fails at the adapter: this is the
-    // caller, and that is the guard the storage model runs on what it is handed.
+    // The storage model's own guard has to agree, or every upload fails.
     expect(
       sanitizeFolder(
         contentFileFolder({

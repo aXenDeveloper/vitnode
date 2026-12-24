@@ -1,6 +1,6 @@
 import { ShortNumber } from '@vitnode/core/components/ui/short-number'
 
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 const FORMAT_OPTIONS = {
   none: undefined,
@@ -32,17 +32,9 @@ export default definePlayground<Values>({
     value: { kind: 'number', step: 1 },
     tooltip: { kind: 'boolean' },
     formatOptions: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(formatOptions) =>
-            set({ formatOptions: formatOptions as FormatOptionsName })
-          }
-          options={Object.keys(FORMAT_OPTIONS)}
-          value={values.formatOptions}
-        />
-      ),
+      kind: 'select',
+      options: Object.keys(FORMAT_OPTIONS),
+      showType: true,
     },
     threshold: { kind: 'number', min: 0, step: 1000 },
   },

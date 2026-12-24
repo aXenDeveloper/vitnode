@@ -1,4 +1,9 @@
-import { SignOutIcon, SlidersHorizontalIcon } from "@phosphor-icons/react/ssr";
+import {
+  SignInIcon,
+  SignOutIcon,
+  SlidersHorizontalIcon,
+  UserPlusIcon,
+} from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -89,10 +94,12 @@ const AnonymousUserHeader = ({
         className={buttonVariants({ variant: "ghost" })}
         to={USER_HEADER_HREF.signIn}
       >
+        <SignInIcon aria-hidden />
         {t("login")}
       </Link>
 
       <Link className={buttonVariants()} to={USER_HEADER_HREF.signUp}>
+        <UserPlusIcon aria-hidden weight="duotone" />
         {t("register")}
       </Link>
     </>

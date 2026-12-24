@@ -10,6 +10,7 @@ import type { ContentCloseAction } from "./content-actions-access";
 import type { AnyContentModel, ContentModel } from "./model";
 
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { contentTypeName } from "../admin/labels";
 import {
   canCloseContentRecord,
@@ -42,18 +43,14 @@ export const contentCloseRoutes = <
   const name = contentTypeName(definition.id);
 
   const response = {
-    200: {
-      content: {
-        "application/json": {
-          schema: z.object({
-            changed: z.boolean(),
-            closed: z.boolean(),
-            id: schemas.params.shape.id,
-          }),
-        },
-      },
-      description: `Whether the ${name} is closed now`,
-    },
+    200: json(
+      z.object({
+        changed: z.boolean(),
+        closed: z.boolean(),
+        id: schemas.params.shape.id,
+      }),
+      `Whether the ${name} is closed now`,
+    ),
     401: { description: "Not signed in" },
     403: { description: `Not allowed to close or reopen this ${name}` },
     404: { description: `${name} not found, or not published` },
@@ -72,6 +69,9 @@ export const contentCloseRoutes = <
       throw new HTTPException(404, { message: `${name} not found.` });
     }
     if (!(await canCloseContentRecord(c, { action, model, pluginId, row }))) {
+      if (row.hiddenAt != null) {
+        throw new HTTPException(404, { message: `${name} not found.` });
+      }
       throw new HTTPException(403, {
         message: `You cannot ${action} this ${name}.`,
       });
@@ -101,9 +101,8 @@ export const contentCloseRoutes = <
             ? isNull(columns.closedAt)
             : and(
                 isNotNull(columns.closedAt),
-                // Reopen only the close that was checked above: an author
-                // may reopen their own close, never one a moderator made
-                // while this request was on its way.
+                // Reopen only the close checked above: an author may not undo
+                // one a moderator made while this request was on its way.
                 row.closedBy == null
                   ? isNull(columns.closedBy)
                   : eq(columns.closedBy, row.closedBy as never),

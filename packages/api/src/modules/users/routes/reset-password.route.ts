@@ -13,6 +13,7 @@ import { CONFIG } from "@/lib/config";
 import { assertPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { matchesEmail, pickAccountForEmail } from "@/lib/user-email-lookup";
 import { ForgotPasswordTokenModel } from "@/models/password";
+import { jsonBody } from "@/modules/openapi";
 
 import { USER_EMAIL_MAX_LENGTH } from "../lib/credential-limits";
 
@@ -25,22 +26,13 @@ export const resetPasswordRoute = buildRoute({
     path: "/reset-password",
     withCaptcha: true,
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              email: z
-                .email()
-                .max(USER_EMAIL_MAX_LENGTH)
-                .toLowerCase()
-                .openapi({
-                  example: "test@test.com",
-                }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          email: z.email().max(USER_EMAIL_MAX_LENGTH).toLowerCase().openapi({
+            example: "test@test.com",
+          }),
+        }),
+      ),
     },
     responses: {
       201: {
@@ -89,11 +81,9 @@ const issueReset = async (c: Context, email: string): Promise<void> => {
     return;
   }
 
-  // Two values, deliberately: the raw token goes in the email and nowhere
-  // else, and only its digest is written down. A reset row used to hold the
-  // live token in plaintext, so anything that could read the table - a
-  // read-replica, a backup, a leaked dump, a stray log line - could reset
-  // every account on the install without knowing a single password.
+  // The raw token goes in the email and nowhere else; only its digest is
+  // stored, so nobody who reads the table (or a backup of it) can reset an
+  // account.
   const tokens = new ForgotPasswordTokenModel();
   const resetToken = tokens.generateResetToken();
   const hashToken = tokens.hashResetToken(resetToken);
@@ -135,7 +125,6 @@ const issueReset = async (c: Context, email: string): Promise<void> => {
   });
   if (!issued) return;
 
-  // Send email
   const resetUrlNative = new URL(
     `login/reset-password?token=${encodeURIComponent(resetToken)}&userId=${findUser.id}`,
     CONFIG.web.href,

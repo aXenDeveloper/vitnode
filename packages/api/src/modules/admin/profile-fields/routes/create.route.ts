@@ -14,11 +14,11 @@ import {
   profileFieldCreateInputSchema,
   profileFieldKeyProblem,
 } from "@/lib/profile-fields/contract";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   auditableDefinition,
   errorSchema,
-  json,
   knownRoleIds,
   LOCK_PROFILE_FIELDS,
   resolveFieldCategory,
@@ -33,12 +33,7 @@ export const createProfileFieldAdminRoute = buildRoute({
     description:
       "Add a custom profile field at the end of the list (Admin only). `key` becomes `custom.<key>` and never changes. New fields default to the owner-only audience. No migration or restart is needed",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: profileFieldCreateInputSchema },
-        },
-      },
+      body: jsonBody(profileFieldCreateInputSchema),
     },
     responses: {
       201: json(

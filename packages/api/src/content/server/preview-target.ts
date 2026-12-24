@@ -49,8 +49,7 @@ export const resolveContentPreviewTarget = async <
   );
   if (!translation) return {};
 
-  // A shared slug is a base column, so it comes off the row the caller already
-  // has. A localized one is the whole reason each language has its own URL.
+  // A shared slug comes off the base row; a localized one is per language.
   const slug =
     slugField === ""
       ? undefined

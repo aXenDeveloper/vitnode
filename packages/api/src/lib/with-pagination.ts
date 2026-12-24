@@ -541,19 +541,11 @@ function withoutCursorField<QueryMin extends Record<string, unknown>>(
 /**
  * The two cursors a page hands back, read off the page itself.
  *
- * No query. That is the entire design: the value and the row come out of one
- * `SELECT`, so the tuple a cursor names is the tuple that actually decided where
- * the row sat.
- *
- * It used to be a second `SELECT` of the boundary rows by id, which looked
- * harmless and was not. Between the page query and that lookup another writer
- * can move the boundary row - so a row chosen at `(10:00, 42)` would be handed
- * back as a cursor saying `(14:00, 42)`, and the next page would start after
- * 14:00 and skip everything in between. A `DELETE` in the same window was worse:
- * the lookup returned nothing, the value became `null`, and for a nullable
- * ordering `null` is a *real* position inside the null block - so the walk
- * jumped there and abandoned the rest of the collection. Both are gone by
- * construction rather than by locking.
+ * No query: the value and the row come out of one `SELECT`, so the tuple a
+ * cursor names is the tuple that actually decided where the row sat. With a
+ * second `SELECT` of the boundary rows, another writer could move a row in
+ * between, and the next page would skip rows; or delete it, and its `null` value
+ * would be a *real* position inside a nullable ordering's null block.
  */
 function cursorsFrom({
   edges,

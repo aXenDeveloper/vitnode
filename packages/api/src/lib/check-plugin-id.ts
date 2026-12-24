@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
 import { API_PACKAGE, CORE_PLUGIN_ID } from "../framework/plugin-routes/core";
 import { CONFIG } from "./config";
+import { findMonorepoRoot } from "./find-monorepo-root";
 
 export interface PackageJSON {
   dependencies?: Record<string, string>;
@@ -21,49 +22,13 @@ export interface PackageJSON {
 export const checkPluginId = (pluginName: string): null | PackageJSON => {
   if (!CONFIG.node_development) return null;
 
-  const findMonorepoRoot = (startPath: string): null | string => {
-    let currentPath = startPath;
-    while (currentPath !== resolve(currentPath, "..")) {
-      const turboConfigPath = join(currentPath, "turbo.json");
-
-      if (existsSync(turboConfigPath)) {
-        return currentPath;
-      }
-      currentPath = resolve(currentPath, "..");
-    }
-
-    return null;
-  };
-
-  const findPluginPath = (pluginName: string): null | string => {
-    const cwd = process.cwd();
-    const monorepoRoot = findMonorepoRoot(cwd);
-
-    // Check in current working directory first
-    const cwdPluginPath = join(cwd, "node_modules", pluginName, "package.json");
-    if (existsSync(cwdPluginPath)) {
-      return cwdPluginPath;
-    }
-
-    // Check in monorepo root if it exists and is different from cwd
-    if (monorepoRoot && monorepoRoot !== cwd) {
-      const rootPluginPath = join(
-        monorepoRoot,
-        "node_modules",
-        pluginName,
-        "package.json",
-      );
-      if (existsSync(rootPluginPath)) {
-        return rootPluginPath;
-      }
-    }
-
-    return null;
-  };
-
   // The built-in plugin is shipped by `@vitnode/api`, the package every API host installs.
   const packageName = pluginName === CORE_PLUGIN_ID ? API_PACKAGE : pluginName;
-  const path = findPluginPath(packageName);
+  const cwd = process.cwd();
+  const path = [cwd, findMonorepoRoot(cwd)]
+    .filter(root => root !== null)
+    .map(root => join(root, "node_modules", packageName, "package.json"))
+    .find(file => existsSync(file));
 
   if (!path) {
     throw new Error(

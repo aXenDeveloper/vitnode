@@ -19,6 +19,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 import { roleReferenceSchema } from "../../roles/lib/role-reference";
 
@@ -45,43 +46,39 @@ export const listUsersAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
-                  id: z.number(),
-                  name: z.string(),
-                  email: z.string(),
-                  nameCode: z.string(),
-                  createdAt: z.date(),
-                  newsletter: z.boolean(),
-                  avatarColor: z.string(),
-                  avatarUrl: z.string().nullable(),
-                  emailVerified: z.boolean(),
-                  roleId: z.number(),
-                  role: roleReferenceSchema,
-                  secondaryRoles: z.array(roleReferenceSchema),
-                  birthday: z.date().nullable(),
-                  language: z.string(),
-                  /** The open deletion request, if any. */
-                  deletion: z
-                    .object({
-                      scheduledAt: z.date(),
-                      status: z.enum(OPEN_ACCOUNT_DELETION_STATUSES),
-                    })
-                    .nullable(),
-                  /** An account hold keeps the user from signing in. */
-                  isHeld: z.boolean(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              id: z.number(),
+              name: z.string(),
+              email: z.string(),
+              nameCode: z.string(),
+              createdAt: z.date(),
+              newsletter: z.boolean(),
+              avatarColor: z.string(),
+              avatarUrl: z.string().nullable(),
+              emailVerified: z.boolean(),
+              roleId: z.number(),
+              role: roleReferenceSchema,
+              secondaryRoles: z.array(roleReferenceSchema),
+              birthday: z.date().nullable(),
+              language: z.string(),
+              /** The open deletion request, if any. */
+              deletion: z
+                .object({
+                  scheduledAt: z.date(),
+                  status: z.enum(OPEN_ACCOUNT_DELETION_STATUSES),
+                })
+                .nullable(),
+              /** An account hold keeps the user from signing in. */
+              isHeld: z.boolean(),
             }),
-          },
-        },
-        description: "List of users",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "List of users",
+      ),
     },
   },
   handler: async c => {

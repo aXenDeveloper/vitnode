@@ -11,10 +11,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
 import {
   ADMIN_USERS_TABLE_CONTRACT,
   type AdminUsersOrderBy,
@@ -22,6 +19,7 @@ import {
   normalizeAdminRoleFilter,
 } from "@/views/admin/table/contracts";
 import { normalizeAdminTableParams } from "@/views/admin/table/params";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_USERS_SCREEN,
   adminScopedQueryKey,
@@ -120,15 +118,11 @@ export const fetchAdminUsersPage: AdminUsersPageFetcher = async (
     path: "/list",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the users list",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the users list",
+    describeAdminParams(params),
+  );
 };
 
 export const adminUsersQueryRoot = (adminUserId: AdminIdentity) =>
@@ -158,10 +152,6 @@ export const adminUsersQueryOptions = ({
     /** {@link RECORD_STALE_TIME} - Members are created, edited and verified by people; this window catches another administrator's edit. */
     staleTime: RECORD_STALE_TIME,
   });
-
-/* -------------------------------------------------------------------------- */
-/*                                 User search                                */
-/* -------------------------------------------------------------------------- */
 
 /** The columns a user picker needs: enough to identify a person on sight. */
 export interface AdminUserOption {
@@ -194,29 +184,20 @@ export const adminUserOptionsFrom = (
 
 /**
  * Searches users for a user picker, from the browser with the admin's
- * session (`admin/users/list`). Resolves with the first 20 matches, or `[]` -
- * never throws: an error response resolves with `[]`, and a thrown error
- * (e.g. network) is also logged to the console. Browser-only.
+ * session (`admin/users/list`). Resolves with the first 20 matches, and
+ * rejects when the request fails. Browser-only.
  */
 export const searchAdminUsersInBrowser: AdminUserSearchOptions =
   async search => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        args: { query: { first: String(ADMIN_USER_SEARCH_LIMIT), search } },
-        method: "get",
-        module: "admin/users",
-        path: "/list",
-        options: { credentials: "include" },
-      });
-      if (!response.ok) return [];
+    const response = await fetcherClient({
+      plugin: manifest.id,
+      args: { query: { first: String(ADMIN_USER_SEARCH_LIMIT), search } },
+      method: "get",
+      module: "admin/users",
+      path: "/list",
+    });
 
-      return adminUserOptionsFrom(await response.json());
-    } catch (error) {
-      // The picker answers with an empty list, so this is the only trace.
-      // oxlint-disable-next-line no-console
-      console.error("[admin] the user search could not be read", error);
-
-      return [];
-    }
+    return adminUserOptionsFrom(
+      await readAdminJson(response, "the user search"),
+    );
   };

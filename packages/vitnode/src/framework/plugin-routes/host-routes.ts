@@ -75,27 +75,13 @@ const tokenPath = (tokens: Token[]): string => {
 };
 
 /**
- * Every URL a host application's route files claim, read from their names alone.
+ * Every URL a host application's route files claim, read from their names
+ * alone, without importing a route module.
  *
- * File-based routing is a naming convention, so the paths are in the names and
- * nothing has to be imported to find them: no route module is evaluated, no
- * router is loaded, and this stays a pure function of a list of relative paths -
- * which is also what makes it testable without a filesystem.
- *
- * ## What it is for, and what it is not
- *
- * This is the *build-time* half of the plugin-versus-host collision check. The
- * authoritative half runs where the real route tree exists - `withVitNodeRoutes`
- * walks it and refuses a plugin route that shadows an application URL - and it
- * cannot be wrong, because it is reading the router's own routes. This one can
- * only be *incomplete*, and is deliberately built so that incomplete is the only
- * way it can be wrong: any token it does not recognise skips the whole file.
- *
- * The point of having it anyway is when the failure lands. Installing a plugin
- * whose page shadows one of the app's own is a mistake that should stop the
- * build that would ship it, next to the manifest error that would stop the build
- * for two plugins colliding - not at the first request that happens to render a
- * router.
+ * This is the build-time half of the plugin-versus-host collision check;
+ * `withVitNodeRoutes` repeats it at runtime on the real route tree. Any token
+ * it does not recognise skips the whole file, so it can be incomplete but not
+ * wrong.
  *
  * ## The conventions it reads
  *
@@ -109,9 +95,9 @@ const tokenPath = (tokens: Token[]): string => {
  *     api/$.ts                       /api/$
  *     posts.lazy.tsx                 /posts
  *
- * A `route.tsx` claims its URL even though it is a layout, which matches the
- * runtime rule exactly: in a file-based tree a route with children still renders
- * at its own path, so handing that path to a plugin would shadow it.
+ * A `route.tsx` claims its URL even though it is a layout: a route with
+ * children still renders at its own path, so a plugin on that path would shadow
+ * it.
  */
 export const hostRoutePathsFromFiles = (
   files: readonly string[],
@@ -180,17 +166,11 @@ export const hostRoutePathsFromFiles = (
 };
 
 /**
- * Refuses a plugin route that would answer a URL the application already answers.
+ * Refuses a plugin route that would answer a URL the application already
+ * answers. `buildPluginRouteManifest` only compares plugins with each other;
+ * left unchecked, the router's own ranking would pick a winner.
  *
- * `buildPluginRouteManifest` rejects two *plugins* claiming one URL and cannot
- * see this case - it never knows which application it is being built for. Left
- * unchecked, the app holds two routes matching one pathname and the router's own
- * ranking picks, which is the "whichever loaded first wins" outcome the whole
- * manifest layer exists to make impossible.
- *
- * Compared by **match key, not by text**, through the one key space
- * `@vitnode/core/routing` owns - so this build-time check and the runtime one
- * cannot disagree about what a collision is:
+ * Compared by match key, not by text, the same way as the runtime check:
  *
  *     app     /users/$id      -> /users/:   ┐ collide
  *     plugin  /users/:userId  -> /users/:   ┘
@@ -198,9 +178,8 @@ export const hostRoutePathsFromFiles = (
  *     app     /users/new      -> /users/new ┐ do not collide - a router tells
  *     plugin  /users/:id      -> /users/:   ┘ static from dynamic
  *
- * A layout and its index route both spell one path and are two halves of one
- * screen, so a plugin's *layout* is checked against host paths as well: it may
- * add no segment of its own, but the page underneath it will claim the URL.
+ * A plugin's layout is checked too: it may add no segment of its own, but the
+ * page underneath it will claim the URL.
  */
 export const assertNoHostRouteCollision = (
   manifest: readonly PluginRoute[],

@@ -6,7 +6,7 @@ import { core_roles } from "@/database/roles";
 import { core_users } from "@/database/users";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveRoleNames } from "@/lib/resolve-role-names";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import {
   ADMIN_TAGS_PAGE_SIZE,

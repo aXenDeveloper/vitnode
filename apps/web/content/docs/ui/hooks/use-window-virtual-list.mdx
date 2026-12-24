@@ -94,6 +94,8 @@ const list = useWindowVirtualList<HTMLOListElement>({
 
 `findIndex` returns `-1` when nothing matches, which keeps no extra row.
 
+Pass an array to keep several rows. Do that for rows with a form open: a row that scrolls far away unmounts, and what the reader typed in it goes with it.
+
 ## Good to know
 
 - **Page scroll only.** The hook follows the window's scroll. For a list inside its own scroll box, such as a dialog or dropdown, use `useVirtualizer` from `@tanstack/react-virtual` with that box as the scroll element.
@@ -132,9 +134,9 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
     keepMounted: {
       description:
-        'The index of a row to keep rendered wherever it is. `-1` keeps none.',
-      type: 'number',
-      default: '-1',
+        'The index of a row, or an array of them, to keep rendered wherever they are. `-1` keeps none.',
+      type: 'number | readonly number[]',
+      default: '[]',
     },
     overscan: {
       description: 'Rows mounted past each edge of the screen.',
