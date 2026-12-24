@@ -200,7 +200,7 @@ Distribute the grounds evenly, tamp level, and do not overthink it. Here is the 
 
 @dev convinced me to log every shot. It feels nerdy for about two days, then it becomes the most useful thing on the counter:
 
-\`\`\`text
+\`\`\`
 2026-10-24  Ethiopia Guji, roasted 10-18
 dose 18.0 g  ->  yield 36.2 g  in 24 s   sour, thin        -> finer
 dose 18.0 g  ->  yield 36.0 g  in 29 s   sweet, juicy      -> keep
@@ -558,13 +558,33 @@ Następnym razem, gdy na torebce zobaczysz „washed”, pomyśl o kanałach, zb
 
 Here is the timer we keep on the fridge, for those who like it written down:
 
-\`\`\`text
+\`\`\`
 0:00  pour  60 g   ->  60
 0:45  pour  60 g   -> 120
 1:30  pour  60 g   -> 180
 2:15  pour  60 g   -> 240
 3:00  pour  60 g   -> 300
 3:30  done, swirl, serve
+\`\`\`
+
+Brewing for more than one? Here is the same recipe as a small function. Change the dose and it works out the rest:
+
+\`\`\`ts four-six.ts
+interface Pour {
+  at: number; // seconds
+  total: number; // grams
+}
+
+export const fourSix = (dose: number, ratio = 15): Pour[] => {
+  const pour = (dose * ratio) / 5;
+
+  return [1, 2, 3, 4, 5].map((step) => ({
+    at: (step - 1) * 45,
+    total: Math.round(pour * step),
+  }));
+};
+
+fourSix(20); // 60, 120, 180, 240, 300 g
 \`\`\`
 
 ## Troubleshooting

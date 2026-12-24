@@ -41,7 +41,9 @@ const RENAMED_PAGES: Readonly<Record<string, string>> = {
   'dev/working-with-users/profile-tabs': 'ui/site/profile-tabs',
   'guides/first-plugin': 'dev/plugins/create',
   'guides/users/edit-role': 'guides/users/create-role',
+  'ui/card-patterns': 'ui/card',
   'ui/editor-images': 'ui/editor',
+  'ui/frame': 'ui/card',
 }
 
 export const movedDocsPath = (splat: string): string | undefined => {

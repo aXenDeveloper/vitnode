@@ -1,3 +1,4 @@
+import { FloppyDiskIcon } from '@phosphor-icons/react/ssr'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormDatePicker } from '@vitnode/core/components/form/fields/date-picker'
 import { toast } from 'sonner'
@@ -13,7 +14,7 @@ export default function DatePickerAutoFormExample() {
 
   return (
     <AutoForm
-      className="w-72"
+      className="w-72 max-w-full"
       fields={[
         {
           id: 'birthday',
@@ -26,7 +27,7 @@ export default function DatePickerAutoFormExample() {
                 endMonth: today,
                 startMonth: new Date(today.getFullYear() - 100, 0),
               }}
-              description="We’ll send cake. Digitally."
+              description="Use the year menu to jump to your birth year."
               label="Birthday"
             />
           ),
@@ -41,8 +42,18 @@ export default function DatePickerAutoFormExample() {
       formSchema={formSchema}
       onSubmit={(values) => {
         toast.success('Dates saved', {
-          description: `Birthday: ${values.birthday}${values.anniversary ? `, anniversary: ${values.anniversary}` : ''}.`,
+          description: [values.birthday, values.anniversary]
+            .filter(Boolean)
+            .join(' · '),
         })
+      }}
+      submitButtonProps={{
+        children: (
+          <>
+            <FloppyDiskIcon aria-hidden weight="duotone" />
+            Save dates
+          </>
+        ),
       }}
     />
   )

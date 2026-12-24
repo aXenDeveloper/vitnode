@@ -1,18 +1,44 @@
 ---
 title: Badge
-description: Small labels for status, counts and tags, such as Published, Pending or 99+, in eight variants.
+description: Show a status, tag or count beside the item it describes.
 icon: Tag
 ---
 
 ## Preview
+
+Use `live` while a task runs. A halo expands and fades around the dot every
+1.8 seconds. With reduced motion, the dot stays still.
 
 <Playground
   name="badge"
   type={{
     variant: {
       description: 'The look of the badge.',
-      type: 'default | secondary | outline | ghost | link | success | warning | destructive',
+      type: 'default | secondary | outline | ghost | link | info | success | warning | destructive',
       default: 'default',
+    },
+    size: {
+      description: 'Height of the pill, 20px or 22px.',
+      type: 'sm | md',
+      default: 'sm',
+    },
+    live: {
+      description: 'Pulses the dot while work is in progress. Implies `dot`.',
+      type: 'boolean',
+      default: 'false',
+    },
+    dot: {
+      description: 'Show or hide the leading dot. Auto shows it on status badges. An SVG icon replaces it.',
+      type: 'boolean',
+    },
+    count: {
+      description: 'Replaces the label and dot with a count. Negative values display as 0.',
+      type: 'number',
+    },
+    max: {
+      description: 'Counts above this limit display a plus sign after the limit.',
+      type: 'number',
+      default: '99',
     },
     children: {
       description: 'Label, with an optional icon before or after it.',
@@ -31,21 +57,26 @@ icon: Tag
 import { Badge } from '@vitnode/core/components/ui/badge'
 ```
 
+```tsx
+<Badge live variant="info">Running</Badge>
+```
+
 ## Variants
 
 Let the word carry the meaning and the color back it up.
 
-| Variant                           | Use it for                                  |
-| --------------------------------- | ------------------------------------------- |
-| `default`                         | A prominent, neutral label.                 |
-| `secondary` / `outline` / `ghost` | Quiet labels in dense UI like tables.       |
-| `link`                            | A label that looks like a text link.        |
-| `success`                         | Healthy or done: Published, Active, Paid.   |
-| `warning`                         | Needs attention: Pending, Expiring, Draft.  |
-| `destructive`                     | Failed or blocked: Failed, Banned, Overdue. |
+| Variant                           | Use it for                                |
+| --------------------------------- | ----------------------------------------- |
+| `default`                         | A count that needs attention.             |
+| `secondary` / `outline` / `ghost` | Quiet labels in dense UI like tables.     |
+| `link`                            | A label that looks like a text link.      |
+| `info`                            | Work in progress, such as Running.        |
+| `success`                         | Completed work, such as Published.        |
+| `warning`                         | Items that need attention, such as Draft. |
+| `destructive`                     | Failed tasks or blocked accounts.         |
 
-Status variants share their tint with the matching button, so a `success`
-badge and a `success` button read as the same idea.
+The `info`, `success`, `warning` and `destructive` variants show a dot by default.
+Pass `dot={false}` for a plain label or `dot` to add one to a neutral badge.
 
 ## With an icon
 
@@ -67,13 +98,11 @@ import { SealCheckIcon } from '@phosphor-icons/react/ssr'
 
 <Preview name="badge-counter" />
 
-Numbers are tabular, so counts don't shift. Add `min-w-5 px-1` for a round
-pill, and `sr-only` text so "8" means something to screen readers.
+Digits roll as the count changes. Give a standalone count an accessible label
+with the full number and what it counts. This badge shows `99+`.
 
 ```tsx
-<Badge className="min-w-5 px-1">
-  8<span className="sr-only">unread messages</span>
-</Badge>
+<Badge aria-label="128 unread messages" count={128} />
 ```
 
 ## As a link

@@ -77,6 +77,7 @@ export const AutoFormInputOTP = ({
 
       <FormControl>
         <InputOTP
+          disabled={field.disabled}
           maxLength={length}
           name={field.name}
           onBlur={field.onBlur}

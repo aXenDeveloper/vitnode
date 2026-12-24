@@ -28,7 +28,7 @@ const SwitchPreview = ({ values }: { values: Values }) => {
   const invalid = values['aria-invalid']
   const control = (
     <Switch
-      aria-describedby={invalid ? `${id}-error` : undefined}
+      aria-describedby={values.thumbnail ? undefined : `${id}-details`}
       aria-invalid={invalid || undefined}
       defaultChecked={values.defaultChecked}
       disabled={values.disabled}
@@ -57,9 +57,11 @@ const SwitchPreview = ({ values }: { values: Values }) => {
       <FieldContent>
         <FieldLabel htmlFor={id}>{LABEL}</FieldLabel>
         {invalid ? (
-          <FieldError id={`${id}-error`}>{ERROR}</FieldError>
+          <FieldError id={`${id}-details`}>{ERROR}</FieldError>
         ) : (
-          <FieldDescription>{DESCRIPTION}</FieldDescription>
+          <FieldDescription id={`${id}-details`}>
+            {DESCRIPTION}
+          </FieldDescription>
         )}
       </FieldContent>
       {control}
@@ -109,16 +111,20 @@ export default definePlayground<Values>({
             invalid
               ? {
                   name: 'FieldError',
-                  props: { id: 'digest-error' },
+                  props: { id: 'digest-details' },
                   children: [ERROR],
                 }
-              : { name: 'FieldDescription', children: [DESCRIPTION] },
+              : {
+                  name: 'FieldDescription',
+                  props: { id: 'digest-details' },
+                  children: [DESCRIPTION],
+                },
           ],
         },
         {
           name: 'Switch',
           props: {
-            'aria-describedby': invalid ? 'digest-error' : undefined,
+            'aria-describedby': 'digest-details',
             'aria-invalid': invalid,
             defaultChecked: values.defaultChecked,
             disabled: values.disabled,

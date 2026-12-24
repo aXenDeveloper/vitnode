@@ -10,6 +10,7 @@ import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { AlertReveal } from "@/components/ui/alert-reveal";
 import { AttachmentAction } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormMessage } from "@/components/ui/form";
@@ -25,6 +26,7 @@ import {
   FileCard,
   FileDropzone,
   FileError,
+  FilePickerPrompt,
   isImageFile,
   resolveFormFiles,
   useUploadFailureMessage,
@@ -94,7 +96,7 @@ const useFileUpload = ({
 
       const stored = await onUpload(chosen, {
         onProgress: fraction => {
-          if (!controller.signal.aborted) {
+          if (!controller.signal.aborted && Number.isFinite(fraction)) {
             setProgress(Math.min(1, Math.max(0, fraction)));
           }
         },
@@ -113,12 +115,14 @@ const useFileUpload = ({
 
   const errorMessage =
     rejected ??
-    failureMessage({
-      attempted: upload.variables,
-      error: upload.error,
-      formats,
-      maxBytes: constraints.maxBytes,
-    });
+    (upload.isError
+      ? (failureMessage({
+          attempted: upload.variables,
+          error: upload.error,
+          formats,
+          maxBytes: constraints.maxBytes,
+        }) ?? t("errors.upload_failed"))
+      : null);
 
   const pick = (chosen: File | undefined) => {
     if (!chosen) return;
@@ -262,7 +266,7 @@ export const AutoFormFile = ({
             <FileCover file={cover}>
               <ReplaceAction accept={accept} onPick={pick} withLabel />
               <AttachmentAction
-                aria-label={t("remove")}
+                aria-label={t("remove_named", { name: cover.name })}
                 className={coverActionClassName}
                 onClick={remove}
                 type="button"
@@ -280,7 +284,9 @@ export const AutoFormFile = ({
             >
               <ReplaceAction accept={accept} onPick={pick} />
               <AttachmentAction
-                aria-label={t("remove")}
+                aria-label={t("remove_named", {
+                  name: file?.name ?? t("stored"),
+                })}
                 onClick={remove}
                 type="button"
               >
@@ -295,31 +301,34 @@ export const AutoFormFile = ({
               onCancel={cancel}
               onPick={files => pick(files[0])}
               pending={upload.isPending}
+              pendingFile={upload.variables}
               progress={progress}
-              promptLabel={t("drop")}
+              promptLabel={<FilePickerPrompt />}
               state={state}
             />
           )}
 
-          {errorMessage !== null && (
-            <FileError
-              action={
-                rejected === null && upload.isError ? (
-                  <Button
-                    onClick={retry}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    <ArrowCounterClockwiseIcon aria-hidden />
-                    {t("retry")}
-                  </Button>
-                ) : null
-              }
-            >
-              {errorMessage}
-            </FileError>
-          )}
+          <AlertReveal>
+            {errorMessage !== null && (
+              <FileError
+                action={
+                  rejected === null && upload.isError ? (
+                    <Button
+                      onClick={retry}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      <ArrowCounterClockwiseIcon aria-hidden />
+                      {t("retry")}
+                    </Button>
+                  ) : null
+                }
+              >
+                {errorMessage}
+              </FileError>
+            )}
+          </AlertReveal>
         </div>
       </FormControl>
 

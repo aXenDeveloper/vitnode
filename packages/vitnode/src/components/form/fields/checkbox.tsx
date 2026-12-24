@@ -88,7 +88,7 @@ export const AutoFormCheckbox = ({
             </AutoFormLabel>
           )}
           {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-          <FormMessage />
+          <FormMessage className="-mt-1" />
         </div>
       )}
     </div>

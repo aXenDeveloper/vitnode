@@ -11,8 +11,10 @@ import type { DebugCheck } from "../health/health";
 import { isProblem } from "../health/health";
 import { TONE_TEXT, ToneIcon } from "../tone";
 
-export const FRAME_ACTION_STACKED =
-  "max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:justify-self-start max-sm:pt-2";
+// Long debug actions need their own row even when CardAction's container
+// would fit a short button beside the title.
+export const CARD_ACTION_STACKED =
+  "max-sm:col-start-1! max-sm:row-start-3! max-sm:row-end-auto! max-sm:justify-self-start! max-sm:pt-2";
 
 export const FrameRow = ({
   children,

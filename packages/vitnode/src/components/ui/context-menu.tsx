@@ -3,27 +3,88 @@ import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 
-/** A Base UI menu opened by right-click or long-press on its trigger. */
+import {
+  menuDestructiveClassName,
+  menuLabelClassName,
+  menuPopupClassName,
+  menuRowClassName,
+  menuSeparatorClassName,
+  menuShortcutClassName,
+} from "./menu-styles";
+
+// A contextmenu event has detail 0 even for a mouse. Base UI consequently
+// marks pointer opens as instant clicks, just like keyboard activations.
+const PointerOpen = React.createContext(false);
+
+/** A Base UI menu opened by right-click, long-press or Shift+F10. */
 function ContextMenu({
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
-  return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />;
+  const [pointerOpen, setPointerOpen] = React.useState(false);
+  return (
+    <PointerOpen.Provider value={pointerOpen}>
+      <ContextMenuPrimitive.Root
+        data-slot="context-menu"
+        onOpenChange={(open, details) => {
+          onOpenChange?.(open, details);
+          if (!open || details.isCanceled) return;
+          const { event } = details;
+          setPointerOpen(
+            event.type === "touchstart" ||
+              (event instanceof MouseEvent &&
+                (event.button === 2 || event.ctrlKey)),
+          );
+        }}
+        {...props}
+      />
+    </PointerOpen.Provider>
+  );
 }
 
-/** The area that opens the menu. */
+/** Right-click or long-press this area. Add `tabIndex={0}` for Shift+F10 on a plain trigger. */
 function ContextMenuTrigger({
   className,
+  onKeyDown,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>) {
   return (
     <ContextMenuPrimitive.Trigger
-      className={cn("select-none", className)}
+      className={cn(
+        "focus-visible:outline-ring select-none focus-visible:outline-2 focus-visible:outline-offset-2",
+        className,
+      )}
       data-slot="context-menu-trigger"
+      onKeyDown={event => {
+        onKeyDown?.(event);
+        if (
+          event.defaultPrevented ||
+          event.target !== event.currentTarget ||
+          !(
+            event.key === "ContextMenu" ||
+            (event.shiftKey && event.key === "F10")
+          )
+        )
+          return;
+
+        // Route the shortcut through the same virtual anchor as a right-click.
+        const { left, bottom } = event.currentTarget.getBoundingClientRect();
+        const handled = !event.currentTarget.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: left,
+            clientY: bottom,
+          }),
+        );
+        if (handled) event.preventDefault();
+      }}
       {...props}
     />
   );
 }
 
+/** A semantic group of related actions. */
 function ContextMenuGroup({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Group>) {
@@ -32,6 +93,7 @@ function ContextMenuGroup({
   );
 }
 
+/** Renders menu content outside its parent layout. */
 function ContextMenuPortal({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Portal>) {
@@ -40,6 +102,7 @@ function ContextMenuPortal({
   );
 }
 
+/** Pairs a submenu trigger with its nested menu. */
 function ContextMenuSub({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubmenuRoot>) {
@@ -48,6 +111,7 @@ function ContextMenuSub({
   );
 }
 
+/** Groups mutually exclusive choices by value. */
 function ContextMenuRadioGroup({
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.RadioGroup>) {
@@ -59,20 +123,95 @@ function ContextMenuRadioGroup({
   );
 }
 
-/** The menu popup, rendered in a portal. */
-function ContextMenuContent({
+type PopupProps = React.ComponentProps<typeof ContextMenuPrimitive.Popup>;
+type ContentProps = Pick<
+  React.ComponentProps<typeof ContextMenuPrimitive.Positioner>,
+  "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
+> &
+  PopupProps;
+
+// Mount inside the portal so a new menu never glides from a previous selection.
+const ContextMenuPopup = ({
+  children,
   className,
+  onKeyDownCapture,
+  onPointerLeave,
+  onPointerOver,
+  ...props
+}: PopupProps) => {
+  const pointerOpen = React.useContext(PointerOpen);
+  const [highlight, setHighlight] = React.useState<{
+    destructive: boolean;
+    height: number;
+    top: number;
+  }>();
+
+  return (
+    <ContextMenuPrimitive.Popup
+      {...props}
+      className={cn(
+        menuPopupClassName,
+        "relative isolate",
+        pointerOpen &&
+          "motion-safe:data-open:data-[instant=click]:transition-[opacity,scale,translate]",
+        highlight &&
+          "[&_[data-highlighted]]:bg-transparent [&_[data-popup-open]]:bg-transparent",
+        className,
+      )}
+      onKeyDownCapture={event => {
+        setHighlight(undefined);
+        onKeyDownCapture?.(event);
+      }}
+      onPointerLeave={event => {
+        setHighlight(undefined);
+        onPointerLeave?.(event);
+      }}
+      onPointerOver={event => {
+        onPointerOver?.(event);
+        if (event.pointerType !== "mouse" || !(event.target instanceof Element))
+          return;
+        // Events from a portalled submenu also bubble through its parent.
+        if (!event.currentTarget.contains(event.target)) return;
+        const row = event.target.closest<HTMLElement>('[role^="menuitem"]');
+        if (!row || row.hasAttribute("data-disabled")) {
+          setHighlight(undefined);
+          return;
+        }
+        setHighlight({
+          destructive: row.dataset.variant === "destructive",
+          height: row.offsetHeight,
+          top: row.offsetTop,
+        });
+      }}
+    >
+      {highlight && (
+        <span
+          aria-hidden
+          className={cn(
+            "ease-fluid pointer-events-none absolute inset-x-1.25 top-0 -z-10 rounded-sm transition-[translate,background-color] duration-150 motion-reduce:transition-none",
+            highlight.destructive ? "bg-destructive-soft" : "bg-accent",
+          )}
+          data-slot="context-menu-highlight"
+          style={{
+            height: highlight.height,
+            translate: `0 ${highlight.top}px`,
+          }}
+        />
+      )}
+      {children}
+    </ContextMenuPrimitive.Popup>
+  );
+};
+
+/** The menu popup, rendered in a portal at the pointer or focused trigger. */
+function ContextMenuContent({
   align = "start",
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
   anchor,
   ...props
-}: Pick<
-  React.ComponentProps<typeof ContextMenuPrimitive.Positioner>,
-  "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
-> &
-  React.ComponentProps<typeof ContextMenuPrimitive.Popup>) {
+}: ContentProps) {
   return (
     <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Positioner
@@ -83,14 +222,7 @@ function ContextMenuContent({
         side={side}
         sideOffset={sideOffset}
       >
-        <ContextMenuPrimitive.Popup
-          className={cn(
-            "bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid z-50 max-h-(--available-height) max-w-(--available-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg p-1 shadow-lg ring-1 backdrop-blur-sm transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
-            className,
-          )}
-          data-slot="context-menu-content"
-          {...props}
-        />
+        <ContextMenuPopup data-slot="context-menu-content" {...props} />
       </ContextMenuPrimitive.Positioner>
     </ContextMenuPrimitive.Portal>
   );
@@ -112,10 +244,12 @@ function ContextMenuItem({
   return (
     <ContextMenuPrimitive.Item
       className={cn(
-        "group/context-menu-item data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 data-[variant=destructive]:data-highlighted:text-destructive dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:*:[svg]:text-destructive relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-8 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        menuRowClassName,
+        "group/context-menu-item",
+        variant === "destructive" && menuDestructiveClassName,
         className,
       )}
-      data-inset={inset}
+      data-inset={inset ? "" : undefined}
       data-slot="context-menu-item"
       data-variant={variant}
       {...props}
@@ -123,6 +257,7 @@ function ContextMenuItem({
   );
 }
 
+/** Opens the nested menu on hover, click or arrow-key navigation. */
 function ContextMenuSubTrigger({
   className,
   inset,
@@ -134,55 +269,37 @@ function ContextMenuSubTrigger({
   return (
     <ContextMenuPrimitive.SubmenuTrigger
       className={cn(
-        "data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-popup-open:bg-foreground/5 data-popup-open:text-accent-foreground data-popup-open:**:text-accent-foreground flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-8 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        menuRowClassName,
+        "data-popup-open:bg-accent data-popup-open:text-accent-foreground data-popup-open:*:[svg]:text-accent-foreground",
         className,
       )}
-      data-inset={inset}
+      data-inset={inset ? "" : undefined}
       data-slot="context-menu-sub-trigger"
       {...props}
     >
       {children}
-      <CaretRightIcon aria-hidden className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon aria-hidden className="ms-auto size-3.5 rtl:rotate-180" />
     </ContextMenuPrimitive.SubmenuTrigger>
   );
 }
 
-function ContextMenuSubContent({
-  className,
-  align = "start",
-  alignOffset = -4,
-  side = "right",
-  sideOffset = 0,
-  anchor,
-  ...props
-}: Pick<
-  React.ComponentProps<typeof ContextMenuPrimitive.Positioner>,
-  "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
-> &
-  React.ComponentProps<typeof ContextMenuPrimitive.Popup>) {
+/** Opens toward the inline end, aligning the first row with the trigger. */
+function ContextMenuSubContent(props: ContentProps) {
   return (
-    <ContextMenuPrimitive.Portal>
-      <ContextMenuPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        anchor={anchor}
-        className="isolate z-50 outline-none"
-        side={side}
-        sideOffset={sideOffset}
-      >
-        <ContextMenuPrimitive.Popup
-          className={cn(
-            "bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid z-50 max-h-(--available-height) max-w-(--available-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg p-1 shadow-lg ring-1 backdrop-blur-sm transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
-            className,
-          )}
-          data-slot="context-menu-sub-content"
-          {...props}
-        />
-      </ContextMenuPrimitive.Positioner>
-    </ContextMenuPrimitive.Portal>
+    <ContextMenuContent
+      alignOffset={-5}
+      data-slot="context-menu-sub-content"
+      side="inline-end"
+      sideOffset={0}
+      {...props}
+    />
   );
 }
 
+const indicatorClassName =
+  "ease-fluid pointer-events-none ms-auto flex size-4 shrink-0 items-center justify-center transition-[opacity,scale] duration-150 motion-safe:data-unchecked:scale-97 data-unchecked:opacity-0 data-unchecked:duration-100 motion-reduce:transition-opacity";
+
+/** An independent toggle with a trailing check mark. */
 function ContextMenuCheckboxItem({
   className,
   children,
@@ -195,27 +312,24 @@ function ContextMenuCheckboxItem({
   return (
     <ContextMenuPrimitive.CheckboxItem
       checked={checked}
-      className={cn(
-        "data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground relative flex cursor-default items-center gap-2 rounded-sm py-1.5 ps-8 pe-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      data-inset={inset}
+      className={cn(menuRowClassName, className)}
+      data-inset={inset ? "" : undefined}
       data-slot="context-menu-checkbox-item"
       {...props}
     >
-      <span
-        className="pointer-events-none absolute start-2 flex size-4 items-center justify-center"
-        data-slot="context-menu-checkbox-item-indicator"
-      >
-        <ContextMenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon aria-hidden />
-        </ContextMenuPrimitive.CheckboxItemIndicator>
-      </span>
       {children}
+      <ContextMenuPrimitive.CheckboxItemIndicator
+        className={indicatorClassName}
+        data-slot="context-menu-checkbox-item-indicator"
+        keepMounted
+      >
+        <CheckIcon aria-hidden />
+      </ContextMenuPrimitive.CheckboxItemIndicator>
     </ContextMenuPrimitive.CheckboxItem>
   );
 }
 
+/** One choice in a radio group, with a trailing check mark. */
 function ContextMenuRadioItem({
   className,
   children,
@@ -226,27 +340,24 @@ function ContextMenuRadioItem({
 }) {
   return (
     <ContextMenuPrimitive.RadioItem
-      className={cn(
-        "data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground relative flex cursor-default items-center gap-2 rounded-sm py-1.5 ps-8 pe-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      data-inset={inset}
+      className={cn(menuRowClassName, className)}
+      data-inset={inset ? "" : undefined}
       data-slot="context-menu-radio-item"
       {...props}
     >
-      <span
-        className="pointer-events-none absolute start-2 flex size-4 items-center justify-center"
-        data-slot="context-menu-radio-item-indicator"
-      >
-        <ContextMenuPrimitive.RadioItemIndicator>
-          <CheckIcon aria-hidden />
-        </ContextMenuPrimitive.RadioItemIndicator>
-      </span>
       {children}
+      <ContextMenuPrimitive.RadioItemIndicator
+        className={indicatorClassName}
+        data-slot="context-menu-radio-item-indicator"
+        keepMounted
+      >
+        <CheckIcon aria-hidden />
+      </ContextMenuPrimitive.RadioItemIndicator>
     </ContextMenuPrimitive.RadioItem>
   );
 }
 
+/** A non-interactive section heading. Use `inset` to align it with icon labels. */
 function ContextMenuLabel({
   className,
   inset,
@@ -256,11 +367,8 @@ function ContextMenuLabel({
 }) {
   return (
     <div
-      className={cn(
-        "text-muted-foreground px-2 py-1.5 text-xs font-medium data-inset:ps-8",
-        className,
-      )}
-      data-inset={inset}
+      className={cn(menuLabelClassName, className)}
+      data-inset={inset ? "" : undefined}
       data-slot="context-menu-label"
       {...props}
     />
@@ -274,7 +382,7 @@ function ContextMenuSeparator({
 }: React.ComponentProps<typeof ContextMenuPrimitive.Separator>) {
   return (
     <ContextMenuPrimitive.Separator
-      className={cn("bg-foreground/10 -mx-1 my-1 h-px", className)}
+      className={cn(menuSeparatorClassName, className)}
       data-slot="context-menu-separator"
       {...props}
     />
@@ -288,10 +396,7 @@ function ContextMenuShortcut({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      className={cn(
-        "text-muted-foreground group-data-highlighted/context-menu-item:text-accent-foreground ms-auto text-xs tracking-widest",
-        className,
-      )}
+      className={cn(menuShortcutClassName, className)}
       data-slot="context-menu-shortcut"
       {...props}
     />

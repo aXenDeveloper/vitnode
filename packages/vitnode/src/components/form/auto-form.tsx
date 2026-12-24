@@ -1,5 +1,6 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
 
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import {
   type FormApi,
   type FormAsyncValidateOrFn,
@@ -39,6 +40,7 @@ import {
   TabsPanels,
   TabsTrigger,
 } from "../ui/tabs";
+import { type AutoFormStep, AutoFormStepper } from "./auto-form-stepper";
 import { AutoFormStickyFooter } from "./auto-form-sticky-footer";
 import { AutoFormStickyHeader } from "./auto-form-sticky-header";
 import { AutoFormFieldCollapse } from "./common/field-collapse";
@@ -53,6 +55,7 @@ import { AUTO_FORM_TIP_SLOT } from "./common/tip";
 
 export type { AnyFormFieldApi, FormFieldApi } from "../ui/form";
 export { setFormFieldError } from "../ui/form";
+export type { AutoFormStep } from "./auto-form-stepper";
 export type { AutoFormFieldLayout } from "./common/field-layout";
 
 interface ItemAutoFormSharedProps<T extends z.ZodObject<z.ZodRawShape>> {
@@ -68,6 +71,8 @@ interface ItemAutoFormSharedProps<T extends z.ZodObject<z.ZodRawShape>> {
    * just leaves the `rendered` map.
    */
   hidden?: (values: z.input<T>) => boolean;
+  /** The `value` of the {@link AutoFormStep} that owns this field. Defaults to the first step. */
+  step?: string;
   /** The `value` of the {@link AutoFormTab} the field shows in. Defaults to the first tab. */
   tab?: string;
 }
@@ -79,7 +84,7 @@ interface ItemAutoFormSharedProps<T extends z.ZodObject<z.ZodRawShape>> {
  * Either way, `id` must name a key of `formSchema` (a dotted path for a nested
  * object, e.g. `seo.title`); an id the schema does not have renders nothing.
  */
-type ItemAutoFormProps<
+export type ItemAutoFormProps<
   T extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
 > = ItemAutoFormSharedProps<T> &
   (
@@ -403,7 +408,7 @@ export type AutoFormOnSubmit<T extends z.ZodObject<z.ZodRawShape>> = (
 ) => Promise<void> | void;
 
 const revealInvalidFields = (
-  root: HTMLFormElement | null,
+  root: HTMLElement | null,
   onRevealTab: (tab: string) => void,
 ) => {
   if (!root) return;
@@ -412,9 +417,10 @@ const revealInvalidFields = (
   const [firstInvalidField] = invalidFields;
   if (!firstInvalidField) return;
 
-  const tabOfField = firstInvalidField.closest<HTMLElement>(
-    "[data-autoform-tab]",
-  )?.dataset.autoformTab;
+  const group = firstInvalidField.closest<HTMLElement>(
+    "[data-autoform-tab], [data-autoform-step]",
+  )?.dataset;
+  const tabOfField = group?.autoformTab ?? group?.autoformStep;
   if (tabOfField) onRevealTab(tabOfField);
 
   // After the tab switch paints, so a field on another tab shakes in view.
@@ -504,6 +510,8 @@ const emptySubmitMeta: FormSubmitMeta = {};
  *   asks before closing with unsaved changes. Closing or reloading the tab with
  *   unsaved changes asks too (browser `beforeunload`); in-app navigation is not
  *   blocked.
+ * - With `steps`, Continue checks the current fields and the last step submits
+ *   the whole form. Back and completed steps preserve the values.
  * - With `layout`, no submit button is rendered: add `AutoFormSubmitButton`, or
  *   `AutoFormSheetFooter` in a sheet.
  * - `stickyFooter` swaps the submit button for a save bar that stays at the
@@ -549,6 +557,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
   fields,
   fieldLayout = "stacked",
   layout,
+  steps,
   tabs,
   submitButtonProps,
   stickyFooter,
@@ -599,6 +608,11 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
   mode?: FormMode;
   onSubmit?: AutoFormOnSubmit<T>;
   /**
+   * Ordered steps. Assign fields by `step` and optionally render a review on
+   * the last step. Replaces tabs and sticky bars. A custom `layout` wins.
+   */
+  steps?: AutoFormStep<T>[];
+  /**
    * Replaces the submit button with a save bar that stays at the bottom of
    * the screen while the form scrolls: an "Unsaved changes" note, Discard and
    * Submit ({@link AutoFormStickyFooter}). Also added after a custom `layout`.
@@ -627,7 +641,15 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
   const { setIsDirty } = useDialog();
   const t = useTranslations("core.global");
   const formRef = useRef<HTMLFormElement>(null);
-  const [activeTab, setActiveTab] = useState(tabs?.[0]?.value);
+  const stepper = !layout && steps?.length ? steps : undefined;
+  const [activeTab, setActiveTab] = useState(
+    stepper?.[0].value ?? tabs?.[0]?.value,
+  );
+  const revealErrors = () => {
+    requestAnimationFrame(() => {
+      revealInvalidFields(formRef.current, setActiveTab);
+    });
+  };
 
   const { defaultValues, inputParams, jsonSchema } = useMemo(() => {
     const schema: z.core.JSONSchema.JSONSchema = z.toJSONSchema(formSchema);
@@ -643,6 +665,7 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
     canSubmitWhenInvalid: canSubmitWhenInvalid ?? true,
     defaultValues,
     onSubmit: async ({ formApi, meta, value }) => {
+      if (stepper && activeTab !== stepper.at(-1)?.value) return;
       const parsedValues = formSchema.safeParse(value);
       if (!parsedValues.success) return;
 
@@ -651,15 +674,13 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
         intent: meta.intent,
       });
 
+      // A server error may belong to a field on an earlier step.
+      if (stepper && !formApi.state.isFieldsValid) revealErrors();
       if (captcha) {
         onResetCaptcha();
       }
     },
-    onSubmitInvalid: () => {
-      requestAnimationFrame(() => {
-        revealInvalidFields(formRef.current, setActiveTab);
-      });
-    },
+    onSubmitInvalid: revealErrors,
     onSubmitMeta: emptySubmitMeta,
     validators: {
       onChange: validator,
@@ -796,7 +817,15 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
       isLoading={isSubmitting}
       type="submit"
     >
-      {submitButtonProps?.children ?? t("submit")}
+      {submitButtonProps?.children ??
+        (stepper ? (
+          <>
+            <CheckIcon aria-hidden />
+            {t("stepper.finish")}
+          </>
+        ) : (
+          t("submit")
+        ))}
     </Button>
   );
 
@@ -806,6 +835,29 @@ export function AutoForm<T extends z.ZodObject<z.ZodRawShape>>({
       "@container/auto-form [&_[data-autoform-tab]>[data-layout=split]:first-child]:border-t-0 [&_[data-autoform-tab]>[data-layout=split]:first-child]:pt-0 [&>[data-layout=split]:first-child]:border-t-0 [&>[data-layout=split]:first-child]:pt-0",
     props.className,
   );
+
+  if (stepper) {
+    return (
+      <AutoFormFieldLayoutProvider value={fieldLayout}>
+        <AutoFormStepper
+          active={activeTab}
+          disabled={isSubmitDisabled}
+          fields={fields}
+          form={form}
+          formProps={{ ...props, className: formClassName, ref: formRef }}
+          mode={formMode}
+          onChange={setActiveTab}
+          onInvalid={panel => revealInvalidFields(panel, setActiveTab)}
+          renderField={item => renderAnimatedField(item, "tab")}
+          steps={stepper}
+          submit={submitButton}
+        >
+          {children}
+          {captcha && <div id="vitnode_captcha" />}
+        </AutoFormStepper>
+      </AutoFormFieldLayoutProvider>
+    );
+  }
 
   if (layout) {
     return (

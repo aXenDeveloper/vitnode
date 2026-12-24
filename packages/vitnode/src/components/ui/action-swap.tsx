@@ -45,9 +45,9 @@ const TEXT_VARIANTS: Record<"blur" | "roll", Variants> = {
 
 const ICON_VARIANTS: Record<"blur" | "roll", Variants> = {
   blur: {
-    initial: { opacity: 0, scale: 0.25, filter: BLUR },
+    initial: { opacity: 0, scale: 0.95, filter: BLUR },
     animate: { opacity: 1, scale: 1, filter: "blur(0px)", transition: SPRING },
-    exit: { opacity: 0, scale: 0.25, filter: BLUR, transition: EXIT },
+    exit: { opacity: 0, scale: 0.97, filter: BLUR, transition: EXIT },
   },
   roll: {
     initial: { opacity: 0, y: 12, filter: ROLL_BLUR },

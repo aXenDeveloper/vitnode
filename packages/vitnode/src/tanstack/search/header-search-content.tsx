@@ -234,7 +234,7 @@ const ItemRow = ({
     <div
       className={cn(
         "flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2",
-        active && "bg-muted",
+        active && "bg-accent text-accent-foreground",
       )}
       {...optionProps}
     >
@@ -518,8 +518,8 @@ const HeaderSearchMorph = ({
   );
 
   return (
-    <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-2xl ring-1">
-      <div className="bg-popover ring-border overflow-hidden rounded-lg ring-1">
+    <div className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-xl ring-1">
+      <div className="bg-popover ring-border overflow-hidden rounded-lg shadow-xs ring-1">
         <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
           <MagnifyingGlassIcon
             aria-hidden
@@ -580,7 +580,7 @@ const HeaderSearchMorph = ({
             />
             {recent.map(entry => (
               <button
-                className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring h-7 rounded-full px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                className="text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring h-7 rounded-full px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
                 key={entry}
                 onClick={() => {
                   changeQuery(entry);
@@ -670,7 +670,7 @@ const HeaderSearchMorph = ({
                       <div
                         className={cn(
                           "text-primary flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium pointer-coarse:min-h-11",
-                          activeEntry?.id === entry.id && "bg-muted",
+                          activeEntry?.id === entry.id && "bg-accent",
                         )}
                         key={entry.id}
                         {...optionProps(entry, positionOf(entry))}

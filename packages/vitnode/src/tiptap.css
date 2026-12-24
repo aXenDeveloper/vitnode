@@ -55,15 +55,28 @@
     }
   }
 
-  code {
+  /* `CodeBlock` styles its own code. A plain `pre` is stored HTML. */
+  code:not([data-slot="code-block"] *) {
     @apply bg-muted text-foreground rounded-sm px-1.5 py-0.5 font-mono text-[0.875em] font-medium;
   }
 
-  pre {
+  pre:not([data-slot="code-block"] *) {
     @apply bg-muted text-foreground ring-border my-4 overflow-x-auto rounded-md p-4 font-mono text-sm leading-relaxed ring-1;
 
     code {
       @apply bg-transparent p-0 text-inherit;
+    }
+  }
+
+  [data-slot="code-block"] {
+    @apply my-4;
+  }
+
+  .node-codeBlock.ProseMirror-selectednode {
+    @apply ring-0;
+
+    [data-slot="code-block"] {
+      @apply ring-ring ring-offset-background ring-2 ring-offset-2;
     }
   }
 

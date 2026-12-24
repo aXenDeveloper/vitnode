@@ -1,8 +1,10 @@
 ---
 title: Number Field
-description: A number input with plus and minus buttons, keyboard stepping, min/max clamping, Intl formatting and drag-to-scrub labels.
+description: Set a numeric limit, amount or quantity with buttons, arrow keys or a draggable label.
 icon: GitDiff
 ---
+
+Hold either button to keep stepping, or drag the label sideways. Button presses slide the value up or down. Typing and keyboard changes are immediate.
 
 ## Preview
 
@@ -22,7 +24,7 @@ icon: GitDiff
       type: '(value: number | null) => void',
     },
     onValueCommitted: {
-      description: 'Final change only: blur, or button/scrub release.',
+      description: 'On blur after editing, on button or drag release, or at each keyboard or wheel step.',
       type: '(value: number | null) => void',
     },
     min: { description: 'Lowest allowed value.', type: 'number' },
@@ -72,7 +74,7 @@ icon: GitDiff
       default: 'false',
     },
     readOnly: {
-      description: 'Shows the value but blocks changes.',
+      description: 'Hides the buttons and keeps the value focusable.',
       type: 'boolean',
       default: 'false',
     },
@@ -112,8 +114,7 @@ const formSchema = z.object({
 />
 ```
 
-The form stores a `number`, or `null` when cleared. Pass `min`/`max` to both:
-the schema validates, the props clamp.
+The form stores a `number`, or `null` when cleared. Set `min` and `max` on the field to clamp the value and on the schema to validate it.
 
 `AutoFormNumber` takes the props above except `value`, `defaultValue` and
 `onValueChange` (the form owns them), plus `label`, `description`,
@@ -139,8 +140,8 @@ const [value, setValue] = React.useState<number | null>(2)
 
 <NumberField max={8} min={0} onValueChange={setValue} value={value}>
   <NumberFieldGroup>
-    <NumberFieldDecrement />
     <NumberFieldInput aria-label="Coffees per day" />
+    <NumberFieldDecrement />
     <NumberFieldIncrement />
   </NumberFieldGroup>
 </NumberField>
@@ -164,6 +165,17 @@ multiple.
   …
 </NumberField>
 ```
+
+## Units and prefixes
+
+Set `unitLabel` or `prefixLabel` on `NumberFieldInput` to display text beside the editable number. The field includes that text in its accessible description and submits only the number.
+
+```tsx
+<NumberFieldInput aria-label="Maximum response length" unitLabel="tokens" />
+<NumberFieldInput aria-label="Budget in US dollars" prefixLabel="$" />
+```
+
+For localized currency and percent symbols, use `format` on `NumberField` instead.
 
 ## Formatting
 
@@ -198,13 +210,11 @@ const id = React.useId()
 
 ## Sizes
 
-```tsx
-<NumberField size="sm">…</NumberField>
-```
+Set `size` on `NumberField` to `sm` (32px), `default` (40px) or `lg` (48px).
 
 ## Disabled and read-only
 
-`readOnly` stays focusable, unlike `disabled`.
+`readOnly` hides the buttons and lets people select and copy the value. `disabled` prevents focus and excludes the field from submission.
 
 ## Accessibility
 
@@ -213,7 +223,8 @@ const id = React.useId()
 - <kbd>↑</kbd> / <kbd>↓</kbd> step, <kbd>Home</kbd> / <kbd>End</kbd> jump to
   `min` / `max` when set.
 - The buttons are labelled "Increase" / "Decrease", skip <kbd>Tab</kbd>, and
-  grow to a 44px hit area on touch.
+  repeat while held. Each button stops at its limit.
+- Reduced motion turns off the value slide and button scale.
 - Name the input with a label (`htmlFor` + `id`), a scrub area or `aria-label`.
   `AutoFormNumber` does it for you.
 

@@ -45,6 +45,7 @@ export const AutoFormDatePicker = ({
     <FormControl>
       <DatePicker
         allowClear={allowClear ?? isOptional}
+        disabled={field.disabled}
         name={field.name}
         onBlur={field.onBlur}
         onChange={date => {

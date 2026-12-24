@@ -3,6 +3,7 @@
 !/src/routes/**
 !/src/locales
 !/src/locales/**
+!/src/theme.css
 !/src/tiptap.css
 !/src/view-transitions.css
 !/src/emoji-picker.css

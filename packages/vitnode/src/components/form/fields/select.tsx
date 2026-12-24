@@ -39,18 +39,27 @@ export const AutoFormSelect = ({
 }: ItemAutoFormComponentProps &
   Omit<React.ComponentProps<typeof Select>, "value"> & {
     /** Display labels for the enum values; a value without one shows as is. */
-    labels?: { label: string; value: string }[];
+    labels?: {
+      /** Secondary line shown only in the open list. */
+      description?: React.ReactNode;
+      /** Keep the option visible but unavailable. */
+      disabled?: boolean;
+      /** Decorative icon in the list and the selected value. */
+      icon?: React.ReactNode;
+      label: string;
+      value: string;
+    }[];
     placeholder?: string;
   }) => {
   const t = useTranslations("core.global");
-  const values: { label: string; value: string }[] = enumValues.map(value => {
-    const label = labels.find(l => l.value === value)?.label;
-
-    return {
-      value,
-      label: label ?? value,
-    };
-  });
+  const byValue = new Map(labels.map(option => [option.value, option]));
+  const values = enumValues.map<(typeof labels)[number]>(
+    value => byValue.get(value) ?? { value, label: value },
+  );
+  const selectedIcon =
+    typeof field.value === "string"
+      ? byValue.get(field.value)?.icon
+      : undefined;
 
   return (
     <>
@@ -76,14 +85,25 @@ export const AutoFormSelect = ({
         {/* On the trigger, not the root: the root renders no element, so its
             id, aria-invalid and aria-describedby would go nowhere. */}
         <FormControl>
-          <SelectTrigger onBlur={field.onBlur}>
+          <SelectTrigger className="w-full" onBlur={field.onBlur}>
+            {selectedIcon && (
+              <span aria-hidden className="text-muted-foreground shrink-0">
+                {selectedIcon}
+              </span>
+            )}
             <SelectValue placeholder={placeholder ?? t("select_option")} />
           </SelectTrigger>
         </FormControl>
 
         <SelectContent>
-          {values.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
+          {values.map(({ value, label, icon, description, disabled }) => (
+            <SelectItem
+              description={description}
+              disabled={disabled}
+              icon={icon}
+              key={value}
+              value={value}
+            >
               {label}
             </SelectItem>
           ))}

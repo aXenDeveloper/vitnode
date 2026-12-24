@@ -12,15 +12,13 @@ with a keyboard or a screen reader.
 
 <Preview name="accessibility-focus" className="*:max-w-full" />
 
-Rings use `:focus-visible`, so they show for keyboard users and not on mouse
-clicks. Text fields always show one. Use the same classes on custom controls.
+Press Tab to check each control. The theme gives native focusable elements
+a 2px solid `--ring` outline with a 2px gap on `:focus-visible`. Inside a
+clipped list, use `focus-visible:-outline-offset-2` to keep the outline visible.
 
-```tsx
-<div
-  tabIndex={0}
-  className="outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-/>
-```
+Buttons and selects use the offset outline. Text fields show a stronger edge
+without a gap while you type. In an `InputGroup`, the edge surrounds the
+whole group. Tab to a button inside it and the button gets its own outline.
 
 ## Touch targets
 
@@ -37,8 +35,9 @@ via `pointer-coarse:`.
 
 The demo computes the ratio from the live theme tokens, so it changes with dark
 mode. `muted-foreground` passes AA on `background` and `card` in both themes.
-Filled `primary` with white text drops to about 3.8:1 in dark mode, so use it
-only for short button labels.
+Check `primary-foreground` on `primary` for filled actions. Check body text
+against the surface it actually sits on. Aim for at least 4.5:1 for normal
+text and 3:1 for focus indicators.
 
 ## Screen reader text
 

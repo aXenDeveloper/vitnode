@@ -12,6 +12,10 @@ import { definePlayground } from '../shell'
 interface Values extends Record<string, unknown> {
   'aria-invalid': boolean
   disabled: boolean
+  expandable: boolean
+  expandedRows: number
+  maxRows: number
+  minRows: number
   placeholder: string
 }
 
@@ -25,7 +29,7 @@ const TextareaPreview = ({ values }: { values: Values }) => {
 
   return (
     <Field
-      className="w-md"
+      className="w-full max-w-md"
       data-disabled={values.disabled}
       data-invalid={invalid}
     >
@@ -34,7 +38,11 @@ const TextareaPreview = ({ values }: { values: Values }) => {
         aria-describedby={`${id}-help`}
         aria-invalid={invalid || undefined}
         disabled={values.disabled}
+        expandable={values.expandable}
+        expandedRows={values.expandedRows}
         id={id}
+        maxRows={values.maxRows}
+        minRows={values.minRows}
         placeholder={values.placeholder || undefined}
       />
       {invalid ? (
@@ -50,9 +58,32 @@ export default definePlayground<Values>({
   initial: {
     'aria-invalid': false,
     disabled: false,
-    placeholder: 'Keep it kind. Type a few lines and watch it grow.',
+    expandable: true,
+    expandedRows: 16,
+    maxRows: 10,
+    minRows: 3,
+    placeholder: 'Write a reply…',
   },
+  presets: [
+    { label: 'Compact', values: { minRows: 2, maxRows: 4, expandable: false } },
+    {
+      label: 'Expandable',
+      values: { minRows: 3, maxRows: 10, expandable: true, expandedRows: 16 },
+    },
+    {
+      label: 'Fixed height',
+      values: { minRows: 4, maxRows: 4, expandable: false },
+    },
+  ],
   controls: {
+    minRows: { kind: 'number', min: 1 },
+    maxRows: { kind: 'number', min: 1 },
+    expandable: { kind: 'boolean' },
+    expandedRows: {
+      kind: 'number',
+      min: 1,
+      disabled: (values) => !values.expandable,
+    },
     placeholder: { kind: 'text' },
     disabled: { kind: 'boolean' },
     'aria-invalid': { kind: 'boolean' },
@@ -73,7 +104,11 @@ export default definePlayground<Values>({
             'aria-describedby': helpId,
             'aria-invalid': invalid,
             disabled: values.disabled,
+            expandable: values.expandable,
+            expandedRows: values.expandable ? values.expandedRows : undefined,
             id: 'reply',
+            maxRows: values.maxRows,
+            minRows: values.minRows,
             placeholder: values.placeholder || undefined,
           },
         },

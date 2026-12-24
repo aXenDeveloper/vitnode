@@ -271,7 +271,7 @@ const AreaOpenSlot = ({
   return (
     <div
       className={cn(
-        "flex min-h-24 flex-col items-center justify-center gap-2 rounded-md border border-dashed p-4 text-center transition-colors duration-150",
+        "ease-fluid flex min-h-24 flex-col items-center justify-center gap-2 rounded-md border border-dashed p-2 text-center wrap-anywhere transition-colors duration-150 motion-reduce:transition-none",
         DROP_TARGET_CLASSES[tone],
       )}
     >
@@ -360,7 +360,7 @@ export const EditableAreaFrame = ({
   return (
     <div
       className={cn(
-        "group/area bg-card/40 relative my-2 flex cursor-grab flex-col gap-2 rounded-lg border p-3 transition-[border-color,background-color,box-shadow,opacity] duration-150 ease-out active:cursor-grabbing motion-reduce:transition-none",
+        "group/area bg-muted text-foreground relative my-2 flex min-w-0 cursor-grab flex-col gap-1 rounded-xl border p-1 transition-[border-color,background-color,box-shadow,opacity] duration-150 ease-out active:cursor-grabbing motion-reduce:transition-none",
         dragging
           ? "border-primary/50 bg-primary/5 border-dashed"
           : cn(
@@ -378,7 +378,7 @@ export const EditableAreaFrame = ({
     >
       <div
         className={cn(
-          "flex min-h-8 flex-wrap items-center justify-between gap-2 transition-opacity duration-150",
+          "flex min-h-10 flex-wrap items-center justify-between gap-1 px-1 transition-opacity duration-150",
           dragging && "opacity-0",
         )}
       >
@@ -418,7 +418,7 @@ export const EditableAreaFrame = ({
 
       <div
         className={cn(
-          "flex flex-col gap-3 transition-opacity duration-150",
+          "bg-card text-card-foreground ring-border flex min-w-0 flex-col gap-3 rounded-lg p-2 shadow-xs ring-1 transition-opacity duration-150",
           dragging && "opacity-0",
         )}
       >

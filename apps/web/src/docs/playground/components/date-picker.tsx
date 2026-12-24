@@ -18,7 +18,7 @@ const BIRTHDAY_CODE = `{
     captionLayout: 'dropdown',
     disabled: { after: new Date() },
     endMonth: new Date(),
-    startMonth: new Date(1926, 0),
+    startMonth: new Date(new Date().getFullYear() - 100, 0),
   }`
 
 const DatePickerStage = ({ values }: { values: Values }) => {
@@ -27,7 +27,7 @@ const DatePickerStage = ({ values }: { values: Values }) => {
   const [today] = React.useState(() => new Date())
 
   return (
-    <div className="flex w-72 flex-col gap-2">
+    <div className="flex w-72 max-w-full flex-col gap-2">
       <Label htmlFor={id}>Event date</Label>
       <DatePicker
         allowClear={values.allowClear}
@@ -37,7 +37,7 @@ const DatePickerStage = ({ values }: { values: Values }) => {
                 captionLayout: 'dropdown',
                 disabled: { after: today },
                 endMonth: today,
-                startMonth: new Date(1926, 0),
+                startMonth: new Date(today.getFullYear() - 100, 0),
               }
             : undefined
         }

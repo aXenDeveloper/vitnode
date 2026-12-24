@@ -50,7 +50,7 @@ export const MfaCodeInput = ({
           autoComplete="off"
           autoFocus
           // As tall as the code boxes, so switching moves nothing.
-          className="h-10"
+          className="h-14"
           label={label}
           placeholder="xxxxx-xxxxx"
           spellCheck={false}

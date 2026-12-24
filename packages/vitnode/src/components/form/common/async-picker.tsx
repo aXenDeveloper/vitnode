@@ -1,10 +1,7 @@
-import { CaretUpDownIcon } from "@phosphor-icons/react/ssr";
-import { cn } from "cn";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -13,12 +10,9 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
+import { PickerTrigger } from "@/components/ui/picker-trigger";
+import { Popover, PopoverContent } from "@/components/ui/popover";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Anything this picker can offer: an identity and whatever renders it. */
 export interface AsyncPickerOption {
@@ -88,22 +82,18 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
       }}
       open={open}
     >
-      <PopoverTrigger
-        render={
-          <Button
-            aria-invalid={invalid}
-            className={cn("w-full justify-start font-normal", className)}
-            disabled={disabled}
-            type="button"
-            variant="outline"
-          />
-        }
+      <PickerTrigger
+        aria-invalid={invalid}
+        className={className}
+        disabled={disabled}
       >
         {trigger}
-        <CaretUpDownIcon aria-hidden className="ms-auto opacity-50" />
-      </PopoverTrigger>
+      </PickerTrigger>
 
-      <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
+      <PopoverContent
+        align="start"
+        className="w-(--anchor-width) min-w-56 rounded-lg p-0"
+      >
         <Command shouldFilter={false}>
           <CommandInput
             onValueChange={debouncedSearch}
@@ -111,8 +101,10 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
           />
           <CommandList>
             {isSearching && options.length === 0 ? (
-              <div className="flex items-center justify-center py-6">
-                <Spinner />
+              <div aria-busy="true" className="grid gap-4 px-2.5 py-2.5">
+                <Skeleton className="h-4.5 w-2/3" />
+                <Skeleton className="h-4.5 w-1/2" />
+                <Skeleton className="h-4.5 w-3/5" />
               </div>
             ) : (
               <>

@@ -1,24 +1,27 @@
 const modalScrimSurfaceClassName =
-  "fixed inset-0 isolate z-50 bg-black/30 supports-backdrop-filter:backdrop-blur-xs reduced-transparency:backdrop-blur-none dark:bg-black/60";
+  "fixed inset-0 isolate z-50 bg-black/20 dark:bg-black/60";
 
 export const modalScrimClassName = `${modalScrimSurfaceClassName} transition-opacity ease-fluid data-ending-style:opacity-0 data-starting-style:opacity-0 starting:opacity-0 motion-reduce:transition-none`;
 
-// Transitions rather than keyframes, so closing mid-open reverses from where
-// it is instead of jumping to the end state.
-export const dialogScrimClassName = `${modalScrimSurfaceClassName} transition-opacity ease-fluid duration-200 data-ending-style:duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0`;
+// Keep the panel and backdrop in sync. The gentler exit curve keeps the fade
+// visible through the short close, even when the opening is interrupted.
+const dialogFadeClassName =
+  "ease-fluid duration-200 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-[cubic-bezier(0.25,0.46,0.45,0.94)]";
 
-export const dialogPopupMotionClassName =
-  "transition-[opacity,translate,scale] ease-fluid duration-200 data-ending-style:duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-opacity motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100";
+export const dialogScrimClassName = `${modalScrimSurfaceClassName} transition-opacity ${dialogFadeClassName}`;
+
+// Matching endpoints let the browser reverse scale and opacity together.
+export const dialogPopupMotionClassName = `${dialogFadeClassName} transition-[opacity,translate,scale] data-starting-style:scale-96 data-ending-style:scale-96 motion-reduce:transition-opacity motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100`;
 
 export const dialogFrameClassName =
-  "bg-popover text-popover-foreground inset-ring-border ring-border ring-offset-muted rounded-md shadow-xl outline-none inset-ring ring-1 ring-offset-8";
+  "bg-popover text-popover-foreground ring-muted inset-ring-border rounded-md shadow-xl ring-4 outline-none inset-ring";
 
-/** A Frame supplies the panel, gutter and footer inside this popup. */
+/** A Card supplies the panel, gutter and footer inside this popup. */
 export const framedPopupClassName =
-  "bg-background text-foreground w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl p-0 shadow-xl outline-none sm:max-w-md";
+  "bg-background text-foreground w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain ring-border rounded-xl p-0 shadow-xl ring-1 outline-none sm:max-w-md";
 
 export const dialogFooterFrameClassName =
-  "bg-muted before:bg-popover relative -mx-6 -mb-6 px-0 pt-6 pb-1 before:absolute before:inset-x-0 before:top-0 before:h-3 before:rounded-b-md before:border-x before:border-b before:border-border";
+  "bg-muted text-foreground before:bg-popover before:border-border relative -mx-5 -mb-5 px-1 pt-5 pb-1 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-3 before:rounded-b-md before:border-x before:border-b";
 
 /**
  * Footer actions share one line when they fit. On phones they fill it, and

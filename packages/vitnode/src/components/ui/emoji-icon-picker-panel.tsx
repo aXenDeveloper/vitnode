@@ -12,7 +12,10 @@ import { isCoarsePointer } from "@/lib/coarse-pointer";
 
 import type { EmojiIconPickerKind } from "./emoji-icon-picker-kinds";
 
-import { EMOJI_ICON_PICKER_KINDS } from "./emoji-icon-picker-kinds";
+import {
+  EMOJI_ICON_PICKER_KINDS,
+  initialPickerKind,
+} from "./emoji-icon-picker-kinds";
 import { EmojiPicker } from "./emoji-picker";
 import { IconPicker } from "./icon-picker";
 import { Tabs, TabsContent, TabsList, TabsPanels, TabsTrigger } from "./tabs";
@@ -68,10 +71,8 @@ export const EmojiIconPickerPanel = ({
   value?: EmojiIconValue;
 }) => {
   const t = useTranslations("core.global.emoji_icon_picker");
-  const [mode, setMode] = React.useState<string>(
-    allow.includes(value?.type ?? "emoji")
-      ? (value?.type ?? "emoji")
-      : allow[0],
+  const [mode, setMode] = React.useState<string>(() =>
+    initialPickerKind(allow, value?.type),
   );
 
   // One kind on its own needs no tab strip to switch between.
@@ -94,7 +95,7 @@ export const EmojiIconPickerPanel = ({
       onValueChange={next => setMode(String(next))}
       value={mode}
     >
-      <div className="flex items-center gap-2 border-b p-2">
+      <div className="flex items-center gap-2 px-2 pt-2">
         <TabsList className="flex-1">
           <TabsTrigger value="emoji">
             <SmileyIcon aria-hidden weight="duotone" />
@@ -107,7 +108,7 @@ export const EmojiIconPickerPanel = ({
         </TabsList>
       </div>
 
-      <TabsPanels>
+      <TabsPanels className="m-0 p-0">
         <TabsContent value="emoji">
           <EmojiPanel onChange={onChange} />
         </TabsContent>

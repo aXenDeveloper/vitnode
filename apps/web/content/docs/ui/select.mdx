@@ -4,13 +4,16 @@ description: Pick one option from a short list, in an Auto Form field or as a co
 icon: CaretCircleDown
 ---
 
+Use `AutoFormSelect` for a short list of enum values. For searchable lists or
+multiple selections, use [Combobox](/docs/ui/combobox).
+
 ## Preview
 
 <Playground
   name="select"
   type={{
     size: {
-      description: 'On `SelectTrigger`. `sm` fits toolbars and filters.',
+      description: 'On `SelectTrigger`. The default height is 40px. Use `sm` for a 32px toolbar control.',
       type: 'default | sm',
       default: 'default',
     },
@@ -48,10 +51,12 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 
 <Preview name="select" />
 
-Options come from the `z.enum`. `labels` names them, and a value without a
-label shows as is.
+The schema sets the order and the submitted values. Use `labels` to add an
+icon, a second line or a disabled state. The trigger shows the selected icon
+and label. Options without a label show the enum value.
 
 ```ts
+import { GlobeIcon, ShieldIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { z } from 'zod'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormSelect } from '@vitnode/core/components/form/fields/select'
@@ -72,9 +77,24 @@ const formSchema = z.object({
           {...props}
           label="Visibility"
           labels={[
-            { value: 'public', label: 'Everyone' },
-            { value: 'members', label: 'Signed-in members' },
-            { value: 'staff', label: 'Staff only' },
+            {
+              value: 'public',
+              label: 'Everyone',
+              icon: <GlobeIcon aria-hidden weight="duotone" />,
+              description: 'Includes guests',
+            },
+            {
+              value: 'members',
+              label: 'Signed-in members',
+              icon: <UsersIcon aria-hidden weight="duotone" />,
+              description: 'Requires an account',
+            },
+            {
+              value: 'staff',
+              label: 'Staff only',
+              icon: <ShieldIcon aria-hidden weight="duotone" />,
+              description: 'Administrators and moderators',
+            },
           ]}
         />
       ),
@@ -102,7 +122,7 @@ const items = [
 ]
 
 ;<Select items={items}>
-  <SelectTrigger>
+  <SelectTrigger aria-label="Visibility" className="w-full">
     <SelectValue placeholder="Pick visibility" />
   </SelectTrigger>
   <SelectContent>
@@ -138,15 +158,19 @@ line.
 </SelectContent>
 ```
 
-Give a manual select a label, for example with `aria-labelledby` on the
-trigger. `AutoFormSelect` does this for you.
+Pass `icon` and `description` to `SelectItem` for a richer row. The trigger
+reads its label from `items`. For a visible label, pass its ID to
+`aria-labelledby` on the trigger. `AutoFormSelect` connects the label for you.
 
-## Motion and touch
+## Interaction
 
-- The chevron flips and the list scales in from the trigger. Reduced motion
-  turns both off.
-- On touch screens the trigger's tap area grows to 44px and options get taller.
-- Scrolling a long list never drags the page along.
+- The list opens from the trigger’s edge and flips above it when needed.
+  A checkmark draws beside the selection. The highlight glides between rows
+  under the pointer and moves immediately with the arrow keys.
+- Type the first letters of a label to find an option. Press Enter to select
+  it or Escape to close the list without changing the value.
+- Reduced motion skips the lift, rotation, glide and checkmark animation.
+  Touch screens get 44px tap targets and 16px text.
 
 ## Props
 
@@ -166,8 +190,8 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       type: 'ReactNode',
     },
     labels: {
-      description: 'Readable label for each enum value.',
-      type: '{ value: string; label: string }[]',
+      description: 'Display options keyed by enum value.',
+      type: '{ value: string; label: string; icon?: ReactNode; description?: ReactNode; disabled?: boolean }[]',
       default: '[]',
     },
     placeholder: {
@@ -178,6 +202,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   }}
 />
 
-## API Reference
+## Related
 
-[Base UI - Select](https://base-ui.com/react/components/select#api-reference)
+- [Auto Form](/docs/ui/auto-form)
+- [Radio Group](/docs/ui/radio-group)

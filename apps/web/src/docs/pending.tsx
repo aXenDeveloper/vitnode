@@ -3,23 +3,19 @@ import { cn } from 'cn'
 
 const DocsHeadingPendingSkeleton = () => (
   <div aria-hidden="true" className="@container">
-    <div className="flex items-center gap-10 border-b pt-2 pb-10">
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-10 rounded-xl @xl:hidden" />
-          <Skeleton className="h-4 w-40" />
-        </div>
-        <Skeleton className="h-9 w-3/5 max-w-sm @xl:h-10" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-4/5" />
-        </div>
-        <div className="flex items-center gap-2 pt-1">
-          <Skeleton className="h-8 w-36 rounded-md" />
-          <Skeleton className="h-8 w-20 rounded-md" />
-        </div>
+    <div className="flex flex-col gap-3 border-b pt-2 pb-6">
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-10 rounded-lg" />
+        <Skeleton className="h-9 w-3/5 max-w-sm" />
       </div>
-      <Skeleton className="hidden size-40 shrink-0 rounded-4xl @xl:block" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-5 w-full" />
+        <Skeleton className="h-5 w-4/5" />
+      </div>
+      <div className="flex items-center gap-2 pt-1">
+        <Skeleton className="h-8 w-36 rounded-md" />
+        <Skeleton className="h-8 w-20 rounded-md" />
+      </div>
     </div>
   </div>
 )

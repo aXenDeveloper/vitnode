@@ -10,6 +10,10 @@ import imageSettings from './editor-image-settings.webp'
 
 ## Preview
 
+The toolbar stays above the document as you scroll. On narrow screens, swipe
+along the toolbar to reach the remaining actions. From a toolbar button, use
+the arrow keys to move or **Home** and **End** to jump to either end.
+
 <Playground
   name="editor"
   type={{
@@ -131,6 +135,30 @@ The toolbar stays one row, even in a narrow form, with the rest in menus:
 - **+ Insert**: quote, code block, table, divider, emoji, audio, YouTube video
   and panels, plus images and files when the editor allows
   [uploads](#images-and-files).
+
+## Code blocks
+
+Insert one from the toolbar, with `/code`, or by typing three backticks and a
+space. It looks like the [Code block](/docs/ui/code-block) component while you
+write, with syntax colors, line numbers and a copy button. Turn the numbers off
+with the **#** button in its header.
+
+The editor detects the language. An extension in the file name decides first
+(`app.tsx`, `brew.py`), then the code itself. To choose it yourself, use the
+picker in the header or add it after the backticks (` ```ts `). Your choice
+stays until you type a new extension. Readers see the file name instead of the
+language.
+
+It detects the [languages that get colors](/docs/ui/code-block#languages). Other
+code stays plain text, and so do short snippets that could be anything.
+
+Press <kbd>Tab</kbd> to indent and <kbd>Shift</kbd> + <kbd>Tab</kbd> to go
+back. To leave the block, press <kbd>Enter</kbd> three times or
+<kbd>↓</kbd> on the last line.
+
+`RichTextContent` shows the same block to readers, with line numbers unless they
+are turned off. The HTML format keeps a plain `<pre>`, without colors, numbers or
+the copy button.
 
 ## Slash commands
 

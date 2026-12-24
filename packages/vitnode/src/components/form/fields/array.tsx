@@ -274,7 +274,7 @@ export const AutoFormArray = ({
         </Button>
       </FieldGroup>
 
-      {errors.length > 0 && <FieldError errors={errors} />}
+      <FieldError errors={errors} />
     </FieldSet>
   );
 

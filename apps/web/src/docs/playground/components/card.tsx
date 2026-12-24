@@ -1,5 +1,6 @@
-import { PencilIcon } from '@phosphor-icons/react/ssr'
-import { Button } from '@vitnode/core/components/ui/button'
+import { BookOpenIcon, ShieldCheckIcon } from '@phosphor-icons/react/ssr'
+import { Badge } from '@vitnode/core/components/ui/badge'
+import { buttonVariants } from '@vitnode/core/components/ui/button'
 import {
   Card,
   CardAction,
@@ -7,6 +8,7 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
+  CardIcon,
   CardTitle,
 } from '@vitnode/core/components/ui/card'
 import { Label } from '@vitnode/core/components/ui/label'
@@ -15,37 +17,54 @@ import { Switch } from '@vitnode/core/components/ui/switch'
 import { definePlayground, PlaygroundText, unlessDefault } from '../shell'
 
 const PARTS = [
-  ['headerBorder', 'Header border'],
+  ['icon', 'CardIcon'],
   ['action', 'CardAction'],
+  ['content', 'CardContent'],
   ['footer', 'CardFooter'],
+  ['headerBorder', 'Header border'],
 ] as const
+
+const METRICS = [
+  ['Reports', '142'],
+  ['Resolved', '136'],
+  ['Open', '6'],
+] as const
+const METRICS_CLASS = 'grid grid-cols-3 gap-2 tabular-nums'
+const GUIDE = '/docs/dev/moderation/process-reports'
 
 interface Values extends Record<string, unknown> {
   action: boolean
-  content: string
+  content: boolean
   description: string
   footer: boolean
   headerBorder: boolean
+  icon: boolean
+  interactive: boolean
+  selected: boolean
   size: 'default' | 'sm'
   title: string
+  variant: 'default' | 'secondary'
 }
 
 export default definePlayground<Values>({
   initial: {
-    action: false,
-    content: 'A roundup of the top threads.',
-    description: 'Sent every Monday at 9:00',
+    action: true,
+    content: true,
+    description: 'Reports from the past 7 days',
     footer: true,
     headerBorder: false,
+    icon: true,
+    interactive: true,
+    selected: false,
     size: 'default',
-    title: 'Weekly digest',
+    title: 'Community reports',
+    variant: 'default',
   },
-  presets: [
-    { label: 'default', values: { size: 'default' } },
-    { label: 'sm', values: { size: 'sm' } },
-  ],
   controls: {
     size: { kind: 'select' },
+    variant: { kind: 'select' },
+    interactive: { kind: 'boolean' },
+    selected: { kind: 'boolean' },
     children: {
       kind: 'custom',
       render: ({ id, set, values }) => (
@@ -61,12 +80,6 @@ export default definePlayground<Values>({
             onChange={(description) => set({ description })}
             placeholder="CardDescription"
             value={values.description}
-          />
-          <PlaygroundText
-            id={`${id}-content`}
-            onChange={(content) => set({ content })}
-            placeholder="CardContent"
-            value={values.content}
           />
           <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
             {PARTS.map(([key, label]) => (
@@ -84,39 +97,110 @@ export default definePlayground<Values>({
       ),
     },
   },
-  render: (values) => (
-    <Card className="w-xs" size={values.size}>
+  render: (values, set) => (
+    <Card
+      className="w-100 max-w-full"
+      interactive={values.interactive}
+      selected={values.selected}
+      size={values.size}
+      variant={values.variant}
+    >
       <CardHeader className={values.headerBorder ? 'border-b' : undefined}>
-        <CardTitle>{values.title || 'Card'}</CardTitle>
-        {values.description ? (
+        {values.icon && (
+          <CardIcon>
+            <ShieldCheckIcon aria-hidden weight="duotone" />
+          </CardIcon>
+        )}
+        <CardTitle>
+          {values.interactive ? (
+            <button
+              aria-pressed={values.selected}
+              className="text-start"
+              onClick={() => set({ selected: !values.selected })}
+              type="button"
+            >
+              {values.title || 'Card'}
+            </button>
+          ) : (
+            values.title || 'Card'
+          )}
+        </CardTitle>
+        {values.description && (
           <CardDescription>{values.description}</CardDescription>
-        ) : null}
-        {values.action ? (
+        )}
+        {values.action && (
           <CardAction>
-            <Button size="sm" variant="outline">
-              <PencilIcon aria-hidden weight="duotone" />
-              Edit
-            </Button>
+            <Badge variant="success">Live</Badge>
           </CardAction>
-        ) : null}
+        )}
       </CardHeader>
-      {values.content ? <CardContent>{values.content}</CardContent> : null}
-      {values.footer ? (
-        <CardFooter>
-          <Button variant="outline">Preview email</Button>
+      {values.content && (
+        <CardContent>
+          <dl className={METRICS_CLASS}>
+            {METRICS.map(([label, count]) => (
+              <div key={label}>
+                <dt className="text-muted-foreground text-xs">{label}</dt>
+                <dd className="text-base font-medium">{count}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      )}
+      {values.footer && (
+        <CardFooter className="justify-between">
+          Updated 2 min ago
+          <a
+            className={buttonVariants({ size: 'sm', variant: 'outline' })}
+            href={GUIDE}
+          >
+            <BookOpenIcon aria-hidden weight="duotone" />
+            Read guide
+          </a>
         </CardFooter>
-      ) : null}
+      )}
     </Card>
   ),
   code: (values) => ({
     name: 'Card',
-    props: { size: unlessDefault(values.size, 'default') },
+    props: {
+      interactive: values.interactive,
+      selected: values.interactive
+        ? { expression: 'selected' }
+        : values.selected,
+      size: unlessDefault(values.size, 'default'),
+      variant: unlessDefault(values.variant, 'default'),
+    },
     children: [
       {
         name: 'CardHeader',
         props: { className: values.headerBorder ? 'border-b' : undefined },
         children: [
-          { name: 'CardTitle', children: [values.title || 'Card'] },
+          values.icon && {
+            name: 'CardIcon',
+            children: [
+              {
+                name: 'ShieldCheckIcon',
+                props: { 'aria-hidden': true, weight: 'duotone' },
+              },
+            ],
+          },
+          {
+            name: 'CardTitle',
+            children: [
+              values.interactive
+                ? {
+                    name: 'button',
+                    props: {
+                      'aria-pressed': { expression: 'selected' },
+                      className: 'text-start',
+                      onClick: { expression: '() => setSelected(!selected)' },
+                      type: 'button',
+                    },
+                    children: [values.title || 'Card'],
+                  }
+                : values.title || 'Card',
+            ],
+          },
           values.description
             ? { name: 'CardDescription', children: [values.description] }
             : null,
@@ -124,30 +208,59 @@ export default definePlayground<Values>({
             name: 'CardAction',
             children: [
               {
-                name: 'Button',
-                props: { size: 'sm', variant: 'outline' },
-                children: [
-                  {
-                    name: 'PencilIcon',
-                    props: { 'aria-hidden': true, weight: 'duotone' },
-                  },
-                  'Edit',
-                ],
+                name: 'Badge',
+                props: { variant: 'success' },
+                children: ['Live'],
               },
             ],
           },
         ],
       },
-      values.content
-        ? { name: 'CardContent', children: [values.content] }
-        : null,
-      values.footer && {
-        name: 'CardFooter',
+      values.content && {
+        name: 'CardContent',
         children: [
           {
-            name: 'Button',
-            props: { variant: 'outline' },
-            children: ['Preview email'],
+            name: 'dl',
+            props: { className: METRICS_CLASS },
+            children: METRICS.map(([label, count]) => ({
+              name: 'div',
+              children: [
+                {
+                  name: 'dt',
+                  props: { className: 'text-muted-foreground text-xs' },
+                  children: [label],
+                },
+                {
+                  name: 'dd',
+                  props: { className: 'text-base font-medium' },
+                  children: [count],
+                },
+              ],
+            })),
+          },
+        ],
+      },
+      values.footer && {
+        name: 'CardFooter',
+        props: { className: 'justify-between' },
+        children: [
+          'Updated 2 min ago',
+          {
+            name: 'a',
+            props: {
+              className: {
+                expression:
+                  "buttonVariants({ size: 'sm', variant: 'outline' })",
+              },
+              href: GUIDE,
+            },
+            children: [
+              {
+                name: 'BookOpenIcon',
+                props: { 'aria-hidden': true, weight: 'duotone' },
+              },
+              'Read guide',
+            ],
           },
         ],
       },

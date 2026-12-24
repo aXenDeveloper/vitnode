@@ -23,6 +23,14 @@ bun run test             # vitest across packages (incl. integration); cached by
 - i18n: `bun run i18n:check | i18n:create | i18n:update | i18n:update:ai` (proxied to `apps/api`).
 - Seeded admin account for driving the app locally: `test@test.com` / `Test123!`.
 
+## How to work
+
+- **Testing:** run the tests for what you changed, once. When the task is done, run `bun run lint:fix` and the full `bun run test` once. Don't re-run passing tests, benchmark or compare old and new unless asked or the task is about performance. Check as much as you need to for migrations, auth, permissions and bugs that are hard to reproduce.
+- **UI checks:** after a UI change, open the affected screen once at phone width and once at desktop width. Leave the deep checks (slow-load layout shift, 320px and short windows, frame-by-frame animation) for `/vitnode-finish-work`, unless the task is about one of them.
+- **Scope:** do what was asked. List other problems you notice at the end and leave them alone.
+- **New screens and components:** build 3 clearly different directions with real data and let the user pick. Then have a fresh subagent critique the chosen one like a picky designer, and do at most two rounds of fixes. Skip this for small changes to an existing screen.
+- **Reporting:** before a large task, say in a sentence or two what you plan to do. At the end, say what is still weak and what you couldn't check.
+
 ## Layout and architecture
 
 - `packages/api` → `@vitnode/api`: the backend. Hono API, Drizzle schema (`src/database`), Content Engine server (`src/content`), emails, events, WebSocket/Cloudflare runtime, and the `vitnode` CLI (`scripts/cli`, built with tsdown to `dist/scripts`).
@@ -85,7 +93,7 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 
 ### UI rules
 
-- For single-task pages and dialogs (auth, confirmations, access and system states), use the shared `Frame` design. Center the icon or illustration, title and short description together in `FramePanel`. For SSO, show the configured provider logo above the title throughout the flow, with the provider initial as a fallback. Keep fields, options and long text start-aligned. Put secondary actions such as Back, Cancel and recovery in `FrameFooter`. Use `ConfirmActionAlertDialog` for standard confirmations, `AlertDialogContent` with its `footer` for custom alerts, or `<DialogContent framed>` with one Frame for stepped forms. Preserve accessible dialog titles, focus restoration and reduced motion. Match loading skeletons to the finished layout. Keep dashboards, tables and full editors start-aligned.
+- For single-task pages and dialogs (auth, confirmations, access and system states), use `<Card variant="secondary">`. Center the icon or illustration, title and short description together in `CardPanel`. For SSO, show the configured provider logo above the title throughout the flow, with the provider initial as a fallback. Keep fields, options and long text start-aligned. Put secondary actions such as Back, Cancel and recovery in `CardFooter`. Use `ConfirmActionAlertDialog` for standard confirmations, `AlertDialogContent` with its `footer` for custom alerts, or `<DialogContent framed>` with one secondary Card for stepped forms. Preserve accessible dialog titles, focus restoration and reduced motion. Match loading skeletons to the finished layout. Keep dashboards, tables and full editors start-aligned.
 - Mobile-first. Semantic tokens (`bg-background`, `text-foreground`); 3–5 colors, no prominent purple/violet; overriding a background means overriding its text color.
 - Never change the primary colors: don't edit `--primary`/`--primary-foreground`, and don't add variants or text-only tokens (like a `--primary-text` for dark mode) that change how `text-primary`, `bg-primary` or `var(--primary)` look.
 - Use named imports from `@phosphor-icons/react/ssr` for static icons and set `weight="duotone"` in JSX, except line-only icons (open strokes with no closed shape: `FunnelSimple`, `List`, `Plus`, `X`, `Check`, carets, arrows, text formatting), whose duotone paints a box behind the lines: leave them regular, and wrap one passed to a component that renders duotone (icon maps, `icon` props) with `lineIcon` from `@vitnode/core/lib/line-icon` at module level. Mark decorative icons `aria-hidden`. Use `import type { Icon as PhosphorIcon } from '@phosphor-icons/react'` for the component type. Render names from the picker with `DynamicIcon`.
@@ -94,8 +102,17 @@ Every plugin exports a frontend half (`src/config.tsx` → `buildPlugin` from `@
 - A number that changes on screen (counts, totals, prices, scores, live stats) rolls to its new value with `SlidingNumber` from `@vitnode/core/components/ui/sliding-number`; pass an `Intl.NumberFormat` as `formatter` for grouping, currency or units. Never hand-roll a count-up (`requestAnimationFrame`, timers, `textContent` writes, CSS counters) or swap the text bare. `Counter` already uses it.
 - Tailwind scale only (no `p-[16px]`); spacing with `gap-*`, never `space-*`, never mixing margin/padding with gap on one element; avoid floats/absolute positioning. Body text `leading-relaxed`, ≥14px; `text-balance`/`text-pretty` on headings.
 - Any screen, dialog or table must work from a 320px phone to a wide desktop, and in short windows. Use the `responsive-strategy` skill when you build or change layout: content decides the breakpoints, footer buttons of a dialog stay on one line when they fit, and nothing scrolls the page sideways.
-- After a UI change, check that content doesn't jump: on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
-- When an action makes content appear, disappear or reorder (mark an answer, change a sort, a block that opens), animate it with the `emil-animations` skill so nothing jumps: open and close its space (`grid-rows-[0fr]`→`[1fr]`) instead of popping it in, move reordered items from their old place (FLIP), and keep leaving content on screen until it has folded away. Use `transform` and `opacity`, 150–300 ms, ease-out to enter, ease-in-out to move, exits faster than enters. No motion on page load or for keyboard navigation, and an opacity-only path for reduced motion. Check it frame by frame, and make sure that content on screen never shows through the content passing over it.
+- Every page below a top-level section has a visible back link above its title, on phones and desktop: detail, create, edit, settings and nested list pages, plus their loading, empty and error states. Only the pages a main nav or tab bar item opens (home, `/forum`, an AdminCP section) go without.
+  - Use `PageTitle`'s `back={{ href, label }}`. A page with its own header builds the same link: `ArrowLeftIcon` with `rtl:rotate-180`, then a label that names the destination ("Back to users"), and `data-page-transition="back"`.
+  - It's a real link to the parent page, so it also works when someone lands there from a shared link. Never use a bare `history.back()`. Breadcrumbs don't replace it.
+- On phones, a screen should feel like a native iOS app. Check these at phone width:
+  - Touch targets are at least 44px (`pointer-coarse:`), press feedback is instant, and nothing depends on hover.
+  - The main action is within thumb reach. Menus, filters and pickers open in a bottom `Drawer`, and long lists of settings are grouped rows, not side-by-side columns or wide tables.
+  - Fixed and sticky bars clear the notch, the home indicator and the tab bar: `env(safe-area-inset-*)` plus `var(--mobile-nav-offset, 0px)` at the bottom. Use `dvh`, never `vh`, for full-height layouts, and `overscroll-contain` on scrolling panels inside overlays.
+  - Going back returns people to the same scroll position, filters and tab, so keep that state in the URL. Leave the screen edges free for the system's back swipe: no carousel or drag gesture may start there.
+  - Inputs use text of at least 16px, so iOS doesn't zoom, with the matching `type`, `inputMode`, `autoComplete` and `enterKeyHint`. The keyboard never covers the focused field or its save button.
+- Content must not jump (deep check, see “How to work”): on a slow load, when data arrives, and after actions (save, pin, follow, toggles, labels that change). If anything moves that the user didn't move right then, fix it with the `emil-fix-layout-shift` skill: reserve the final size up front, never hide, fade or delay content to mask it.
+- When an action makes content appear, disappear or reorder (mark an answer, change a sort, a block that opens), animate it with the `emil-animations` skill so nothing jumps: open and close its space (`grid-rows-[0fr]`→`[1fr]`) instead of popping it in, move reordered items from their old place (FLIP), and keep leaving content on screen until it has folded away. Use `transform` and `opacity`, 150–300 ms, ease-out to enter, ease-in-out to move, exits faster than enters. No motion on page load or for keyboard navigation, and an opacity-only path for reduced motion. In the deep check, go through it frame by frame. Make sure that content on screen never shows through the content passing over it.
 - Use view transitions more: every route change should move like one product. Use the `page-transitions` skill when you add a page, a layout, a tab bar or a list that opens a detail page. The runtime in `packages/vitnode/src/tanstack/view-transitions` picks the motion by itself (forward, back, tab or fade); your part is to mark the page:
   - A list row and its detail page share the title, and the cover or avatar when both show it: `sharedItemPart(path, "title")` in the row, `sharedPagePart("title")` on the page. At most three small parts, on an element that hugs its text or image, never on a whole card.
   - A layout with its own title, tabs or side nav wraps its children in `PageRegion`, so only the panel moves.
@@ -127,7 +144,12 @@ The `responsive-strategy`, `page-transitions` and `ux-writing` skills are pinned
 ### Pull requests
 
 - Target `canary` and prefix the PR title with a Conventional Commits type (`feat:`, `fix:`, `refactor:`, `perf:`, `docs:`, `style:`, `test:`, `chore:`, etc., with optional scope like `feat(forum): ...`) — enforced by `.github/workflows/lint-pr.yml` and used for auto-labeling.
-- When creating a PR on GitHub with UI or visual changes, take screenshots of the affected views/states and attach them to the PR description.
+- Every PR your agents open should include:
+  - Overview
+  - Before/after screenshots of the affected views and states, attached to the PR description (write "No visual changes" when there are none)
+  - Risk level
+  - Security audit
+  - Performance audit
 
 ## Testing
 

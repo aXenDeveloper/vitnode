@@ -1,5 +1,10 @@
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
-import { AutoFormCombobox } from '@vitnode/core/components/form/fields/combobox'
+import {
+  AutoFormCombobox,
+  type ComboboxAsyncItem,
+} from '@vitnode/core/components/form/fields/combobox'
+import { Avatar, AvatarFallback } from '@vitnode/core/components/ui/avatar'
+import { ComboboxMatch } from '@vitnode/core/components/ui/combobox'
 import { z } from 'zod'
 
 import { definePlayground, PlaygroundSelect } from '../shell'
@@ -15,56 +20,130 @@ interface Values extends Record<string, unknown> {
   showClear: boolean
 }
 
-const CATEGORIES = [
-  { group: 'Community', label: 'Announcements', value: 'announcements' },
-  { group: 'Community', label: 'General discussion', value: 'general' },
-  { group: 'Community', label: 'Off-topic', value: 'off-topic' },
-  { group: 'Help', label: 'Help & support', value: 'support' },
-  { group: 'Help', label: 'Bug reports', value: 'bugs' },
-  { group: 'Make', label: 'Plugins & themes', value: 'plugins' },
-  { group: 'Make', label: 'Showcase', value: 'showcase' },
+const REVIEWERS = [
+  {
+    group: 'Design',
+    label: 'Mila Chen',
+    role: 'Product designer',
+    value: 'mila',
+  },
+  { group: 'Design', label: 'Jon Bell', role: 'Design lead', value: 'jon' },
+  {
+    group: 'Design',
+    label: 'Priya Shah',
+    role: 'Brand designer',
+    value: 'priya',
+  },
+  {
+    group: 'Engineering',
+    label: 'Sara Ali',
+    role: 'Staff engineer',
+    value: 'sara',
+  },
+  {
+    group: 'Engineering',
+    label: 'Leo Martins',
+    role: 'Frontend',
+    value: 'leo',
+  },
+  {
+    group: 'Engineering',
+    label: 'Nina Petrova',
+    role: 'Backend',
+    value: 'nina',
+  },
+  { group: 'Engineering', label: 'Tom Becker', role: 'iOS', value: 'tom' },
+  {
+    group: 'Product',
+    label: 'Elif Kaya',
+    role: 'Head of product',
+    value: 'elif',
+  },
+  {
+    group: 'Product',
+    label: 'Daniel Park',
+    role: 'Product manager',
+    value: 'daniel',
+  },
 ] as const
 
-const VALUES = CATEGORIES.map((category) => category.value) as [
-  (typeof CATEGORIES)[number]['value'],
-  ...(typeof CATEGORIES)[number]['value'][],
-]
-
-const single = z.object({ category: z.enum(VALUES) })
+const roles = new Map<string, string>(
+  REVIEWERS.map(({ value, role }) => [value, role]),
+)
+const members = REVIEWERS.map(({ label, value }) => ({ label, value }))
+const reviewer = z.enum(members.map(({ value }) => value))
+const single = z.object({ reviewers: reviewer })
 const multiple = z.object({
-  category: z
-    .array(z.enum(VALUES))
-    .min(1, 'Pick at least one category.')
-    .default(['general', 'support', 'plugins', 'showcase']),
+  reviewers: z
+    .array(reviewer)
+    .min(1, 'Pick at least one reviewer.')
+    .default(['mila', 'sara']),
 })
 
-const SINGLE = {
-  description: 'Where your thread will be posted.',
-  label: 'Category',
+const ReviewerAvatar = ({
+  name,
+  compact = false,
+}: {
+  compact?: boolean
+  name: string
+}) => (
+  <Avatar aria-hidden className={compact ? 'size-5' : 'size-6'}>
+    <AvatarFallback className="bg-foreground/5 text-muted-foreground text-[0.625rem]">
+      {name
+        .split(' ')
+        .map((part) => part[0])
+        .join('')}
+    </AvatarFallback>
+  </Avatar>
+)
+
+const renderReviewer = ({ label, value }: ComboboxAsyncItem) => (
+  <>
+    <ReviewerAvatar name={label} />
+    <span className="flex min-w-0 items-baseline gap-2">
+      <span className="shrink-0">
+        <ComboboxMatch>{label}</ComboboxMatch>
+      </span>
+      <span className="text-muted-foreground truncate text-xs">
+        {roles.get(value)}
+      </span>
+    </span>
+  </>
+)
+
+const renderReviewerChip = ({ label }: ComboboxAsyncItem) => (
+  <span className="flex min-w-0 items-center gap-1.5">
+    <ReviewerAvatar compact name={label} />
+    <span className="truncate">{label}</span>
+  </span>
+)
+
+const MULTIPLE = {
+  description: '',
+  disabled: false,
+  label: 'Reviewers',
+  labels: 'grouped',
   maxVisibleChips: 0,
-  multiple: false,
-  placeholder: 'Search categories…',
-} satisfies Partial<Values>
+  multiple: true,
+  placeholder: 'Add reviewers…',
+  showClear: false,
+} satisfies Values
 
 export default definePlayground<Values>({
-  initial: {
-    ...SINGLE,
-    disabled: false,
-    labels: 'flat',
-    showClear: false,
-  },
+  initial: MULTIPLE,
   presets: [
-    { label: 'single', values: SINGLE },
+    { label: 'multiple', values: MULTIPLE },
     {
-      label: 'multiple',
+      label: 'single',
       values: {
-        description: 'Only the first 3 show up.',
-        label: 'Cross-post to',
-        maxVisibleChips: 3,
-        multiple: true,
-        placeholder: 'Add a category…',
+        ...MULTIPLE,
+        label: 'Reviewer',
+        multiple: false,
+        placeholder: 'Find a reviewer…',
+        showClear: true,
       },
     },
+    { label: 'limited', values: { ...MULTIPLE, maxVisibleChips: 1 } },
   ],
   controls: {
     label: { kind: 'text' },
@@ -92,22 +171,18 @@ export default definePlayground<Values>({
   },
   render: (values) => (
     <AutoForm
-      className="w-80"
+      className="w-full max-w-105"
       disableBeforeUnload
       fields={[
         {
-          id: 'category',
+          id: 'reviewers',
           component: (props) => (
             <AutoFormCombobox
               {...props}
               description={values.description || undefined}
               disabled={values.disabled}
               label={values.label || undefined}
-              labels={
-                values.labels === 'grouped'
-                  ? [...CATEGORIES]
-                  : CATEGORIES.map(({ label, value }) => ({ label, value }))
-              }
+              labels={values.labels === 'grouped' ? [...REVIEWERS] : members}
               maxVisibleChips={
                 values.multiple && values.maxVisibleChips > 0
                   ? values.maxVisibleChips
@@ -115,6 +190,8 @@ export default definePlayground<Values>({
               }
               multiple={values.multiple}
               placeholder={values.placeholder || undefined}
+              renderChip={renderReviewerChip}
+              renderItem={renderReviewer}
               showClear={!values.multiple && values.showClear}
             />
           ),
@@ -122,7 +199,7 @@ export default definePlayground<Values>({
       ]}
       formSchema={values.multiple ? multiple : single}
       key={String(values.multiple)}
-      layout={(rendered) => <>{rendered.category}</>}
+      layout={(rendered) => <>{rendered.reviewers}</>}
     />
   ),
   code: (values) => ({
@@ -133,7 +210,7 @@ export default definePlayground<Values>({
       description: values.description || undefined,
       labels: {
         expression:
-          values.labels === 'grouped' ? 'groupedCategories' : 'categories',
+          values.labels === 'grouped' ? 'groupedReviewers' : 'members',
       },
       placeholder: values.placeholder || undefined,
       multiple: values.multiple,
@@ -141,6 +218,10 @@ export default definePlayground<Values>({
         values.multiple && values.maxVisibleChips > 0
           ? values.maxVisibleChips
           : undefined,
+      renderItem: { expression: 'renderReviewer' },
+      renderChip: values.multiple
+        ? { expression: 'renderReviewerChip' }
+        : undefined,
       showClear: !values.multiple && values.showClear,
       disabled: values.disabled,
     },

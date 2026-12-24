@@ -1,11 +1,11 @@
-import { UserIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { UserIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
-import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form";
+import { PickerClear } from "@/components/ui/picker-trigger";
 import { UserFormat } from "@/components/user-format";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
@@ -137,7 +137,7 @@ export const AutoFormUser = ({
   );
 
   const value = typeof field.value === "number" ? field.value : null;
-  const clearButton = clearable && value !== null;
+  const clearButton = clearable && value !== null && !disabled;
   const current =
     value === null
       ? null
@@ -187,19 +187,10 @@ export const AutoFormUser = ({
         />
 
         {clearButton && (
-          <Button
-            aria-label={t("remove")}
-            className="absolute end-8 top-1/2 size-6 -translate-y-1/2"
-            disabled={disabled}
-            onClick={() => {
-              field.onChange(null);
-            }}
-            size="icon"
-            type="button"
-            variant="ghost"
-          >
-            <XIcon aria-hidden className="size-4" />
-          </Button>
+          <PickerClear
+            label={t("remove")}
+            onClear={() => field.onChange(null)}
+          />
         )}
       </div>
 

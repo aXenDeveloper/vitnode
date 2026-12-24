@@ -48,7 +48,7 @@ export const HeadRowDataTable = <T extends DataTableTMin>({
   };
 
   return (
-    <TableHeader className="bg-muted/60">
+    <TableHeader>
       <TableRow className="hover:bg-transparent">
         {columns.map(column => (
           <TableHead
@@ -60,8 +60,9 @@ export const HeadRowDataTable = <T extends DataTableTMin>({
             )}
             data-pinned={isPinnedColumn(column) ? "end" : undefined}
             key={column.id ?? String(column.accessorKey)}
+            scope="col"
           >
-            {isOrderable(column) && column.accessorKey ? (
+            {isOrderable(column) && column.accessorKey != null ? (
               <OrderTableHeadDataTable
                 align={column.align}
                 id={column.accessorKey}

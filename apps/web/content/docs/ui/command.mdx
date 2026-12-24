@@ -4,6 +4,10 @@ description: A command menu with search, groups and keyboard navigation, for fin
 icon: Command
 ---
 
+Use a command menu to find an action by name. Try typing `profile`, then press
+<kbd>Enter</kbd> to select it. With the search field focused, <kbd>Alt</kbd> +
+<kbd>1</kbd> selects **New topic** when it’s visible.
+
 ## Preview
 
 <Playground
@@ -63,20 +67,29 @@ import {
 Typing filters the list, best matches first, and hides empty groups. Command is
 built on [cmdk](https://cmdk.paco.me), so every cmdk prop works.
 
+Results update immediately as you type. Long lists scroll inside the menu,
+keeping the input in place.
+
 ## Groups, icons and shortcuts
 
 `CommandGroup` takes a `heading`, and `CommandSeparator` splits groups. Icons go
-first and are sized for you. `CommandShortcut` is only a label: bind the keys
-yourself.
+first. A leading SVG gets its own tile. Use `CommandShortcut` with a
+[`Kbd`](/docs/ui/kbd) for each key. Bind the shortcut yourself.
+
+Set `value` to the action name so the key labels stay out of search results.
 
 ```tsx
 import { UserIcon } from '@phosphor-icons/react/ssr'
+import { Kbd } from '@vitnode/core/components/ui/kbd'
 
 <CommandGroup heading="Settings">
-  <CommandItem>
+  <CommandItem value="Profile">
     <UserIcon aria-hidden weight="duotone" />
     <span>Profile</span>
-    <CommandShortcut>⌘P</CommandShortcut>
+    <CommandShortcut>
+      <Kbd>Alt</Kbd>
+      <Kbd>3</Kbd>
+    </CommandShortcut>
   </CommandItem>
 </CommandGroup>
 <CommandSeparator />
@@ -125,9 +138,12 @@ React.useEffect(() => {
 }, [])
 
 <CommandDialog onOpenChange={setOpen} open={open}>
-  <Command>
-    <CommandInput placeholder="What do you need?" />
-    <CommandList>...</CommandList>
+  <Command label="Search commands">
+    <CommandInput hint="↵ Enter" placeholder="What do you need?" />
+    <CommandList>
+      <CommandEmpty>No commands match. Try fewer letters.</CommandEmpty>
+      <CommandItem onSelect={() => setOpen(false)}>Close menu</CommandItem>
+    </CommandList>
   </Command>
 </CommandDialog>
 ```
@@ -146,7 +162,7 @@ Show the shortcut next to the trigger with [`Kbd`](/docs/ui/kbd), like the demo.
 <Preview name="command-async" />
 
 To search an API, set `shouldFilter={false}` and render what your query
-returns. The AdminCP search works this way.
+returns. Keep the current query in the input while results load.
 
 ```tsx
 <Command label="Search members" shouldFilter={false}>
@@ -209,6 +225,12 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
   }}
 />
+
+### CommandInput
+
+`CommandInput` accepts the input props from cmdk. Pass a short keyboard cue
+as `hint` (a React node). It’s hidden on touchscreens and when the field is
+narrow. Give the input an accessible name with `label` on `Command`.
 
 ### CommandItem
 

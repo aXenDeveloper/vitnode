@@ -1,3 +1,10 @@
+import {
+  BellIcon,
+  DotsThreeOutlineIcon,
+  GearIcon,
+  SignOutIcon,
+  UserCircleIcon,
+} from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
   DropdownMenu,
@@ -5,13 +12,19 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
 
 import type { JsxNode } from '../jsx-code'
 
+import { iconNode } from '../jsx-code'
 import { definePlayground, unlessDefault } from '../shell'
 
 interface Values extends Record<string, unknown> {
@@ -37,7 +50,7 @@ export default definePlayground<Values>({
     inset: false,
     side: 'bottom',
     sideOffset: 4,
-    variant: 'default',
+    variant: 'destructive',
   },
   controls: {
     side: { kind: 'select' },
@@ -51,7 +64,12 @@ export default definePlayground<Values>({
   render: (values) => (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline">Open menu</Button>}
+        render={
+          <Button variant="outline">
+            <DotsThreeOutlineIcon aria-hidden weight="duotone" />
+            Open menu
+          </Button>
+        }
       />
       <DropdownMenuContent
         align={values.align}
@@ -62,18 +80,39 @@ export default definePlayground<Values>({
       >
         <DropdownMenuLabel inset={values.inset}>My account</DropdownMenuLabel>
         <DropdownMenuItem inset={values.inset}>
+          {!values.inset && <UserCircleIcon aria-hidden weight="duotone" />}
           Profile
           <DropdownMenuShortcut>⇧⌘P</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuItem disabled={values.disabled} inset={values.inset}>
+          {!values.inset && <GearIcon aria-hidden weight="duotone" />}
           Settings
           <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger inset={values.inset}>
+            {!values.inset && <BellIcon aria-hidden weight="duotone" />}
+            Notifications
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup defaultValue="mentions">
+              <DropdownMenuRadioItem value="all">
+                All activity
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="mentions">
+                Mentions only
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="none">Off</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuCheckboxItem defaultChecked>
           Show online status
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem inset={values.inset} variant={values.variant}>
+          {!values.inset && <SignOutIcon aria-hidden weight="duotone" />}
           Sign out
           <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
         </DropdownMenuItem>
@@ -87,7 +126,8 @@ export default definePlayground<Values>({
         name: 'DropdownMenuTrigger',
         props: {
           render: {
-            expression: '<Button variant="outline">Open menu</Button>',
+            expression:
+              '<Button variant="outline"><DotsThreeOutlineIcon aria-hidden weight="duotone" />Open menu</Button>',
           },
         },
       },
@@ -109,12 +149,60 @@ export default definePlayground<Values>({
           {
             name: 'DropdownMenuItem',
             props: { inset: values.inset },
-            children: ['Profile', shortcut('⇧⌘P')],
+            children: [
+              !values.inset && iconNode('UserCircleIcon'),
+              'Profile',
+              shortcut('⇧⌘P'),
+            ],
           },
           {
             name: 'DropdownMenuItem',
             props: { inset: values.inset, disabled: values.disabled },
-            children: ['Settings', shortcut('⌘S')],
+            children: [
+              !values.inset && iconNode('GearIcon'),
+              'Settings',
+              shortcut('⌘S'),
+            ],
+          },
+          { name: 'DropdownMenuSeparator' },
+          {
+            name: 'DropdownMenuSub',
+            children: [
+              {
+                name: 'DropdownMenuSubTrigger',
+                props: { inset: values.inset },
+                children: [
+                  !values.inset && iconNode('BellIcon'),
+                  'Notifications',
+                ],
+              },
+              {
+                name: 'DropdownMenuSubContent',
+                children: [
+                  {
+                    name: 'DropdownMenuRadioGroup',
+                    props: { defaultValue: 'mentions' },
+                    children: [
+                      {
+                        name: 'DropdownMenuRadioItem',
+                        props: { value: 'all' },
+                        children: ['All activity'],
+                      },
+                      {
+                        name: 'DropdownMenuRadioItem',
+                        props: { value: 'mentions' },
+                        children: ['Mentions only'],
+                      },
+                      {
+                        name: 'DropdownMenuRadioItem',
+                        props: { value: 'none' },
+                        children: ['Off'],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
           },
           {
             name: 'DropdownMenuCheckboxItem',
@@ -128,7 +216,11 @@ export default definePlayground<Values>({
               inset: values.inset,
               variant: unlessDefault(values.variant, 'default'),
             },
-            children: ['Sign out', shortcut('⇧⌘Q')],
+            children: [
+              !values.inset && iconNode('SignOutIcon'),
+              'Sign out',
+              shortcut('⇧⌘Q'),
+            ],
           },
         ],
       },

@@ -9,17 +9,17 @@ import { useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
 
 import type { PluginRow } from "./plugin-rows";
 import type { PluginTone } from "./plugin-tone";
@@ -278,18 +278,22 @@ export const PluginList = ({
   const t = useTranslations("admin.system.plugins.installed");
 
   return (
-    <Frame aria-labelledby="installed-plugins-title" render={<section />}>
-      <FrameHeader>
-        <FrameTitle id="installed-plugins-title" render={<h2 />}>
+    <Card
+      aria-labelledby="installed-plugins-title"
+      render={<section />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle id="installed-plugins-title" render={<h2 />}>
           {t("title")}
-        </FrameTitle>
-        <FrameDescription>
+        </CardTitle>
+        <CardDescription>
           {t("desc", {
             count: rows.filter(row => row.kind === "plugin").length,
           })}
-        </FrameDescription>
-      </FrameHeader>
-      <FramePanel render={<ul />}>
+        </CardDescription>
+      </CardHeader>
+      <CardPanel render={<ul />}>
         {rows.map(row => (
           <PluginListRow
             coreVersion={coreVersion}
@@ -298,7 +302,7 @@ export const PluginList = ({
             row={row}
           />
         ))}
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };

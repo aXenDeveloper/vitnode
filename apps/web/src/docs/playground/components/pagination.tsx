@@ -8,6 +8,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@vitnode/core/components/ui/pagination'
+import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
 import React from 'react'
 
 import type { JsxNode, JsxValue } from '../jsx-code'
@@ -117,7 +118,7 @@ export default definePlayground<Values>({
     nextText: '',
     page: 2,
     previousText: '',
-    size: 'icon',
+    size: 'icon-sm',
     total: 12,
   },
   controls: {
@@ -162,11 +163,15 @@ export default definePlayground<Values>({
           </PaginationItem>
           <PaginationItem className="sm:hidden">
             <span className="text-muted-foreground px-2 text-sm tabular-nums">
-              Page {page} of {values.total}
+              Page <SlidingNumber value={page} /> of{' '}
+              <SlidingNumber value={values.total} />
             </span>
           </PaginationItem>
-          {slotsOf(values).map((slot) => (
-            <PaginationItem className="hidden sm:block" key={slot}>
+          {slotsOf(values).map((slot, index) => (
+            <PaginationItem
+              className="hidden sm:block"
+              key={values.ellipsis && index === 2 ? 'middle' : slot}
+            >
               {typeof slot === 'number' ? (
                 <PaginationLink
                   href={`?page=${slot}`}
@@ -174,7 +179,11 @@ export default definePlayground<Values>({
                   onClick={goTo(set, slot)}
                   size={values.size}
                 >
-                  {slot}
+                  {values.ellipsis && index === 2 ? (
+                    <SlidingNumber value={slot} />
+                  ) : (
+                    slot
+                  )}
                 </PaginationLink>
               ) : (
                 <PaginationEllipsis />
@@ -237,7 +246,7 @@ export default definePlayground<Values>({
                       props: {
                         href: `?page=${slot}`,
                         isActive: slot === page,
-                        size: unlessDefault(values.size, 'icon'),
+                        size: unlessDefault(values.size, 'icon-sm'),
                       },
                       children: [String(slot)],
                     }

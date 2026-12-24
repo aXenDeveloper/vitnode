@@ -1,5 +1,6 @@
-import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock'
 import React from 'react'
+
+import { DocsCodeBlock } from '../code-block'
 
 /** A prop value in generated code. `false`, `null` and `undefined` drop the prop. */
 export type JsxValue =
@@ -16,6 +17,12 @@ export interface JsxNode {
   name: string
   props?: Record<string, JsxValue>
 }
+
+/** A decorative duotone Phosphor icon in generated code. */
+export const iconNode = (name: string): JsxNode => ({
+  name,
+  props: { 'aria-hidden': true, weight: 'duotone' },
+})
 
 type TokenKind =
   | 'attr'
@@ -186,29 +193,27 @@ const formatJsx = (nodes: JsxNode | JsxNode[]): Line[] =>
  * without loading a highlighter in the browser.
  */
 export const JsxCodeBlock = ({ code }: { code: JsxNode | JsxNode[] }) => (
-  <CodeBlock className="shiki my-0" keepBackground={false}>
-    <Pre>
-      <code>
-        {formatJsx(code).map((line, lineIndex) => (
-          // Lines have no identity beyond their position in the snippet.
-          // oxlint-disable-next-line react/no-array-index-key
-          <React.Fragment key={lineIndex}>
-            {/* Like Shiki's output: a newline between lines keeps them apart when copied. */}
-            {lineIndex > 0 && '\n'}
-            <span className="line">
-              {line.map((token, tokenIndex) => (
-                <span
-                  // oxlint-disable-next-line react/no-array-index-key
-                  key={tokenIndex}
-                  style={TOKEN_STYLES[token.kind]}
-                >
-                  {token.text}
-                </span>
-              ))}
-            </span>
-          </React.Fragment>
-        ))}
-      </code>
-    </Pre>
-  </CodeBlock>
+  <DocsCodeBlock className="my-0">
+    <code className="language-tsx">
+      {formatJsx(code).map((line, lineIndex) => (
+        // Lines have no identity beyond their position in the snippet.
+        // oxlint-disable-next-line react/no-array-index-key
+        <React.Fragment key={lineIndex}>
+          {/* Like Shiki's output: a newline between lines keeps them apart when copied. */}
+          {lineIndex > 0 && '\n'}
+          <span className="line">
+            {line.map((token, tokenIndex) => (
+              <span
+                // oxlint-disable-next-line react/no-array-index-key
+                key={tokenIndex}
+                style={TOKEN_STYLES[token.kind]}
+              >
+                {token.text}
+              </span>
+            ))}
+          </span>
+        </React.Fragment>
+      ))}
+    </code>
+  </DocsCodeBlock>
 )

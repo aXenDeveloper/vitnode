@@ -44,7 +44,7 @@ const SelectPreview = ({ values }: { values: Values }) => {
         aria-invalid={values['aria-invalid'] || undefined}
         aria-label={values.thumbnail ? 'Visibility' : undefined}
         aria-labelledby={values.thumbnail ? undefined : labelId}
-        className="w-48"
+        className={values.thumbnail ? 'w-48' : 'w-full'}
         size={values.size}
       >
         <SelectValue placeholder={values.placeholder || undefined} />
@@ -62,7 +62,7 @@ const SelectPreview = ({ values }: { values: Values }) => {
   if (values.thumbnail) return select
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-78 max-w-full flex-col gap-2">
       <Label id={labelId}>Visibility</Label>
       {select}
     </div>
@@ -72,7 +72,7 @@ const SelectPreview = ({ values }: { values: Values }) => {
 export default definePlayground<Values>({
   initial: {
     'aria-invalid': false,
-    defaultValue: 'none',
+    defaultValue: 'public',
     disabled: false,
     placeholder: 'Pick visibility',
     size: 'default',
@@ -113,6 +113,7 @@ export default definePlayground<Values>({
           props: {
             'aria-invalid': values['aria-invalid'],
             'aria-labelledby': 'visibility-label',
+            className: 'w-full',
             size: unlessDefault(values.size, 'default'),
           },
           children: [

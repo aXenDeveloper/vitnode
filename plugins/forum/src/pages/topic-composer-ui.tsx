@@ -1,19 +1,18 @@
 import { CheckIcon } from "@phosphor-icons/react/ssr";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@vitnode/core/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@vitnode/core/components/ui/card";
 import { cn } from "cn";
 import React from "react";
 
 /**
- * A titled `Frame` section of the topic composer, shaped like the AdminCP
- * article editor's: icon, title, optional description and header action, with
- * the content in a padded panel.
+ * A titled topic composer card with the same header and padded panel as
+ * the AdminCP article editor.
  */
 export const ComposerFrame = ({
   action,
@@ -37,9 +36,14 @@ export const ComposerFrame = ({
   const titleId = React.useId();
 
   return (
-    <Frame aria-labelledby={titleId} className="w-full" render={<section />}>
-      <FrameHeader>
-        <FrameTitle
+    <Card
+      aria-labelledby={titleId}
+      className="w-full"
+      render={<section />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id={titleId}
           render={<h2 />}
@@ -50,18 +54,16 @@ export const ComposerFrame = ({
             weight="duotone"
           />
           {title}
-        </FrameTitle>
-        {description ? (
-          <FrameDescription>{description}</FrameDescription>
-        ) : null}
-        {action ? <FrameAction>{action}</FrameAction> : null}
-      </FrameHeader>
-      <FramePanel>
+        </CardTitle>
+        {description ? <CardDescription>{description}</CardDescription> : null}
+        {action ? <CardAction>{action}</CardAction> : null}
+      </CardHeader>
+      <CardPanel>
         <div className={cn("flex flex-col gap-4 p-4", panelClassName)}>
           {children}
         </div>
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };
 

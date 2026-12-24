@@ -4,6 +4,9 @@ node_modules
 # Turbo
 .turbo
 
+# Vitest reports
+.vitest
+
 # Local env files
 .env*
 !.env.example

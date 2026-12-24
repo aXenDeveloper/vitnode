@@ -3,13 +3,7 @@ import type { ChartConfig } from '@vitnode/core/components/ui/chart'
 import { defineChart } from '@tanstack/charts'
 import { pie, polar, radialArc } from '@tanstack/charts/polar'
 import { tooltip } from '@tanstack/charts/tooltip'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@vitnode/core/components/ui/card'
+import { Card, CardContent, CardHeader } from '@vitnode/core/components/ui/card'
 import {
   ChartContainer,
   ChartLegend,
@@ -43,7 +37,7 @@ const definition = defineChart({
       inset: 8,
       marks: [
         radialArc(pie(chartData, { value: 'threads' }), {
-          innerRadius: ({ radius }) => radius * 0.5,
+          innerRadius: ({ radius }) => radius * 0.72,
           cornerRadius: 4,
           color: 'category',
           key: 'category',
@@ -59,10 +53,19 @@ const definition = defineChart({
 
 export default function ChartPieExample() {
   return (
-    <Card className="not-prose w-full">
-      <CardHeader>
-        <CardTitle>Threads by category</CardTitle>
-        <CardDescription>Last 30 days</CardDescription>
+    <Card className="not-prose w-full max-w-xl">
+      <CardHeader className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <h3 className="text-muted-foreground text-sm font-medium text-balance">
+            Threads by category
+          </h3>
+          <p className="text-2xl font-medium tracking-tight tabular-nums">
+            {chartData
+              .reduce((total, row) => total + row.threads, 0)
+              .toLocaleString('en-US')}
+          </p>
+        </div>
+        <span className="text-muted-foreground text-xs">Last 30 days</span>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
@@ -70,7 +73,7 @@ export default function ChartPieExample() {
             ariaDescription="Share of new forum threads per category in the last 30 days"
             ariaLabel="Threads by category"
             definition={definition}
-            height={260}
+            height={216}
             renderTooltipBody={({ points }) => (
               <ChartTooltipContent
                 hideLabel

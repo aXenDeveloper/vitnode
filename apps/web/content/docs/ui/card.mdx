@@ -1,26 +1,59 @@
 ---
 title: Card
-description: A surface that groups a title, content and actions into one block.
+description: Group a summary, chart or settings list with its own heading and actions.
 icon: Rectangle
 ---
+
+Use `Card` for a widget, a choice or a group of settings. Select the report card
+to toggle its highlight. **Read guide** opens the moderation guide independently.
 
 ## Preview
 
 <Playground
   name="card"
   type={{
+    variant: {
+      description: 'Choose a raised body or a flatter surface with a fine outline.',
+      type: 'default | secondary',
+      default: 'default',
+    },
     size: {
-      description: 'The default spacing is 20px. Small cards use 16px.',
+      description: 'Use 16px body insets or 12px for a small card.',
       type: 'default | sm',
       default: 'default',
     },
+    interactive: {
+      description: 'Extend a link or button inside `CardTitle` across the card.',
+      type: 'boolean',
+      default: 'false',
+    },
+    selected: {
+      description: 'Highlight the card. Set `aria-pressed` or `aria-current` on its control too.',
+      type: 'boolean',
+      default: 'false',
+    },
     children: {
-      description:
-        'A `CardHeader` with `CardTitle`, `CardDescription` and an optional `CardAction`, then `CardContent` and an optional `CardFooter`.',
+      description: 'Combine a header, CardContent or CardPanel, and an optional footer.',
       type: 'ReactNode',
+    },
+    render: {
+      description: 'Replace the root element, for example with an article or list item.',
+      type: 'ReactElement | ((props, state) => ReactElement)',
     },
   }}
 />
+
+## Variants
+
+The default card lifts the body with a soft shadow. Use `variant="secondary"`
+for a flatter surface with a fine outline. In dark mode, the secondary card
+has a darker frame and body.
+
+<Preview name="card-variants" className="p-3 sm:p-6 *:max-w-160" />
+
+Both styles keep the heading and footer on the frame. Use `CardPanel` for
+rows with their own padding, as in the article history. Use `CardContent`
+for a chart or text, as in the publishing timeline.
 
 ## Usage
 
@@ -32,65 +65,195 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
+  CardIcon,
+  CardPanel,
   CardTitle,
 } from '@vitnode/core/components/ui/card'
 ```
 
-`CardFooter` has a top border and a soft background. An `img` as the first or
-last child goes edge to edge with rounded corners.
-
-## Size
-
-Use `size="sm"` in dense grids and sidebars. The title keeps its size.
+All parts accept `div` props. Use `render` on `CardTitle` to choose a heading
+level. Put `CardIcon` and `CardAction` directly inside `CardHeader` so they
+line up with the title and description.
 
 ```tsx
-<Card size="sm">...</Card>
+<Card render={<article />}>
+  <CardHeader>
+    <CardTitle render={<h3 />}>Community reports</CardTitle>
+    <CardDescription>Reports from the past 7 days</CardDescription>
+  </CardHeader>
+  <CardContent>6 reports need review.</CardContent>
+  <CardFooter>Updated 2 min ago</CardFooter>
+</Card>
 ```
 
-## Header with border
+## Interactive cards
 
-Add `border-b` to `CardHeader` and it gets matching bottom padding.
+Place one link or button directly inside `CardTitle`. It receives keyboard focus
+and draws the focus ring around the card. Use a link for navigation and a
+button for selection. Other controls keep their own targets.
 
 ```tsx
-<CardHeader className="border-b">...</CardHeader>
+import { useState } from 'react'
+
+export const ReportChoice = () => {
+  const [selected, setSelected] = useState(false)
+
+  return (
+    <Card interactive selected={selected} size="sm">
+      <CardHeader>
+        <CardTitle>
+          <button
+            aria-pressed={selected}
+            onClick={() => setSelected(!selected)}
+            type="button"
+          >
+            Community reports
+          </button>
+        </CardTitle>
+        <CardDescription>Include reports in the weekly digest.</CardDescription>
+      </CardHeader>
+    </Card>
+  )
+}
 ```
+
+## Header actions
+
+Place `CardAction` beside `CardTitle` for a time range or a control.
+Use the secondary surface for grouped panels and single-task dialogs.
+
+```tsx
+<Card variant="secondary">
+  <CardHeader>
+    <CardTitle>Reports by status</CardTitle>
+    <CardAction>Last 7 days</CardAction>
+  </CardHeader>
+  <CardContent>136 resolved · 6 open</CardContent>
+</Card>
+```
+
+## Settings rows
+
+<Preview name="card-settings" className="p-3 sm:p-6" />
+
+Use `CardPanel` when the rows supply their own padding.
+The panel draws dividers between direct children. Place [Item](/docs/ui/item)
+rows directly inside it so their edges sit flush with the panel.
+
+For a list, render the panel as a `ul` and each row as an `li`. Put a note
+that applies to the whole list in `CardFooter`.
+
+```tsx
+import { Item, ItemActions, ItemContent } from '@vitnode/core/components/ui/item'
+import { Switch } from '@vitnode/core/components/ui/switch'
+
+<Card variant="secondary">
+  <CardHeader>
+    <CardTitle render={<h2 />}>AI features</CardTitle>
+  </CardHeader>
+  <CardPanel render={<ul />}>
+    {['Semantic search', 'Insights'].map((title) => (
+      <Item key={title} render={<li />}>
+        <ItemContent>{title}</ItemContent>
+        <ItemActions>
+          <Switch aria-label={title} />
+        </ItemActions>
+      </Item>
+    ))}
+  </CardPanel>
+  <CardFooter>Changes apply only to this preview.</CardFooter>
+</Card>
+```
+
+## Cards in a grid
+
+<Preview className="*:max-w-none" name="card-grid" />
+
+Give each group a heading in `CardHeader`. In a grid, `CardPanel` fills the
+remaining height so neighboring panels line up even with different row counts.
 
 ## Border separation
 
 <Preview name="card-border-separation" />
 
-Drop the card padding and let the content draw the lines. `CardAction` keeps a
-header button on the end side.
-
-```tsx
-<Card className="gap-0 p-0">
-  <CardHeader className="items-center px-4 py-2">
-    <CardTitle>Reports</CardTitle>
-    <CardAction>
-      <Button size="sm" variant="outline">
-        Filter
-      </Button>
-    </CardAction>
-  </CardHeader>
-  <CardContent className="border-y px-4 py-3">...</CardContent>
-  <CardFooter className="border-none px-4 py-3">...</CardFooter>
-</Card>
-```
+Add `border-b` to the default `CardHeader` for a divider with matching padding.
+For a full-width image, place it inside an unpadded `CardPanel`.
 
 ## With a link
 
 <Preview name="card-link" />
 
-A slim footer is a good home for a "read more" link.
+Place `CardFooter` last, directly inside `Card`. Its status text and actions
+wrap when space runs out. Use `justify-between` to align them at opposite ends.
+
+## Card patterns
+
+Use these widgets for comparisons, activity charts and billing schedules.
+Each widget has its own import.
+
+### Compact breakdown
 
 ```tsx
-<CardFooter className="py-2">
-  <a className={cn(buttonVariants({ variant: 'link' }), 'px-0')} href="/guide">
-    Read the guide
-  </a>
-</CardFooter>
+import { CompactBreakdown } from '@vitnode/core/components/ui/compact-breakdown'
+
+export const NewMembers = () => (
+  <CompactBreakdown
+    title="New members"
+    items={[
+      { label: 'Invitations', value: 42 },
+      { label: 'Search', value: 28 },
+    ]}
+  />
+)
 ```
 
-## Props
+Choose a period to see how each channel contributes to total revenue.
+`CompactBreakdown` takes labeled values in `items`. Supply a currency
+`formatter` and update `period` in `onPeriodChange` to switch datasets.
 
-All parts take regular `div` props.
+<Preview name="compact-breakdown" className="p-3 sm:p-6 *:max-w-full" />
+
+### Change summary
+
+Use `ChangeSummary` for a short list of changes over one period. Each entry
+in `changes` has a label and a description. Set `direction` and `tone`
+independently. A shorter wait time is an improvement even though the number fell.
+
+<Preview name="change-summary" className="p-3 sm:p-6" />
+
+### Breakdown chart
+
+Pass flat `records` to `BreakdownChart`. A measure counts records or sums a
+numeric field. Dimensions group the records into bars and split each bar into
+segments. Select a legend item to filter the report or focus a bar to inspect it.
+
+<Preview name="breakdown-chart" withoutBackground />
+
+### Billing schedule
+
+`BillingSchedule` edits a single phase. Keep its `value` in state, pass
+`onChange` and provide the available `products` and translated `labels`.
+Change a price or add a discount to compare the first invoice and the phase total.
+The example makes no charges.
+
+<Preview name="billing-schedule" className="*:max-w-full" />
+
+### Tool activity
+
+`ToolActivity` displays one row per tool. Each entry in `calls` corresponds to
+a label in `days`. Dot intensity is relative to that tool’s busiest day.
+Use the arrow keys to inspect a day and **Escape** to clear the selection.
+
+<Preview name="tool-activity" className="p-3 sm:p-6 *:max-w-130" />
+
+### Agent overview
+
+Combine six cards in a responsive grid. Open **Tokens per run** and adjust
+the budget to see which runs would exceed it.
+
+<Preview name="agent-overview" withoutBackground />
+
+## Related
+
+- [Data table](/docs/ui/data-table) for sorting and filtering individual records.
+- [Chart](/docs/ui/chart) for custom visualizations.

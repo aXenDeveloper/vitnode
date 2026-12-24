@@ -9,6 +9,7 @@ import { useFormatter, useLocale, useNow, useTranslations } from "use-intl";
 
 import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
+import { Card, CardFooter, CardPanel } from "@/components/ui/card";
 import {
   DialogContent,
   DialogDescription,
@@ -17,7 +18,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog-surface";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SlidingNumber } from "@/components/ui/sliding-number";
 import { useSignOutAction } from "@/tanstack/auth/actions";
@@ -226,8 +226,8 @@ export const SuspensionDialogContent = ({
     format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <Frame>
-      <FramePanel>
+    <Card variant="secondary">
+      <CardPanel>
         <div className="flex flex-col gap-5 p-4 sm:p-7">
           <DialogHeader className="items-center gap-3 text-center">
             <ProgressIcon served={servedShare(startsAt, endsAt, now)} />
@@ -275,8 +275,8 @@ export const SuspensionDialogContent = ({
             </section>
           ) : null}
         </div>
-      </FramePanel>
-      <FrameFooter className="flex flex-col gap-3 py-3">
+      </CardPanel>
+      <CardFooter className="flex-col flex-nowrap items-stretch gap-3 py-3 text-sm leading-relaxed">
         {status.isPending ? (
           <Skeleton className="h-12 w-full" />
         ) : (
@@ -292,8 +292,8 @@ export const SuspensionDialogContent = ({
           </dl>
         )}
         {import.meta.env.DEV ? <DevSignOut /> : null}
-      </FrameFooter>
-    </Frame>
+      </CardFooter>
+    </Card>
   );
 };
 

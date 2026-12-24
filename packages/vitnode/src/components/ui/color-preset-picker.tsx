@@ -24,21 +24,22 @@ const RING_SPRING: Transition = {
 
 const ColorPresetSwatch = ({
   preset,
+  animate,
   ringLayoutId,
   selected,
 }: {
+  animate: boolean;
   preset: ColorPreset;
   ringLayoutId: string;
   selected: boolean;
 }) => {
   const t = useTranslations("core.global.color_presets");
-  const reducedMotion = useReducedMotion();
 
   return (
     <RadioPrimitive.Root
       aria-label={t(preset.id)}
       className={cn(
-        "focus-visible:ring-ring/50 ease-fluid relative aspect-square w-full cursor-pointer rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.1)] transition-transform duration-150 outline-none focus-visible:ring-3 motion-safe:active:scale-90",
+        "focus-visible:outline-ring ease-fluid inset-ring-foreground/10 relative aspect-square w-full cursor-pointer rounded-full inset-ring transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-90",
         !preset.value && "bg-foreground",
       )}
       style={preset.value ? { backgroundColor: preset.value } : undefined}
@@ -49,7 +50,7 @@ const ColorPresetSwatch = ({
           aria-hidden
           className="border-foreground/70 pointer-events-none absolute -inset-1 rounded-full border-2"
           layoutId={ringLayoutId}
-          transition={reducedMotion ? { duration: 0 } : RING_SPRING}
+          transition={animate ? RING_SPRING : { duration: 0 }}
         />
       )}
     </RadioPrimitive.Root>
@@ -72,6 +73,8 @@ export const ColorPresetPicker = ({
 }) => {
   const t = useTranslations("core.global.color_presets");
   const ringLayoutId = `${React.useId()}-ring`;
+  const reducedMotion = useReducedMotion();
+  const [pointer, setPointer] = React.useState(false);
   const selectedId = getColorPresetId(value);
 
   return (
@@ -82,6 +85,8 @@ export const ColorPresetPicker = ({
           "grid w-60 grid-cols-6 gap-2.5 sm:w-56 sm:grid-cols-8 sm:gap-2",
           className,
         )}
+        onKeyDownCapture={() => setPointer(false)}
+        onPointerDownCapture={() => setPointer(true)}
         onValueChange={(next: unknown) => {
           if (typeof next === "string") onChange?.(getColorPresetValue(next));
         }}
@@ -89,6 +94,7 @@ export const ColorPresetPicker = ({
       >
         {COLOR_PRESETS.map(preset => (
           <ColorPresetSwatch
+            animate={pointer && !reducedMotion}
             key={preset.id}
             preset={preset}
             ringLayoutId={ringLayoutId}

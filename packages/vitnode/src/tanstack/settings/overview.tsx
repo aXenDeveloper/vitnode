@@ -180,6 +180,7 @@ export const OverviewSettings = ({ nameCode }: { nameCode: string }) => {
       preferences={<OverviewTranslation userId={session.user.id} />}
       user={{
         ...profile,
+        id: session.user.id,
         headline: session.user.headline,
         email: session.user.email,
         emailVerified: session.user.emailVerified,

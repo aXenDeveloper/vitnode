@@ -55,7 +55,7 @@ import { fitNamespaceList, MAX_NAMESPACES } from "@/routing";
 /** A resolved sub-item, as the sidebar and the search index read it. */
 export interface AdminNavSubItem {
   href: string;
-  /** On a sub-item, shown in search only. */
+  /** Shown beside the link in the sidebar and search. */
   icon?: React.ReactNode;
   isOpenInNewTab?: boolean;
   title: string;
@@ -87,7 +87,7 @@ export type AdminNavTitle =
 /** A sub-item as declared: a destination, a permission, an un-translated title. */
 export interface AdminNavSubItemDeclaration {
   href: string;
-  /** On a sub-item, shown in search only. */
+  /** Shown beside the link in the sidebar and search. */
   icon?: React.ReactNode;
   isOpenInNewTab?: boolean;
   permission?: PermissionsStaffArgs;

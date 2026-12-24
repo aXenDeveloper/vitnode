@@ -18,20 +18,20 @@ import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
 
 const CONTROLS = {
   Input: {
-    description: 'Only used when your main inbox goes missing.',
+    description: 'Use an address you can access if you’re locked out.',
     error: 'Enter an email like name@example.com.',
     id: 'backup-email',
     label: 'Backup email',
   },
   Switch: {
-    description: 'A short recap, every Monday.',
+    description: 'Get a summary of new topics every Monday.',
     error: 'Confirm your email to get the digest.',
     id: 'digest',
     label: 'Weekly digest',
   },
   Checkbox: {
-    description: 'Ping me when someone writes my name with an @ in front.',
-    error: 'Mentions need an email address on file.',
+    description: 'Email me when someone mentions me.',
+    error: 'Add an email address to receive mentions.',
     id: 'mentions',
     label: 'Mentions',
   },
@@ -61,13 +61,17 @@ const FieldPreview = ({ values }: { values: Values }) => {
   }
   const control =
     values.children === 'Input' ? (
-      <Input {...shared} placeholder="captain@example.com" type="email" />
+      <Input {...shared} placeholder="name@example.com" required type="email" />
     ) : values.children === 'Switch' ? (
       <Switch {...shared} defaultChecked />
     ) : (
       <Checkbox {...shared} defaultChecked />
     )
-  const label = <FieldLabel htmlFor={id}>{sample.label}</FieldLabel>
+  const label = (
+    <FieldLabel htmlFor={id} required={values.children === 'Input'}>
+      {sample.label}
+    </FieldLabel>
+  )
   const help = values.thumbnail ? null : invalid ? (
     <FieldError id={`${id}-help`}>{sample.error}</FieldError>
   ) : (
@@ -92,7 +96,9 @@ const FieldPreview = ({ values }: { values: Values }) => {
     )
 
   return (
-    <FieldGroup className={cn(values.thumbnail ? 'w-56' : 'w-lg')}>
+    <FieldGroup
+      className={cn('max-w-full', values.thumbnail ? 'w-56' : 'w-lg')}
+    >
       <Field
         data-disabled={disabled}
         data-invalid={invalid}
@@ -106,10 +112,10 @@ const FieldPreview = ({ values }: { values: Values }) => {
 
 export default definePlayground<Values>({
   initial: {
-    children: 'Switch',
+    children: 'Input',
     'data-disabled': false,
     'data-invalid': false,
-    orientation: 'horizontal',
+    orientation: 'vertical',
     thumbnail: false,
   },
   presetValues: { thumbnail: true },
@@ -150,14 +156,18 @@ export default definePlayground<Values>({
       props: {
         'aria-describedby': helpId,
         'aria-invalid': invalid,
+        defaultChecked: values.children !== 'Input',
         disabled,
         id: sample.id,
+        placeholder:
+          values.children === 'Input' ? 'name@example.com' : undefined,
+        required: values.children === 'Input',
         type: values.children === 'Input' ? 'email' : undefined,
       },
     }
     const label: JsxNode = {
       name: 'FieldLabel',
-      props: { htmlFor: sample.id },
+      props: { htmlFor: sample.id, required: values.children === 'Input' },
       children: [sample.label],
     }
     const help: JsxNode = invalid

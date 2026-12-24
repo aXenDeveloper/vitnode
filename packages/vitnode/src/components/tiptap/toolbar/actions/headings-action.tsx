@@ -64,7 +64,11 @@ export const HeadingsAction = () => {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button className="w-32 justify-between" size="sm" variant="ghost" />
+          <Button
+            className="bg-card text-card-foreground ring-border ms-0.5 w-32 justify-between shadow-xs ring-1"
+            size="sm"
+            variant="ghost"
+          />
         }
       >
         {activeOption.icon}

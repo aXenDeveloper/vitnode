@@ -1,8 +1,14 @@
 import type { PersonalInformationFields } from "@vitnode/api/lib/user-personal-information";
 
-import { ArrowsClockwiseIcon, PhoneIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowsClockwiseIcon,
+  FloppyDiskIcon,
+  GlobeIcon,
+  PhoneIcon,
+} from "@phosphor-icons/react/ssr";
 import { useSelector } from "@tanstack/react-form";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useHydrated } from "@tanstack/react-router";
 import { profileFieldMaxLength } from "@vitnode/api/lib/profile-fields/values";
 import {
   PERSONAL_INFORMATION_TEXT_FIELDS,
@@ -21,7 +27,7 @@ import type { AutoFormOnSubmit } from "@/components/form/auto-form";
 import type { MyProfileFields } from "@/views/profile-fields/profile-fields-query";
 
 import { AutoForm } from "@/components/form/auto-form";
-import { AutoFormSheetFooter } from "@/components/form/auto-form-sheet-footer";
+import { AutoFormStickyFooter } from "@/components/form/auto-form-sticky-footer";
 import { AutoFormCombobox } from "@/components/form/fields/combobox";
 import { AutoFormInput } from "@/components/form/fields/input";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
@@ -43,10 +49,12 @@ import {
 import { ProfileFieldGroups } from "@/views/profile-fields/profile-field-groups";
 import { myProfileFieldsQueryOptions } from "@/views/profile-fields/profile-fields-query";
 
+import type { SettingsOverviewUser } from "./overview";
 import type { UpdatePersonalInformation } from "./personal-update";
-import type { ProfileSummaryUser } from "./profile-summary";
 import type { UpdateTimeZone } from "./time-zone-update";
 
+import { SettingsGroup } from "../settings-group";
+import { OverviewFact } from "./overview-fact";
 import { profileChanges } from "./profile-changes";
 import {
   deviceTimeZone,
@@ -71,60 +79,69 @@ const UseDeviceTimeZone = ({ device }: { device: null | string }) => {
   const { form } = useFormApi();
   const value = useSelector(form.store, state => state.values.timeZone);
 
-  if (!device || device === value) return null;
+  if (!device) return null;
 
   return (
     <Button
       className="h-auto self-start px-0 text-start whitespace-normal"
+      disabled={device === value}
       onClick={() => {
         form.setFieldValue("timeZone", device);
       }}
       type="button"
       variant="link"
     >
+      <GlobeIcon aria-hidden weight="duotone" />
       {t("timeZoneUseDevice", { timeZone: timeZoneLabel(device) })}
     </Button>
   );
 };
 
-export interface ProfileSheetFormProps {
+interface ProfileFormProps {
+  avatar: React.ReactNode;
   canEdit: boolean;
   fields: PersonalInformationFields;
-  onDone: () => void;
   onTimeZoneUpdate: UpdateTimeZone;
   onUpdate: UpdatePersonalInformation;
-  user: ProfileSummaryUser;
+  user: SettingsOverviewUser;
 }
 
 /**
- * The Edit profile sheet's form: built-in personal fields, the custom profile
+ * Inline editor for built-in personal fields, the custom profile
  * fields the member's roles give them and the time zone, saved with one
- * Save. Built-in and custom answers go through one request and one
+ * action. Built-in and custom answers go through one request and one
  * transaction; the time zone saves only once that succeeded.
  */
-export const ProfileSheetForm = (props: ProfileSheetFormProps) => {
+export const ProfileForm = (props: ProfileFormProps) => {
   const queryClient = useQueryClient();
-  const { data: custom } = useSuspenseQuery(myProfileFieldsQueryOptions());
+  const { data: custom } = useSuspenseQuery(
+    myProfileFieldsQueryOptions(props.user.id),
+  );
   // Valid unsaved input carried across a refresh of the field definitions.
   const [draft, setDraft] = React.useState<Record<string, unknown>>({});
+  const [saved, markSaved] = React.useReducer(n => n + 1, 0);
 
   return (
-    <ProfileSheetFormInner
+    <ProfileFormInner
       {...props}
       custom={custom}
       draft={draft}
-      key={custom.revision}
+      key={`${custom.revision}:${saved}`}
+      onDone={() => {
+        setDraft({});
+        markSaved();
+      }}
       onStale={async values => {
         setDraft(values);
         await queryClient.invalidateQueries({
-          queryKey: myProfileFieldsQueryOptions().queryKey,
+          queryKey: myProfileFieldsQueryOptions(props.user.id).queryKey,
         });
       }}
     />
   );
 };
 
-const ProfileSheetCustomSection = ({
+const ProfileCustomSection = ({
   hasDraft,
   headingId,
   missingCount,
@@ -145,7 +162,7 @@ const ProfileSheetCustomSection = ({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-5 border-t pt-6 first:border-t-0 first:pt-0"
+      className="flex min-w-0 flex-col gap-3"
     >
       <div className="flex flex-col gap-1">
         <h3 className="text-base font-semibold text-balance" id={headingId}>
@@ -173,7 +190,7 @@ const ProfileSheetCustomSection = ({
       ) : null}
       <ProfileFieldGroups fields={orderedFields}>
         {items => (
-          <div className="flex flex-col gap-5">
+          <div className="bg-card text-card-foreground ring-border flex min-w-0 flex-col divide-y rounded-lg px-4 ring-1 sm:px-5">
             {items.map(field =>
               !("access" in field) ? (
                 <React.Fragment key={field.id}>
@@ -186,7 +203,9 @@ const ProfileSheetCustomSection = ({
                 </React.Fragment>
               ) : (
                 <React.Fragment key={field.id}>
-                  <ReadonlyProfileField field={field} />
+                  <div className="py-3">
+                    <ReadonlyProfileField field={field} />
+                  </div>
                   {rendered[profileFieldConfirmKey(field.id)]}
                 </React.Fragment>
               ),
@@ -198,39 +217,53 @@ const ProfileSheetCustomSection = ({
   );
 };
 
-const ProfileSheetRegionSection = ({
-  device,
-  headingId,
-  timeZoneField,
-}: {
-  device: null | string;
-  headingId: string;
-  timeZoneField: React.ReactNode;
-}) => {
+// Restoring a draft as edits keeps Discard tied to the last saved values.
+const ProfileActions = ({ draft }: { draft: Record<string, unknown> }) => {
   const t = useTranslations("core.auth.settings.overview");
+  const { form } = useFormApi();
+  const dirty = useSelector(form.store, state => !state.isDefaultValue);
+  const restored = React.useRef(false);
+  React.useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    for (const [name, value] of Object.entries(draft)) {
+      // A changed audience always needs fresh consent.
+      if (name in form.state.values && !name.startsWith("pfc_"))
+        form.setFieldValue(name, value);
+    }
+  }, [draft, form]);
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex flex-col gap-5 border-t pt-6 first:border-t-0 first:pt-0"
+    <div
+      className="ease-fluid sticky bottom-[calc(var(--mobile-nav-offset,0px)+1rem)] z-10 grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-150 data-dirty:grid-rows-[1fr] data-dirty:pt-3 data-dirty:opacity-100 data-dirty:duration-200 motion-reduce:transition-opacity"
+      data-dirty={dirty || undefined}
+      inert={!dirty}
     >
-      <div className="flex flex-col gap-1">
-        <h3 className="text-base font-semibold text-balance" id={headingId}>
-          {t("regionTitle")}
-        </h3>
-        <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
-          {t("regionDesc")}
-        </p>
+      <div className="min-h-0 overflow-hidden rounded-xl">
+        <AutoFormStickyFooter className="bg-popover text-popover-foreground border-border supports-[backdrop-filter]:bg-popover static justify-end gap-2 rounded-xl border p-2 shadow-sm sm:justify-between sm:px-3 [&>div:first-child]:max-sm:sr-only">
+          <FloppyDiskIcon aria-hidden weight="duotone" />
+          {t("save")}
+        </AutoFormStickyFooter>
       </div>
-      <div className="flex flex-col gap-2">
-        {timeZoneField}
-        <UseDeviceTimeZone device={device} />
-      </div>
-    </section>
+    </div>
   );
 };
 
-const ProfileSheetFormInner = ({
+const ProfileFields = ({ children }: { children: React.ReactNode }) => {
+  const { form } = useFormApi();
+  const submitting = useSelector(form.store, state => state.isSubmitting);
+  return (
+    <fieldset
+      className="flex min-w-0 flex-col gap-6 disabled:pointer-events-none"
+      disabled={submitting}
+    >
+      {children}
+    </fieldset>
+  );
+};
+
+const ProfileFormInner = ({
+  avatar,
   canEdit,
   custom,
   draft,
@@ -240,22 +273,36 @@ const ProfileSheetFormInner = ({
   onTimeZoneUpdate,
   onUpdate,
   user,
-}: ProfileSheetFormProps & {
+}: ProfileFormProps & {
   custom: MyProfileFields;
   draft: Record<string, unknown>;
+  onDone: () => void;
   onStale: (values: Record<string, unknown>) => Promise<void>;
 }) => {
   const t = useTranslations("core.auth.settings.overview");
   const tFields = useTranslations("core.profile_fields");
   const tError = useTranslations("core.global.errors");
   const headingId = React.useId();
-  const zones = React.useMemo(() => supportedTimeZones(), []);
+  const zones = React.useMemo(() => {
+    const options = supportedTimeZones();
+    if (user.timeZone && !options.includes(user.timeZone))
+      options.push(user.timeZone);
+    return ["auto", ...options];
+  }, [user.timeZone]);
   const zoneLabels = React.useMemo(
-    () => zones.map(zone => ({ label: timeZoneLabel(zone), value: zone })),
-    [zones],
+    () =>
+      zones.map(zone => ({
+        label: zone === "auto" ? t("timeZoneAuto") : timeZoneLabel(zone),
+        value: zone,
+      })),
+    [zones, t],
   );
-  const [device] = React.useState(deviceTimeZone);
-  const initialTimeZone = user.timeZone ?? device ?? "UTC";
+  const hydrated = useHydrated();
+  const device = React.useMemo(
+    () => (hydrated ? deviceTimeZone() : null),
+    [hydrated],
+  );
+  const initialTimeZone = user.timeZone ?? "auto";
   const textFields = canEdit
     ? PERSONAL_INFORMATION_TEXT_FIELDS.filter(field => fields[field])
     : [];
@@ -278,18 +325,15 @@ const ProfileSheetFormInner = ({
 
     return field ? profileFieldMaxLength(field) : 0;
   };
-  const kept = <T,>(key: string, fallback: T): T =>
-    key in draft ? (draft[key] as T) : fallback;
-
   const formSchema = z.object({
     firstName: z
       .string()
       .max(USER_FIRST_NAME_MAX_LENGTH)
-      .default(kept("firstName", user.firstName ?? "")),
+      .default(user.firstName ?? ""),
     lastName: z
       .string()
       .max(USER_LAST_NAME_MAX_LENGTH)
-      .default(kept("lastName", user.lastName ?? "")),
+      .default(user.lastName ?? ""),
     phone: z
       .string()
       .max(USER_PHONE_MAX_LENGTH)
@@ -297,17 +341,14 @@ const ProfileSheetFormInner = ({
         value => value.trim() === "" || USER_PHONE_PATTERN.test(value.trim()),
         { message: tError("field_invalid_phone") },
       )
-      .default(kept("phone", user.phone ?? "")),
+      .default(user.phone ?? ""),
     headline: z
       .string()
       .max(USER_HEADLINE_MAX_LENGTH)
-      .default(kept("headline", user.headline ?? "")),
-    showRealName: z.boolean().default(kept("showRealName", user.showRealName)),
-    timeZone: z
-      .enum(zones as [string, ...string[]])
-      .default(kept("timeZone", initialTimeZone)),
+      .default(user.headline ?? ""),
+    showRealName: z.boolean().default(user.showRealName),
+    timeZone: z.enum(zones as [string, ...string[]]).default(initialTimeZone),
     ...profileFieldFormShape({
-      draft,
       enforceRequired: true,
       fields: customFields,
       message: (code, max) => tFields(`errors.${code}`, { max }),
@@ -319,6 +360,7 @@ const ProfileSheetFormInner = ({
     values,
     form,
   ) => {
+    if (form.state.isDefaultValue) return;
     const changes = profileChanges({
       canEdit,
       fields,
@@ -327,7 +369,9 @@ const ProfileSheetFormInner = ({
       values,
     });
     const formValues = values as Record<string, unknown>;
-    const customValues = profileFieldChanges(customFields, formValues);
+    const customValues = profileFieldChanges(customFields, formValues, {
+      enforceRequired: true,
+    });
     const confirmAudience = confirmedProfileFieldIds(customFields, formValues);
     // The custom section is saved as a whole whenever it has anything the
     // member may change, so required answers are checked on every save.
@@ -392,7 +436,9 @@ const ProfileSheetFormInner = ({
     const zone =
       changes.timeZone === undefined
         ? null
-        : await onTimeZoneUpdate(changes.timeZone);
+        : await onTimeZoneUpdate(
+            changes.timeZone === "auto" ? null : changes.timeZone,
+          );
     if (zone?.error) {
       toast.error(tError("title"), {
         description: tError("internal_server_error"),
@@ -407,7 +453,8 @@ const ProfileSheetFormInner = ({
 
   return (
     <AutoForm
-      className="flex min-h-0 flex-1 flex-col gap-0"
+      className="min-w-0 gap-0 [&_[data-layout=split]]:scroll-mt-36 [&_[data-layout=split]]:scroll-mb-44 [&_[data-layout=split]]:border-t-0 [&_[data-layout=split]]:py-3 @2xl/auto-form:[&_[data-layout=split]]:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]"
+      fieldLayout="split"
       fields={[
         ...textFields.map(field => ({
           component: (props: React.ComponentProps<typeof AutoFormInput>) => (
@@ -438,8 +485,8 @@ const ProfileSheetFormInner = ({
                 ) => (
                   <AutoFormSwitch
                     {...props}
-                    description={t("showRealNameDesc")}
                     label={t("showRealName")}
+                    tip={t("showRealNameDesc")}
                   />
                 ),
                 id: "showRealName",
@@ -463,40 +510,67 @@ const ProfileSheetFormInner = ({
       formSchema={formSchema}
       layout={rendered => (
         <>
-          <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain px-4 py-5">
-            {personalFields.length > 0 || hasRealName ? (
-              <section
-                aria-labelledby={`${headingId}-personal`}
-                className="flex flex-col gap-5"
-              >
-                <h3
-                  className="text-base font-semibold text-balance"
-                  id={`${headingId}-personal`}
-                >
-                  {t("personalTitle")}
-                </h3>
-                {personalFields.map(field => (
-                  <React.Fragment key={field}>{rendered[field]}</React.Fragment>
-                ))}
-                {rendered.showRealName}
-              </section>
-            ) : null}
+          <ProfileFields>
+            <SettingsGroup
+              list={false}
+              section="personal"
+              title={t("personalTitle")}
+            >
+              <ul>{avatar}</ul>
+              {personalFields.map(field => (
+                <React.Fragment key={field}>{rendered[field]}</React.Fragment>
+              ))}
+              {rendered.showRealName}
+              {!canEdit && (
+                <ul className="divide-y">
+                  {PERSONAL_INFORMATION_TEXT_FIELDS.filter(
+                    field => fields[field],
+                  ).map(field => (
+                    <OverviewFact
+                      key={field}
+                      label={t(field)}
+                      value={user[field]}
+                    />
+                  ))}
+                  {fields.showRealName && (
+                    <OverviewFact
+                      label={t("realName")}
+                      value={
+                        user.showRealName
+                          ? t("realNameShown")
+                          : t("realNameHidden")
+                      }
+                    />
+                  )}
+                </ul>
+              )}
+            </SettingsGroup>
+            <SettingsGroup
+              description={t("regionDesc")}
+              list={false}
+              section="region"
+              title={t("regionTitle")}
+            >
+              <div className="flex flex-col items-stretch">
+                {rendered.timeZone}
+                <div className="flex min-h-9 items-start">
+                  <UseDeviceTimeZone
+                    device={device && zones.includes(device) ? device : null}
+                  />
+                </div>
+              </div>
+            </SettingsGroup>
             {orderedFields.length > 0 ? (
-              <ProfileSheetCustomSection
+              <ProfileCustomSection
                 hasDraft={Object.keys(draft).length > 0}
-                headingId={`${headingId}-custom`}
+                headingId={headingId}
                 missingCount={missingCount}
                 orderedFields={orderedFields}
                 rendered={rendered}
               />
             ) : null}
-            <ProfileSheetRegionSection
-              device={device}
-              headingId={`${headingId}-region`}
-              timeZoneField={rendered.timeZone}
-            />
-          </div>
-          <AutoFormSheetFooter submitLabel={t("save")} />
+          </ProfileFields>
+          <ProfileActions draft={draft} />
         </>
       )}
       onSubmit={onSubmit}

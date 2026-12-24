@@ -63,7 +63,13 @@ const config = defineConfig({
         routes: [...marketingPaths, ...docsPaths],
       },
     }),
-    fumadocsMdx(),
+    fumadocsMdx({
+      globalOptions: {
+        mdxOptions: {
+          rehypeCodeOptions: { addLanguageClass: true, icon: false },
+        },
+      },
+    }),
     process.env.VITNODE_DEV_DEVTOOLS !== '0' && devtools(),
     tailwindcss(),
     tanstackStart(),

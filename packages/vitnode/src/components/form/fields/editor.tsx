@@ -336,7 +336,7 @@ const CollapsedEditor = ({
 
       <FormControl>
         <button
-          className="border-input bg-card hover:bg-muted/40 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:hover:bg-input/50 flex min-h-11 w-full cursor-text items-start gap-3 rounded-md border px-3 py-2.5 text-start text-base shadow-xs transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
+          className="border-input bg-card text-card-foreground hover:border-ring/60 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 ring-muted flex min-h-11 w-full cursor-text items-start gap-2 rounded-lg border px-3 py-2.5 text-start text-base shadow-xs ring-4 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
           data-slot="editor-collapsed"
           onClick={event => {
             onActivate(event.currentTarget.offsetHeight);

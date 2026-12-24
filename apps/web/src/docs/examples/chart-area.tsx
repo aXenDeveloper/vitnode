@@ -8,13 +8,7 @@ import { scalePoint } from '@tanstack/charts/scales/point'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { fold } from '@tanstack/charts/transform/fold'
 import { stackRowsY } from '@tanstack/charts/transform/stack'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@vitnode/core/components/ui/card'
+import { Card, CardContent, CardHeader } from '@vitnode/core/components/ui/card'
 import {
   ChartContainer,
   ChartLegend,
@@ -80,7 +74,12 @@ const definition = defineChart({
       scale: () => scalePoint().padding(0.1),
       axis: { line: false, ticks: { size: 0, format: shortMonth } },
     },
-    y: { scale: scaleLinear, nice: true, grid: true, axis: false },
+    y: {
+      scale: scaleLinear,
+      nice: true,
+      grid: true,
+      axis: { line: false, ticks: { count: 3, size: 0 } },
+    },
   },
   color: chartColor(chartConfig),
   gradients: (['downloads', 'upgrades'] as const).map((kind) => ({
@@ -90,8 +89,8 @@ const definition = defineChart({
     x2: 0,
     y2: 1,
     stops: [
-      { offset: 0.05, color: `var(--color-${kind})`, opacity: 0.8 },
-      { offset: 0.95, color: `var(--color-${kind})`, opacity: 0.1 },
+      { offset: 0.05, color: `var(--color-${kind})`, opacity: 0.28 },
+      { offset: 0.95, color: `var(--color-${kind})`, opacity: 0.02 },
     ],
   })),
   focus: 'group-x',
@@ -101,10 +100,19 @@ const definition = defineChart({
 
 export default function ChartAreaExample() {
   return (
-    <Card className="not-prose w-full">
-      <CardHeader>
-        <CardTitle>Plugin installs</CardTitle>
-        <CardDescription>Fresh downloads and upgrades, stacked</CardDescription>
+    <Card className="not-prose w-full max-w-xl">
+      <CardHeader className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-col gap-1">
+          <h3 className="text-muted-foreground text-sm font-medium text-balance">
+            Plugin installs
+          </h3>
+          <p className="text-2xl font-medium tracking-tight tabular-nums">
+            {chartData
+              .reduce((total, row) => total + row.downloads + row.upgrades, 0)
+              .toLocaleString('en-US')}
+          </p>
+        </div>
+        <span className="text-muted-foreground text-xs">Jan – Jun</span>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
@@ -112,7 +120,7 @@ export default function ChartAreaExample() {
             ariaDescription="Plugin downloads and upgrades per month, January to June"
             ariaLabel="Plugin installs"
             definition={definition}
-            height={280}
+            height={208}
             renderTooltipBody={({ points }) => (
               <ChartTooltipContent points={points} valueKey="installs" />
             )}

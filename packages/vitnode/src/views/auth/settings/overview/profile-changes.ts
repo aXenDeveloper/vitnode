@@ -6,7 +6,7 @@ import type {
 
 import { personalInformationChanges } from "@vitnode/api/lib/user-personal-information";
 
-export interface ProfileSheetValues extends Partial<
+export interface ProfileFormValues extends Partial<
   Record<UserPersonalInformationField, boolean | string>
 > {
   timeZone: string;
@@ -28,7 +28,7 @@ export const profileChanges = ({
   fields: PersonalInformationFields;
   initialTimeZone: string;
   user: UserPersonalInformation;
-  values: ProfileSheetValues;
+  values: ProfileFormValues;
 }): ProfileChanges => {
   const personal = canEdit
     ? Object.fromEntries(

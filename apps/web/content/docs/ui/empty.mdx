@@ -1,6 +1,6 @@
 ---
 title: Empty
-description: Empty states for lists, tables and searches with nothing to show yet, with an icon, a short message and a next step.
+description: Show what belongs in an empty list, table or panel and how to get started.
 icon: Package
 ---
 
@@ -11,25 +11,25 @@ icon: Package
   type={{
     'EmptyMedia variant': {
       description:
-        '`icon` puts the child on a muted tile and sizes it. `default` adds no styles.',
+        '`icon` places a 20px icon on a raised 44px tile. `default` leaves the media unstyled.',
       type: 'default | icon',
       default: 'default',
     },
     EmptyTitle: {
       description:
-        "Says what's missing. Renders an `h3`, or pass `render` for another tag.",
+        "Names what’s missing. Renders an `h3`, or pass `render` for another tag.",
       type: 'ReactNode',
     },
     EmptyDescription: {
-      description: "Says why it's empty. Links inside get underlined.",
+      description: "Explains what will appear here. Links are underlined.",
       type: 'ReactNode',
     },
     EmptyContent: {
-      description: 'Holds actions, a search box or anything clickable.',
+      description: 'Centers actions in a row that wraps as needed.',
       type: 'ReactNode',
     },
     className: {
-      description: 'Classes on `Empty`. Add `border` for a drop-zone look.',
+      description: 'Classes on `Empty`. Add `border` for a dashed frame with a subtle fill.',
       type: 'string',
     },
   }}
@@ -48,9 +48,11 @@ import {
 } from '@vitnode/core/components/ui/empty'
 ```
 
-Use it wherever a screen would otherwise show nothing: a blank table, a fresh
-dashboard, a search with zero hits. `Empty` centers everything and fills its
-parent (`flex-1`). `EmptyHeader` groups media, title and description.
+Use `Empty` once a list has loaded and has no items. Group the icon, title and
+description in `EmptyHeader`. Put the next action in `EmptyContent`. Choose
+**Browse plugins** in the preview to open the plugin catalog.
+
+For a loading list, use a [skeleton](/docs/ui/skeleton).
 
 ## Media
 
@@ -68,61 +70,60 @@ illustrations.
 
 ## Outline
 
-The dashed border style is built in. Add `border` for a drop-zone look, or
-`border-2` when it sits alone on a page.
+Add `className="border"` to frame a standalone list. The frame has a dashed
+edge, a subtle fill and space around the message. Keep the action small with
+`size="sm"` and `variant="secondary"`. The button responds to hover and press
+while the message stays still.
+
+## Compact
+
+<Preview name="empty-compact" />
+
+Inside a card, let the card supply the frame. Use `min-h-full p-0` to center
+the message in a panel with a defined height. If the panel grows with its
+content, give the empty state a minimum height instead.
 
 ```tsx
-<Empty className="border">...</Empty>
+<Empty className="min-h-36 p-0">
+  <EmptyHeader>
+    <EmptyMedia variant="icon">
+      <PuzzlePieceIcon aria-hidden weight="duotone" />
+    </EmptyMedia>
+    <EmptyTitle render={<p />}>No plugin selected</EmptyTitle>
+    <EmptyDescription>
+      Choose a plugin to see its version and settings.
+    </EmptyDescription>
+  </EmptyHeader>
+</Empty>
 ```
 
 ## No results
 
 <Preview name="empty-search" />
 
-A search miss is not the same as "no data yet". Echo the query back and offer a
-way out.
+Include the query in the message. Choose **Clear search** to bring back all
+five integrations, then type `Redis` to narrow the list to one result.
 
 ```tsx
-<EmptyDescription>Nothing matches “{query}”.</EmptyDescription>
 <EmptyContent>
-  <Button onClick={() => setQuery('')} size="sm" variant="outline">
+  <Button onClick={() => setQuery('')} size="sm" variant="secondary">
+    <XIcon aria-hidden />
     Clear search
   </Button>
 </EmptyContent>
 ```
 
-## Compact
-
-<Preview name="empty-compact" />
-
-The default padding is `p-6 md:p-12`. In a card, sidebar or popover, keep it at
-`p-6` and shrink the text.
-
-```tsx
-<Empty className="p-6">
-  <EmptyHeader>
-    <EmptyTitle className="text-sm">No widgets yet</EmptyTitle>
-    <EmptyDescription className="text-xs">
-      Widgets from your plugins will show up here.
-    </EmptyDescription>
-  </EmptyHeader>
-</Empty>
-```
-
 ## Writing tips
 
-- **Say what's missing.** "No projects yet" beats "Nothing here".
-- **Say why.** Brand new, filtered out, or a search miss?
-- **Give one next step.** If there's nothing to do, a clear description is
-  enough.
-- **Keep it short.**
-- **Skip the blame.** "No results for 'xylphone'", not "You typed it wrong".
+- Name the missing item, as in “No plugins yet”.
+- Explain what will appear here in one sentence.
+- Offer one action when the reader can do something about it.
 
 ## Accessibility
 
 - `EmptyTitle` renders an `h3`. Match your outline with `render={<h2 />}`, or
-  use `render={<p />}` inside a small widget that shouldn't add a heading.
-- Icons and avatars are decorative, since the title says what's missing. Use
+  use `render={<p />}` inside a small widget that shouldn’t add a heading.
+- Icons and avatars are decorative, since the title says what’s missing. Use
   `alt=""` on images.
 - When results change as the user types, announce the count in a
   `role="status"` region, like an `sr-only` paragraph.
@@ -132,6 +133,7 @@ The default padding is `p-6 md:p-12`. In a card, sidebar or popover, keep it at
 All parts take regular `div` props. `EmptyTitle` takes `h3` props plus
 `render`.
 
-## API Reference
+## Related
 
-[shadcn/ui - Empty](https://ui.shadcn.com/docs/components/base/empty)
+- [Button](/docs/ui/button)
+- [Card](/docs/ui/card)

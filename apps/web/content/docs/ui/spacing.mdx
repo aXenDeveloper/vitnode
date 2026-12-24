@@ -1,6 +1,6 @@
 ---
 title: Spacing & Layout
-description: "VitNode's spacing and layout rules: the 4px Tailwind scale, gap over space-*, grouping by proximity, container queries and RTL-safe logical properties."
+description: "VitNode's spacing and layout rules: a 2px grid, gap over space-*, grouping by proximity, container queries and RTL-safe logical properties."
 icon: Ruler
 ---
 
@@ -9,10 +9,19 @@ the scale, never a pixel value, so layouts line up.
 
 ## Spacing scale
 
-<Preview name="spacing-scale" className="*:max-w-full" />
+<Preview name="spacing-scale" className="min-h-0 *:max-w-full" />
 
-One unit is `0.25rem` (4px), so `p-4` is 16px and `gap-6` is 24px. Stay on the
-scale: `p-4`, never `p-[16px]`.
+One Tailwind unit stays at `0.25rem` (4px). Half steps give you a 2px grid.
+Use `gap-0.5` for a tight pair, `gap-1.5` between an icon and label, and
+`gap-2` between controls. Use `px-3` for row insets and `p-4` inside a panel.
+
+## Control heights
+
+A single-line Input or InputGroup is 36px tall. Button and Select default to
+40px. Use `size="sm"` on
+Button and Select for a 32px toolbar. Button also has a 24px `xs` size for
+embedded actions and a 48px `lg` size for large actions. Keep
+[touch targets](/docs/ui/accessibility#touch-targets) at least 44px.
 
 ## Gap, not space-\*
 
@@ -33,15 +42,16 @@ Never mix margin or padding with `gap` on the same element.
 <Preview name="spacing-proximity" className="*:max-w-full" />
 
 Things that belong together sit closer than things that don't: `gap-1` for a
-title and its hint, `gap-2` for a label and its input, `gap-8` between
+title and its hint, `gap-2` for a label and its input, `gap-6` between
 sections.
 
 ## Cards bring their own padding
 
 <Preview name="spacing-card" className="*:max-w-full" />
 
-`Card` sets `--card-spacing` once (20px, or 16px with `size="sm"`) and every
-part reuses it. Don't pad the card again. Use `CardHeader` and `CardContent`.
+`Card` sets `--card-spacing` for the body (16px, or 12px with `size="sm"`).
+The header and footer use 12px horizontal insets, or 8px on small cards.
+Use `CardHeader` and `CardContent` without adding another layer of padding.
 
 ## Responsive layout
 

@@ -6,6 +6,10 @@ icon: CaretUpDown
 
 ## Preview
 
+Type a name to filter the reviewers. Use the arrow keys to move through the
+list and press **Enter** to add or remove a reviewer. The count includes
+selections hidden by the current search.
+
 <Playground
   name="combobox"
   type={{
@@ -47,7 +51,7 @@ icon: CaretUpDown
       type: 'string',
     },
     renderItem: {
-      description: 'Custom content for each `fetchData` option.',
+      description: 'Custom row content for enum values or async results.',
       type: '(item: { value: string; label: string }) => ReactNode',
     },
     multiple: {
@@ -56,7 +60,7 @@ icon: CaretUpDown
       default: 'false',
     },
     maxVisibleChips: {
-      description: 'With `multiple`, shows this many chips plus "+N more".',
+      description: 'With `multiple`, shows this many chips and a count of the remaining picks.',
       type: 'number',
     },
     renderChip: {
@@ -133,7 +137,7 @@ import {
 const categories = ['General', 'Support', 'Showcase']
 
 ;<Combobox items={categories}>
-  <ComboboxInput placeholder="Pick a category" />
+  <ComboboxInput aria-label="Category" placeholder="Pick a category" />
   <ComboboxContent>
     <ComboboxEmpty>No categories found.</ComboboxEmpty>
     <ComboboxList>
@@ -152,8 +156,9 @@ const categories = ['General', 'Support', 'Showcase']
 
 ## Groups and clear button
 
-Give options a `group` to sort them under headings. Groups follow the order they
-first appear in `labels`; ungrouped options sit at the top.
+Give options a `group` to sort them under headings. Groups follow the order in
+which their first value appears in the enum. Options without a group share
+an unlabeled section.
 
 ```tsx
 <AutoFormCombobox
@@ -166,12 +171,35 @@ first appear in `labels`; ungrouped options sit at the top.
 />
 ```
 
+## Custom rows
+
+Use `renderItem` for the option and `renderChip` for its compact version.
+Plain text options highlight the search automatically. Wrap the searchable
+part of a custom row in `ComboboxMatch` to keep that behavior.
+
+```tsx
+import { ComboboxMatch } from '@vitnode/core/components/ui/combobox'
+
+;<AutoFormCombobox
+  {...props}
+  label="Reviewers"
+  multiple
+  renderItem={({ label, value }) => (
+    <>
+      <span><ComboboxMatch>{label}</ComboboxMatch></span>
+      <span className="text-muted-foreground truncate text-xs">{value}</span>
+    </>
+  )}
+  renderChip={({ label }) => <span>{label}</span>}
+/>
+```
+
 ## Async search
 
 <Preview name="combobox-async" />
 
 `fetchData` loads options from your API as people type, debounced by 500ms.
-Each picked value is a `{ value, label }` object, not a string.
+Each selection stores a `{ value, label }` object.
 
 ```tsx
 import { fetcher } from '@vitnode/core/tanstack/fetcher'
@@ -224,41 +252,63 @@ const formSchema = z.object({
 ```
 
 ```tsx
-<AutoFormCombobox {...props} labels={topics} maxVisibleChips={3} multiple />
+<AutoFormCombobox {...props} labels={topics} maxVisibleChips={2} multiple />
 ```
 
-- `maxVisibleChips` hides chips from view only; every pick is still saved.
-- <kbd>Backspace</kbd> in an empty search removes the last chip.
-- <kbd>Escape</kbd> with the list closed clears every pick.
-- Reduced motion turns off the chip and chevron animations.
+- `maxVisibleChips` limits the visible chips. The form still saves every pick.
+- <kbd>Backspace</kbd> in an empty search removes the last visible chip.
+- <kbd>Escape</kbd> closes the list. With the list closed, it clears the selection.
+- Reduced motion keeps fades and skips movement.
 
-For a manual multi-select, wrap chips in `ComboboxChips` and anchor the popup to
-it:
+For a manual multi-select, anchor the popup to `ComboboxChips` so it follows
+the field as chips wrap. `ComboboxChipList` keeps a removed chip visible until
+its exit animation finishes.
 
 ```tsx
-const anchor = useComboboxAnchor()
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChipList,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+  useComboboxAnchor,
+} from '@vitnode/core/components/ui/combobox'
 
-;<Combobox items={frameworks} multiple>
-  <ComboboxChips ref={anchor}>
-    <ComboboxValue>
-      {(values: string[]) => (
-        <>
-          {values.map((value) => (
-            <ComboboxChip key={value}>{value}</ComboboxChip>
-          ))}
-          <ComboboxChipsInput placeholder="Add a framework" />
-        </>
-      )}
-    </ComboboxValue>
-  </ComboboxChips>
-  <ComboboxContent anchor={anchor}>
-    <ComboboxList>
-      {(item) => (
-        <ComboboxItem key={item} value={item}>
-          {item}
-        </ComboboxItem>
-      )}
-    </ComboboxList>
-  </ComboboxContent>
-</Combobox>
+const topics = ['News', 'Guides', 'Releases']
+
+export const TopicPicker = () => {
+  const anchor = useComboboxAnchor()
+
+  return (
+    <Combobox items={topics} multiple>
+      <ComboboxChips ref={anchor}>
+        <ComboboxValue>
+          {(values: string[]) => (
+            <ComboboxChipList>
+              {values.map((value) => (
+                <ComboboxChip key={value}>{value}</ComboboxChip>
+              ))}
+            </ComboboxChipList>
+          )}
+        </ComboboxValue>
+        <ComboboxChipsInput aria-label="Topics" placeholder="Add a topic…" />
+      </ComboboxChips>
+      <ComboboxContent anchor={anchor}>
+        <ComboboxEmpty>No topics found.</ComboboxEmpty>
+        <ComboboxList>
+          {(item: string) => (
+            <ComboboxItem key={item} value={item}>
+              {item}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
 ```

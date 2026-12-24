@@ -1,10 +1,10 @@
 ---
-title: Data Table
+title: Data table
 description: A typed table with sorting, search, filters and pagination that keeps its state in the URL and reads its rows from the VitNode API.
 icon: Table
 ---
 
-## Preview
+Use `ContentDataTable` for a list that members can sort, filter or search. In the preview, sort by **Role**, filter by **Status**, then select a row. **Delete members** changes only the sample data. **Restore rows** brings it back.
 
 <Playground
   name="data-table"
@@ -34,8 +34,7 @@ icon: Table
       type: 'T[]',
     },
     pageInfo: {
-      description: 'Pagination info from the API, passed straight through.',
-      required: true,
+      description: 'Pagination info from the API. Omit it for an unpaged list.',
       type: `{
         count: number;
         totalCount: number;
@@ -95,6 +94,11 @@ icon: Table
       description: 'Turns on row selection.',
       type: 'ReactNode',
     },
+    bulkActionsPlacement: {
+      description: 'Show actions in a floating bar or replace the pager while rows are selected.',
+      type: 'floating | footer',
+      default: 'floating',
+    },
     expandable: {
       description: 'Turns on detail panels.',
       type: 'ExpandableDataTable<T>',
@@ -132,11 +136,11 @@ const columns: ColumnDef<User>[] = [
   columns={columns}
   edges={data.edges}
   pageInfo={data.pageInfo}
-  order={{ defaultOrder: { column: 'name', order: 'asc' } }}
+  order={{ columns: ['name', 'email'], defaultOrder: { column: 'name', order: 'asc' } }}
 />
 ```
 
-Every row needs a numeric `id`. Render the table inside a
+Every row needs a unique string or numeric `id`. Render the table inside a
 `DataTableNavigationProvider`, or its controls throw. Props not listed above go
 to the underlying `Table`.
 

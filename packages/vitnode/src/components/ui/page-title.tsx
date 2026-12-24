@@ -49,20 +49,20 @@ export const PageTitle = ({
   return (
     <div
       className={cn(
-        "@container/page-title mb-6 min-h-9 w-full text-sm in-data-[admin-shell]:text-base",
+        "@container/page-title mb-6 min-h-9 w-full text-sm",
         className,
       )}
       ref={ref}
     >
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
         <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 self-center text-start">
           {back ? (
             <Link
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium transition-colors outline-none focus-visible:ring-3 [&_svg]:size-4"
+              className="text-muted-foreground hover:text-foreground ease-fluid focus-visible:outline-ring inline-flex w-fit max-w-full items-center gap-1.5 rounded-sm text-sm font-medium underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-3.5 [&_svg]:shrink-0"
               data-page-transition="back"
               to={back.href}
             >
-              <ArrowLeftIcon aria-hidden="true" />
+              <ArrowLeftIcon aria-hidden="true" className="rtl:rotate-180" />
               {back.label}
             </Link>
           ) : null}
@@ -72,15 +72,19 @@ export const PageTitle = ({
             </p>
           )}
           {h1 ? (
-            <h1 className="text-foreground text-xl font-semibold text-balance in-data-[admin-shell]:text-2xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-3xl">
+            <h1 className="text-foreground text-xl font-semibold text-balance in-data-[admin-shell]:text-2xl sm:in-data-[admin-shell]:text-3xl">
               {h1}
             </h1>
           ) : (
-            <h2 className="text-foreground text-lg font-semibold text-balance in-data-[admin-shell]:text-xl in-data-[admin-shell]:font-bold sm:in-data-[admin-shell]:text-2xl">
+            <h2 className="text-foreground text-lg font-semibold text-balance in-data-[admin-shell]:text-xl sm:in-data-[admin-shell]:text-2xl">
               {h2}
             </h2>
           )}
-          {!!desc && <div className="text-muted-foreground">{desc}</div>}
+          {!!desc && (
+            <div className="text-muted-foreground leading-relaxed text-pretty">
+              {desc}
+            </div>
+          )}
         </div>
 
         {children ? (

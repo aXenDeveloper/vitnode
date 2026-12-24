@@ -5,19 +5,20 @@ import { cn } from "cn";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { TooltipWithContent } from "@/components/ui/tooltip";
 
 const attachmentVariants = cva(
-  "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors duration-150 ease-fluid motion-reduce:transition-none has-[[data-slot=attachment-trigger]:focus-visible]:ring-2 has-[[data-slot=attachment-trigger]:focus-visible]:ring-ring/50 has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
+  "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors duration-150 ease-fluid motion-reduce:transition-none outline-ring outline-offset-2 has-[[data-slot=attachment-trigger]:focus-visible]:outline-2 has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
   {
     variants: {
       size: {
         default:
           "gap-2 text-sm has-data-[slot=attachment-content]:px-2.5 has-data-[slot=attachment-content]:py-2 has-data-[slot=attachment-media]:p-2",
-        sm: "gap-2.5 text-xs has-data-[slot=attachment-content]:px-2 has-data-[slot=attachment-content]:py-1.5 has-data-[slot=attachment-media]:p-1.5",
+        sm: "gap-2 text-xs has-data-[slot=attachment-content]:px-2 has-data-[slot=attachment-content]:py-1.5 has-data-[slot=attachment-media]:p-1.5",
         xs: "gap-1.5 rounded-lg text-xs has-data-[slot=attachment-content]:px-1.5 has-data-[slot=attachment-content]:py-1 has-data-[slot=attachment-media]:p-1",
       },
       orientation: {
-        horizontal: "min-w-40 items-center",
+        horizontal: "min-w-[min(100%,10rem)] items-center",
         vertical: "w-24 flex-col has-data-[slot=attachment-content]:w-30",
       },
     },
@@ -53,7 +54,7 @@ function Attachment({
 }
 
 const attachmentMediaVariants = cva(
-  "relative flex aspect-square w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-foreground group-data-[orientation=vertical]/attachment:w-full group-data-[size=sm]/attachment:w-8 group-data-[size=xs]/attachment:w-7 group-data-[size=xs]/attachment:rounded-md group-data-[state=error]/attachment:bg-destructive/10 group-data-[state=error]/attachment:text-destructive group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5",
+  "relative flex aspect-square w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-foreground group-data-[orientation=vertical]/attachment:w-full group-data-[size=sm]/attachment:w-8 group-data-[size=xs]/attachment:w-7 group-data-[size=xs]/attachment:rounded-md group-data-[state=error]/attachment:bg-destructive-soft group-data-[state=error]/attachment:text-destructive group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5",
   {
     variants: {
       variant: {
@@ -115,6 +116,67 @@ const splitFileName = (name: string): [string, string] => {
   }
 
   return [name.slice(0, dot), name.slice(dot)];
+};
+
+const extensionColor = (extension: string) => {
+  switch (extension) {
+    case "CSV":
+    case "ODS":
+    case "XLS":
+    case "XLSX":
+      return "bg-success-soft text-success";
+    case "MOV":
+    case "MP3":
+    case "MP4":
+    case "ZIP":
+      return "bg-warn-soft text-warn";
+    case "PDF":
+      return "bg-destructive-soft text-destructive";
+    default:
+      return "bg-primary/10 text-primary";
+  }
+};
+
+/** A decorative folded sheet with a short extension badge. Pair it with a visible file name. */
+const AttachmentFileIcon = ({
+  name,
+  className,
+}: {
+  className?: string;
+  name: string;
+}) => {
+  const extension = splitFileName(name)[1].slice(1).toUpperCase();
+  const badge = /^[A-Z0-9]{1,4}$/.test(extension) ? extension : "";
+
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "relative inline-grid h-9 max-h-full w-7 shrink-0 place-items-center",
+        className,
+      )}
+      data-slot="attachment-file-icon"
+    >
+      <svg
+        className="fill-muted stroke-foreground/15 col-start-1 row-start-1 size-full"
+        viewBox="0 0 28 34"
+      >
+        <path d="M4.5.5H18L27.5 10v19.5a4 4 0 0 1-4 4h-19a4 4 0 0 1-4-4v-25a4 4 0 0 1 4-4Z" />
+        <path className="fill-foreground/5" d="M18 .5V6a4 4 0 0 0 4 4h5.5" />
+        {!badge && <path d="M6 17h16M6 21h16M6 25h10" />}
+      </svg>
+      {badge && (
+        <span
+          className={cn(
+            "col-start-1 row-start-1 translate-y-1.5 rounded-xs px-0.5 text-[0.4375rem] leading-2.5 font-bold tracking-tight",
+            extensionColor(badge),
+          )}
+        >
+          {badge}
+        </span>
+      )}
+    </span>
+  );
 };
 
 /**
@@ -190,7 +252,7 @@ function AttachmentAction({
   size = "icon-xs",
   ...props
 }: React.ComponentProps<typeof Button> & { "aria-label": string }) {
-  return (
+  const button = (
     <Button
       className={cn("pointer-coarse:size-10", className)}
       data-slot="attachment-action"
@@ -198,6 +260,12 @@ function AttachmentAction({
       variant={variant ?? "ghost"}
       {...props}
     />
+  );
+
+  return props.disabledTooltip ? (
+    button
+  ) : (
+    <TooltipWithContent text={props["aria-label"]}>{button}</TooltipWithContent>
   );
 }
 
@@ -247,6 +315,7 @@ export {
   AttachmentActions,
   AttachmentContent,
   AttachmentDescription,
+  AttachmentFileIcon,
   AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,

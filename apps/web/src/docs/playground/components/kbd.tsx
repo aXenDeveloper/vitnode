@@ -1,130 +1,57 @@
-import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
-import { Label } from '@vitnode/core/components/ui/label'
-import { Switch } from '@vitnode/core/components/ui/switch'
-import React from 'react'
+import { Kbd } from '@vitnode/core/components/ui/kbd'
 
-import type { JsxNode } from '../jsx-code'
-
-import { definePlayground, PlaygroundText } from '../shell'
-
-/** Symbols screen readers announce inconsistently, with the name they should hear. */
-const SYMBOL_NAMES: Record<string, string> = {
-  '⇧': 'Shift',
-  '⌃': 'Control',
-  '⌘': 'Command',
-  '⌥': 'Option',
-}
+import { definePlayground, unlessDefault } from '../shell'
 
 interface Values extends Record<string, unknown> {
   keys: string
-  plus: boolean
+  platform: 'auto' | 'mac' | 'other'
+  size: 'md' | 'sm'
 }
 
-const keysOf = (keys: string) => keys.split(/\s+/).filter(Boolean)
-
-const keyCode = (key: string): JsxNode => {
-  const name = SYMBOL_NAMES[key]
-  if (!name) return { name: 'Kbd', children: [key] }
-
+const shortcut = (values: Values) => {
+  const keys = values.keys.trim().split(/\s+/)
   return {
-    name: 'Kbd',
-    props: { title: name },
-    children: [
-      { name: 'span', props: { 'aria-hidden': 'true' }, children: [key] },
-      { name: 'span', props: { className: 'sr-only' }, children: [name] },
-    ],
+    keys: keys.length === 1 ? keys[0] : keys,
+    platform: values.platform === 'auto' ? undefined : values.platform,
+    size: unlessDefault(values.size, 'sm'),
   }
 }
 
-const KeyCap = ({ value }: { value: string }) => {
-  const name = SYMBOL_NAMES[value]
-  if (!name) return <Kbd>{value}</Kbd>
-
-  return (
-    <Kbd title={name}>
-      <span aria-hidden="true">{value}</span>
-      <span className="sr-only">{name}</span>
-    </Kbd>
-  )
-}
-
-const preset = (keys: string) => ({ label: keys, values: { keys } })
-
 export default definePlayground<Values>({
-  initial: { keys: '⌘ K', plus: false },
+  initial: { keys: 'mod K', platform: 'auto', size: 'sm' },
   presets: [
-    preset('⌘ K'),
-    preset('Ctrl C'),
-    preset('⇧ ⌘ P'),
-    preset('Esc'),
-    preset('Enter'),
+    {
+      label: 'Search',
+      values: { keys: 'mod K', platform: 'auto', size: 'sm' },
+    },
+    {
+      label: 'Mac',
+      values: { keys: 'mod shift P', platform: 'mac', size: 'md' },
+    },
+    {
+      label: 'Windows',
+      values: { keys: 'mod shift P', platform: 'other', size: 'md' },
+    },
+    { label: 'Escape', values: { keys: 'esc', platform: 'auto', size: 'sm' } },
+    { label: 'Return', values: { keys: 'enter', platform: 'mac', size: 'sm' } },
   ],
   controls: {
-    Kbd: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundText
-          id={id}
-          onChange={(keys) => set({ keys })}
-          placeholder="Keys, split by spaces"
-          value={values.keys}
-        />
-      ),
-    },
-    KbdGroup: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <Label htmlFor={id}>
-          <Switch
-            checked={values.plus}
-            disabled={keysOf(values.keys).length < 2}
-            id={id}
-            onCheckedChange={(plus) => set({ plus })}
-          />
-          Visible plus between keys
-        </Label>
-      ),
-    },
+    keys: { kind: 'text', placeholder: 'mod shift P' },
+    platform: { kind: 'select', options: ['auto', 'mac', 'other'] },
+    size: { kind: 'select' },
   },
-  render: (values) => {
-    const keys = keysOf(values.keys)
-    if (keys.length === 0) return <Kbd>Esc</Kbd>
-    if (keys.length === 1) return <KeyCap value={keys[0]} />
-
-    return (
-      <KbdGroup>
-        {keys.map((key, index) => (
-          // A shortcut may repeat a key, so its place is its identity.
-          // oxlint-disable-next-line react/no-array-index-key
-          <React.Fragment key={index}>
-            {values.plus && index > 0 ? (
-              <span aria-hidden="true">+</span>
-            ) : null}
-            <KeyCap value={key} />
-          </React.Fragment>
-        ))}
-      </KbdGroup>
-    )
-  },
+  render: (values) => <Kbd {...shortcut(values)} />,
   code: (values) => {
-    const keys = keysOf(values.keys)
-    if (keys.length === 0) return keyCode('Esc')
-    if (keys.length === 1) return keyCode(keys[0])
-
+    const { keys, ...props } = shortcut(values)
     return {
-      name: 'KbdGroup',
-      children: keys.flatMap((key, index) =>
-        values.plus && index > 0
-          ? [
-              {
-                name: 'span',
-                props: { 'aria-hidden': 'true' },
-                children: ['+'],
-              },
-              keyCode(key),
-            ]
-          : [keyCode(key)],
-      ),
+      name: 'Kbd',
+      props: {
+        keys:
+          typeof keys === 'string'
+            ? keys
+            : { expression: JSON.stringify(keys) },
+        ...props,
+      },
     }
   },
 })

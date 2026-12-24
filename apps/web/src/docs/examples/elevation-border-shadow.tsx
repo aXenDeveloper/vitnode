@@ -37,7 +37,7 @@ const Example = ({
 )
 
 const SettingsRows = ({ className }: { className: string }) => (
-  <div className={`bg-card flex w-full flex-col rounded-lg ${className}`}>
+  <div className={`bg-card flex w-full flex-col rounded-xl ${className}`}>
     <span className="border-b px-3 py-2 text-sm">Email alerts</span>
     <span className="px-3 py-2 text-sm">Weekly digest</span>
   </div>
@@ -59,10 +59,10 @@ export default function ElevationBorderShadow() {
         <SettingsRows className="border" />
       </Example>
       <Example caption="A big shadow on content that never moves." good={false}>
-        <SettingsRows className="shadow-xl" />
+        <SettingsRows className="shadow-lg" />
       </Example>
       <Example caption="Floating layers get a shadow plus a faint ring." good>
-        <Menu className="ring-foreground/10 shadow-lg ring-1" />
+        <Menu className="ring-border shadow-lg ring-1" />
       </Example>
       <Example caption="A border-only menu melts into the page." good={false}>
         <Menu className="border" />

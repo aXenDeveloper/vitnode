@@ -22,7 +22,9 @@ export default function TextareaExample() {
             <AutoFormTextarea
               {...props}
               description="Shown at the top of your community’s home page."
+              expandable
               label="About"
+              maxRows={6}
               placeholder="A cozy corner for night owls who build things."
             />
           ),

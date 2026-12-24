@@ -321,7 +321,7 @@ const LightboxTrigger = ({
       aria-haspopup="dialog"
       aria-label={alt ? t("open", { alt }) : t("open_untitled")}
       className={cn(
-        "focus-visible:ring-ring/50 block cursor-zoom-in rounded-md outline-none focus-visible:ring-3",
+        "focus-visible:outline-ring block cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-offset-2",
         className,
       )}
       data-slot="lightbox-image"

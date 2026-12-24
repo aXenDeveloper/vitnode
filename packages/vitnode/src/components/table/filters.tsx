@@ -1,4 +1,4 @@
-import { PlusCircleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
@@ -17,6 +17,7 @@ import {
 } from "../ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Separator } from "../ui/separator";
+import { SlidingNumber } from "../ui/sliding-number";
 import { Spinner } from "../ui/spinner";
 import { ValueSwap } from "../ui/value-swap";
 import { useDataTableUrl } from "./navigation";
@@ -126,12 +127,12 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
         render={
           <Button
             aria-busy={isPending}
-            className="max-w-full border-dashed"
+            className="max-w-full"
             variant="outline"
           />
         }
       >
-        <PlusCircleIcon aria-hidden weight="duotone" />
+        <FunnelSimpleIcon aria-hidden />
         {filter.label}
         <ValueSwap className="-ms-1.5 min-w-0" swapKey={selected.join(",")}>
           {selected.length > 0 && (
@@ -141,15 +142,19 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
                 orientation="vertical"
               />
               {isAsync || selectedStaticOptions.length > 2 ? (
-                <Badge>
+                <Badge variant="secondary">
                   {t.rich("selected_count", {
                     count: selected.length,
-                    number: chunks => <>{chunks}</>,
+                    number: () => <SlidingNumber value={selected.length} />,
                   })}
                 </Badge>
               ) : (
                 selectedStaticOptions.map(option => (
-                  <Badge className="min-w-0 shrink" key={option.value}>
+                  <Badge
+                    className="min-w-0 shrink"
+                    key={option.value}
+                    variant="secondary"
+                  >
                     <span className="truncate">{option.label}</span>
                   </Badge>
                 ))
@@ -220,8 +225,7 @@ function FilterItem({ filter }: { filter: FilterDataTable }) {
                     className="justify-center text-center"
                     onSelect={() => applySelection([])}
                   >
-                    <TrashIcon aria-hidden weight="duotone" />{" "}
-                    {t("clear_filters")}
+                    <XIcon aria-hidden /> {t("clear_filters")}
                   </CommandItem>
                 </CommandGroup>
               </>

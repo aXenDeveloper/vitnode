@@ -17,6 +17,7 @@ interface Values extends Record<string, unknown> {
     | 'warning'
   captionLayout: 'dropdown' | 'dropdown-months' | 'dropdown-years' | 'label'
   disabled: Disabled
+  fixedWeeks: boolean
   max: number
   mode: 'multiple' | 'range' | 'single'
   numberOfMonths: number
@@ -105,6 +106,7 @@ const CalendarStage = ({ values }: { values: Values }) => {
       return (
         <Calendar
           {...shared}
+          fixedWeeks={values.fixedWeeks}
           mode="single"
           onSelect={setDate}
           selected={date}
@@ -118,6 +120,7 @@ export default definePlayground<Values>({
     buttonVariant: 'ghost',
     captionLayout: 'label',
     disabled: 'none',
+    fixedWeeks: true,
     max: 0,
     mode: 'single',
     numberOfMonths: 1,
@@ -145,6 +148,10 @@ export default definePlayground<Values>({
       ),
     },
     captionLayout: { kind: 'select' },
+    fixedWeeks: {
+      kind: 'boolean',
+      disabled: (values) => values.mode !== 'single',
+    },
     showWeekNumber: { kind: 'boolean' },
     showOutsideDays: { kind: 'boolean' },
     buttonVariant: { kind: 'select' },
@@ -172,6 +179,10 @@ export default definePlayground<Values>({
           ? { expression: `new Date(${year + 5}, 11)` }
           : undefined,
         showWeekNumber: values.showWeekNumber,
+        fixedWeeks:
+          values.mode === 'single' && !values.fixedWeeks
+            ? { expression: 'false' }
+            : undefined,
         showOutsideDays: values.showOutsideDays
           ? undefined
           : { expression: 'false' },

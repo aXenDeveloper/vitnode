@@ -1,10 +1,6 @@
 import type { ContentFormLayoutProps } from "@vitnode/core/lib/plugin";
 
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-} from "@vitnode/core/components/ui/frame";
+import { Card, CardHeader, CardPanel } from "@vitnode/core/components/ui/card";
 import { Skeleton } from "@vitnode/core/components/ui/skeleton";
 import { useContentForm } from "@vitnode/core/content/admin-form";
 import React from "react";
@@ -29,7 +25,7 @@ const FieldSkeleton = ({
   </div>
 );
 
-/** A Frame with a skeleton title, shaped like the editor's sections. */
+/** A Card with a skeleton title, shaped like the editor's sections. */
 const FrameSkeleton = ({
   children,
   desc = false,
@@ -37,15 +33,15 @@ const FrameSkeleton = ({
   children: React.ReactNode;
   desc?: boolean;
 }) => (
-  <Frame>
-    <FrameHeader>
+  <Card variant="secondary">
+    <CardHeader>
       <div className="flex flex-col gap-1.5">
         <Skeleton className="h-5 w-32" />
         {desc ? <Skeleton className="h-4 w-44" /> : null}
       </div>
-    </FrameHeader>
-    <FramePanel>{children}</FramePanel>
-  </Frame>
+    </CardHeader>
+    <CardPanel>{children}</CardPanel>
+  </Card>
 );
 
 /** Matches the editor's layout, so nothing jumps when it loads. */

@@ -15,7 +15,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandSeparator,
 } from '@vitnode/core/components/ui/command'
 import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
 import { lineIcon } from '@vitnode/core/lib/line-icon'
@@ -70,7 +69,7 @@ export default function CommandDialogExample() {
 
   const runAction = (label: string) => {
     setOpen(false)
-    toast(label, { description: 'Pretend something impressive just happened.' })
+    toast('Command selected', { description: label })
   }
 
   return (
@@ -92,25 +91,31 @@ export default function CommandDialogExample() {
       </p>
 
       <CommandDialog onOpenChange={setOpen} open={open}>
-        <Command>
-          <CommandInput placeholder="What do you need?" />
+        <Command label="Search commands">
+          <CommandInput hint="↵ Enter" placeholder="What do you need?" />
           <CommandList>
             <CommandEmpty>No commands match. Try fewer letters.</CommandEmpty>
-            {actions.map(({ group, items }, index) => (
-              <React.Fragment key={group}>
-                {index > 0 && <CommandSeparator />}
-                <CommandGroup heading={group}>
-                  {items.map(({ label, icon: Icon }) => (
-                    <CommandItem key={label} onSelect={() => runAction(label)}>
-                      <Icon aria-hidden weight="duotone" />
-                      <span>{label}</span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </React.Fragment>
+            {actions.map(({ group, items }) => (
+              <CommandGroup heading={group} key={group}>
+                {items.map(({ label, icon: Icon }) => (
+                  <CommandItem key={label} onSelect={() => runAction(label)}>
+                    <Icon aria-hidden weight="duotone" />
+                    <span>{label}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
             ))}
           </CommandList>
         </Command>
+        <footer className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs pointer-coarse:hidden">
+          <span className="flex items-center gap-1">
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd> to navigate
+          </span>
+          <span className="flex items-center gap-1">
+            <Kbd>Esc</Kbd> to close
+          </span>
+        </footer>
       </CommandDialog>
     </div>
   )

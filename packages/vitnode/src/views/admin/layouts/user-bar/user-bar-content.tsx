@@ -1,6 +1,7 @@
 import {
   BookOpenIcon,
   BugIcon,
+  DotsThreeIcon,
   GlobeIcon,
   HouseIcon,
   MegaphoneIcon,
@@ -9,7 +10,6 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
 import { coreStaffPermissions } from "@vitnode/api/lib/core-staff-permissions";
-import { cn } from "cn";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
@@ -31,7 +31,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { UserMenuIdentity } from "@/components/user-menu-identity";
 import {
   VITNODE_DOCS_URL,
@@ -47,8 +46,8 @@ export interface AdminUserBarUser {
   nameCode: string;
 }
 
-const utilityClass =
-  "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-ring relative flex size-9 shrink-0 items-center justify-center rounded-md outline-none transition-[width,height] duration-300 ease-fluid motion-reduce:transition-none focus-visible:ring-2 group-data-[collapsible=icon]:size-8 pointer-coarse:size-11";
+const labelClass =
+  "ease-fluid truncate transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none";
 
 const UtilityLink = ({
   href,
@@ -63,19 +62,16 @@ const UtilityLink = ({
 
   return (
     <SidebarMenuItem>
-      <TooltipWithContent text={title}>
-        <a
-          className={utilityClass}
-          href={href}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          {children}
-          <span className="sr-only">
-            {title} {t("opens_in_new_tab")}
-          </span>
-        </a>
-      </TooltipWithContent>
+      <SidebarMenuButton
+        className="gap-2.5 transition-[background-color,color,scale] pointer-coarse:h-11"
+        render={<a href={href} rel="noopener noreferrer" target="_blank" />}
+        tooltip={title}
+      >
+        {children}
+        <span className={labelClass}>
+          {title} <span className="sr-only">{t("opens_in_new_tab")}</span>
+        </span>
+      </SidebarMenuButton>
     </SidebarMenuItem>
   );
 };
@@ -98,59 +94,49 @@ export const UserBarAdminContent = ({
     coreStaffPermissions.admin.debug.canView,
   );
 
+  const closeOnMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
+
   return (
-    // Keep each utility on the grid diagonal. Trading column width for row
-    // height lets the same buttons move from a row to a stack without remounting.
-    <SidebarMenu
-      className={cn(
-        "ease-fluid grid gap-0 transition-[grid-template-columns,grid-template-rows] duration-300 motion-reduce:transition-none",
-        canViewDebug ? "[--tools:4]" : "[--tools:3]",
-        "grid-cols-[repeat(var(--tools),--spacing(9.5))_1fr] grid-rows-[repeat(var(--tools),0px)_auto] pointer-coarse:grid-cols-[repeat(var(--tools),--spacing(11))_1fr]",
-        "group-data-[collapsible=icon]:grid-cols-[repeat(var(--tools),0px)_1fr] group-data-[collapsible=icon]:grid-rows-[repeat(var(--tools),--spacing(8.5))_auto]",
-        "[&>li:nth-child(2)]:[grid-area:2/2] [&>li:nth-child(3)]:[grid-area:3/3] [&>li:nth-child(4)]:[grid-area:4/4]",
-      )}
-    >
-      <UtilityLink href={VITNODE_DOCS_URL} title={tNav("documentation")}>
-        <BookOpenIcon aria-hidden className="size-4" weight="duotone" />
-      </UtilityLink>
-      <UtilityLink href={VITNODE_RELEASES_URL} title={tNav("whats_new")}>
-        <MegaphoneIcon aria-hidden className="size-4" weight="duotone" />
-      </UtilityLink>
-      <UtilityLink href={VITNODE_ISSUES_URL} title={t("report_issue")}>
-        <QuestionIcon aria-hidden className="size-4" weight="duotone" />
-      </UtilityLink>
+    <SidebarMenu className="shrink-0 gap-0.5">
       {canViewDebug && (
-        <SidebarMenuItem>
-          <TooltipWithContent text={t("debug")}>
-            <Link
-              className={utilityClass}
-              onClick={() => {
-                if (isMobile) setOpenMobile(false);
-              }}
-              to="/admin/core/debug"
-            >
-              <BugIcon aria-hidden className="size-4" weight="duotone" />
-              <span className="sr-only">{t("debug")}</span>
-              <span className="bg-sidebar absolute end-0 top-0 rounded-full empty:hidden [&>svg]:size-3.5">
-                {debugStatus}
-              </span>
-            </Link>
-          </TooltipWithContent>
+        <SidebarMenuItem className="pb-1">
+          <SidebarMenuButton
+            className="bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-foreground/10 relative h-10 gap-2.5 shadow-xs transition-[background-color,height,scale] duration-200 pointer-coarse:h-11"
+            render={<Link onClick={closeOnMobile} to="/admin/core/debug" />}
+            tooltip={t("debug")}
+          >
+            <BugIcon aria-hidden weight="duotone" />
+            <span className={labelClass}>{t("debug")}</span>
+            {debugStatus}
+          </SidebarMenuButton>
         </SidebarMenuItem>
       )}
-      <SidebarMenuItem className="justify-self-end [grid-area:-2/-2] group-data-[collapsible=icon]:me-0.5">
+      <UtilityLink href={VITNODE_DOCS_URL} title={tNav("documentation")}>
+        <BookOpenIcon aria-hidden weight="duotone" />
+      </UtilityLink>
+      <UtilityLink href={VITNODE_ISSUES_URL} title={t("report_issue")}>
+        <QuestionIcon aria-hidden weight="duotone" />
+      </UtilityLink>
+      <SidebarMenuItem className="border-sidebar-border mt-1.5 border-t pt-1.5">
         <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                aria-label={user.name}
-                className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground size-9 justify-center rounded-full p-0 transition-[width,height,scale] duration-300 group-data-[collapsible=icon]:p-0! pointer-coarse:size-11"
-                size="lg"
-              />
-            }
+          <SidebarMenuButton
+            aria-label={user.name}
+            className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground gap-2.5 p-1 pe-2 transition-[background-color,height,padding,scale] duration-200"
+            render={<DropdownMenuTrigger />}
+            size="lg"
+            tooltip={user.name}
           >
-            <Avatar className="size-7" size={28} user={user} />
-          </DropdownMenuTrigger>
+            <Avatar alt="" size={32} user={user} />
+            <span className="ease-fluid grid min-w-0 flex-1 gap-0.5 leading-tight transition-opacity duration-150 group-data-[collapsible=icon]:opacity-0 motion-reduce:transition-none">
+              <span className="truncate font-medium">{user.name}</span>
+              <span className="text-muted-foreground truncate text-xs">
+                {t("administrator")}
+              </span>
+            </span>
+            <DotsThreeIcon aria-hidden />
+          </SidebarMenuButton>
 
           <DropdownMenuContent
             align="end"
@@ -169,7 +155,11 @@ export const UserBarAdminContent = ({
                 <NewTabIndicator />
               </DropdownMenuItem>
               {canViewDebug && (
-                <DropdownMenuItem render={<Link to="/admin/core/debug" />}>
+                <DropdownMenuItem
+                  render={
+                    <Link onClick={closeOnMobile} to="/admin/core/debug" />
+                  }
+                >
                   <BugIcon aria-hidden weight="duotone" />
                   {t("debug")}
                   {debugStatus}
@@ -178,6 +168,19 @@ export const UserBarAdminContent = ({
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
+              <DropdownMenuItem
+                render={
+                  <a
+                    href={VITNODE_RELEASES_URL}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  />
+                }
+              >
+                <MegaphoneIcon aria-hidden weight="duotone" />
+                {tNav("whats_new")}
+                <NewTabIndicator />
+              </DropdownMenuItem>
               <DropdownMenuItem
                 render={
                   <a

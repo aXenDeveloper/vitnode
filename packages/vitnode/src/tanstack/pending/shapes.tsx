@@ -121,9 +121,9 @@ export const TablePendingSkeleton = ({
 
     <div aria-hidden="true" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Skeleton className="h-9 w-full max-w-xs" />
-        <Skeleton className="h-9 w-24" />
-        <Skeleton className="ml-auto h-9 w-32" />
+        <Skeleton className="h-10 w-full max-w-xs" />
+        <Skeleton className="h-10 w-24" />
+        <Skeleton className="ml-auto h-10 w-32" />
       </div>
 
       <div className="flex flex-col overflow-hidden rounded-lg border">
@@ -206,7 +206,7 @@ export const FormFieldsPendingSkeleton = ({
         {pendingRowKeys(rows).map(key => (
           <div className="flex flex-col gap-2" key={key}>
             <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-10 w-full" />
           </div>
         ))}
       </div>
@@ -216,13 +216,13 @@ export const FormFieldsPendingSkeleton = ({
           aria-hidden="true"
           className="flex items-center justify-end gap-2 border-t p-4"
         >
-          <Skeleton className="h-9 w-20" />
-          <Skeleton className="h-9 w-24" />
+          <Skeleton className="h-10 w-20" />
+          <Skeleton className="h-10 w-24" />
         </div>
       ) : (
         <div aria-hidden="true" className={modalActionsClassName}>
-          <Skeleton className="h-9 w-24" />
-          <Skeleton className="h-9 w-32" />
+          <Skeleton className="h-10 w-24" />
+          <Skeleton className="h-10 w-32" />
         </div>
       )}
     </PendingFrame>
@@ -246,13 +246,13 @@ export const FormPendingSkeleton = ({
       {pendingRowKeys(rows).map(key => (
         <div className="flex flex-col gap-2" key={key}>
           <Skeleton className="h-3 w-24" />
-          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-10 w-full" />
         </div>
       ))}
 
       <div className="flex items-center justify-end gap-3">
-        <Skeleton className="h-9 w-24" />
-        <Skeleton className="h-9 w-32" />
+        <Skeleton className="h-10 w-24" />
+        <Skeleton className="h-10 w-32" />
       </div>
     </div>
   </PendingFrame>

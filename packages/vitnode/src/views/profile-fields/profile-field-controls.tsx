@@ -10,29 +10,40 @@ import {
   profileFieldMaxLength,
   validateProfileFieldValue,
 } from "@vitnode/api/lib/profile-fields/values";
+import { lazy, Suspense } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { z } from "zod";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
 
+import { AutoFormDesc } from "@/components/form/common/desc";
+import { AutoFormLabel } from "@/components/form/common/label";
 import { AutoFormCheckbox } from "@/components/form/fields/checkbox";
 import { AutoFormCombobox } from "@/components/form/fields/combobox";
-import { AutoFormDatePicker } from "@/components/form/fields/date-picker";
 import { AutoFormInput } from "@/components/form/fields/input";
-import { AutoFormNumber } from "@/components/form/fields/number";
-import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
+import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { Badge } from "@/components/ui/badge";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { ProfileFieldAudienceBadge } from "./profile-field-audience-badge";
 import { ProfileFieldValue as ProfileFieldValueText } from "./profile-field-value";
 import { resolveProfileFieldText } from "./profile-fields-query";
 
+// Only load the calendar and numeric stepper for profiles that use them.
+const AutoFormDatePicker = lazy(async () => ({
+  default: (await import("@/components/form/fields/date-picker"))
+    .AutoFormDatePicker,
+}));
+const AutoFormNumber = lazy(async () => ({
+  default: (await import("@/components/form/fields/number")).AutoFormNumber,
+}));
+
 /** The AutoForm key of a custom field: `pf_12`. */
 export const profileFieldFormKey = (id: number): string => `pf_${id}`;
 
-type FormValue = null | number | string | string[] | undefined;
+type FormValue = boolean | null | number | string | string[] | undefined;
 
 /** The stored answer as the field's control holds it. */
 export const toProfileFieldFormValue = (
@@ -41,7 +52,7 @@ export const toProfileFieldFormValue = (
   const { type, value } = field;
   switch (type) {
     case "checkbox":
-      return value === true ? "yes" : value === false ? "no" : undefined;
+      return typeof value === "boolean" ? value : null;
     case "date":
     case "select":
       return typeof value === "string" ? value : undefined;
@@ -60,7 +71,7 @@ export const fromProfileFieldFormValue = (
   value: unknown,
 ): null | ProfileFieldValue => {
   if (field.type === "checkbox") {
-    return value === "yes" ? true : value === "no" ? false : null;
+    return typeof value === "boolean" ? value : null;
   }
   if (isEmptyProfileFieldValue(value)) return null;
 
@@ -100,7 +111,12 @@ export const profileFieldFormShape = ({
             .superRefine((value, context) => {
               const raw = fromProfileFieldFormValue(field, value);
               if (raw === null) {
-                if (enforceRequired && field.required) {
+                // An untouched switch reads as off, so it is saved as "No".
+                if (
+                  enforceRequired &&
+                  field.required &&
+                  field.type !== "checkbox"
+                ) {
                   context.addIssue({
                     code: "custom",
                     message: message("required", 0),
@@ -126,19 +142,31 @@ export const profileFieldFormShape = ({
       }),
   );
 
-/** Answers that changed, by field id, ready for the API's `values`. */
+/**
+ * Answers that changed, by field id, ready for the API's `values`. With
+ * `enforceRequired`, a required switch nobody touched is answered "No", as it
+ * looks; otherwise it stays unanswered.
+ */
 export const profileFieldChanges = (
   fields: ProfileFieldFormField[],
   values: Record<string, unknown>,
+  { enforceRequired = false }: { enforceRequired?: boolean } = {},
 ): Record<string, null | ProfileFieldValue> =>
   Object.fromEntries(
     fields
       .filter(field => field.access === "editable")
       .flatMap(field => {
-        const next = fromProfileFieldFormValue(
+        const answer = fromProfileFieldFormValue(
           field,
           values[profileFieldFormKey(field.id)],
         );
+        const next =
+          answer === null &&
+          enforceRequired &&
+          field.required &&
+          field.type === "checkbox"
+            ? false
+            : answer;
         const before = isEmptyProfileFieldValue(field.value)
           ? null
           : field.value;
@@ -188,27 +216,39 @@ const FieldControl = ({
 
   switch (definition.type) {
     case "checkbox":
-      return (
-        <AutoFormRadioGroup
-          {...shared}
-          className="flex flex-wrap gap-4"
-          labels={[
-            { label: t("yes"), value: "yes" },
-            { label: t("no"), value: "no" },
-          ]}
-          otherProps={{ ...shared.otherProps, enum: ["yes", "no"] }}
-        />
-      );
+      return <AutoFormSwitch {...shared} />;
     case "date":
-      return <AutoFormDatePicker {...shared} />;
     case "integer":
       return (
-        <AutoFormNumber
-          {...shared}
-          max={definition.settings.maxValue ?? undefined}
-          min={definition.settings.minValue ?? undefined}
-          step={1}
-        />
+        <Suspense
+          fallback={
+            <>
+              <AutoFormLabel
+                isOptional={!definition.required}
+                labelRight={labelRight}
+              >
+                {label}
+              </AutoFormLabel>
+              <Skeleton
+                className={
+                  definition.type === "date" ? "h-10 w-full" : "h-10 w-48"
+                }
+              />
+              {description && <AutoFormDesc>{description}</AutoFormDesc>}
+            </>
+          }
+        >
+          {definition.type === "date" ? (
+            <AutoFormDatePicker {...shared} />
+          ) : (
+            <AutoFormNumber
+              {...shared}
+              max={definition.settings.maxValue ?? undefined}
+              min={definition.settings.minValue ?? undefined}
+              step={1}
+            />
+          )}
+        </Suspense>
       );
     case "multiselect":
       return (

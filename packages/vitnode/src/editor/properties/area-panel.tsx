@@ -21,6 +21,12 @@ import type { EditorNodeRef } from "../state/types";
 import { ConfirmActionAlertDialog } from "../../components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "../../components/ui/button";
 import {
+  Card,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "../../components/ui/card";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -64,13 +70,14 @@ const AreaPanelGroup = ({
   children: ReactNode;
   title: string;
 }): ReactElement => (
-  <section className="flex flex-col gap-4">
-    <h3 className="text-muted-foreground text-xs leading-relaxed font-medium tracking-wider uppercase">
-      {title}
-    </h3>
-
-    {children}
-  </section>
+  <Card render={<section />} variant="secondary">
+    <CardHeader>
+      <CardTitle render={<h3 />}>{title}</CardTitle>
+    </CardHeader>
+    <CardPanel>
+      <div className="flex flex-col gap-4 p-3">{children}</div>
+    </CardPanel>
+  </Card>
 );
 
 const AreaColumnsControl = ({
@@ -89,19 +96,18 @@ const AreaColumnsControl = ({
       {ids => (
         <ToggleGroup
           {...ids}
-          className="bg-muted w-full rounded-lg p-0.5"
+          className="w-full"
           onValueChange={next => {
             const picked = Number(next[0]);
 
             if (isAreaColumns(picked)) onSelect(picked);
           }}
-          spacing={0.5}
           value={[String(value)]}
         >
           {AREA_LAYOUT_OPTIONS.columns.map(option => (
             <ToggleGroupItem
               aria-label={t("area.columns_value", { columns: option })}
-              className="text-muted-foreground hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground flex-1 tabular-nums transition-[background-color,color,box-shadow] duration-150 hover:bg-transparent aria-pressed:shadow-sm"
+              className="flex-1 tabular-nums"
               key={option}
               size="sm"
               value={String(option)}
@@ -284,7 +290,7 @@ export const AreaPropertiesPanelContent = ({
         title={t("area.name")}
       />
 
-      <div className="flex flex-col gap-8 p-4">
+      <div className="flex flex-col gap-3 px-3 pb-4">
         <AreaPanelGroup title={t("area.section_layout")}>
           <AreaColumnsControl
             label={t("area.columns")}

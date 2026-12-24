@@ -34,9 +34,9 @@ const field = (
 
 describe("checkbox answers", () => {
   it.each([
-    [true, "yes"],
-    [false, "no"],
-    [null, undefined],
+    [true, true],
+    [false, false],
+    [null, null],
   ])(
     "round-trips %j, keeping false distinct from no answer",
     (value, control) => {
@@ -64,9 +64,22 @@ describe("profileFieldChanges", () => {
         pf_2: "new",
         pf_3: null,
         pf_4: "changed",
-        pf_5: "no",
+        pf_5: false,
       }),
     ).toEqual({ 2: "new", 3: null, 5: false });
+  });
+
+  it("answers an untouched required switch with No only for members", () => {
+    const fields = [
+      field({ id: 1, required: true, type: "checkbox" }),
+      field({ id: 2, type: "checkbox" }),
+    ];
+    const values = { pf_1: null, pf_2: null };
+
+    expect(
+      profileFieldChanges(fields, values, { enforceRequired: true }),
+    ).toEqual({ 1: false });
+    expect(profileFieldChanges(fields, values)).toEqual({});
   });
 
   it("confirms a widened audience only when ticked", () => {

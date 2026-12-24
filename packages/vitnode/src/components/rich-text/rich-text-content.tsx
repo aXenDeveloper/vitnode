@@ -11,12 +11,16 @@ import {
   richTextImageVariantsOf,
   richTextMarkElement,
   richTextNodeElement,
+  sanitizeRichTextCodeFilename,
+  sanitizeRichTextCodeLanguage,
 } from "@vitnode/api/content/rich-text/elements";
 import { richTextToHtml } from "@vitnode/api/content/rich-text/html";
 import { richTextMentionOf } from "@vitnode/api/content/rich-text/mentions";
 import { cn } from "cn";
 import React from "react";
 
+import { CodeBlock } from "@/components/ui/code-block";
+import { PLAIN_TEXT_LANGUAGE } from "@/components/ui/code-block-utils";
 import {
   LightboxGroup,
   LightboxImage,
@@ -213,6 +217,24 @@ const renderNode = (
     return mention ? <RichTextMentionLink key={key} mention={mention} /> : null;
   }
 
+  if (node.type === "codeBlock") {
+    const language = sanitizeRichTextCodeLanguage(node.attrs?.language);
+
+    return (
+      <CodeBlock
+        code={(node.content ?? []).map(child => child.text ?? "").join("")}
+        filename={
+          sanitizeRichTextCodeFilename(node.attrs?.filename) ?? undefined
+        }
+        key={key}
+        language={
+          language === PLAIN_TEXT_LANGUAGE ? undefined : (language ?? undefined)
+        }
+        showLineNumbers={node.attrs?.lineNumbers !== false}
+      />
+    );
+  }
+
   const element = richTextNodeElement(node);
 
   if (context.zoomImages && node.type === "image" && element) {
@@ -264,7 +286,8 @@ const RichTextGallery = ({
  * and without `dangerouslySetInnerHTML`. Built-in nodes and marks map to
  * sanitised HTML elements; unknown ones render only their children unless
  * `nodes` or `marks` supplies a renderer. An `@mention` links to the
- * member's current profile with the preview card. Images load the size that
+ * member's current profile with the preview card, and a code block is a
+ * `CodeBlock` with syntax colors and a copy button. Images load the size that
  * fits (`srcset` from upload variants), blur in from their placeholder and
  * open in a full-screen viewer, the document's images as one gallery (turn
  * that off with `zoomImages={false}`). Inside a `LightboxGroup` they join the

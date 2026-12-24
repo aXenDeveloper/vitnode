@@ -10,7 +10,7 @@ export const NODE_ARRIVAL_CLASS =
 
 export const DROP_TARGET_CLASSES = {
   blocked: "border-border bg-muted/50 text-muted-foreground",
-  idle: "border-primary/40 bg-primary/5 text-primary",
+  idle: "border-input bg-card text-muted-foreground",
   inserting: "border-primary/60 bg-primary/10 text-primary",
   over: "border-primary bg-primary/15 text-primary",
   rejected: "border-destructive/50 bg-destructive/5 text-destructive",
@@ -29,7 +29,7 @@ export const NodeToolbar = ({
 }): ReactElement => (
   <div
     className={cn(
-      "border-border bg-popover text-popover-foreground flex items-center gap-0.5 rounded-lg border p-0.5 shadow-md transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none",
+      "ring-border bg-popover text-popover-foreground ease-fluid flex items-center gap-0.5 rounded-lg p-1 shadow-lg ring-1 transition-[opacity,translate] duration-150 motion-reduce:transition-none",
       className,
     )}
   >

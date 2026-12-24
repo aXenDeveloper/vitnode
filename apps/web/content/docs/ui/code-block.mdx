@@ -1,0 +1,74 @@
+---
+title: Code block
+description: Display a snippet with a filename or language, highlight specific lines and let readers copy the original text.
+icon: FileCode
+---
+
+## Preview
+
+<Preview name="code-block" />
+
+## Usage
+
+```tsx
+import { CodeBlock } from '@vitnode/core/components/ui/code-block'
+
+export const StartCommand = () => (
+  <CodeBlock code="bun run dev" language="bash" />
+)
+```
+
+## Highlight lines
+
+Count from 1, including blank lines. A filename replaces the language label
+in the header. The language still controls syntax colors.
+
+```tsx
+<CodeBlock
+  code={`{
+  "name": "@vitnode/blog",
+  "private": true
+}`}
+  filename="package.json"
+  highlightLines={[2, 3]}
+  language="json"
+  showLineNumbers
+/>
+```
+
+Long lines scroll inside the panel. Set `wrap` to fit them to its width.
+Use `maxHeight` to keep the header visible while readers scroll through a long file.
+When the code overflows, press Tab to focus it and use the arrow keys to scroll.
+
+## Languages
+
+Pass the name, or a common alias or file extension such as `ts`, `yml`, `rs`
+or `c++`:
+
+`bash`, `c`, `cpp`, `csharp`, `css`, `dart`, `diff`, `dockerfile`, `go`,
+`graphql`, `html`, `ini`, `java`, `javascript`, `json`, `jsx`, `kotlin`, `lua`,
+`markdown`, `php`, `powershell`, `python`, `ruby`, `rust`, `scss`, `shell`,
+`sql`, `swift`, `toml`, `tsx`, `typescript`, `xml` and `yaml`.
+
+The colors mark keywords, strings, numbers and comments. They don't parse the
+code, so unusual syntax can stay plain.
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `code` | `string` | Yes | | Source text. The display omits one final line break. |
+| `language` | `string` | No | | One of the [supported languages](#languages), an alias or a file extension. Other labels show plain text. |
+| `filename` | `string` | No | | File name or path in the header. |
+| `showLineNumbers` | `boolean` | No | `false` | Keeps numbers visible when scrolling sideways. |
+| `highlightLines` | `readonly number[]` | No | | Lines to emphasize, with or without numbers. |
+| `wrap` | `boolean` | No | `false` | Wraps long lines while preserving indentation. |
+| `maxHeight` | `number \| string` | No | | Height limit for the code in pixels or CSS units, such as `"40vh"`. |
+| `copyable` | `boolean` | No | `true` | Shows the copy button. Without a label or button the header disappears. |
+| `onCopy` | `(code: string) => void` | No | | Receives the original text after a successful copy, including trailing whitespace and excluding line numbers. |
+| `className` | `string` | No | | Classes on the outer figure. |
+| `style` | `CSSProperties` | No | | Inline styles on the outer figure. |
+
+## Related
+
+- [Copy button](/docs/ui/copy-button) for copying text without displaying a snippet.

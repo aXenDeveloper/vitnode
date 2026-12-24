@@ -1,4 +1,4 @@
-import { ArrowUpIcon, CaretUpDownIcon } from "@phosphor-icons/react/ssr";
+import { ArrowUpIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 
@@ -32,28 +32,13 @@ export function OrderTableHeadDataTable<T extends DataTableTMin>({
   const current = readTableOrder(searchParams, fallback);
   const isActive = current.column === column;
 
-  let icon: React.ReactNode;
-  if (isPending) {
-    icon = <Spinner />;
-  } else if (isActive) {
-    icon = (
-      <ArrowUpIcon
-        aria-hidden
-        className={cn(
-          "ease-fluid transition-transform duration-200 motion-reduce:transition-none",
-          current.order === "desc" && "rotate-180",
-        )}
-      />
-    );
-  } else {
-    icon = <CaretUpDownIcon aria-hidden />;
-  }
-
   return (
     <Button
       className={cn(
-        "[&_svg]:text-muted-foreground inline-flex h-8 items-center gap-1.5 rounded-md px-2 py-1.5 [&_svg]:size-4 [&_svg]:shrink-0",
-        align === "right" ? "-mr-2" : "-ml-2",
+        "group/sort -mx-2 w-[calc(100%_+_--spacing(4))] justify-between px-2 text-xs focus-visible:-outline-offset-2",
+        align === "right" && "flex-row-reverse",
+        align === "center" && "justify-center",
+        isActive && "text-card-foreground",
       )}
       data-testid={`table-order-${column}`}
       onClick={() => {
@@ -65,7 +50,20 @@ export function OrderTableHeadDataTable<T extends DataTableTMin>({
       variant="ghost"
     >
       {children}
-      {icon}
+      {isPending ? (
+        <Spinner size="sm" />
+      ) : (
+        <ArrowUpIcon
+          aria-hidden
+          className={cn(
+            "ease-fluid size-3 transition-[opacity,rotate] duration-150 group-focus-visible/sort:transition-none motion-reduce:transition-opacity",
+            isActive
+              ? "text-primary"
+              : "opacity-0 group-hover/sort:opacity-70 group-focus-visible/sort:opacity-70 pointer-coarse:opacity-70",
+            isActive && current.order === "desc" && "rotate-180",
+          )}
+        />
+      )}
     </Button>
   );
 }

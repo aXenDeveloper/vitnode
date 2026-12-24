@@ -21,9 +21,12 @@ const GROUPS = [
     label: 'Brand and status',
     tokens: [
       { name: 'primary', className: 'bg-primary text-primary-foreground' },
-      { name: 'success', className: 'bg-success text-background' },
-      { name: 'warn', className: 'bg-warn text-background' },
-      { name: 'destructive', className: 'bg-destructive text-background' },
+      { name: 'success', className: 'bg-success-soft text-success' },
+      { name: 'warn', className: 'bg-warn-soft text-warn' },
+      {
+        name: 'destructive',
+        className: 'bg-destructive-soft text-destructive',
+      },
     ],
   },
   {
@@ -44,13 +47,13 @@ export default function ColorsTokens() {
   const values = useCssVariables(TOKEN_NAMES)
 
   return (
-    <div className="not-prose flex w-full flex-col gap-6">
+    <div className="not-prose @container/swatches flex w-full flex-col gap-6">
       {GROUPS.map((group) => (
         <section className="flex flex-col gap-2" key={group.label}>
           <h3 className="text-muted-foreground text-xs font-medium">
             {group.label}
           </h3>
-          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 @2xl/swatches:grid-cols-2">
             {group.tokens.map((token) => (
               <li
                 className="bg-card flex items-center gap-3 rounded-lg border p-2"
@@ -64,13 +67,13 @@ export default function ColorsTokens() {
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="font-mono text-xs">{token.name}</span>
-                  <span className="text-muted-foreground font-mono text-xs whitespace-nowrap tabular-nums">
+                  <span className="text-muted-foreground font-mono text-xs tabular-nums wrap-anywhere">
                     {values[token.name] ?? '…'}
                   </span>
                 </div>
                 <CopyButton
-                  aria-label={`Copy bg-${token.name}`}
-                  content={`bg-${token.name}`}
+                  aria-label={`Copy ${token.className}`}
+                  content={token.className}
                   size="icon-xs"
                   variant="ghost"
                 />

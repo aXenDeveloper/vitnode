@@ -16,6 +16,11 @@ import { useColumnGlideDataTable } from "./column-motion";
 import { HeadRowDataTable } from "./content-head";
 import { EmptyBodyDataTable, RowDataTable } from "./content-row";
 import {
+  tableColumnsClassName,
+  tablePanelClassName,
+  tableSurfaceClassName,
+} from "./data-table-content";
+import {
   ExpandHeaderDataTable,
   ExpandToggleDataTable,
   useRowExpansionDataTable,
@@ -36,6 +41,7 @@ import { useRowOrderDataTable } from "./row-order";
 import { SearchDataTable } from "./search";
 import {
   BulkActionsDataTable,
+  BulkActionsFooterDataTable,
   SelectAllDataTable,
   SelectionProviderDataTable,
   SelectRowDataTable,
@@ -58,7 +64,7 @@ const reorderColumn = <T extends DataTableTMin>(): ColumnDef<T> => ({
 const selectColumn = <T extends DataTableTMin>(): ColumnDef<T> => ({
   id: "select",
   header: <SelectAllDataTable />,
-  className: "w-8",
+  className: "w-11 px-3! [&>[role=checkbox]]:mx-auto",
   cell: ({ row }) => <SelectRowDataTable id={row.id} />,
 });
 
@@ -125,13 +131,13 @@ const ToolbarDataTable = ({
 
   if (filtersLayout === "panel" && filters?.length) {
     return (
-      <div className="border-foreground/10 border-b px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            {search && (
+      <div className="px-4 pt-1 pb-3">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {search && (
+            <div className="min-w-0 grow basis-44">
               <SearchDataTable searchPlaceholder={searchPlaceholder} />
-            )}
-          </div>
+            </div>
+          )}
           <FiltersPanelToggle
             controls={panelId}
             filters={filters}
@@ -152,10 +158,12 @@ const ToolbarDataTable = ({
   }
 
   return (
-    <div className="border-foreground/10 flex flex-wrap items-center gap-2 border-b px-4 py-3">
-      <div className="min-w-48 flex-1">
-        {search && <SearchDataTable searchPlaceholder={searchPlaceholder} />}
-      </div>
+    <div className="flex flex-wrap items-center gap-2 px-4 pt-1 pb-3">
+      {search && (
+        <div className="min-w-0 grow basis-48">
+          <SearchDataTable searchPlaceholder={searchPlaceholder} />
+        </div>
+      )}
       {filters && filters.length > 0 && <FiltersDataTable filters={filters} />}
     </div>
   );
@@ -181,6 +189,7 @@ const ReorderableBodyDataTable = React.lazy(async () =>
  */
 export function ContentDataTable<T extends DataTableTMin>({
   bulkActions,
+  bulkActionsPlacement = "floating",
   columns = [],
   edges,
   expandable,
@@ -327,10 +336,17 @@ export function ContentDataTable<T extends DataTableTMin>({
     );
   };
 
+  const pagination = pageInfo ? (
+    <PaginationDataTable
+      pageInfo={pageInfo}
+      pageSizeOptions={pageSizeOptions}
+    />
+  ) : null;
+
   const table = (
-    <div className="bg-card text-card-foreground ring-foreground/10 overflow-hidden rounded-xl shadow-xs ring-1">
+    <div className={tableSurfaceClassName}>
       {header !== undefined && (
-        <div className="border-foreground/10 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
           {header}
         </div>
       )}
@@ -349,29 +365,13 @@ export function ContentDataTable<T extends DataTableTMin>({
           A single-column grid track gives the container a definite width, which
           the table's own `overflow-x-auto` then works against. It lives here
           because every caller sits in that same `<main>`. */}
-      <div className="grid grid-cols-[minmax(0,1fr)]">
+      <div className={tablePanelClassName}>
         <div
           className={expandable || rows.length === 0 ? "@container" : undefined}
         >
           <Table
             {...props}
-            className={cn(
-              // THE OUTER EDGE TAKES THE BANDS' PADDING AND THE COLUMNS
-              // BETWEEN TAKE LESS. The first column then starts where the count
-              // above it does and the last ends where the page control does,
-              // while the gutters inside stay a gutter — at the bands' own
-              // `px-6` on every column, seven of them spent 336px of a 1137px
-              // table on air, and the subject's column was clipping names to
-              // pay for it. The row's height is set once here, not by every
-              // caller's cell.
-              "[&_td]:px-3 [&_td]:py-3 [&_th]:px-3",
-              "[&_td:first-child]:pl-4 sm:[&_td:first-child]:pl-6 [&_th:first-child]:pl-4 sm:[&_th:first-child]:pl-6",
-              "[&_td:last-child]:pr-4 sm:[&_td:last-child]:pr-6 [&_th:last-child]:pr-4 sm:[&_th:last-child]:pr-6",
-              bulkActions &&
-                !reorderable &&
-                "[&_td:first-child]:pe-4 sm:[&_td:first-child]:pe-5 [&_th:first-child]:pe-4 sm:[&_th:first-child]:pe-5",
-              props.className,
-            )}
+            className={cn(tableColumnsClassName, props.className)}
             ref={tableRef}
           >
             {hasHead && (
@@ -387,12 +387,13 @@ export function ContentDataTable<T extends DataTableTMin>({
         </div>
       </div>
 
-      {pageInfo ? (
-        <PaginationDataTable
-          pageInfo={pageInfo}
-          pageSizeOptions={pageSizeOptions}
-        />
-      ) : null}
+      {bulkActions && bulkActionsPlacement === "footer" ? (
+        <BulkActionsFooterDataTable actions={bulkActions}>
+          {pagination}
+        </BulkActionsFooterDataTable>
+      ) : (
+        pagination
+      )}
     </div>
   );
 
@@ -404,7 +405,9 @@ export function ContentDataTable<T extends DataTableTMin>({
     <TooltipGroup>
       <SelectionProviderDataTable rowIds={rowIds}>
         {table}
-        <BulkActionsDataTable actions={bulkActions} />
+        {bulkActionsPlacement === "floating" && (
+          <BulkActionsDataTable actions={bulkActions} />
+        )}
       </SelectionProviderDataTable>
     </TooltipGroup>
   );

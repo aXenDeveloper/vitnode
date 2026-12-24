@@ -9,6 +9,32 @@ icon: Notepad
 <Playground
   name="textarea"
   type={{
+    minRows: {
+      description: 'Starting height in lines. Falls back to the native `rows` prop, then 3.',
+      type: 'number',
+    },
+    maxRows: {
+      description: 'Line limit before the field scrolls. Defaults to 10 with row sizing.',
+      type: 'number',
+    },
+    expandable: {
+      description: 'Show a button to expand and collapse the field.',
+      type: 'boolean',
+      default: 'false',
+    },
+    expandedRows: {
+      description: 'Height in lines while expanded.',
+      type: 'number',
+      default: '16',
+    },
+    expanded: {
+      description: 'Control the expanded state from the parent.',
+      type: 'boolean',
+    },
+    onExpandedChange: {
+      description: 'Called when someone presses the expand or collapse button.',
+      type: '(expanded: boolean) => void',
+    },
     placeholder: {
       description: 'Hint shown while empty.',
       type: 'string',
@@ -53,7 +79,9 @@ const formSchema = z.object({
       component: (props) => (
         <AutoFormTextarea
           {...props}
+          expandable
           label="About"
+          maxRows={6}
           description="Shown at the top of your community’s home page."
         />
       ),
@@ -76,10 +104,39 @@ import { Textarea } from '@vitnode/core/components/ui/textarea'
   </Tab>
 </Tabs>
 
+## Resize the field
+
+By default, the textarea grows with its content from `min-h-16`. Set `minRows`,
+`maxRows` or `expandable` to size it by line count. Use equal limits for a fixed
+height. These props also work on `InputGroupTextarea` and `AutoFormTextarea`.
+
+Use `expandable` on its own for a built-in toggle. To control the height from
+a parent, pair `expanded` with `onExpandedChange`.
+
+```tsx
+import { Textarea } from '@vitnode/core/components/ui/textarea'
+import { useState } from 'react'
+
+export const Reply = () => {
+  const [expanded, setExpanded] = useState(false)
+
+  return (
+    <Textarea
+      aria-label="Reply"
+      expandable
+      expanded={expanded}
+      expandedRows={12}
+      maxRows={6}
+      minRows={2}
+      onExpandedChange={setExpanded}
+    />
+  )
+}
+```
+
 ## States
 
-The textarea grows with its content (`field-sizing: content`), starting at
-`min-h-16`. Add `max-h-*` to cap it. Set `aria-invalid` for the error style and `disabled` to dim it.
+Set `aria-invalid` for the error style and `disabled` to dim the field.
 
 ```tsx
 <Textarea aria-invalid aria-describedby="report-error" id="report" />

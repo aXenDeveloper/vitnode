@@ -1,10 +1,21 @@
 import type { FilterDataTable } from '@vitnode/core/components/table/filters'
 
-import { PencilIcon, UserPlusIcon, UsersIcon } from '@phosphor-icons/react/ssr'
+import {
+  ArrowCounterClockwiseIcon,
+  EnvelopeIcon,
+  IdentificationCardIcon,
+  PulseIcon,
+  UserIcon,
+  UsersIcon,
+} from '@phosphor-icons/react/ssr'
+import { Avatar, AvatarFallback } from '@vitnode/core/components/ui/avatar'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
+import { CopyButton } from '@vitnode/core/components/ui/copy-button'
 import { Label } from '@vitnode/core/components/ui/label'
 import { Switch } from '@vitnode/core/components/ui/switch'
+import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { DeleteBulkAction } from '../../delete-bulk-action'
@@ -22,6 +33,7 @@ const ROW_COUNTS = ['0', '4', '36'] as const
 
 interface Values extends Record<string, unknown> {
   bulkActions: boolean
+  bulkActionsPlacement: 'floating' | 'footer'
   customNoResults: boolean
   expandable: boolean
   filters: boolean
@@ -39,38 +51,86 @@ interface Values extends Record<string, unknown> {
 const statusVariant = {
   Active: 'success',
   Banned: 'destructive',
-  Invited: 'secondary',
+  Invited: 'warning',
 } as const
 
 const columns: ColumnDef<DemoUser>[] = [
-  { accessorKey: 'name', header: 'Name' },
-  { accessorKey: 'email', header: 'Email' },
+  {
+    accessorKey: 'name',
+    header: (
+      <span className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
+        <UserIcon aria-hidden weight="duotone" />
+        Name
+      </span>
+    ),
+    cell: ({ row }) => (
+      <span className="flex items-center gap-2 font-medium">
+        <Avatar aria-hidden size="sm">
+          <AvatarFallback>
+            {row.name
+              .split(' ')
+              .map((part) => part[0])
+              .slice(0, 2)
+              .join('')}
+          </AvatarFallback>
+        </Avatar>
+        {row.name}
+      </span>
+    ),
+  },
+  {
+    accessorKey: 'email',
+    header: (
+      <span className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
+        <EnvelopeIcon aria-hidden weight="duotone" />
+        Email
+      </span>
+    ),
+    cell: ({ row }) => (
+      <a
+        className="text-muted-foreground underline-offset-4 hover:underline"
+        href={`mailto:${row.email}`}
+      >
+        {row.email}
+      </a>
+    ),
+  },
   {
     accessorKey: 'role',
-    header: 'Role',
-    cell: ({ row }) => <Badge variant="outline">{row.role}</Badge>,
+    header: (
+      <span className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
+        <IdentificationCardIcon aria-hidden weight="duotone" />
+        Role
+      </span>
+    ),
+    cell: ({ row }) => <Badge variant="secondary">{row.role}</Badge>,
   },
   {
     accessorKey: 'status',
-    header: 'Status',
-    align: 'center',
+    header: (
+      <span className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
+        <PulseIcon aria-hidden weight="duotone" />
+        Status
+      </span>
+    ),
     cell: ({ row }) => (
       <Badge variant={statusVariant[row.status]}>{row.status}</Badge>
     ),
   },
   {
     id: 'actions',
-    header: '',
-    align: 'right',
+    header: <span className="sr-only">Copy email</span>,
+    className: 'w-12 px-1.5! py-1!',
+    align: 'center',
     cell: ({ row }) => (
-      <Button
-        onClick={() => toast.info(`Editing ${row.name}`)}
-        size="sm"
-        variant="outline"
-      >
-        <PencilIcon aria-hidden weight="duotone" />
-        Edit
-      </Button>
+      <TooltipWithContent text={`Copy email for ${row.name}`}>
+        <CopyButton
+          aria-label={`Copy email for ${row.name}`}
+          content={row.email}
+          size="icon-sm"
+          variant="ghost"
+        />
+      </TooltipWithContent>
     ),
   },
 ]
@@ -110,12 +170,24 @@ const UserDetail = ({ user }: { user: DemoUser }) => (
 )
 
 const Stage = (values: Values) => {
-  const rows = demoUsers.slice(0, Number(values.rows))
+  const [rows, setRows] = useState(() =>
+    demoUsers.slice(0, Number(values.rows)),
+  )
 
   return (
-    <div className="w-full">
+    <div className="min-w-0 w-full">
       <DataTable<DemoUser>
-        bulkActions={values.bulkActions ? <DeleteBulkAction /> : undefined}
+        aria-label="Members"
+        bulkActions={
+          values.bulkActions ? (
+            <DeleteBulkAction
+              onDelete={(ids) =>
+                setRows((current) => current.filter((row) => !ids.has(row.id)))
+              }
+            />
+          ) : undefined
+        }
+        bulkActionsPlacement={values.bulkActionsPlacement}
         columns={columns}
         customNoResults={
           values.customNoResults
@@ -137,17 +209,31 @@ const Stage = (values: Values) => {
         header={
           values.header ? (
             <>
-              <h3 className="text-base font-medium text-balance">Members</h3>
-              <Button size="sm">
-                <UserPlusIcon aria-hidden weight="duotone" />
-                Invite
+              <h3 className="flex items-center gap-2 text-base font-medium text-balance">
+                <UsersIcon
+                  aria-hidden
+                  className="text-primary size-5"
+                  weight="duotone"
+                />
+                Members
+              </h3>
+              <Button
+                disabled={rows.length === Number(values.rows)}
+                onClick={() => setRows(demoUsers.slice(0, Number(values.rows)))}
+                size="sm"
+                variant="ghost"
+              >
+                <ArrowCounterClockwiseIcon aria-hidden />
+                Restore rows
               </Button>
             </>
           ) : undefined
         }
         id="docs-users-table"
         order={{
-          columns: values.sortable ? ['name', 'email'] : undefined,
+          columns: values.sortable
+            ? ['name', 'email', 'role', 'status']
+            : undefined,
           defaultOrder,
         }}
         reorderable={
@@ -167,7 +253,12 @@ const Stage = (values: Values) => {
             defaultOrder,
             filters: { role: (row) => row.role, status: (row) => row.status },
             searchIn: (row) => `${row.name} ${row.email}`,
-            sortBy: { email: (row) => row.email, name: (row) => row.name },
+            sortBy: {
+              email: (row) => row.email,
+              name: (row) => row.name,
+              role: (row) => row.role,
+              status: (row) => row.status,
+            },
           })
         }
         rowOpens={
@@ -233,19 +324,20 @@ const toggle = (
 
 export default definePlayground<Values>({
   initial: {
-    bulkActions: false,
+    bulkActions: true,
+    bulkActionsPlacement: 'footer',
     customNoResults: false,
     expandable: false,
-    filters: false,
+    filters: true,
     filtersLayout: 'inline',
     groupBy: false,
-    header: false,
+    header: true,
     reorderable: false,
     rowOpens: false,
     rows: '4',
-    search: false,
+    search: true,
     searchPlaceholder: 'Search members…',
-    sortable: false,
+    sortable: true,
   },
   controls: {
     edges: {
@@ -266,9 +358,9 @@ export default definePlayground<Values>({
         </div>
       ),
     },
-    order: toggle('sortable', 'Sort by the Name and Email headers'),
+    order: toggle('sortable', 'Sort by column headers'),
     rowOpens: toggle('rowOpens', 'Open a row on click', (v) => v.bulkActions),
-    header: toggle('header', 'Title and an Invite button'),
+    header: toggle('header', 'Title and a Restore rows button'),
     customNoResults: toggle('customNoResults', 'Own empty state'),
     search: { kind: 'boolean' },
     searchPlaceholder: {
@@ -284,7 +376,11 @@ export default definePlayground<Values>({
     },
     filters: toggle('filters', 'Status and Role'),
     filtersLayout: { kind: 'select', disabled: (values) => !values.filters },
-    bulkActions: toggle('bulkActions', 'A Delete action'),
+    bulkActions: toggle('bulkActions', 'Delete selected members'),
+    bulkActionsPlacement: {
+      kind: 'select',
+      disabled: (values) => !values.bulkActions,
+    },
     expandable: toggle('expandable', 'A detail panel per member'),
     reorderable: toggle('reorderable', 'Drag handles'),
     groupBy: toggle('groupBy', 'Group by role', (values) => values.reorderable),
@@ -299,7 +395,7 @@ export default definePlayground<Values>({
       pageInfo: { expression: 'data.pageInfo' },
       order: {
         expression: values.sortable
-          ? "{ columns: ['name', 'email'], defaultOrder: { column: 'name', order: 'asc' } }"
+          ? "{ columns: ['name', 'email', 'role', 'status'], defaultOrder: { column: 'name', order: 'asc' } }"
           : "{ defaultOrder: { column: 'name', order: 'asc' } }",
       },
       rowOpens:
@@ -323,6 +419,9 @@ export default definePlayground<Values>({
         : undefined,
       bulkActions: values.bulkActions
         ? { expression: '<DeleteBulkAction />' }
+        : undefined,
+      bulkActionsPlacement: values.bulkActions
+        ? unlessDefault(values.bulkActionsPlacement, 'floating')
         : undefined,
       expandable: values.expandable
         ? { expression: '{ render: (user) => <UserDetail user={user} /> }' }

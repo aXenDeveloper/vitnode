@@ -12,12 +12,12 @@ import React from 'react'
 const SpacingCard = ({ size }: { size: 'default' | 'sm' }) => {
   const [padding, setPadding] = React.useState('…')
 
-  const cardRef = React.useCallback((node: HTMLDivElement | null) => {
+  const contentRef = React.useCallback((node: HTMLDivElement | null) => {
     if (node) setPadding(getComputedStyle(node).paddingTop)
   }, [])
 
   return (
-    <Card ref={cardRef} size={size}>
+    <Card size={size}>
       <CardHeader>
         <CardTitle>size=&quot;{size}&quot;</CardTitle>
         <CardDescription>
@@ -27,9 +27,9 @@ const SpacingCard = ({ size }: { size: 'default' | 'sm' }) => {
           </span>
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent ref={contentRef}>
         <p className="text-muted-foreground leading-relaxed">
-          Header, content and footer share one value.
+          The inset body uses this padding on every side.
         </p>
       </CardContent>
       <CardFooter>

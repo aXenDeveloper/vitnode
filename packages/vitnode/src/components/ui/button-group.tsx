@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 
 /** The button group class names per `orientation`. */
 const buttonGroupVariants = cva(
-  "group/button-group flex w-fit items-stretch *:data-[slot=button]:active:not-aria-[haspopup]:brightness-95 *:focus-visible:relative *:focus-visible:z-10 has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-e-md [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
+  "group/button-group flex w-fit items-stretch *:data-[slot=button]:active:not-aria-[haspopup]:brightness-95 *:focus-visible:relative *:focus-visible:z-10 *:focus-visible:-outline-offset-2 has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-e-md [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1",
   {
     variants: {
       orientation: {
@@ -57,7 +57,7 @@ function ButtonGroupText({
     props: mergeProps<"div">(
       {
         className: cn(
-          "bg-muted flex items-center gap-2 rounded-md border px-2.5 text-sm font-medium shadow-xs [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+          "bg-muted text-muted-foreground flex items-center gap-1.5 rounded-md border px-3 text-sm font-medium shadow-xs [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
           className,
         ),
       },

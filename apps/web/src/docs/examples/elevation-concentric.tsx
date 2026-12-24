@@ -2,7 +2,7 @@ import { CheckIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { Slider } from '@vitnode/core/components/ui/slider'
 import React from 'react'
 
-const OUTER_RADIUS = 'calc(var(--radius) * 1.8)'
+const OUTER_RADIUS = 'var(--radius)'
 
 const Verdict = ({ good }: { good: boolean }) => (
   <span
@@ -50,7 +50,7 @@ const Nested = ({
 
 export default function ElevationConcentric() {
   const labelId = React.useId()
-  const [padding, setPadding] = React.useState(12)
+  const [padding, setPadding] = React.useState(4)
   const [outerPx, setOuterPx] = React.useState(0)
 
   const probeRef = React.useCallback((node: HTMLDivElement | null) => {
@@ -59,7 +59,8 @@ export default function ElevationConcentric() {
   }, [])
 
   const outer = Math.round(outerPx * 10) / 10
-  const inner = Math.max(0, Math.round((outerPx - padding) * 10) / 10)
+  const inset = padding + 1 // Include the outer border.
+  const inner = Math.max(0, Math.round((outerPx - inset) * 10) / 10)
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -76,7 +77,7 @@ export default function ElevationConcentric() {
         <Slider
           aria-labelledby={labelId}
           className="flex-1"
-          max={24}
+          max={10}
           min={0}
           onValueChange={(next) => {
             const picked = Array.isArray(next) ? next[0] : next
@@ -88,9 +89,9 @@ export default function ElevationConcentric() {
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Nested
-          caption={`inner = ${outer} − ${padding} = ${inner}px`}
+          caption={`inner = ${outer} − 1 − ${padding} = ${inner}px`}
           good
-          innerRadius={`max(0px, calc(${OUTER_RADIUS} - ${padding}px))`}
+          innerRadius={`max(0px, calc(${OUTER_RADIUS} - ${inset}px))`}
           padding={padding}
         />
         <Nested

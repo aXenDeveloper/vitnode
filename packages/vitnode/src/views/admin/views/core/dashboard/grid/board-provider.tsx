@@ -24,7 +24,7 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
-import { Frame } from "@/components/ui/frame";
+import { Card } from "@/components/ui/card";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
   DRAG_OVERLAY_LIFT_CLASS,
@@ -448,14 +448,15 @@ export const DashboardBoardProvider = ({
         >
           {activeView ? (
             <DragLift>
-              <Frame
+              <Card
                 className={cn(
                   "ring-primary/40 size-full",
                   DRAG_OVERLAY_LIFT_CLASS,
                 )}
+                variant="secondary"
               >
                 <WidgetFrameContent isEditing widget={activeView} />
-              </Frame>
+              </Card>
             </DragLift>
           ) : activePanelWidget ? (
             <DragLift>

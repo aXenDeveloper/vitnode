@@ -5,7 +5,7 @@ import React from "react";
 export const SUGGESTION_POPUP_WRAPPER_CLASS = "group/suggestion z-50";
 
 export const SUGGESTION_POPUP_CLASS =
-  "bg-popover/90 text-popover-foreground ring-foreground/10 backdrop-blur-sm animate-in fade-in-0 zoom-in-95 w-72 rounded-lg shadow-md ring-1 duration-100 motion-reduce:animate-none origin-top-left rtl:origin-top-right group-data-[side=top]/suggestion:origin-bottom-left rtl:group-data-[side=top]/suggestion:origin-bottom-right";
+  "bg-popover text-popover-foreground ring-border animate-in fade-in-0 motion-safe:zoom-in-98 w-72 max-w-[calc(100vw-1rem)] rounded-lg shadow-md ring-1 duration-150 ease-out origin-top-left rtl:origin-top-right group-data-[side=top]/suggestion:origin-bottom-left rtl:group-data-[side=top]/suggestion:origin-bottom-right";
 
 /** The gap kept between the popup and the edges of the window. */
 const WINDOW_EDGE = 8;

@@ -149,7 +149,7 @@ function DrawerContent({
           {handle ? (
             <div
               aria-hidden="true"
-              className="bg-muted mx-auto mt-4 hidden h-1.5 w-24 shrink-0 rounded-full group-data-[swipe-direction=down]/drawer-content:block"
+              className="bg-muted-foreground/30 mx-auto mt-2 hidden h-1 w-10 shrink-0 rounded-full group-data-[swipe-direction=down]/drawer-content:block"
               data-slot="drawer-handle"
             />
           ) : null}
@@ -170,7 +170,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-0.5 p-4 group-data-[swipe-direction=down]/drawer-content:text-center group-data-[swipe-direction=up]/drawer-content:text-center md:gap-1.5 md:text-start",
+        "flex flex-col gap-1 p-4 group-data-[swipe-direction=down]/drawer-content:text-center group-data-[swipe-direction=up]/drawer-content:text-center md:text-start",
         className,
       )}
       data-slot="drawer-header"
@@ -197,7 +197,10 @@ function DrawerDescription({
 }: DrawerPrimitive.Description.Props) {
   return (
     <DrawerPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn(
+        "text-muted-foreground text-sm leading-relaxed text-pretty wrap-anywhere",
+        className,
+      )}
       data-slot="drawer-description"
       {...props}
     />

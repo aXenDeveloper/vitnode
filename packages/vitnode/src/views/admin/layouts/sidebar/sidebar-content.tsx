@@ -41,7 +41,7 @@ export const SidebarAdminContent = ({
 
     <SidebarContent>{children}</SidebarContent>
 
-    <SidebarFooter className="shrink-0 border-t group-data-[collapsible=icon]:max-h-[45svh] group-data-[collapsible=icon]:overflow-y-auto">
+    <SidebarFooter className="no-scrollbar max-h-[45svh] shrink-0 overflow-y-auto overscroll-contain">
       <TooltipGroup side="top">{userBar}</TooltipGroup>
     </SidebarFooter>
   </Sidebar>

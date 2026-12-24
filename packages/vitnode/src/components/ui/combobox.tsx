@@ -1,12 +1,14 @@
-import { Combobox as ComboboxPrimitive } from "@base-ui/react";
-import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react/ssr";
-import { cn } from "cn";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import {
-  AnimatePresence,
-  LayoutGroup,
-  MotionConfig,
-  useIsPresent,
-} from "motion/react";
+  ArrowDownIcon,
+  ArrowElbowDownLeftIcon,
+  ArrowUpIcon,
+  CaretDownIcon,
+  CheckIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
+import { AnimatePresence, MotionConfig, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -20,13 +22,109 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 
-/** Base UI's combobox root: a text input that filters a list of options. */
-const Combobox = ComboboxPrimitive.Root;
+import { fieldGroupClassName } from "./field-styles";
+import { glideHighlightFrom } from "./glide-highlight";
+import { Kbd, KbdGroup } from "./kbd";
+import {
+  menuLabelClassName,
+  menuRowClassName,
+  menuSeparatorClassName,
+  popupMotionClassName,
+  popupSurfaceClassName,
+} from "./menu-styles";
+import { SlidingNumber } from "./sliding-number";
+import { TooltipWithContent } from "./tooltip";
 
+const MultipleContext = React.createContext(false);
+const HighlightContext =
+  React.createContext<null | React.RefCallback<HTMLSpanElement>>(null);
+const QueryContext = React.createContext("");
+
+/** Search a list of options. Use `multiple` to keep the list open between picks. */
+const Combobox = <
+  Value,
+  Multiple extends boolean | undefined = false,
+  Item = Value,
+>({
+  onItemHighlighted,
+  onInputValueChange,
+  ...props
+}: ComboboxPrimitive.Root.Props<Value, Multiple, Item>) => {
+  const pointer = React.useRef(false);
+  const previous = React.useRef<HTMLSpanElement | null>(null);
+  const highlight = React.useCallback((next: HTMLSpanElement | null) => {
+    if (!next) return;
+    const last = previous.current;
+    previous.current = next;
+    if (last === next) return;
+
+    // Read the moving background before cancelling it so fast reversals
+    // continue from its current position. Keyboard and filtering snap.
+    const glide =
+      pointer.current &&
+      last?.isConnected &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = glide ? last.getBoundingClientRect() : null;
+    for (const animation of last?.getAnimations() ?? []) animation.cancel();
+    if (from) glideHighlightFrom(next, from);
+  }, []);
+  const [search, setSearch] = React.useState("");
+
+  return (
+    <MultipleContext value={!!props.multiple}>
+      <HighlightContext value={highlight}>
+        <QueryContext
+          value={
+            typeof props.inputValue === "string" ? props.inputValue : search
+          }
+        >
+          <ComboboxPrimitive.Root<Value, Multiple, Item>
+            {...props}
+            onInputValueChange={(value, details) => {
+              onInputValueChange?.(value, details);
+              if (!details.isCanceled && props.inputValue === undefined) {
+                setSearch(details.reason === "input-change" ? value : "");
+              }
+            }}
+            onItemHighlighted={(item, details) => {
+              pointer.current = details.reason === "pointer";
+              // Moving onto a nested label can briefly clear the active item.
+              if (!pointer.current && details.index < 0)
+                previous.current = null;
+              onItemHighlighted?.(item, details);
+            }}
+          />
+        </QueryContext>
+      </HighlightContext>
+    </MultipleContext>
+  );
+};
+
+/** Emphasizes the typed part of a custom option label. */
+const ComboboxMatch = ({ children }: { children: string }) => {
+  const query = React.use(QueryContext).trim();
+  const start = query
+    ? children.toLowerCase().indexOf(query.toLowerCase())
+    : -1;
+  if (start < 0) return children;
+
+  return (
+    <>
+      {children.slice(0, start)}
+      <mark className="bg-primary/15 rounded-sm text-inherit">
+        {children.slice(start, start + query.length)}
+      </mark>
+      {children.slice(start + query.length)}
+    </>
+  );
+};
+
+/** Renders the selected value or passes it to a render function. */
 function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;
 }
 
+/** Opens or closes the list and rotates its caret with the popup. */
 function ComboboxTrigger({
   className,
   children,
@@ -44,24 +142,28 @@ function ComboboxTrigger({
       {children}
       <CaretDownIcon
         aria-hidden
-        className="text-muted-foreground ease-fluid pointer-events-none size-4 transition-transform duration-200 group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none"
+        className="text-muted-foreground ease-fluid pointer-events-none size-3.5 transition-transform duration-150 group-data-popup-open/combobox-trigger:rotate-180 motion-reduce:transition-none"
       />
     </ComboboxPrimitive.Trigger>
   );
 }
 
-function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
+const ComboboxToggle = ({ disabled }: { disabled?: boolean }) => {
+  const t = useTranslations("core.global");
+  const multiple = React.use(MultipleContext);
+  const label = t(multiple ? "select_options" : "select_option");
+
   return (
-    <ComboboxPrimitive.Clear
-      className={cn(className)}
-      data-slot="combobox-clear"
-      render={<InputGroupButton size="icon-xs" variant="ghost" />}
-      {...props}
-    >
-      <XIcon aria-hidden className="pointer-events-none" />
-    </ComboboxPrimitive.Clear>
+    <TooltipWithContent text={label}>
+      <ComboboxTrigger
+        aria-label={label}
+        className="text-muted-foreground hover:text-foreground size-7 group-has-data-combobox-clear/input-group:hidden"
+        disabled={disabled}
+        render={<Button aria-label={label} size="icon-xs" variant="ghost" />}
+      />
+    </TooltipWithContent>
   );
-}
+};
 
 /**
  * The combobox's text input inside an input group. `showTrigger` (default
@@ -79,29 +181,80 @@ function ComboboxInput({
   showClear?: boolean;
   showTrigger?: boolean;
 }) {
+  const t = useTranslations("core.global");
+
   return (
-    <InputGroup className={cn("w-full", className)}>
+    <ComboboxPrimitive.InputGroup
+      render={<InputGroup className={cn("w-full", className)} />}
+    >
       <ComboboxPrimitive.Input
-        render={<InputGroupInput disabled={disabled} />}
+        disabled={disabled}
+        render={<InputGroupInput />}
         {...props}
       />
-      <InputGroupAddon align="inline-end">
-        {showTrigger && (
-          <InputGroupButton
-            className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
-            data-slot="input-group-button"
-            disabled={disabled}
-            render={<ComboboxTrigger />}
-            size="icon-xs"
-            variant="ghost"
-          />
-        )}
-        {showClear && <ComboboxClear disabled={disabled} />}
-      </InputGroupAddon>
+      {(showTrigger || showClear) && (
+        <InputGroupAddon align="inline-end">
+          {showTrigger && <ComboboxToggle disabled={disabled} />}
+          {showClear && (
+            <TooltipWithContent text={t("clear")}>
+              <ComboboxPrimitive.Clear
+                aria-label={t("clear")}
+                className="ease-fluid size-7 transition-[opacity,scale] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-97 motion-safe:data-starting-style:scale-97"
+                data-combobox-clear=""
+                data-slot="combobox-clear"
+                disabled={disabled}
+                render={<InputGroupButton size="icon-xs" variant="ghost" />}
+              >
+                <XIcon aria-hidden className="pointer-events-none" />
+              </ComboboxPrimitive.Clear>
+            </TooltipWithContent>
+          )}
+        </InputGroupAddon>
+      )}
       {children}
-    </InputGroup>
+    </ComboboxPrimitive.InputGroup>
   );
 }
+
+const ComboboxFooter = () => {
+  const t = useTranslations("core.global");
+
+  return (
+    <div
+      className="text-muted-foreground @container flex min-h-8 shrink-0 items-center justify-between px-2.5 text-xs"
+      data-slot="combobox-footer"
+    >
+      <span aria-atomic="true" aria-live="polite">
+        <ComboboxValue>
+          {(values: unknown[]): React.ReactNode =>
+            t.rich("selected_count", {
+              count: values.length,
+              number: () => <SlidingNumber value={values.length} />,
+            })
+          }
+        </ComboboxValue>
+      </span>
+      <span
+        aria-hidden
+        className="hidden items-center gap-1.5 whitespace-nowrap @min-[21rem]:pointer-fine:flex"
+      >
+        <KbdGroup>
+          <Kbd className="bg-popover text-popover-foreground px-0">
+            <ArrowUpIcon aria-hidden />
+          </Kbd>
+          <Kbd className="bg-popover text-popover-foreground px-0">
+            <ArrowDownIcon aria-hidden />
+          </Kbd>
+        </KbdGroup>
+        {t("combobox.move")}
+        <Kbd className="bg-popover text-popover-foreground px-0">
+          <ArrowElbowDownLeftIcon aria-hidden />
+        </Kbd>
+        {t("combobox.toggle")}
+      </span>
+    </div>
+  );
+};
 
 /**
  * The popup holding the option list, rendered in a portal; opens below and
@@ -121,7 +274,7 @@ function ComboboxContent({
     ComboboxPrimitive.Positioner.Props,
     "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
   >) {
-  const layoutGroupId = React.useId();
+  const multiple = React.use(MultipleContext);
 
   return (
     <ComboboxPrimitive.Portal>
@@ -135,18 +288,26 @@ function ComboboxContent({
       >
         <ComboboxPrimitive.Popup
           className={cn(
-            "group/combobox-content bg-popover/90 text-popover-foreground ring-foreground/10 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/30 ease-fluid relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-[calc(var(--anchor-width)+--spacing(7))] origin-(--transform-origin) overflow-hidden rounded-lg shadow-lg ring-1 backdrop-blur-sm transition-[opacity,scale,translate] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-95 data-starting-style:opacity-0 data-[chips=true]:min-w-(--anchor-width) data-[side=bottom]:data-starting-style:-translate-y-1.5 data-[side=top]:data-starting-style:translate-y-1.5 *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:shadow-none motion-reduce:transition-none",
+            popupSurfaceClassName,
+            popupMotionClassName,
+            "group/combobox-content relative flex max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) flex-col overflow-hidden rounded-lg outline-none",
+            multiple && "bg-muted text-foreground rounded-xl p-1 pb-0",
             className,
           )}
-          data-chips={!!anchor}
+          data-chips={multiple}
           data-slot="combobox-content"
           {...props}
         >
-          <MotionFeatures withLayoutAndDrag>
-            <MotionConfig reducedMotion="user">
-              <LayoutGroup id={layoutGroupId}>{children}</LayoutGroup>
-            </MotionConfig>
-          </MotionFeatures>
+          <div
+            className={cn(
+              "flex min-h-0 flex-col overflow-hidden *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:w-auto *:data-[slot=input-group]:shadow-none",
+              multiple &&
+                "bg-popover text-popover-foreground ring-border rounded-lg shadow-xs ring-1",
+            )}
+          >
+            {children}
+          </div>
+          {multiple && <ComboboxFooter />}
         </ComboboxPrimitive.Popup>
       </ComboboxPrimitive.Positioner>
     </ComboboxPrimitive.Portal>
@@ -158,97 +319,67 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
     <ComboboxPrimitive.List
       className={cn(
-        "no-scrollbar max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))] scroll-py-1 overflow-y-auto overscroll-contain p-1 data-empty:p-0",
+        "no-scrollbar isolate max-h-69 min-h-0 scroll-py-1.25 overflow-y-auto overscroll-contain p-1.25 data-empty:p-0",
         className,
       )}
       data-slot="combobox-list"
-      render={<m.div layoutScroll />}
       {...props}
     />
   );
 }
 
-const HIGHLIGHT_TRANSITION = {
-  type: "spring",
-  stiffness: 560,
-  damping: 40,
-  mass: 0.5,
-} as const;
-
-const INSTANT_TRANSITION = { duration: 0 } as const;
-const NAVIGATION_KEYS = new Set(["ArrowDown", "ArrowUp", "End", "Home"]);
-
-// Arrow keys move the highlight as fast as the key repeats: a glide would
-// trail behind, so keyboard moves snap and only the pointer glides.
-let highlightMovedByKeyboard = false;
-if (typeof document !== "undefined") {
-  document.addEventListener(
-    "keydown",
-    event => {
-      if (NAVIGATION_KEYS.has(event.key)) highlightMovedByKeyboard = true;
-    },
-    { capture: true, passive: true },
-  );
-  document.addEventListener(
-    "pointermove",
-    () => {
-      highlightMovedByKeyboard = false;
-    },
-    { capture: true, passive: true },
-  );
-}
-
-const renderComboboxItem = (
-  props: React.ComponentProps<"div">,
-  state: ComboboxPrimitive.Item.State,
-) => (
-  <div {...props}>
-    {state.highlighted && (
-      <m.span
-        aria-hidden="true"
-        className="bg-foreground/5 pointer-events-none absolute inset-0 -z-10 rounded-md"
-        data-slot="combobox-item-highlight"
-        layoutId="combobox-item-highlight"
-        transition={
-          highlightMovedByKeyboard ? INSTANT_TRANSITION : HIGHLIGHT_TRANSITION
-        }
-      />
-    )}
-    {props.children}
-  </div>
-);
+const FLUID = [0.22, 1, 0.36, 1] as const;
+const HIGHLIGHT_TRANSITION = { duration: 0.22, ease: FLUID } as const;
 
 /**
  * One option, with a check mark while selected. The highlight glides between
- * options as the pointer or the arrow keys move it.
+ * options for the pointer and moves instantly for arrow keys.
  */
 function ComboboxItem({
   className,
   children,
   ...props
 }: ComboboxPrimitive.Item.Props) {
+  const highlight = React.use(HighlightContext);
   return (
     <ComboboxPrimitive.Item
       className={cn(
-        "text-muted-foreground data-highlighted:text-accent-foreground aria-selected:text-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground relative isolate flex w-full cursor-default items-center gap-2 rounded-md py-1.5 ps-2 pe-8 text-sm outline-hidden transition-colors duration-100 select-none data-disabled:pointer-events-none data-disabled:opacity-50 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        menuRowClassName,
+        "group/option min-h-9 w-full gap-2.5 pe-8 data-highlighted:bg-transparent",
         className,
       )}
       data-slot="combobox-item"
-      render={renderComboboxItem}
+      render={(itemProps, state) => (
+        <div {...itemProps}>
+          <span
+            aria-hidden
+            className="bg-accent pointer-events-none invisible absolute inset-0 -z-10 origin-top rounded-[inherit] group-data-highlighted/option:visible"
+            data-slot="combobox-item-highlight"
+            ref={state.highlighted ? highlight : null}
+          />
+          {itemProps.children}
+        </div>
+      )}
       {...props}
     >
-      {children}
-      <ComboboxPrimitive.ItemIndicator
-        render={
-          <span className="ease-fluid pointer-events-none absolute end-2 flex size-4 items-center justify-center transition-[opacity,scale] duration-100 data-ending-style:scale-80 data-ending-style:opacity-0 data-starting-style:scale-80 data-starting-style:opacity-0 motion-reduce:transition-none" />
-        }
+      {typeof children === "string" ? (
+        <span className="min-w-0">
+          <ComboboxMatch>{children}</ComboboxMatch>
+        </span>
+      ) : (
+        children
+      )}
+      <span
+        aria-hidden
+        className="ease-fluid pointer-events-none absolute end-2.5 flex size-4 items-center justify-center opacity-0 transition-[opacity,scale] duration-150 group-aria-selected/option:opacity-100 motion-safe:scale-95 motion-safe:group-aria-selected/option:scale-100"
       >
         <CheckIcon aria-hidden className="pointer-events-none" />
-      </ComboboxPrimitive.ItemIndicator>
+      </span>
     </ComboboxPrimitive.Item>
   );
 }
 
+/** Groups related options under a shared label. */
 function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
   return (
     <ComboboxPrimitive.Group
@@ -259,22 +390,21 @@ function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
   );
 }
 
+/** Visible heading for an option group. */
 function ComboboxLabel({
   className,
   ...props
 }: ComboboxPrimitive.GroupLabel.Props) {
   return (
     <ComboboxPrimitive.GroupLabel
-      className={cn(
-        "text-muted-foreground px-2 pt-2 pb-1 text-xs font-medium tracking-wider uppercase",
-        className,
-      )}
+      className={cn(menuLabelClassName, className)}
       data-slot="combobox-label"
       {...props}
     />
   );
 }
 
+/** Renders the filtered options of the current group. */
 function ComboboxCollection({ ...props }: ComboboxPrimitive.Collection.Props) {
   return (
     <ComboboxPrimitive.Collection data-slot="combobox-collection" {...props} />
@@ -286,7 +416,7 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   return (
     <ComboboxPrimitive.Empty
       className={cn(
-        "text-muted-foreground hidden w-full justify-center py-2 text-center text-sm group-data-empty/combobox-content:flex",
+        "text-muted-foreground hidden w-full justify-center px-3 py-5 text-center text-sm group-data-empty/combobox-content:flex",
         className,
       )}
       data-slot="combobox-empty"
@@ -295,13 +425,14 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   );
 }
 
+/** Divides adjacent sections in the option list. */
 function ComboboxSeparator({
   className,
   ...props
 }: ComboboxPrimitive.Separator.Props) {
   return (
     <ComboboxPrimitive.Separator
-      className={cn("bg-foreground/10 -mx-1 my-1 h-px", className)}
+      className={cn(menuSeparatorClassName, className)}
       data-slot="combobox-separator"
       {...props}
     />
@@ -322,73 +453,53 @@ function ComboboxChips({
   React.ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> & {
     showTrigger?: boolean;
   }) {
-  const t = useTranslations("core.global");
-
   return (
     <ComboboxPrimitive.Chips
       className={cn(
-        "border-input focus-within:border-ring focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 dark:bg-input/30 bg-card relative flex min-h-9 w-full items-start gap-1 rounded-md border bg-clip-padding py-1.5 ps-2.5 pe-1.5 text-sm shadow-xs transition-[color,box-shadow] focus-within:ring-3 has-aria-invalid:ring-3 has-data-[slot=combobox-chip]:py-1 has-data-[slot=combobox-chip]:ps-1",
+        fieldGroupClassName,
+        "relative flex min-h-10 w-full items-start gap-1 bg-clip-padding p-1.25 text-sm",
         className,
       )}
       data-slot="combobox-chips"
       {...props}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-        {children}
-      </div>
-      {showTrigger && (
-        <ComboboxTrigger
-          className="text-muted-foreground hover:text-foreground"
-          render={
-            <Button
-              aria-label={t("select_options")}
-              size="icon-xs"
-              variant="ghost"
-            />
-          }
-        />
-      )}
+      <MotionFeatures withLayoutAndDrag>
+        <MotionConfig reducedMotion="user">
+          <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1">
+            {children}
+          </div>
+        </MotionConfig>
+      </MotionFeatures>
+      {showTrigger && <ComboboxToggle />}
     </ComboboxPrimitive.Chips>
   );
 }
 
-const CHIP_RADIUS = "round 0.375rem";
 const CHIP_TRANSITION = {
-  default: { type: "spring", stiffness: 620, damping: 34, mass: 0.5 },
-  layout: HIGHLIGHT_TRANSITION,
-  opacity: { duration: 0.12, ease: [0.16, 1, 0.3, 1] },
+  scale: { duration: 0.18, ease: FLUID },
+  layout: { duration: 0.2, ease: "easeInOut" },
+  opacity: { duration: 0.16, ease: FLUID },
 } as const;
-const CHIP_INITIAL = {
-  clipPath: `inset(0 0 0 0% ${CHIP_RADIUS})`,
-  opacity: 0,
-  scale: 0.92,
-  y: 6,
-};
-const CHIP_VISIBLE = {
-  clipPath: `inset(0 0 0 0% ${CHIP_RADIUS})`,
-  opacity: 1,
-  scale: 1,
-  y: 0,
-};
+const CHIP_INITIAL = { opacity: 0, scale: 0.95 };
+const CHIP_VISIBLE = { opacity: 1, scale: 1 };
 const CHIP_EXIT = {
-  clipPath: `inset(0 0 0 100% ${CHIP_RADIUS})`,
   opacity: 0,
-  transition: { duration: 0.12, ease: [0.16, 1, 0.3, 1] },
+  scale: 0.97,
+  transition: { duration: 0.13, ease: FLUID },
 } as const;
 
 const chipClassName =
-  "bg-muted text-foreground flex h-6 w-fit max-w-full min-w-0 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pe-0.5";
+  "bg-muted text-foreground inset-ring-border focus-visible:outline-ring flex h-7 w-fit max-w-full min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 text-sm whitespace-nowrap inset-ring focus-visible:outline-2 focus-visible:-outline-offset-1 has-data-[slot=avatar]:ps-1 has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-[button]:pe-0.5";
 
 const chipRemoveClassName =
-  "[&_svg_path[opacity]]:hidden text-muted-foreground hover:bg-foreground/10 hover:text-foreground size-5 rounded-sm";
+  "[&_svg_path[opacity]]:hidden text-muted-foreground hover:bg-foreground/10 hover:text-foreground size-5 rounded-sm focus-visible:-outline-offset-2";
 
+/** Keeps exiting chips visible while the remaining values move into place. */
 function ComboboxChipList({ children }: { children: React.ReactNode }) {
   return (
-    <MotionConfig reducedMotion="user">
-      <AnimatePresence initial={false} mode="popLayout">
-        {children}
-      </AnimatePresence>
-    </MotionConfig>
+    <AnimatePresence initial={false} mode="popLayout">
+      {children}
+    </AnimatePresence>
   );
 }
 
@@ -399,25 +510,23 @@ const ComboboxChipMotion = ({
   children: React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
 }) => (
-  <MotionFeatures withLayoutAndDrag>
-    <m.div
-      animate={CHIP_VISIBLE}
-      className="flex min-w-0"
-      data-slot="combobox-chip-motion"
-      exit={CHIP_EXIT}
-      initial={CHIP_INITIAL}
-      layout="position"
-      ref={ref}
-      transition={CHIP_TRANSITION}
-    >
-      {children}
-    </m.div>
-  </MotionFeatures>
+  <m.div
+    animate={CHIP_VISIBLE}
+    className="flex max-w-full min-w-0"
+    data-slot="combobox-chip-motion"
+    exit={CHIP_EXIT}
+    initial={CHIP_INITIAL}
+    layout="position"
+    ref={ref}
+    transition={CHIP_TRANSITION}
+  >
+    {children}
+  </m.div>
 );
 
 /**
  * One selected value inside `ComboboxChips`, wrapped in `ComboboxChipList` so
- * it springs in and wipes out. `showRemove` (default `true`) adds a remove
+ * it scales in and out. `showRemove` (default `true`) adds a remove
  * button, labelled with the chip's text when `children` is a string. `icon`
  * goes before the text and keeps that label.
  */
@@ -425,20 +534,22 @@ function ComboboxChip({
   className,
   children,
   icon,
+  label: accessibleLabel,
   ref,
   showRemove = true,
   ...props
 }: Omit<ComboboxPrimitive.Chip.Props, "ref"> & {
   icon?: React.ReactNode;
+  /** Names the remove button when the chip contains custom markup. */
+  label?: string;
   ref?: React.Ref<HTMLDivElement>;
   showRemove?: boolean;
 }) {
   const t = useTranslations("core.global");
   const isPresent = useIsPresent();
-  const removeLabel =
-    typeof children === "string"
-      ? t("remove_named", { name: children })
-      : t("remove");
+  const name =
+    accessibleLabel ?? (typeof children === "string" ? children : undefined);
+  const removeLabel = name ? t("remove_named", { name }) : t("remove");
   const label = (
     <>
       {icon}
@@ -456,25 +567,32 @@ function ComboboxChip({
         >
           {label}
           {showRemove && (
-            <ComboboxPrimitive.ChipRemove
-              className={chipRemoveClassName}
-              data-slot="combobox-chip-remove"
-              render={
-                <Button
-                  aria-label={removeLabel}
-                  size="icon-xs"
-                  variant="ghost"
-                />
-              }
-            >
-              <XIcon aria-hidden className="pointer-events-none" />
-            </ComboboxPrimitive.ChipRemove>
+            <TooltipWithContent text={removeLabel}>
+              <ComboboxPrimitive.ChipRemove
+                className={chipRemoveClassName}
+                data-slot="combobox-chip-remove"
+                render={
+                  <Button
+                    aria-label={removeLabel}
+                    size="icon-xs"
+                    variant="ghost"
+                  />
+                }
+              >
+                <XIcon aria-hidden className="pointer-events-none" />
+              </ComboboxPrimitive.ChipRemove>
+            </TooltipWithContent>
           )}
         </ComboboxPrimitive.Chip>
       ) : (
         <span
           aria-hidden="true"
-          className={cn(chipClassName, "pointer-events-none", className)}
+          className={cn(
+            chipClassName,
+            "pointer-events-none",
+            showRemove && "pe-0.5",
+            className,
+          )}
         >
           {label}
           {showRemove && (
@@ -494,6 +612,7 @@ function ComboboxChip({
   );
 }
 
+/** Displays the number of selected values omitted by a chip limit. */
 function ComboboxChipOverflow({
   count,
   ref,
@@ -509,31 +628,34 @@ function ComboboxChipOverflow({
         className={cn(chipClassName, "text-muted-foreground tabular-nums")}
         data-slot="combobox-chip-overflow"
       >
-        {t("more_count", { count })}
+        <span className="sr-only">{t("more_count", { count })}</span>
+        <span aria-hidden>
+          +<SlidingNumber value={count} />
+        </span>
       </span>
     </ComboboxChipMotion>
   );
 }
 
+/** Search input that moves with the selected chips. */
 function ComboboxChipsInput({
   className,
   ...props
 }: ComboboxPrimitive.Input.Props) {
   return (
-    <MotionFeatures withLayoutAndDrag>
-      <ComboboxPrimitive.Input
-        className={cn(
-          "placeholder:text-muted-foreground h-6 min-w-16 flex-1 text-base outline-none pointer-fine:text-sm",
-          className,
-        )}
-        data-slot="combobox-chip-input"
-        render={<m.input layout="position" transition={HIGHLIGHT_TRANSITION} />}
-        {...props}
-      />
-    </MotionFeatures>
+    <ComboboxPrimitive.Input
+      className={cn(
+        "placeholder:text-muted-foreground h-7 min-w-16 flex-1 bg-transparent px-1.5 text-base outline-none pointer-fine:text-sm",
+        className,
+      )}
+      data-slot="combobox-chip-input"
+      render={<m.input layout="position" transition={HIGHLIGHT_TRANSITION} />}
+      {...props}
+    />
   );
 }
 
+/** Share this ref between the chips field and the popup positioner. */
 function useComboboxAnchor() {
   return React.useRef<HTMLDivElement | null>(null);
 }
@@ -553,6 +675,7 @@ export {
   ComboboxItem,
   ComboboxLabel,
   ComboboxList,
+  ComboboxMatch,
   ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,

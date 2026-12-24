@@ -1,6 +1,6 @@
 import type { PhosphorIconWeight } from "@vitnode/api/lib/emoji-icon";
 
-import { ShapesIcon } from "@phosphor-icons/react/ssr";
+import { MagnifyingGlassIcon, ShapesIcon } from "@phosphor-icons/react/ssr";
 import {
   humanizeIconName,
   PHOSPHOR_ICON_WEIGHTS,
@@ -160,7 +160,7 @@ const IconGrid = ({
 
   return (
     <div
-      className="overflow-y-auto overscroll-contain"
+      className="overflow-y-auto overscroll-contain px-2"
       key={search}
       onKeyDown={event => {
         const next = nextIconIndex({
@@ -204,9 +204,9 @@ const IconGrid = ({
                 aria-label={label}
                 aria-pressed={selected === name}
                 className={cn(
-                  "text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:inset-ring-ring ease-fluid flex h-9 items-center justify-center rounded-md transition-colors duration-150 focus-visible:inset-ring-2 focus-visible:outline-none motion-reduce:transition-none",
+                  "text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:inset-ring-ring ease-fluid flex h-9 cursor-pointer items-center justify-center rounded-sm transition-[color,background-color,scale] duration-150 focus-visible:inset-ring-2 focus-visible:outline-none motion-safe:active:scale-95 motion-reduce:transition-none",
                   selected === name &&
-                    "bg-accent text-accent-foreground inset-ring-primary inset-ring-2",
+                    "bg-primary/10 text-primary inset-ring-primary/30 inset-ring",
                 )}
                 data-icon-index={index}
                 key={name}
@@ -270,11 +270,16 @@ export const IconPicker = ({
 
   return (
     <div className="flex flex-col">
-      <div className="px-2 pt-2 pb-1">
+      <div className="relative p-2">
+        <MagnifyingGlassIcon
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2"
+          weight="duotone"
+        />
         <Input
           aria-label={t("search_icons")}
           autoFocus={autoFocus}
-          className="bg-muted h-8"
+          className="h-9 ps-8"
           onChange={event => setSearch(event.target.value)}
           placeholder={t("search_icons")}
           type="search"
@@ -283,7 +288,7 @@ export const IconPicker = ({
       </div>
 
       {weights.length > 1 ? (
-        <div className="px-2 pb-1">
+        <div className="px-2 pb-2">
           <ToggleGroup
             aria-label={t("weight.label")}
             className="w-full"
@@ -326,7 +331,7 @@ export const IconPicker = ({
         />
       </React.Suspense>
 
-      <div className="flex min-h-11 items-center border-t px-3 py-1">
+      <div className="bg-muted/50 text-foreground flex min-h-11 items-center border-t px-3 py-1">
         <span className="text-muted-foreground truncate text-xs">
           {preview ? humanizeIconName(preview) : t("hint_icon")}
         </span>

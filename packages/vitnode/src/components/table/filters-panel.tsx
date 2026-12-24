@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { SlidingNumber } from "../ui/sliding-number";
 import { useDataTableUrl } from "./navigation";
 import { readTableFilter, withTableFilter } from "./url-state";
 
@@ -65,21 +66,24 @@ export const FiltersPanelToggle = ({
     >
       <SlidersHorizontalIcon aria-hidden weight="duotone" />
       {t("toggle")}
-      {count ? (
+      <span aria-hidden className="grid size-5 place-items-center">
         <span
-          aria-hidden
-          className="bg-primary text-primary-foreground flex size-5 items-center justify-center rounded-full text-xs tabular-nums"
+          className={cn(
+            "bg-primary text-primary-foreground col-start-1 row-start-1 flex size-5 items-center justify-center rounded-full text-xs tabular-nums transition-opacity duration-150",
+            !count && "opacity-0",
+          )}
         >
-          {count}
+          <SlidingNumber value={count} />
         </span>
-      ) : null}
-      <CaretDownIcon
-        aria-hidden
-        className={cn(
-          "transition-transform duration-200 ease-out motion-reduce:transition-none",
-          isOpen && "rotate-180",
-        )}
-      />
+        <CaretDownIcon
+          aria-hidden
+          className={cn(
+            "ease-fluid col-start-1 row-start-1 transition-[opacity,rotate] duration-150 motion-reduce:transition-opacity",
+            count > 0 && "opacity-0",
+            isOpen && "rotate-180",
+          )}
+        />
+      </span>
     </Button>
   );
 };
@@ -213,10 +217,10 @@ export const FiltersPanelDataTable = ({
   return (
     <div
       className={cn(
-        "grid transition-[grid-template-rows] motion-reduce:transition-none",
+        "@container grid transition-[grid-template-rows,opacity] motion-reduce:transition-opacity",
         isOpen
-          ? "grid-rows-[1fr] duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]"
-          : "grid-rows-[0fr] duration-180 ease-[cubic-bezier(0.4,0,1,1)]",
+          ? "ease-fluid grid-rows-[1fr] opacity-100 duration-200"
+          : "grid-rows-[0fr] opacity-0 duration-150 ease-in-out",
       )}
       id={id}
       inert={!isOpen}
@@ -224,7 +228,7 @@ export const FiltersPanelDataTable = ({
       <div className="min-h-0 overflow-hidden">
         <form
           aria-label={t("toggle")}
-          className="bg-muted/40 mt-3 flex flex-col gap-4 rounded-lg p-4"
+          className="mt-3 flex flex-col gap-4"
           onKeyDown={event => {
             if (event.key === "Escape") onApplied?.();
           }}
@@ -241,7 +245,7 @@ export const FiltersPanelDataTable = ({
             onApplied?.();
           }}
         >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @4xl:grid-cols-4">
             {filters.map(filter => (
               <FilterField
                 filter={filter}

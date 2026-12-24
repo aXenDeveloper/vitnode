@@ -4,6 +4,8 @@ import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import React from "react";
 
+import { popupExitEaseClassName, popupSurfaceClassName } from "./menu-styles";
+
 function NavigationMenu({
   className,
   children,
@@ -53,16 +55,17 @@ function NavigationMenuList({
 
     const listBox = list.getBoundingClientRect();
     const itemBox = item.getBoundingClientRect();
-    const wasVisible = highlight.dataset.visible !== undefined;
+    const instant =
+      highlight.dataset.visible === undefined || item.matches(":focus-visible");
 
-    if (!wasVisible) highlight.dataset.instant = "";
+    if (instant) highlight.dataset.instant = "";
 
     highlight.style.height = `${itemBox.height.toString()}px`;
     highlight.style.top = `${(itemBox.top - listBox.top).toString()}px`;
     highlight.style.translate = `${(itemBox.left - listBox.left).toString()}px`;
     highlight.style.width = `${itemBox.width.toString()}px`;
 
-    if (!wasVisible) {
+    if (instant) {
       highlight.getBoundingClientRect();
       delete highlight.dataset.instant;
     }
@@ -155,7 +158,7 @@ function NavigationMenuList({
     >
       <span
         aria-hidden
-        className="bg-muted ease-fluid pointer-events-none absolute top-0 left-0 rounded-md opacity-0 transition-[translate,width,height,opacity] duration-300 data-instant:transition-none data-visible:opacity-100 motion-reduce:transition-none"
+        className="bg-accent ease-fluid pointer-events-none absolute top-0 left-0 rounded-md opacity-0 transition-[translate,width,height,opacity] duration-200 data-instant:transition-none data-visible:opacity-100 motion-reduce:transition-none"
         data-slot="navigation-menu-highlight"
         ref={highlightRef}
       />
@@ -178,7 +181,7 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-  "group/navigation-menu-trigger relative inline-flex h-9 w-max items-center justify-center rounded-md px-3 py-2 text-sm font-medium transition-[color,background-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 data-popup-open:after:absolute data-popup-open:after:inset-y-0 data-popup-open:after:-inset-x-(--navigation-menu-gap) data-popup-open:after:content-['']",
+  "group/navigation-menu-trigger relative inline-flex h-9 w-max items-center justify-center rounded-md px-3 py-2 text-sm font-medium ease-fluid transition-[color,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-popup-open:after:absolute data-popup-open:after:inset-y-0 data-popup-open:after:-inset-x-(--navigation-menu-gap) data-popup-open:after:content-['']",
 );
 
 function NavigationMenuTrigger({
@@ -195,7 +198,7 @@ function NavigationMenuTrigger({
       {children}{" "}
       <CaretDownIcon
         aria-hidden="true"
-        className="ease-fluid relative top-px ms-1 size-3 shrink-0 transition-transform duration-300 group-data-popup-open/navigation-menu-trigger:rotate-180 motion-reduce:transition-none"
+        className="ease-fluid relative top-px ms-1 size-3 shrink-0 transition-transform duration-200 group-data-popup-open/navigation-menu-trigger:rotate-180 motion-reduce:transition-none"
         data-slot="navigation-menu-chevron"
       />
     </NavigationMenuPrimitive.Trigger>
@@ -210,7 +213,7 @@ function NavigationMenuContent({
   return (
     <NavigationMenuPrimitive.Content
       className={cn(
-        "ease-fluid h-full w-full p-2 transition-[opacity,transform,translate] duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:data-[activation-direction=left]:translate-x-[50%] data-starting-style:data-[activation-direction=left]:translate-x-[-50%] data-ending-style:data-[activation-direction=right]:translate-x-[-50%] data-starting-style:data-[activation-direction=right]:translate-x-[50%] **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none motion-reduce:transition-none",
+        "ease-fluid h-full w-full p-2 transition-[opacity,transform,translate] duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:data-[activation-direction=left]:translate-x-[50%] data-starting-style:data-[activation-direction=left]:translate-x-[-50%] data-ending-style:data-[activation-direction=right]:translate-x-[-50%] data-starting-style:data-[activation-direction=right]:translate-x-[50%] motion-reduce:transition-none",
         className,
       )}
       data-slot="navigation-menu-content"
@@ -235,7 +238,7 @@ function NavigationMenuPositioner({
         align={align}
         alignOffset={alignOffset}
         className={cn(
-          "ease-fluid isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] duration-300 data-instant:transition-none",
+          "ease-fluid isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] duration-200 data-instant:transition-none motion-reduce:transition-none",
           className,
         )}
         collisionPadding={collisionPadding}
@@ -243,7 +246,13 @@ function NavigationMenuPositioner({
         sideOffset={sideOffset}
         {...props}
       >
-        <NavigationMenuPrimitive.Popup className="bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-xl shadow ring-1 backdrop-blur-sm transition-[opacity,scale,width,height] duration-300 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+        <NavigationMenuPrimitive.Popup
+          className={cn(
+            popupSurfaceClassName,
+            "ease-fluid relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) overflow-hidden rounded-xl transition-[opacity,scale,width,height] duration-200 outline-none data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none",
+            popupExitEaseClassName,
+          )}
+        >
           <NavigationMenuPrimitive.Viewport className="relative size-full overflow-hidden" />
         </NavigationMenuPrimitive.Popup>
       </NavigationMenuPrimitive.Positioner>
@@ -258,7 +267,7 @@ function NavigationMenuLink({
   return (
     <NavigationMenuPrimitive.Link
       className={cn(
-        "focus-visible:ring-ring/50 in-data-[slot=navigation-menu-content]:hover:bg-foreground/5 in-data-[slot=navigation-menu-content]:focus:bg-foreground/5 in-data-[slot=navigation-menu-content]:data-active:bg-muted/50 relative flex items-center gap-2 rounded-md p-2 text-sm transition-[color,background-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:outline-1 [&_svg:not([class*='size-'])]:size-4",
+        "ease-fluid focus-visible:outline-ring in-data-[slot=navigation-menu-content]:hover:bg-accent in-data-[slot=navigation-menu-content]:hover:text-accent-foreground in-data-[slot=navigation-menu-content]:data-active:bg-muted in-data-[slot=navigation-menu-content]:data-active:text-foreground relative flex items-center gap-2 rounded-md p-2 text-sm transition-[color,background-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 in-data-[slot=navigation-menu-content]:focus-visible:-outline-offset-2 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       data-slot="navigation-menu-link"

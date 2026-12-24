@@ -8,13 +8,13 @@ import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { DRAG_SHIFT_TRANSITION } from "@/lib/dnd/drag-motion";
 
 import type { DashboardWidgetView } from "../widgets/types";
@@ -50,8 +50,8 @@ export const WidgetFrameContent = ({
 
   return (
     <>
-      <FrameHeader>
-        <FrameTitle
+      <CardHeader>
+        <CardTitle
           className="flex min-w-0 items-center gap-2 text-base tracking-normal"
           render={<h2 />}
         >
@@ -64,12 +64,12 @@ export const WidgetFrameContent = ({
             </span>
           )}
           <span className="min-w-0 truncate">{widget.title}</span>
-        </FrameTitle>
-        {!!widget.desc && <FrameDescription>{widget.desc}</FrameDescription>}
+        </CardTitle>
+        {!!widget.desc && <CardDescription>{widget.desc}</CardDescription>}
         {action}
-      </FrameHeader>
+      </CardHeader>
 
-      <FramePanel className="rounded-md">
+      <CardPanel className="rounded-md">
         <div className={cn("flex flex-1 flex-col", !widget.flush && "p-4")}>
           {isEditing ? (
             <div
@@ -83,7 +83,7 @@ export const WidgetFrameContent = ({
             <React.Fragment key={widget.contentKey}>{content}</React.Fragment>
           )}
         </div>
-      </FramePanel>
+      </CardPanel>
     </>
   );
 };
@@ -100,7 +100,7 @@ const WidgetEditTools = ({
   const t = useTranslations("admin.dashboard.widgets");
 
   return (
-    <FrameAction
+    <CardAction
       className="relative z-10 gap-0.5"
       onKeyDown={event => event.stopPropagation()}
       onPointerDown={event => event.stopPropagation()}
@@ -125,7 +125,7 @@ const WidgetEditTools = ({
       >
         <TrashIcon aria-hidden weight="duotone" />
       </Button>
-    </FrameAction>
+    </CardAction>
   );
 };
 
@@ -164,7 +164,7 @@ export const WidgetCard = ({
   });
 
   return (
-    <Frame
+    <Card
       className={cn(
         "group/widget relative rounded-lg transition-[box-shadow,background-color,outline-color] duration-150 ease-out motion-reduce:transition-none",
         spanClasses[widget.span],
@@ -187,6 +187,7 @@ export const WidgetCard = ({
       data-dashboard-widget={widget.instanceId}
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
+      variant="secondary"
       {...(isEditing ? listeners : {})}
     >
       {isEditing && (
@@ -224,6 +225,6 @@ export const WidgetCard = ({
           widget={widget}
         />
       )}
-    </Frame>
+    </Card>
   );
 };

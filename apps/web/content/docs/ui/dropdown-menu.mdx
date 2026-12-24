@@ -4,6 +4,9 @@ description: A menu of actions or options that opens from a button, with shortcu
 icon: DotsThreeVertical
 ---
 
+Use a dropdown for actions on one item or settings that take effect immediately.
+Open **Notifications** to choose which updates to receive, then toggle **Show online status**.
+
 ## Preview
 
 <Playground
@@ -58,51 +61,42 @@ icon: DotsThreeVertical
 ## Usage
 
 ```ts
+import { BellIcon, DotsThreeOutlineIcon, GearIcon, SignOutIcon, UserCircleIcon } from '@phosphor-icons/react/ssr'
+import { Button } from '@vitnode/core/components/ui/button'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
 ```
 
-The menu matches the trigger's width (at least `min-w-36`). Set a width with
-`className` when the trigger is small. `DropdownMenuShortcut` is only a label:
-bind the keys yourself.
+The menu matches the trigger's width (at least `min-w-44`). Set a width with
+`className` when the trigger is small. `DropdownMenuShortcut` displays a hint.
+Bind the keys yourself.
 
 Nest `DropdownMenuSub`, `DropdownMenuSubTrigger` and `DropdownMenuSubContent`
-for a submenu. It opens on hover, click or the right arrow key.
-`DropdownMenuSubContent` opens to the `right` with `alignOffset={-4}`, so its
-first item lines up with the sub-trigger.
+for a submenu. Hover, select the row or press the right arrow in left-to-right
+layouts. The submenu opens on the `inline-end` side when space allows.
+Its default `alignOffset={-5}` lines up the first row with the trigger.
 
 ## Icon trigger and destructive items
 
 <Preview name="dropdown-menu-actions" />
 
-An icon-only trigger needs an `aria-label`. Use `align="end"` when the trigger
-sits at the end of a row, and `variant="destructive"` for actions you can't
-take back.
-
-```tsx
-import { DotsThreeIcon, TrashIcon } from '@phosphor-icons/react/ssr'
-
-<DropdownMenuTrigger
-  render={
-    <Button aria-label="Post actions" size="icon-sm" variant="ghost">
-      <DotsThreeIcon aria-hidden />
-    </Button>
-  }
-/>
-<DropdownMenuContent align="end">
-  <DropdownMenuItem variant="destructive">
-    <TrashIcon aria-hidden weight="duotone" />
-    Delete post
-  </DropdownMenuItem>
-</DropdownMenuContent>
-```
+Give an icon-only trigger an `aria-label` and a matching [tooltip](/docs/ui/tooltip).
+Use `align="end"` when the trigger sits at the end of a row. Put destructive
+actions last, after a separator, and [confirm deletion](/docs/ui/confirm-action-alert-dialog)
+before removing anything.
 
 ## Checkbox and radio items
 
@@ -128,8 +122,9 @@ in the same menu to line up their text.
   <kbd>Escape</kbd> closes the menu and returns focus to the trigger.
 - Rows grow to a 44px tap target on touch screens. Long menus scroll without
   dragging the page.
-- The menu scales in from its trigger in 150ms and out in 100ms. Reduced motion
-  turns that off.
+- The menu scales from its trigger in 200ms and closes back toward it in 150ms. Submenus fade in.
+- The highlight glides between rows with the mouse. Keyboard focus moves
+  immediately. Reduced motion also turns off the glide and check mark animation.
 
 ## API Reference
 

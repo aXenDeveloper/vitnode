@@ -10,13 +10,13 @@ import { DateFormat } from "@/components/date-format";
 import { AdminStaffPermissionGate } from "@/components/staff-permission/provider";
 import { buttonVariants } from "@/components/ui/button";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { DOCS_URLS } from "@/lib/docs-links";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -37,7 +37,7 @@ import {
   pluginProblem,
 } from "../health/health";
 import { TONE_TEXT, ToneBadge, ToneIcon } from "../tone";
-import { CheckRow, FactRow, FRAME_ACTION_STACKED, FrameRow } from "./frame-row";
+import { CARD_ACTION_STACKED, CheckRow, FactRow, FrameRow } from "./frame-row";
 import { SecurityUpdatePanel } from "./security";
 
 const Version = ({ version }: { version: null | string }) => (
@@ -58,18 +58,18 @@ const SystemHeader = ({
   const tHealth = useTranslations("admin.debug.health");
 
   return (
-    <FrameHeader>
-      <FrameTitle className="flex items-center gap-2">
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2">
         {t(`nav.${area.id}`)}
         {area.tone === "off" ? null : <ToneBadge tone={area.tone} />}
-      </FrameTitle>
-      <FrameDescription>
+      </CardTitle>
+      <CardDescription>
         {tHealth(area.subtitle.key, area.subtitle.values)}
-      </FrameDescription>
+      </CardDescription>
       {action ? (
-        <FrameAction className={FRAME_ACTION_STACKED}>{action}</FrameAction>
+        <CardAction className={CARD_ACTION_STACKED}>{action}</CardAction>
       ) : null}
-    </FrameHeader>
+    </CardHeader>
   );
 };
 
@@ -89,12 +89,12 @@ export const VitnodeSection = ({
   return (
     <div className="flex flex-col gap-6">
       <SecurityUpdatePanel updates={updates} version={installed.core.version} />
-      <Frame>
+      <Card variant="secondary">
         <SystemHeader
           action={<CheckUpdatesButton onCheck={checkPluginUpdates} />}
           area={area}
         />
-        <FramePanel>
+        <CardPanel>
           {area.checks
             .filter(check => check.id !== "vitnode-security-update")
             .map(check => (
@@ -114,8 +114,8 @@ export const VitnodeSection = ({
             label={t("last_checked")}
             value={lastChecked ? <DateFormat date={lastChecked} /> : t("never")}
           />
-        </FramePanel>
-      </Frame>
+        </CardPanel>
+      </Card>
     </div>
   );
 };
@@ -132,12 +132,12 @@ export const PluginsSection = ({
   const tHealth = useTranslations("admin.debug.health");
 
   return (
-    <Frame>
+    <Card variant="secondary">
       <SystemHeader
         action={<CheckUpdatesButton onCheck={checkPluginUpdates} />}
         area={area}
       />
-      <FramePanel>
+      <CardPanel>
         {installed.plugins.map(plugin => {
           const problem = pluginProblem(
             plugin,
@@ -167,8 +167,8 @@ export const PluginsSection = ({
             </FrameRow>
           );
         })}
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };
 
@@ -184,7 +184,7 @@ export const CacheSection = ({
   const t = useTranslations("admin.debug.sections.cache");
 
   return (
-    <Frame>
+    <Card variant="secondary">
       <SystemHeader
         action={
           <AdminStaffPermissionGate {...ADMIN_DEBUG_PERMISSIONS.clearCache}>
@@ -193,7 +193,7 @@ export const CacheSection = ({
         }
         area={area}
       />
-      <FramePanel>
+      <CardPanel>
         {area.checks.map(check => (
           <CheckRow check={check} key={check.id} />
         ))}
@@ -205,8 +205,8 @@ export const CacheSection = ({
           label={t("cross_instance")}
           value={integrations.websocket.crossInstance ? t("yes") : t("no")}
         />
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };
 
@@ -269,9 +269,9 @@ export const ServicesSection = ({
   const tHealth = useTranslations("admin.debug.health");
 
   return (
-    <Frame>
+    <Card variant="secondary">
       <SystemHeader area={area} />
-      <FramePanel>
+      <CardPanel>
         {DEBUG_SERVICES.map(service => {
           const active = isServiceActive(integrations, service);
 
@@ -305,7 +305,7 @@ export const ServicesSection = ({
             </FrameRow>
           );
         })}
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };

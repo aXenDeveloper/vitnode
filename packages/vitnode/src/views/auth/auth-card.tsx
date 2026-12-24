@@ -6,7 +6,7 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmationFrame } from "@/components/confirmation-frame";
 import { useLogo } from "@/components/logo-context";
-import { FrameDescription, FrameTitle } from "@/components/ui/frame";
+import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const StandaloneLogo = () => {
@@ -76,10 +76,10 @@ export const AuthCardHeading = ({
     <div className="flex w-full flex-col gap-1">
       {/* `render` puts the text inside the heading. */}
       {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
-      <FrameTitle className="text-2xl" render={<h1 />}>
+      <CardTitle className="text-2xl" render={<h1 />}>
         {title}
-      </FrameTitle>
-      {description ? <FrameDescription>{description}</FrameDescription> : null}
+      </CardTitle>
+      {description ? <CardDescription>{description}</CardDescription> : null}
     </div>
   </div>
 );

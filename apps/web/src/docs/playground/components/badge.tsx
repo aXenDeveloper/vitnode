@@ -32,12 +32,16 @@ type IconName = 'none' | keyof typeof ICONS
 
 interface Values extends Record<string, unknown> {
   children: string
+  dot: 'auto' | 'hide' | 'show'
   icon: IconName
   iconPosition: 'end' | 'start'
+  live: boolean
+  size: 'md' | 'sm'
   variant:
     | 'default'
     | 'destructive'
     | 'ghost'
+    | 'info'
     | 'link'
     | 'outline'
     | 'secondary'
@@ -47,17 +51,27 @@ interface Values extends Record<string, unknown> {
 
 const preset = (variant: Values['variant'], children: string) => ({
   label: variant,
-  values: { children, icon: 'none', variant } satisfies Partial<Values>,
+  values: {
+    children,
+    dot: 'auto',
+    icon: 'none',
+    live: variant === 'info',
+    variant,
+  } satisfies Partial<Values>,
 })
 
 export default definePlayground<Values>({
   initial: {
-    children: 'Published',
+    children: 'Running',
+    dot: 'auto',
+    live: true,
+    size: 'sm',
     icon: 'none',
     iconPosition: 'start',
-    variant: 'success',
+    variant: 'info',
   },
   presets: [
+    preset('info', 'Running'),
     preset('default', 'New'),
     preset('secondary', 'Moderator'),
     preset('outline', 'Archived'),
@@ -69,6 +83,13 @@ export default definePlayground<Values>({
   ],
   controls: {
     variant: { kind: 'select' },
+    size: { kind: 'select' },
+    live: { kind: 'boolean', disabled: (values) => values.icon !== 'none' },
+    dot: {
+      kind: 'select',
+      options: ['auto', 'show', 'hide'],
+      disabled: (values) => values.live || values.icon !== 'none',
+    },
     children: {
       kind: 'custom',
       render: ({ id, set, values }) => (
@@ -111,12 +132,17 @@ export default definePlayground<Values>({
       <Icon
         aria-hidden
         data-icon={`inline-${values.iconPosition}`}
-        weight="duotone"
+        weight={values.icon === 'ArrowUpRightIcon' ? undefined : 'duotone'}
       />
     ) : null
 
     return (
-      <Badge variant={values.variant}>
+      <Badge
+        dot={values.dot === 'auto' ? undefined : values.dot === 'show'}
+        live={values.live}
+        size={values.size}
+        variant={values.variant}
+      >
         {values.iconPosition === 'start' && icon}
         {values.children || 'Badge'}
         {values.iconPosition === 'end' && icon}
@@ -132,13 +158,22 @@ export default definePlayground<Values>({
             props: {
               'aria-hidden': true,
               'data-icon': `inline-${values.iconPosition}`,
-              weight: 'duotone',
+              weight:
+                values.icon === 'ArrowUpRightIcon' ? undefined : 'duotone',
             },
           }
 
     return {
       name: 'Badge',
-      props: { variant: unlessDefault(values.variant, 'default') },
+      props: {
+        dot:
+          values.live || icon || values.dot === 'auto'
+            ? undefined
+            : { expression: String(values.dot === 'show') },
+        live: values.live && !icon,
+        size: unlessDefault(values.size, 'sm'),
+        variant: unlessDefault(values.variant, 'default'),
+      },
       children: [
         values.iconPosition === 'start' && icon,
         values.children || 'Badge',

@@ -14,9 +14,15 @@ Import any component from `@vitnode/core/components/ui/<name>`. Your app already
 depends on `@vitnode/core`, so there is nothing to install or copy.
 
 ```tsx
+import { PaperPlaneTiltIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 
-export const PublishButton = () => <Button>Publish post</Button>
+export const PublishButton = () => (
+  <Button>
+    <PaperPlaneTiltIcon aria-hidden weight="duotone" />
+    Publish post
+  </Button>
+)
 ```
 
 Components are styled with [design tokens](#foundations), so they follow your
@@ -29,11 +35,11 @@ theme and dark mode.
 | [Base UI](https://base-ui.com) (`@base-ui/react`)      | Behavior: focus management, keyboard support, ARIA and positioning |
 | [shadcn/ui](https://ui.shadcn.com) (`base-vega` style) | The starting look of each component                                |
 | [Tailwind CSS v4](https://tailwindcss.com)             | Styling, driven by CSS variables                                   |
-| [Motion](https://motion.dev)                           | Spring animations: rolling numbers, the switch thumb, image zoom   |
+| [Motion](https://motion.dev)                           | Spring animations: rolling numbers, toggle groups, image zoom   |
 
 ## Design principles
 
-The principles follow Apple's Human Interface Guidelines.
+Keep the page neutral so the main action and any change of state stand out.
 
 | Principle                 | In practice                                               | Page                                                                        |
 | ------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -44,8 +50,11 @@ The principles follow Apple's Human Interface Guidelines.
 
 ## Foundations
 
-Components never hardcode a color, size or curve. They read shared tokens from
-your app's `src/styles.css`. Each foundation page has live examples.
+The starter imports `@vitnode/core/styles/theme.css` in `src/styles.css`.
+Plugins inherit the same colors, type, corners and shadows. Switch themes
+to compare the surfaces below.
+
+<Preview name="colors-layers" />
 
 import {
   PaletteIcon,
@@ -68,7 +77,7 @@ import {
     icon={<TextTIcon aria-hidden />}
     title="Typography"
     href="/docs/ui/typography"
-    description="System font, type scale with built-in tracking, hierarchy."
+    description="Sans and mono fonts, tracking, hierarchy and live numbers."
   />
   <Card
     icon={<WavesIcon aria-hidden weight="duotone" />}
@@ -86,7 +95,7 @@ import {
     icon={<StackIcon aria-hidden weight="duotone" />}
     title="Radius & Elevation"
     href="/docs/ui/elevation"
-    description="One radius variable, concentric corners and soft shadows."
+    description="VitNode’s corner scale, surface shadows and overlay stacking."
   />
   <Card
     icon={<ShapesIcon aria-hidden weight="duotone" />}

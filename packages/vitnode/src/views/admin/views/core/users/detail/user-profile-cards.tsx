@@ -9,15 +9,15 @@ import { useFormatter, useTranslations } from "use-intl";
 
 import { useLanguages } from "@/components/languages-provider";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { timeZoneLabel } from "@/views/auth/settings/overview/time-zone-update";
 
@@ -71,9 +71,14 @@ export const DetailFrame = ({
   const titleId = React.useId();
 
   return (
-    <Frame aria-labelledby={titleId} className="w-full" render={<section />}>
-      <FrameHeader>
-        <FrameTitle
+    <Card
+      aria-labelledby={titleId}
+      className="w-full"
+      render={<section />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id={titleId}
           render={<h2 />}
@@ -84,16 +89,14 @@ export const DetailFrame = ({
             weight="duotone"
           />
           {title}
-        </FrameTitle>
-        {description ? (
-          <FrameDescription>{description}</FrameDescription>
-        ) : null}
-        {action ? <FrameAction>{action}</FrameAction> : null}
-      </FrameHeader>
-      <FramePanel>
+        </CardTitle>
+        {description ? <CardDescription>{description}</CardDescription> : null}
+        {action ? <CardAction>{action}</CardAction> : null}
+      </CardHeader>
+      <CardPanel>
         <div className={cn("p-4", contentClassName)}>{children}</div>
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };
 

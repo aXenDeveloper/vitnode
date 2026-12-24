@@ -1,0 +1,79 @@
+---
+title: Breadcrumb
+description: Show the current page and its parents in a single row. A menu keeps earlier levels within reach when space runs out.
+icon: Signpost
+---
+
+## Preview
+
+Choose a parent to move up the trail. Use the page control to return to the
+full path.
+
+<Playground
+  name="breadcrumb"
+  type={{
+    page: {
+      description: 'Current page in this example. The preview uses it to build the list of items.',
+      type: 'string',
+    },
+    items: {
+      description: 'Levels from the root to the current page. An empty list renders nothing.',
+      type: 'readonly BreadcrumbEntry[]',
+    },
+    maxItems: {
+      description: 'Maximum visible slots, including the menu. The minimum is 3. Narrow containers can fold more levels.',
+      type: 'number',
+      default: '4',
+    },
+    separator: {
+      description: 'A chevron, a slash or a custom divider. Chevrons follow the text direction.',
+      type: '"chevron" | "slash" | ReactNode',
+      default: '"chevron"',
+    },
+    'aria-label': {
+      description: 'Name of the navigation landmark.',
+      type: 'string',
+      default: 'Breadcrumb (translated)',
+    },
+  }}
+/>
+
+## Usage
+
+```tsx
+import { HouseIcon } from '@phosphor-icons/react/ssr'
+import { Breadcrumb } from '@vitnode/core/components/ui/breadcrumb'
+
+export const DocsTrail = () => (
+  <Breadcrumb
+    items={[
+      { label: 'VitNode', href: '/', icon: <HouseIcon aria-hidden weight="duotone" /> },
+      { label: 'Docs', href: '/docs' },
+      { label: 'UI', href: '/docs/ui' },
+      { label: 'Breadcrumb' },
+    ]}
+  />
+)
+```
+
+Each `BreadcrumbEntry` needs a string `label`. Pass a React node as `icon`
+to show it before the label. An `href` makes a parent a link. An `onClick`
+handler can intercept that link with `event.preventDefault()` or turn a parent
+without an `href` into a button. The final item always has `aria-current="page"`
+and ignores both props.
+
+## Long trails
+
+The first level and the current page stay visible. Open the ellipsis with
+Enter or Down Arrow, move with the arrow keys and press Escape to return
+focus to the trigger. Hover over a shortened label to read its full text.
+
+For a custom trail, put `BreadcrumbItem` and `BreadcrumbSeparator` inside
+`BreadcrumbList` and pass the list as children of `Breadcrumb`. Use
+`BreadcrumbLink` for parents and `BreadcrumbPage` for the current page.
+Only the `items` form folds levels automatically.
+
+## Related
+
+[Declare breadcrumbs on plugin routes](/docs/dev/routing/breadcrumbs) to
+let the site header and AdminCP build the trail from matched routes.

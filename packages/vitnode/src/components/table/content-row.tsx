@@ -57,7 +57,7 @@ const OpenableRowDataTable = <T extends DataTableTMin>({
 
   return (
     <AnimatedTableRow
-      className="focus-visible:bg-muted/50 focus-visible:outline-ring active:not-has-[:is(a,button,input,label,select,textarea):active]:bg-muted cursor-pointer focus-visible:outline-1"
+      className="focus-visible:bg-muted/60 focus-visible:outline-ring active:not-has-[:is(a,button,input,label,select,textarea):active]:bg-muted cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2"
       motion={motion}
       onClick={event => {
         // A control inside the row answers for itself,

@@ -2,22 +2,21 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { cn } from "cn";
 import React from "react";
 
+import { popupExitEaseClassName, popupSurfaceClassName } from "./menu-styles";
+
 const TOOLTIP_OPEN_DELAY = 200;
 
 /**
- * Tooltip look. `default` is frosted glass in the theme's popover color, with
- * an arrow; `card` is a solid popover surface without an arrow, for richer
- * content such as chart values.
+ * Tooltip look. `default` is a compact dark label with an arrow. `card` uses
+ * a popover surface without an arrow for richer content such as chart values.
  */
 type TooltipVariant = "card" | "default";
 
-// The blur sits on the popup itself so it fades in with it. A blur on a child
-// layer is cut off while the popup's opacity animates and pops in at the end.
-// --tooltip-fill is shared with the arrow; solid when transparency is reduced.
+// Keep the arrow in the same solid fill as the label in both themes.
 const TOOLTIP_VARIANT: Record<TooltipVariant, string> = {
-  card: "bg-popover text-popover-foreground ring-foreground/10 shadow-md ring-1",
+  card: `${popupSurfaceClassName} rounded-lg max-w-xs [--tip-padding:--spacing(3)]`,
   default:
-    "relative bg-(--tooltip-fill) text-popover-foreground ring-foreground/10 shadow-lg shadow-black/10 ring-1 backdrop-blur-lg backdrop-saturate-200 [--tooltip-fill:color-mix(in_oklab,var(--popover)_70%,transparent)] [@media(prefers-reduced-transparency:reduce)]:[--tooltip-fill:var(--popover)]",
+    "relative max-w-60 rounded-lg bg-foreground text-background font-medium shadow-lg [--tip-padding:--spacing(2.5)] dark:bg-popover dark:text-popover-foreground dark:ring-1 dark:ring-border",
 };
 
 /** The arrow under a `default` tooltip: a rounded tip in the popup's fill, with its hairline. */
@@ -34,13 +33,19 @@ const TooltipArrow = ({ className }: { className?: string }) => (
       viewBox="0 0 12 6"
     >
       {/* Covers the popup's ring where the arrow joins it. */}
-      <rect className="fill-popover" height="1" width="11" x="0.5" y="0" />
+      <rect
+        className="fill-foreground dark:fill-popover"
+        height="1"
+        width="11"
+        x="0.5"
+        y="0"
+      />
       <path
-        className="fill-(--tooltip-fill)"
+        className="fill-foreground dark:fill-popover"
         d="M0 0h12L7.06 5.06a1.5 1.5 0 0 1-2.12 0Z"
       />
       <path
-        className="stroke-foreground/10 fill-none"
+        className="dark:stroke-border fill-none stroke-none"
         d="M0 0l4.94 5.06a1.5 1.5 0 0 0 2.12 0L12 0"
       />
     </svg>
@@ -87,7 +92,7 @@ function TooltipTrigger({ delay, ...props }: TooltipPrimitive.Trigger.Props) {
 
 /**
  * The tooltip bubble, portaled. Defaults: above the trigger, centered, 8px
- * away, `default` variant (frosted glass, with an arrow).
+ * away, `default` variant (a dark label with an arrow).
  */
 function TooltipContent({
   className,
@@ -111,14 +116,15 @@ function TooltipContent({
       <TooltipPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}
-        className="isolate z-50"
+        className="isolate z-50 max-w-(--available-width)"
         side={side}
         sideOffset={sideOffset}
       >
         <TooltipPrimitive.Popup
           className={cn(
             TOOLTIP_VARIANT[variant],
-            "ease-fluid z-50 inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 rounded-lg px-3 py-2 text-xs transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-90 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-90 data-starting-style:opacity-0 motion-reduce:transition-none",
+            "ease-fluid z-50 inline-flex w-fit origin-(--transform-origin) items-center gap-2 px-(--tip-padding) py-1.5 text-xs wrap-anywhere transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-open:data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 data-[instant=delay]:transition-none motion-reduce:transition-none",
+            popupExitEaseClassName,
             className,
           )}
           data-slot="tooltip-content"
@@ -166,7 +172,7 @@ const TooltipGroupContext = React.createContext<null | TooltipGroupHandle>(
 );
 
 const GLIDE =
-  "duration-300 ease-fluid data-instant:transition-none motion-reduce:transition-none";
+  "duration-200 ease-fluid data-instant:transition-none motion-reduce:transition-none";
 
 /**
  * Shares one tooltip between many triggers, so it glides from one to the next
@@ -206,17 +212,18 @@ function TooltipGroup({
               <TooltipPrimitive.Popup
                 className={cn(
                   TOOLTIP_VARIANT[variant],
-                  "h-(--popup-height,auto) w-(--popup-width,auto) max-w-xs origin-(--transform-origin) rounded-lg text-xs transition-[width,height,opacity,scale] data-ending-style:scale-90 data-ending-style:opacity-0 data-starting-style:scale-90 data-starting-style:opacity-0",
-                  GLIDE,
+                  "h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-xs wrap-anywhere transition-[width,height,opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-95 data-starting-style:opacity-0",
+                  popupExitEaseClassName,
+                  "ease-fluid duration-200 data-open:data-instant:transition-none motion-reduce:transition-none",
                 )}
                 data-slot="tooltip-content"
               >
                 <TooltipPrimitive.Viewport
                   className={cn(
-                    "relative size-full overflow-clip px-3 py-2",
-                    "**:data-current:w-[calc(var(--popup-width)-(--spacing(6)))] **:data-previous:w-[calc(var(--popup-width)-(--spacing(6)))]",
+                    "relative size-full overflow-clip px-(--tip-padding) py-1.5",
+                    "**:data-current:w-[calc(var(--popup-width)-2*var(--tip-padding))] **:data-previous:w-[calc(var(--popup-width)-2*var(--tip-padding))]",
                     "**:data-current:transition-[translate,opacity] **:data-previous:transition-[translate,opacity]",
-                    "**:data-current:duration-300 **:data-previous:duration-300 motion-reduce:**:data-current:transition-none motion-reduce:**:data-previous:transition-none",
+                    "**:data-current:duration-200 **:data-previous:duration-200 motion-reduce:**:data-current:transition-none motion-reduce:**:data-previous:transition-none",
                     "**:data-current:data-starting-style:opacity-0 data-[activation-direction~=left]:**:data-current:data-starting-style:-translate-x-1/2 data-[activation-direction~=right]:**:data-current:data-starting-style:translate-x-1/2",
                     "**:data-previous:data-ending-style:opacity-0 data-[activation-direction~=left]:**:data-previous:data-ending-style:translate-x-1/2 data-[activation-direction~=right]:**:data-previous:data-ending-style:-translate-x-1/2",
                   )}

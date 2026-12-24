@@ -35,6 +35,11 @@ The Calendar is an inline month grid for booking or reporting screens. For a for
       type: 'label | dropdown | dropdown-months | dropdown-years',
       default: 'label',
     },
+    fixedWeeks: {
+      description: 'Reserve six rows so the calendar stays the same height as you change months.',
+      type: 'boolean',
+      default: 'true in single mode, false otherwise',
+    },
     showWeekNumber: {
       description: 'Adds a column of week numbers.',
       type: 'boolean',
@@ -66,9 +71,11 @@ import { Calendar } from '@vitnode/core/components/ui/calendar'
 
 `Calendar` is built on [React DayPicker](https://daypicker.dev), so every DayPicker prop works.
 
+A dot marks today. The selected day uses the primary color. In single mode the grid keeps six rows, even in February. Pass `fixedWeeks={false}` to show only the weeks the month needs.
+
 ## Date range
 
-Set `mode="range"` and keep a `DateRange` in state.
+Set `mode="range"` and keep a `DateRange` in state. For a field with presets and an apply button, use the [Date Range Picker](/docs/ui/date-range-picker).
 
 ```ts
 import { Calendar, type DateRange } from '@vitnode/core/components/ui/calendar'

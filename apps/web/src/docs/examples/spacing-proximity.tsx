@@ -20,7 +20,7 @@ const SECTIONS = [
 ] as const
 
 const SPACING = {
-  good: { field: 'gap-2', form: 'gap-8', heading: 'gap-1', section: 'gap-4' },
+  good: { field: 'gap-2', form: 'gap-6', heading: 'gap-1', section: 'gap-4' },
   bad: { field: 'gap-4', form: 'gap-4', heading: 'gap-4', section: 'gap-4' },
 } as const
 
@@ -83,7 +83,7 @@ export default function SpacingProximity() {
   return (
     <div className="not-prose grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
       <Example
-        caption="gap-1 → gap-2 → gap-4 → gap-8. Related things huddle, sections breathe."
+        caption="gap-1 → gap-2 → gap-4 → gap-6. The largest gap separates the sections."
         good
       />
       <Example

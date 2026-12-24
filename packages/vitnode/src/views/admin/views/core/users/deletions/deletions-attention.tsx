@@ -3,12 +3,7 @@ import { useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+import { Card, CardHeader, CardPanel, CardTitle } from "@/components/ui/card";
 import { sharedItemPart } from "@/tanstack/view-transitions/shared";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
@@ -33,9 +28,12 @@ export const AccountDeletionsAttention = ({
   if (summary.attention.length === 0) return null;
 
   return (
-    <Frame render={<section aria-labelledby="deletions-attention-title" />}>
-      <FrameHeader>
-        <FrameTitle
+    <Card
+      render={<section aria-labelledby="deletions-attention-title" />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id="deletions-attention-title"
           render={<h3 />}
@@ -44,9 +42,9 @@ export const AccountDeletionsAttention = ({
           <Badge className="tabular-nums" variant="destructive">
             {summary.attention.length}
           </Badge>
-        </FrameTitle>
-      </FrameHeader>
-      <FramePanel>
+        </CardTitle>
+      </CardHeader>
+      <CardPanel>
         {summary.attention.map(item => (
           <div className="flex flex-col gap-2 px-4 py-3" key={item.id}>
             <div className="flex flex-wrap items-center gap-2">
@@ -95,7 +93,7 @@ export const AccountDeletionsAttention = ({
             ) : null}
           </div>
         ))}
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };

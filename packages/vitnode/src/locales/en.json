@@ -267,6 +267,16 @@
     },
     "global": {
       "close": "Close",
+      "card": {
+        "changed": "What’s changed",
+        "largest": "Largest",
+        "period": "Period",
+        "total": "Total"
+      },
+      "textarea": {
+        "expand": "Expand text area",
+        "collapse": "Collapse text area"
+      },
       "lightbox": {
         "title": "Image viewer",
         "open": "Open image: {alt}",
@@ -282,6 +292,7 @@
       "clear": "Clear",
       "comparison_slider": "Comparison slider",
       "copy": "Copy",
+      "copy_code": "Copy code",
       "decrease": "Decrease",
       "increase": "Increase",
       "copied": "Copied",
@@ -313,6 +324,14 @@
         "unknown": "Unknown author"
       },
       "remove_named": "Remove {name}",
+      "tag_input": {
+        "add": "Add a tag…",
+        "more": "Add more…",
+        "added": "Added {tags}.",
+        "removed": "Removed {tag}.",
+        "duplicate": "“{tag}” is already on the list.",
+        "limit": "You’ve reached the limit of {max}. Remove a tag to add another."
+      },
       "editor": {
         "paragraph": "Paragraph",
         "heading": "Heading {level}",
@@ -335,6 +354,12 @@
           "label": "Alignment"
         },
         "code_block": "Code block",
+        "code_filename": "File name",
+        "code_language": "Code language",
+        "code_language_empty": "No languages match your search. Try another word.",
+        "code_language_search": "Search languages…",
+        "code_line_numbers": "Line numbers",
+        "code_plain_text": "Plain text",
         "placeholder": "Write something…",
         "drag_handle": "Drag to move block",
         "color": {
@@ -555,6 +580,8 @@
       "language": "Language",
       "opens_in_new_tab": "Opens in a new tab",
       "more_navigation": "More",
+      "breadcrumb": "Breadcrumb",
+      "breadcrumb_more": "Show {count, plural, one {# more level} other {# more levels}}",
       "mobile_nav": {
         "label": "Main navigation",
         "menu": "Menu",
@@ -590,6 +617,10 @@
         "desc": "Find articles, topics and comments as you type."
       },
       "results_not_found": "No results found",
+      "combobox": {
+        "move": "to move",
+        "toggle": "to toggle"
+      },
       "selected_count": "<number>{count}</number> selected",
       "clear_filters": "Clear filters",
       "filters_panel": {
@@ -703,9 +734,9 @@
       "file": {
         "any_format": "Any file type",
         "max_size": "Maximum file size: {size}",
-        "count": "{used} of {max} files",
-        "drop": "Drop a file here, or browse",
-        "drop_many": "Drop files here, or browse",
+        "count": "<number>{used}</number> of {max} files",
+        "drop": "Drop a file here or <browse>browse</browse>",
+        "drop_many": "Drop files here or <browse>browse</browse>",
         "replace": "Replace file",
         "remove": "Remove file",
         "remove_named": "Remove {name}",
@@ -733,7 +764,14 @@
         "dismiss_named": "Dismiss {name}",
         "removed": "File removed",
         "removed_desc": "{name} is no longer in this field.",
-        "undo": "Undo"
+        "undo": "Undo",
+        "release": "Release to upload",
+        "remaining": "<number>{seconds}</number>s left",
+        "finishing": "Finishing…",
+        "uploaded_count": "<done>{count}</done> of <all>{total}</all> uploaded",
+        "clear": "Clear files",
+        "cleared": "Files removed",
+        "cleared_desc": "Removed {count, plural, one {# file} other {# files}} from this field."
       },
       "go_to_prev_page": "Go to previous page",
       "go_to_next_page": "Go to next page",
@@ -845,12 +883,18 @@
         },
         "load_more_error": "Couldn’t load older notifications."
       },
+      "stepper": {
+        "back": "Back",
+        "continue": "Continue",
+        "finish": "Finish",
+        "progress": "Step <current></current> of {total}"
+      },
       "tab_has_errors": "Has errors",
       "calendar": {
         "previous_month": "Go to the previous month",
         "next_month": "Go to the next month",
         "month": "Choose the month",
-        "year": "Choose the year",
+        "choose_year": "Choose the year",
         "navigation": "Calendar navigation",
         "week_number": "Week {week}",
         "week_number_header": "Week number",
@@ -860,6 +904,20 @@
         "presets": "Quick ranges",
         "pick_range": "Pick a start and an end date",
         "range_days": "{count, plural, one {# day} other {# days}}",
+        "yesterday": "Yesterday",
+        "last_7_days": "Last 7 days",
+        "last_30_days": "Last 30 days",
+        "last_90_days": "Last 90 days",
+        "this_month": "This month",
+        "last_month": "Last month",
+        "this_quarter": "This quarter",
+        "year_to_date": "Year to date",
+        "compare": "Compare",
+        "off": "Off",
+        "previous": "Previous period",
+        "year": "Previous year",
+        "compared_with": "Compared with {range}",
+        "clear_dates": "Clear dates",
         "apply_range": "Apply range"
       },
       "ai_assist": {
@@ -1633,7 +1691,7 @@
       "settings": {
         "title": "Settings",
         "nav": {
-          "overview": "Overview",
+          "overview": "Profile",
           "devices": "Devices",
           "security": "Security",
           "sso": "Connected accounts",
@@ -1661,6 +1719,8 @@
         },
         "overview": {
           "profileTitle": "Profile",
+          "profileDesc": "Manage your personal details and time zone.",
+          "avatar": "Profile picture",
           "accountTitle": "Account",
           "editProfile": "Edit profile",
           "editProfileDesc": "Update your personal details, profile details or time zone.",
@@ -3625,6 +3685,11 @@
           "empty_desc": "No reports match these filters.",
           "unassigned": "Unassigned",
           "board": {
+            "all": "All",
+            "status": "Report status",
+            "view": "Report view",
+            "columns": "Board view",
+            "list": "List view",
             "actions": "Actions for report #{id}",
             "drag": "Move report #{id}",
             "extra_reports": "{count, plural, one {# more report on this content} other {# more reports on this content}}",
@@ -3647,6 +3712,16 @@
           }
         },
         "detail": {
+          "preview": {
+            "open": "Open report",
+            "retry": "Try again",
+            "refresh_error": "Couldn’t refresh the report. Try again to see the latest changes.",
+            "load_error": {
+              "title": "Couldn’t load the report",
+              "desc": "Check your connection and try again.",
+              "forbidden": "You no longer have access to this report."
+            }
+          },
           "title": "Report #{id}",
           "snapshot": {
             "title": "Reported content",
@@ -5102,6 +5177,12 @@
         "owner": "Only you and staff can see this",
         "staff": "Only staff can see this"
       },
+      "audience_tip": {
+        "public": "Anyone who opens the profile can see this, even without an account.",
+        "members": "Anyone signed in to an account can see this. Guests can’t.",
+        "owner": "Only the profile’s owner and staff with permission can see this. Staff are the people who run this site.",
+        "staff": "Only staff with permission can see this. Staff are the people who run this site."
+      },
       "errors": {
         "invalid_type": "This answer doesn’t fit the field. Enter it again.",
         "too_long": "Use {max} characters or fewer.",
@@ -5405,6 +5486,7 @@
           "word_filter": "Word filter"
         },
         "user_bar": {
+          "administrator": "Administrator",
           "home_page": "Home page",
           "debug": "Debug Panel",
           "website": "VitNode website",
@@ -9486,7 +9568,7 @@
         "edit_named": "Edit category {name}",
         "add_field": "Add field to {name}",
         "name": "Category name",
-        "desc": "This heading groups fields in Edit profile and on member profiles.",
+        "desc": "This heading groups fields in profile settings and on member profiles.",
         "save": "Save changes",
         "created": "Category added",
         "created_desc": "You can now add fields to this category.",
@@ -9619,7 +9701,7 @@
         "submit_create": "Add field",
         "submit_edit": "Save changes",
         "created": "Field added",
-        "created_desc": "Members can fill it in from Edit profile now.",
+        "created_desc": "Members can now fill it in under Settings → Profile.",
         "updated": "Field saved",
         "updated_desc": "Profiles and forms show the change right away.",
         "error": "Couldn’t save the field",
@@ -9668,7 +9750,7 @@
         },
         "sees": "Sees it",
         "hidden": "Hidden",
-        "member_edits": "Members fill it in from Edit profile.",
+        "member_edits": "Members fill it in under Settings → Profile.",
         "member_required": "Members must fill it in when they save their profile.",
         "staff_edits": "Only staff fill it in, from the member’s AdminCP page."
       },
