@@ -15,6 +15,7 @@ import {
   ACCOUNT_HOLD_NOTE_MAX_LENGTH,
   ACCOUNT_HOLD_REASONS,
 } from "@/lib/shared/account-holds";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { currentAdminUser } from "../../staff/lib/staff-entry-guards";
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
@@ -53,32 +54,18 @@ const zodAccountHolds = z.object({
   history: z.array(zodAccountHold),
 });
 
-const holdsResponse = (description: string) => ({
-  content: { "application/json": { schema: zodAccountHolds } },
-  description,
-});
+const holdsResponse = (description: string) =>
+  json(zodAccountHolds, description);
 
 const HOLD_CONFLICTS = ["already_held", "last_root", "not_active"] as const;
 
 const HOLD_BAD_REQUESTS = ["invalid_expiry", "self"] as const;
 
-const badRequestResponse = (description: string) => ({
-  content: {
-    "application/json": {
-      schema: z.object({ error: z.enum(HOLD_BAD_REQUESTS) }),
-    },
-  },
-  description,
-});
+const badRequestResponse = (description: string) =>
+  json(z.object({ error: z.enum(HOLD_BAD_REQUESTS) }), description);
 
-const conflictResponse = (description: string) => ({
-  content: {
-    "application/json": {
-      schema: z.object({ error: z.enum(HOLD_CONFLICTS) }),
-    },
-  },
-  description,
-});
+const conflictResponse = (description: string) =>
+  json(z.object({ error: z.enum(HOLD_CONFLICTS) }), description);
 
 const holdFailure = (c: Context, error: unknown) => {
   if (!(error instanceof AccountHoldError)) throw error;
@@ -139,27 +126,18 @@ export const placeUserHoldAdminRoute = buildRoute({
     path: "/{id}/holds",
     request: {
       params: zodTargetUserParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.strictObject({
-              /** Left out or `null`: until released. Not allowed for `identity_review`. */
-              expiresAt: z.coerce
-                .date()
-                .nullable()
-                .optional()
-                .openapi({ example: "2027-01-31T12:00:00.000Z" }),
-              note: z
-                .string()
-                .trim()
-                .max(ACCOUNT_HOLD_NOTE_MAX_LENGTH)
-                .optional(),
-              reason: z.enum(ACCOUNT_HOLD_REASONS),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.strictObject({
+          /** Left out or `null`: until released. Not allowed for `identity_review`. */
+          expiresAt: z.coerce
+            .date()
+            .nullable()
+            .optional()
+            .openapi({ example: "2027-01-31T12:00:00.000Z" }),
+          note: z.string().trim().max(ACCOUNT_HOLD_NOTE_MAX_LENGTH).optional(),
+          reason: z.enum(ACCOUNT_HOLD_REASONS),
+        }),
+      ),
     },
     responses: {
       201: holdsResponse("Hold placed; the user's holds as they are now"),

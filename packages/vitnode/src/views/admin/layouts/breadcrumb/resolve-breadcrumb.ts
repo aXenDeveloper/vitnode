@@ -8,9 +8,7 @@ export type { BreadcrumbCrumb };
 
 const flattenNav = (nav: NavAdminParent[]): Map<string, string> => {
   const labels = new Map<string, string>();
-  const setIfAbsent = (href: null | string | undefined, title: string) => {
-    if (href == null) return;
-
+  const setIfAbsent = (href: string, title: string) => {
     const key = normalizeUrl(href);
     if (!labels.has(key)) labels.set(key, title);
   };
@@ -56,20 +54,11 @@ const navItemLabel = (
   href: string,
 ): string | undefined => {
   const key = normalizeUrl(href);
-  for (const parent of nav) {
-    for (const item of parent.items) {
-      if (item.href != null && normalizeUrl(item.href) === key) {
-        return item.title;
-      }
-      for (const subItem of item.items ?? []) {
-        if (subItem.href != null && normalizeUrl(subItem.href) === key) {
-          return subItem.title;
-        }
-      }
-    }
-  }
 
-  return undefined;
+  return nav
+    .flatMap(parent => parent.items)
+    .flatMap(item => [item, ...(item.items ?? [])])
+    .find(item => normalizeUrl(item.href) === key)?.title;
 };
 
 export const appendPageCrumb = (

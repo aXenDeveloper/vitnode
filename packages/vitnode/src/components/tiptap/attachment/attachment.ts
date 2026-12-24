@@ -7,9 +7,11 @@ import {
 } from "@vitnode/api/lib/shared/editor-uploads";
 
 import { EDITOR_ATTACHMENT_NODE } from "../uploads/flow";
+import {
+  uploadAttribute,
+  uploadStateAttributes,
+} from "../uploads/node-attributes";
 import { EditorAttachmentNodeView } from "./attachment-node-view";
-
-const hidden = () => ({});
 
 /**
  * A downloadable file card: PDF, Word, PowerPoint or ZIP. Always registered
@@ -25,44 +27,24 @@ export const EditorAttachment = Node.create({
 
   addAttributes() {
     return {
-      src: {
-        default: null,
-        parseHTML: element =>
-          sanitizeRichTextHref(element.getAttribute("href")),
-        renderHTML: hidden,
-      },
-      name: {
-        default: "",
-        parseHTML: element =>
+      src: uploadAttribute<null | string>(null, element =>
+        sanitizeRichTextHref(element.getAttribute("href")),
+      ),
+      name: uploadAttribute(
+        "",
+        element =>
           element.querySelector(".tiptap-attachment-name")?.textContent ?? "",
-        renderHTML: hidden,
-      },
-      mimeType: {
-        default: null,
-        parseHTML: element => element.getAttribute("type"),
-        renderHTML: hidden,
-      },
-      size: {
-        default: null,
-        parseHTML: element =>
-          editorPositiveIntegerOf(element.getAttribute("data-size")),
-        renderHTML: hidden,
-      },
-      fileId: {
-        default: null,
-        parseHTML: element =>
-          editorPositiveIntegerOf(element.getAttribute("data-file-id")),
-        renderHTML: hidden,
-      },
-      deleted: {
-        default: false,
-        parseHTML: element => element.getAttribute("data-deleted") === "true",
-        renderHTML: hidden,
-      },
-      uploadId: {
-        default: null,
-        rendered: false,
-      },
+      ),
+      mimeType: uploadAttribute<null | string>(null, element =>
+        element.getAttribute("type"),
+      ),
+      size: uploadAttribute<null | number>(null, element =>
+        editorPositiveIntegerOf(element.getAttribute("data-size")),
+      ),
+      fileId: uploadAttribute<null | number>(null, element =>
+        editorPositiveIntegerOf(element.getAttribute("data-file-id")),
+      ),
+      ...uploadStateAttributes,
     };
   },
 

@@ -198,8 +198,7 @@ const searchPreviews = async (
     );
   const language = c.get("user")?.language ?? "";
 
-  // Prefer the viewer's locale, then a neutral entry, then the first
-  // available translation. Visit each candidate only once.
+  // The viewer's locale, then a neutral entry, then the first translation.
   const preferred = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
     if (!row.url) continue;

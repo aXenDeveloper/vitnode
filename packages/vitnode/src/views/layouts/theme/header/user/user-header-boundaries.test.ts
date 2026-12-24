@@ -41,9 +41,8 @@ describe("the shared user header is framework-neutral", () => {
   );
 
   it("never reaches the session read either", () => {
-    // The whole point of taking a state instead of fetching one: a shared
-    // component that imported `getSessionApi` would be a second source of
-    // truth in the app that already has a canonical session query.
+    // Importing `getSessionApi` here would add a second source of truth beside
+    // the app's canonical session query.
     const reached = [...externalGraph(SHARED.content).keys()];
 
     expect(reached.some(one => one.includes("get-session-api"))).toBe(false);

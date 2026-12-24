@@ -12,7 +12,8 @@ import {
 } from "@/models/role-grants";
 import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
 import { assertCanEditAdminTarget } from "@/modules/admin/users/lib/assert-edit-user-permission";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { grantErrorResponse } from "../lib/grant-error";
 import { grantIdParams, zodGrantExpiry } from "../role-grants.schema";
@@ -54,10 +55,7 @@ export const extendRoleGrantAdminRoute = buildRoute({
       "Add days to a running temporary role, or move its end date (Admin only)",
     request: {
       params: grantIdParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodGrantExpiry } },
-      },
+      body: jsonBody(zodGrantExpiry),
     },
     responses: {
       200: json(z.object({ expiresAt: z.date() }), "Grant extended"),
@@ -94,14 +92,7 @@ export const endRoleGrantAdminRoute = buildRoute({
       "End a temporary role now (`revoked`, the previous role comes back) or keep the role for good (`permanent`) (Admin only)",
     request: {
       params: grantIdParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ keep: z.boolean().default(false) }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ keep: z.boolean().default(false) })),
     },
     responses: {
       200: json(

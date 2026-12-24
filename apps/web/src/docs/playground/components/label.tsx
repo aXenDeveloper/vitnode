@@ -73,6 +73,7 @@ export default definePlayground<Values>({
           <div className="flex flex-wrap items-center gap-3">
             <div className="w-40">
               <PlaygroundSelect
+                aria-label="Control"
                 id={`${id}-control`}
                 onChange={(next) => {
                   const control = next as ControlName

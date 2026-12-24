@@ -250,8 +250,7 @@ describe("defineContentType", () => {
     });
   });
 
-  // `ON DELETE SET NULL` on a NOT NULL column is accepted by Postgres at
-  // CREATE TABLE time and only blows up years later, when someone finally
+  // Postgres accepts this at CREATE TABLE and only fails when someone finally
   // deletes a referenced row.
   describe("reference onDelete", () => {
     const withField = (fieldValue: ContentUserField) =>
@@ -383,8 +382,6 @@ describe("defineContentType", () => {
     });
 
     it("is optional in the create payload once it has a source", () => {
-      // The engine can always derive it, so demanding it from the caller would
-      // be busywork - which is why `field.slug` has no `required` argument.
       expect(
         defineSlug(field.slug({ source: "title" })).fields.slug,
       ).toMatchObject({ required: false });
@@ -542,9 +539,6 @@ describe("defineContentType", () => {
     });
 
     it("derives the permission module from the id", () => {
-      // The id, because a permission module is written into every role that
-      // grants it - a display name would move those grants when somebody
-      // reworded a heading, and a display name is a translation now anyway.
       expect(define().permissionModule).toBe("widget");
       expect(define({ id: "example.kb.article" }).permissionModule).toBe(
         "kb_article",
@@ -618,8 +612,7 @@ describe("defineContentType", () => {
       expect(() =>
         define({
           admin: {
-            // Only reachable from JavaScript, or from a value that widened
-            // upstream - the type refuses it outright.
+            // Only reachable from JavaScript or a widened value.
             [key]: { mode: "drawer" as unknown as "dialog" },
           },
         }),
@@ -660,8 +653,6 @@ describe("defineContentType", () => {
     });
 
     it("takes the field list from the sections, in their order", () => {
-      // The sections *are* the form, so a field in no section is not on it -
-      // and the order the sections give wins over the declaration order.
       expect(
         sectioned([
           { fields: ["views"], name: "stats" },

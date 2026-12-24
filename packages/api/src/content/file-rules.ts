@@ -24,13 +24,9 @@ export const normalizeContentFileExtension = (value: unknown): string => {
 };
 
 /**
- * Every extension rule, normalised and deduplicated.
- *
- * Deduplication is what makes `["GIF", ".gif"]` one rule rather than two - the
- * author wrote the same thing twice, which is a typo rather than a decision.
- * An **empty** list is refused: it reads as an allowlist and behaves as a
- * blocklist of everything, and a field nobody can upload to is never what
- * somebody meant.
+ * Every extension rule, normalised and deduplicated, so `["GIF", ".gif"]` is
+ * one rule. An empty list is refused: it reads as an allowlist and blocks
+ * everything.
  */
 export const normalizeContentFileExtensions = (
   values: readonly unknown[],

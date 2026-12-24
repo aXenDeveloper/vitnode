@@ -296,9 +296,8 @@ const dateTime = <
 const file = <
   TRequired extends boolean = false,
   TMultiple extends boolean = false,
-  // Declared after `TMultiple` so its default can read it: a gallery has no
-  // column to be null, so the `nullable: true` that lets a record exist before
-  // anybody uploads a cover would be a definition-time error here.
+  // After `TMultiple` so its default can read it: a gallery has no column to be
+  // null.
   TNullable extends boolean = TMultiple extends true ? false : true,
   TOrdered extends boolean = TMultiple,
 >(
@@ -319,9 +318,8 @@ const file = <
     ordered?: TOrdered;
   },
 ): ContentFileField<TRequired, TNullable, TMultiple, TOrdered> => {
-  // Destructured rather than spread: the arguments accept `readonly string[]` so
-  // an `as const` list is ergonomic, and the descriptor stores the normalised
-  // mutable copy. Spreading `args` would carry the readonly originals through.
+  // Destructured because `args` accepts readonly lists while the descriptor
+  // stores the normalised mutable copy.
   const { allowedExtensions, allowedMimeTypes, maxBytes, ...rest } = args;
   const multiple = (args.multiple ?? false) as TMultiple;
 
@@ -337,9 +335,9 @@ const file = <
       : {}),
     kind: "file",
     maxBytes: assertContentFileMaxBytes(maxBytes),
-    // The assertions keep the literal the caller inferred, exactly as `shared`
-    // does: `?? false` alone widens back to `boolean`, and every
-    // `multiple extends true` partition would resolve to the single-file branch.
+    // The assertions keep the inferred literal: `?? false` alone widens to
+    // `boolean` and every `multiple extends true` resolves to the single
+    // branch.
     multiple,
     ordered: (args.ordered ?? multiple) as TOrdered,
   };
@@ -352,9 +350,8 @@ type HistoricalAttributionFlag<THistorical extends boolean> =
 const user = <
   TRequired extends boolean = false,
   TMultiple extends boolean = false,
-  // Declared after `TMultiple` so its default can read it: a to-many field has
-  // no column to be null, so the `nullable: true` that lets a single author
-  // survive a deleted account would be a definition-time error here.
+  // After `TMultiple` so its default can read it: a to-many field has no column
+  // to be null.
   TNullable extends boolean = TMultiple extends true ? false : true,
   TOrdered extends boolean = false,
   THistorical extends boolean = false,
@@ -389,8 +386,7 @@ const user = <
   const multiple = (args.multiple ?? false) as TMultiple;
   const nullable = (args.nullable ?? !multiple) as TNullable;
   // `cascade` is the to-many analogue of `set null`: the reference is a row, so
-  // forgetting a deleted person's authorship means deleting it. A to-one field
-  // keeps the nullable column it always had.
+  // forgetting a deleted person's authorship means deleting it.
   const onDeleteDefault = multiple
     ? "cascade"
     : nullable
@@ -402,9 +398,7 @@ const user = <
     nullable,
     required: (args.required ?? false) as TRequired,
     kind: "user",
-    // The assertions keep the literal the caller inferred, exactly as `shared`
-    // does: `?? false` alone widens back to `boolean`, and every
-    // `multiple extends true` partition would resolve to the to-one branch.
+    // Keeps the inferred literal - see `file` above.
     multiple,
     onDelete: args.onDelete ?? onDeleteDefault,
     ordered: (args.ordered ?? false) as TOrdered,
@@ -462,9 +456,7 @@ const relation = <
   ...shared(args),
   container: (args.container ?? false) as TContainer,
   kind: "relation",
-  // The assertions keep the literal the caller inferred, exactly as `shared`
-  // and `localizedOf` do: `?? false` alone widens back to `boolean`, and every
-  // `multiple extends true` partition would resolve to the to-one branch.
+  // Keeps the inferred literal - see `file` above.
   multiple: (args.multiple ?? false) as TMultiple,
   onDelete: args.onDelete ?? "restrict",
   ordered: (args.ordered ?? false) as TOrdered,

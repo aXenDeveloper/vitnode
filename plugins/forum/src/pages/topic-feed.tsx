@@ -1,4 +1,5 @@
 import {
+  ArrowClockwiseIcon,
   ArrowUpIcon,
   CaretDownIcon,
   CaretRightIcon,
@@ -94,6 +95,7 @@ import { feedInfiniteQueryOptions } from "./forum-queries";
 import { FeedCardSkeleton } from "./forum-skeletons";
 import { ForumIcon, PersonAvatar, PersonName, TimeAgo } from "./forum-ui";
 import { TopicPoints } from "./topic-points";
+import { UnreadDot } from "./topic-unread-dot";
 
 const FunnelSimpleLineIcon = lineIcon(FunnelSimpleIcon);
 
@@ -445,7 +447,7 @@ export const FeedSortNav = ({
 
         {/* Expand the desktop time range without pushing the feed down in one frame. */}
         <div
-          className="grid -translate-y-1 grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,translate] duration-150 ease-in data-open:translate-y-0 data-open:grid-rows-[1fr] data-open:opacity-100 data-open:duration-200 data-open:ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:translate-y-0 motion-reduce:transition-opacity"
+          className="grid -translate-y-1 grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,translate] duration-150 ease-out data-open:translate-y-0 data-open:grid-rows-[1fr] data-open:opacity-100 data-open:duration-200 data-open:ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:translate-y-0 motion-reduce:transition-opacity"
           data-open={isTop ? "" : undefined}
           inert={!isTop}
         >
@@ -820,29 +822,18 @@ const CardReplies = ({
   );
 };
 
-/**
- * The unread marker; pressing it marks the topic read without opening it. It
- * hangs in the card's left padding, so the title starts at the same edge
- * whether the dot is there or not.
- */
-const UnreadDot = ({ onPress }: { onPress: () => void }) => {
-  const t = useTranslations("@vitnode/forum.forums.feed");
-
-  return (
-    <button
-      aria-label={t("mark_read")}
-      className="group/dot focus-visible:outline-ring relative me-2 inline-flex size-2 items-center justify-center rounded-full align-middle before:absolute before:-inset-2 focus-visible:outline-2 focus-visible:outline-offset-4"
-      onClick={onPress}
-      title={t("mark_read")}
-      type="button"
-    >
-      <span
-        aria-hidden="true"
-        className="bg-primary size-2 rounded-full transition-[scale] duration-150 ease-out group-active/dot:scale-90"
-      />
-    </button>
-  );
-};
+const CardBadge = ({
+  children,
+  icon: Icon,
+  variant,
+}: Pick<React.ComponentProps<typeof Badge>, "children" | "variant"> & {
+  icon: typeof PushPinIcon;
+}) => (
+  <Badge variant={variant}>
+    <Icon aria-hidden="true" data-icon="inline-start" weight="duotone" />
+    {children}
+  </Badge>
+);
 
 const FeedCard = ({
   forum,
@@ -887,34 +878,19 @@ const FeedCard = ({
           {topic.pinned || topic.solved || topic.poll ? (
             <div className="flex flex-wrap items-center gap-1.5">
               {topic.pinned ? (
-                <Badge variant="secondary">
-                  <PushPinIcon
-                    aria-hidden="true"
-                    data-icon="inline-start"
-                    weight="duotone"
-                  />
+                <CardBadge icon={PushPinIcon} variant="secondary">
                   {t("pinned")}
-                </Badge>
+                </CardBadge>
               ) : null}
               {topic.solved ? (
-                <Badge variant="success">
-                  <CheckCircleIcon
-                    aria-hidden="true"
-                    data-icon="inline-start"
-                    weight="duotone"
-                  />
+                <CardBadge icon={CheckCircleIcon} variant="success">
                   {t("solved")}
-                </Badge>
+                </CardBadge>
               ) : null}
               {topic.poll ? (
-                <Badge variant="outline">
-                  <ChartBarHorizontalIcon
-                    aria-hidden="true"
-                    data-icon="inline-start"
-                    weight="duotone"
-                  />
+                <CardBadge icon={ChartBarHorizontalIcon} variant="outline">
                   {t("poll")}
-                </Badge>
+                </CardBadge>
               ) : null}
             </div>
           ) : null}
@@ -1008,23 +984,39 @@ const ROW_GAP_PX = 12;
  * there (with a button as the keyboard fallback), skeletons while it does,
  * and a short note when the feed ends.
  */
-const FeedEnd = ({
+export const FeedEnd = ({
   feed,
   loaded,
   withForum,
 }: {
-  feed: TopicFeedState["feed"];
+  feed: Pick<
+    TopicFeedState["feed"],
+    | "data"
+    | "fetchNextPage"
+    | "hasNextPage"
+    | "isFetchingNextPage"
+    | "isFetchNextPageError"
+  >;
   loaded: number;
   /** Whether the cards carry their forum, to draw the skeletons alike. */
   withForum: boolean;
 }) => {
   const t = useTranslations("@vitnode/forum.forums.feed");
   const ref = React.useRef<HTMLDivElement>(null);
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = feed;
+  const {
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = feed;
+  // After a failure only the reader asks again: the end is still in view, so
+  // the observer would repeat the request forever.
+  const loadsOnScroll =
+    hasNextPage && !isFetchingNextPage && !isFetchNextPageError;
 
   React.useEffect(() => {
     const element = ref.current;
-    if (!element || !hasNextPage || isFetchingNextPage) return;
+    if (!element || !loadsOnScroll) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) void fetchNextPage();
@@ -1036,14 +1028,32 @@ const FeedEnd = ({
     return () => {
       observer.disconnect();
     };
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  }, [fetchNextPage, loadsOnScroll]);
 
   return (
     <div className="flex flex-col gap-3" ref={ref}>
       <p aria-live="polite" className="sr-only">
         {t("loaded", { count: loaded })}
       </p>
-      {isFetchingNextPage ? (
+      {isFetchNextPageError ? (
+        <div
+          className="flex flex-col items-center gap-3 py-6 text-center"
+          role="alert"
+        >
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            {t("load_more_error")}
+          </p>
+          <Button
+            isLoading={isFetchingNextPage}
+            onClick={() => void fetchNextPage()}
+            size="sm"
+            variant="outline"
+          >
+            <ArrowClockwiseIcon aria-hidden="true" />
+            {t("retry")}
+          </Button>
+        </div>
+      ) : isFetchingNextPage ? (
         <>
           <FeedCardSkeleton withForum={withForum} />
           <FeedCardSkeleton withForum={withForum} />
@@ -1054,6 +1064,7 @@ const FeedEnd = ({
           onClick={() => void fetchNextPage()}
           variant="ghost"
         >
+          <CaretDownIcon aria-hidden="true" />
           {t("load_more")}
         </Button>
       ) : feed.data.pages.length > 1 ? (

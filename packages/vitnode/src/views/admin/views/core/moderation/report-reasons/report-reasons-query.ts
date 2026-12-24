@@ -5,7 +5,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_REPORT_REASONS_SCREEN,
   adminScopedQueryKey,
@@ -19,11 +19,8 @@ const fetchAdminReportReasons = async () => {
     module: "admin/report-reasons",
     path: "/",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the report reasons");
-  }
 
-  return (await response.json()).reasons;
+  return (await readAdminJson(response, "the report reasons")).reasons;
 };
 
 export type AdminReportReason = Awaited<

@@ -31,8 +31,6 @@ describe("the default page size is the URL saying nothing", () => {
   });
 
   it("keeps `last` even at the default size", () => {
-    // Paging *backwards* at the default size is a different request from not
-    // paging at all, and the parameter is what says so.
     expect(normalizeAdminTableSearch({ last: 10 }, contract)).toEqual({
       last: 10,
     });

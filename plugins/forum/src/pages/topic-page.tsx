@@ -1,6 +1,6 @@
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
-import { EyeSlashIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon, EyeSlashIcon } from "@phosphor-icons/react/ssr";
 import { IgnoredContent } from "@vitnode/core/components/ignored-content";
 import { RichTextContent } from "@vitnode/core/components/rich-text";
 import {
@@ -46,6 +46,7 @@ import { FoldReveal } from "./fold-reveal";
 import { forumColor } from "./forum-cover";
 import { FORUM_HREF, topicHref } from "./forum-links";
 import { useTopicPermissions } from "./forum-permissions";
+import { HiddenTopicPoll } from "./poll/hidden-topic-poll";
 import { TopicPollPending } from "./poll/topic-poll-pending";
 import { TopicComments } from "./topic-comments";
 import { loadTopic, topicTarget } from "./topic-data";
@@ -116,6 +117,7 @@ const TopicAccessRequired = () => {
           className={buttonVariants({ variant: "outline" })}
           href={FORUM_HREF}
         >
+          <ArrowLeftIcon aria-hidden="true" />
           {t("not_found.back")}
         </HrefLink>
       </ContentAccessRequired>
@@ -266,7 +268,15 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
                       topicId={topic.id}
                     />
                   </React.Suspense>
-                ) : null}
+                ) : (
+                  <HiddenTopicPoll
+                    allowResultsBeforeVote={
+                      forumPollSettingsOf(forumMetadata).resultsBeforeVote
+                    }
+                    authorId={topic.author?.id ?? null}
+                    topicId={topic.id}
+                  />
+                )}
 
                 {/* The `#reactions` target of the points; clears the sticky site
                 header and takes focus after the jump, like `#comments`. */}

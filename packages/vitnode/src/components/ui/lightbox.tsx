@@ -23,9 +23,16 @@ let LoadedDialog: null | typeof LightboxDialogComponent = null;
 let dialogLoading: null | Promise<void> = null;
 
 const loadDialog = async (): Promise<void> => {
-  dialogLoading ??= import("./lightbox/dialog").then(loaded => {
-    LoadedDialog = loaded.LightboxDialog;
-  });
+  dialogLoading ??= import("./lightbox/dialog").then(
+    loaded => {
+      LoadedDialog = loaded.LightboxDialog;
+    },
+    (error: unknown) => {
+      // The next hover or click tries again.
+      dialogLoading = null;
+      throw error;
+    },
+  );
 
   await dialogLoading;
 };

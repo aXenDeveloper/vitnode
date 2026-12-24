@@ -13,10 +13,11 @@ import {
   MODERATION_REPORT_STATUSES,
 } from "@/lib/moderation/const";
 import { findReportTarget } from "@/lib/moderation/registry";
+import { json } from "@/modules/openapi";
 
 import { loadReportPeople } from "../lib/people";
 import { queueFilters, reportTargetTriplets } from "../lib/reports";
-import { json, reasonSchema, reportPersonSchema } from "../moderation.schema";
+import { reasonSchema, reportPersonSchema } from "../moderation.schema";
 
 const itemSchema = z.object({
   id: z.number(),

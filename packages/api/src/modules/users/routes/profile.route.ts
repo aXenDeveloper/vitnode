@@ -8,6 +8,7 @@ import { resolveUserRoles, userRoleSchema } from "@/lib/resolve-user-roles";
 import { publicFullNameOf } from "@/lib/user-personal-information";
 import { UserModel } from "@/models/user";
 import { profileOgImage } from "@/modules/og/lib/profile-card";
+import { json } from "@/modules/openapi";
 
 export const profileRoute = buildRoute({
   route: {
@@ -20,55 +21,47 @@ export const profileRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-              name: z.string(),
-              nameCode: z.string(),
-              headline: z.string().nullable(),
-              avatarColor: z.string(),
-              avatarUrl: z.string().nullable(),
-              coverUrl: z.string().nullable(),
-              createdAt: z.date(),
-              /** Points from reactions to the member's content; can be negative. */
-              reputation: z.number().int(),
-              /** The profile's social card, or `null` when cards are off. */
-              ogImage: z
-                .object({
-                  alt: z.string(),
-                  height: z.number().int(),
-                  type: z.string(),
-                  url: z.string(),
-                  width: z.number().int(),
-                })
-                .nullable(),
-              role: userRoleSchema,
-              secondaryRoles: z.array(userRoleSchema),
-              /** Active followers, anonymous ones included. */
-              followersCount: z.number().int(),
-              /** Members this member follows, anonymous follows included. */
-              followingCount: z.number().int(),
-              /** The member accepts new followers. */
-              allowFollowers: z.boolean(),
-              /** The follower and following lists are public. */
-              showFollows: z.boolean(),
-            }),
-          },
-        },
-        description: "Public profile",
-      },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string(),
-            }),
-          },
-        },
-        description: "User not found",
-      },
+      200: json(
+        z.object({
+          id: z.number(),
+          name: z.string(),
+          nameCode: z.string(),
+          headline: z.string().nullable(),
+          avatarColor: z.string(),
+          avatarUrl: z.string().nullable(),
+          coverUrl: z.string().nullable(),
+          createdAt: z.date(),
+          /** Points from reactions to the member's content; can be negative. */
+          reputation: z.number().int(),
+          /** The profile's social card, or `null` when cards are off. */
+          ogImage: z
+            .object({
+              alt: z.string(),
+              height: z.number().int(),
+              type: z.string(),
+              url: z.string(),
+              width: z.number().int(),
+            })
+            .nullable(),
+          role: userRoleSchema,
+          secondaryRoles: z.array(userRoleSchema),
+          /** Active followers, anonymous ones included. */
+          followersCount: z.number().int(),
+          /** Members this member follows, anonymous follows included. */
+          followingCount: z.number().int(),
+          /** The member accepts new followers. */
+          allowFollowers: z.boolean(),
+          /** The follower and following lists are public. */
+          showFollows: z.boolean(),
+        }),
+        "Public profile",
+      ),
+      404: json(
+        z.object({
+          error: z.string(),
+        }),
+        "User not found",
+      ),
     },
   },
   handler: async c => {

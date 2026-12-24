@@ -24,7 +24,6 @@
         },
         "ai": {
           "title": "One post, read in every language.",
-          "desc": "AI translates it once, within a monthly budget you set.",
           "author": "Yuki",
           "source": "Original",
           "notice": "Translated from Japanese",
@@ -86,6 +85,7 @@
       },
       "hero": {
         "copied": "Copied",
+        "copy_failed": "Couldn’t copy. The command is selected, so copy it yourself.",
         "copy_command": "Copy install command",
         "start": "Create your app",
         "title_line1": "Bring your idea.",
@@ -98,78 +98,13 @@
         "back": "Bring Kiti back",
         "admin": "AdminCP articles",
         "mobile": "VitNode blog on a phone",
-        "enlarge": "Enlarge {screen}",
-        "close": "Close preview",
-        "pan": "Scroll across to explore AdminCP",
         "see_app": "See the app",
         "made_by": "Made by <author>{name}</author>",
         "fewer_tokens": "Up to {percent}% fewer AI tokens"
       },
-      "ai": {
-        "diagram": "OpenAI, Anthropic, Google Gemini or any other model you connect feeds one monthly budget, and that budget feeds every AI feature below.",
-        "features": {
-          "write": {
-            "label": "Quick Ask",
-            "text": "Select some text and this opens right next to it. Proofread, rewrite, shorten or soften the reply you wrote while annoyed.",
-            "alt": "The new topic page of the forum with a sentence selected in the editor and the Quick Ask popover open beside it."
-          },
-          "translate": {
-            "label": "Translation",
-            "text": "Readers get each post in their own language. It’s translated once and shared with everyone, so you pay for it once too.",
-            "alt": "A forum topic read in Polish, with a note under the post saying it was automatically translated and a link to show the original."
-          },
-          "alt": {
-            "label": "Alt text",
-            "text": "Each uploaded image is described once and the description follows it into every language, so nobody types “photo of a cat” by hand. Text you wrote is never replaced.",
-            "alt": "The files screen of AdminCP with the alt text sheet open for a photo of an iced latte."
-          },
-          "review": {
-            "label": "Article review",
-            "text": "Before an article goes out, the blog reads it and says what’s unclear or missing, like an editor who never sighs. Nothing changes until you apply a fix.",
-            "alt": "The article editor in AdminCP with the AI review sheet open, listing 1 thing worth fixing and 2 nice to have."
-          },
-          "actions": {
-            "label": "AI actions",
-            "text": "Every AI feature is a switch in AdminCP, with its own model and limits. Off is also a setting.",
-            "alt": "The AI actions screen of AdminCP, a list of AI features from the blog and core plugins, each with a switch."
-          },
-          "more": {
-            "label": "And more",
-            "text": "Plugins add their own AI actions. All of them draw on the same budget and show up in one overview.",
-            "alt": "The AI overview of AdminCP with this month’s spend, cost per run, runs and a chart of the running total."
-          }
-        },
-        "budget": {
-          "label": "Monthly budget",
-          "unit": "a month",
-          "using": "Using it now:",
-          "waiting": "Waiting:",
-          "notice": "The monthly budget is used up, so new AI work waits until next month or a higher limit.",
-          "demo_spend": "Demo spend: {amount}",
-          "used": "{amount} used"
-        },
-        "kicker": "AI in your plugins",
-        "title": "Set a budget.",
-        "accent": "Skip the surprise.",
-        "description": "Drag the monthly limit, then try a few jobs. VitNode can stop requests that would push the team over budget. These are sample costs, not provider prices.",
-        "providers_label": "Example AI providers",
-        "jobs": {
-          "translate": "Translate 50 replies",
-          "alt": "Describe 20 photos",
-          "review": "Review 10 drafts"
-        },
-        "over_limit": "Over limit",
-        "run": "Run example",
-        "left": "{amount} left this month",
-        "paused": "AI paused · Raise the limit to resume",
-        "reset": "Reset",
-        "explore": "Explore AI actions"
-      },
       "pet": {
         "label": "Pet Kiti, the VitNode cat",
-        "nudge": "Nudge Kiti off the block",
-        "hide": "Make Kiti hide",
-        "read": "Let Kiti read the headline"
+        "nudge": "Nudge Kiti off the block"
       },
       "agent": {
         "copy_prompt": "Copy agent prompt",
@@ -248,9 +183,7 @@
             "line": "Turn a draft into an article in every language you publish in.",
             "alt": "Article editor with localized title, URL, rich text and a cover image."
           }
-        },
-        "expand": "Enlarge {title}",
-        "close": "Close screenshot"
+        }
       },
       "features": {
         "title": "Try the built-ins.",
@@ -1039,6 +972,7 @@
           "first_plugin": "Build your first plugin",
           "package_manager": "Package manager",
           "copied": "Copied",
+          "copy_failed": "Couldn’t copy. The command is selected, so copy it yourself.",
           "copy_command": "Copy the command that creates the plugin"
         },
         "ideas": {
@@ -1225,6 +1159,7 @@
           "copy_prompt": "Copy prompt",
           "manual": "Manual setup",
           "copied": "Command copied",
+          "copy_failed": "Couldn’t copy. The command is selected, so copy it yourself.",
           "copy": "Copy {command}",
           "create": "Create your app, then open its folder.",
           "open": "Open your VitNode project. Back up your database before changing it.",

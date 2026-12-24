@@ -5,9 +5,9 @@ import {
   listWarningReasons,
   warningReasonSchema,
 } from "@/lib/moderation/warnings/reasons";
+import { json } from "@/modules/openapi";
 
 import { requireWarner } from "../lib/require-warner";
-import { json } from "../moderation.schema";
 import { commonResponses } from "../warnings.schema";
 
 export const listWarningReasonsRoute = buildRoute({

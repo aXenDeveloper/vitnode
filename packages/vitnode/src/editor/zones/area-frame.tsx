@@ -20,7 +20,6 @@ import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Button } from "@/components/ui/button";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { BlockAreaInstance } from "../../blocks/types";
 import type { EditorDropIndicator } from "../dnd/context";
@@ -32,6 +31,7 @@ import { useVisualEditor } from "../context";
 import { useEditorDnd } from "../dnd/context";
 import { useAreaDroppable } from "../dnd/use-container-droppable";
 import { useSortableNode } from "../dnd/use-sortable-node";
+import { EditorIconButton } from "../icon-button";
 import {
   fitsZoneMax,
   refusesRemoval,
@@ -99,19 +99,14 @@ const AreaDeleteAction = ({
 
   if (childCount === 0) {
     return (
-      <TooltipWithContent text={deleteLabel}>
-        <Button
-          aria-label={deleteLabel}
-          className={NODE_DESTRUCTIVE_ACTION_CLASS}
-          disabled={removeRefused}
-          onClick={onRemove}
-          size="icon-sm"
-          type="button"
-          variant="ghost"
-        >
-          <TrashIcon aria-hidden weight="duotone" />
-        </Button>
-      </TooltipWithContent>
+      <EditorIconButton
+        className={NODE_DESTRUCTIVE_ACTION_CLASS}
+        disabled={removeRefused}
+        label={deleteLabel}
+        onClick={onRemove}
+      >
+        <TrashIcon aria-hidden weight="duotone" />
+      </EditorIconButton>
     );
   }
 
@@ -193,32 +188,17 @@ const AreaToolbar = ({
             : "pointer-events-none translate-y-1 opacity-0 group-focus-within/area:pointer-events-auto group-focus-within/area:translate-y-0 group-focus-within/area:opacity-100 group-hover/area:pointer-events-auto group-hover/area:translate-y-0 group-hover/area:opacity-100"
         }
       >
-        <TooltipWithContent text={t("area.settings")}>
-          <Button
-            aria-label={t("area.settings")}
-            onClick={() => {
-              onSelect();
-            }}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <SlidersHorizontalIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <EditorIconButton label={t("area.settings")} onClick={onSelect}>
+          <SlidersHorizontalIcon aria-hidden weight="duotone" />
+        </EditorIconButton>
 
-        <TooltipWithContent text={t("area.ungroup")}>
-          <Button
-            aria-label={t("area.ungroup")}
-            disabled={ungroupRefused}
-            onClick={onUnwrap}
-            size="icon-sm"
-            type="button"
-            variant="ghost"
-          >
-            <ExcludeIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <EditorIconButton
+          disabled={ungroupRefused}
+          label={t("area.ungroup")}
+          onClick={onUnwrap}
+        >
+          <ExcludeIcon aria-hidden weight="duotone" />
+        </EditorIconButton>
 
         <NodeToolbarSeparator />
 

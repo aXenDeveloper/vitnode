@@ -182,6 +182,12 @@ interface Size {
   w: number;
 }
 
+const DEVICES = [
+  { icon: MonitorIcon, id: "desktop" },
+  { icon: DeviceTabletIcon, id: "tablet" },
+  { icon: DeviceMobileIcon, id: "mobile" },
+] as const;
+
 /** Real CSS viewports in portrait, so the article's breakpoints match. */
 const DEVICE_SIZE: Record<Exclude<Device, "desktop">, Size> = {
   mobile: { h: 844, w: 390 },
@@ -454,18 +460,12 @@ const PreviewPane = ({
             value={device}
           >
             <TabsList aria-label={t("device.label")}>
-              <TabsTrigger aria-label={t("device.desktop")} value="desktop">
-                <MonitorIcon aria-hidden weight="duotone" />
-                <span className="max-md:sr-only">{t("device.desktop")}</span>
-              </TabsTrigger>
-              <TabsTrigger aria-label={t("device.tablet")} value="tablet">
-                <DeviceTabletIcon aria-hidden weight="duotone" />
-                <span className="max-md:sr-only">{t("device.tablet")}</span>
-              </TabsTrigger>
-              <TabsTrigger aria-label={t("device.mobile")} value="mobile">
-                <DeviceMobileIcon aria-hidden weight="duotone" />
-                <span className="max-md:sr-only">{t("device.mobile")}</span>
-              </TabsTrigger>
+              {DEVICES.map(({ icon: Icon, id }) => (
+                <TabsTrigger aria-label={t(`device.${id}`)} key={id} value={id}>
+                  <Icon aria-hidden weight="duotone" />
+                  <span className="max-md:sr-only">{t(`device.${id}`)}</span>
+                </TabsTrigger>
+              ))}
             </TabsList>
           </Tabs>
           <TooltipWithContent text={t("close")}>

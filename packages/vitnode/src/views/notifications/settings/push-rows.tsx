@@ -279,6 +279,18 @@ export const PushRows = ({
     },
   });
 
+  const retry = (
+    <Button
+      isLoading={subscriptions.isFetching}
+      onClick={() => void subscriptions.refetch()}
+      size="sm"
+      variant="outline"
+    >
+      <ArrowClockwiseIcon aria-hidden />
+      {tErrors("try_again")}
+    </Button>
+  );
+
   if (subscriptions.isLoadingError) {
     return (
       <SettingsRow
@@ -291,15 +303,7 @@ export const PushRows = ({
         label={tChannels("push.title")}
         stacked
       >
-        <Button
-          isLoading={subscriptions.isFetching}
-          onClick={() => void subscriptions.refetch()}
-          size="sm"
-          variant="outline"
-        >
-          <ArrowClockwiseIcon aria-hidden />
-          {tErrors("try_again")}
-        </Button>
+        {retry}
       </SettingsRow>
     );
   }
@@ -330,17 +334,7 @@ export const PushRows = ({
           <Alert variant="warning">
             <AlertTitle>{t("refresh_error.title")}</AlertTitle>
             <AlertDescription>{t("refresh_error.desc")}</AlertDescription>
-            <div>
-              <Button
-                isLoading={subscriptions.isFetching}
-                onClick={() => void subscriptions.refetch()}
-                size="sm"
-                variant="outline"
-              >
-                <ArrowClockwiseIcon aria-hidden />
-                {tErrors("try_again")}
-              </Button>
-            </div>
+            <div>{retry}</div>
           </Alert>
         </li>
       ) : null}

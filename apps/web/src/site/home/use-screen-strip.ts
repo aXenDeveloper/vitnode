@@ -1,11 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import {
-  AUTO_STEP_MS,
-  MAX_FRAME_MS,
-  REDUCED_MOTION,
-  RESUME_MS,
-} from '@/site/home/use-auto-advance'
+/** Caps one frame's step, so a tab coming back from the background does not skip ahead. */
+const MAX_FRAME_MS = 64
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+/** How long the visitor keeps an item after picking it themselves. */
+const RESUME_MS = 4000
+
+/** How long an item stays before the next one takes over by itself. */
+const AUTO_STEP_MS = 3000
 
 /** The strip is rendered this many times so it can run without an end. */
 export const STRIP_COPIES = 3
@@ -80,9 +84,10 @@ const scrollToSlide = (track: HTMLElement, index: number) => {
 /**
  * Drives the endless strip of screens on the home page. Every few seconds it
  * moves one screen on, the way the "next" arrow does, and never reaches an
- * end. It waits while the pointer is over it, while it is off screen, when
- * paused and for reduced motion. Any touch, wheel, key or control hands the
- * strip to the visitor, and it moves on again a few seconds after they stop.
+ * end. It waits while the pointer is over it, while the keyboard focus is
+ * inside, while it is off screen, when paused and for reduced motion. Any
+ * touch, wheel, key or control hands the strip to the visitor, and it moves on
+ * again a few seconds after they stop.
  *
  * A mouse can drag the strip sideways like a finger: a short drag snaps
  * back, a longer one moves one screen on or back, and the click that ends a
@@ -105,6 +110,7 @@ export const useScreenStrip = ({
   const [isPaused, setIsPaused] = useState(false)
   const pausedRef = useRef(false)
   const hoverRef = useRef(false)
+  const focusRef = useRef(false)
   const takenUntilRef = useRef(0)
   const dragRef = useRef<null | {
     from: number
@@ -201,6 +207,7 @@ export const useScreenStrip = ({
         dragRef.current !== null ||
         pausedRef.current ||
         hoverRef.current ||
+        focusRef.current ||
         !isVisible ||
         now < takenUntilRef.current
 
@@ -284,6 +291,9 @@ export const useScreenStrip = ({
       setIsPaused(pausedRef.current)
     },
     trackProps: {
+      onBlurCapture: () => {
+        focusRef.current = false
+      },
       onClickCapture: (event: React.MouseEvent) => {
         if (!hasDraggedRef.current) return
 
@@ -294,6 +304,10 @@ export const useScreenStrip = ({
       // A screenshot would otherwise be dragged out as an image.
       onDragStart: (event: React.DragEvent) => {
         event.preventDefault()
+      },
+      // Only the middle screen has a button, so moving on would drop the focus.
+      onFocusCapture: (event: React.FocusEvent) => {
+        focusRef.current = event.target.matches(':focus-visible')
       },
       onKeyDown: take,
       onPointerCancel: endDrag,

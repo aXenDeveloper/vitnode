@@ -51,27 +51,19 @@ export const contentLabelsFrom = (
 ): ContentLabels => {
   const { definition, pluginId } = entry;
   const keys = contentI18nKeys(definition, pluginId);
+  const labelOr = (key: string, name: string) =>
+    t.has(key) ? t(key) : humanizeFieldName(name);
 
   return {
     desc: t.has(keys.desc) ? t(keys.desc) : undefined,
-    labelEnum: (field, value) => {
-      const key = keys.enumValue(field, value);
-
-      return t.has(key) ? t(key) : humanizeFieldName(value);
-    },
-    labelField: name => {
-      const key = keys.field(name);
-
-      return t.has(key) ? t(key) : humanizeFieldName(name);
-    },
+    labelEnum: (field, value) => labelOr(keys.enumValue(field, value), value),
+    labelField: name => labelOr(keys.field(name), name),
     labelSection: name => {
       const section = keys.section(name);
 
       return {
         desc: t.has(section.desc) ? t(section.desc) : undefined,
-        title: t.has(section.title)
-          ? t(section.title)
-          : humanizeFieldName(name),
+        title: labelOr(section.title, name),
       };
     },
     ...contentNouns(definition, pluginId, t),

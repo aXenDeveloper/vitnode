@@ -6,12 +6,7 @@ import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { TooltipProvider, TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { DeletePasskey, RenamePasskey } from "./passkeys-mutations";
 import type { Passkey } from "./passkeys-query";
@@ -104,25 +99,20 @@ export const PasskeyItem = ({
       }
     >
       <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                aria-label={t("rename.action")}
-                className="relative after:absolute after:-inset-1.5"
-                onClick={() => {
-                  setIsEditing(true);
-                }}
-                ref={renameButtonRef}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <PencilIcon aria-hidden weight="duotone" />
-              </Button>
-            }
-          />
-          <TooltipContent>{t("rename.action")}</TooltipContent>
-        </Tooltip>
+        <TooltipWithContent text={t("rename.action")}>
+          <Button
+            aria-label={t("rename.action")}
+            className="relative after:absolute after:-inset-1.5"
+            onClick={() => {
+              setIsEditing(true);
+            }}
+            ref={renameButtonRef}
+            size="icon-sm"
+            variant="ghost"
+          >
+            <PencilIcon aria-hidden weight="duotone" />
+          </Button>
+        </TooltipWithContent>
       </TooltipProvider>
 
       <DeletePasskeyButton

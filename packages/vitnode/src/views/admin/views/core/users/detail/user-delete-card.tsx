@@ -26,7 +26,10 @@ import type { AdminMutationResult } from "../../shared/admin-mutation";
 import type { DeleteAdminUserResult } from "../deletions/deletions-mutations";
 import type { AdminUserDetail } from "./user-query";
 
-import { isAdminMutationError } from "../../shared/admin-mutation";
+import {
+  isAdminConfirmationCancelled,
+  isAdminMutationError,
+} from "../../shared/admin-mutation";
 
 const UserDeleteForm = React.lazy(async () =>
   import("./user-delete-form").then(module => ({
@@ -122,6 +125,7 @@ export const UserDeletionNotice = ({
               const result = await onRetry(pending.id);
               onClose();
               if (isAdminMutationError(result)) {
+                if (isAdminConfirmationCancelled(result.error)) return;
                 showError(result.error.status);
 
                 return;

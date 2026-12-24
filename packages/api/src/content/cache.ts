@@ -222,19 +222,16 @@ const deliveryTags = ({
       .map(slug =>
         contentDeliveryRedirectTag(contentTypeId, slug, entry.locale),
       ),
-    // The sitemap *file* this locale is listed in. For a content type that is not
-    // localized `entry.locale` is `undefined`, so this is the locale-less tag - which
-    // is that content type's only sitemap file rather than an index of files.
+    // The sitemap file this locale is listed in: the locale-less tag when the
+    // content type is not localized.
     ...(delivery.sitemap.contentChanged
       ? [contentDeliverySitemapTag(contentTypeId, entry.locale)]
       : []),
   ]);
 
-  // The locale-less tag on its own means the *index* of a localized content type's
-  // per-locale files, so it is expired only when the set of files or their count
-  // moved - never for a title edit, which rewrites bytes inside one existing file.
-  // De-duplicated, because a content type that is not localized produces only this
-  // form and the line above already emitted it.
+  // The locale-less tag of a localized type is the index of its per-locale
+  // files, so it expires only when the set of files or their count moved.
+  // De-duplicated: a type that is not localized already emitted it above.
   return [
     ...new Set(
       delivery.sitemap.indexChanged
@@ -316,8 +313,7 @@ export const diffContentPublicLocaleStates = (
       hasOwnTranslation: is?.hasOwnTranslation ?? false,
       isPublic: is?.isPublic ?? false,
       locale: (is ?? was)?.locale ?? key,
-      // Both slugs, so a translation that moved its URL stops answering to the
-      // old one and starts answering to the new one.
+      // Both slugs, so a translation that moved stops answering to the old URL.
       previousSlug: was?.slug ?? "",
       slug: is?.slug ?? "",
       wasPublic: was?.isPublic ?? false,

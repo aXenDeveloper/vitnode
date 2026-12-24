@@ -37,6 +37,10 @@ export const contentContainerListQuery = ({
     staleTime: RECORD_STALE_TIME,
   });
 
+/**
+ * Fresh on every open: it is dropped on close, not shown again. Never read
+ * again under an open form, which would start over from the new report.
+ */
 export const contentContainerPoliciesQuery = ({
   definitionId,
   id,
@@ -47,9 +51,11 @@ export const contentContainerPoliciesQuery = ({
   target: ContentContainerApiTarget;
 }) =>
   queryOptions({
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       await fetchContentContainerPolicies(target, id, { signal }),
     queryKey: [...contentContainerQueryRoot(definitionId), "policies", id],
+    refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     retry: (failureCount, error) =>
       !(isAdminRequestError(error) && error.status < 500) && failureCount < 2,
@@ -67,6 +73,7 @@ export const contentContainerUsageQuery = ({
   target: ContentContainerApiTarget;
 }) =>
   queryOptions({
+    gcTime: 0,
     queryFn: async ({ signal }) =>
       await fetchContentContainerUsage(target, id, { signal }),
     queryKey: [...contentContainerQueryRoot(definitionId), "usage", id],

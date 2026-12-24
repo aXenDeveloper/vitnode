@@ -471,7 +471,7 @@ const cascaderOptionClassName = (option: CascaderOption, chosen: boolean) =>
 const CascaderOptionItem = ({
   cascader,
   chooses = false,
-  index,
+  isTabStop,
   label,
   level,
   onSelect,
@@ -480,7 +480,7 @@ const CascaderOptionItem = ({
   cascader: CascaderController;
   /** The row that chooses an open branch itself, not one that opens it. */
   chooses?: boolean;
-  index: number;
+  isTabStop: boolean;
   label: React.ReactNode;
   level: CascaderLevel;
   onSelect: (panel: Element | null) => void;
@@ -531,7 +531,7 @@ const CascaderOptionItem = ({
       }}
       role="option"
       style={tintStyle(option.color)}
-      tabIndex={index === 0 ? 0 : -1}
+      tabIndex={isTabStop ? 0 : -1}
       type="button"
     >
       <CascaderOptionLabel
@@ -565,6 +565,7 @@ const CascaderColumn = ({
     node => node.value === cascader.activePath[level - 1],
   );
   const choosableParent = cascader.selectableBranches ? parent : undefined;
+  const firstEnabled = column.find(option => !option.disabled);
 
   return (
     <GlideListbox
@@ -582,7 +583,7 @@ const CascaderColumn = ({
           <CascaderOptionItem
             cascader={cascader}
             chooses
-            index={0}
+            isTabStop
             label={
               cascader.branchLabel?.(choosableParent) ??
               t("choose_branch", { label: choosableParent.label })
@@ -601,10 +602,10 @@ const CascaderColumn = ({
           />
         </>
       ) : null}
-      {column.map((option, index) => (
+      {column.map(option => (
         <CascaderOptionItem
           cascader={cascader}
-          index={choosableParent ? index + 1 : index}
+          isTabStop={!choosableParent && option === firstEnabled}
           key={option.value}
           label={option.label}
           level={level}
@@ -640,20 +641,22 @@ const CascaderSearchResults = ({
     );
   }
 
+  const firstEnabled = results.find(path => !path.at(-1)?.disabled);
+
   return (
     <GlideListbox
       aria-label={t("search_placeholder")}
       className={cn(listClassName, !cascader.isDrill && "w-80")}
       role="listbox"
     >
-      {results.map((path, index) => {
+      {results.map(path => {
         const leaf = path.at(-1);
         if (!leaf) return null;
 
         return (
           <CascaderOptionItem
             cascader={cascader}
-            index={index}
+            isTabStop={path === firstEnabled}
             key={leaf.value}
             label={
               path.length > 1 ? (

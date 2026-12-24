@@ -1,6 +1,7 @@
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
+import { json } from "@/modules/openapi";
 import {
   readMfaStatus,
   zodMfaStatus,
@@ -13,10 +14,7 @@ export const ownMfaStatusAdminRoute = buildRoute({
       "The signed-in admin's own two-factor sign-in, and whether the AdminCP requires it.",
     path: "/",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodMfaStatus } },
-        description: "Two-factor status",
-      },
+      200: json(zodMfaStatus, "Two-factor status"),
       403: { description: "Access Denied" },
     },
   },

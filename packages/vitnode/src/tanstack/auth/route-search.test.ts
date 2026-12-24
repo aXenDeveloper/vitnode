@@ -9,9 +9,8 @@ import {
 
 describe("normalizeLoginSearch", () => {
   it("keeps a target as it arrived, byte for byte", () => {
-    // Not re-encoded and not resolved: the value has to survive a round trip
-    // through the stringifier, or the server's canonical-location check answers
-    // a 307 to a differently-spelled URL.
+    // The value has to survive a round trip through the stringifier, or the
+    // server's canonical-location check answers a 307.
     expect(
       normalizeLoginSearch({ returnTo: "/settings/security?tab=1" }),
     ).toEqual({ returnTo: "/settings/security?tab=1" });
@@ -26,9 +25,7 @@ describe("normalizeLoginSearch", () => {
   });
 
   it("does not reject a crafted target - it keeps it for sanitizeReturnTo", () => {
-    // The whole reason this is a normaliser. Rejecting here would render the
-    // error boundary instead of the login form, and the form is the page a
-    // visitor following a tampered link can still use.
+    // Rejecting would render the error boundary instead of the login form.
     const search = normalizeLoginSearch({
       returnTo: "https://evil.example.com",
     });
@@ -71,11 +68,9 @@ describe("normalizeSsoCallbackSearch", () => {
   });
 
   it("drops an all-digit state rather than failing the route", () => {
-    // The regression this replaced a zod schema to fix: `?state=48291` reaches
-    // `validateSearch` as a number, `z.string()` throws, and the callback route
-    // renders its error boundary in the middle of a sign-in the visitor already
-    // approved. Dropping it means `parseSsoCallback` answers `invalid_callback`
-    // and the visitor gets the "try again" screen - a page, not a crash.
+    // `?state=48291` reaches `validateSearch` as a number. A schema that threw
+    // would render the error boundary in the middle of a sign-in; dropping it
+    // answers `invalid_callback`, the "try again" screen.
     expect(normalizeSsoCallbackSearch({ code: "abc", state: 48291 })).toEqual({
       code: "abc",
     });

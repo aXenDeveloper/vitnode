@@ -20,13 +20,9 @@ export interface AdminFilesRouteData {
   title: string;
 }
 
-/** The core plugin, named once for the three tuples this screen reads. */
 export const FILES_MODULE = "files";
 
-/**
- * The tuple `<AdminPermissionRequired module="files" permission="can_view">`
- * states, and the one `listFilesAdminRoute` declares.
- */
+/** The tuple `listFilesAdminRoute` declares. */
 const FILES_VIEW_PERMISSION = {
   module: FILES_MODULE,
   permission: "can_view",

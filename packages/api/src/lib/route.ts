@@ -80,6 +80,30 @@ const unwrapHandler = (handler: unknown): unknown =>
     ? unwrapHandler(handler.__COMPOSED_HANDLER)
     : handler;
 
+/** `METHOD /path` labels of the `isGuardable` routes no handler of `guards` covers. */
+const findUnguardedRoutes = (
+  routes: readonly MountedRoute[],
+  guards: WeakSet<MiddlewareHandler>,
+  isGuardable: (route: MountedRoute) => boolean,
+): string[] => {
+  const guarded = new Map<string, boolean>();
+  for (const route of routes) {
+    if (route.method === "ALL" || !isGuardable(route)) continue;
+
+    const label = `${route.method} ${route.path}`;
+    const handlerFn = unwrapHandler(route.handler);
+    const isGuard =
+      typeof handlerFn === "function" &&
+      guards.has(handlerFn as MiddlewareHandler);
+    guarded.set(label, (guarded.get(label) ?? false) || isGuard);
+  }
+
+  return [...guarded]
+    .filter(([, isGuarded]) => !isGuarded)
+    .map(([label]) => label)
+    .sort();
+};
+
 /**
  * Every non-read route outside `/admin/` that does not enforce the Terms
  * acceptance policy, as sorted `METHOD /path` labels. Use it in a test to keep
@@ -88,29 +112,13 @@ const unwrapHandler = (handler: unknown): unknown =>
  */
 export const findWriteRoutesExemptFromTerms = (hono: {
   routes: readonly MountedRoute[];
-}): string[] => {
-  const guarded = new Map<string, boolean>();
-  for (const { handler, method, path } of hono.routes) {
-    if (
-      method === "ALL" ||
-      READ_METHODS.has(method.toLowerCase()) ||
-      isAdminApiPath(path)
-    ) {
-      continue;
-    }
-    const label = `${method} ${path}`;
-    const handlerFn = unwrapHandler(handler);
-    const isGuard =
-      typeof handlerFn === "function" &&
-      termsGuards.has(handlerFn as MiddlewareHandler);
-    guarded.set(label, (guarded.get(label) ?? false) || isGuard);
-  }
-
-  return [...guarded]
-    .filter(([, isGuarded]) => !isGuarded)
-    .map(([label]) => label)
-    .sort();
-};
+}): string[] =>
+  findUnguardedRoutes(
+    hono.routes,
+    termsGuards,
+    ({ method, path }) =>
+      !READ_METHODS.has(method.toLowerCase()) && !isAdminApiPath(path),
+  );
 
 /**
  * Every route under an `admin` path segment without an `adminStaffPermission`
@@ -119,25 +127,10 @@ export const findWriteRoutesExemptFromTerms = (hono: {
  */
 export const findAdminRoutesWithoutStaffPermission = (hono: {
   routes: readonly MountedRoute[];
-}): string[] => {
-  const guarded = new Map<string, boolean>();
-
-  for (const { handler, method, path } of hono.routes) {
-    if (method === "ALL" || !isAdminApiPath(path)) continue;
-
-    const label = `${method} ${path}`;
-    const handlerFn = unwrapHandler(handler);
-    const isGuard =
-      typeof handlerFn === "function" &&
-      staffPermissionGuards.has(handlerFn as MiddlewareHandler);
-    guarded.set(label, (guarded.get(label) ?? false) || isGuard);
-  }
-
-  return [...guarded]
-    .filter(([, isGuarded]) => !isGuarded)
-    .map(([label]) => label)
-    .sort();
-};
+}): string[] =>
+  findUnguardedRoutes(hono.routes, staffPermissionGuards, ({ path }) =>
+    isAdminApiPath(path),
+  );
 
 /** A `@hono/zod-openapi` route definition, plus VitNode's own options. */
 export type BuildRouteConfig<P extends string> = Omit<RouteConfig, "path"> & {

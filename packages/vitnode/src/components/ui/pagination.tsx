@@ -22,7 +22,6 @@ function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
       aria-label={t("pagination")}
       className={cn("mx-auto flex w-full justify-center", className)}
       data-slot="pagination"
-      role="navigation"
       {...props}
     />
   );

@@ -1,22 +1,17 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
 import { TrashIcon } from "@phosphor-icons/react/ssr";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { deepMerge } from "@vitnode/api/lib/i18n/deep-merge";
 import React from "react";
 import { toast } from "sonner";
-import { IntlProvider, useMessages, useTranslations } from "use-intl";
+import { useTranslations } from "use-intl";
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { useLastPresent } from "@/hooks/use-last-present";
-import { IntlProvider as CoreIntlProvider } from "@/lib/i18n/provider";
 
 import type { ContentCommentNode } from "./thread";
 import type { ContentCommentsController } from "./use-content-comments";
 
-import { useLocale } from "../i18n/locale";
-import { intlQueryOptions } from "../i18n/query";
-import { getIntlRuntime } from "../i18n/runtime";
+import { RouteMessages } from "../i18n/route-messages";
 import { ReportDialog } from "../moderation/report-button";
 import { WarnDialog } from "../moderation/warn-button";
 import { contentCommentAuthor } from "./author";
@@ -36,72 +31,6 @@ interface ContentCommentsContextValue {
   /** Opens the warn dialog for one comment's author. */
   requestWarn: (node: ContentCommentNode<unknown>) => void;
 }
-
-const hasNamespace = (messages: unknown, namespace: string): boolean =>
-  namespace
-    .split(".")
-    .reduce<unknown>(
-      (node, key) =>
-        node !== null && typeof node === "object"
-          ? (node as Record<string, unknown>)[key]
-          : undefined,
-      messages,
-    ) !== undefined;
-
-/**
- * Adds the comment messages to the ones the page already provides, so a
- * plugin's own layout inside a comments root keeps its translations.
- */
-const CommentsMessages = ({ children }: { children: React.ReactNode }) => {
-  const pageMessages = useMessages();
-  // Routes with comments usually declare `core.comments` already. Fetching
-  // the same messages again would suspend the section, so the server would
-  // stream its skeleton first and swap it out a frame later.
-  const provided = CONTENT_COMMENTS_NAMESPACES.every(namespace =>
-    hasNamespace(pageMessages, namespace),
-  );
-
-  return provided ? (
-    <>{children}</>
-  ) : (
-    <LoadedCommentsMessages pageMessages={pageMessages}>
-      {children}
-    </LoadedCommentsMessages>
-  );
-};
-
-const LoadedCommentsMessages = ({
-  children,
-  pageMessages,
-}: {
-  children: React.ReactNode;
-  pageMessages: ReturnType<typeof useMessages>;
-}) => {
-  const locale = useLocale();
-  const { data } = useSuspenseQuery(
-    intlQueryOptions({ locale, namespaces: CONTENT_COMMENTS_NAMESPACES }),
-  );
-  const { hostIntlProvider, timeZone } = getIntlRuntime();
-  const messages = React.useMemo(
-    () => deepMerge(pageMessages, data.messages),
-    [data.messages, pageMessages],
-  );
-  const intlProps = { locale, messages, timeZone };
-
-  const provided = (
-    <IntlProvider {...intlProps}>
-      <CoreIntlProvider {...intlProps}>{children}</CoreIntlProvider>
-    </IntlProvider>
-  );
-
-  if (!hostIntlProvider) return provided;
-
-  return React.createElement(hostIntlProvider, {
-    ...intlProps,
-    // oxlint-disable-next-line react/no-children-prop
-    children: provided,
-  });
-};
 
 const ContentCommentsContext =
   React.createContext<ContentCommentsContextValue | null>(null);
@@ -286,7 +215,8 @@ export const ContentCommentsRoot = <TRecord, TId extends ContentId>({
 
   return (
     <React.Suspense fallback={fallback}>
-      <CommentsMessages>
+      {/* `inherit`: a plugin's own layout inside the root keeps its translations. */}
+      <RouteMessages inherit namespaces={CONTENT_COMMENTS_NAMESPACES}>
         <ContentCommentsContext value={value}>
           {children}
           <RootDialogs
@@ -304,7 +234,7 @@ export const ContentCommentsRoot = <TRecord, TId extends ContentId>({
             warning={warning}
           />
         </ContentCommentsContext>
-      </CommentsMessages>
+      </RouteMessages>
     </React.Suspense>
   );
 };

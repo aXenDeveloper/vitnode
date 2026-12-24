@@ -431,9 +431,8 @@ export const cleanupStaleContentDrafts = async (
 
     const byType = Map.groupBy(stale, draft => draft.contentTypeId);
 
-    // One read per content type for the records, and one for their translations,
-    // never one per draft: a cleanup that ran after a quiet month would otherwise
-    // cost a round trip for every abandoned editor.
+    // One read per content type for the records and one for their translations,
+    // never one per draft.
     for (const [contentTypeId, group] of byType) {
       const entry = findContentModel(models, contentTypeId);
       if (!entry) {

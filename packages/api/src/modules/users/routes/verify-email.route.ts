@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { EmailVerificationModel } from "@/models/email-verification";
+import { json, jsonBody } from "@/modules/openapi";
 
 export const zodVerifyEmailSchema = z.object({
   token: z
@@ -20,24 +21,13 @@ export const verifyEmailRoute = buildRoute({
     description: "Confirm an email address with the link sent at sign-up",
     path: "/verify-email",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodVerifyEmailSchema,
-          },
-        },
-      },
+      body: jsonBody(zodVerifyEmailSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ email: z.string() }),
-          },
-        },
-        description: "Email confirmed - the member can sign in now",
-      },
+      200: json(
+        z.object({ email: z.string() }),
+        "Email confirmed - the member can sign in now",
+      ),
       400: {
         description: "The link is wrong, already used or expired",
       },

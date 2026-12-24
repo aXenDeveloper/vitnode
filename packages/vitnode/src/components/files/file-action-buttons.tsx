@@ -63,12 +63,16 @@ export const FileActionButtons = ({
           <Button
             aria-label={t("actions.download")}
             disabled={isDownloading}
+            focusableWhenDisabled
             onClick={handleDownload}
             size="icon-sm"
             variant="ghost"
           >
             {isDownloading ? (
-              <SpinnerGapIcon aria-hidden className="animate-spin" />
+              <SpinnerGapIcon
+                aria-hidden
+                className="animate-spin motion-reduce:animate-none"
+              />
             ) : (
               <DownloadIcon aria-hidden />
             )}

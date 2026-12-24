@@ -9,6 +9,8 @@ import React from "react";
 /** What the server and the first client render lay out: about one screen. */
 const INITIAL_RECT = { height: 1080, width: 0 };
 
+const NO_ROWS: readonly number[] = [];
+
 /**
  * Where `ref`'s element starts on the page, kept up to date while content
  * above it (images, embeds) loads. `null` until measured in the browser.
@@ -71,7 +73,7 @@ export const useWindowVirtualList = <TList extends HTMLElement>({
   estimateSize,
   gap = 0,
   getItemKey,
-  keepMounted = -1,
+  keepMounted = NO_ROWS,
   overscan = 4,
 }: {
   count: number;
@@ -81,10 +83,11 @@ export const useWindowVirtualList = <TList extends HTMLElement>({
   gap?: number;
   getItemKey: (index: number) => number | string;
   /**
-   * A row to keep mounted wherever it is, such as the one a URL hash points
-   * to, so `document.getElementById` can find it. `-1` for none.
+   * A row, or several, to keep mounted wherever they are: the one a URL hash
+   * points to, so `document.getElementById` can find it, or one with a form
+   * open, so what was typed is not lost. `-1` keeps none.
    */
-  keepMounted?: number;
+  keepMounted?: number | readonly number[];
   /** Rows mounted past each edge of the screen. Defaults to 4. */
   overscan?: number;
 }) => {
@@ -114,11 +117,14 @@ export const useWindowVirtualList = <TList extends HTMLElement>({
     initialRect: INITIAL_RECT,
     overscan,
     rangeExtractor: (range: Range) => {
-      const indexes = defaultRangeExtractor(range);
-      if (keepMounted < 0 || keepMounted >= count) return indexes;
-      if (indexes.includes(keepMounted)) return indexes;
+      const indexes = new Set(defaultRangeExtractor(range));
+      const kept =
+        typeof keepMounted === "number" ? [keepMounted] : keepMounted;
+      for (const index of kept) {
+        if (index >= 0 && index < count) indexes.add(index);
+      }
 
-      return [...indexes, keepMounted].toSorted((a, b) => a - b);
+      return [...indexes].toSorted((a, b) => a - b);
     },
     scrollMargin: listTop ?? 0,
   });

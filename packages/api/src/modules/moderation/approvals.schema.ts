@@ -9,8 +9,7 @@ import {
 } from "@/content/approvals/const";
 import { zodFilterReason } from "@/lib/moderation/spam/const";
 import { zodPublicPerson } from "@/lib/public-people";
-
-import { json } from "./moderation.schema";
+import { json } from "@/modules/openapi";
 
 const containerSchema = z.object({
   id: z.number(),

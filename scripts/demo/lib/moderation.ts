@@ -1,7 +1,7 @@
 import type { DemoContext } from "../types";
 import type { Client } from "./client";
 
-import { api, CORE_PLUGIN } from "./client";
+import { answerOf, api, CORE_PLUGIN } from "./client";
 
 /** The spam reason, or the first one that needs no details; `null` without any. */
 export const reportReason = async ({
@@ -12,9 +12,7 @@ export const reportReason = async ({
     reasons: { code: string; requiresDetails: boolean }[];
   }>(api(CORE_PLUGIN, "/moderation/reasons"));
   if (!result.ok) {
-    log(
-      `report reasons: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}; skipping reports`,
-    );
+    log(`report reasons: ${answerOf(result)}; skipping reports`);
 
     return null;
   }

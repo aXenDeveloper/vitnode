@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { findModerationScope } from "@/lib/moderation/registry";
 import { isModerationResourceId } from "@/lib/moderation/scopes";
+import { json } from "@/modules/openapi";
 
 const resourceSchema = z.object({
   id: z.string(),
@@ -29,18 +30,14 @@ export const scopeResourcesStaffAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              items: z.array(resourceSchema),
-              missing: z.array(z.string()),
-              nextCursor: z.string().nullable(),
-            }),
-          },
-        },
-        description: "One page of resources, or the requested ones",
-      },
+      200: json(
+        z.object({
+          items: z.array(resourceSchema),
+          missing: z.array(z.string()),
+          nextCursor: z.string().nullable(),
+        }),
+        "One page of resources, or the requested ones",
+      ),
       403: { description: "Access Denied" },
       404: { description: "Unknown scope family" },
     },

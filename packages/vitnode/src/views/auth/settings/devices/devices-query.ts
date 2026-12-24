@@ -23,15 +23,12 @@ export interface Device {
   sessionKinds: DeviceSessionKind[];
 }
 
-/** The list route's whole response. */
 export interface DevicesApi {
   devices: Device[];
 }
 
-/** How the list is actually fetched. See {@link devicesQueryOptions}. */
 export type DevicesFetcher = () => Promise<DevicesApi>;
 
-/** The `name` every {@link DevicesRequestError} carries. See below. */
 const DEVICES_REQUEST_ERROR = "DevicesRequestError";
 
 export class DevicesRequestError extends Error {
@@ -71,10 +68,10 @@ export const devicesQueryOptions = ({ userId }: { userId: number }) =>
   queryOptions({
     // `userId` is deliberately absent from the request: the owner comes from
     // the session cookie, on the server, on every call.
-    queryFn: async () => await fetchDevices(),
+    queryFn: fetchDevices,
     queryKey: devicesQueryKey(userId),
     retry: false,
-    /** {@link RECORD_STALE_TIME} - A sign-in on another device adds a row this screen would otherwise never show. */
+    /** Picks up a sign-in made on another device. */
     staleTime: RECORD_STALE_TIME,
   });
 

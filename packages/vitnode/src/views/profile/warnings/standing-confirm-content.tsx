@@ -18,12 +18,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PersonName } from "@/views/moderation/modcp/report-tone";
+import { useReasonSchema } from "@/views/moderation/use-reason-schema";
 import { ReasonFormFooter } from "@/views/moderation/warnings/reason-form-footer";
 import {
-  ACCOUNT_STATUS_QUERY_KEY,
+  invalidateStanding,
   revokeSanction,
   revokeWarning,
-  WARNINGS_QUERY_ROOT,
 } from "@/views/moderation/warnings/warnings-api";
 
 import type { StandingConfirm } from "./standing";
@@ -97,15 +97,10 @@ const StandingConfirmContent = ({
   const tLift = useTranslations("core.moderation.warn.sanctions.lift_types");
   const liftedType = confirm.kind === "lift" ? confirm.suspension.type : null;
   const formSchema = z.object({
-    reason: z
-      .string({ error: t("reason_required") })
-      .trim()
-      .min(WARNING_LIMITS.explanationMinLength, {
-        error: t("reason_min", { count: WARNING_LIMITS.explanationMinLength }),
-      })
-      .max(WARNING_LIMITS.noteMaxLength, {
-        error: t("reason_max", { count: WARNING_LIMITS.noteMaxLength }),
-      }),
+    reason: useReasonSchema(
+      WARNING_LIMITS.explanationMinLength,
+      WARNING_LIMITS.noteMaxLength,
+    ),
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
@@ -135,10 +130,7 @@ const StandingConfirmContent = ({
           : tWarn("revoke.done_desc"),
       },
     );
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: WARNINGS_QUERY_ROOT }),
-      queryClient.invalidateQueries({ queryKey: ACCOUNT_STATUS_QUERY_KEY }),
-    ]);
+    await invalidateStanding(queryClient);
     onClose();
   };
 

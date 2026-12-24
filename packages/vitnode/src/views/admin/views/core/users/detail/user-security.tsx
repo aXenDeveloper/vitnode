@@ -1,6 +1,6 @@
 import {
-  ArrowClockwiseIcon,
   FingerprintIcon,
+  KeyIcon,
   LockIcon,
   PencilIcon,
   TrashIcon,
@@ -22,21 +22,15 @@ import { DateFormat } from "@/components/date-format";
 import { ActionSwapText } from "@/components/ui/action-swap";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-  TooltipWithContent,
 } from "@/components/ui/tooltip";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminUserPasskey } from "./user-account-query";
 import type { AdminUserDetail } from "./user-query";
@@ -50,7 +44,6 @@ import {
   countSignInMethods,
 } from "./user-account-query";
 import { UserHoldsCard } from "./user-holds";
-import { DetailFrame } from "./user-profile-cards";
 import { adminUserQueryKey } from "./user-query";
 import { UserTwoFactorSection } from "./user-two-factor";
 
@@ -119,21 +112,14 @@ const PasskeyRow = ({
       {canEdit && (
         <div className="flex shrink-0">
           <Dialog>
-            <TooltipWithContent text={t("passkeyRename")}>
-              <DialogTrigger
-                render={
-                  <Button
-                    aria-label={t("passkeyRenameLabel", {
-                      name: passkey.name,
-                    })}
-                    size="icon-sm"
-                    variant="ghost"
-                  />
-                }
-              >
-                <PencilIcon aria-hidden weight="duotone" />
-              </DialogTrigger>
-            </TooltipWithContent>
+            <IconDialogTrigger
+              aria-label={t("passkeyRenameLabel", {
+                name: passkey.name,
+              })}
+              tooltip={t("passkeyRename")}
+            >
+              <PencilIcon aria-hidden weight="duotone" />
+            </IconDialogTrigger>
             <EditSheetContent
               description={t("passkeyRenameDesc")}
               title={t("passkeyRenameTitle")}
@@ -146,20 +132,15 @@ const PasskeyRow = ({
             </EditSheetContent>
           </Dialog>
           {isLastMethod ? (
-            <TooltipWithContent text={t("lastMethod")}>
-              <span>
-                <Button
-                  aria-label={t("passkeyDeleteLabel", {
-                    name: passkey.name,
-                  })}
-                  disabled
-                  size="icon-sm"
-                  variant="ghost"
-                >
-                  <TrashIcon aria-hidden weight="duotone" />
-                </Button>
-              </span>
-            </TooltipWithContent>
+            <Button
+              aria-label={t("passkeyDeleteLabel", { name: passkey.name })}
+              disabled
+              disabledTooltip={t("lastMethod")}
+              size="icon-sm"
+              variant="ghost"
+            >
+              <TrashIcon aria-hidden weight="duotone" />
+            </Button>
           ) : (
             <Tooltip>
               <ConfirmActionAlertDialog
@@ -256,6 +237,7 @@ const PasswordSection = ({
         {canEdit && sso.data?.signIn.passwordEnabled === true && (
           <Dialog>
             <DialogTrigger render={<Button size="xs" variant="outline" />}>
+              <KeyIcon aria-hidden weight="duotone" />
               <ActionSwapText value={hasPassword ? "change" : "add"}>
                 {hasPassword ? t("passwordChange") : t("passwordAdd")}
               </ActionSwapText>
@@ -305,26 +287,18 @@ const PasskeysSection = ({
           {t("passkeysDisabled")}
         </p>
       ) : isCapabilityError || query.isError ? (
-        <Empty className="md:p-6" role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FingerprintIcon aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>{t("passkeysLoadError.title")}</EmptyTitle>
-            <EmptyDescription>{t("passkeysLoadError.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={isRetrying}
-              onClick={onRetry}
-              size="sm"
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          className="md:p-6"
+          description={t("passkeysLoadError.desc")}
+          icon={<FingerprintIcon aria-hidden="true" />}
+          retry={{
+            isLoading: isRetrying,
+            label: tError("try_again"),
+            onClick: onRetry,
+            size: "sm",
+          }}
+          title={t("passkeysLoadError.title")}
+        />
       ) : query.isPending ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-10 w-full" />

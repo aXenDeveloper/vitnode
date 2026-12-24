@@ -55,9 +55,6 @@ interface ReportedRoute {
   staticPaths: Set<string>;
 }
 
-const bySpecificity = (a: ReportedRoute, b: ReportedRoute): number =>
-  compareRouteSpecificity(a, b);
-
 const reportedRoutes = (
   hostRoutes: readonly HostRoutePath[],
   pluginRoutes: readonly PluginRoute[],
@@ -78,7 +75,7 @@ const reportedRoutes = (
     if (segments !== null) add(segments);
   });
 
-  return [...routes.values()].sort(bySpecificity);
+  return [...routes.values()].sort(compareRouteSpecificity);
 };
 
 const modeOf = (

@@ -28,6 +28,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "../../lib/with-pagination";
+import { json } from "../../modules/openapi";
 import { isWebSocketEnabled } from "../../ws/registry";
 import { decideContentAccessForScopes } from "../access/server/decide";
 import { contentFileDownloadRoute } from "../access/server/download-route";
@@ -162,15 +163,13 @@ export const buildContentPublicRoutes = <
 
   const localized = definition.localization.enabled;
 
-  // `orderBy` is a literal enum, so a column outside the public allowlist is a
-  // 400 at validation time and shows up in the OpenAPI document. The service
-  // keeps its own allowlist check for callers that did not come through here.
+  // A literal enum, so a column outside the public allowlist is a 400 and shows
+  // in the OpenAPI document. The service re-checks for direct callers.
   const orderable = publicOrderableColumns(definition) as [string, ...string[]];
   const localeQuery = localized
     ? {
-        // Loose on purpose, like `publicParams.slug`: an unknown locale and a
-        // malformed one are both the same 404, so a stricter pattern here would
-        // only turn one of them into a differently-shaped 400 that says more.
+        // Loose on purpose: an unknown locale and a malformed one are both the
+        // same 404.
         locale: z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH).optional(),
       }
     : {};
@@ -253,26 +252,20 @@ export const buildContentPublicRoutes = <
   const localeFor = async (c: Context) =>
     await resolveContentRequestLocale(c, definition);
 
-  // Widened, not cast: the generated table type carries every column as a
-  // literal, which Drizzle's `.from()` overloads cannot resolve through a
-  // generic. This is the same parameter type `createContentPublicService`
-  // declares, so the assignment is checked rather than asserted.
+  // Widened, not cast: `.from()` cannot resolve the generated table type
+  // through a generic. `createContentPublicService` declares the same parameter
+  // type.
   const table: PgTableWithColumns<TableConfig> = model.table;
   /** The same widening, for the translation half of a localized preview. */
   const translationTable: null | PgTable = model.translationTable;
 
   /**
-   * The row a preview link points at.
+   * The row a preview link points at: normally the revision's frozen snapshot,
+   * so a reviewer sees what the editor was looking at.
    *
-   * Normally the revision's frozen snapshot, so a reviewer sees what the editor
-   * was looking at when they shared the link rather than whatever the record
-   * has drifted to since.
-   *
-   * `r === 0` is the one case that reads live: a record that predates its
-   * content type opting into `editorial` has no revision to freeze. It is still
-   * scoped to the id inside the signed token, and still projected through the
-   * public allowlist - only the "frozen" guarantee is unavailable, because
-   * there is nothing to freeze.
+   * `r === 0` reads live, for a record that predates its content type opting
+   * into `editorial`. It is still scoped to the id inside the signed token and
+   * projected through the public allowlist.
    */
   const readPreviewRow = async (
     c: Context,
@@ -293,9 +286,8 @@ export const buildContentPublicRoutes = <
       return revision ? contentSnapshotRow(revision.snapshot) : null;
     }
 
-    // Deliberately no published predicate - previewing a draft is the whole
-    // feature - but still only the allowlisted columns, so a private one is
-    // never fetched in the first place.
+    // No published predicate - previewing a draft is the feature - but only the
+    // allowlisted columns are fetched.
     const [row] = await c
       .get("db")
       .select(contentPublicSelection(definition, model.columns))
@@ -307,16 +299,12 @@ export const buildContentPublicRoutes = <
   };
 
   /**
-   * The localized half of a preview: one language's field values.
+   * The localized half of a preview: one language's field values. The language
+   * is resolved from the token's `l` (the locale string), never from its `lid`:
+   * a signed token outlives the row it names, and a deleted language's id can
+   * be reused.
    *
-   * The language is resolved from the token's `l` - the locale **string** - and
-   * never from its `lid`. The id is carried so a reader that already trusts it can
-   * skip a lookup, but a signed token outlives the row it names: a language can be
-   * deleted and its id reused, and resolving the code through the registry is one
-   * query that cannot go stale in that direction.
-   *
-   * `tr === 0` reads live for the same reason `r === 0` does, and loses exactly
-   * the same guarantee: there is no translation revision to freeze.
+   * `tr === 0` reads live, as `r === 0` does.
    */
   const readPreviewTranslation = async (
     c: Context,
@@ -342,21 +330,17 @@ export const buildContentPublicRoutes = <
         payload.tr,
       );
 
-      // `projectTranslationRevisionSnapshot`, not the whole snapshot row: the
-      // localized *values* and nothing else. A translation snapshot also carries
-      // its own `createdAt`, `version` and publication state, and letting those
-      // through would overwrite the record's with the translation's.
+      // The localized values only: the snapshot's own `createdAt`, `version`
+      // and publication state would overwrite the record's.
       return revision
         ? projectTranslationRevisionSnapshot(definition, revision.snapshot)
         : null;
     }
 
     const { localizedFields } = partitionContentFields(definition.fields);
-    // Classified by the **owner** of each exposed name, so a leaf of a localized
-    // group is read from the translation exactly as the field it belongs to is.
-    // A top-level lookup would find neither `seo.title` nor `seo.description`
-    // and silently preview a draft without its SEO - while the *revision* path
-    // above, which projects a snapshot, would include them.
+    // Classified by the owner of each exposed name, so `seo.title` is read from
+    // the translation like the group it belongs to. A top-level lookup would
+    // silently preview a draft without its SEO.
     const exposedLocalized = definition.publicApi.fields.filter(name => {
       const path = splitContentFieldPath(name);
 
@@ -393,8 +377,7 @@ export const buildContentPublicRoutes = <
       )
       .limit(1);
 
-    // Folded back into the nested logical shape, so the projector - which reads
-    // a group by its own name - sees the same thing a live public read gives it.
+    // Folded back into the nested shape a live public read gives the projector.
     return row
       ? { ...row, ...contentColumnsToValues(localizedFields, row) }
       : null;
@@ -408,29 +391,22 @@ export const buildContentPublicRoutes = <
       description: `List published ${name} records`,
       request: { query: listQuery },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                edges: z.array(
-                  schemas.publicListSelect.and(
-                    z.object({ hidden: z.literal(true).optional() }),
-                  ),
-                ),
-                pageInfo: zodPaginationPageInfo,
-              }),
-            },
-          },
-          description: `Up to ${CONTENT_PUBLIC_MAX_PAGE_SIZE} published ${name} records`,
-        },
+        200: json(
+          z.object({
+            edges: z.array(
+              schemas.publicListSelect.and(
+                z.object({ hidden: z.literal(true).optional() }),
+              ),
+            ),
+            pageInfo: zodPaginationPageInfo,
+          }),
+          `Up to ${CONTENT_PUBLIC_MAX_PAGE_SIZE} published ${name} records`,
+        ),
         400: { description: "Invalid query parameters" },
-        403: {
-          content: {
-            "application/json": { schema: zodContentAccessRequired },
-          },
-          description:
-            "The filter names a scope the viewer may see but not read",
-        },
+        403: json(
+          zodContentAccessRequired,
+          "The filter names a scope the viewer may see but not read",
+        ),
         404: {
           description:
             "The requested locale is not served, or the container filter names a container that does not exist",
@@ -439,10 +415,9 @@ export const buildContentPublicRoutes = <
     },
     handler: async c => {
       await pinContentPublicGeneration(c, definition.id);
-      // The whole query string goes through both schemas, each reading only the
-      // keys it owns, and neither is strict - so a stale bookmark or a tracking
-      // parameter is ignored rather than turned into a 400. `orderBy` is the
-      // exception: a *present* but unknown column fails validation.
+      // Each schema reads only the keys it owns and neither is strict, so a
+      // stale bookmark or tracking parameter is ignored. A present but unknown
+      // `orderBy` does fail validation.
       const raw = c.req.query();
       const { cursor, first, last, order, orderBy, page, search } =
         paginationQuery.parse(raw);
@@ -477,9 +452,8 @@ export const buildContentPublicRoutes = <
       }
       if (refusal === "accessRequired") return contentAccessRequiredResponse(c);
 
-      // An explicit locale naming no language this install serves is the same
-      // 404 the detail route answers, not an empty list: an empty list would say
-      // "this language has no articles", which is a different and untrue thing.
+      // An unknown explicit locale is a 404, not an empty list, which would
+      // claim that the language has no articles.
       const resolved = await localeFor(c);
       if (!resolved) throw notFound();
 
@@ -490,11 +464,9 @@ export const buildContentPublicRoutes = <
           filters,
           hidden,
           locale: resolved.locale,
-          // Both narrowings restate what the schemas just proved: `orderBy`
-          // came out of a literal enum built from `publicApi.orderableFields`,
-          // and `filters` out of a shape built from
-          // `publicApi.filterableFields`. The service re-checks both, since
-          // the type is not what protects the query.
+          // Both narrowings restate what the schemas proved: `orderBy` is an
+          // enum of `publicApi.orderableFields` and `filters` a shape of
+          // `publicApi.filterableFields`. The service re-checks both.
           orderBy: {
             column: orderBy as ContentPublicOrderableFieldName<TDefinition>,
             order,
@@ -537,37 +509,28 @@ export const buildContentPublicRoutes = <
   });
 
   /**
-   * The one public route that can return an unpublished record.
+   * The one public route that can return an unpublished record. What makes that
+   * safe:
    *
-   * Everything that makes that safe is in this handler, so it is worth reading
-   * as a whole:
-   *
-   * - **The token is the authorization.** Signed with HMAC-SHA256, bound to one
-   *   plugin, one content type, one record and one revision, and expiring. No
-   *   session is consulted, which is the point - a reviewer has no account.
-   * - **Every failure is the same 404.** A forged signature, an expired link, a
-   *   token for another record and a record that never existed are
-   *   indistinguishable. A 401 or a 403 would confirm the record exists, which
-   *   is precisely what a draft URL must not do.
-   * - **The projection is the public one.** `createContentPublicProjector` is
-   *   the same function the detail route uses, so a private field cannot be
-   *   public here and private there.
-   * - **Nothing caches it.** `private, no-store` keeps it out of shared caches
-   *   and `noindex, nofollow` keeps it out of search results, in case a link is
-   *   pasted somewhere public.
-   * - **A localized preview is bound to its language.** The locale this request
-   *   resolved to is handed to `verifyContentPreviewToken`, which compares it with
-   *   the token's own and refuses a mismatch in either direction. A `pl` link
-   *   opened on the English URL is the same 404 as a forged one - falling back
-   *   would hand a reviewer a different language from the one they were sent.
+   * - The token is the authorization: signed with HMAC-SHA256, bound to one
+   *   plugin, content type, record and revision, and expiring. No session is
+   *   consulted.
+   * - Every failure is the same 404, because a 401 or a 403 would confirm that
+   *   the record exists.
+   * - The projection is the public one: `createContentPublicProjector`, as in
+   *   the detail route.
+   * - Nothing caches it: `private, no-store`, and `noindex, nofollow` in case a
+   *   link is pasted somewhere public.
+   * - A localized preview is bound to its language: `verifyContentPreviewToken`
+   *   refuses a locale mismatch in either direction, so a `pl` link on the
+   *   English URL is the same 404.
    */
   const preview = buildRoute({
     allowWhenOffline: true,
     pluginId,
     route: {
       method: "get",
-      // Two segments, so it can never shadow `/{slug}` - a record whose slug is
-      // literally "preview" still resolves the ordinary way.
+      // Two segments, so it can never shadow `/{slug}`.
       path: "/preview/{token}",
       description: `Read one ${name} from a signed preview link`,
       request: {
@@ -575,12 +538,10 @@ export const buildContentPublicRoutes = <
         ...(localized ? { query: localeOnlyQuery } : {}),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": { schema: schemas.publicSelect },
-          },
-          description: `${name} as the link's revision recorded it`,
-        },
+        200: json(
+          schemas.publicSelect,
+          `${name} as the link's revision recorded it`,
+        ),
         404: { description: "No such preview" },
       },
     },
@@ -602,17 +563,15 @@ export const buildContentPublicRoutes = <
       const row = await readPreviewRow(c, payload);
       if (!row) throw notFound();
 
-      // Both halves, or nothing. A localized preview promises the page as it
-      // stood, and a page is a record plus a translation - serving the shared
-      // half with the localized fields missing would be a different page.
+      // Both halves, or nothing: the shared half without its localized fields
+      // would be a different page.
       const translated = localized
         ? await readPreviewTranslation(c, payload)
         : null;
       if (localized && !translated) throw notFound();
 
-      // The same file resolution the published reads do, through the same
-      // function: a preview that showed a bare `core_files.id` where the live
-      // page shows a descriptor would be previewing a different response.
+      // Through the published reads' own file resolution, so the preview shows
+      // the descriptor the live page does.
       const [withFiles] = await resolveContentPublicRowPeople(
         c,
         definition,
@@ -702,24 +661,20 @@ export const buildContentPublicRoutes = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                items: z.array(threadNode),
-                pageInfo: z.object({
-                  endCursor: z.string().nullable(),
-                  hasNextPage: z.boolean(),
-                  totalCount: z.number(),
-                }),
-                replyCount: z.number(),
-                revision: z.string().optional(),
-                truncated: z.boolean(),
-              }),
-            },
-          },
-          description: "One page of the thread, flattened depth first",
-        },
+        200: json(
+          z.object({
+            items: z.array(threadNode),
+            pageInfo: z.object({
+              endCursor: z.string().nullable(),
+              hasNextPage: z.boolean(),
+              totalCount: z.number(),
+            }),
+            replyCount: z.number(),
+            revision: z.string().optional(),
+            truncated: z.boolean(),
+          }),
+          "One page of the thread, flattened depth first",
+        ),
         404: { description: "The root record does not exist or is not public" },
       },
     },
@@ -813,20 +768,15 @@ export const buildContentPublicRoutes = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                branches: z.array(threadBranch),
-                pageInfo: z.object({ totalCount: z.number() }),
-                replyCount: z.number(),
-                truncated: z.boolean(),
-              }),
-            },
-          },
-          description:
-            "Each requested branch, in the order asked, or `gone` when the reader no longer sees it. Without `ids`, only the counts",
-        },
+        200: json(
+          z.object({
+            branches: z.array(threadBranch),
+            pageInfo: z.object({ totalCount: z.number() }),
+            replyCount: z.number(),
+            truncated: z.boolean(),
+          }),
+          "Each requested branch, in the order asked, or `gone` when the reader no longer sees it. Without `ids`, only the counts",
+        ),
         400: { description: "Malformed or too many ids" },
         404: { description: "The root record does not exist or is not public" },
       },
@@ -917,9 +867,8 @@ export const buildContentPublicRoutes = <
         load,
       });
 
-      // Every viewer of a busy thread asks for the same branch after one
-      // signal: the read cache above answers them, and no shared HTTP cache
-      // may hold a copy that outlives the next write.
+      // The read cache above answers every viewer of a busy thread; no shared
+      // HTTP cache may hold a copy that outlives the next write.
       return c.json(body, 200, { "Cache-Control": "no-cache" });
     },
   });
@@ -944,14 +893,10 @@ export const buildContentPublicRoutes = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({ items: z.array(zodContentActivityEntry) }),
-            },
-          },
-          description: "The root record's newest activity, oldest first",
-        },
+        200: json(
+          z.object({ items: z.array(zodContentActivityEntry) }),
+          "The root record's newest activity, oldest first",
+        ),
         404: { description: "The root record does not exist or is not public" },
       },
     },
@@ -996,18 +941,11 @@ export const buildContentPublicRoutes = <
         ...(localized ? { query: localeOnlyQuery } : {}),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": { schema: schemas.publicSelect },
-          },
-          description: `${name} found`,
-        },
-        403: {
-          content: {
-            "application/json": { schema: zodContentAccessRequired },
-          },
-          description: `${name} is in a scope the viewer may see but not read. The body says only that`,
-        },
+        200: json(schemas.publicSelect, `${name} found`),
+        403: json(
+          zodContentAccessRequired,
+          `${name} is in a scope the viewer may see but not read. The body says only that`,
+        ),
         404: { description: `${name} not found` },
       },
     },
@@ -1017,19 +955,17 @@ export const buildContentPublicRoutes = <
       if (!resolved) throw notFound();
       const shareable = await isContentAccessShareable(c, accessModel);
 
-      // A draft, an unpublished row, a cleared publication date, a translation
-      // that is not published in this language and a typo are all the same 404.
-      // A 403 would confirm the record exists, which is the one thing a draft
-      // URL must not do - and so would a 404 that only some of them produced.
+      // Draft, unpublished, cleared date, no translation in this language and
+      // typo are all the same 404: a 403, or a 404 only some of them produced,
+      // would confirm the record exists.
       const slug = c.req.param("slug");
       const readRow = async () =>
         await service(c).findBySlug(slug, {
           fallback: true,
           locale: resolved.locale,
         });
-      // Only a read no access rule can change is cached - it is the same for
-      // every reader. The hidden fallback below depends on who is asking and
-      // never is.
+      // Only a read no access rule can change is cached; the hidden fallback
+      // below depends on who is asking and never is.
       const row = shareable
         ? await rememberContentPublicRead(c, {
             contentTypeId: definition.id,
@@ -1110,10 +1046,8 @@ export const buildContentPublicRoutes = <
 
   return [
     list,
-    // Before `detail` for readability only - the two can never both match, so
-    // the order carries no meaning. The delivery routes are the same: every one of
-    // them begins with a static `delivery` segment and `/{slug}` is a single
-    // segment, so a record whose slug is literally "delivery" still resolves.
+    // The order carries no meaning: `preview` and every `delivery` route have
+    // more than one segment, so neither can shadow `/{slug}`.
     ...(definition.editorial.preview.enabled ? [preview] : []),
     ...(definition.delivery.enabled
       ? buildContentDeliveryRoutes(model, { pluginId })
@@ -1140,9 +1074,8 @@ export const buildContentPublicRoutes = <
     ...(definition.publicWrite.enabled && definition.move.enabled
       ? [contentPublicMoveRoute(model, { pluginId })]
       : []),
-    // Three segments, so it never shadows `/{slug}`. Mounted for every type
-    // that exposes a file or a rich-text document, which is where protected
-    // files and their authorized URLs come from.
+    // Three segments, so it never shadows `/{slug}`. Protected files and their
+    // authorized URLs come from file and rich-text fields.
     ...(definition.publicApi.fields.some(field => {
       const kind = definition.fields[field]?.kind;
 

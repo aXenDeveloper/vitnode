@@ -13,6 +13,7 @@ import {
   MODERATION_REPORT_STATUSES,
 } from "@/lib/moderation/const";
 import { WARNING_LIMITS } from "@/lib/moderation/warnings";
+import { json } from "@/modules/openapi";
 
 export const reportIdParams = z.object({
   id: z.coerce.number().int().positive().openapi({ example: 1 }),
@@ -132,7 +133,4 @@ export const optionalExplanationSchema = z
   .nullish()
   .transform(value => (value === "" ? null : (value ?? null)));
 
-export const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { "application/json": { schema } },
-  description,
-});
+export { json };

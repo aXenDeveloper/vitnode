@@ -8,7 +8,9 @@ import {
   EyeIcon,
   EyeSlashIcon,
   FlagIcon,
+  FloppyDiskIcon,
   FlowArrowIcon,
+  PaperPlaneTiltIcon,
   PencilIcon,
   TrashIcon,
   UserCheckIcon,
@@ -242,7 +244,10 @@ const NoteEditForm = ({
             <Button onClick={onCancel} size="sm" type="button" variant="ghost">
               {t("activity.cancel")}
             </Button>
-            <AutoFormSubmitButton>{t("notes.save")}</AutoFormSubmitButton>
+            <AutoFormSubmitButton>
+              <FloppyDiskIcon aria-hidden weight="duotone" />
+              {t("notes.save")}
+            </AutoFormSubmitButton>
           </div>
         </>
       )}
@@ -536,6 +541,7 @@ const NoteComposer = ({
                     {t("activity.cancel")}
                   </Button>
                   <AutoFormSubmitButton>
+                    <PaperPlaneTiltIcon aria-hidden weight="duotone" />
                     {t("notes.submit")}
                   </AutoFormSubmitButton>
                 </div>
@@ -553,7 +559,7 @@ const NoteComposer = ({
           type="button"
         >
           {t("activity.placeholder")}
-          <Kbd>M</Kbd>
+          <Kbd className="max-sm:hidden">M</Kbd>
         </button>
       )}
     </div>

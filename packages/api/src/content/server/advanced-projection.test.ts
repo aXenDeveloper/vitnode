@@ -177,8 +177,6 @@ describe("contentRevisionSnapshot", () => {
     expect(snapshot.fields.faq).toStrictEqual([
       { answer: "A", id: 11, question: "Q" },
     ]);
-    // Never the flattened column names: those are an internal mapping, and a
-    // history that recorded one would be invalidated by a rename.
     expect(snapshot.fields).not.toHaveProperty("seoTitle");
   });
 
@@ -215,8 +213,6 @@ describe("projectRevisionSnapshot", () => {
       version: 1,
     });
 
-    // The past is allowed to mention things that no longer exist; left in, it
-    // would hit the strict object schema and make every old revision a 422.
     expect(projected.seo).toStrictEqual({ title: "Kept" });
   });
 
@@ -260,8 +256,6 @@ describe("contentSearchDocument", () => {
       routing: testContentLocaleRouting(),
     });
 
-    // Position order rather than insertion order: position is what the page
-    // renders, and an index that disagreed would highlight the wrong entry.
     expect(document?.content).toContain("First question\nSecond question");
   });
 

@@ -126,7 +126,7 @@ const SearchField = ({
         {value ? (
           <button
             aria-label={t("clearSearch")}
-            className="hover:bg-muted focus-visible:ring-ring flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none [&_svg_path[opacity]]:hidden"
+            className="hover:bg-muted focus-visible:ring-ring flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none pointer-coarse:size-11 [&_svg_path[opacity]]:hidden"
             onClick={() => {
               onChange("");
               inputRef.current?.focus();

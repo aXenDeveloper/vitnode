@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { core_notification_deliveries } from "@/database/notifications";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { listNotificationDeliveries } from "@/models/notifications/admin";
+import { json } from "@/modules/openapi";
 
 const zodDeliveryStatus = z.enum(
   core_notification_deliveries.status.enumValues,
@@ -24,35 +25,31 @@ export const listNotificationDeliveriesRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              items: z.array(
-                z.object({
-                  attempts: z.number(),
-                  availableAt: z.date(),
-                  createdAt: z.date(),
-                  id: z.number(),
-                  itemCount: z.number(),
-                  lastError: z.string().nullable(),
-                  maxAttempts: z.number(),
-                  mode: z.enum(core_notification_deliveries.mode.enumValues),
-                  providerMessageId: z.string().nullable(),
-                  sentAt: z.date().nullable(),
-                  skipReason: z.string().nullable(),
-                  status: zodDeliveryStatus,
-                  type: z.string().nullable(),
-                  updatedAt: z.date(),
-                  userId: z.number(),
-                }),
-              ),
-              nextCursor: z.number().nullable(),
+      200: json(
+        z.object({
+          items: z.array(
+            z.object({
+              attempts: z.number(),
+              availableAt: z.date(),
+              createdAt: z.date(),
+              id: z.number(),
+              itemCount: z.number(),
+              lastError: z.string().nullable(),
+              maxAttempts: z.number(),
+              mode: z.enum(core_notification_deliveries.mode.enumValues),
+              providerMessageId: z.string().nullable(),
+              sentAt: z.date().nullable(),
+              skipReason: z.string().nullable(),
+              status: zodDeliveryStatus,
+              type: z.string().nullable(),
+              updatedAt: z.date(),
+              userId: z.number(),
             }),
-          },
-        },
-        description: "Delivery records",
-      },
+          ),
+          nextCursor: z.number().nullable(),
+        }),
+        "Delivery records",
+      ),
       403: { description: "Access Denied" },
     },
   },

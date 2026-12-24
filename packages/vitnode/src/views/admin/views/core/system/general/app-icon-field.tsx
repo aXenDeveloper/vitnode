@@ -1,4 +1,5 @@
 import {
+  ArrowCounterClockwiseIcon,
   DeviceMobileIcon,
   ImagesIcon,
   UploadIcon,
@@ -175,6 +176,7 @@ export const AppIconField = ({
                 type="button"
                 variant="ghost"
               >
+                <ArrowCounterClockwiseIcon aria-hidden="true" />
                 {tInherit("use_default")}
               </Button>
             ) : null}

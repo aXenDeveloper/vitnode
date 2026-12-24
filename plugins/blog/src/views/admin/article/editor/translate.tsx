@@ -208,12 +208,12 @@ const FieldTranslateButton = ({
     <TooltipWithContent text={label}>
       <Button
         aria-label={label}
-        className="text-primary size-8 px-0"
+        className="text-primary"
         disabled={pending}
         onClick={() => {
           void editor.translateField(field, to);
         }}
-        size="sm"
+        size="icon-sm"
         type="button"
         variant="ghost"
       >

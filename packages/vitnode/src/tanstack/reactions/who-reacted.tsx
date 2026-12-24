@@ -1,7 +1,12 @@
 import type { ContentTarget } from "@vitnode/api/content/target";
 
-import { ArrowClockwiseIcon, SmileyIcon } from "@phosphor-icons/react/ssr";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  ArrowClockwiseIcon,
+  CaretDownIcon,
+  SmileyIcon,
+} from "@phosphor-icons/react/ssr";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { cn } from "cn";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -59,9 +64,10 @@ const WhoReactedSheet = ({
   const t = useTranslations("core.reactions");
   const locale = useLocale();
   const [filter, setFilter] = React.useState<string>(initialFilter ?? ALL);
-  const query = useInfiniteQuery(
-    whoReactedQueryOptions(target, filter === ALL ? null : filter),
-  );
+  const query = useInfiniteQuery({
+    ...whoReactedQueryOptions(target, filter === ALL ? null : filter),
+    placeholderData: keepPreviousData,
+  });
   const byCode = new Map(catalog.map(item => [item.code, item]));
   const edges = query.data?.pages.flatMap(page => page.edges) ?? [];
 
@@ -119,7 +125,7 @@ const WhoReactedSheet = ({
           className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2"
         >
           {query.isPending ? (
-            <ul aria-hidden="true" className="flex flex-col gap-1 p-2">
+            <ul aria-hidden="true" className="flex flex-col gap-1 px-2">
               {Array.from({ length: 5 }, (_, index) => (
                 <li className="flex items-center gap-3 py-1.5" key={index}>
                   <Skeleton className="size-8 rounded-full" />
@@ -127,7 +133,7 @@ const WhoReactedSheet = ({
                 </li>
               ))}
             </ul>
-          ) : query.isError ? (
+          ) : query.isError && !query.data ? (
             <Empty role="alert">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -160,7 +166,12 @@ const WhoReactedSheet = ({
           ) : (
             <>
               <UserPreviewProvider>
-                <ul className="flex flex-col">
+                <ul
+                  className={cn(
+                    "flex flex-col",
+                    query.isPlaceholderData && "opacity-60",
+                  )}
+                >
                   {edges.map(edge => {
                     const item = byCode.get(edge.reaction);
 
@@ -209,6 +220,14 @@ const WhoReactedSheet = ({
                   })}
                 </ul>
               </UserPreviewProvider>
+              {query.isFetchNextPageError ? (
+                <p
+                  className="text-muted-foreground px-2 pt-2 text-sm"
+                  role="alert"
+                >
+                  {t("who.load_error.title")}
+                </p>
+              ) : null}
               {query.hasNextPage ? (
                 <Button
                   className="m-2"
@@ -216,6 +235,7 @@ const WhoReactedSheet = ({
                   onClick={() => void query.fetchNextPage()}
                   variant="outline"
                 >
+                  <CaretDownIcon aria-hidden="true" />
                   {t("who.load_more")}
                 </Button>
               ) : null}

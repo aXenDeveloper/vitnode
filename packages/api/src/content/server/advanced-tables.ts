@@ -99,9 +99,9 @@ export const createContentJunctionTable = ({
           name: primaryKeyName,
         }),
         uniqueIndex(positionIndexName).on(columnMap.itemId, columnMap.position),
-        // The primary key's B-tree can serve any prefix of `(itemId, ...)`, so
-        // only the reverse direction needs its own index - which is also the one
-        // an `ON DELETE RESTRICT` check on the target does.
+        // The primary key serves `(itemId, ...)`; only the reverse direction,
+        // which an `ON DELETE RESTRICT` check on the target uses, needs an
+        // index.
         index(relatedIndexName).on(columnMap.relatedItemId),
       ];
     },
@@ -175,15 +175,11 @@ export const createContentAdvancedTables = <
     const fieldValue = asContentReferenceCollection(fields[entry.field]);
     if (!fieldValue) continue;
 
-    // Four ways the far side of a junction is known, and only one of them is
-    // the plugin's to supply:
-    //
-    // - a **file** collection points at `core_files`, which the engine owns;
-    // - a **user** collection points at `core_users`, likewise;
-    // - a **self**-relation resolves from the table being built (requiring it in
-    //   `references` would mean writing `() => thisContent.table.id` inside the
-    //   model's own initializer, which widens the whole model to `any`);
-    // - everything else names its target table in `references`.
+    // The engine owns the target of a file (`core_files`) and a user
+    // (`core_users`) collection. A self-relation resolves from the table being
+    // built: requiring it in `references` would mean `() =>
+    // thisContent.table.id` inside the model's own initializer, which widens
+    // the model to `any`. Everything else is named in `references`.
     const relatedReference: ColumnReferenceThunk | undefined =
       fieldValue.kind === "file"
         ? () => core_files.id
@@ -223,13 +219,10 @@ export const createContentAdvancedTables = <
       field: entry.field,
       itemReference,
       itemStrategy: definition.idStrategy,
-      // A gallery entry is `restrict`, always, and not a per-field choice - the
-      // same rule the single-file column follows. `cascade` would delete the
-      // junction row because somebody tidied up the Files screen, silently
-      // removing an image from a published gallery, and there is nothing here
-      // for `set null` to null. Refusing the *file* deletion is the only outcome
-      // that loses nothing, and it is what lets `StorageModel.deleteFile` answer
-      // 409 instead of leaving a gallery pointing at bytes that are gone.
+      // A gallery entry is always `restrict`: `cascade` would silently drop an
+      // image from a published gallery when its file is deleted, and there is
+      // nothing for `set null` to null. It is what lets
+      // `StorageModel.deleteFile` answer 409.
       onDelete: fieldValue.kind === "file" ? "restrict" : fieldValue.onDelete,
       positionIndexName: entry.positionIndexName,
       primaryKeyName: entry.primaryKeyName,
@@ -244,10 +237,8 @@ export const createContentAdvancedTables = <
   for (const entry of advanced.repeatables) {
     repeatables[entry.field] = createContentRepeatableTable({
       contentTypeId,
-      // Flattened for symmetry with the base table, though a repeatable's leaves
-      // are all scalars already - `contentStorageColumns` is a no-op here and
-      // stays in the path so a future nested leaf is a compile error rather than
-      // a column that silently never appears.
+      // A no-op today, as a repeatable's leaves are scalars; it makes a future
+      // nested leaf a compile error rather than a column that never appears.
       fields: contentStorageColumns(contentInnerFields(fields[entry.field])),
       itemReference,
       itemStrategy: definition.idStrategy,

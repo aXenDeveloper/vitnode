@@ -50,7 +50,15 @@ const TextAlignLeftLineIcon = lineIcon(TextAlignLeftIcon);
 const KINDS: LegalDocumentKind[] = ["terms", "privacy"];
 
 const NAV_ITEM =
-  "flex min-h-9 items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  "flex min-h-9 pointer-coarse:min-h-11 items-center gap-2 rounded-md px-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+
+const navItemClassName = (current: boolean) =>
+  cn(
+    NAV_ITEM,
+    current
+      ? "bg-foreground/5 text-foreground"
+      : "text-muted-foreground hover:text-foreground",
+  );
 
 const NavLabel = ({
   children,
@@ -119,12 +127,7 @@ const LegalVersionsNav = ({
               >
                 <Link
                   aria-current={item.version === current ? "page" : undefined}
-                  className={cn(
-                    NAV_ITEM,
-                    item.version === current
-                      ? "bg-foreground/5 text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
+                  className={navItemClassName(item.version === current)}
                   to={legalVersionPath(kind, item.version)}
                 >
                   <span className="tabular-nums">
@@ -165,12 +168,7 @@ const LegalDocumentsNav = ({ kind }: { kind: LegalDocumentKind }) => {
         {KINDS.map(item => (
           <Link
             aria-current={item === kind ? "page" : undefined}
-            className={cn(
-              NAV_ITEM,
-              item === kind
-                ? "bg-foreground/5 text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            className={navItemClassName(item === kind)}
             key={item}
             to={legalDocumentPath(item)}
           >

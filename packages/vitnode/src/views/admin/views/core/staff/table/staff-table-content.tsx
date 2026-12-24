@@ -65,11 +65,14 @@ const StaffRowActions = ({
   const canDelete = useAdminStaffPermission(permissions.delete);
 
   if (row.protected || row.self) {
+    const reason = row.protected ? t("protected") : t("self");
+
     return (
       <div className="flex justify-end">
-        <TooltipWithContent text={row.protected ? t("protected") : t("self")}>
+        <TooltipWithContent text={reason}>
           <span className="text-muted-foreground inline-flex p-2">
             <LockIcon aria-hidden className="size-4" weight="duotone" />
+            <span className="sr-only">{reason}</span>
           </span>
         </TooltipWithContent>
       </div>

@@ -40,9 +40,8 @@ describe("sign-up results", () => {
     ["a string", "created"],
     ["null", null],
   ])("refuses to read %s as a session rather than guessing", (_case, body) => {
-    // `emailVerified` decides whether the visitor now holds a session cookie.
-    // A body that cannot be parsed must not read as `false` by accident, so an
-    // unreadable 201 is a server error.
+    // `emailVerified` decides whether the visitor now holds a session cookie,
+    // so an unreadable 201 must not read as `false`.
     expect(signUpResultFromStatus(201, { body })).toEqual({
       ok: false,
       reason: "server_error",
@@ -81,9 +80,8 @@ describe("sign-up results", () => {
   );
 
   it("keeps the rate limiter apart from a server failure", () => {
-    // `notifyRateLimited` - the toast the browser fetcher raises - is a no-op on
-    // a server, so a mutation behind a server function is the only place a 429
-    // can be observed at all.
+    // `notifyRateLimited`'s toast is a no-op on a server, so a 429 behind a
+    // server function is only observable here.
     expect(signUpResultFromStatus(429)).toEqual({
       ok: false,
       reason: "rate_limited",

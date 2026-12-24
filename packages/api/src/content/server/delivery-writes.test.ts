@@ -144,9 +144,6 @@ describe("a draft", () => {
       wasPublic: false,
     });
 
-    // Checked, because "that address belongs to an article that moved" is far
-    // better heard at save time. Not reserved, because a draft has no public URL
-    // and claiming one would refuse a live address to somebody who wants it.
     expect(calls.map(call => call.kind)).toStrictEqual(["assertAvailable"]);
     expect(outcome).toMatchObject({
       canonicalPath: "/articles/hello",
@@ -169,8 +166,6 @@ describe("a draft", () => {
         slug: "fixed",
         wasPublic: false,
       },
-      // Nothing to retire: the old slug was never publicly addressable, so no row
-      // exists for it.
       { retired: false },
     );
 
@@ -210,8 +205,6 @@ describe("publishing", () => {
         kind: "reserve",
       },
     ]);
-    // A publish adds a sitemap line even though no URL moved, and changes how many
-    // URLs the index counts.
     expect(outcome).toMatchObject({
       sitemap: { contentChanged: true, indexChanged: true },
       slugChanged: false,
@@ -249,11 +242,9 @@ describe("moving a published URL", () => {
       wasPublic: true,
     });
 
-    // Establish, retire, reserve - and the order is the whole correctness
-    // argument. The old address has to be on file before it can be retired (that
-    // is the bootstrap), it has to be retired before the new one is reserved (or a
-    // move from `a` to `b` and back to `a` would hit its own live reservation),
-    // and only then does the new address become current.
+    // The order matters: the old address has to be on file before it can be
+    // retired, and retired before the new one is reserved, or a move from `a`
+    // to `b` and back would hit its own live reservation.
     expect(calls.map(call => call.kind)).toStrictEqual([
       "ensureCurrent",
       "retire",
@@ -264,8 +255,6 @@ describe("moving a published URL", () => {
       previousPath: "/articles/old",
       previousSlug: "old",
       redirectCreated: true,
-      // The file's bytes moved - one line now reads a different URL - but the number
-      // of files an index lists did not.
       sitemap: { contentChanged: true, indexChanged: false },
       slugChanged: true,
     });
@@ -305,11 +294,8 @@ describe("unpublishing and deleting", () => {
       wasPublic: true,
     });
 
-    // No retire (the slug did not move) and no reserve (it is not public) - but the
-    // address is established, because an unpublish is a public URL leaving service
-    // and the reservation is what stops an unrelated record inheriting it. The
-    // resolver stops answering because it reads the live publication state, not
-    // because the row went away.
+    // Not retired and not reserved, but established: an unpublished URL must
+    // not be inherited by an unrelated record.
     expect(calls.map(call => call.kind)).toStrictEqual(["ensureCurrent"]);
     expect(outcome).toMatchObject({
       sitemap: { contentChanged: true, indexChanged: true },
@@ -328,11 +314,8 @@ describe("unpublishing and deleting", () => {
       wasPublic: true,
     });
 
-    // Deliberately left **current** rather than retired: the record is gone, so
-    // there is nothing to redirect to, and a retired row would advertise a
-    // destination that does not exist. Keeping it current keeps the address
-    // reserved, which is the whole point - somebody's incoming link must not start
-    // resolving to unrelated content.
+    // Left current rather than retired: there is nothing to redirect to, and
+    // the address must not start resolving to unrelated content.
     expect(calls.map(call => call.kind)).toStrictEqual(["ensureCurrent"]);
     expect(outcome).toMatchObject({
       canonicalPath: null,
@@ -353,8 +336,6 @@ describe("unpublishing and deleting", () => {
       wasPublic: false,
     });
 
-    // `wasPublic: false` is the whole difference. A draft's slug was never an
-    // address, so there is nothing to reserve and nobody to keep it from.
     expect(calls).toStrictEqual([]);
   });
 });
@@ -377,8 +358,7 @@ describe("a localized slug", () => {
           itemId: 7,
           languageId: 2,
           locale: "pl",
-          // The path the old address served, recorded as the historical fact it
-          // is - locale prefix and all, so a Polish redirect never points at an
+          // Locale prefix included, so a Polish redirect never points at an
           // English URL.
           path: "/pl/articles/stary",
           slug: "stary",
@@ -478,10 +458,8 @@ describe("a record that predates slug history", () => {
       { existing: [] },
     );
 
-    // The bootstrap puts `hello` on file, so the retire that follows has something
-    // to retire - which is what makes `/articles/hello` answer 308 rather than 404.
-    // Without it `retire` reported `false` and the first previous address of every
-    // pre-Stage-8 record was lost permanently.
+    // The bootstrap puts `hello` on file, so the retire has something to retire
+    // and `/articles/hello` answers 308.
     expect(calls.map(call => call.kind)).toStrictEqual([
       "ensureCurrent",
       "retire",
@@ -550,9 +528,8 @@ describe("a record that predates slug history", () => {
       { existing: [] },
     );
 
-    // `wasPublic: false` withholds the evidence, and without evidence nothing is
-    // written. A redirect from an address nobody could ever visit is worse than no
-    // redirect: it permanently reserves a URL against the next record that wants it.
+    // A redirect from an address that was never public would reserve a URL for
+    // nobody.
     expect(calls.map(call => call.kind)).toStrictEqual([
       "retire",
       "assertAvailable",
@@ -575,9 +552,7 @@ describe("a record that predates slug history", () => {
       { existing: [] },
     );
 
-    // An ordinary title edit. Nothing is leaving service, so `reserve` alone
-    // establishes the current address - the bootstrap is for addresses being given
-    // up, not for every write.
+    // Nothing is leaving service, so `reserve` alone is enough.
     expect(calls.map(call => call.kind)).toStrictEqual(["reserve"]);
   });
 
@@ -596,9 +571,7 @@ describe("a record that predates slug history", () => {
       { existing: ["hello"] },
     );
 
-    // Same call sequence as the pre-Stage-8 case; the difference is invisible from
-    // out here, which is the point. `ensureCurrent` established nothing because the
-    // row was already there, and it left it exactly as it found it.
+    // `ensureCurrent` left the row that was already there as it was.
     expect(calls.map(call => call.kind)).toStrictEqual([
       "ensureCurrent",
       "retire",
@@ -660,8 +633,6 @@ describe("a record that predates slug history", () => {
         itemId: 1,
         languageId: null,
         locale: null,
-        // A row written straight into the database. It has no buildable URL, so it
-        // was never addressable and there is nothing to preserve.
         previousSlug: "   ",
         slug: "world",
         wasPublic: true,
@@ -707,8 +678,6 @@ describe("delivery without redirects", () => {
     expect(outcome).toMatchObject({
       canonicalPath: "/a/new",
       previousPath: "/a/old",
-      // The URL moved and the file changed - the engine simply cannot redirect the
-      // old address, because nothing recorded it.
       redirectCreated: false,
       sitemap: { contentChanged: true, indexChanged: false },
       slugChanged: true,

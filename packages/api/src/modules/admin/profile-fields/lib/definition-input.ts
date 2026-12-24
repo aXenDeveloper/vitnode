@@ -22,6 +22,7 @@ import {
 } from "@/lib/profile-fields/contract";
 import { normalizeProfileFieldSettings } from "@/lib/profile-fields/definitions";
 import { profileFieldAudienceRank } from "@/lib/profile-fields/policy";
+import { json } from "@/modules/openapi";
 
 export const LOCK_PROFILE_FIELDS = sql`lock table core_profile_fields in share row exclusive mode`;
 
@@ -45,10 +46,7 @@ export const idParams = z.object({
 
 export const errorSchema = z.object({ error: z.string() });
 
-export const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  content: { "application/json": { schema } },
-  description,
-});
+export { json };
 
 /** The list filter: everything but archived, or only archived. */
 export const PROFILE_FIELD_LIST_VIEWS = ["current", "archived"] as const;

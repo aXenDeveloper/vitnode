@@ -11,6 +11,7 @@ import type { AnyContentModel, ContentModel } from "./model";
 import { core_content_revisions } from "../../database/content";
 import { loadPublicPeople } from "../../lib/public-people";
 import { buildRoute } from "../../lib/route";
+import { json } from "../../modules/openapi";
 import { canAccessContentRecord } from "../access/server/decide";
 import { contentTypeName } from "../admin/labels";
 import { contentIdKey } from "../ids";
@@ -149,17 +150,13 @@ export const contentPublicHistoryRoutes = <
       description: `Who wrote and who edited one ${name}, newest first. Signed-in members only, for a ${name} they can see`,
       request: { params: schemas.params },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                complete: z.boolean(),
-                edits: z.array(zodEdit),
-              }),
-            },
-          },
-          description: `The ${name}'s creation and its edits, newest first`,
-        },
+        200: json(
+          z.object({
+            complete: z.boolean(),
+            edits: z.array(zodEdit),
+          }),
+          `The ${name}'s creation and its edits, newest first`,
+        ),
         401: { description: "Not signed in" },
         404: { description: `The ${name} does not exist or is not readable` },
       },
@@ -223,25 +220,21 @@ export const contentPublicHistoryRoutes = <
         }),
       },
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: z.object({
-                actor: zodContentPublicPerson.nullable(),
-                changes: z.array(
-                  z.object({
-                    after: z.string().nullable(),
-                    before: z.string().nullable(),
-                    field: z.string(),
-                  }),
-                ),
-                createdAt: z.string(),
-                operation: z.enum(HISTORY_OPERATIONS),
+        200: json(
+          z.object({
+            actor: zodContentPublicPerson.nullable(),
+            changes: z.array(
+              z.object({
+                after: z.string().nullable(),
+                before: z.string().nullable(),
+                field: z.string(),
               }),
-            },
-          },
-          description: "The changed text fields, before and after",
-        },
+            ),
+            createdAt: z.string(),
+            operation: z.enum(HISTORY_OPERATIONS),
+          }),
+          "The changed text fields, before and after",
+        ),
         401: { description: "Not signed in" },
         404: { description: "The edit does not exist or is not readable" },
       },

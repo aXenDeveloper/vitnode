@@ -243,12 +243,10 @@ export function VitNodeAPI({
       },
     ),
   );
-  // Nothing bounded a request body before this. `POST /sign_in` reads its JSON
-  // and then runs scrypt unconditionally, so a body the server is willing to
-  // buffer is memory *and* CPU an unauthenticated caller gets to choose the size
-  // of. Uploads are the one thing that legitimately needs room, and they are
-  // bounded per field by the Content Engine's own `maxBytes`; this is the outer
-  // wall, and `maxBodySize` moves it for an install that stores large media.
+  // `POST /sign_in` reads its JSON and then runs scrypt unconditionally, so
+  // without a limit an unauthenticated caller chooses how much memory and CPU it
+  // costs. Uploads are bounded per field by the Content Engine's own `maxBytes`;
+  // this is the outer wall, and `maxBodySize` moves it.
   app.use(
     "*",
     bodyLimitMiddleware({

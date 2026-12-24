@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { PluginRoutePageProps } from "@vitnode/core/routing";
 
 import {
+  ArrowLeftIcon,
   ChatsIcon,
   NotePencilIcon,
   TreeStructureIcon,
@@ -137,6 +138,7 @@ const ForumsPage = ({
               className={buttonVariants({ variant: "outline" })}
               href="/"
             >
+              <ArrowLeftIcon aria-hidden="true" />
               {t("empty.home")}
             </HrefLink>
           </EmptyContent>

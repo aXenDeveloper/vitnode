@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, BellSlashIcon } from "@phosphor-icons/react/ssr";
+import { BellSlashIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { toast } from "sonner";
@@ -7,16 +7,8 @@ import { useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 import type { NotificationPreferenceTypeView } from "@/views/notifications/notifications-query";
 
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { NotificationTypeItem } from "@/views/notifications/settings/type-item";
 
 import type { AdminUserNotificationPatch } from "./user-account-mutations";
@@ -113,28 +105,18 @@ export const UserNotificationsPanel = ({
 
   if (isError) {
     return (
-      <Empty className="md:p-6" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <BellSlashIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("loadError.title")}</EmptyTitle>
-          <EmptyDescription>{t("loadError.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {tError("try_again")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="md:p-6"
+        description={t("loadError.desc")}
+        icon={<BellSlashIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: isFetching,
+          label: tError("try_again"),
+          onClick: () => void refetch(),
+          size: "sm",
+        }}
+        title={t("loadError.title")}
+      />
     );
   }
 

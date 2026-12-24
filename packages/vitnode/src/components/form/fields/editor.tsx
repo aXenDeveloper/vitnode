@@ -21,15 +21,14 @@ import {
 } from "@/components/tiptap/collaboration";
 import { reusableEditorUploads } from "@/components/tiptap/uploads/reuse";
 import { Editor } from "@/components/ui/editor";
-import { FormControl, FormMessage, useFormField } from "@/components/ui/form";
+import { FormControl, useFormField } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import {
+  MultiLangFieldFrame,
   type MultiLangFieldProps,
-  MultiLangLabel,
   useMultiLangField,
   useMultiLangValueField,
 } from "./multi-lang";
@@ -122,52 +121,6 @@ type MultiLangEditorProps<TField> = Omit<
   isOptional?: boolean;
 };
 
-const MultiLangEditorLayout = ({
-  canSelect,
-  children,
-  description,
-  isOptional,
-  label,
-  labelRight,
-  languages,
-  onSelect,
-  selected,
-  tip,
-}: {
-  canSelect: boolean;
-  children: React.ReactNode;
-  description?: React.ReactNode;
-  isOptional?: boolean;
-  label?: React.ReactNode;
-  labelRight?: React.ReactNode;
-  languages: React.ComponentProps<typeof MultiLangLabel>["languages"];
-  onSelect: (code: string) => void;
-  selected: string;
-  tip?: React.ReactNode;
-}) => (
-  <>
-    <MultiLangLabel
-      canSelect={canSelect}
-      isOptional={isOptional}
-      label={label}
-      labelRight={labelRight}
-      languages={languages}
-      onSelect={onSelect}
-      selected={selected}
-      tip={tip}
-    />
-
-    <FormControl>
-      <MultiLangSelectedContext value={selected}>
-        {children}
-      </MultiLangSelectedContext>
-    </FormControl>
-
-    {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-    <FormMessage />
-  </>
-);
-
 const MultiLangHtmlEditor = ({
   enterFrom,
   label,
@@ -178,39 +131,35 @@ const MultiLangHtmlEditor = ({
   tip,
   ...props
 }: MultiLangEditorProps<MultiLangFieldProps["field"]>) => {
-  const {
-    canSelect,
-    languages,
-    selected,
-    setSelected,
-    currentValue,
-    setValue,
-  } = useMultiLangField(field, { isFilled: hasHtmlText });
+  const { currentValue, setValue, ...selection } = useMultiLangField(field, {
+    isFilled: hasHtmlText,
+  });
   const labelledBy = useEditorLabelledBy(label);
 
   return (
-    <MultiLangEditorLayout
-      canSelect={canSelect}
+    <MultiLangFieldFrame
+      {...selection}
       description={description}
       isOptional={isOptional}
       label={label}
       labelRight={labelRight}
-      languages={languages}
-      onSelect={setSelected}
-      selected={selected}
       tip={tip}
     >
-      <EditorEnter from={enterFrom}>
-        <Editor
-          aria-labelledby={labelledBy}
-          key={selected}
-          onBlur={field.onBlur}
-          onChange={setValue}
-          value={currentValue}
-          {...props}
-        />
-      </EditorEnter>
-    </MultiLangEditorLayout>
+      <FormControl>
+        <MultiLangSelectedContext value={selection.selected}>
+          <EditorEnter from={enterFrom}>
+            <Editor
+              aria-labelledby={labelledBy}
+              key={selection.selected}
+              onBlur={field.onBlur}
+              onChange={setValue}
+              value={currentValue}
+              {...props}
+            />
+          </EditorEnter>
+        </MultiLangSelectedContext>
+      </FormControl>
+    </MultiLangFieldFrame>
   );
 };
 
@@ -226,61 +175,56 @@ const MultiLangJsonEditor = ({
 }: MultiLangEditorProps<
   FormFieldApi<MultiLangValue<null | RichTextDocument> | undefined>
 >) => {
-  const {
-    canSelect,
-    languages,
-    selected,
-    setSelected,
-    currentValue,
-    setValue,
-  } = useMultiLangValueField<null | RichTextDocument>(field, {
-    isFilled: hasDocumentContent,
-  });
+  const { currentValue, setValue, ...selection } =
+    useMultiLangValueField<null | RichTextDocument>(field, {
+      isFilled: hasDocumentContent,
+    });
   const labelledBy = useEditorLabelledBy(label);
   const collaborative = React.use(EditorCollaborationContext);
   const reusableUploads = props.uploads
-    ? reusableEditorUploads(field.value ?? undefined, selected)
+    ? reusableEditorUploads(field.value ?? undefined, selection.selected)
     : undefined;
 
   return (
-    <MultiLangEditorLayout
-      canSelect={canSelect}
+    <MultiLangFieldFrame
+      {...selection}
       description={description}
       isOptional={isOptional}
       label={label}
       labelRight={labelRight}
-      languages={languages}
-      onSelect={setSelected}
-      selected={selected}
       tip={tip}
     >
-      <EditorEnter from={enterFrom}>
-        {collaborative ? (
-          <CollaborativeEditorSlot
-            aria-labelledby={labelledBy}
-            key={selected}
-            locale={selected}
-            onBlur={field.onBlur}
-            onChange={setValue}
-            render={collaborative}
-            reusableUploads={reusableUploads}
-            value={currentValue ?? null}
-            {...props}
-          />
-        ) : (
-          <Editor
-            aria-labelledby={labelledBy}
-            format="json"
-            key={selected}
-            onBlur={field.onBlur}
-            onChange={setValue}
-            reusableUploads={reusableUploads}
-            value={currentValue ?? null}
-            {...props}
-          />
-        )}
-      </EditorEnter>
-    </MultiLangEditorLayout>
+      <FormControl>
+        <MultiLangSelectedContext value={selection.selected}>
+          <EditorEnter from={enterFrom}>
+            {collaborative ? (
+              <CollaborativeEditorSlot
+                aria-labelledby={labelledBy}
+                key={selection.selected}
+                locale={selection.selected}
+                onBlur={field.onBlur}
+                onChange={setValue}
+                render={collaborative}
+                reusableUploads={reusableUploads}
+                value={currentValue ?? null}
+                {...props}
+              />
+            ) : (
+              <Editor
+                aria-labelledby={labelledBy}
+                format="json"
+                key={selection.selected}
+                onBlur={field.onBlur}
+                onChange={setValue}
+                reusableUploads={reusableUploads}
+                value={currentValue ?? null}
+                {...props}
+              />
+            )}
+          </EditorEnter>
+        </MultiLangSelectedContext>
+      </FormControl>
+    </MultiLangFieldFrame>
   );
 };
 
@@ -323,17 +267,13 @@ const CollapsedEditor = ({
   const preview = previewText(value, locale);
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <FormControl>
         <button
           className="border-input bg-card text-card-foreground hover:border-ring/60 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 ring-muted flex min-h-11 w-full cursor-text items-start gap-2 rounded-lg border px-3 py-2.5 text-start text-base shadow-xs ring-4 transition-[color,background-color,border-color,box-shadow] duration-150 ease-out outline-none focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
@@ -359,10 +299,7 @@ const CollapsedEditor = ({
           </span>
         </button>
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };
 
@@ -381,8 +318,7 @@ export const AutoFormEditor = ({
   otherProps: { isOptional },
   field,
   format = "html",
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
+  itemParams: _itemParams,
   multiLang,
   onEditor,
   tip,
@@ -452,18 +388,14 @@ export const AutoFormEditor = ({
   }
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          className={labelClassName}
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelClassName={labelClassName}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <EditorEnter from={enterFrom}>
         <FormControl>
           {format === "json" && collaborative ? (
@@ -496,9 +428,6 @@ export const AutoFormEditor = ({
           )}
         </FormControl>
       </EditorEnter>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

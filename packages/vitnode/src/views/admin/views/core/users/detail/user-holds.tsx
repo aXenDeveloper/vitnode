@@ -26,14 +26,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogCancel, DialogContent } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
 import { isAdminConfirmationCancelled } from "@/views/admin/views/core/shared/admin-mutation";
@@ -41,8 +33,10 @@ import {
   ADMIN_USERS_SCREEN,
   adminScopedQueryKey,
 } from "@/views/admin/views/core/shared/admin-scope";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
 import { AuthCard } from "@/views/auth/auth-card";
 import { AuthDialogHeader } from "@/views/auth/auth-dialog-header";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { AdminUserHold } from "./user-holds-query";
 import type { AdminUserDetail } from "./user-query";
@@ -52,7 +46,6 @@ import {
   holdErrorKey,
   releaseAdminUserHold,
 } from "./user-holds-query";
-import { DetailFrame } from "./user-profile-cards";
 
 const UserHoldForm = React.lazy(async () =>
   import("./user-hold-form").then(module => ({
@@ -447,28 +440,18 @@ export const UserHoldsCard = ({
           ) : null}
         </>
       ) : (
-        <Empty className="md:p-6" role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <LockKeyIcon aria-hidden weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-            <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={query.isFetching}
-              onClick={() => {
-                void query.refetch();
-              }}
-              size="sm"
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          className="md:p-6"
+          description={t("load_error.desc")}
+          icon={<LockKeyIcon aria-hidden weight="duotone" />}
+          retry={{
+            isLoading: query.isFetching,
+            label: tError("try_again"),
+            onClick: () => void query.refetch(),
+            size: "sm",
+          }}
+          title={t("load_error.title")}
+        />
       )}
     </DetailFrame>
   );

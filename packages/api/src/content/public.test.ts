@@ -43,8 +43,6 @@ describe("publicApi", () => {
     });
 
     it("filters and searches nothing until asked", () => {
-      // Every public capability is opt-in. Reusing the admin allowlists here
-      // would quietly publish whatever an editor happens to be able to sort by.
       expect(resolved.filterableFields).toEqual([]);
       expect(resolved.searchableFields).toEqual([]);
     });
@@ -160,8 +158,6 @@ describe("publicApi", () => {
     });
 
     it("rejects a user field", () => {
-      // The one kind that resolves to a person. Publishing one should never be
-      // a one-word change.
       expect(() =>
         define({ publicApi: { fields: ["title", "slug", "author"] } }),
       ).toThrow(/User fields are not exposable/);
@@ -338,8 +334,7 @@ describe("publicApi", () => {
     });
 
     it("projects a relation as an identifier and nothing else", () => {
-      // Read back through the whole object: `shape[...]` is typed as the base
-      // Zod interface, which has no `safeParse`.
+      // `shape[...]` is typed as the base interface, without `safeParse`.
       const row = {
         category: { id: 3 },
         excerpt: null,
@@ -416,16 +411,12 @@ describe("publicApi on a localized content type", () => {
       path: "localized",
     });
 
-    // A public localized response is a base row joined to a translation, so
-    // where a value is stored is a fact about the query, not the response.
     expect(Object.keys(definition.schemas.publicSelectObject.shape)).toContain(
       "title",
     );
   });
 
   it("refuses a localized field in `orderableFields`", () => {
-    // A list ordered by a localized title reshuffles per language, and one
-    // cursor would mean two positions across a fallback set.
     expect(() =>
       localized({
         fields: ["title", "slug"],

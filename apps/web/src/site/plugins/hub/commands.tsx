@@ -19,14 +19,14 @@ export const segmentClass = (isActive: boolean) =>
   )
 
 /** The package manager for every command on the site; picking one changes them all. */
-export const ManagerSwitch = ({ className }: { className?: string }) => {
+export const ManagerSwitch = () => {
   const t = useTranslations('site.plugins.hub.builder')
   const [manager, setManager] = usePackageManager()
 
   return (
     <div
       aria-label={t('package_manager')}
-      className={cn('bg-muted flex w-fit gap-0.5 rounded-xl p-1', className)}
+      className="bg-muted flex w-fit gap-0.5 rounded-xl p-1"
       role="group"
     >
       {PACKAGE_MANAGERS.map((name) => (
@@ -46,31 +46,22 @@ export const ManagerSwitch = ({ className }: { className?: string }) => {
   )
 }
 
-/** On a phone the card keeps room for two lines, so a longer command never changes its height. */
-const COMMAND_CLASS =
-  'min-h-16 w-full sm:min-h-11 [&_code]:text-xs sm:[&_code]:text-sm'
-
-/** The command that creates a plugin called `name`. It is long, so on a phone it takes two lines. */
-export const MakeCommand = ({
-  className,
-  name,
-  onCopy,
-}: {
-  className?: string
-  name: string
-  onCopy?: () => void
-}) => {
+/**
+ * The command that creates a plugin called `name`. On a phone the card keeps
+ * room for two lines, so a longer command never changes its height.
+ */
+export const MakeCommand = ({ name }: { name: string }) => {
   const t = useTranslations('site.plugins.hub.builder')
   const [manager] = usePackageManager()
 
   return (
     <InstallCommand
-      className={cn(COMMAND_CLASS, className)}
+      className="min-h-16 w-full sm:min-h-11 [&_code]:text-xs sm:[&_code]:text-sm"
       command={makeCommand(manager, name)}
       copiedLabel={t('copied')}
       copyLabel={t('copy_command')}
+      failedLabel={t('copy_failed')}
       isMultiline
-      onCopy={onCopy}
     />
   )
 }

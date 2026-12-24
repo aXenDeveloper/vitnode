@@ -111,6 +111,9 @@ const SANCTIONS_ROW = "sanctions";
 const aiGrantId = (index: number) => `aiGrant_${index}`;
 const aiLimitId = (index: number) => `aiLimit_${index}`;
 
+const nullableInt = (min: number, max: number) =>
+  z.number().int().min(min).max(max).nullable();
+
 const aiGrantChoiceOf = (granted: boolean | undefined): AiGrantChoice =>
   granted === undefined ? "default" : granted ? "allow" : "deny";
 
@@ -234,13 +237,10 @@ const aiShape = (
         ],
         [
           aiLimitId(index),
-          z
-            .number()
-            .int()
-            .min(AI_ACTION_LIMITS.dailyLimit.min)
-            .max(AI_ACTION_LIMITS.dailyLimit.max)
-            .nullable()
-            .default(grantOf(permission.key)?.dailyLimit ?? null),
+          nullableInt(
+            AI_ACTION_LIMITS.dailyLimit.min,
+            AI_ACTION_LIMITS.dailyLimit.max,
+          ).default(grantOf(permission.key)?.dailyLimit ?? null),
         ],
       ]),
     ),
@@ -424,31 +424,16 @@ export const AdminRoleFormContent = ({
     allowCloseOwnContent: z
       .boolean()
       .default(data?.allowCloseOwnContent ?? false),
-    editOwnContentMinutes: z
-      .number()
-      .int()
-      .min(1)
-      .max(ROLE_EDIT_OWN_CONTENT_MAX_MINUTES)
-      .nullable()
+    editOwnContentMinutes: nullableInt(1, ROLE_EDIT_OWN_CONTENT_MAX_MINUTES)
       .default(data?.editOwnContentMinutes ?? null)
       .describe(t("form.edit_own_content.minutes_desc")),
     allowMentions: z.boolean().default(data?.allowMentions ?? true),
-    maxMentionsPerItem: z
-      .number()
-      .int()
-      .min(1)
-      .max(ROLE_MAX_MENTIONS_PER_ITEM)
-      .nullable()
+    maxMentionsPerItem: nullableInt(1, ROLE_MAX_MENTIONS_PER_ITEM)
       .default(
         data ? data.maxMentionsPerItem : ROLE_DEFAULT_MAX_MENTIONS_PER_ITEM,
       )
       .describe(t("form.mentions.max_per_item_desc")),
-    maxFollowing: z
-      .number()
-      .int()
-      .min(1)
-      .max(ROLE_MAX_FOLLOWING)
-      .nullable()
+    maxFollowing: nullableInt(1, ROLE_MAX_FOLLOWING)
       .default(data ? data.maxFollowing : ROLE_DEFAULT_MAX_FOLLOWING)
       .describe(t("form.member_follows.max_following_desc")),
     newMemberLinks: z

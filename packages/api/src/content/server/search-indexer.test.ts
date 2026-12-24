@@ -171,10 +171,8 @@ describe("generated content search indexer", () => {
     });
 
     it("never issues a SQL OFFSET, however deep the rebuild has gone", async () => {
-      // `OFFSET` re-reads and discards every earlier row, and counts rows in a
-      // set that moves underneath it - a record unpublished after an earlier
-      // page shifts the rest forward and the next page steps over one. The
-      // walk is a keyset seek on the primary key instead.
+      // A keyset seek: with `OFFSET`, a record unpublished after an earlier
+      // page shifts the rest forward and the next page steps over one.
       const { c, calls } = createDbMock([[]]);
 
       await indexerFor(searchable).load(c, 400, 200);
@@ -212,9 +210,7 @@ describe("generated content search indexer", () => {
     });
 
     it("counts rows the mapper rejected as items read", async () => {
-      // The regression this contract exists for: a page can read rows and
-      // project none of them, and reporting that as "no items" would end the
-      // rebuild before the valid rows behind it.
+      // "No items" here would end the rebuild before the valid rows behind it.
       const { c } = createDbMock([
         [
           { ...dbRow(1, "one"), title: "  " },
@@ -302,7 +298,6 @@ describe("generated content search indexer", () => {
   it("builds for a content type with search off, but yields no documents", async () => {
     const { c } = createDbMock([[dbRow(1, "one")]]);
 
-    // `buildContentAdminModule` filters these out; the mapper is the backstop.
     // The row is still read, so `itemsRead` reflects it.
     await expect(indexerFor(plain).load(c, 0, 200)).resolves.toEqual({
       documents: [],

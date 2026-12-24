@@ -2,6 +2,7 @@ import { buildRoute } from "@/builders";
 import { setPageCacheTags } from "@/lib/page-cache";
 import { SITE_STATUS_PAGE_CACHE_TAG, zodSiteStatus } from "@/lib/site-status";
 import { canBypassSiteOffline, loadSiteStatus } from "@/lib/site-status.server";
+import { json } from "@/modules/openapi";
 
 export const siteStatusRoute = buildRoute({
   allowWhenOffline: true,
@@ -11,10 +12,7 @@ export const siteStatusRoute = buildRoute({
       "Whether the public site is online. While it is offline, also the reason per language, the planned opening time and whether the requesting viewer may still use the site.",
     path: "/status",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteStatus } },
-        description: "Site status",
-      },
+      200: json(zodSiteStatus, "Site status"),
     },
   },
   handler: async c => {

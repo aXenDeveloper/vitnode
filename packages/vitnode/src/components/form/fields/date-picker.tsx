@@ -2,12 +2,11 @@ import type React from "react";
 
 import { parseDateString, toDateString } from "@/components/ui/calendar-utils";
 import { DatePicker } from "@/components/ui/date-picker";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 /**
  * A calendar picker for an `AutoForm` date field. Stores a local
@@ -22,12 +21,9 @@ export const AutoFormDatePicker = ({
   field,
   onChange,
   allowClear,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
-  // oxlint-disable-next-line no-unused-vars
-  children,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
+  children: _children,
   otherProps: { isOptional },
   ...props
 }: ItemAutoFormComponentProps &
@@ -35,13 +31,13 @@ export const AutoFormDatePicker = ({
     /** Called after the form value changes, with the new `YYYY-MM-DD` string, or `undefined` when cleared. */
     onChange?: (value: string | undefined) => void;
   }) => (
-  <>
-    {!!label && (
-      <AutoFormLabel isOptional={isOptional} labelRight={labelRight} tip={tip}>
-        {label}
-      </AutoFormLabel>
-    )}
-
+  <AutoFormFieldFrame
+    description={description}
+    isOptional={isOptional}
+    label={label}
+    labelRight={labelRight}
+    tip={tip}
+  >
     <FormControl>
       <DatePicker
         allowClear={allowClear ?? isOptional}
@@ -57,8 +53,5 @@ export const AutoFormDatePicker = ({
         {...props}
       />
     </FormControl>
-
-    {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-    <FormMessage />
-  </>
+  </AutoFormFieldFrame>
 );

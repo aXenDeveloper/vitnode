@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { findSanctions } from "@/lib/moderation/sanctions/load";
 import { suspensionOf } from "@/lib/moderation/warnings/suspension";
+import { json } from "@/modules/openapi";
 
 import {
   ownRestrictionSchema,
@@ -14,7 +15,6 @@ import {
 } from "../lib/own-standing";
 import { loadActivePoints } from "../lib/warnings";
 import { loadUserSanctions, loadUserWarnings } from "../lib/warnings-view";
-import { json } from "../moderation.schema";
 
 export const accountStatusRoute = buildRoute({
   route: {

@@ -15,12 +15,8 @@ import {
 import { Spinner } from '@vitnode/core/components/ui/spinner'
 import { cn } from 'cn'
 
-import {
-  definePlayground,
-  PlaygroundSelect,
-  PlaygroundText,
-  unlessDefault,
-} from '../shell'
+import { iconText } from '../icon-text'
+import { definePlayground, unlessDefault } from '../shell'
 
 const ICONS = {
   WarningCircleIcon,
@@ -121,26 +117,7 @@ export default definePlayground<Values>({
   controls: {
     variant: { kind: 'select' },
     tone: { kind: 'select' },
-    children: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <div className="flex flex-col gap-2">
-          <PlaygroundText
-            id={id}
-            onChange={(children) => set({ children })}
-            value={values.children}
-          />
-          <div className="w-48">
-            <PlaygroundSelect
-              id={`${id}-icon`}
-              onChange={(icon) => set({ icon: icon as IconName })}
-              options={['none', ...Object.keys(ICONS)]}
-              value={values.icon}
-            />
-          </div>
-        </div>
-      ),
-    },
+    children: iconText({ icons: ICONS, label: 'Marker icon' }),
   },
   render: (values) => {
     const Icon = values.icon === 'none' ? null : ICONS[values.icon]

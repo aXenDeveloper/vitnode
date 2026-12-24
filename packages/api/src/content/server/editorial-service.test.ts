@@ -234,8 +234,6 @@ describe("editorial service", () => {
         { actor: STAFF, expectedVersion: 4 },
       );
 
-      // `version = version + 1` travels with the same statement that checks it,
-      // which is what makes check-and-set atomic.
       const set = opsOf(calls, "set")[0] as Record<string, unknown>;
       expect(set.version).toBeDefined();
       expect(set.title).toBe("Changed");
@@ -391,8 +389,6 @@ describe("editorial service", () => {
       });
 
       expect(result?.operation).toBe("delete");
-      // The row is gone, so nothing holds version 7 - but the history stays
-      // strictly increasing and the unique index stays meaningful.
       expect(result?.version).toBe(7);
       expect(
         (opsOf(calls, "values")[0] as Record<string, unknown>).version,
@@ -400,9 +396,6 @@ describe("editorial service", () => {
     });
 
     it("guards the DELETE on the version it was given", async () => {
-      // The precondition has to be part of the statement that removes the row.
-      // Reading the version first and deleting second is the very race this
-      // exists to close.
       const { c, calls } = createDbMock([[row({ version: 6 })], [{ id: 14 }]]);
 
       await service(c).delete(1, { actor: STAFF, expectedVersion: 6 });
@@ -413,8 +406,6 @@ describe("editorial service", () => {
     });
 
     it("returns null when there was nothing to delete", async () => {
-      // Nothing deleted and nothing there: the caller wanted it gone, and it
-      // is. A 404, never a conflict.
       const { c } = createDbMock([[], []]);
 
       await expect(
@@ -423,8 +414,6 @@ describe("editorial service", () => {
     });
 
     it("refuses to delete a version the caller has not seen", async () => {
-      // Nothing deleted, but the record is still there at a newer version -
-      // somebody saved after this table was rendered.
       const { c } = createDbMock([[], [{ version: 9 }]]);
 
       await expect(
@@ -449,8 +438,7 @@ describe("editorial service", () => {
 
   describe("retention", () => {
     it("prunes past the window in the same transaction", async () => {
-      // Retention is 10 on this fixture, so a write at version 12 drops
-      // everything at or below version 2.
+      // Retention is 10 on this fixture.
       const { c, calls } = createDbMock([
         [row({ version: 11 })],
         [row({ title: "Changed", version: 12 })],

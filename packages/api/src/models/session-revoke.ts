@@ -72,17 +72,11 @@ const deleteSessionCacheKeys = async (
  *
  * Call this whenever something the *cached user object* carries has changed -
  * `roleId`, above all. `resolveStaffPermissions` is handed `c.get("user")`,
- * which is that cached object, and reads the primary role straight off it:
+ * which is that cached object, and reads the primary role straight off it.
  *
- * ```ts
- * const roleIds = await getUserRoleIds(c, user);   // [user.roleId, ...secondary]
- * ```
- *
- * Expiring the permission cache alone is therefore not enough. Recomputing from
- * a stale `roleId` produces the same answer it just threw away, so somebody
- * demoted out of an administrator role kept its powers until the session cache
- * happened to expire - a minute in which the demotion had visibly been applied
- * and had not taken effect.
+ * Expiring the permission cache alone is therefore not enough: recomputing from
+ * a stale `roleId` gives the same answer, so somebody demoted out of an
+ * administrator role would keep its powers until the session cache expires.
  */
 export const invalidateSessionCacheForUser = async (
   c: Context,

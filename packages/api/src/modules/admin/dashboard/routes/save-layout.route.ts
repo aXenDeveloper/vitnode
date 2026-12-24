@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   mergeLayoutForSave,
@@ -20,24 +21,10 @@ export const saveDashboardLayoutAdminRoute = buildRoute({
       "Replace the signed-in admin's dashboard layout (order, spans and rows)",
     path: "/layout",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodSaveDashboardLayoutSchema,
-          },
-        },
-      },
+      body: jsonBody(zodSaveDashboardLayoutSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ success: z.boolean() }),
-          },
-        },
-        description: "Layout saved",
-      },
+      200: json(z.object({ success: z.boolean() }), "Layout saved"),
     },
   },
   handler: async c => {

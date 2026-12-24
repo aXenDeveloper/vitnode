@@ -20,7 +20,7 @@ import type {
 import type { EditorContainerRef, VisualEditorSnapshot } from "./state/types";
 
 import { useEditWidgets } from "../blocks/edit-widgets-context";
-import { getDefaultBlockRegistry, isBlockAllowed } from "../blocks/registry";
+import { isBlockAllowed } from "../blocks/registry";
 import { isSaveConflict, saveRefusalOf } from "./adapter/refusal";
 import { buildInvalidSnapshot, buildSaveInput } from "./adapter/save-input";
 import { EditorDndProvider } from "./dnd/provider";
@@ -31,6 +31,7 @@ import { LeaveConfirmDialog } from "./runtime/leave-confirm-dialog";
 import { UnsavedChangesGuard } from "./runtime/unsaved-guard";
 import { EditorSidebar } from "./sidebar/sidebar";
 import { refusesRootNode } from "./state/bounds";
+import { zoneRegistry } from "./state/capabilities";
 import {
   containerAcceptsBlock,
   containerNodes,
@@ -79,12 +80,9 @@ const EditorShell = ({
   }, []);
 
   /**
-   * The room the site gives the sidebar is asked for **here**, by the editor
-   * itself, rather than by the seam that lazily loads it. On a first open the
-   * chunk and the sidebar's messages take a moment to arrive, and a shell that
-   * started moving when edit mode was merely *requested* would slide the page
-   * over to a sidebar that is not there yet. Asking from inside the editor means
-   * the padding and the panel begin on the same frame, first time and every time.
+   * The editor asks for the sidebar's room itself, not the seam that lazily
+   * loads it: the chunk and messages take a moment on a first open, and the page
+   * must not slide over before the sidebar is there.
    */
   const setShell = useEditWidgets()?.setShell;
   const shell: ContentEditorShellMode | null = closing
@@ -206,8 +204,7 @@ const EditorShell = ({
         return false;
       }
 
-      const registry = zone.registry ?? getDefaultBlockRegistry();
-      if (!registry?.has(type)) return false;
+      if (!zoneRegistry(zone)?.has(type)) return false;
 
       return (
         zone.allowedBlocks === undefined ||
@@ -232,14 +229,10 @@ const EditorShell = ({
         zoneAccepts(candidate, request.type);
 
       const zoneId =
-        request.zoneId ??
-        insertTarget?.zoneId ??
-        state.order.find(candidate => accepts(candidate));
+        request.zoneId ?? insertTarget?.zoneId ?? state.order.find(accepts);
       if (zoneId === undefined || !accepts(zoneId)) return;
 
-      const zone = state.zones[zoneId];
-      const registry = zone.registry ?? getDefaultBlockRegistry();
-      const entry = registry?.get(request.type);
+      const entry = zoneRegistry(state.zones[zoneId])?.get(request.type);
       if (!entry) return;
 
       const pending = insertTarget?.zoneId === zoneId ? insertTarget : null;

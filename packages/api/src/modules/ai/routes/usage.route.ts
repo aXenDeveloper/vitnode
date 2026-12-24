@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { loadUserAiUsage } from "@/lib/ai/usage-summary";
+import { json } from "@/modules/openapi";
 
 export const zodAiUserUsage = z.object({
   actions: z.array(
@@ -42,10 +43,7 @@ export const aiUsageRoute = buildRoute({
       "Your AI points, reservations, reset date and the AI features you can use.",
     path: "/usage",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAiUserUsage } },
-        description: "Your AI usage",
-      },
+      200: json(zodAiUserUsage, "Your AI usage"),
       401: { description: "Not signed in" },
     },
   },

@@ -123,9 +123,8 @@ const descriptorsByIdOf = (
 ): Map<number, ContentFileDescriptor> => {
   const hasAdapter = !!c.get("core").storage?.adapter;
   const storage = c.get("storage");
-  // A private file has no public URL. Here it is the AdminCP's own download
-  // route (staff only); public reads swap it for the content type's
-  // authorized route.
+  // A private file has only the AdminCP's own staff download route here; public
+  // reads swap it for the content type's authorized route.
   const url = (row: ContentFileRow): string => {
     if (!hasAdapter) return "";
     if (row.visibility === "private") return contentPrivateAdminFileUrl(row.id);
@@ -288,9 +287,8 @@ export const assertContentFileReferences = async (
   { existing }: ContentFileReferenceOptions = {},
 ): Promise<void> => {
   const files = contentFileFields(definition);
-  // One entry per (field, id) pair, in payload order, so a gallery contributes
-  // as many checks as it has entries and a field the payload says nothing about
-  // contributes none.
+  // One entry per (field, id) pair, in payload order: as many as a gallery has
+  // entries, none for an absent field.
   const named = Object.keys(files).flatMap(name =>
     (files[name].multiple
       ? Array.isArray(values[name])
@@ -355,12 +353,9 @@ export const assertContentFileReferences = async (
 };
 
 /**
- * A file identifier a content write may not store.
- *
- * A `ContentInputError`, so a route that knows nothing about files still answers
- * 400. `code` and `field` are carried so one that does can say which rule refused
- * which input, exactly as `ContentAdvancedInputError` does for a missing relation
- * target - and `rethrowAsHttpError` answers with all three.
+ * A file identifier a content write may not store. A `ContentInputError`, so a
+ * route that knows nothing about files still answers 400; `code` and `field`
+ * say which rule refused which input.
  */
 export class ContentFileReferenceError extends ContentInputError {
   constructor({
@@ -384,31 +379,22 @@ export class ContentFileReferenceError extends ContentInputError {
 
   readonly code: ContentFileRejection["code"];
   /**
-   * The sentence as it was written, for the response body.
-   *
-   * `Error.message` is not it: `ContentEngineError` prefixes every message with
-   * `[Content Engine] <contentTypeId>: ` so a misconfigured plugin is obvious in
-   * a log, and that prefix is exactly the internal detail a form must not show
-   * an editor. Kept beside it rather than by stripping it back off, which would
-   * be string surgery on a format that exists for the log's benefit.
+   * The sentence as it was written, for the response body. `Error.message`
+   * carries the `[Content Engine] <contentTypeId>: ` prefix, which is for logs
+   * and not for an editor.
    */
   readonly detail: string;
   readonly field: string;
 }
 
 /**
- * The `core_files` ids a revision snapshot names.
+ * The `core_files` ids a revision snapshot names, for the revision pin table: a
+ * named file has to refuse deletion while the snapshot is retained, although
+ * the content row's own foreign key stops protecting it once the field moves
+ * on.
  *
- * What the revision pin table is built from: a snapshot records
- * `{ coverImage: 42 }`, and 42 has to stay deletable-refusing for as long as that
- * snapshot is retained - the content row's own foreign key stops protecting it the
- * moment the field is pointed somewhere else.
- *
- * A gallery is recorded as `{ gallery: [7, 3, 9] }`, so every entry is pinned
- * individually. That matters more here than for a single field: removing one
- * image from a gallery drops exactly one junction row, and without a pin that
- * one file becomes deletable while every retained revision still shows it.
- * Deduplicated, so a file used by two fields of the same record is one pin.
+ * Every gallery entry is pinned individually, and a file used by two fields of
+ * the record is one pin.
  */
 export const contentSnapshotFileIds = (
   definition: AnyContentTypeDefinition,
@@ -421,12 +407,9 @@ export const contentSnapshotFileIds = (
 };
 
 /**
- * The descriptor for a file that was just uploaded.
- *
- * Built from what `StorageModel.upload` returns rather than by reading the row
- * back: the insert already returned the id, and the upload already knows the
- * stored name, media type, size and pixel dimensions. One fewer round trip, and
- * the same allowlisted shape a later read produces.
+ * The descriptor for a file that was just uploaded, built from what
+ * `StorageModel.upload` returns instead of reading the row back. The same
+ * allowlisted shape a later read produces.
  */
 export const contentFileDescriptorFromUpload = (
   result: StorageFileUploadResult,
@@ -435,8 +418,7 @@ export const contentFileDescriptorFromUpload = (
   mimeType: result.mimeType,
   name: result.name,
   size: result.size,
-  // A private upload has no public URL; the AdminCP shows it through its own
-  // staff-only route.
+  // A private upload has no public URL, only the AdminCP's staff-only route.
   url: result.url === "" ? contentPrivateAdminFileUrl(result.id) : result.url,
   ...(result.dimensions
     ? { height: result.dimensions.height, width: result.dimensions.width }

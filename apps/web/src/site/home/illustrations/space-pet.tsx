@@ -126,13 +126,13 @@ const Starship = () => (
 export const SpacePet = ({
   burst,
   className,
-  isBoosting = false,
+  isBoosting,
 }: {
   burst?: { key: number; state: PetState }
   /** Size the square scene here, for example `w-80`. */
   className?: string
   /** The ship's engine burns longer, for the moment the visitor is about to start. */
-  isBoosting?: boolean
+  isBoosting: boolean
 }) => (
   <div
     className={cn('relative aspect-square select-none', className)}

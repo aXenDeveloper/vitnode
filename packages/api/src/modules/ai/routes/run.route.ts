@@ -4,6 +4,7 @@ import {
   zodAiRunBody,
   zodAiRunResponse,
 } from "@/lib/ai/run.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 export const runAiRoute = buildRoute({
   route: {
@@ -11,24 +12,15 @@ export const runAiRoute = buildRoute({
     description: "Run a registered AI action for the signed-in user.",
     path: "/run",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodAiRunBody } },
-      },
+      body: jsonBody(zodAiRunBody),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAiRunResponse } },
-        description: "The action's validated output and safe usage metadata",
-      },
-      403: {
-        content: { "application/json": { schema: zodAiErrorBody } },
-        description: "No access to the action or the content",
-      },
-      429: {
-        content: { "application/json": { schema: zodAiErrorBody } },
-        description: "A personal limit was reached",
-      },
+      200: json(
+        zodAiRunResponse,
+        "The action's validated output and safe usage metadata",
+      ),
+      403: json(zodAiErrorBody, "No access to the action or the content"),
+      429: json(zodAiErrorBody, "A personal limit was reached"),
     },
   },
   handler: async c => {

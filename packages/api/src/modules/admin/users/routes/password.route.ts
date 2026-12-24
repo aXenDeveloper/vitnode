@@ -12,9 +12,11 @@ import { sendSecurityAlert } from "@/lib/security-alerts";
 import { PasswordModel } from "@/models/password";
 import { finishSessionRevocation } from "@/models/session-revoke";
 import { resetCredentials } from "@/models/user/reset-credentials";
+import { json, jsonBody } from "@/modules/openapi";
 import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 import { assertCanEditAdminTarget } from "../lib/assert-edit-user-permission";
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const zodSetPasswordUserAdminSchema = z.object({
   password: zodNewPassword,
@@ -32,38 +34,20 @@ export const setPasswordUserAdminRoute = buildRoute({
       params: z.object({
         id: z.string().openapi({ example: "1" }),
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodSetPasswordUserAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodSetPasswordUserAdminSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ ok: z.literal(true) }),
-          },
-        },
-        description: "Password set and every session revoked",
-      },
+      200: json(
+        z.object({ ok: z.literal(true) }),
+        "Password set and every session revoked",
+      ),
       400: {
         description: "Invalid password",
       },
       403: {
         description: "Access Denied, or password sign-in is disabled",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {

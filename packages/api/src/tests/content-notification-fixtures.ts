@@ -145,6 +145,3 @@ export const testFollowCommentContentType = defineContentType({
 });
 
 export const followTopics = createContentModel(testFollowTopicContentType);
-export const followComments = createContentModel(testFollowCommentContentType, {
-  references: { topic: () => followTopics.table.id },
-});

@@ -38,8 +38,7 @@ const harness = () => {
   };
 
   vi.spyOn(delivered, "deliveryService", "get").mockReturnValue(() => service);
-  // The public service is never reached by a delivery route - the delivery service
-  // is - but the route builder still asks the model for it.
+  // Never reached, but the route builder asks the model for it.
   vi.spyOn(delivered, "publicService", "get").mockReturnValue(() => ({
     findById: vi.fn(),
     findBySlug: vi.fn(),
@@ -81,8 +80,6 @@ describe("route generation", () => {
   });
 
   it("cannot be shadowed by a record whose slug is `delivery`", () => {
-    // `/{slug}` is one segment and every delivery path is two or three, so the two
-    // can never both match whatever order they are registered in.
     const paths = buildContentPublicRoutes(delivered, {
       pluginId: PLUGIN_ID,
     }).map(entry => entry.route.path);
@@ -125,8 +122,7 @@ describe("resolve route", () => {
 
     const response = await app.request("/delivery/resolve/old");
 
-    // A 200 carrying a redirect, not an HTTP redirect: the *frontend* issues the
-    // 308, because it owns the URL the reader is on.
+    // The frontend issues the 308: it owns the URL the reader is on.
     expect(response.status).toBe(200);
     expect(await response.json()).toStrictEqual({
       location: "/delivered-posts/new",
@@ -141,8 +137,6 @@ describe("resolve route", () => {
 
     const response = await app.request("/delivery/resolve/nope");
 
-    // A 200, so a caller distinguishes "this URL resolves to nothing" from "the
-    // delivery API is unreachable" - and so a negative is not cached as a 404.
     expect(response.status).toBe(200);
     expect(await response.json()).toStrictEqual({ type: "not_found" });
   });

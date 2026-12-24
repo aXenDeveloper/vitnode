@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { runUpdateCheckFor } from "@/lib/updates/context";
+import { json } from "@/modules/openapi";
 
 const busySchema = z.object({
   status: z.enum(["cooldown", "disabled", "interrupted", "running"]),
@@ -17,31 +18,23 @@ export const checkPluginUpdatesAdminRoute = buildRoute({
       "Check core and every installed plugin for updates and security updates now. Shares its lease with the daily cron job.",
     path: "/updates/check",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              status: z.literal("completed"),
-              sources: z.number(),
-              failedSources: z.number(),
-              components: z.number(),
-              updates: z.number(),
-              securityUpdates: z.number(),
-            }),
-          },
-        },
-        description: "The check finished",
-      },
+      200: json(
+        z.object({
+          status: z.literal("completed"),
+          sources: z.number(),
+          failedSources: z.number(),
+          components: z.number(),
+          updates: z.number(),
+          securityUpdates: z.number(),
+        }),
+        "The check finished",
+      ),
       403: { description: "Access Denied" },
-      409: {
-        content: { "application/json": { schema: busySchema } },
-        description:
-          "A check is already running, checks are turned off, or the check stopped because this instance lost its lease",
-      },
-      429: {
-        content: { "application/json": { schema: busySchema } },
-        description: "A manual check ran moments ago",
-      },
+      409: json(
+        busySchema,
+        "A check is already running, checks are turned off, or the check stopped because this instance lost its lease",
+      ),
+      429: json(busySchema, "A manual check ran moments ago"),
     },
   },
   handler: async c => {

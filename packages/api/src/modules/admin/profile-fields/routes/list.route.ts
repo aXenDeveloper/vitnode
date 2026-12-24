@@ -16,10 +16,10 @@ import {
 } from "@/lib/profile-fields/contract";
 import { profileFieldsRevision } from "@/lib/profile-fields/policy";
 import { profileFieldColumns } from "@/lib/profile-fields/service.server";
+import { json } from "@/modules/openapi";
 
 import {
   answerCounts,
-  json,
   listedStatuses,
   PROFILE_FIELD_LIST_VIEWS,
 } from "../lib/definition-input";

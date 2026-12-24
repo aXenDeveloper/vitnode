@@ -263,6 +263,19 @@ const criterionContext = (c: Context): CriterionContext => ({
   contentTypes: promotionContentTypes(c),
 });
 
+const applicationOf = (rule: PromotionRule, userId: number) =>
+  and(
+    eq(core_role_promotion_applications.ruleId, rule.id),
+    eq(core_role_promotion_applications.userId, userId),
+  );
+
+const permanentSecondaryOf = (rule: PromotionRule, userId: number) =>
+  and(
+    eq(core_users_secondary_roles.userId, userId),
+    eq(core_users_secondary_roles.roleId, rule.roleId),
+    isNull(core_users_secondary_roles.grantId),
+  );
+
 /** Applies a rule's action to one member and records it. `false` when nothing changed. */
 const applyToUser = async (
   c: Context<EnvVitNode>,
@@ -326,13 +339,7 @@ const applyToUser = async (
     } else {
       const removed = await tx
         .delete(core_users_secondary_roles)
-        .where(
-          and(
-            eq(core_users_secondary_roles.userId, userId),
-            eq(core_users_secondary_roles.roleId, rule.roleId),
-            isNull(core_users_secondary_roles.grantId),
-          ),
-        )
+        .where(permanentSecondaryOf(rule, userId))
         .returning({ roleId: core_users_secondary_roles.roleId });
       if (removed.length === 0) return false;
     }
@@ -383,12 +390,7 @@ const revertForUser = async (
       previousRoleId: core_role_promotion_applications.previousRoleId,
     })
     .from(core_role_promotion_applications)
-    .where(
-      and(
-        eq(core_role_promotion_applications.ruleId, rule.id),
-        eq(core_role_promotion_applications.userId, userId),
-      ),
-    )
+    .where(applicationOf(rule, userId))
     .limit(1);
   if (!application) return;
 
@@ -417,13 +419,7 @@ const revertForUser = async (
       } else if (rule.action === "add_secondary") {
         await tx
           .delete(core_users_secondary_roles)
-          .where(
-            and(
-              eq(core_users_secondary_roles.userId, userId),
-              eq(core_users_secondary_roles.roleId, rule.roleId),
-              isNull(core_users_secondary_roles.grantId),
-            ),
-          );
+          .where(permanentSecondaryOf(rule, userId));
       } else {
         await tx
           .insert(core_users_secondary_roles)
@@ -436,12 +432,7 @@ const revertForUser = async (
 
   await db
     .delete(core_role_promotion_applications)
-    .where(
-      and(
-        eq(core_role_promotion_applications.ruleId, rule.id),
-        eq(core_role_promotion_applications.userId, userId),
-      ),
-    );
+    .where(applicationOf(rule, userId));
   await c.get("events").emit(rolePromotionAppliedEvent, {
     action: rule.action,
     reverted: true,

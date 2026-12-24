@@ -36,13 +36,13 @@ import type {
 } from "./warnings-api";
 
 import { Person, PersonAvatar, PersonName } from "../modcp/report-tone";
+import { useReasonSchema } from "../use-reason-schema";
 import { ReasonFormFooter } from "./reason-form-footer";
 import { WarningNoteContent } from "./warning-message";
 import {
-  ACCOUNT_STATUS_QUERY_KEY,
+  invalidateStanding,
   revokeSanction,
   revokeWarning,
-  WARNINGS_QUERY_ROOT,
 } from "./warnings-api";
 
 const RevokeDialog = ({
@@ -67,20 +67,12 @@ const RevokeDialog = ({
   title: string;
 }) => {
   const t = useTranslations("core.moderation.warn");
-  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const queryClient = useQueryClient();
   const formSchema = z.object({
-    reason: z
-      .string({ error: tConfirm("reason_required") })
-      .trim()
-      .min(WARNING_LIMITS.explanationMinLength, {
-        error: tConfirm("reason_min", {
-          count: WARNING_LIMITS.explanationMinLength,
-        }),
-      })
-      .max(WARNING_LIMITS.noteMaxLength, {
-        error: tConfirm("reason_max", { count: WARNING_LIMITS.noteMaxLength }),
-      }),
+    reason: useReasonSchema(
+      WARNING_LIMITS.explanationMinLength,
+      WARNING_LIMITS.noteMaxLength,
+    ),
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
@@ -95,10 +87,7 @@ const RevokeDialog = ({
       return;
     }
     toast.success(success, { description: successDesc });
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: WARNINGS_QUERY_ROOT }),
-      queryClient.invalidateQueries({ queryKey: ACCOUNT_STATUS_QUERY_KEY }),
-    ]);
+    await invalidateStanding(queryClient);
     onClose();
   };
 

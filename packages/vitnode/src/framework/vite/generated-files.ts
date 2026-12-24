@@ -35,7 +35,6 @@ const LEGACY_FILES: Readonly<Record<string, string>> = {
   "sitemap-sources.gen.ts": GENERATED_FILES.server,
 };
 
-/** Deletes the registries an older VitNode wrote straight into `src`. */
 export const removeLegacyGeneratedFiles = async (
   appRoot: string,
 ): Promise<void> => {
@@ -67,7 +66,6 @@ const sourceFilesIn = (dir: string): string[] =>
 
 const toPosix = (path: string): string => path.split(sep).join("/");
 
-/** Where an app-relative or `@/` specifier points, without its extension. */
 const targetOf = (
   srcDir: string,
   importer: string,

@@ -10,12 +10,17 @@ import {
 import { buttonVariants } from '@vitnode/core/components/ui/button'
 import { HrefLink } from '@vitnode/core/tanstack/link'
 import { cn } from 'cn'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslations } from 'use-intl'
 
 export const AgentCopy = ({ prompt }: { prompt: string }) => {
   const t = useTranslations('site.home.agent')
   const [result, setResult] = useState<'copied' | 'error' | null>(null)
+  useEffect(() => {
+    if (result !== 'copied') return
+    const timer = window.setTimeout(() => setResult(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [result])
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(prompt)

@@ -60,6 +60,7 @@ const ManualSteps = ({
       command={value}
       copiedLabel={t('copied')}
       copyLabel={t('copy', { command: value })}
+      failedLabel={t('copy_failed')}
       isMultiline
       key={value}
       onCopy={onCopy}

@@ -19,6 +19,7 @@ import { MotionFeatures } from "@/components/motion-features";
 
 import type { LightboxItem } from "./types";
 
+import { ActionSwapIcon } from "../action-swap";
 import { LightboxSlide, type LightboxSlideHandle } from "./slide";
 import { setLightboxThumbHidden } from "./thumb";
 
@@ -108,7 +109,7 @@ const CONTROL_CLASS_NAME =
   "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-10 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none";
 /** Bare chevrons beside the counter: the bottom gradient already gives contrast. */
 const NAV_CONTROL_CLASS_NAME =
-  "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-white outline-none transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 disabled:pointer-events-none disabled:opacity-30 motion-reduce:transition-none";
+  "[&_svg_path[opacity]]:hidden pointer-events-auto flex size-11 cursor-pointer items-center justify-center rounded-full text-white outline-none transition-[background-color,scale,opacity] duration-150 ease-out hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 aria-disabled:pointer-events-none aria-disabled:opacity-30 motion-reduce:transition-none";
 
 /**
  * The full-screen viewer of a {@link LightboxGroup}: a carousel of pictures
@@ -307,19 +308,19 @@ export const LightboxDialog = ({
                     onClick={() => activeSlide()?.toggleZoom()}
                     type="button"
                   >
-                    {zoomed ? (
-                      <MagnifyingGlassMinusIcon
-                        aria-hidden="true"
-                        className="size-5"
-                        weight="duotone"
-                      />
-                    ) : (
-                      <MagnifyingGlassPlusIcon
-                        aria-hidden="true"
-                        className="size-5"
-                        weight="duotone"
-                      />
-                    )}
+                    <ActionSwapIcon value={zoomed ? "out" : "in"}>
+                      {zoomed ? (
+                        <MagnifyingGlassMinusIcon
+                          className="size-5"
+                          weight="duotone"
+                        />
+                      ) : (
+                        <MagnifyingGlassPlusIcon
+                          className="size-5"
+                          weight="duotone"
+                        />
+                      )}
+                    </ActionSwapIcon>
                   </button>
                   <DialogPrimitive.Close
                     aria-label={tGlobal("close")}
@@ -339,11 +340,11 @@ export const LightboxDialog = ({
                 {total > 1 ? (
                   <div className="flex items-center gap-2">
                     <button
+                      aria-disabled={selected === 0}
                       aria-label={t("previous")}
                       className={NAV_CONTROL_CLASS_NAME}
-                      disabled={selected === 0}
                       onClick={() => {
-                        go(selected - 1);
+                        if (selected > 0) go(selected - 1);
                       }}
                       type="button"
                     >
@@ -374,11 +375,11 @@ export const LightboxDialog = ({
                       </span>
                     </p>
                     <button
+                      aria-disabled={selected === total - 1}
                       aria-label={t("next")}
                       className={NAV_CONTROL_CLASS_NAME}
-                      disabled={selected === total - 1}
                       onClick={() => {
-                        go(selected + 1);
+                        if (selected < total - 1) go(selected + 1);
                       }}
                       type="button"
                     >

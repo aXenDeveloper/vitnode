@@ -29,36 +29,23 @@ export const assertContentPreviewIsServable = (): void => {
 
 /**
  * Where a preview link points, as something a person can paste into a browser.
+ * In order:
  *
- * Three branches, in order, and the order is the point - a reviewer should land
- * on a **page**, and the JSON endpoint is what is left when there is no page to
- * land on:
+ * 1. `editorial.preview.pathTemplate` - a page written to render previews.
+ * 2. The record's own canonical page, carrying `?preview=<token>`, for a
+ *   content type with `delivery`, so the reviewer sees the real layout.
+ * 3. The generated JSON endpoint, when there is no page to link at.
  *
- * 1. **`editorial.preview.pathTemplate`** - a page written specifically to render
- *    previews. An explicit answer always wins.
- * 2. **The record's own canonical page**, carrying `?preview=<token>`. A content
- *    type with `delivery` already has a public URL per record, and the page that
- *    renders the published record is the right place to render the draft: the
- *    reviewer sees the real layout rather than a preview-shaped copy of it, and
- *    nobody has to write a second page to get there.
- * 3. **The generated JSON endpoint**, for a content type with no delivery layer
- *    and no preview page. Honest rather than helpful: there is no page to link at.
- *
- * Absolute in every branch, and branches 1 and 2 resolve against a **different
- * origin** from branch 3, because they are served by different processes. A page
- * lives in the web app and the endpoint on the API; assuming those share a host
- * is exactly the assumption a split deployment breaks, and a relative path would
- * resolve against whichever one the AdminCP happened to be on.
+ * Absolute in every branch: 1 and 2 resolve against the web app's origin and 3
+ * against the API's, which a split deployment keeps on different hosts.
  *
  * `split`/`join` rather than `String.replace`, so a `$` in the encoded token
- * cannot be read as a replacement pattern. `defineContentType` has already proven
- * the template holds exactly one `{token}`.
+ * cannot be read as a replacement pattern. `defineContentType` has proven the
+ * template holds exactly one `{token}`.
  *
- * `locale` is a query parameter rather than a second placeholder, and both halves
- * of the system read it from there: the generated public preview route resolves
- * its locale exactly the way every other public read does, and a preview page
- * passes the same value to `contentPreviewFetch`. It is omitted on the canonical
- * page, whose URL already carries the language.
+ * `locale` is a query parameter, which the public preview route and
+ * `contentPreviewFetch` both read. It is omitted on the canonical page, whose
+ * URL already carries the language.
  */
 export const contentPreviewUrl = ({
   definition,
@@ -74,11 +61,9 @@ export const contentPreviewUrl = ({
   pluginId: string;
   routing: ContentLocaleRouting;
   /**
-   * The record's public slug, which is what turns a preview into a link to the
-   * record's own page.
-   *
-   * Absent - or empty, for a row written straight into the database - falls
-   * through to the JSON endpoint rather than linking at a list page.
+   * The record's public slug, which turns a preview into a link to its own
+   * page. Absent or empty falls through to the JSON endpoint rather than
+   * linking at a list page.
    */
   slug?: null | string;
   token: string;

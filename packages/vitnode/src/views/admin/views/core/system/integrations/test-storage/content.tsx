@@ -40,7 +40,6 @@ export const ContentTestStorage = () => {
         path: "/test-storage-upload",
         method: "post",
         formData,
-        options: { credentials: "include" },
       });
       if (!res.ok) throw new Error(await res.text());
 

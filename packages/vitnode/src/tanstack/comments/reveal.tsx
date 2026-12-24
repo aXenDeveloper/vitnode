@@ -18,7 +18,7 @@ const ENTER_TRANSITION = {
 
 const EXIT_TRANSITION = {
   default: { bounce: 0, duration: 0.22, type: "spring" },
-  opacity: { duration: 0.12, ease: "easeIn" },
+  opacity: { duration: 0.12, ease: "easeOut" },
 } as const;
 
 const REDUCED_TRANSITION = {

@@ -21,8 +21,8 @@ type Featured = keyof typeof films
 
 export const PluginPoster = ({ slug }: { slug: Featured }) => {
   const t = useTranslations('site.home.shelf')
-  const { name, views } = pluginEntry(slug)
-  const screen = SCREENS[views[0].screen]
+  const { name, screen: screenKey } = pluginEntry(slug)
+  const screen = SCREENS[screenKey]
   const preview = useRef<HTMLVideoElement>(null)
   const { src, poster } = films[slug]
   const [open, setOpen] = useState(false)

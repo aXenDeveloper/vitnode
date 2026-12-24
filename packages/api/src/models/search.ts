@@ -295,10 +295,8 @@ export interface SearchResult {
 
 export interface SearchProviderCapabilities {
   authorBoost: boolean;
-
   canonicalStorage?: boolean;
   facets: boolean;
-
   languageScopedDelete?: boolean;
   /**
    * `search` and `countByType` honour `SearchQueryParams.tagIds` (every id
@@ -319,11 +317,8 @@ export interface SearchIndexerPage {
 export type LegacySearchIndexerPage = SearchDocument[];
 
 export type SearchIndexerLoadResult =
-  // The one intentional use of the deprecated shape: this union is what keeps
-  // pre-Stage-3 indexers compiling, so the lint rule has nothing to warn about
-  // here. Every *other* reference should be flagged.
-
-  LegacySearchIndexerPage | SearchIndexerPage;
+  | LegacySearchIndexerPage
+  | SearchIndexerPage;
 
 /**
  * Rebuilds one item type's search documents from its source, page by page,
@@ -417,6 +412,11 @@ export const assertSearchProviderCapabilities = (
   );
 };
 
+/** Some documents of a bulk write were refused; the rest were written. */
+export class SearchDocumentsRejectedError extends Error {
+  override name = "SearchDocumentsRejectedError";
+}
+
 /**
  * A pluggable search engine. The {@link SearchModel} owns the canonical
  * `core_search_index` table for every provider, so a provider that queries that
@@ -425,6 +425,7 @@ export const assertSearchProviderCapabilities = (
  * mutations into their own store and answer `search` from it.
  */
 export interface SearchProviderApiPlugin {
+  /** Throws {@link SearchDocumentsRejectedError} when only some were refused. */
   bulkIndex: (c: Context, docs: SearchDocument[]) => Promise<void>;
   capabilities?: SearchProviderCapabilities;
   clear: (c: Context, itemType?: string) => Promise<void>;
@@ -595,11 +596,7 @@ export class SearchModel {
 
     return edges.map(edge => {
       const authorIds = idsOf(edge);
-      const authors = authorIds.flatMap(id => {
-        const author = byId.get(id);
-
-        return author ? [author] : [];
-      });
+      const authors = authorIds.flatMap(id => byId.get(id) ?? []);
 
       return {
         ...edge,
@@ -678,6 +675,19 @@ export class SearchModel {
     }
 
     return { itemId: contentIdKey(doc.containerId), itemType: parentType };
+  }
+
+  /** Documents as they are stored: plain text, owned, scoped and tagged. */
+  private async prepare(docs: SearchDocument[]): Promise<SearchDocument[]> {
+    return await withContentSearchTags(
+      this.c,
+      await withContentSearchAccessScopes(
+        this.c,
+        docs.map(doc =>
+          this.resolveOwner({ ...doc, content: stripHtml(doc.content) }),
+        ),
+      ),
+    );
   }
 
   private provider(): SearchProviderApiPlugin {
@@ -962,24 +972,12 @@ export class SearchModel {
     if (topAuthorIds.length === 0) return [];
 
     const byId = await this.authorsById(topAuthorIds);
-    return topAuthorIds.flatMap(authorId => {
-      const author = byId.get(authorId);
-
-      return author ? [author] : [];
-    });
+    return topAuthorIds.flatMap(id => byId.get(id) ?? []);
   }
 
   /** {@link SearchModel.index} for many documents at once. */
   async bulkIndex(docs: SearchDocument[]): Promise<void> {
-    const clean = await withContentSearchTags(
-      this.c,
-      await withContentSearchAccessScopes(
-        this.c,
-        docs.map(doc =>
-          this.resolveOwner({ ...doc, content: stripHtml(doc.content) }),
-        ),
-      ),
-    );
+    const clean = await this.prepare(docs);
 
     await this.upsertRows(clean);
     await this.provider().bulkIndex(this.c, clean);
@@ -1164,16 +1162,7 @@ export class SearchModel {
    * `core_search_index`; the provider mirrors it.
    */
   async index(doc: SearchDocument): Promise<void> {
-    const [clean] = await withContentSearchTags(
-      this.c,
-      await withContentSearchAccessScopes(this.c, [
-        this.resolveOwner({
-          ...doc,
-          content: stripHtml(doc.content),
-        }),
-      ]),
-    );
-
+    const [clean] = await this.prepare([doc]);
     const commentParent = await this.newCommentParent(clean);
 
     await this.upsertRows([clean]);

@@ -18,7 +18,6 @@ export const saveWidgetSettingsInBrowser = async ({
       args: { body: { settings, widgetId } },
       method: "put",
       module: "admin/dashboard",
-      options: { credentials: "include" },
       path: "/widget-settings",
     });
 

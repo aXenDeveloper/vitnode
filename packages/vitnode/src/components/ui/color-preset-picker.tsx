@@ -39,7 +39,7 @@ const ColorPresetSwatch = ({
     <RadioPrimitive.Root
       aria-label={t(preset.id)}
       className={cn(
-        "focus-visible:outline-ring ease-fluid inset-ring-foreground/10 relative aspect-square w-full cursor-pointer rounded-full inset-ring transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-90",
+        "focus-visible:outline-ring ease-fluid inset-ring-foreground/10 relative aspect-square w-full cursor-pointer rounded-full inset-ring transition-transform duration-150 after:absolute after:-inset-1 after:rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:active:scale-90",
         !preset.value && "bg-foreground",
       )}
       style={preset.value ? { backgroundColor: preset.value } : undefined}

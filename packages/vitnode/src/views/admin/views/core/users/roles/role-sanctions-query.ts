@@ -7,12 +7,12 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
   adminErrorCodeOf,
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_ROLES_SCREEN,
   adminScopedQueryKey,
@@ -26,15 +26,8 @@ const fetchAdminRoleSanctions = async (roleId: number) => {
     module: "admin/roles",
     path: "/{id}/sanctions",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a role's restrictions",
-      `id=${roleId}`,
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "a role's restrictions", `id=${roleId}`);
 };
 
 export type AdminRoleSanctions = Awaited<
@@ -74,38 +67,32 @@ export const applyAdminRoleSanction = async (
   roleId: number,
   body: ApplyAdminRoleSanctionInput,
 ): Promise<AdminMutationResult<AdminRoleSanctions>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as AdminRoleSanctions,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { id: roleId } },
         method: "post",
         module: "admin/roles",
-        options: { credentials: "include" },
         path: "/{id}/sanctions",
       }),
-  });
+  );
 
 export const revokeAdminRoleSanction = async (
   roleId: number,
   sanctionId: number,
   reason: string,
 ): Promise<AdminMutationResult<AdminRoleSanctions>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as AdminRoleSanctions,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { reason }, params: { id: roleId, sanctionId } },
         method: "post",
         module: "admin/roles",
-        options: { credentials: "include" },
         path: "/{id}/sanctions/{sanctionId}/revoke",
       }),
-  });
+  );
 
 const ERRORS = [
   "already_revoked",

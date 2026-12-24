@@ -1,14 +1,7 @@
 import { spinner as createSpinner, log } from "@clack/prompts";
 import { existsSync } from "node:fs";
-import {
-  copyFile,
-  cp,
-  mkdir,
-  readFile,
-  rename,
-  writeFile,
-} from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { cp, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import color from "picocolors";
 
@@ -23,6 +16,7 @@ import { isFolderEmpty } from "../helpers/is-folder-empty.js";
 import { createAgentsFiles } from "./agents-md.js";
 import { createDockerFiles } from "./create-docker.js";
 import { createPackageJSON } from "./create-package-json.js";
+import { createReadme } from "./create-readme.js";
 import { addOfficialPlugins } from "./official-plugins.js";
 import { gateDevOnDatabase } from "./turbo-config.js";
 
@@ -74,15 +68,15 @@ export const createVitNode = async ({
   install,
   docker,
   mode,
-  monorepo,
+  monorepo: wantsMonorepo,
   plugins,
 }: CreateCliReturn & {
   appName: string;
   root: string;
 }) => {
-  const __filename = fileURLToPath(import.meta.url);
-  const __dirname = dirname(__filename);
-  const templatePath = join(__dirname, "..", "..", "..", "copy-of-vitnode-app");
+  const templatePath = fileURLToPath(
+    new URL("../../../copy-of-vitnode-app", import.meta.url),
+  );
   if (!existsSync(templatePath)) {
     log.error(
       `${color.red("Error!")} Template path ${color.cyan(templatePath)} does not exist.`,
@@ -103,64 +97,32 @@ export const createVitNode = async ({
     `Creating a new VitNode app in ${color.green(root)}. Using ${color.green(packageManager)}...`,
   );
 
-  const monorepoStructure = {
-    api: join(root, "apps", "api"),
-    web: join(root, "apps", "web"),
-  };
-
-  spinner.message("Preparing the project structure...");
-  if (monorepo || mode === "apiMonorepo") {
-    monorepo = true;
-    const dirsToCreate: string[] = [];
-    if (mode === "apiMonorepo" || (monorepo && mode === "onlyApi")) {
-      dirsToCreate.push(monorepoStructure.api);
-    }
-    if (mode === "apiMonorepo" || (monorepo && mode === "singleApp")) {
-      dirsToCreate.push(monorepoStructure.web);
-    }
-    await Promise.all(
-      dirsToCreate.map(async dir => mkdir(dir, { recursive: true })),
-    );
-  }
+  const monorepo = !!wantsMonorepo || mode === "apiMonorepo";
+  const hasApi = mode !== "singleApp";
+  const hasWeb = mode !== "onlyApi";
+  const apiDir = monorepo ? join(root, "apps", "api") : root;
+  const webDir = monorepo ? join(root, "apps", "web") : root;
 
   spinner.message("Copying files...");
   await cp(join(templatePath, ".vscode"), join(root, ".vscode"), {
     recursive: true,
   });
-  if (mode === "singleApp") {
-    const destination = monorepo ? monorepoStructure.web : root;
+  if (hasWeb) {
+    await cp(join(templatePath, "root"), webDir, { recursive: true });
+  }
 
-    /**
-     * `root` first, then `api-single-app` over the top - sequentially, because
-     * they land in the *same* directory and the order is what decides the
-     * bytes.
-     *
-     * It was one `Promise.all`, which is a race whenever the two trees share a
-     * path. They shared two: `.gitignore_template` and `.env.example`. The
-     * overlay's copies were stale - missing `.output`, `.nitro` and the
-     * generated `src/*.gen.ts`, and dropping `VITNODE_API_URL` and
-     * `CRON_SECRET` from the environment - so which of the two a new project got
-     * depended on which `cp` finished last. Both are deleted; `root` owns every
-     * generic host file and `api-single-app` is a true overlay of API-specific
-     * additions.
-     *
-     * The order stays explicit anyway. There is nothing overlapping left to
-     * decide, but "the overlay is applied over the base" is the contract, and it
-     * is the one an author adding a file to either tree needs to be able to
-     * rely on.
-     */
-    await cp(join(templatePath, "root"), destination, { recursive: true });
-    await cp(join(templatePath, "api-single-app"), destination, {
+  if (mode === "singleApp") {
+    // An overlay of API-specific files, so it goes over `root`, never beside it.
+    await cp(join(templatePath, "api-single-app"), webDir, {
       recursive: true,
     });
 
     // Cloudflare Workers: the Worker preset, the realtime hub's Wrangler
     // config and a per-request database client, over the same app.
     if (deploy === "cloudflare") {
-      await cp(join(templatePath, "cloudflare"), destination, {
-        recursive: true,
-      });
-      const wranglerPath = join(destination, "wrangler.jsonc");
+      await cp(join(templatePath, "cloudflare"), webDir, { recursive: true });
+
+      const wranglerPath = join(webDir, "wrangler.jsonc");
       await writeFile(
         wranglerPath,
         (await readFile(wranglerPath, "utf-8")).replace(
@@ -168,76 +130,46 @@ export const createVitNode = async ({
           workerNameOf(appName),
         ),
       );
-      const gitignorePath = join(destination, ".gitignore_template");
+
+      const gitignorePath = join(webDir, ".gitignore_template");
       await writeFile(
         gitignorePath,
         (await readFile(gitignorePath, "utf-8")) + CLOUDFLARE_GITIGNORE,
       );
     }
-  } else if (mode === "apiMonorepo") {
-    // Two different destinations, so these genuinely are independent.
-    await Promise.all([
-      cp(join(templatePath, "root"), monorepoStructure.web, {
-        recursive: true,
-      }),
-      cp(join(templatePath, "api"), monorepoStructure.api, {
-        recursive: true,
-      }),
-    ]);
+  }
 
+  if (hasApi) {
+    await cp(join(templatePath, "api"), apiDir, { recursive: true });
     if (deploy === "bun") {
-      await cp(join(templatePath, "api-bun"), monorepoStructure.api, {
-        recursive: true,
-      });
-    }
-  } else if (mode === "onlyApi") {
-    await cp(
-      join(templatePath, "api"),
-      monorepo ? monorepoStructure.api : root,
-      {
-        recursive: true,
-      },
-    );
-
-    if (deploy === "bun") {
-      await cp(
-        join(templatePath, "api-bun"),
-        monorepo ? monorepoStructure.api : root,
-        {
-          recursive: true,
-        },
-      );
+      await cp(join(templatePath, "api-bun"), apiDir, { recursive: true });
     }
   }
 
-  if (mode === "apiMonorepo" || (monorepo && mode !== "singleApp")) {
-    await cp(join(templatePath, "monorepo"), root, {
+  if (monorepo) {
+    const workspacePath = join(templatePath, "monorepo");
+    // `apps` holds the env files of a separate API and web app. A single app
+    // already has its own, and an API alone has no web app.
+    const skipped =
+      mode === "singleApp"
+        ? join(workspacePath, "apps")
+        : mode === "onlyApi"
+          ? join(workspacePath, "apps", "web")
+          : null;
+    await cp(workspacePath, root, {
+      filter: source => source !== skipped,
       recursive: true,
     });
-  } else if (monorepo && mode === "singleApp") {
-    // Copy only the necessary monorepo files, excluding the api folder
-    await copyFile(
-      join(templatePath, "monorepo", "turbo.json"),
-      join(root, "turbo.json"),
-    );
-    await copyFile(
-      join(templatePath, "monorepo", ".gitignore_template"),
-      join(root, ".gitignore_template"),
-    );
-  }
-  if (monorepo) {
+
     // The package names `createPackageJSON` gives the two apps.
     await gateDevOnDatabase({
-      databaseOwner: mode === "singleApp" ? "web" : "api",
+      databaseOwner: hasApi ? "api" : "web",
       root,
     });
   }
 
-  if (deploy === "bun" && mode !== "onlyApi") {
-    const viteConfigPath = join(
-      monorepo || mode === "apiMonorepo" ? monorepoStructure.web : root,
-      "vite.config.ts",
-    );
+  if (deploy === "bun" && hasWeb) {
+    const viteConfigPath = join(webDir, "vite.config.ts");
     const viteConfig = await readFile(viteConfigPath, "utf-8");
     const withBunPreset = viteConfig.replace(
       NITRO_PLUGIN_LINE,
@@ -253,45 +185,20 @@ export const createVitNode = async ({
 
   if (oxlint) {
     spinner.message("Copying Oxlint & Oxfmt files...");
-    if (monorepo) {
-      if (existsSync(monorepoStructure.api)) {
-        await cp(join(templatePath, "oxlint"), monorepoStructure.api, {
-          recursive: true,
-        });
-      }
-      if (existsSync(monorepoStructure.web)) {
-        await cp(join(templatePath, "oxlint-react"), monorepoStructure.web, {
-          recursive: true,
-        });
-      }
-    } else {
-      if (mode === "onlyApi") {
-        await cp(join(templatePath, "oxlint"), root, {
-          recursive: true,
-        });
-      } else if (mode === "singleApp") {
-        await cp(join(templatePath, "oxlint-react"), root, {
-          recursive: true,
-        });
-      }
+    if (hasApi) {
+      await cp(join(templatePath, "oxlint"), apiDir, { recursive: true });
+    }
+    if (hasWeb) {
+      await cp(join(templatePath, "oxlint-react"), webDir, {
+        recursive: true,
+      });
     }
   }
 
   spinner.message("Renaming special files...");
-  await rename(join(root, ".gitignore_template"), join(root, ".gitignore"));
-  if (mode === "apiMonorepo" || monorepo) {
-    if (existsSync(join(monorepoStructure.api, ".gitignore_template"))) {
-      await rename(
-        join(monorepoStructure.api, ".gitignore_template"),
-        join(monorepoStructure.api, ".gitignore"),
-      );
-    }
-    if (existsSync(join(monorepoStructure.web, ".gitignore_template"))) {
-      await rename(
-        join(monorepoStructure.web, ".gitignore_template"),
-        join(monorepoStructure.web, ".gitignore"),
-      );
-    }
+  for (const dir of new Set([apiDir, root, webDir])) {
+    const template = join(dir, ".gitignore_template");
+    if (existsSync(template)) await rename(template, join(dir, ".gitignore"));
   }
 
   if (plugins.length > 0) {
@@ -324,7 +231,7 @@ export const createVitNode = async ({
     plugins,
   });
 
-  if ((mode === "apiMonorepo" || monorepo) && packageManager === "pnpm") {
+  if (monorepo && packageManager === "pnpm") {
     spinner.message("Creating pnpm-workspace.yaml...");
     const pnpmWorkspaceContent = `packages:\n  - 'apps/*'\n  - 'plugins/*'\n`;
     await writeFile(join(root, "pnpm-workspace.yaml"), pnpmWorkspaceContent);
@@ -332,18 +239,17 @@ export const createVitNode = async ({
 
   if (docker) {
     spinner.message("Copying docker files...");
-    await copyFile(
+    const dockerCompose = await readFile(
       join(templatePath, "docker", "docker-compose.yml"),
+      "utf-8",
+    );
+    await writeFile(
       join(root, "docker-compose.yml"),
+      dockerCompose.replaceAll(
+        "vitnode_postgres_dev",
+        `${appName}_vitnode_postgres_dev`,
+      ),
     );
-
-    const dockerComposePath = join(root, "docker-compose.yml");
-    const dockerComposeContent = await readFile(dockerComposePath, "utf-8");
-    const updatedContent = dockerComposeContent.replace(
-      /vitnode_postgres_dev/g,
-      `${appName}_vitnode_postgres_dev`,
-    );
-    await writeFile(dockerComposePath, updatedContent);
 
     // A Worker is deployed with Wrangler, not as a container.
     if (deploy !== "cloudflare") {
@@ -352,7 +258,7 @@ export const createVitNode = async ({
         appName,
         deploy,
         mode,
-        monorepo: !!monorepo,
+        monorepo,
         packageManager,
         pmVersion: pmVersions[packageManager],
         root,
@@ -366,12 +272,8 @@ export const createVitNode = async ({
   // relative path has to climb further. pnpm links the package into the app's
   // own `node_modules`, where the committed path is already correct.
   spinner.message("Updating VitNode paths...");
-  if (
-    (mode === "apiMonorepo" || monorepo) &&
-    packageManager === "npm" &&
-    mode !== "onlyApi"
-  ) {
-    const stylesPath = join(monorepoStructure.web, "src", "styles.css");
+  if (monorepo && packageManager === "npm" && hasWeb) {
+    const stylesPath = join(webDir, "src", "styles.css");
     const stylesContent = await readFile(stylesPath, "utf-8");
     await writeFile(
       stylesPath,
@@ -384,9 +286,9 @@ export const createVitNode = async ({
 
   if (mode === "apiMonorepo") {
     spinner.message("Setting up environment variables...");
-    const envExamplePath = join(monorepoStructure.web, ".env.example");
+    const envExamplePath = join(webDir, ".env.example");
     if (existsSync(envExamplePath)) {
-      await rename(envExamplePath, join(monorepoStructure.web, ".env"));
+      await rename(envExamplePath, join(webDir, ".env"));
     }
   }
 
@@ -401,71 +303,21 @@ export const createVitNode = async ({
     // Before git, so the schema's first migration is in the initial commit.
     spinner.message("Generating the first database migration...");
     const migration = await generateInitialMigration({
-      cwd:
-        mode === "apiMonorepo" || (monorepo && mode === "onlyApi")
-          ? monorepoStructure.api
-          : monorepo
-            ? monorepoStructure.web
-            : root,
+      cwd: hasApi ? apiDir : webDir,
       root,
     });
     if (!migration.ok) migrationFailure = migration.output;
-
-    spinner.message("Preparing README...");
-    await copyFile(join(templatePath, "README.md"), join(root, "README.md"));
-    let readmeContent = await readFile(join(root, "README.md"), "utf-8");
-    readmeContent = readmeContent.replaceAll("pnpm", packageManager);
-
-    let startUrlsText = "[http://localhost:3000](http://localhost:3000)";
-    if (mode === "onlyApi") {
-      startUrlsText = "[http://localhost:8000](http://localhost:8000)";
-    } else if (mode === "apiMonorepo") {
-      startUrlsText =
-        "[http://localhost:3000](http://localhost:3000) for the Web app and [http://localhost:8000](http://localhost:8000) for the API";
-    }
-
-    readmeContent = readmeContent.replace("{{START_URLS}}", startUrlsText);
-    if (deploy === "cloudflare") {
-      const run = packageManager === "npm" ? "npm run" : packageManager;
-      readmeContent += `
-## Deploy to Cloudflare Workers
-
-\`${run} dev\` runs the app on Node for development. To run the real Worker,
-with WebSockets served by the \`VitNodeRealtimeHub\` Durable Object, copy
-\`.dev.vars.example\` to \`.dev.vars\`, then:
-
-\`\`\`bash
-${run} build
-${run} preview
-\`\`\`
-
-To deploy, set each secret once with
-\`npx wrangler secret put POSTGRES_URL\`,
-then run \`${run} check:cloudflare\` (a dry run) and
-\`${run} deploy:cloudflare\`. See
-[Cloudflare Workers](https://vitnode.com/docs/dev/deployments/cloud/cloudflare) in the docs.
-`;
-    }
-    if (docker && deploy !== "cloudflare") {
-      readmeContent += `
-## Deploy with Docker
-
-\`Dockerfile\` builds the production image and \`docker-compose.prod.yml\` runs
-it with PostgreSQL, Redis and a one-off migration job. Put
-\`POSTGRES_PASSWORD\`, \`REDIS_PASSWORD\`, \`VITNODE_WEB_URL\` and \`CRON_SECRET\`${
-        mode === "apiMonorepo" ? " (and `VITNODE_API_URL`)" : ""
-      }
-in \`.env.production\`, then:
-
-\`\`\`bash
-docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-\`\`\`
-
-See [Docker](https://vitnode.com/docs/dev/deployments/docker) in the docs.
-`;
-    }
-    await writeFile(join(root, "README.md"), readmeContent);
   }
+
+  spinner.message("Preparing README...");
+  await createReadme({
+    root,
+    templatePath,
+    deploy,
+    docker,
+    mode,
+    packageManager,
+  });
 
   let gitResult: InitGitResult | undefined;
   if (git) {

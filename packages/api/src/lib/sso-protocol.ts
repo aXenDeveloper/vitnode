@@ -66,7 +66,8 @@ export const requestSsoProviderJson = async <TValue>({
     response = await fetch(url, {
       ...init,
       headers: { Accept: "application/json", ...init?.headers },
-      redirect: "error",
+      // Workers reject "error". An unfollowed redirect is not `ok`, so it fails.
+      redirect: "manual",
       signal: AbortSignal.timeout(SSO_PROVIDER_TIMEOUT_MS),
     });
   } catch {

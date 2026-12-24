@@ -8,12 +8,9 @@ import { manifest } from "@vitnode/api/manifest";
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
-import {
-  type AdminMutationResult,
-  runAdminApiMutation,
-} from "@/views/admin/views/core/shared/admin-mutation";
+import { runAdminAction } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export type AdminSiteStatus = z.infer<typeof zodSiteStatusAdmin>;
 
@@ -28,11 +25,8 @@ export const adminSiteStatusQueryOptions = () =>
         module: "admin/site",
         path: "/status",
       });
-      if (!response.ok) {
-        throw new AdminRequestError(response.status, "the site status");
-      }
 
-      return await response.json();
+      return await readAdminJson(response, "the site status");
     },
     queryKey: adminSiteStatusQueryKey,
     retry: false,
@@ -40,19 +34,14 @@ export const adminSiteStatusQueryOptions = () =>
     staleTime: RECORD_STALE_TIME,
   });
 
-export const updateAdminSiteStatus = async (
-  body: SiteStatusUpdate,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+export const updateAdminSiteStatus = async (body: SiteStatusUpdate) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body },
         method: "put",
         module: "admin/site",
-        options: { credentials: "include" },
         path: "/status",
       }),
-  });
+  );

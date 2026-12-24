@@ -8,6 +8,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_DASHBOARD_SCREEN,
   adminScopedQueryRoot,
@@ -31,9 +32,7 @@ export const fetchDashboardLayout: DashboardLayoutFetcher = async () => {
     path: "/",
   });
 
-  if (!response.ok) return [];
-
-  return (await response.json()).widgets;
+  return (await readAdminJson(response, "the dashboard layout")).widgets;
 };
 
 export const dashboardLayoutQueryKey = (adminUserId: AdminIdentity) =>
@@ -71,7 +70,6 @@ export const saveDashboardLayoutInBrowser = async ({
       },
       method: "put",
       module: "admin/dashboard",
-      options: { credentials: "include" },
       path: "/layout",
     });
 

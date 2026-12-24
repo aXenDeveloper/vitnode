@@ -1,12 +1,11 @@
 import type React from "react";
 
 import { ColorPicker } from "@/components/ui/color-picker";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 /**
  * A color picker for an `AutoForm` string field. Stores a CSS color string -
@@ -21,27 +20,19 @@ export const AutoFormColor = ({
   tip,
   otherProps: { isOptional },
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element the rest props spread into.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
   ...props
 }: ItemAutoFormComponentProps &
   Omit<React.ComponentProps<typeof ColorPicker>, "onChange" | "value">) => {
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <FormControl>
         <ColorPicker
           onBlur={field.onBlur}
@@ -50,9 +41,6 @@ export const AutoFormColor = ({
           {...props}
         />
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

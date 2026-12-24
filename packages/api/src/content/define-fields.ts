@@ -42,14 +42,12 @@ const SLUG_SOURCE_KINDS = new Set<ContentFieldDescriptor["kind"]>(["text"]);
 const hasWritableFallback = (fieldValue: ContentFieldDescriptor): boolean => {
   if (fieldValue.kind === "dateTime") return fieldValue.defaultNow;
   if (fieldValue.kind === "blocks") return true;
-  // A group is writable because its leaves are - `resolveContentAdvanced`
-  // proves each of them is nullable or defaulted when the group is optional.
-  // A collection is writable because the empty set is its default.
+  // `resolveContentAdvanced` proves an optional group's leaves nullable or
+  // defaulted; a collection defaults to the empty set.
   if (fieldValue.kind === "group" || fieldValue.kind === "repeatable") {
     return true;
   }
-  // A to-many reference of either kind is writable for the same reason a
-  // repeatable is: the empty set is its default.
+  // A to-many reference defaults to the empty set.
   if (fieldValue.kind === "relation" || fieldValue.kind === "user") {
     return fieldValue.multiple;
   }
@@ -58,11 +56,8 @@ const hasWritableFallback = (fieldValue: ContentFieldDescriptor): boolean => {
   if (fieldValue.kind === "slug") {
     return fieldValue.source !== undefined || fieldValue.generated;
   }
-  // A single file has no default and cannot have one: a column default would be
-  // a `core_files.id` written into the definition, pointing at a row that exists
-  // on one installation and not on the next. `assertField` says so in words. A
-  // to-many file field *is* writable, for the same reason a to-many relation is:
-  // the empty set is its default, and it has no column to default at all.
+  // A single file has no default: it would be a `core_files.id` that exists on
+  // one installation only. A to-many file field defaults to the empty set.
   if (fieldValue.kind === "file") return fieldValue.multiple;
   if (fieldValue.kind === "richText") return false;
   if (fieldValue.kind === "container") return fieldValue.nullable;
@@ -198,11 +193,10 @@ const assertFileField = (
     });
   }
 
-  // Refused here rather than only by `resolveContentLocalization`, so the message
-  // names the reason instead of listing the kinds that may be localized: one file
-  // per language would need a translation column holding a foreign key, a
-  // per-locale upload route and a per-locale deletion rule - and a cover image is
-  // one image whatever language the caption is in. Translate the *alt text*.
+  // Refused here rather than only by `resolveContentLocalization`, so the
+  // message names the reason: one file per language would need a per-locale
+  // foreign key, upload route and deletion rule. Translate the alt text
+  // instead.
   if (fieldValue.localized === true) {
     throw new ContentEngineError(
       `File field "${name}" is \`localized: true\`, which is not supported. A file is one object with one storage key; pair it with a localized text field for the alt text or caption instead.`,
@@ -210,9 +204,8 @@ const assertFileField = (
     );
   }
 
-  // A to-many file field is neither, and must not be: `resolveContentAdvanced`
-  // refuses `required` and `nullable` on one, because the empty set is what "no
-  // files" looks like and a junction row has no column to be null.
+  // `resolveContentAdvanced` refuses `required` and `nullable` on a to-many
+  // file field: the empty set already means "no files".
   if (fieldValue.multiple) return;
 
   if (!fieldValue.required && !fieldValue.nullable) {
@@ -325,8 +318,8 @@ export const assertField = (
   name: string,
   fieldValue: ContentFieldDescriptor,
 ): void => {
-  // Before the generic writability check below, which would otherwise tell the
-  // author to add a default value a file field structurally cannot have.
+  // Before the writability check, which would ask for a default value a file
+  // field cannot have.
   if (fieldValue.kind === "file") {
     assertFileField(id, name, fieldValue);
   }
@@ -335,8 +328,8 @@ export const assertField = (
     assertContainerField(id, name, fieldValue);
   }
 
-  // Before the generic writability check, which would otherwise ask a to-one
-  // self-relation for a default value instead of saying why it must be nullable.
+  // Before the writability check, which would ask for a default value instead
+  // of saying why a to-one self-relation must be nullable.
   if (fieldValue.kind === "relation") {
     assertRelationField(id, name, fieldValue);
   }
@@ -350,16 +343,14 @@ export const assertField = (
     }
   }
 
-  // A to-many reference is checked by `resolveContentAdvanced` instead: it is
-  // never nullable by construction, and `"set null"` means something different
-  // for a junction row than for a column - so the message has to be different
-  // too, and there is only one place it can be.
+  // `resolveContentAdvanced` checks a to-many reference: `"set null"` means
+  // something else for a junction row, so the message differs.
   if (
     (fieldValue.kind === "relation" || fieldValue.kind === "user") &&
     !fieldValue.multiple
   ) {
-    // Postgres would accept the definition and then fail at delete time, when
-    // it tries to write NULL into a NOT NULL column.
+    // Postgres accepts this and fails at delete time, writing NULL into NOT
+    // NULL.
     if (fieldValue.onDelete === "set null" && !fieldValue.nullable) {
       throw new ContentEngineError(
         `Field "${name}" is \`onDelete: "set null"\` but not nullable, so deleting the referenced row would violate NOT NULL. Add \`nullable: true\`, or switch to \`onDelete: "restrict"\` or \`"cascade"\`.`,

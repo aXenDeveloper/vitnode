@@ -475,22 +475,6 @@ const auditView = (overrides: SiteSettingsSavedOverrides) => ({
     .join(","),
 });
 
-const AUDITED = [
-  "appIcon",
-  "backgroundColor",
-  "description",
-  "favicon",
-  "homeTitle",
-  "logo",
-  "logoDark",
-  "overridden",
-  "shortName",
-  "siteName",
-  "socialImage",
-  "themeColor",
-  "twitterSite",
-] as const;
-
 /**
  * Replaces the overrides in one transaction, against the revision the form
  * was loaded at: a stale revision is refused (`conflict`), concurrent first
@@ -567,7 +551,6 @@ export const saveSiteSettings = async (
       changes: auditDiff({
         after: auditView(overrides),
         before: auditView(before.overrides),
-        include: AUDITED,
       }),
       target: {
         id: "site_general",

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { SsoEmailCompletionModel } from "@/models/sso-email-completion";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { USER_EMAIL_MAX_LENGTH } from "../../lib/credential-limits";
 import { pendingFailure } from "../lib/pending-failure";
@@ -25,21 +26,15 @@ export const ssoPendingEmailRoute = buildRoute({
     path: "/pending/{providerId}/email",
     request: {
       params: providerParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSsoPendingEmailSchema } },
-      },
+      body: jsonBody(zodSsoPendingEmailSchema),
     },
     responses: {
       201: { description: "Link sent" },
-      400: {
-        content: { "application/json": { schema: zodPendingError } },
-        description: "No live pending sign-in in this browser",
-      },
-      429: {
-        content: { "application/json": { schema: zodPendingError } },
-        description: "Too many emails, or the last one was sent moments ago",
-      },
+      400: json(zodPendingError, "No live pending sign-in in this browser"),
+      429: json(
+        zodPendingError,
+        "Too many emails, or the last one was sent moments ago",
+      ),
     },
   },
   handler: async c => {

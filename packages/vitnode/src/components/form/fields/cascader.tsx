@@ -1,9 +1,8 @@
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
 import { Cascader } from "../../ui/cascader";
-import { FormControl, FormMessage } from "../../ui/form";
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { FormControl } from "../../ui/form";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 type CascaderProps = React.ComponentProps<typeof Cascader>;
 
@@ -26,22 +25,19 @@ export const AutoFormCascader = ({
   options,
   onValueChange,
   showClear,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
-  // oxlint-disable-next-line no-unused-vars
-  children,
+  itemParams: _itemParams,
+  multiLang: _multiLang,
+  children: _children,
   ...props
 }: ItemAutoFormComponentProps &
   Omit<CascaderProps, "defaultValue" | "value">) => (
-  <>
-    {!!label && (
-      <AutoFormLabel isOptional={isOptional} labelRight={labelRight} tip={tip}>
-        {label}
-      </AutoFormLabel>
-    )}
-
+  <AutoFormFieldFrame
+    description={description}
+    isOptional={isOptional}
+    label={label}
+    labelRight={labelRight}
+    tip={tip}
+  >
     <FormControl>
       <Cascader
         onValueChange={(value, path) => {
@@ -55,8 +51,5 @@ export const AutoFormCascader = ({
         {...props}
       />
     </FormControl>
-
-    {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-    <FormMessage />
-  </>
+  </AutoFormFieldFrame>
 );

@@ -10,8 +10,8 @@ import type { AdminUserRole } from "@/views/admin/views/core/users/list/users-qu
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_USERS_SCREEN,
   adminScopedQueryKey,
@@ -78,11 +78,7 @@ export const fetchAdminUser: AdminUserFetcher = async id => {
     path: "/{id}",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "a user", `id=${id}`);
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "a user", `id=${id}`);
 };
 
 export const adminUserQueryKey = ({

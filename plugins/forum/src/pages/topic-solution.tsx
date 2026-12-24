@@ -147,7 +147,7 @@ export const TopicSolutionSummary = ({ topicId }: { topicId: number }) => {
           </IgnoredContent>
 
           <a
-            className="text-primary inline-flex w-fit items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+            className="text-primary relative inline-flex w-fit items-center gap-1 text-sm font-medium underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3"
             href={`#${commentAnchorId(solution.slug)}`}
             onClick={followAnswer}
           >
@@ -180,7 +180,7 @@ export const TopicSolutionBadge = ({ topicId }: { topicId: number }) => {
     >
       {solution ? (
         <a
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-3 pointer-coarse:min-h-11"
           href={`#${commentAnchorId(solution.slug)}`}
           onClick={followAnswer}
         >

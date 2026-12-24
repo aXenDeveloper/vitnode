@@ -41,7 +41,6 @@ export const deleteAdminFileInBrowser: DeleteAdminFile = async ({
       },
       method: "delete",
       module: "admin/files",
-      options: { credentials: "include" },
       path: "/{id}",
     });
 

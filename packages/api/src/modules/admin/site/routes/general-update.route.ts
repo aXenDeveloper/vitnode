@@ -10,6 +10,7 @@ import {
   saveSiteSettings,
   throwSiteSettingsSaveError,
 } from "@/lib/site-settings.server";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { zodSiteSettingsError, zodSiteSettingsSaved } from "../general.schema";
 
@@ -21,26 +22,18 @@ export const updateSiteSettingsAdminRoute = buildRoute({
       "Replace the General settings overrides in one save, against the revision the form was loaded at. Absent keys inherit the code defaults; `null` clears an optional text (Admin only).",
     path: "/general",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodSiteSettingsUpdate } },
-      },
+      body: jsonBody(zodSiteSettingsUpdate),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteSettingsSaved } },
-        description: "Saved, or nothing to save",
-      },
-      400: {
-        content: { "application/json": { schema: zodSiteSettingsError } },
-        description:
-          "A referenced image is missing, private or of the wrong kind",
-      },
-      409: {
-        content: { "application/json": { schema: zodSiteSettingsError } },
-        description:
-          "The settings were saved by someone else since the form loaded",
-      },
+      200: json(zodSiteSettingsSaved, "Saved, or nothing to save"),
+      400: json(
+        zodSiteSettingsError,
+        "A referenced image is missing, private or of the wrong kind",
+      ),
+      409: json(
+        zodSiteSettingsError,
+        "The settings were saved by someone else since the form loaded",
+      ),
     },
   },
   handler: async c => {

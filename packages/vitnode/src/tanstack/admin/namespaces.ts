@@ -94,6 +94,7 @@ export const ADMIN_USER_NAMESPACES = [
   "core.global",
   "core.profile_fields",
   "core.search",
+  "core.tags",
 ] as const;
 
 export const ADMIN_USERS_NAMESPACES = [

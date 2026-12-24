@@ -64,6 +64,7 @@ const VerifyEmailButton = ({
       }}
       variant="outline"
     >
+      <SealCheckIcon aria-hidden weight="duotone" />
       {t("action")}
     </Button>
   );

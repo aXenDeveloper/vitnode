@@ -123,9 +123,8 @@ export const contentSearchDrift = async (
     };
   });
 
-  // The total is part of *both* verdicts, not decoration on the provider one:
-  // a canonical row in a locale nothing expects is a ghost too, and the grouped
-  // query above already sees every locale the table holds.
+  // The total is part of both verdicts: a canonical row in a locale nothing
+  // expects is a ghost too, and the query above sees every stored locale.
   const canonicalHealthy =
     canonicalIndexedTotal === expectedTotal &&
     locales.every(entry => entry.canonicalHealthy);
@@ -198,8 +197,7 @@ const providerCounts = async (
     for (const locale of locales) {
       const counted = await search.countDocuments({
         itemType: contentTypeId,
-        // The empty locale is what a language-agnostic document is stored
-        // under, and it is a real value to filter on rather than "any".
+        // `""` is what a language-agnostic document is stored under, not "any".
         languageCode: locale,
       });
       if (counted === null) return unverified;
@@ -246,11 +244,8 @@ const logDiagnosticFailure = async (
 };
 
 /**
- * How many documents this content type's rows *should* produce, per locale.
- *
- * `publication` is what makes a row indexable at all, so a content type without
- * it has nothing to expect and returns an empty map rather than counting every
- * draft - the indexer would not have written them either.
+ * How many documents this content type's rows should produce, per locale. Empty
+ * without `publication`: the indexer writes nothing for it either.
  */
 const expectedDocuments = async (
   c: Context,
@@ -270,8 +265,7 @@ const expectedDocuments = async (
       .from(model.table)
       .where(publishedCondition(published));
 
-    // The empty locale, because that is the `languageCode` a non-localized
-    // document is stored under - not a missing value, an actual `''`.
+    // A non-localized document is stored under an actual `''`.
     return new Map([["", row?.value ?? 0]]);
   }
 
@@ -304,9 +298,8 @@ const expectedDocuments = async (
   const byLocale = new Map<string, number>();
   for (const row of rows) {
     const locale = localeOf.get(row.languageId as number);
-    // A translation whose language row is gone indexes under no locale, so it is
-    // expected to produce no document - which is exactly what the indexer does
-    // with it. Counting it here would report permanent drift nothing can repair.
+    // A translation whose language row is gone is not indexed, so counting it
+    // would report permanent drift nothing can repair.
     if (locale === undefined) continue;
 
     const key = normalizeContentLocale(locale);
@@ -319,10 +312,7 @@ const expectedDocuments = async (
 export interface ContentScheduleHealth {
   /**
    * Transitions that committed but whose announcements have not been delivered.
-   *
-   * The number worth alerting on: the record *is* published, and nobody has been
-   * told. The effects task retries on the queue's backoff, so a non-zero value
-   * that stays non-zero is an outage rather than a blip.
+   * The effects task retries, so a value that stays non-zero is an outage.
    */
   failedEffects: number;
   /** Bookings still waiting to fire. */
@@ -331,12 +321,7 @@ export interface ContentScheduleHealth {
   withErrors: number;
 }
 
-/**
- * Schedule health for a set of content types, in one query.
- *
- * Grouped rather than looped: an install with thirty schedulable content types
- * should cost one aggregate, not thirty round trips.
- */
+/** Schedule health for a set of content types, in one grouped query. */
 export const contentScheduleHealth = async (
   c: Context,
   contentTypeIds: readonly string[],
@@ -387,38 +372,25 @@ export interface ContentTypeDiagnostic {
 export interface ContentEngineDiagnostics {
   contentTypes: ContentTypeDiagnostic[];
   /**
-   * Whether anything scheduled committed and was never announced.
-   *
-   * A *pending* schedule is normal - it has not fired yet - and so is a pending
-   * one whose last attempt threw, because the transition has not happened and
-   * the queue is still retrying it. `effectsError` is the one that matters: the
-   * record **is** published and nobody was told, and no amount of waiting fixes
-   * it on its own.
+   * Whether anything scheduled committed and was never announced. A pending
+   * schedule is normal, even after a failed attempt: the queue is retrying it.
+   * With `effectsError` the record is published, nobody was told, and waiting
+   * does not fix it.
    */
   effectsHealthy: boolean;
-  /**
-   * `searchHealthy && effectsHealthy`.
-   *
-   * Explicit dimensions rather than one number, because `healthy: true` beside
-   * `failedEffects: 15` is worse than no answer - it tells an operator to stop
-   * looking.
-   */
+  /** `searchHealthy && effectsHealthy`. */
   healthy: boolean;
   /**
-   * Whether every searchable content type agrees with the database - in the
-   * canonical table **and** in the active provider.
-   *
-   * A provider that offers no diagnostics leaves this `false`: unverified is not
-   * healthy, and the per-content-type `provider.verified` says which it was.
+   * Whether every searchable content type agrees with the database, in the
+   * canonical table and in the active provider. A provider without diagnostics
+   * leaves this `false`: see the per-content-type `provider.verified`.
    */
   searchHealthy: boolean;
 }
 
 /**
- * One pass over every registered content type.
- *
- * Sorted by id so two calls - and two processes - report the same order, which
- * is what makes a diff between them readable.
+ * One pass over every registered content type, sorted by id so two calls - and
+ * two processes - report the same order.
  */
 export const contentEngineDiagnostics = async (
   c: Context,

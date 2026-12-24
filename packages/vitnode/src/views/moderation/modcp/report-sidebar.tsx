@@ -1,4 +1,5 @@
 import {
+  ArrowClockwiseIcon,
   CaretDownIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -6,6 +7,7 @@ import {
   PuzzlePieceIcon,
   TrashIcon,
   UserCheckIcon,
+  UserPlusIcon,
 } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -16,13 +18,6 @@ import { useTranslations } from "use-intl";
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { DateFormat } from "@/components/date-format";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,11 +41,7 @@ import {
   runReportAction,
 } from "../moderation-mutations";
 import { modcpAssigneesQueryOptions } from "./modcp-query";
-import {
-  ReopenReportForm,
-  ResolveReportForm,
-  useReportFailure,
-} from "./report-forms";
+import { ReportFormDialog, useReportFailure } from "./report-forms";
 import {
   Chip,
   Person,
@@ -60,74 +51,16 @@ import {
   TONE_SURFACE,
 } from "./report-tone";
 
-type Dialogs = "close" | "reopen" | null;
-
 interface ReportContext {
   data: ModcpReportDetail;
   onDone: () => Promise<void>;
   userId: number;
 }
 
-const ActionDialogs = ({
-  data,
-  dialog: openDialog,
-  onDone,
-  setDialog,
-}: ReportContext & {
-  dialog: Dialogs;
-  setDialog: (next: Dialogs) => void;
-}) => {
-  const t = useTranslations("core.moderation.modcp.detail");
-  const dialog = useLastPresent(openDialog);
-  const { report } = data;
-  const finish = async () => {
-    setDialog(null);
-    await onDone();
-  };
-
-  return (
-    <Dialog
-      onOpenChange={open => {
-        if (!open) setDialog(null);
-      }}
-      open={openDialog !== null}
-    >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {dialog === "reopen"
-              ? t("reopen.dialog_title", { id: report.id })
-              : t("resolve.dialog_title", { id: report.id })}
-          </DialogTitle>
-          <DialogDescription>
-            {dialog === "reopen"
-              ? t("reopen.dialog_desc")
-              : t("resolve.success_desc")}
-          </DialogDescription>
-        </DialogHeader>
-        {dialog === "reopen" ? (
-          <ReopenReportForm
-            expectedVersion={report.version}
-            id={report.id}
-            onDone={finish}
-          />
-        ) : (
-          <ResolveReportForm
-            defaultResolution={data.current.hidden ? "action_taken" : undefined}
-            expectedVersion={report.version}
-            id={report.id}
-            onDone={finish}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-};
-
 const StatusButton = ({ data, onDone, userId }: ReportContext) => {
   const t = useTranslations("core.moderation");
   const fail = useReportFailure();
-  const [dialog, setDialog] = React.useState<Dialogs>(null);
+  const [dialog, setDialog] = React.useState<"reopen" | "resolve" | null>(null);
   const [isRunning, setIsRunning] = React.useState(false);
   const { report } = data;
   const isMine = data.assignee?.id === userId;
@@ -200,7 +133,7 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           {
             label: t("modcp.detail.status.close"),
             run: () => {
-              setDialog("close");
+              setDialog("resolve");
             },
             to: "done",
           },
@@ -255,12 +188,17 @@ const StatusButton = ({ data, onDone, userId }: ReportContext) => {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <ActionDialogs
-        data={data}
-        dialog={dialog}
-        onDone={onDone}
-        setDialog={setDialog}
-        userId={userId}
+      <ReportFormDialog
+        defaultResolution={data.current.hidden ? "action_taken" : undefined}
+        kind={dialog}
+        onClose={() => {
+          setDialog(null);
+        }}
+        onDone={async () => {
+          setDialog(null);
+          await onDone();
+        }}
+        report={report}
       />
     </>
   );
@@ -365,6 +303,7 @@ const FieldRow = ({
 
 export const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
   const t = useTranslations("core.moderation.modcp.detail");
+  const tErrors = useTranslations("core.global.errors");
   const fail = useReportFailure();
   const { report } = data;
   const canChange = data.permissions.manage && report.status !== "done";
@@ -372,6 +311,8 @@ export const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
     ...modcpAssigneesQueryOptions(report.id),
     enabled: canChange,
   });
+  // A retry goes back to pending; the row stays until moderators arrive.
+  const assigneesFailed = !assignees.data && assignees.errorUpdateCount > 0;
   const canTakeIt =
     canChange &&
     data.assignee?.id !== userId &&
@@ -468,6 +409,24 @@ export const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
+            {assigneesFailed ? (
+              <>
+                <p
+                  className="text-muted-foreground px-2 py-1.5 text-sm text-pretty"
+                  role="alert"
+                >
+                  {t("details.assignees_load_failed")}
+                </p>
+                <DropdownMenuItem
+                  closeOnClick={false}
+                  disabled={assignees.isFetching}
+                  onClick={() => void assignees.refetch()}
+                >
+                  <ArrowClockwiseIcon aria-hidden />
+                  {tErrors("try_again")}
+                </DropdownMenuItem>
+              </>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
@@ -483,6 +442,7 @@ export const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
           size="xs"
           variant="link"
         >
+          <UserPlusIcon aria-hidden weight="duotone" />
           {t("details.assign_to_me")}
         </Button>
       ) : null}

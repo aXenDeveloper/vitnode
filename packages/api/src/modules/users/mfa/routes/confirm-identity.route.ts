@@ -7,6 +7,7 @@ import {
 } from "@/models/identity-confirmation";
 import { acceptMfaCode, hasTotp } from "@/models/mfa";
 import { PasskeyError, PasskeyModel } from "@/models/passkey";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { passkeyFailure } from "../../passkeys/lib/failure";
 import {
@@ -17,12 +18,10 @@ import {
 import { requireSessionUser } from "../lib/identity";
 import { MFA_INVALID, MFA_LOCKED_RESPONSE, zodMfaCode } from "../mfa.schema";
 
-const CONFIRMED_RESPONSE = {
-  content: {
-    "application/json": { schema: z.object({ ok: z.literal(true) }) },
-  },
-  description: "Confirmed for this session, for 10 minutes",
-};
+const CONFIRMED_RESPONSE = json(
+  z.object({ ok: z.literal(true) }),
+  "Confirmed for this session, for 10 minutes",
+);
 
 /**
  * The "confirm it's you" routes, once for the normal session (`users/mfa`) and
@@ -42,32 +41,19 @@ export const buildIdentityConfirmationRoutes = ({
         "Confirm it is you with an authenticator code or an unused recovery code. Covers actions that answer `403 IDENTITY_CONFIRMATION_REQUIRED` for 10 minutes, in this session only.",
       path: "/confirm",
       request: {
-        body: {
-          required: true,
-          content: {
-            "application/json": { schema: z.object({ code: zodMfaCode }) },
-          },
-        },
+        body: jsonBody(z.object({ code: zodMfaCode })),
       },
       responses: {
         200: CONFIRMED_RESPONSE,
-        400: {
-          content: {
-            "application/json": {
-              schema: z.object({ error: z.literal(MFA_INVALID) }),
-            },
-          },
-          description: "The code is wrong, expired or already used",
-        },
+        400: json(
+          z.object({ error: z.literal(MFA_INVALID) }),
+          "The code is wrong, expired or already used",
+        ),
         401: { description: "Not signed in" },
-        404: {
-          content: {
-            "application/json": {
-              schema: z.object({ error: z.literal("not_enabled") }),
-            },
-          },
-          description: "Two-factor sign-in is not on, so nothing asks for this",
-        },
+        404: json(
+          z.object({ error: z.literal("not_enabled") }),
+          "Two-factor sign-in is not on, so nothing asks for this",
+        ),
         ...MFA_LOCKED_RESPONSE,
       },
     },
@@ -97,14 +83,10 @@ export const buildIdentityConfirmationRoutes = ({
         "Start confirming it is you with a passkey. Issues a two-minute, single-use challenge for this member's passkeys only.",
       path: "/confirm/passkey/options",
       responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: zodPasskeyAuthenticationOptionsSchema,
-            },
-          },
-          description: "WebAuthn request options for the browser",
-        },
+        200: json(
+          zodPasskeyAuthenticationOptionsSchema,
+          "WebAuthn request options for the browser",
+        ),
         ...PASSKEY_ERROR_RESPONSES,
       },
     },
@@ -136,16 +118,11 @@ export const buildIdentityConfirmationRoutes = ({
         "Finish confirming it is you with one of your own user-verified passkeys. Covers the same actions as `POST /confirm`.",
       path: "/confirm/passkey",
       request: {
-        body: {
-          required: true,
-          content: {
-            "application/json": {
-              schema: z.object({
-                response: zodPasskeyAuthenticationResponseSchema,
-              }),
-            },
-          },
-        },
+        body: jsonBody(
+          z.object({
+            response: zodPasskeyAuthenticationResponseSchema,
+          }),
+        ),
       },
       responses: {
         200: CONFIRMED_RESPONSE,

@@ -18,6 +18,7 @@ import type {
 } from "./sso-connections-query";
 
 import { previewFieldState } from "./profile-field-state";
+import { useSsoFailureToast } from "./sso-start-feedback";
 
 const previewFieldId = (field: SsoProfileField) => `preview_${field}`;
 
@@ -87,7 +88,7 @@ export const ImportPreviewForm = ({
   providers: SsoConnectionProvider[];
 }) => {
   const t = useTranslations("core.auth.settings.sso");
-  const tErrors = useTranslations("core.global.errors");
+  const showFailure = useSsoFailureToast(providerName);
   const selectable = preview.fields.filter(isSelectable);
   const blocked = preview.fields.filter(field => !isSelectable(field));
   const nameOf = (id: string) =>
@@ -120,23 +121,8 @@ export const ImportPreviewForm = ({
     const result = await onApply({ fields, providerId });
 
     if (!result.ok) {
-      if (result.failure === "server_error") {
-        toast.error(tErrors("title"), {
-          description: tErrors("internal_server_error"),
-        });
-
-        return;
-      }
-
-      toast.error(
-        t(`errors.${result.failure}.title`, { provider: providerName }),
-        {
-          description: t(`errors.${result.failure}.desc`, {
-            provider: providerName,
-          }),
-        },
-      );
-      onClose();
+      showFailure(result.failure);
+      if (result.failure !== "server_error") onClose();
 
       return;
     }

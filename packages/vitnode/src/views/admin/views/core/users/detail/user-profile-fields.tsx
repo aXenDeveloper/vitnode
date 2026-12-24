@@ -1,4 +1,5 @@
 import {
+  ArrowClockwiseIcon,
   ListDashesIcon,
   PencilIcon,
   WarningCircleIcon,
@@ -10,9 +11,10 @@ import { useLocale, useTranslations } from "use-intl";
 import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 import { ProfileFieldAudienceBadge } from "@/views/profile-fields/profile-field-audience-badge";
 import { ProfileFieldGroups } from "@/views/profile-fields/profile-field-groups";
 import { ProfileFieldValue } from "@/views/profile-fields/profile-field-value";
@@ -22,7 +24,6 @@ import {
 } from "@/views/profile-fields/profile-fields-query";
 
 import { EditSheetContent } from "./edit-sheet-content";
-import { DetailFrame } from "./user-profile-cards";
 import {
   adminUserProfileFieldsQueryOptions,
   updateAdminUserProfileFields,
@@ -48,6 +49,7 @@ export const UserProfileFieldsCard = ({
 }) => {
   const t = useTranslations("admin.user.show.profile_fields");
   const tFields = useTranslations("core.profile_fields");
+  const tError = useTranslations("core.global.errors");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [open, setOpen] = React.useState(false);
@@ -68,19 +70,9 @@ export const UserProfileFieldsCard = ({
       action={
         canEdit && query.data ? (
           <Dialog onOpenChange={setOpen} open={open}>
-            <TooltipWithContent text={t("edit")}>
-              <DialogTrigger
-                render={
-                  <Button
-                    aria-label={t("edit")}
-                    size="icon-sm"
-                    variant="ghost"
-                  />
-                }
-              >
-                <PencilIcon aria-hidden weight="duotone" />
-              </DialogTrigger>
-            </TooltipWithContent>
+            <IconDialogTrigger tooltip={t("edit")}>
+              <PencilIcon aria-hidden weight="duotone" />
+            </IconDialogTrigger>
             <EditSheetContent description={t("edit_desc")} title={t("title")}>
               <UserProfileFieldsForm
                 data={query.data}
@@ -106,13 +98,23 @@ export const UserProfileFieldsCard = ({
           <Skeleton className="h-10 w-full" />
         </div>
       ) : query.isError ? (
-        <p
-          className="text-muted-foreground flex items-center gap-2 text-sm"
-          role="alert"
-        >
-          <WarningCircleIcon aria-hidden weight="duotone" />
-          {t("load_error")}
-        </p>
+        <div className="flex flex-col items-start gap-3" role="alert">
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+            <WarningCircleIcon aria-hidden weight="duotone" />
+            {t("load_error")}
+          </p>
+          <Button
+            isLoading={query.isFetching}
+            onClick={() => {
+              void query.refetch();
+            }}
+            size="sm"
+            variant="outline"
+          >
+            <ArrowClockwiseIcon aria-hidden />
+            {tError("try_again")}
+          </Button>
+        </div>
       ) : (
         <div className="flex min-w-0 flex-col gap-5">
           <ProfileFieldGroups fields={fields}>

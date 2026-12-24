@@ -7,19 +7,18 @@ import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-
 
 import { ConfirmActionAlertDialog } from "@/components/confirm-action/confirm-action-alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { formatAiPoints } from "@/lib/ai/format-points";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
-import { DetailFrame } from "@/views/admin/views/core/users/detail/user-profile-cards";
+import { DetailFrame } from "@/views/admin/views/core/shared/detail-frame";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
 import type { AdminAiUserOverride } from "../ai-query";
 import type { AiUserOverrideFormProps } from "./user-override-form";
@@ -91,19 +90,9 @@ export const AiUserOverrideCardContent = ({
         canManage ? (
           <>
             <Dialog>
-              <TooltipWithContent text={t("edit")}>
-                <DialogTrigger
-                  render={
-                    <Button
-                      aria-label={t("edit")}
-                      size="icon-sm"
-                      variant="ghost"
-                    />
-                  }
-                >
-                  <PencilIcon aria-hidden weight="duotone" />
-                </DialogTrigger>
-              </TooltipWithContent>
+              <IconDialogTrigger tooltip={t("edit")}>
+                <PencilIcon aria-hidden weight="duotone" />
+              </IconDialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>{t("edit")}</DialogTitle>
@@ -120,18 +109,15 @@ export const AiUserOverrideCardContent = ({
             </Dialog>
             {override ? (
               <>
-                <TooltipWithContent text={t("remove.title")}>
-                  <Button
-                    aria-label={t("remove.title")}
-                    onClick={() => {
-                      setRemoveOpen(true);
-                    }}
-                    size="icon-sm"
-                    variant="ghost"
-                  >
-                    <TrashIcon aria-hidden weight="duotone" />
-                  </Button>
-                </TooltipWithContent>
+                <IconAction
+                  onClick={() => {
+                    setRemoveOpen(true);
+                  }}
+                  size="icon-sm"
+                  tooltip={t("remove.title")}
+                >
+                  <TrashIcon aria-hidden weight="duotone" />
+                </IconAction>
                 <ConfirmActionAlertDialog
                   description={t("remove.desc")}
                   icon={<TrashIcon aria-hidden weight="duotone" />}

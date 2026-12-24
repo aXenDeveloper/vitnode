@@ -35,13 +35,7 @@ export const USER_HEADER_HREF = {
 export const userProfileHref = (nameCode: string): string =>
   `/users/${encodeURIComponent(nameCode)}`;
 
-/**
- * One item in the user menu.
- *
- * `key` is both the React key and the `core.global.user_bar` message key, which
- * is deliberate: an item cannot exist without a label, and a second field
- * holding the same string is a second thing to keep in step.
- */
+/** One item in the user menu; `key` is also its `core.global.user_bar` message key. */
 export interface UserHeaderMenuItem {
   href: string;
   Icon: PhosphorIcon;
@@ -58,13 +52,9 @@ export type UserHeaderMenuItemKey =
   | "settings";
 
 /**
- * The signed-in visitor's menu, grouped exactly as it is drawn.
- *
- * Groups rather than a flat list because the separators are part of the design
- * and are not per-item: the account links are one block, the staff link its own,
- * and sign-out - which is not a link and so is not here - a third that the
- * component always appends. An empty group is never returned, so the component
- * can put a separator after every one of them without ever drawing a stray rule.
+ * The signed-in visitor's menu in groups, with a separator after each: account
+ * links, then staff links. Never returns an empty group; the component adds
+ * sign-out itself.
  */
 export const userHeaderMenu = (
   user: UserHeaderUser,
@@ -79,27 +69,22 @@ export const userHeaderMenu = (
     { href: USER_HEADER_HREF.settings, Icon: GearSixIcon, key: "settings" },
   ];
 
-  const staff: UserHeaderMenuItem[] = [
-    ...(user.isModerator
-      ? [
-          {
-            href: USER_HEADER_HREF.modCp,
-            Icon: ShieldIcon,
-            key: "mod_cp" as const,
-          },
-        ]
-      : []),
-    ...(user.isAdmin
-      ? [
-          {
-            href: USER_HEADER_HREF.adminCp,
-            Icon: KeyIcon,
-            key: "admin_cp" as const,
-            newTab: true,
-          },
-        ]
-      : []),
-  ];
+  const staff: UserHeaderMenuItem[] = [];
+  if (user.isModerator) {
+    staff.push({
+      href: USER_HEADER_HREF.modCp,
+      Icon: ShieldIcon,
+      key: "mod_cp",
+    });
+  }
+  if (user.isAdmin) {
+    staff.push({
+      href: USER_HEADER_HREF.adminCp,
+      Icon: KeyIcon,
+      key: "admin_cp",
+      newTab: true,
+    });
+  }
 
   return staff.length > 0 ? [account, staff] : [account];
 };

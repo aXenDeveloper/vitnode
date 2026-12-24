@@ -88,11 +88,8 @@ export const buildContentTranslationRoutes = <
     buildService(c);
 
   /**
-   * The editorial layer, for the routes that only exist when there is one.
-   *
-   * A 500 rather than a graceful degradation: every caller below is behind the
-   * `editorial.enabled` check that decides whether the route is built at all, so
-   * reaching this is a wiring bug in the engine and not something a request did.
+   * The editorial layer, for routes only built with `editorial.enabled`: a 500,
+   * because reaching the throw is a wiring bug in the engine.
    */
   const editorial = (
     c: Context,
@@ -107,12 +104,9 @@ export const buildContentTranslationRoutes = <
   };
 
   /**
-   * The locale from the URL, length-checked and nothing more.
-   *
-   * Deliberately not pattern-matched: an unknown locale and a malformed one are
-   * both answered by the resolver with the same 404, so a stricter regex here
-   * would only move the same outcome earlier. The value is a bound parameter,
-   * never an identifier.
+   * The locale from the URL, length-checked only: the resolver answers an
+   * unknown locale and a malformed one with the same 404, and the value is a
+   * bound parameter.
    */
   const locale = (c: Context): string => {
     const value = c.req.param("locale") ?? "";
@@ -123,11 +117,9 @@ export const buildContentTranslationRoutes = <
     return value;
   };
 
-  // A localized content type with `delivery.redirects` can also refuse a slug that
-  // another record's URL history owns, which answers in the delivery union rather
-  // than this one - see `withTranslationHttpErrors` for why the two are different
-  // facts. Declared as a union so both shapes are in the generated document, and a
-  // client written before Stage 8 still parses the arms it knows.
+  // `delivery.redirects` adds a slug another record's URL history owns, in the
+  // delivery union - see `withTranslationHttpErrors`. A union, so both shapes
+  // are in the generated document.
   const conflict = jsonResponse(
     definition.delivery.enabled && definition.delivery.redirects.enabled
       ? z.union([zodContentTranslationConflict, zodContentDeliveryConflict])
@@ -142,11 +134,8 @@ export const buildContentTranslationRoutes = <
   };
 
   /**
-   * Announces one translation mutation, once its transaction has committed.
-   *
-   * Every write route funnels through this rather than calling the effects
-   * directly, so "emit exactly one event per real mutation, and none for a no-op"
-   * is stated once. The outcome carries `changed`, and the effects respect it.
+   * Announces one translation mutation, once its transaction has committed. The
+   * effects respect `changed`, so a no-op emits nothing.
    */
   const announce = async (
     c: Context,
@@ -175,12 +164,9 @@ export const buildContentTranslationRoutes = <
       },
     },
     handler: async c => {
-      // Every language of one record, in one query. The AdminCP edit form's
-      // localized inputs each carry their own language switcher, so they need the
-      // whole set up front - reading it locale by locale would be one round trip
-      // per language to open one record. Additive to the metadata this route has
-      // always returned, so a client that only reads `version` and `status` is
-      // unaffected.
+      // Every language of one record in one query: each localized input of the
+      // edit form has its own language switcher, so it needs the whole set up
+      // front.
       const edges = await translations(c).findManyRowsForItem(
         contentIdentifier(c, definition),
       );
@@ -240,9 +226,8 @@ export const buildContentTranslationRoutes = <
       const target = locale(c);
       const { values } = await readJson(c, translationSchemas.createEnvelope);
 
-      // A new translation is always a draft. Publishing it is a separate,
-      // separately permissioned step - a translator finishing a Polish copy must
-      // not put it on the internet by pressing save.
+      // A new translation is always a draft: publishing it is a separate,
+      // separately permissioned step.
       const outcome = await withTranslationHttpErrors(
         "create",
         async () =>
@@ -355,14 +340,11 @@ export const buildContentTranslationRoutes = <
   });
 
   /**
-   * The default-locale translation is not deletable, which is why this route
-   * declares a 409 rather than treating it as a 400: the request is well formed,
-   * and the reason it is refused is a state the client can read off the content
-   * type and act on.
+   * The default-locale translation is not deletable: a 409, because the request
+   * is well formed and the refusal is a state the client can act on.
    *
-   * The body carries `expectedVersion` for the same reason the editorial delete
-   * does: a delete is the widest possible overwrite, and a confirmation dialog
-   * cannot ask about a change the person has not seen.
+   * The body carries `expectedVersion` as the editorial delete does: a
+   * confirmation dialog cannot ask about a change the person has not seen.
    */
   const remove = buildRoute({
     pluginId,
@@ -417,20 +399,10 @@ export const buildContentTranslationRoutes = <
     },
   });
 
-  // -------------------------------------------------------------------------
-  // Lifecycle: only with `publication`, which is what a translation status is
-  // subordinate to. Without it the columns do not exist and there is nothing to
-  // move.
-  //
-  // Publication is independent of `editorial`, and these routes are gated on it
-  // alone: a translation's status column exists because `publication` put it
-  // there, so requiring history in order to *move* it would give a content type
-  // lifecycle columns and no generated way to reach them. With `editorial` the
-  // transition additionally captures a revision, in the same transaction as the
-  // write; without it, it does not. Everything after the write - the event, the
-  // search document, the outcome the AdminCP invalidates from - is the same on
-  // both paths, which is why they meet again at `announce`.
-  // -------------------------------------------------------------------------
+  // Gated on `publication` alone, not on `editorial`: the translation's status
+  // column exists because of it, and requiring history to move it would leave
+  // no generated way to reach it. With `editorial` the transition also captures
+  // a revision in the write's transaction. Both paths meet again at `announce`.
 
   const transitionRoute = (action: "publish" | "unpublish") =>
     buildRoute({
@@ -505,10 +477,6 @@ export const buildContentTranslationRoutes = <
       },
     });
 
-  // -------------------------------------------------------------------------
-  // History: only with `editorial`.
-  // -------------------------------------------------------------------------
-
   const revisionParams = z.object({
     id: model.schemas.params.shape.id,
     locale: z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH),
@@ -535,9 +503,8 @@ export const buildContentTranslationRoutes = <
     handler: async c => {
       const { cursor, first } = revisionQuery.parse(c.req.query());
 
-      // Scoped to the locale in the URL, so the English history is unreachable
-      // from the Polish tab - the model filters on `languageId`, it is not a
-      // post-filter over a wider read.
+      // The model filters on `languageId`, so the English history is
+      // unreachable from the Polish tab.
       const page = await withTranslationHttpErrors(
         "read",
         async () =>
@@ -660,22 +627,14 @@ export const buildContentTranslationRoutes = <
     });
 
   /**
-   * Mints a preview link for one language.
+   * Mints a preview link for one language. Like `POST /{id}/preview`, but it
+   * freezes both halves of the page: the record's newest shared revision and
+   * this locale's newest translation revision.
    *
-   * The localized counterpart of `POST /{id}/preview`, and it freezes **both**
-   * halves of the page: the record's newest shared revision and this locale's
-   * newest translation revision. A preview says "this is what the page looked
-   * like when I shared the link", and a localized page is built from two rows -
-   * freezing one of them would let the other drift underneath the reviewer.
-   *
-   * `can_view`, exactly like the base preview route: a preview shows what the
-   * public route would show, so anyone allowed to read the record in the AdminCP
-   * is already allowed to see it. The link is the credential from there on, and it
-   * is bound to this locale - opening it on another language's URL is a 404.
-   *
-   * A locale with no translation is a 404 rather than a link to the fallback: the
-   * button is on a language tab, and a link that quietly previewed a different
-   * language would be worse than no link.
+   * `can_view`, as a preview shows what the public route would. The link is the
+   * credential from there on and is bound to this locale: on another language's
+   * URL it is a 404. A locale with no translation is a 404 too, never a link to
+   * the fallback.
    */
   const previewToken = buildRoute({
     pluginId,
@@ -729,9 +688,8 @@ export const buildContentTranslationRoutes = <
       const shared = model.editorialService?.(c, { pluginId });
       const sharedRevision = shared ? await shared.revisions.latest(id) : null;
 
-      // Newest first, so one row is the whole answer. The newest is also the
-      // last one retention will prune, so a shared link stays resolvable for as
-      // long as any link would.
+      // The newest is also the last one retention prunes, so a shared link
+      // lasts as long as any could.
       const history = buildEditorial
         ? await editorial(c).listRevisions(id, translation.locale, { limit: 1 })
         : { edges: [] };
@@ -776,16 +734,9 @@ export const buildContentTranslationRoutes = <
 
   /**
    * Which languages this record is publicly reachable in, and under which URL.
-   *
-   * Exists for the cache, and only incidentally for the screen. The front end
-   * talks to the API over HTTP, so it cannot evaluate the fallback rule itself -
-   * and a second implementation of "is this locale public" living in the AdminCP
-   * is exactly the copy that drifts, with a stale page in one language as the
-   * symptom. It takes this snapshot on each side of a mutation and expires the
-   * difference.
-   *
-   * `can_view`, because it says no more than the public API already does - which
-   * languages have a page, and what its slug is.
+   * The front end takes this snapshot on each side of a mutation and expires
+   * the difference, so it needs no copy of the fallback rule. `can_view`,
+   * because the public API already says as much.
    */
   const publicLocales = buildRoute({
     pluginId,
@@ -839,8 +790,7 @@ export const buildContentTranslationRoutes = <
       ? [transitionRoute("publish"), transitionRoute("unpublish")]
       : []),
     ...(editorialEnabled ? [revisionList, revisionDetail, restore()] : []),
-    // `editorial.preview` already requires `publicApi`, so this exists only for a
-    // localized content type that has a public API to preview against.
+    // `editorial.preview` already requires `publicApi`.
     ...(definition.editorial.preview.enabled ? [previewToken] : []),
     ...(definition.publicApi.enabled ? [publicLocales] : []),
   ];

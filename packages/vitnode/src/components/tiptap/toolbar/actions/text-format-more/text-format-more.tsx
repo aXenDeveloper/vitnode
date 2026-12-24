@@ -117,9 +117,11 @@ export const TextFormatMore = () => {
       <DropdownMenuContent className="min-w-60">
         {marks.map(mark => (
           <DropdownMenuItem
+            aria-checked={mark.isActive}
             className={cn({ "bg-accent": mark.isActive })}
             key={mark.id}
             onClick={mark.toggle}
+            role="menuitemcheckbox"
           >
             {mark.icon}
             {mark.label}

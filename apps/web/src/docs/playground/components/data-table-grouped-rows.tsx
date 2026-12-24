@@ -138,15 +138,9 @@ export default definePlayground<Values>({
       ),
     },
     label: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(label) => set({ label: label as Values['label'] })}
-          options={LABELS}
-          value={values.label}
-        />
-      ),
+      kind: 'select',
+      options: LABELS,
+      showType: true,
     },
   },
   render: (values) => (

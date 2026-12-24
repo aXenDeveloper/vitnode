@@ -16,7 +16,6 @@ const AdminRolesPage = ({
 );
 
 export const route = defineAdminRoute<AdminRolesRouteData, RolesRouteSearch>({
-  // `head` after `load`, always.
   load: async ({ context, search }) =>
     await loadAdminRolesRoute({
       ...context,

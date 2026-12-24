@@ -8,7 +8,7 @@
 import type { Client } from "../lib/client";
 import type { DemoContext, DemoMember, DemoSql } from "../types";
 
-import { api, CORE_PLUGIN } from "../lib/client";
+import { answerOf, api, CORE_PLUGIN } from "../lib/client";
 
 const TAGS_ADMIN = api(CORE_PLUGIN, "/admin/tags");
 const ROLES_ADMIN = api(CORE_PLUGIN, "/admin/roles");
@@ -185,7 +185,7 @@ export const demoTopicTags = async ({
     });
     if (!result.ok) {
       context.log(
-        `tag suggestion "${label}" by ${author.handle}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}`,
+        `tag suggestion "${label}" by ${author.handle}: ${answerOf(result)}`,
       );
       continue;
     }
@@ -290,9 +290,7 @@ export const cleanupDemoTagRole = async (
     method: "PATCH",
   });
   if (!result.ok && result.status !== 404) {
-    log(
-      `role ${String(roleId)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-    );
+    log(`role ${String(roleId)}: ${answerOf(result)}`);
   }
 };
 

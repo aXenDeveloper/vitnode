@@ -48,10 +48,8 @@ describe("namespaceProblem", () => {
   });
 
   /**
-   * The message is a predicate with no subject, so a caller can put its own in
-   * front of it. Both callers do - the manifest names the plugin and the route,
-   * the i18n server function names the index - and neither should have to strip
-   * a prefix this function decided on.
+   * The message is a predicate with no subject, so each caller can put its own
+   * in front of it.
    */
   it("returns a sentence a caller can prefix", () => {
     expect(`namespaces[0] ${namespaceProblem(4)}`).toBe(
@@ -74,9 +72,8 @@ describe("normalizeNamespaceList", () => {
   });
 
   /**
-   * By code unit, not `localeCompare`. This list is written into a generated
-   * file, so an order that depends on the machine's locale is a diff that only
-   * appears on somebody else's laptop.
+   * The list is written into a generated file, so its order must not depend on
+   * the machine's locale.
    */
   it("orders by code unit", () => {
     expect(normalizeNamespaceList(["a", "B", "_x", "@vitnode/blog"])).toEqual([

@@ -12,7 +12,6 @@ import { useNow, useTranslations } from "use-intl";
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -21,9 +20,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { sharedItemPart } from "@/tanstack/view-transitions/shared";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 
 import type { AccountDeletionActionsProps } from "./deletions-actions";
 import type { AccountDeletion, AccountDeletionsPage } from "./deletions-query";
@@ -318,18 +317,15 @@ export const AccountDeletionsTable = ({
             header: "",
             align: "right",
             cell: ({ row }) => (
-              <TooltipWithContent text={t("details.open")}>
-                <Button
-                  aria-label={t("details.open_label", {
-                    ref: deletionRef(row.id),
-                  })}
-                  onClick={() => setOpenId(row.id)}
-                  size="icon"
-                  variant="ghost"
-                >
-                  <SidebarIcon aria-hidden weight="duotone" />
-                </Button>
-              </TooltipWithContent>
+              <IconAction
+                aria-label={t("details.open_label", {
+                  ref: deletionRef(row.id),
+                })}
+                onClick={() => setOpenId(row.id)}
+                tooltip={t("details.open")}
+              >
+                <SidebarIcon aria-hidden weight="duotone" />
+              </IconAction>
             ),
           },
         ]}

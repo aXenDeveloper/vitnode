@@ -69,10 +69,8 @@ export const readContentDeliverySitemapPage = async <
     throw new ContentDeliveryNotEnabled({ contentTypeId: definition.id });
   }
 
-  // A content type that lists nothing answers with an empty page rather than
-  // throwing: a site-level sitemap index enumerates every delivery-enabled content
-  // type, and one of them opting out of the sitemap is a configuration choice, not
-  // a caller error.
+  // An empty page, not an error: a sitemap index enumerates every
+  // delivery-enabled content type, including those that opted out.
   if (!sitemap.enabled) return { entries: [], nextCursor: null };
 
   const cursor =
@@ -90,31 +88,21 @@ export const readContentDeliverySitemapPage = async <
   const base = publicationColumns(definition, columns);
   const exclude = noIndexColumn(definition, columns);
   const localized = definition.localization.enabled;
-  // Widened, not cast - see `readDeliveryAlternatesMany` for why. The translation
-  // table needs the same treatment for the join below.
+  // Widened, not cast - see `readDeliveryAlternatesMany`.
   const baseTable: PgTable = model.table;
   const joinedTranslations: null | PgTable = model.translationTable;
 
   const conditions: (SQL | undefined)[] = [
     publishedCondition(base),
-    // A sitemap is public, so it lists only what a guest may read - whoever
-    // happens to be asking for it.
+    // A sitemap lists only what a guest may read, whoever asks for it.
     await contentPublicAccessCondition(c, definition, {
       actor: CONTENT_ACCESS_GUEST,
     }),
     cursor === null ? undefined : gt(columns.id, cursor),
-    // `IS DISTINCT FROM TRUE`, which is the only spelling that agrees with the
-    // metadata. `contentDeliveryRobots` reads `value !== true`, so a `noIndex` of
-    // `null` means `index: true` - and the sitemap has to list exactly what claims
-    // to be indexable, because "absent from the sitemap" and "robots says index
-    // me" is a contradiction a crawler resolves however it likes.
-    //
-    // `<> TRUE` cannot say it. In SQL `NULL <> TRUE` is `NULL`, not `TRUE`, and a
-    // `WHERE` clause drops every row it cannot prove - so a nullable `noIndexField`
-    // would quietly empty the sitemap of every record nobody had ever set the flag
-    // on, while every one of their pages rendered `index: true`. `IS DISTINCT
-    // FROM` is the null-aware comparison: `true` excludes, `false` and `null`
-    // include, which is the metadata rule written once more in SQL.
+    // `IS DISTINCT FROM TRUE` agrees with `contentDeliveryRobots`, which reads
+    // `value !== true`: a `noIndex` of `null` means `index: true`. `NULL <>
+    // TRUE` is `NULL`, so `<>` would drop every record whose flag was never set
+    // while its page still rendered `index: true`.
     exclude === null ? undefined : sql`${exclude} is distinct from true`,
   ];
 
@@ -150,11 +138,8 @@ export const readContentDeliverySitemapPage = async <
     return { entries: [], nextCursor: null };
   }
 
-  // Each language is its own sitemap, so the language is resolved before the query
-  // rather than joined: a locale that names nothing this install serves has no
-  // sitemap, which is an empty page rather than an error - a crawler asking for
-  // `/sitemaps/blog.article-de.xml` on a site with no German should get a valid
-  // empty document.
+  // A locale this install does not serve has no sitemap: a crawler asking for
+  // it gets a valid empty document rather than an error.
   const language = await findContentLanguage(
     c,
     args.locale ?? definition.localization.defaultLocale,
@@ -174,15 +159,10 @@ export const readContentDeliverySitemapPage = async <
     .get("db")
     .select({
       itemId: columns.id,
-      // The representation's timestamp, not the row's: both halves are rendered
-      // into the page, so the later of the two is when it last changed.
-      //
-      // `.mapWith` is load-bearing rather than tidy. Drizzle turns off the driver's
-      // own timestamp parsing so its column mappers can treat a naive `timestamp`
-      // as UTC - but a raw `sql` fragment has no mapper, so the driver's fallback
-      // parses the same value as *local* time. The two disagree by the server's
-      // offset, which would put every localized `lastmod` hours out. Borrowing the
-      // column's decoder makes this expression read exactly as the column does.
+      // The later of the two halves, as both are rendered into the page.
+      // `.mapWith` is load-bearing: a raw `sql` fragment has no column mapper,
+      // so the driver would parse a naive UTC `timestamp` as local time and put
+      // every localized `lastmod` out by the server's offset.
       lastModified:
         sql<Date>`greatest(${columns.updatedAt}, ${translationColumns.updatedAt})`.mapWith(
           columns.updatedAt,
@@ -213,9 +193,8 @@ export const readContentDeliverySitemapPage = async <
     routing: contentLocaleRouting(c),
     rows: rows.map(row => ({
       itemId: row.itemId as ContentId,
-      // `greatest()` comes back as a string on some drivers, so it is normalized
-      // here rather than trusted - a sitemap `lastmod` of "Invalid Date" is a
-      // document a crawler rejects.
+      // Some drivers return `greatest()` as a string, and a crawler rejects a
+      // sitemap with an "Invalid Date" `lastmod`.
       lastModified:
         row.lastModified instanceof Date
           ? row.lastModified
@@ -226,10 +205,8 @@ export const readContentDeliverySitemapPage = async <
 };
 
 /**
- * Turns one over-fetched page of rows into entries and a cursor.
- *
- * `limit + 1` is fetched and the extra row is dropped, which is how "is there a
- * next page" is answered without a second `COUNT` over a table that may be large.
+ * Turns one page of rows into entries and a cursor. `limit + 1` are fetched and
+ * the extra one dropped, so a next page needs no second `COUNT`.
  */
 const page = ({
   definition,
@@ -255,9 +232,8 @@ const page = ({
       routing,
       slug: typeof row.slug === "string" ? row.slug : "",
     });
-    // A row with no buildable path has no URL, so it has no sitemap line. It stays
-    // out of the entries and still advances the cursor, which is why the cursor is
-    // taken from `visible` rather than from `entries`.
+    // No buildable path, no sitemap line. The row still advances the cursor,
+    // which is why that comes from `visible` rather than from `entries`.
     if (url === null) continue;
 
     entries.push({

@@ -226,9 +226,8 @@ export const createContentLiveServer = ({
     presence.refresh();
     await afterLeft(removed);
     await documents.retrySeeding();
-    // Nothing left to time out or seed here: let the host go idle (a
-    // Cloudflare hub hibernates only without pending timers). The next join
-    // starts the sweeper again.
+    // Nothing left to time out or seed: let the host go idle (a Cloudflare hub
+    // hibernates only without timers). The next join restarts the sweeper.
     if (presence.localMembers().length === 0 && documents.size() === 0) {
       clearInterval(sweeper);
       sweeper = undefined;

@@ -1,5 +1,6 @@
 import type { ContentRevisionMeta } from "@vitnode/api/content/revisions";
 
+import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,8 +9,12 @@ import {
 } from "../content-query";
 import {
   contentDeliveryLocaleQueryKey,
+  contentDeliveryQueryOptions,
   contentHistoryListQueryKey,
+  contentRevisionHistoryQueryOptions,
   contentRevisionQueryKey,
+  contentRevisionQueryOptions,
+  contentSchedulesQueryOptions,
   flattenContentRevisionPages,
   nextContentRevisionCursor,
 } from "./editorial-query";
@@ -88,6 +93,68 @@ describe("delivery keys", () => {
         ),
       ).toBe(true);
     }
+  });
+});
+
+describe("a failed read", () => {
+  const target = { contentTypeId: TYPE, itemId: ITEM };
+  const failure = { error: "Bad gateway" };
+  const queryClient = new QueryClient();
+
+  it.each([
+    [
+      "the timeline",
+      async () =>
+        await queryClient.infiniteQuery(
+          contentRevisionHistoryQueryOptions({
+            ...target,
+            listRevisions: async () =>
+              await Promise.resolve({
+                ...failure,
+                edges: [],
+                pageInfo: { endCursor: null, hasNextPage: false },
+              }),
+          }),
+        ),
+    ],
+    [
+      "one revision",
+      async () =>
+        await queryClient.query(
+          contentRevisionQueryOptions({
+            ...target,
+            getRevision: async () => await Promise.resolve(failure),
+            revisionId: 7,
+          }),
+        ),
+    ],
+    [
+      "the schedules",
+      async () =>
+        await queryClient.query(
+          contentSchedulesQueryOptions({
+            ...target,
+            listSchedules: async () =>
+              await Promise.resolve({
+                ...failure,
+                edges: [],
+                hasCronAdapter: true,
+              }),
+          }),
+        ),
+    ],
+    [
+      "the delivery state",
+      async () =>
+        await queryClient.query(
+          contentDeliveryQueryOptions({
+            ...target,
+            readDelivery: async () => await Promise.resolve(failure),
+          }),
+        ),
+    ],
+  ])("is an error, not an empty answer: %s", async (_name, read) => {
+    await expect(read()).rejects.toThrow("Bad gateway");
   });
 });
 

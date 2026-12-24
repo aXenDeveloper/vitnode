@@ -18,7 +18,7 @@ icon: ShippingContainer
 | ------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `Dockerfile`              | Builds the whole workspace once, then a small image per server: `app`, `api`, and the `migrate` job. |
 | `docker-compose.prod.yml` | PostgreSQL, Redis, the `migrate` job and your server(s). Only the server ports are published.        |
-| `.dockerignore`           | Keeps `.env` files, local database data and build output out of the image.                           |
+| `.dockerignore`           | Keeps `.env` files, local database data, uploads and build output out of the image.                  |
 
 The base image follows the runtime you picked, **Node.js** or **Bun**. The site image holds only Nitro's server bundle, about 400 MB with the base image. An API image carries its production `node_modules`.
 

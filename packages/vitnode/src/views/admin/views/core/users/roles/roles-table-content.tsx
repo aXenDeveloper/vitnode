@@ -1,16 +1,13 @@
 import {
   ArrowSquareOutIcon,
-  CaretUpDownIcon,
   PencilIcon,
   PlusIcon,
   ShieldIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
-import { useDebouncedCallback } from "use-debounce";
 import { useLocale, useTranslations } from "use-intl";
 
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
@@ -33,14 +30,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -48,15 +37,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { ADMIN_ROLE_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { IconDialogTrigger } from "@/views/admin/views/core/shared/icon-dialog-trigger";
 
 import type {
   AdminRoleAiAccessQuery,
@@ -69,6 +53,7 @@ import type {
   AdminRolesPage,
 } from "./roles-query";
 
+import { MoveRolePicker } from "./move-role-picker";
 import {
   RoleDeletionImpactAlert,
   useRoleDeletionImpact,
@@ -115,109 +100,6 @@ export interface RolesAdminTableProps {
   onSaved?: () => void;
   searchRoles: AdminRoleSearch;
 }
-
-const MoveRolePicker = ({
-  excludeId,
-  onSelect,
-  searchRoles,
-  value,
-}: {
-  excludeId: number;
-  onSelect: (role: AdminRoleOption) => void;
-  searchRoles: AdminRoleSearch;
-  value: AdminRoleOption | null;
-}) => {
-  const t = useTranslations("core.global");
-  const tRole = useTranslations("admin.role.delete");
-  const [open, setOpen] = React.useState(false);
-  const [options, setOptions] = React.useState<AdminRoleOption[]>([]);
-  const [isSearching, setIsSearching] = React.useState(false);
-
-  const runSearch = React.useCallback(
-    async (search: string) => {
-      setIsSearching(true);
-      try {
-        setOptions(await searchRoles(search));
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    [searchRoles],
-  );
-  const debouncedSearch = useDebouncedCallback(runSearch, 400);
-
-  const visibleOptions = options.filter(option => option.id !== excludeId);
-
-  return (
-    <Popover
-      onOpenChange={next => {
-        setOpen(next);
-        if (next) {
-          setOptions([]);
-          void runSearch("");
-        }
-      }}
-      open={open}
-    >
-      <PopoverTrigger
-        render={
-          <Button
-            className="w-full justify-start font-normal"
-            variant="outline"
-          />
-        }
-      >
-        {value ? (
-          <RoleFormat className="truncate" role={value} />
-        ) : (
-          <span className="text-muted-foreground">{tRole("selectRole")}</span>
-        )}
-        <CaretUpDownIcon aria-hidden className="ms-auto opacity-50" />
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-(--anchor-width) min-w-56 p-0">
-        <Command shouldFilter={false}>
-          <CommandInput
-            onValueChange={debouncedSearch}
-            placeholder={t("search_placeholder")}
-          />
-          <CommandList>
-            {isSearching && visibleOptions.length === 0 ? (
-              <div className="flex items-center justify-center py-6">
-                <Spinner />
-              </div>
-            ) : (
-              <>
-                <CommandEmpty>{t("results_not_found")}</CommandEmpty>
-                <CommandGroup>
-                  {visibleOptions.map(role => (
-                    <CommandItem
-                      key={role.id}
-                      onSelect={() => {
-                        onSelect(role);
-                        setOpen(false);
-                      }}
-                      value={String(role.id)}
-                    >
-                      <span
-                        className={cn(
-                          "size-4 shrink-0 rounded-full border",
-                          value?.id === role.id
-                            ? "bg-primary border-primary"
-                            : "border-input",
-                        )}
-                      />
-                      <RoleFormat className="truncate" role={role} />
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-};
 
 const DeleteRoleAction = ({
   onDelete,
@@ -326,9 +208,12 @@ const DeleteRoleAction = ({
 
         {hasUsers && (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">{t("moveToLabel")}</span>
+            <span className="text-sm font-medium" id={`move-role-${role.id}`}>
+              {t("moveToLabel")}
+            </span>
             <MoveRolePicker
               excludeId={role.id}
+              labelId={`move-role-${role.id}`}
               onSelect={setTarget}
               searchRoles={searchRoles}
               value={target}
@@ -357,15 +242,9 @@ const EditRoleAction = ({
 
   return (
     <Dialog>
-      <TooltipWithContent text={t("title")}>
-        <DialogTrigger
-          render={
-            <Button aria-label={t("title")} size="icon" variant="ghost" />
-          }
-        >
-          <PencilIcon aria-hidden weight="duotone" />
-        </DialogTrigger>
-      </TooltipWithContent>
+      <IconDialogTrigger size="icon" tooltip={t("title")}>
+        <PencilIcon aria-hidden weight="duotone" />
+      </IconDialogTrigger>
 
       <DialogContent className={ROLE_DIALOG_CLASS_NAME}>
         <DialogHeader className="border-b px-6 py-4 pe-14">
@@ -506,11 +385,12 @@ export const RolesAdminTableContent = ({
             return (
               <TooltipWithContent text={t("openUsersTooltip")}>
                 <Link
-                  className="text-primary inline-flex items-center gap-2"
+                  className="text-primary inline-flex items-center gap-2 underline-offset-4 hover:underline"
                   data-page-transition="forward"
                   to={`/admin/core/users?roleId=${row.id}`}
                 >
                   {row.usersCount}{" "}
+                  <span className="sr-only">{t("openUsersTooltip")}</span>
                   <ArrowSquareOutIcon aria-hidden className="size-4" />
                 </Link>
               </TooltipWithContent>

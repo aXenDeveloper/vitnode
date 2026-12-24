@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { zodContentNode } from "@/blocks/validate";
+import { json } from "@/modules/openapi";
 
 export const zodZones = z.record(z.string(), z.array(zodContentNode));
 
@@ -10,7 +11,5 @@ const zodLayoutPayload = z.object({
   zones: zodZones,
 });
 
-export const jsonResponse = (description: string) => ({
-  content: { "application/json": { schema: zodLayoutPayload } },
-  description,
-});
+export const jsonResponse = (description: string) =>
+  json(zodLayoutPayload, description);

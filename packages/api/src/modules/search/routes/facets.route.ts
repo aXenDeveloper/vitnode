@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
+import { json } from "@/modules/openapi";
 
 import {
   dateOrUndefined,
@@ -29,16 +30,12 @@ export const facetsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              types: z.record(z.string(), z.number()).nullable(),
-            }),
-          },
-        },
-        description: "Result counts per content type",
-      },
+      200: json(
+        z.object({
+          types: z.record(z.string(), z.number()).nullable(),
+        }),
+        "Result counts per content type",
+      ),
     },
   },
   handler: async c => {

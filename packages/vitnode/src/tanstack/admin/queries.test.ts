@@ -64,9 +64,8 @@ describe("removeAdminShellQueries", () => {
   });
 
   /**
-   * The session entry has its own lifecycle, and a *screen* clearing must not
-   * take it: the shell renders its sidebar from the permission set, and
-   * dropping that from under a mounted panel is a different event entirely.
+   * The shell renders its sidebar from the permission set, so dropping the
+   * session entry from under a mounted panel is a different event.
    */
   it("leaves the admin session entry alone", () => {
     const queryClient = seeded();
@@ -87,9 +86,8 @@ describe("removeAdminIdentityQueries", () => {
   });
 
   /**
-   * The half a `removeAdminSession` on its own left behind, and the reason this
-   * function exists: a screen's rows are the previous administrator's private
-   * data just as much as their permission set is.
+   * A screen's rows are the previous administrator's private data just as much
+   * as their permission set is.
    */
   it("drops the AdminCP screen data too", () => {
     const queryClient = seeded();
@@ -109,17 +107,9 @@ describe("removeAdminIdentityQueries", () => {
   });
 
   /**
-   * The Content Engine, which the AdminCP started rendering itself in Stage 13
-   * and which added no cleanup of its own.
-   *
-   * That is the claim worth pinning: a content list is rows an administrator was
-   * allowed to read, a record is one of them in full, and a reference picker is
-   * a searchable index of another content type - all of it privileged, none of
-   * it collected by anything but the prefix already removed above. The
-   * reference-picker entry is the pointed one: it cached itself under the bare
-   * string `"content-options"` before this stage, outside `["vitnode","admin"]`
-   * and outside every removal, so one administrator's picker results were served
-   * to the next person to sign in on that tab.
+   * Rows, records and reference pickers an administrator was allowed to read.
+   * An entry outside `["vitnode","admin"]` would be served to the next person
+   * to sign in on that tab.
    */
   it("drops the Content Engine's lists, records and pickers", () => {
     const queryClient = seeded();
@@ -132,10 +122,8 @@ describe("removeAdminIdentityQueries", () => {
   });
 
   /**
-   * It is a list of prefixes, never `queryClient.clear()`. Clearing would turn
-   * a sign-in into a full-cache eviction that re-fetches the whole application,
-   * and would take the public session with it - which is not this layer's to
-   * decide.
+   * Never `queryClient.clear()`: a sign-in would re-fetch the whole application
+   * and lose the public session.
    */
   it("leaves the public session, the messages and a plugin's entries", () => {
     const queryClient = seeded();

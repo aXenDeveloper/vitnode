@@ -28,7 +28,7 @@ import {
 import { isPasswordSignInEnabled } from "@/lib/password-sign-in";
 import { resolvePersonalInfoPolicy } from "@/lib/personal-info-policy";
 import { sendSecurityAlert } from "@/lib/security-alerts";
-import { hashSessionToken } from "@/lib/session-token";
+import { createRandomToken, hashSessionToken } from "@/lib/session-token";
 import {
   SSO_CONNECTION_STATE_PREFIX,
   SSO_PROFILE_FIELDS,
@@ -152,13 +152,8 @@ const keepsSignInMethod = ({
   (passkeysEnabled && facts.passkeys > 0) ||
   facts.otherSsoProviderIds.some(id => configuredProviderIds.includes(id));
 
-const randomState = (intent: SsoConnectionIntent): string => {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-
-  return `${SSO_CONNECTION_STATE_PREFIX[intent]}${Array.from(bytes, byte =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("")}`;
-};
+const randomState = (intent: SsoConnectionIntent): string =>
+  `${SSO_CONNECTION_STATE_PREFIX[intent]}${createRandomToken()}`;
 
 const uniqueFields = (fields: readonly SsoProfileField[]): SsoProfileField[] =>
   SSO_PROFILE_FIELDS.filter(field => fields.includes(field));

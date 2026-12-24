@@ -1,5 +1,6 @@
 import { buildRoute } from "@/builders";
 import { SsoConnectionModel } from "@/models/sso-connection";
+import { json } from "@/modules/openapi";
 
 import { requireSignedInUser } from "../../../passkeys/lib/failure";
 import {
@@ -17,10 +18,7 @@ export const ssoImportPreviewRoute = buildRoute({
     path: "/{providerId}/import",
     request: { params: zodSsoProviderParams },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSsoImportPreview } },
-        description: "The import preview",
-      },
+      200: json(zodSsoImportPreview, "The import preview"),
       ...SSO_CONNECTION_ERROR_RESPONSES,
     },
   },

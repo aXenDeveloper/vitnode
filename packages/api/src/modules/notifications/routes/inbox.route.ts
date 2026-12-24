@@ -9,6 +9,7 @@ import {
   listNotificationsTable,
   NOTIFICATION_TABLE_ORDER_BY,
 } from "@/models/notifications/inbox";
+import { json } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import {
@@ -40,17 +41,13 @@ export const inboxNotificationsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(zodNotificationItem),
-              pageInfo: zodPaginationPageInfo,
-            }),
-          },
-        },
-        description: "One page of notifications",
-      },
+      200: json(
+        z.object({
+          edges: z.array(zodNotificationItem),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "One page of notifications",
+      ),
       ...unauthorizedResponse,
     },
   },

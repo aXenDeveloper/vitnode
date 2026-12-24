@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { json } from "@/modules/openapi";
 
 const permissionStaffModulesSchema = z.record(
   z.string(),
@@ -26,22 +27,17 @@ export const permissionCatalogStaffAdminRoute = buildRoute({
       "Get the staff permission catalog declared by every plugin (Admin only)",
     path: "/permission-catalog",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.array(
-              z.object({
-                pluginId: z.string(),
-                admin: permissionStaffModulesSchema,
-                moderator: permissionStaffModulesSchema,
-                scopes: z.array(scopeFamilySchema),
-              }),
-            ),
-          },
-        },
-        description:
-          "Staff permission catalog, with the moderation scope families each plugin registers",
-      },
+      200: json(
+        z.array(
+          z.object({
+            pluginId: z.string(),
+            admin: permissionStaffModulesSchema,
+            moderator: permissionStaffModulesSchema,
+            scopes: z.array(scopeFamilySchema),
+          }),
+        ),
+        "Staff permission catalog, with the moderation scope families each plugin registers",
+      ),
       403: {
         description: "Access Denied",
       },

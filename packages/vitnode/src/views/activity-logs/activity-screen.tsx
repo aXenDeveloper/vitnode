@@ -1,9 +1,6 @@
 import type { AuditStaffLog } from "@vitnode/api/lib/audit/const";
 
-import {
-  ArrowClockwiseIcon,
-  ClockCounterClockwiseIcon,
-} from "@phosphor-icons/react/ssr";
+import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import React from "react";
 import { useTranslations } from "use-intl";
@@ -17,16 +14,8 @@ import {
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { PaginationDataTable } from "@/components/table/pagination";
 import { SearchDataTable } from "@/components/table/search";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { ActivityRouteSearch } from "./activity-search";
 
@@ -157,27 +146,16 @@ export const ActivityScreen = ({
     }
     if (list.isError && !list.data) {
       return (
-        <Empty role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ClockCounterClockwiseIcon aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>{t("error_title")}</EmptyTitle>
-            <EmptyDescription>{t("error_desc")}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={list.isFetching}
-              onClick={() => {
-                void list.refetch();
-              }}
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" />
-              {tError("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          description={t("error_desc")}
+          icon={<ClockCounterClockwiseIcon aria-hidden="true" />}
+          retry={{
+            isLoading: list.isFetching,
+            label: tError("try_again"),
+            onClick: () => void list.refetch(),
+          }}
+          title={t("error_title")}
+        />
       );
     }
     if (!list.data || list.data.pageInfo.totalCount === 0) {

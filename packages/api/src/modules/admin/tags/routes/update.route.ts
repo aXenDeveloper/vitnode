@@ -15,7 +15,7 @@ import {
 import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 import { queueContentTagReindex } from "@/modules/tags/tasks/tags.tasks";
 
 import { tagErrorResponse } from "../lib/tag-errors";
@@ -35,10 +35,7 @@ export const updateTagAdminRoute = buildRoute({
       "Rename a tag, or change whether it is recommended and which roles may add it (`roleIds`, `null` for everyone), or both (Admin only). A new slug keeps the old one as an alias, so shared links still resolve; tagged records are re-indexed in the background. Options never change what readers see.",
     request: {
       params: tagIdParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: tagUpdateBody } },
-      },
+      body: jsonBody(tagUpdateBody),
     },
     responses: {
       200: json(adminTagWriteSchema, "Tag updated"),

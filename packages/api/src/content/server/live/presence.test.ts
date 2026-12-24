@@ -23,6 +23,15 @@ afterEach(() => {
   harnesses.splice(0).forEach(created => created.stop());
 });
 
+const join = async (
+  live: ReturnType<typeof createLiveHarness>,
+  socket: Parameters<typeof live.send>[0],
+  clientId: string,
+  locale: null | string = null,
+) => {
+  await live.send(socket, { clientId, locale, room, type: "join" });
+};
+
 const lastPresence = (messages: Parameters<typeof ofType>[0]) =>
   ofType(messages, "presence")
     .at(-1)
@@ -38,18 +47,8 @@ describe("joining a record", () => {
     const anna = live.socket({ id: 1, name: "Anna" });
     const ben = live.socket({ id: 2, name: "Ben" });
 
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: "en",
-      room,
-      type: "join",
-    });
-    await live.send(ben, {
-      clientId: "ben-1",
-      locale: "pl",
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1", "en");
+    await join(live, ben, "ben-1", "pl");
 
     expect(ofType(ben.received(), "joined")).toEqual([
       {
@@ -82,18 +81,8 @@ describe("joining a record", () => {
     const intruder = live.socket({ id: 2 });
     live.deny(intruder);
 
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await live.send(intruder, {
-      clientId: "x",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1");
+    await join(live, intruder, "x");
 
     expect(ofType(intruder.received(), "error")).toEqual([
       { clientId: "x", code: "FORBIDDEN", room, type: "error" },
@@ -108,29 +97,14 @@ describe("joining a record", () => {
     const annaOld = live.socket({ id: 1 });
     const annaNew = live.socket({ id: 1 });
     const mallory = live.socket({ id: 2 });
-    await live.send(annaOld, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, annaOld, "anna-1");
 
-    await live.send(mallory, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, mallory, "anna-1");
 
     expect(ofType(mallory.received(), "error").at(-1)?.code).toBe("FORBIDDEN");
     expect(live.server.presence.get(room, "anna-1")?.member.userId).toBe(1);
 
-    await live.send(annaNew, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, annaNew, "anna-1");
     live.disconnect(annaOld);
     await new Promise(resolve => setTimeout(resolve, 0));
 
@@ -163,18 +137,8 @@ describe("focus", () => {
     const live = harness();
     const anna = live.socket({ id: 1 });
     const ben = live.socket({ id: 2 });
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: "en",
-      room,
-      type: "join",
-    });
-    await live.send(ben, {
-      clientId: "ben-1",
-      locale: "en",
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1", "en");
+    await join(live, ben, "ben-1", "en");
 
     await live.send(anna, {
       clientId: "anna-1",
@@ -214,12 +178,7 @@ describe("focus", () => {
     const live = harness();
     const anna = live.socket({ id: 1 });
     const ben = live.socket({ id: 2 });
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: "en",
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1", "en");
 
     await live.send(ben, {
       clientId: "anna-1",
@@ -241,24 +200,9 @@ describe("leaving", () => {
     const live = harness();
     const anna = live.socket({ id: 1 });
     const ben = live.socket({ id: 2 });
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await live.send(anna, {
-      clientId: "anna-2",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await live.send(ben, {
-      clientId: "ben-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1");
+    await join(live, anna, "anna-2");
+    await join(live, ben, "ben-1");
 
     await live.send(anna, { clientId: "anna-1", room, type: "leave" });
 
@@ -280,24 +224,9 @@ describe("leaving", () => {
     const live = harness();
     const anna = live.socket({ id: 1 });
     const ben = live.socket({ id: 2 });
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await live.send(anna, {
-      clientId: "anna-2",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await live.send(ben, {
-      clientId: "ben-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1");
+    await join(live, anna, "anna-2");
+    await join(live, ben, "ben-1");
 
     live.disconnect(anna);
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -313,18 +242,8 @@ describe("leaving", () => {
     const live = harness({ now: () => now });
     const anna = live.socket({ id: 1 });
     const ben = live.socket({ id: 2 });
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await live.send(ben, {
-      clientId: "ben-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1");
+    await join(live, ben, "ben-1");
 
     now = CONTENT_LIVE_MEMBER_TIMEOUT_MS - 1_000;
     await live.send(ben, { clientId: "ben-1", room, type: "heartbeat" });
@@ -345,12 +264,7 @@ describe("leaving", () => {
     let now = 0;
     const live = harness({ authTtlMs: 60_000, now: () => now });
     const anna = live.socket({ id: 1 });
-    await live.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(live, anna, "anna-1");
 
     live.deny(anna);
     await live.send(anna, { clientId: "anna-1", room, type: "heartbeat" });
@@ -431,18 +345,8 @@ describe("members on another instance", () => {
     const anna = first.socket({ id: 1 });
     const ben = second.socket({ id: 2 });
 
-    await first.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await second.send(ben, {
-      clientId: "ben-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(first, anna, "anna-1");
+    await join(second, ben, "ben-1");
 
     expect(ids(ofType(ben.received(), "joined")[0]?.members)).toEqual([
       "ben-1",
@@ -477,20 +381,10 @@ describe("members on another instance", () => {
   it("tells a newcomer instance about its members right away", async () => {
     const { delivered, first, second } = twoInstances();
     const anna = first.socket({ id: 1 });
-    await first.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(first, anna, "anna-1");
     const ben = second.socket({ id: 2 });
 
-    await second.send(ben, {
-      clientId: "ben-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(second, ben, "ben-1");
 
     const latest = delivered.at(-1)?.data as { members: ContentLiveMember[] };
     expect(ids(latest.members)).toEqual(["ben-1", "anna-1"]);
@@ -500,18 +394,8 @@ describe("members on another instance", () => {
     const { first, second, setNow } = twoInstances();
     const anna = first.socket({ id: 1 });
     const ben = second.socket({ id: 2 });
-    await first.send(anna, {
-      clientId: "anna-1",
-      locale: null,
-      room,
-      type: "join",
-    });
-    await second.send(ben, {
-      clientId: "ben-1",
-      locale: null,
-      room,
-      type: "join",
-    });
+    await join(first, anna, "anna-1");
+    await join(second, ben, "ben-1");
 
     second.server.stop();
     setNow(CONTENT_LIVE_MEMBER_TIMEOUT_MS - 1_000);

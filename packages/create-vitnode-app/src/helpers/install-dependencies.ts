@@ -7,13 +7,10 @@ import type { CreateCliReturn } from "../questions.js";
 import { getOnline } from "./is-online.js";
 import { spawnCommand } from "./spawn-command.js";
 
-function printInstallErrorSuggestions(
-  stderr: string,
-  color: typeof consoleColor,
-) {
+function printInstallErrorSuggestions(stderr: string) {
   if (stderr.includes("ENOTFOUND") || stderr.includes("network")) {
     console.error(
-      color.yellow(
+      consoleColor.yellow(
         "💡 Couldn’t reach the network. Check your internet connection and try again.",
       ),
     );
@@ -22,17 +19,19 @@ function printInstallErrorSuggestions(
     stderr.includes("permission denied")
   ) {
     console.error(
-      color.yellow(
+      consoleColor.yellow(
         "💡 You don’t have permission to write here. Check the folder permissions and try again.",
       ),
     );
   } else if (stderr.includes("ENOSPC")) {
     console.error(
-      color.yellow("💡 The disk is full. Free up some space and try again."),
+      consoleColor.yellow(
+        "💡 The disk is full. Free up some space and try again.",
+      ),
     );
   } else if (stderr.includes("ERR_PNPM_PEER_DEP_ISSUES")) {
     console.error(
-      color.yellow(
+      consoleColor.yellow(
         "💡 Some peer dependencies conflict. Fix their versions in package.json, or install with --force.",
       ),
     );
@@ -74,16 +73,10 @@ export const installDependencies = async ({
     args.push("--offline");
   }
 
-  /**
-   * Return a Promise that resolves once the installation is finished.
-   */
   return new Promise<void>((resolve, reject) => {
     let stdout = "";
     let stderr = "";
 
-    /**
-     * Spawn the installation process.
-     */
     const child = spawnCommand(packageManager, args, {
       stdio: "pipe",
       cwd,
@@ -98,13 +91,11 @@ export const installDependencies = async ({
     });
 
     child.stdout?.on("data", (data: Buffer) => {
-      const output = data.toString();
-      stdout += output;
+      stdout += data.toString();
     });
 
     child.stderr?.on("data", (data: Buffer) => {
-      const output = data.toString();
-      stderr += output;
+      stderr += data.toString();
     });
 
     child.on("close", code => {
@@ -126,7 +117,7 @@ export const installDependencies = async ({
           console.log(stdout);
         }
 
-        printInstallErrorSuggestions(stderr, consoleColor);
+        printInstallErrorSuggestions(stderr);
 
         reject(
           new Error(

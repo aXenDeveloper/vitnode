@@ -14,12 +14,16 @@ import {
 import type { FragmentCut } from '@/site/marketing/fragment'
 import type { Translator } from '@/site/marketing/messages'
 
-import { aiWindowSource, screenSource } from '@/site/marketing/fragment'
+import { screenSource } from '@/site/marketing/fragment'
 import { REPOSITORY_URL } from '@/site/marketing/links'
+import { SCREENS } from '@/site/marketing/screens'
 
 import type { Piece, PluginPageContent } from '../types'
 
 import { marked } from '../parts'
+
+/** This capture exists in the dark theme only. */
+const TRANSLATED_TOPIC = { dark: SCREENS.aiTranslation.dark.large }
 
 /** Whole components of the blog, cut out of 1600x866 captures along their own edges. */
 const CUTS = {
@@ -46,7 +50,7 @@ const CUTS = {
   reactions: {
     radius: 16,
     rect: { h: 62, w: 150, x: 166, y: 502 },
-    src: aiWindowSource('translate'),
+    src: TRANSLATED_TOPIC,
   },
   search: {
     radius: 16,
@@ -56,7 +60,7 @@ const CUTS = {
   sort: {
     radius: 16,
     rect: { h: 68, w: 420, x: 1012, y: 652 },
-    src: aiWindowSource('translate'),
+    src: TRANSLATED_TOPIC,
   },
   table: {
     radius: 16,
@@ -71,7 +75,7 @@ const CUTS = {
   translated: {
     radius: 16,
     rect: { h: 58, w: 530, x: 160, y: 418 },
-    src: aiWindowSource('translate'),
+    src: TRANSLATED_TOPIC,
   },
 } satisfies Record<string, Omit<FragmentCut, 'alt'>>
 

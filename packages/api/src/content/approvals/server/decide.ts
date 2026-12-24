@@ -77,6 +77,7 @@ const lockRecord = async (
       status: columns.status,
       updatedAt: columns.updatedAt,
       ...(definition.editorial.enabled ? { version: columns.version } : {}),
+      ...(definition.thread.enabled ? { deletedAt: columns.deletedAt } : {}),
       ...(source && columns[source.name]
         ? { [source.name]: columns[source.name] }
         : {}),
@@ -264,7 +265,7 @@ export const decideContentSubmission = async (
     if (!model || !definition || itemId === null) return await cancel();
 
     const row = await lockRecord(tx, model, itemId);
-    if (!row) return await cancel();
+    if (!row || row.deletedAt != null) return await cancel();
 
     const container = await resolveContentRowContainer(c, tx, definition, row);
     const allowed = await canModerateContent(c, {
@@ -275,8 +276,7 @@ export const decideContentSubmission = async (
     });
     if (!allowed) throw new ContentSubmissionDecisionError("forbidden");
 
-    // A moderator's decision, in the container's moderation scope - for the
-    // decision's own entry and for the write that approving it performs.
+    // A moderator's decision, in the container's moderation scope.
     const scope = container
       ? { family: container.definition.id, id: String(container.container.id) }
       : null;

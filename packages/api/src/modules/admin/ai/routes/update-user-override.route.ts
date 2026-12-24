@@ -5,6 +5,7 @@ import { core_ai_user_overrides } from "@/database/ai";
 import { userAuditLabel } from "@/lib/audit/labels";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { zodDecimalString } from "../ai.schema";
 
@@ -16,27 +17,17 @@ export const updateAiUserOverrideAdminRoute = buildRoute({
       "Give one user an explicit AI exception: a different allowance, unlimited, or blocked.",
     path: "/access/users",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              blocked: z.boolean(),
-              monthlyPoints: zodDecimalString.nullable(),
-              unlimited: z.boolean(),
-              userId: z.number().int(),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          blocked: z.boolean(),
+          monthlyPoints: zodDecimalString.nullable(),
+          unlimited: z.boolean(),
+          userId: z.number().int(),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
     },
   },
   handler: async c => {

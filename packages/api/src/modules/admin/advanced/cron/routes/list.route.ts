@@ -9,6 +9,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 export const getCronsRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.cron.canView,
@@ -24,30 +25,26 @@ export const getCronsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
-                  id: z.number(),
-                  createdAt: z.date(),
-                  name: z.string(),
-                  description: z.string().nullable(),
-                  pluginId: z.string(),
-                  module: z.string(),
-                  lastRun: z.date().nullable(),
-                  nextRun: z.date().nullable(),
-                  overdue: z.boolean(),
-                  schedule: z.string(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              id: z.number(),
+              createdAt: z.date(),
+              name: z.string(),
+              description: z.string().nullable(),
+              pluginId: z.string(),
+              module: z.string(),
+              lastRun: z.date().nullable(),
+              nextRun: z.date().nullable(),
+              overdue: z.boolean(),
+              schedule: z.string(),
             }),
-          },
-        },
-        description: "List of cron jobs",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "List of cron jobs",
+      ),
     },
   },
   handler: async c => {

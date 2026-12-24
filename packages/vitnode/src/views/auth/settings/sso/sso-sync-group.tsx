@@ -67,21 +67,21 @@ const SignInSwitch = ({
 }) => {
   const t = useTranslations("core.auth.settings.sso");
   const tErrors = useTranslations("core.global.errors");
-  const [isSaving, setIsSaving] = React.useState(false);
+  const [saving, setSaving] = React.useState<boolean | null>(null);
 
   return (
     <label className="text-foreground flex cursor-pointer items-center gap-2 text-sm">
       <Switch
         aria-label={t("sync.on_sign_in", { provider: provider.name })}
-        checked={provider.connection?.syncOnSignIn ?? false}
-        disabled={isSaving}
+        checked={saving ?? provider.connection?.syncOnSignIn ?? false}
+        disabled={saving !== null}
         onCheckedChange={async checked => {
-          setIsSaving(true);
+          setSaving(checked);
           const result = await onSavePreferences({
             sources: {},
             sync: { [provider.id]: checked },
           });
-          setIsSaving(false);
+          setSaving(null);
 
           if (!result.ok) {
             toast.error(tErrors("title"), {

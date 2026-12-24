@@ -7,17 +7,9 @@ import {
   SparkleIcon,
 } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@vitnode/core/components/ui/toggle-group'
 
-import {
-  definePlayground,
-  PlaygroundSelect,
-  PlaygroundText,
-  unlessDefault,
-} from '../shell'
+import { iconText } from '../icon-text'
+import { definePlayground, unlessDefault } from '../shell'
 
 const ICONS = {
   ArrowUpRightIcon,
@@ -90,41 +82,7 @@ export default definePlayground<Values>({
       options: ['auto', 'show', 'hide'],
       disabled: (values) => values.live || values.icon !== 'none',
     },
-    children: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <div className="flex flex-col gap-2">
-          <PlaygroundText
-            id={id}
-            onChange={(children) => set({ children })}
-            value={values.children}
-          />
-          <div className="flex flex-wrap gap-2">
-            <div className="w-48">
-              <PlaygroundSelect
-                id={`${id}-icon`}
-                onChange={(icon) => set({ icon: icon as IconName })}
-                options={['none', ...Object.keys(ICONS)]}
-                value={values.icon}
-              />
-            </div>
-            <ToggleGroup
-              aria-label="Icon position"
-              disabled={values.icon === 'none'}
-              onValueChange={(value: string[]) => {
-                const [next] = value
-                if (next === 'start' || next === 'end')
-                  set({ iconPosition: next })
-              }}
-              value={[values.iconPosition]}
-            >
-              <ToggleGroupItem value="start">Start</ToggleGroupItem>
-              <ToggleGroupItem value="end">End</ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-        </div>
-      ),
-    },
+    children: iconText({ icons: ICONS, label: 'Badge icon' }),
   },
   render: (values) => {
     const Icon = values.icon === 'none' ? null : ICONS[values.icon]

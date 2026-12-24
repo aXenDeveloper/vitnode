@@ -6105,6 +6105,8 @@
         "dismiss_named": "Odrzuć {name}",
         "removed": "Plik usunięty",
         "removed_desc": "Pliku {name} nie ma już w tym polu.",
+        "pending_submit": "Plik jest jeszcze przesyłany",
+        "pending_submit_desc": "Poczekaj, aż przesyłanie się zakończy, i spróbuj ponownie.",
         "undo": "Cofnij",
         "count": "<number>{used}</number> z {max} plików",
         "drop_many": "Upuść pliki tutaj lub <browse>wybierz je z urządzenia</browse>",
@@ -6159,6 +6161,11 @@
       "more_navigation": "Więcej",
       "breadcrumb": "Ścieżka nawigacji",
       "breadcrumb_more": "Pokaż {count, plural, one {# ukryty poziom} few {# ukryte poziomy} many {# ukrytych poziomów} other {# ukrytego poziomu}}",
+      "add_item": "Dodaj element",
+      "command_palette": {
+        "title": "Paleta poleceń",
+        "desc": "Wyszukaj polecenie do uruchomienia…"
+      },
       "mobile_nav": {
         "label": "Nawigacja główna",
         "menu": "Menu",
@@ -6202,6 +6209,7 @@
         "limit": "Osiągnięto limit {max}. Usuń tag, aby dodać kolejny."
       },
       "results_not_found": "Brak wyników",
+      "options_error": "Nie udało się wczytać opcji. Sprawdź połączenie i spróbuj ponownie.",
       "save": "Zapisz",
       "search_placeholder": "Szukaj…",
       "search_dialog": {
@@ -7249,7 +7257,7 @@
           "success": "Przywrócono: {name}",
           "success_desc": "Przywrócono z wersji {version}."
         },
-        "list_load_failed": "Nie udało się wczytać historii. Zamknij ten panel i otwórz go ponownie."
+        "list_load_failed": "Nie udało się wczytać historii. Spróbuj ponownie za chwilę."
       },
       "preview": {
         "title": "Link podglądu",
@@ -8006,6 +8014,7 @@
             "updated": "Zaktualizowano",
             "resolved": "Zamknięto",
             "assign_to_me": "Przypisz do mnie",
+            "assignees_load_failed": "Nie udało się wczytać moderatorów.",
             "unassigned": "Nieprzypisane",
             "you": "Ty"
           },

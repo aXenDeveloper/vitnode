@@ -90,6 +90,7 @@ export const DeleteAllDialog = ({
               {rendered.confirmation}
               <AlertDialogFooter>
                 <Button
+                  disabled={isDeleting}
                   onClick={() => {
                     setOpen(false);
                   }}
@@ -103,6 +104,7 @@ export const DeleteAllDialog = ({
                   type="submit"
                   variant="destructive"
                 >
+                  <TrashIcon aria-hidden="true" weight="duotone" />
                   {t("submit")}
                 </Button>
               </AlertDialogFooter>

@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { moderationReportActionEvent } from "@/events/moderation";
 import { canOnReport, requireModerator } from "@/lib/moderation/access";
+import { json } from "@/modules/openapi";
 
 import { recordReportAudit, withReportAudit } from "../lib/audit";
 import { stateOf } from "../lib/report-state";
@@ -15,7 +16,6 @@ import {
 } from "../lib/reports";
 import {
   expectedVersionBody,
-  json,
   reportIdParams,
   reportStateSchema,
 } from "../moderation.schema";

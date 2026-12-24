@@ -16,6 +16,7 @@ import { Separator } from "../ui/separator";
 import { SlidingNumber } from "../ui/sliding-number";
 import { TooltipWithContent } from "../ui/tooltip";
 import { AnimatedTableRow } from "./row-motion";
+import { useDocumentBody } from "./use-document-body";
 
 /**
  * Row selection on the current page, from {@link useDataTableSelection}.
@@ -38,12 +39,6 @@ export interface SelectionDataTable {
 }
 
 const SelectionContext = React.createContext<null | SelectionDataTable>(null);
-
-/** `body` never changes, so there is nothing to subscribe to. */
-const subscribeToNothing = () => () => undefined;
-const getPortalContainer = () => document.body;
-/** No DOM to portal into on the server, and the bar starts empty anyway. */
-const getNoPortalContainer = () => null;
 
 /**
  * The table's row selection, for the buttons passed as `ContentDataTable`'s
@@ -303,11 +298,7 @@ export function BulkActionsDataTable({
 }) {
   const { selected } = useDataTableSelection();
   const shouldReduceMotion = useReducedMotion();
-  const container = React.useSyncExternalStore(
-    subscribeToNothing,
-    getPortalContainer,
-    getNoPortalContainer,
-  );
+  const container = useDocumentBody();
 
   if (!container) {
     return null;

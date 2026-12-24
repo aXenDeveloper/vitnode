@@ -1,9 +1,10 @@
 import type { z } from "@hono/zod-openapi";
 
+import { json } from "@/modules/openapi";
+
 import {
   conflictSchema,
   errorSchema,
-  json,
   reportStateSchema,
 } from "./moderation.schema";
 

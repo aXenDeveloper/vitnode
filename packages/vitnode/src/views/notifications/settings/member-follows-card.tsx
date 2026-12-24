@@ -1,17 +1,12 @@
 import type { FollowDelivery } from "@vitnode/api/lib/notifications/follow";
 
-import {
-  ArrowClockwiseIcon,
-  UserMinusIcon,
-  UsersIcon,
-} from "@phosphor-icons/react/ssr";
+import { UserMinusIcon, UsersIcon } from "@phosphor-icons/react/ssr";
 import {
   keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { NOTIFICATION_EMAIL_MODES } from "@vitnode/api/lib/notifications/types";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
@@ -22,21 +17,8 @@ import type { ColumnDef } from "@/components/table/data-table-content";
 import { Avatar } from "@/components/avatar";
 import { ContentDataTable } from "@/components/table/content";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
-import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { readTablePage, readTablePageSize } from "@/components/table/url-state";
 import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { UserFormat } from "@/components/user-format";
 import { fetcher } from "@/tanstack/fetcher";
@@ -49,12 +31,15 @@ import {
   SETTINGS_ROW,
   SettingsGroup,
 } from "@/views/auth/settings/settings-group";
+import { SettingsTable } from "@/views/auth/settings/settings-table";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type {
   OwnMemberFollow,
   OwnMemberFollowsPage,
 } from "./member-follows-query";
 
+import { EmailModeSelect } from "./email-mode-select";
 import {
   MEMBER_FOLLOWS_PAGE_SIZES,
   MemberFollowsRequestError,
@@ -100,35 +85,18 @@ const EmailSelect = ({
   id,
   onAction,
 }: FollowControlProps & { id?: string }) => {
-  const t = useTranslations("core.auth.settings.notifications");
+  const t = useTranslations("core.auth.settings.notifications.member_follows");
 
   return (
-    <NativeSelect
-      aria-label={`${t("member_follows.email")}: ${edge.user.name}`}
-      className="w-40 text-base pointer-fine:text-sm"
+    <EmailModeSelect
+      aria-label={`${t("email")}: ${edge.user.name}`}
       disabled={busy}
       id={id}
-      onChange={event => {
-        const email = NOTIFICATION_EMAIL_MODES.find(
-          mode => mode === event.target.value,
-        );
-        if (email) {
-          onAction({
-            delivery: { ...edge.delivery, email },
-            edge,
-            kind: "save",
-          });
-        }
+      onSelect={email => {
+        onAction({ delivery: { ...edge.delivery, email }, edge, kind: "save" });
       }}
-      size="sm"
       value={edge.delivery.email}
-    >
-      {NOTIFICATION_EMAIL_MODES.map(mode => (
-        <NativeSelectOption key={mode} value={mode}>
-          {t(`email_modes.${mode}`)}
-        </NativeSelectOption>
-      ))}
-    </NativeSelect>
+    />
   );
 };
 
@@ -166,7 +134,6 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
   const t = useTranslations("core.auth.settings.notifications");
   const tErrors = useTranslations("core.global.errors");
   const queryClient = useQueryClient();
-  const table = React.useRef<HTMLDivElement>(null);
   // This list can appear under any settings URL. Keep its controls local.
   const [searchParams, setSearchParams] = React.useState(
     () => new URLSearchParams({ first: String(MEMBER_FOLLOWS_PAGE_SIZES[0]) }),
@@ -265,27 +232,16 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
   if (query.isError) {
     return (
       <SettingsGroup {...group} list={false}>
-        <Empty role="alert">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <UsersIcon aria-hidden="true" weight="duotone" />
-            </EmptyMedia>
-            <EmptyTitle>{t("member_follows.load_error.title")}</EmptyTitle>
-            <EmptyDescription>
-              {t("member_follows.load_error.desc")}
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button
-              isLoading={query.isFetching}
-              onClick={() => void query.refetch()}
-              variant="outline"
-            >
-              <ArrowClockwiseIcon aria-hidden="true" />
-              {tErrors("try_again")}
-            </Button>
-          </EmptyContent>
-        </Empty>
+        <LoadErrorEmpty
+          description={t("member_follows.load_error.desc")}
+          icon={<UsersIcon aria-hidden="true" weight="duotone" />}
+          retry={{
+            isLoading: query.isFetching,
+            label: tErrors("try_again"),
+            onClick: () => void query.refetch(),
+          }}
+          title={t("member_follows.load_error.title")}
+        />
       </SettingsGroup>
     );
   }
@@ -381,38 +337,24 @@ export const MemberFollowsCard = ({ userId }: { userId: number }) => {
 
   return (
     <SettingsGroup {...group} aria-busy={query.isFetching} list={false}>
-      <DataTableNavigationProvider
-        value={{
-          navigate: next => {
-            // A shorter last page would leave the next settings section in view.
-            const element = table.current;
-            if (element && element.getBoundingClientRect().top < 0) {
-              element.scrollIntoView({ block: "start", behavior: "instant" });
-            }
-            setSearchParams(new URLSearchParams(next));
-          },
-          searchParams,
-        }}
+      <SettingsTable
+        onSearchParamsChange={setSearchParams}
+        searchParams={searchParams}
       >
-        <div
-          className="-mx-4 scroll-mt-32 sm:-mx-5 md:scroll-mt-20"
-          ref={table}
-        >
-          <ContentDataTable
-            aria-label={t("member_follows.title")}
-            columns={columns}
-            edges={edges.map(edge => ({ ...edge, id: edge.user.id }))}
-            id="member-follows-table"
-            order={{ defaultOrder: { column: "followedAt", order: "desc" } }}
-            pageInfo={
-              pageInfo.totalCount > MEMBER_FOLLOWS_PAGE_SIZES[0]
-                ? pageInfo
-                : undefined
-            }
-            pageSizeOptions={MEMBER_FOLLOWS_PAGE_SIZES}
-          />
-        </div>
-      </DataTableNavigationProvider>
+        <ContentDataTable
+          aria-label={t("member_follows.title")}
+          columns={columns}
+          edges={edges.map(edge => ({ ...edge, id: edge.user.id }))}
+          id="member-follows-table"
+          order={{ defaultOrder: { column: "followedAt", order: "desc" } }}
+          pageInfo={
+            pageInfo.totalCount > MEMBER_FOLLOWS_PAGE_SIZES[0]
+              ? pageInfo
+              : undefined
+          }
+          pageSizeOptions={MEMBER_FOLLOWS_PAGE_SIZES}
+        />
+      </SettingsTable>
     </SettingsGroup>
   );
 };

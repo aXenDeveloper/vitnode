@@ -309,8 +309,7 @@ const createThreadReader = <
   const topLevel = and(eq(rootColumn, root), isNull(parentColumn));
   const after_ = (position: null | ThreadPosition) => {
     if (!position) return undefined;
-    // Cast back to a timestamp: the text is the column's own `::text`, so it
-    // already has the precision Postgres stored.
+    // The column's own `::text`, so it keeps the precision Postgres stored.
     const createdAt = sql`${position.createdAt}::${cursorTextCast(columns.createdAt)}`;
 
     return or(
@@ -343,27 +342,25 @@ const createThreadReader = <
   const readTops = async (
     after: string | undefined,
     first: number,
-  ): Promise<NodeRow[]> => {
-    const collected: NodeRow[] = [];
+  ): Promise<{ resume: null | ThreadPosition; tops: NodeRow[] }> => {
+    const tops: NodeRow[] = [];
     let position = decodeCursor(after);
 
-    for (let round = 0; round < 5 && collected.length <= first; round++) {
+    for (let round = 0; round < 5 && tops.length <= first; round++) {
       const batch = (await db
         .select(nodeSelection)
         .from(table)
         .where(and(topLevel, after_(position)))
         .orderBy(asc(columns.createdAt), asc(columns.id))
         .limit(first + 1)) as NodeRow[];
-      if (batch.length === 0) break;
-
-      collected.push(...(await keepTops(batch)));
+      tops.push(...(await keepTops(batch)));
 
       const last = batch.at(-1);
-      if (!last || batch.length <= first) break;
+      if (!last || batch.length <= first) return { resume: null, tops };
       position = { createdAt: last.createdAtText, id: last.id };
     }
 
-    return collected;
+    return { resume: position, tops };
   };
 
   /** The given top-level replies of this root, oldest first. */
@@ -382,8 +379,7 @@ const createThreadReader = <
     replyCount: number;
     totalCount: number;
   }> => {
-    // COUNT(parent) ignores nulls. Both totals describe the same snapshot
-    // and share a single pass over the public replies of this root.
+    // COUNT(parent) ignores nulls, so one pass gives both totals.
     const [totals] = await db
       .select({ nested: count(parentColumn), replies: count() })
       .from(table)
@@ -529,23 +525,25 @@ export const readContentThread = async <
   }: ThreadReadOptions<TRecord> & { after?: string; first: number },
 ): Promise<ContentThreadPage<TRecord>> => {
   const reader = createThreadReader(c, model, options);
-  const [tops, { replyCount, totalCount }] = await Promise.all([
+  const [{ resume, tops }, { replyCount, totalCount }] = await Promise.all([
     reader.readTops(after, first),
     reader.counts(),
   ]);
 
-  const hasNextPage = tops.length > first;
   const page = tops.slice(0, first);
   const { items, truncated } = await reader.build(page);
   const last = page.at(-1);
+  // A page cut short by a long run of skipped replies goes on after them.
+  const end =
+    tops.length <= first && resume
+      ? resume
+      : last && { createdAt: last.createdAtText, id: last.id };
 
   return {
     items,
     pageInfo: {
-      endCursor: last
-        ? encodeCursor({ createdAt: last.createdAtText, id: last.id })
-        : null,
-      hasNextPage,
+      endCursor: end ? encodeCursor(end) : null,
+      hasNextPage: tops.length > first || resume !== null,
       totalCount,
     },
     replyCount,

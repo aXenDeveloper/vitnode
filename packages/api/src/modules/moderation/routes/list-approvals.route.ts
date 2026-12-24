@@ -4,9 +4,9 @@ import { buildRoute } from "@/builders";
 import { CONTENT_SUBMISSION_STATUSES } from "@/content/approvals/const";
 import { listContentSubmissions } from "@/content/approvals/server/queue";
 import { requireModerator } from "@/lib/moderation/access";
+import { json } from "@/modules/openapi";
 
 import { pageQuery, pageSchema } from "../approvals.schema";
-import { json } from "../moderation.schema";
 
 export const listApprovalsRoute = buildRoute({
   route: {

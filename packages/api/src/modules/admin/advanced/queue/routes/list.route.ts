@@ -9,6 +9,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 
 const QUEUE_STATUSES = [
   "pending",
@@ -31,33 +32,29 @@ export const getQueueTasksRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
-                  id: z.number(),
-                  pluginId: z.string(),
-                  name: z.string(),
-                  queue: z.string(),
-                  status: z.enum(QUEUE_STATUSES),
-                  priority: z.number(),
-                  attempts: z.number(),
-                  maxAttempts: z.number(),
-                  availableAt: z.date(),
-                  reservedAt: z.date().nullable(),
-                  lastError: z.string().nullable(),
-                  createdAt: z.date(),
-                  completedAt: z.date().nullable(),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              id: z.number(),
+              pluginId: z.string(),
+              name: z.string(),
+              queue: z.string(),
+              status: z.enum(QUEUE_STATUSES),
+              priority: z.number(),
+              attempts: z.number(),
+              maxAttempts: z.number(),
+              availableAt: z.date(),
+              reservedAt: z.date().nullable(),
+              lastError: z.string().nullable(),
+              createdAt: z.date(),
+              completedAt: z.date().nullable(),
             }),
-          },
-        },
-        description: "List of queue tasks",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "List of queue tasks",
+      ),
     },
   },
   handler: async c => {
@@ -72,13 +69,8 @@ export const getQueueTasksRoute = buildRoute({
       c,
       primaryCursor: core_queue.id,
       where: statuses.length ? inArray(core_queue.status, statuses) : undefined,
-      // Named columns rather than `getColumns(core_queue)`, which also returned
-      // `payload`. A queue job's payload is its arguments, and for `send-email`
-      // those are the fully rendered message - so the list handed every holder
-      // of `queue:can_view` the body of every outgoing email, live password
-      // reset links included. The response schema above never admitted to
-      // returning it, and nothing validates a response against that schema, so
-      // the extra column simply travelled.
+      // Named columns, never `payload`: for `send-email` it holds the rendered
+      // message, live password reset links included.
       query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
         await c
           .get("db")

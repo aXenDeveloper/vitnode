@@ -49,18 +49,20 @@ const hrefOf = (nextSearch: string) => (nextSearch ? `?${nextSearch}` : "?");
 const linkTo =
   (navigate: TableUrlControls["navigate"], nextSearch: string) =>
   (event: React.MouseEvent<HTMLAnchorElement>) => {
+    // The browser opens these in a new tab or window, or downloads them.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
     event.preventDefault();
     navigate(nextSearch);
   };
 
 const PageSizeSelectDataTable = ({
-  isPending,
   navigate,
   pageSize,
   pageSizeOptions = PAGE_SIZE_OPTIONS,
   searchParams,
 }: TableUrlControls & {
-  isPending: boolean;
   pageSize: number;
   pageSizeOptions?: readonly number[];
 }) => {
@@ -71,7 +73,6 @@ const PageSizeSelectDataTable = ({
 
   return (
     <Select
-      disabled={isPending}
       onValueChange={value => {
         if (value == null) {
           return;
@@ -315,7 +316,6 @@ export const PaginationDataTable = ({
 
         <div className="flex flex-wrap items-center justify-between gap-4 @2xl:justify-end @2xl:gap-6">
           <PageSizeSelectDataTable
-            isPending={isPending}
             navigate={navigate}
             pageSize={pageSize}
             pageSizeOptions={pageSizeOptions}

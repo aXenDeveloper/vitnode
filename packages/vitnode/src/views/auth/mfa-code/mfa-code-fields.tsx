@@ -73,7 +73,7 @@ export const MfaCodeKindToggle = ({
   onChange: (kind: MfaCodeKind) => void;
 }) => (
   <button
-    className="group/toggle text-primary inline-flex min-h-8 cursor-pointer items-center text-sm font-medium outline-none disabled:cursor-default disabled:opacity-60 pointer-coarse:min-h-11"
+    className="group/toggle text-primary focus-visible:ring-ring/50 inline-flex min-h-8 cursor-pointer items-center rounded-sm text-sm font-medium outline-none focus-visible:ring-3 disabled:cursor-default disabled:opacity-60 pointer-coarse:min-h-11"
     disabled={disabled}
     onClick={() => {
       onChange(kind === "totp" ? "recovery" : "totp");
@@ -82,7 +82,7 @@ export const MfaCodeKindToggle = ({
   >
     <ActionSwapText value={kind}>
       {/* Underlined here: the swap's boxes don't inherit it. */}
-      <span className="underline-offset-4 group-hover/toggle:underline group-focus-visible/toggle:underline">
+      <span className="underline-offset-4 group-hover/toggle:underline">
         {children}
       </span>
     </ActionSwapText>

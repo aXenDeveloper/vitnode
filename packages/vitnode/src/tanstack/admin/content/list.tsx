@@ -64,7 +64,7 @@ import { contentAdminSlots } from "./slots";
 /** What the list screen needs on top of the route data the loader returned. */
 export interface ContentListScreenProps {
   contentTypeId: string;
-  /** How a table control changes the URL - the Stage 7 seam. */
+  /** How a table control changes the URL. */
   navigate: AdminTableNavigate<ContentListRouteSearch>;
 
   params?: ContentListParams;
@@ -302,10 +302,8 @@ const ContentListTable = ({
 };
 
 /**
- * The create button, for the shell's heading.
- *
- * Separate from the table so it renders while the rows are still arriving - the
- * one control on this screen that does not depend on them.
+ * The create button, for the shell's heading. Separate from the table so it
+ * renders while the rows are still arriving.
  */
 export const ContentListActions = ({
   registry,
@@ -325,14 +323,10 @@ export const ContentListActions = ({
 };
 
 /**
- * The list, with its own loading boundary.
- *
- * The boundary is here rather than around the whole screen on purpose: the
- * heading, the breadcrumb and the create button are known before any request,
- * so a list that is still loading shows a table-shaped skeleton under a real
- * heading rather than replacing the page. The fallback matches
- * `ContentTableView`'s column count and toolbar rule, and it is a boundary for
- * this screen, not a second global strategy.
+ * The list, with its own loading boundary: the heading, the breadcrumb and the
+ * create button are known before any request, so only the table shows a
+ * skeleton. The fallback matches `ContentTableView`'s column count and toolbar
+ * rule.
  */
 export const ContentListScreen = ({
   contentTypeId,
@@ -344,19 +338,14 @@ export const ContentListScreen = ({
   const entry = registry.byId(contentTypeId);
   const t = useTranslations() as unknown as ContentLabelTranslator;
 
-  // The loader already answered `notFound()` for an unresolvable path, so this
-  // is unreachable in a mounted route - and it is what lets everything below
-  // read a resolved entry rather than an optional one.
+  // Unreachable in a mounted route: the loader answered `notFound()`.
   if (!entry) return null;
 
   const labels = contentLabelsFrom(entry, t);
 
   /**
-   * The loader's parameters, or the same arithmetic run again.
-   *
-   * `contentListRouteParams` is total and idempotent, so re-running it on the
-   * search the loader was given produces the identical request - which is what
-   * makes the fallback a guarantee rather than a guess.
+   * The loader's parameters. `contentListRouteParams` is total and idempotent,
+   * so running it again on the same search gives the identical request.
    */
   const listParams = params ?? contentListRouteParams(search, entry.definition);
   const columnSpecs = buildContentColumnSpec({

@@ -14,8 +14,9 @@ import {
   invalidateProfileFieldPages,
   readProfileFieldDefinition,
 } from "@/lib/profile-fields/service.server";
+import { json } from "@/modules/openapi";
 
-import { errorSchema, idParams, json } from "../lib/definition-input";
+import { errorSchema, idParams } from "../lib/definition-input";
 
 const statusRoute = <TAction extends "archive" | "restore">(action: TAction) =>
   buildRoute({

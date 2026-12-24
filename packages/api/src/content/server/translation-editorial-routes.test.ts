@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import {
   testLocalizedArticleContentType,
@@ -30,29 +31,6 @@ const emitted = vi.fn(() => ({ failures: [], listeners: 0 }));
 const guide = createContentModel(testLocalizedGuideContentType);
 const plain = createContentModel(testLocalizedArticleContentType);
 const PLUGIN_ID = "@vitnode/example";
-
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 const row = (overrides: Record<string, unknown> = {}) => ({
   createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -105,8 +83,7 @@ const harness = async (
   vi.spyOn(guide, "translationService", "get").mockReturnValue(
     () =>
       ({
-        // Only the metadata read is reachable from these routes; everything else
-        // goes through the editorial layer above.
+        // Everything else goes through the editorial layer above.
         findManyForItem: vi.fn(() => []),
       }) as never,
   );
@@ -171,8 +148,6 @@ describe("route registration", () => {
       pluginId: PLUGIN_ID,
     }).map(entry => entry.route.path);
 
-    // The Stage 5A surface exactly, and nothing that would gate a state the
-    // content type does not have.
     expect(paths).toEqual([
       "/{id}/translations",
       "/{id}/translations/{locale}",
@@ -243,8 +218,6 @@ describe("publish and unpublish", () => {
       currentVersion: 4,
       expectedVersion: 1,
       itemId: 7,
-      // The locale is in every arm, which is what lets a tab strip point at the
-      // right tab rather than at the record.
       locale: "pl",
     });
   });
@@ -336,8 +309,6 @@ describe("permissions catalogue", () => {
   it("adds no translation permission for a localized content type", () => {
     const entries = contentPermissionEntries(testLocalizedGuideContentType);
 
-    // Writing a language is editing the record, so `can_edit` is the whole
-    // answer and there is nothing localization-specific to grant.
     expect(
       entries.some(
         entry =>

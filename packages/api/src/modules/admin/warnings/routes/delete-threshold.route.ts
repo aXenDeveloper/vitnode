@@ -6,7 +6,8 @@ import { moderationWarningThresholdDeletedEvent } from "@/events/moderation";
 import { auditDiff } from "@/lib/audit/diff";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { TARGET } from "../lib/threshold-rows";
 import { idParams } from "../warning-thresholds.schema";

@@ -17,11 +17,9 @@ import { bumpContentPublicGeneration } from "./public-cache";
 import { isContentBaseRowPublic } from "./visibility";
 
 /**
- * Whether the record was publicly readable before and after one write.
- *
- * Travels beside the event rather than in its payload, so listeners' payloads
- * stay minimal. Absent means "unknown", which is treated as public:
- * a skipped invalidation serves a stale page, a needless one costs a render.
+ * Whether the record was publicly readable before and after one write. Absent
+ * means "unknown", which is treated as public: a skipped invalidation serves a
+ * stale page, a needless one costs a render.
  */
 export interface ContentPublicState {
   isPublic: boolean;
@@ -193,8 +191,7 @@ export const contentPageInvalidationMode = (
   publicState?: ContentPublicState,
 ): null | PageCacheInvalidationMode => {
   if (PRIVATE_ACTIONS.has(action)) return null;
-  // The same rule as `contentInvalidationTags`: a record that was never public
-  // and still is not - a draft being autosaved - is on no cached page.
+  // Never public and still not, like a draft being autosaved: on no page.
   if (publicState && !publicState.wasPublic && !publicState.isPublic) {
     return null;
   }
@@ -239,12 +236,10 @@ export const invalidateContentPages = async (
   );
   if (mode === null) return null;
 
-  // The API's own cached public reads go with the pages, on the same rule. This
-  // runs from `emitContentEvent`, after the write committed - a bump before the
-  // commit would let a reader store the old row under the new generation.
+  // The API's cached public reads go with the pages. After the commit: an
+  // earlier bump would let a reader store the old row under the new generation.
   const dependents = contentDependentDefinitions(c, definition);
-  // The site's sitemap files are cached with the HTML and expire on the same
-  // write, so a record that left the public site leaves its sitemap too.
+  // The sitemap files are cached with the HTML and expire on the same write.
   const sitemapMode = noIndexChanged(definition, payload) ? "hard" : mode;
   const sitemapTags = [definition, ...dependents].flatMap(target =>
     contentSitemapPageCacheTags(target),

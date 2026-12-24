@@ -63,11 +63,8 @@ interface PluginRouteDeclarationShared<TModule> {
    */
   messages?: readonly string[];
   /**
-   * Drawn while this route loads.
-   *
-   * Imported directly rather than named through `lazy()`, because a router needs
-   * it *before* the page's own chunk has arrived - so it is part of the initial
-   * bundle, and a heavy one is worth a second thought.
+   * Drawn while this route loads. Imported directly rather than through
+   * `lazy()`, so it is part of the initial bundle: keep it light.
    */
   pendingComponent?: React.FunctionComponent;
   /**
@@ -280,11 +277,7 @@ export const definePluginRoutes = (routes: PluginRoutes): PluginRoutes => {
 };
 
 /**
- * {@link definePluginRoutes}, under the name core uses for its own tree.
- *
- * One function, two spellings, because "plugin" is wrong on exactly one caller:
- * `@vitnode/core` declares its pages with this same vocabulary and is not a
- * plugin. Everything downstream - the compiler, the manifest, the mount - treats
- * the two the same, which is the whole point of core going through this door.
+ * {@link definePluginRoutes}, under the name `@vitnode/core` uses for its own
+ * tree, because core is not a plugin.
  */
 export const defineRoutes = definePluginRoutes;

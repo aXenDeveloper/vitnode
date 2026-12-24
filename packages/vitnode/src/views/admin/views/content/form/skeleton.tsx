@@ -42,21 +42,14 @@ interface SkeletonFieldSource {
   multiple?: boolean;
 }
 
+/** Every other kind is an `input`. */
 const controlOfKind: Record<string, ContentFormSkeletonControl> = {
   boolean: "switch",
-  container: "input",
-  dateTime: "input",
-  enum: "input",
   file: "media",
   group: "list",
-  number: "input",
-  relation: "input",
   repeatable: "list",
   richText: "editor",
-  slug: "input",
-  text: "input",
   textarea: "textarea",
-  user: "input",
 };
 
 const contentSkeletonControlOf = (

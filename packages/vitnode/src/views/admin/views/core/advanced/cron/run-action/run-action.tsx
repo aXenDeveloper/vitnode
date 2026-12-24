@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
-import { Button } from "@/components/ui/button";
-import { TooltipWithContent } from "@/components/ui/tooltip";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
 
 import type { RunCron } from "./run-cron";
 
@@ -44,17 +43,9 @@ export const RunActionCronTable = ({
 
   return (
     <form action={formAction}>
-      <TooltipWithContent text={t("label")}>
-        <Button
-          aria-label={t("label")}
-          isLoading={isPending}
-          size="icon"
-          type="submit"
-          variant="ghost"
-        >
-          <PlayIcon aria-hidden weight="duotone" />
-        </Button>
-      </TooltipWithContent>
+      <IconAction isLoading={isPending} tooltip={t("label")} type="submit">
+        <PlayIcon aria-hidden weight="duotone" />
+      </IconAction>
     </form>
   );
 };

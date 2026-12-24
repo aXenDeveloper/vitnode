@@ -3,7 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { SANCTION_TYPES } from "@/lib/moderation/warnings";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 
 import { readRoleDeletionImpact } from "../lib/role-deletion";
 

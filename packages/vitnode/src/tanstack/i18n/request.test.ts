@@ -42,11 +42,9 @@ describe("handleLocaleRequest", () => {
   });
 
   describe("never redirects off this origin", () => {
-    // `//evil.example` in a `Location` header is not a path - it is a
-    // protocol-relative URL, and everything after the two slashes is read as a
-    // host. Stripping the `/en` off `/en//evil.example` produced exactly that,
-    // so the site answered a request for one of its own URLs with a permanent
-    // redirect to somebody else's: a phishing link hosted on the real domain.
+    // `//evil.example` in a `Location` header is a protocol-relative URL, so
+    // stripping the `/en` off `/en//evil.example` would redirect to somebody
+    // else's host.
     it.each([
       "/en//evil.example",
       "/en//evil.example/path",

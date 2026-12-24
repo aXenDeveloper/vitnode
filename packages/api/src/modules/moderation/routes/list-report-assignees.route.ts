@@ -4,11 +4,12 @@ import { buildRoute } from "@/builders";
 import { resolveStaffPermissions } from "@/lib/check-staff-permission";
 import { canOnReport, requireModerator } from "@/lib/moderation/access";
 import { MODERATION_PERMISSIONS } from "@/lib/moderation/const";
+import { json } from "@/modules/openapi";
 
 import { listModeratorCandidates } from "../lib/candidates";
 import { loadReportPeople } from "../lib/people";
 import { authorizeReport } from "../lib/reports";
-import { json, reportIdParams, reportPersonSchema } from "../moderation.schema";
+import { reportIdParams, reportPersonSchema } from "../moderation.schema";
 import { mutationResponses } from "../report-workflow.schema";
 
 export const reportAssigneesRoute = buildRoute({

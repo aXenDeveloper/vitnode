@@ -79,7 +79,7 @@ export const SearchIndexContent = ({
         <StatCard
           accent={
             data.healthy
-              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              ? "bg-success/10 text-success"
               : "bg-destructive/10 text-destructive"
           }
           icon={

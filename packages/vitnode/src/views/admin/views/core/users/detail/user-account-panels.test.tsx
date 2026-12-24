@@ -255,7 +255,10 @@ describe("UserConnectedAccountsCard", () => {
       },
     );
 
-    expect((await disconnect()).hasAttribute("disabled")).toBe(true);
+    const button = await disconnect();
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(button);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("disconnects an account when the member still has a password", async () => {

@@ -22,6 +22,7 @@ import {
 } from '@vitnode/core/components/ui/action-swap'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import { Button } from '@vitnode/core/components/ui/button'
+import { SlidingNumber } from '@vitnode/core/components/ui/sliding-number'
 import { cn } from 'cn'
 import { useState } from 'react'
 import { useTranslations } from 'use-intl'
@@ -95,7 +96,7 @@ const VoteRow = ({
         type="button"
       >
         <CaretUpIcon aria-hidden className="size-4" />
-        {idea.votes + (hasVoted ? 1 : 0)}
+        <SlidingNumber value={idea.votes + (hasVoted ? 1 : 0)} />
       </button>
       <div className="flex min-w-0 flex-col gap-1">
         <p className="truncate text-sm font-medium">
@@ -283,11 +284,13 @@ const JobRow = ({
         size="icon-sm"
         variant="ghost"
       >
-        {isSaved ? (
-          <CheckCircleIcon aria-hidden weight="duotone" />
-        ) : (
-          <BookmarkIcon aria-hidden weight="duotone" />
-        )}
+        <ActionSwapIcon value={isSaved ? 'saved' : 'save'}>
+          {isSaved ? (
+            <CheckCircleIcon aria-hidden weight="duotone" />
+          ) : (
+            <BookmarkIcon aria-hidden weight="duotone" />
+          )}
+        </ActionSwapIcon>
       </Button>
     </li>
   )
@@ -367,7 +370,7 @@ const ChangelogPage = ({
               variant="outline"
             >
               <ThumbsUpIcon aria-hidden weight="duotone" />
-              {24 + (hasReacted ? 1 : 0)}
+              <SlidingNumber value={24 + (hasReacted ? 1 : 0)} />
             </Button>
             <Button
               aria-pressed={isFollowing}

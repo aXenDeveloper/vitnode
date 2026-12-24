@@ -33,15 +33,7 @@ import { useTranslations } from "use-intl";
 import type { LayoutFlipTarget, LayoutSnapshot } from "@/lib/dnd/layout-flip";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { useLastPresent } from "@/hooks/use-last-present";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
   DRAG_OVERLAY_LIFT_CLASS,
@@ -66,11 +58,7 @@ import {
   modcpBoardColumnQueryOptions,
 } from "../modcp-query";
 import { ModcpPluginMessages } from "../plugin-messages";
-import {
-  ReopenReportForm,
-  ResolveReportForm,
-  useReportFailure,
-} from "../report-forms";
+import { ReportFormDialog, useReportFailure } from "../report-forms";
 import {
   BOARD_CARD_CLASS,
   BoardCard,
@@ -286,60 +274,6 @@ const BoardColumn = ({
         </Button>
       ) : null}
     </section>
-  );
-};
-
-const BoardDialog = ({
-  onCancel,
-  onDone,
-  onReopened,
-  pending: openPending,
-}: {
-  onCancel: () => void;
-  onDone: () => Promise<void>;
-  onReopened: (state: ReportState) => Promise<void>;
-  pending: Pending;
-}) => {
-  const t = useTranslations("core.moderation.modcp.detail");
-  const pending = useLastPresent(openPending);
-  const row = pending?.row;
-
-  return (
-    <Dialog
-      onOpenChange={open => {
-        if (!open) onCancel();
-      }}
-      open={openPending !== null}
-    >
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {pending?.kind === "reopen"
-              ? t("reopen.dialog_title", { id: row?.id ?? 0 })
-              : t("resolve.dialog_title", { id: row?.id ?? 0 })}
-          </DialogTitle>
-          <DialogDescription>
-            {pending?.kind === "reopen"
-              ? t("reopen.dialog_desc")
-              : t("resolve.success_desc")}
-          </DialogDescription>
-        </DialogHeader>
-        {row === undefined ? null : pending?.kind === "reopen" ? (
-          <ReopenReportForm
-            expectedVersion={row.version}
-            id={row.id}
-            onDone={onDone}
-            onReopened={onReopened}
-          />
-        ) : (
-          <ResolveReportForm
-            expectedVersion={row.version}
-            id={row.id}
-            onDone={onDone}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
   );
 };
 
@@ -662,8 +596,9 @@ export const ModcpReportsBoard = ({
           )}
         </DragOverlay>
 
-        <BoardDialog
-          onCancel={() => {
+        <ReportFormDialog
+          kind={pending?.kind ?? null}
+          onClose={() => {
             if (pending !== null) setOverride(pending.row.id, null);
             setPending(null);
           }}
@@ -673,7 +608,7 @@ export const ModcpReportsBoard = ({
             if (id !== undefined) await settle(id);
           }}
           onReopened={onReopened}
-          pending={pending}
+          report={pending?.row ?? null}
         />
       </DndContext>
     </ModcpPluginMessages>

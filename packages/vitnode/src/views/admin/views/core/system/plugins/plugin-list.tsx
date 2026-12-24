@@ -224,8 +224,8 @@ const PluginListRow = ({
       defaultOpen={row.tone === "security" || row.tone === "error"}
       render={<li />}
     >
-      <CollapsibleTrigger className="group/trigger focus-visible:ring-ring/50 flex w-full cursor-pointer flex-col gap-3 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset @xl/plugin:flex-row @xl/plugin:items-start">
-        <span className="flex min-w-0 flex-1 items-start gap-3">
+      <CollapsibleTrigger className="group/trigger focus-visible:ring-ring/50 relative flex w-full cursor-pointer flex-col gap-3 p-4 text-start outline-none focus-visible:ring-3 focus-visible:ring-inset @xl/plugin:flex-row @xl/plugin:items-start">
+        <span className="flex min-w-0 flex-1 items-start gap-3 pe-7 @xl/plugin:pe-0">
           <RowIcon row={row} />
           <span className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -254,7 +254,7 @@ const PluginListRow = ({
         </span>
         <CaretDownIcon
           aria-hidden
-          className="text-muted-foreground mt-3 hidden size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none @xl/plugin:block"
+          className="text-muted-foreground absolute end-4 top-7 size-4 shrink-0 transition-transform duration-200 ease-out group-data-panel-open/trigger:rotate-180 motion-reduce:transition-none @xl/plugin:static @xl/plugin:mt-3"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">

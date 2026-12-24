@@ -5,9 +5,10 @@ import { core_reactions_entries } from "@/database/reactions";
 import { periodContaining } from "@/lib/ai/periods";
 import { getReactionCatalog } from "@/lib/reactions/catalog";
 import { resolveReactionPolicy } from "@/lib/reactions/policy";
+import { json } from "@/modules/openapi";
 import { isWebSocketEnabled } from "@/ws/registry";
 
-import { json, reactionCatalogSchema } from "../reactions.schema";
+import { reactionCatalogSchema } from "../reactions.schema";
 
 const remaining = (limit: null | number, used: number): null | number =>
   limit === null ? null : Math.max(limit - used, 0);

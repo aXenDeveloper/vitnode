@@ -14,6 +14,7 @@ import type { FormFieldApi } from "@/components/ui/form";
 import type { LocaleConfig } from "@/vitnode.config";
 
 import { useLanguages } from "@/components/languages-provider";
+import { FormMessage } from "@/components/ui/form";
 import {
   Select,
   SelectContent,
@@ -22,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { AutoFormDesc } from "../common/desc";
 import { AutoFormLabel } from "../common/label";
 import { hasTipContent } from "../common/tip";
 import { useMultiLangDefaultLanguage } from "./multi-lang-default-language";
@@ -240,3 +242,22 @@ export const MultiLangLabel = ({
     </div>
   );
 };
+
+/** {@link MultiLangLabel} above a field's control, and the help text and error below it. */
+export const MultiLangFieldFrame = ({
+  children,
+  description,
+  setSelected,
+  ...labelProps
+}: Omit<React.ComponentProps<typeof MultiLangLabel>, "onSelect"> & {
+  children: React.ReactNode;
+  description?: React.ReactNode;
+  setSelected: (code: string) => void;
+}) => (
+  <>
+    <MultiLangLabel {...labelProps} onSelect={setSelected} />
+    {children}
+    {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
+    <FormMessage />
+  </>
+);

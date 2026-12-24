@@ -139,23 +139,10 @@ export interface ContentModel<TDefinition extends AnyContentTypeDefinition> {
 }
 
 export type AnyContentModel =
-  ContentModel<// Deliberately `any` rather than `AnyContentTypeDefinition`, and
-  // load-bearing. `ContentModel` mentions its definition in both directions -
-  // `create` takes `ContentCreateInput<TDefinition>`, `findMany` returns
-  // `ContentListRow<TDefinition>` - so it is genuinely invariant. It only ever
-  // looked covariant because TypeScript measured the parameter's variance and
-  // took the fast path; Drizzle v1 types its columns through a conditional
-  // `infer`, which makes that measurement unreliable and forces the full
-  // structural comparison the fast path used to skip.
-  //
-  // `any` states the erasure outright instead of leaning on a compiler
-  // heuristic, and it is the same escape hatch Drizzle uses for `AnyPgTable`
-  // and `AnyPgColumn`.
-  //
-  // It has to stay exactly this and nothing more. Narrowing a member - even
-  // just `definition` - makes it a distinct type rather than an alias, and
-  // TypeScript then structurally compares every concrete `ContentModel<T>`
-  // against it, which is the comparison being avoided. Read the definition
+  ContentModel<// Deliberately `any`, like Drizzle's `AnyPgTable`: `ContentModel` is
+  // invariant in its definition, and Drizzle v1's conditional `infer` makes
+  // TypeScript compare it structurally. Narrowing even one member would force
+  // that comparison for every concrete `ContentModel<T>`. Read the definition
   // back through `contentDefinitionOf` instead.
   // oxlint-disable-next-line typescript/no-explicit-any
   any>;
@@ -221,9 +208,8 @@ export const createContentModel = <
     ...options,
     table,
   });
-  // One store per model rather than one per request: it holds only the resolved
-  // tables and the memoised foreign-key targets, and every method takes the
-  // database handle it should run on.
+  // One store per model: it holds only the resolved tables and memoised
+  // foreign-key targets, and every method takes the handle it runs on.
   const advanced: ContentAdvancedStore = withContentTagsStore(
     createContentAdvancedStore({
       definition,
@@ -232,11 +218,9 @@ export const createContentModel = <
     }),
     definition,
   );
-  // `ContentTypeDefinition` declares `schemas` against its own type parameters,
-  // and reading it through the `AnyContentTypeDefinition` constraint widens the
-  // row types back to the base field map. The object was built from this very
-  // definition, so this restores what TypeScript lost rather than asserting
-  // anything new.
+  // Reading `schemas` through the `AnyContentTypeDefinition` constraint widens
+  // the row types; the object was built from this very definition, so this
+  // restores what TypeScript lost.
   const schemas: ContentSchemas<TDefinition> = definition.schemas;
 
   const localized = definition.localization.enabled;
@@ -282,83 +266,106 @@ export const createContentModel = <
     });
   };
 
+  const buildService = (c: Context) =>
+    createContentService({
+      advanced,
+      c,
+      columns,
+      definition,
+      provenance: provenanceTables,
+      schemas,
+      table,
+      translation: duplicateTranslations(c),
+    });
+
+  // Needs both: localization for the table it writes and `editorial` for the
+  // history.
+  const buildTranslationEditorial =
+    localized && definition.editorial.enabled && translationSchemas
+      ? (
+          c: Context,
+          {
+            pluginId,
+            translations = buildTranslations(c),
+          }: {
+            pluginId: string;
+            translations?: ContentTranslationModel<TDefinition>;
+          },
+        ) =>
+          createContentTranslationEditorialService({
+            c,
+            definition,
+            pluginId,
+            schemas: translationSchemas,
+            translations,
+          })
+      : undefined;
+
   const model: ContentModel<TDefinition> = {
     advanced,
     advancedTables,
     columns,
     definition,
-    // Reads `model` lazily, which is what lets the delivery service be built from
-    // the finished model without a circular construction: it needs
-    // `publicService`, the table and the translation table, and every one of them
-    // is assigned by the time a request calls this.
+    // Reads `model` lazily: the delivery service needs `publicService`, the
+    // table and the translation table, all assigned by the time a request calls
+    // this.
     deliveryService:
       definition.delivery.enabled && definition.publicApi.enabled
         ? (c: Context, { pluginId }: { pluginId: string }) =>
             createContentDeliveryService({ c, model, pluginId })
         : undefined,
-    // The plugin id arrives at call time rather than being captured here: a
-    // revision is stamped with its owner, and `createContentModel` is called
-    // from `src/database/*.ts`, which does not otherwise need to know it. Every
-    // caller - the generated routes, the queue handler - already carries it,
-    // the same way `createContentSearchIndexer` receives it.
+    // A revision is stamped with its owner, and `createContentModel`, called
+    // from `src/database/*.ts`, does not know the plugin id - so callers pass
+    // it.
     editorialService: definition.editorial.enabled
       ? (c: Context, { pluginId }: { pluginId: string }) =>
           createContentEditorialService({
             advanced,
             c,
-            // So publishing the record publishes the languages it has, in the
-            // record's own transaction, each through the editorial layer that
-            // knows how to give a language a revision and an address. Built here
-            // because this is the only place that has both halves; `null` for a
-            // content type that has no languages to move.
-            cascadeTranslations:
-              localized && translationSchemas
-                ? async ({ actor, itemId, operation, tx }) => {
-                    const translations = buildTranslations(c);
-                    const editorial = createContentTranslationEditorialService({
-                      c,
-                      definition,
-                      pluginId,
-                      schemas: translationSchemas,
-                      translations,
-                    });
+            // Publishes the record's languages in its own transaction, through
+            // the editorial layer that gives each a revision and an address.
+            // `null` for a content type with no languages to move.
+            cascadeTranslations: buildTranslationEditorial
+              ? async ({ actor, itemId, operation, tx }) => {
+                  const translations = buildTranslations(c);
+                  const editorial = buildTranslationEditorial(c, {
+                    pluginId,
+                    translations,
+                  });
 
-                    // Read in the caller's transaction, so a language created a
-                    // moment ago in the same transaction is moved too.
-                    const recordId = itemId as ContentIdOf<TDefinition>;
-                    const rows = await translations.findManyForItem(recordId, {
-                      tx,
-                    });
+                  // Read in the caller's transaction, so a language created a
+                  // moment ago in the same transaction is moved too.
+                  const recordId = itemId as ContentIdOf<TDefinition>;
+                  const rows = await translations.findManyForItem(recordId, {
+                    tx,
+                  });
 
-                    let moved = 0;
+                  let moved = 0;
 
-                    for (const row of rows) {
-                      // A locale the install has switched off is left where it
-                      // is on the way *up*: publishing into a language nothing
-                      // routes to is refused, and a translation written before
-                      // the switch-off must not turn that refusal into "this
-                      // record cannot be published at all". Coming back down it
-                      // is moved like any other - taking content off a disabled
-                      // language is exactly what should still work.
-                      const language = await translations.resolveLanguage(
-                        row.locale,
-                        { requireEnabled: false, tx },
-                      );
-                      if (operation === "publish" && !language.isEnabled) {
-                        continue;
-                      }
-
-                      const outcome = await editorial[operation](
-                        recordId,
-                        row.locale,
-                        { actor, tx },
-                      );
-                      if (outcome?.changed === true) moved += 1;
+                  for (const row of rows) {
+                    // A switched-off locale stays where it is on the way up:
+                    // publishing into it is refused, and that must not make
+                    // the whole record unpublishable. On the way down it
+                    // moves like any other.
+                    const language = await translations.resolveLanguage(
+                      row.locale,
+                      { requireEnabled: false, tx },
+                    );
+                    if (operation === "publish" && !language.isEnabled) {
+                      continue;
                     }
 
-                    return moved;
+                    const outcome = await editorial[operation](
+                      recordId,
+                      row.locale,
+                      { actor, tx },
+                    );
+                    if (outcome?.changed === true) moved += 1;
                   }
-                : null,
+
+                  return moved;
+                }
+              : null,
             columns,
             definition,
             pluginId,
@@ -366,17 +373,10 @@ export const createContentModel = <
             schemas,
             table,
             translations:
-              translationSearch && translationSchemas
+              translationSearch && buildTranslationEditorial
                 ? {
                     ...translationSearch,
-                    editorial: () =>
-                      createContentTranslationEditorialService({
-                        c,
-                        definition,
-                        pluginId,
-                        schemas: translationSchemas,
-                        translations: buildTranslations(c),
-                      }),
+                    editorial: () => buildTranslationEditorial(c, { pluginId }),
                     model: () => buildTranslations(c),
                   }
                 : undefined,
@@ -393,43 +393,24 @@ export const createContentModel = <
           return createContentLocalizedService({
             c,
             definition,
-            // Shares the request's translation model with the editorial layer, so
-            // both halves of an atomic create resolve the same language through
-            // the same per-request cache.
-            //
-            // Built only when the caller named the owning plugin: a revision is
-            // stamped with its owner, and inventing one would put a wrong value in
-            // the column the cleanup job keys off.
+            // Shares the request's translation model, so both halves of an
+            // atomic create resolve the language through one cache.
+            // Only when the caller named the owning plugin: a revision is
+            // stamped with it, and the cleanup job keys off that column.
             editorial:
-              definition.editorial.enabled &&
-              translationSchemas &&
-              owner !== undefined
-                ? createContentTranslationEditorialService({
-                    c,
-                    definition,
+              owner === undefined
+                ? undefined
+                : buildTranslationEditorial?.(c, {
                     pluginId: owner,
-                    schemas: translationSchemas,
                     translations,
-                  })
-                : undefined,
-            service: createContentService({
-              advanced,
-              c,
-              columns,
-              definition,
-              provenance: provenanceTables,
-              schemas,
-              table,
-              translation: duplicateTranslations(c),
-            }),
+                  }),
+            service: buildService(c),
             translations,
           });
         }
       : undefined,
-    // Two implementations behind one name, chosen by the definition rather than
-    // by the caller: a route builder is written against `AnyContentTypeDefinition`
-    // and has no way to know which it was handed, so the choice has to be made
-    // where the answer is a literal.
+    // Chosen by the definition: a route builder is written against
+    // `AnyContentTypeDefinition` and cannot know which it was handed.
     publicService: definition.publicApi.enabled
       ? (c: Context) =>
           localized && translationTable && translationColumns
@@ -451,34 +432,11 @@ export const createContentModel = <
               })
       : undefined,
     schemas,
-    service: (c: Context) =>
-      createContentService({
-        advanced,
-        c,
-        columns,
-        definition,
-        provenance: provenanceTables,
-        schemas,
-        table,
-        translation: duplicateTranslations(c),
-      }),
+    service: buildService,
     table,
     translationColumns,
     translationSchemas,
-    // Both flags, because the layer needs both halves: localization gives it a
-    // table to write and `editorial` gives it a history to write to. A localized
-    // content type without `editorial` keeps the plain repository and nothing else.
-    translationEditorialService:
-      localized && definition.editorial.enabled && translationSchemas
-        ? (c: Context, { pluginId }: { pluginId: string }) =>
-            createContentTranslationEditorialService({
-              c,
-              definition,
-              pluginId,
-              schemas: translationSchemas,
-              translations: buildTranslations(c),
-            })
-        : undefined,
+    translationEditorialService: buildTranslationEditorial,
     translationService: localized ? buildTranslations : undefined,
     translationTable,
   };

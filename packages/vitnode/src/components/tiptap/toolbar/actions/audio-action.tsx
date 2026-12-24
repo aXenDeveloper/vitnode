@@ -2,14 +2,7 @@ import { WaveformIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useTranslations } from "use-intl";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { InsertDialog, type InsertDialogProps } from "./utils/insert-dialog";
 
 const AudioForm = React.lazy(async () =>
   import("./audio/audio-form").then(module => ({
@@ -17,36 +10,17 @@ const AudioForm = React.lazy(async () =>
   })),
 );
 
-export const AudioDialog = ({
-  open,
-  onOpenChange,
-}: {
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}) => {
+export const AudioDialog = (props: InsertDialogProps) => {
   const t = useTranslations("core.global.editor.audio");
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <WaveformIcon aria-hidden className="size-5" />
-            {t("title")}
-          </DialogTitle>
-          <DialogDescription>{t("desc")}</DialogDescription>
-        </DialogHeader>
-
-        <React.Suspense
-          fallback={
-            <div className="flex items-center justify-center">
-              <Spinner size="xl" />
-            </div>
-          }
-        >
-          <AudioForm />
-        </React.Suspense>
-      </DialogContent>
-    </Dialog>
+    <InsertDialog
+      {...props}
+      description={t("desc")}
+      icon={<WaveformIcon aria-hidden className="size-5" />}
+      title={t("title")}
+    >
+      <AudioForm />
+    </InsertDialog>
   );
 };

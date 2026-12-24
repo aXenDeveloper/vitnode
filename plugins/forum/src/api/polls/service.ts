@@ -453,14 +453,9 @@ export const toPollProposal = (
   if (!parsed.success) return null;
 
   return {
-    allowVoteChange: parsed.data.allowVoteChange,
-    closesAt: parsed.data.closesAt,
-    maxChoices: parsed.data.maxChoices,
-    mode: parsed.data.mode,
+    ...parsed.data,
     options: parsed.data.options.map(option => option.label),
     proposedAt: poll.proposedAt.toISOString(),
-    question: parsed.data.question,
-    results: parsed.data.results,
   };
 };
 

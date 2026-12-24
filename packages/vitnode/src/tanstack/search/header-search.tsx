@@ -19,6 +19,8 @@ import type { HeaderSearchDialog } from "./header-search-dialog";
 import { useLocale } from "../i18n/locale";
 import { useSearchDialog } from "./use-search-dialog";
 
+const subscribeToNothing = () => () => undefined;
+
 const importHeaderSearchDialog = async () =>
   await import("./header-search-dialog");
 
@@ -110,12 +112,11 @@ export const HeaderSearch = ({
         ? document.activeElement
         : null;
   };
-  const [isApple, setIsApple] = React.useState<boolean | undefined>(undefined);
-
-  React.useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    setIsApple(/Mac|iPhone|iPad|iPod/.test(navigator.userAgent));
-  }, []);
+  const isApple = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
+    () => undefined,
+  );
 
   const prepare = async () => {
     prepareRef.current ??= importHeaderSearchDialog()

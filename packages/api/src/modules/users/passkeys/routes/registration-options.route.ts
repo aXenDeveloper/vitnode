@@ -1,5 +1,6 @@
 import { buildRoute } from "@/builders";
 import { PasskeyModel } from "@/models/passkey";
+import { json } from "@/modules/openapi";
 
 import { passkeyFailure, requireSignedInUser } from "../lib/failure";
 import {
@@ -15,14 +16,10 @@ export const passkeyRegistrationOptionsRoute = buildRoute({
       "Start adding a passkey to the signed-in account. Sets a short-lived challenge cookie.",
     path: "/register/options",
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodPasskeyRegistrationOptionsSchema,
-          },
-        },
-        description: "WebAuthn creation options for the browser",
-      },
+      200: json(
+        zodPasskeyRegistrationOptionsSchema,
+        "WebAuthn creation options for the browser",
+      ),
       ...PASSKEY_ERROR_RESPONSES,
     },
   },

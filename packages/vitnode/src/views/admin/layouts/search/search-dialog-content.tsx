@@ -11,6 +11,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
+import { OptionsError } from "@/components/options-error";
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { AutoHeight } from "@/components/ui/auto-height";
 import { Kbd } from "@/components/ui/kbd";
@@ -284,7 +285,12 @@ export const SearchAdminDialogContent = ({
     trimmedQuery.length >= MIN_USERS_QUERY_LENGTH &&
     trimmedUsersQuery.length >= MIN_USERS_QUERY_LENGTH;
 
-  const { data: users, isFetching: isFetchingUsers } = useQuery({
+  const {
+    data: users,
+    isError: isUsersError,
+    isFetching: isFetchingUsers,
+    refetch: refetchUsers,
+  } = useQuery({
     queryKey: adminSearchUsersQueryKey(trimmedUsersQuery),
     queryFn: async () => (await searchUsers?.(trimmedUsersQuery)) ?? [],
     enabled: canSearchUsers,
@@ -365,7 +371,9 @@ export const SearchAdminDialogContent = ({
     trimmedQuery.length >= MIN_USERS_QUERY_LENGTH &&
     !userEntries.length &&
     (isFetchingUsers || trimmedUsersQuery !== trimmedQuery);
-  const isEmpty = !entries.length && !isLoadingUsers;
+  const hasUsersFailed =
+    canSearchUsers && isUsersError && !users && !isLoadingUsers;
+  const isEmpty = !entries.length && !isLoadingUsers && !hasUsersFailed;
 
   const changeQuery = (value: string) => {
     setQuery(value);
@@ -569,6 +577,10 @@ export const SearchAdminDialogContent = ({
                   </div>
                 ))}
               </div>
+            )}
+
+            {hasUsersFailed && (
+              <OptionsError onRetry={() => void refetchUsers()} />
             )}
 
             {showUsersHint && (

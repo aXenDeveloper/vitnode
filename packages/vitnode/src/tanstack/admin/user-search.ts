@@ -5,9 +5,11 @@ import type { AdminSearchUser } from "@/views/admin/layouts/search/search-users"
 
 import { fetcher } from "@/tanstack/fetcher";
 import { MAX_SEARCH_RESULTS } from "@/views/admin/layouts/search/constants";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export const adminUserSearchInputSchema = z.string().trim().min(1).max(128);
 
+/** The members matching a search; none for a search that is not valid. Rejects when the request fails. */
 export const readAdminUserSearch = async (
   search: string,
 ): Promise<AdminSearchUser[]> => {
@@ -15,33 +17,23 @@ export const readAdminUserSearch = async (
 
   if (!parsed.success) return [];
 
-  try {
-    const response = await fetcher({
-      plugin: manifest.id,
-      args: {
-        query: { first: String(MAX_SEARCH_RESULTS), search: parsed.data },
-      },
-      method: "get",
-      module: "admin/users",
-      path: "/list",
-      withPagination: true,
-    });
+  const response = await fetcher({
+    plugin: manifest.id,
+    args: {
+      query: { first: String(MAX_SEARCH_RESULTS), search: parsed.data },
+    },
+    method: "get",
+    module: "admin/users",
+    path: "/list",
+    withPagination: true,
+  });
+  const { edges } = await readAdminJson(response, "the user search");
 
-    if (response.status !== 200) return [];
-
-    const data = await response.json();
-
-    return data.edges.map(user => ({
-      avatarColor: user.avatarColor,
-      email: user.email,
-      id: user.id,
-      name: user.name,
-      nameCode: user.nameCode,
-    }));
-  } catch (error) {
-    // oxlint-disable-next-line no-console
-    console.error("[admin] the user search could not be read", error);
-
-    return [];
-  }
+  return edges.map(({ avatarColor, email, id, name, nameCode }) => ({
+    avatarColor,
+    email,
+    id,
+    name,
+    nameCode,
+  }));
 };

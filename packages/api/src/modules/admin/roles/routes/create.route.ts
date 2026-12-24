@@ -10,6 +10,7 @@ import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { parseEmojiIcon, serializeEmojiIcon } from "@/lib/emoji-icon";
 import { NEW_MEMBER_LINK_POLICIES } from "@/lib/moderation/spam/const";
 import { saveLanguageWords } from "@/lib/save-language-words";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   zodRoleEditorUploadKindsSchema,
@@ -61,24 +62,10 @@ export const createRoleAdminRoute = buildRoute({
     description: "Create a new role (Admin only)",
     path: "/create",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodCreateRoleAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodCreateRoleAdminSchema),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ id: z.number() }),
-          },
-        },
-        description: "Role created",
-      },
+      201: json(z.object({ id: z.number() }), "Role created"),
       403: {
         description: "Access Denied",
       },

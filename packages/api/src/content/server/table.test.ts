@@ -26,8 +26,7 @@ describe("createContentTable", () => {
 
   describe("foreign keys", () => {
     it("keeps two content types that reference each other safe", () => {
-      // Annotated, not inferred: two definitions that name each other are a
-      // circular inference, and this is the shape a plugin would import anyway.
+      // Annotated: two definitions that name each other infer circularly.
       const shelfType: AnyContentTypeDefinition = defineContentType({
         id: "test.shelf",
         tableName: "test_shelves",
@@ -60,8 +59,7 @@ describe("createContentTable", () => {
     });
 
     it("explains a reference thunk that resolved to nothing", () => {
-      // What a half-written `dist` looks like from in here: the target module
-      // has not finished emitting, so the import binding is still empty.
+      // What a half-written `dist` looks like: the import binding is empty.
       const unbuilt = createContentTable(testArticleContentType, {
         references: { category: () => undefined as never },
       });
@@ -90,8 +88,6 @@ describe("createContentTable", () => {
         }),
       );
 
-      // `field.relation({ target })` says `test_categories`; `references` says
-      // `test_decoys`. Nothing but this check stops the two drifting apart.
       const drifted = createContentTable(testArticleContentType, {
         references: { category: () => decoys.id },
       });
@@ -169,9 +165,7 @@ describe("createContentTable", () => {
     });
 
     it("rejects a reference for a field that is not a relation", () => {
-      // A content type with no relations has an empty `references` type, which
-      // does not trip excess-property checking, so the runtime guard is the
-      // one that catches this.
+      // An empty `references` type does not trip excess-property checking.
       expect(() =>
         createContentTable(testCategoryContentType, {
           references: { title: () => categories.id },

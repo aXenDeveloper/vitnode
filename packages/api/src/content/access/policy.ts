@@ -380,8 +380,7 @@ export const contentAccessRequirements = ({
 }): ContentAccessRequirement[] => {
   const needed = contentAccessActionChain(action);
   const requirements: ContentAccessRequirement[] = [];
-  // Carry the nearest override down from the root. A parent's denial still
-  // precedes a child's, even when the child explicitly opens the action.
+  // A parent's denial precedes a child's, even when the child opens the action.
   const inherited: Partial<
     Record<ContentAccessAction, ContentAccessScopeLayer>
   > = {};

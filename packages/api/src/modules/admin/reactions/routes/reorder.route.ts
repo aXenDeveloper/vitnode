@@ -6,7 +6,7 @@ import { reactionCatalogChangedEvent } from "@/events/reactions";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
-import { json } from "@/modules/reactions/reactions.schema";
+import { json } from "@/modules/openapi";
 
 import { hasExactIds, positionById, reorderRequest } from "../../reorder";
 import { errorSchema } from "../reactions.schema";

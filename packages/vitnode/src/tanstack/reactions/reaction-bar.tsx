@@ -127,8 +127,8 @@ const PILL_ENTER_TRANSITION = {
 
 const PILL_EXIT_TRANSITION = {
   default: { bounce: 0, duration: 0.24, type: "spring" },
-  opacity: { duration: 0.12, ease: "easeIn" },
-  scale: { duration: 0.16, ease: "easeIn" },
+  opacity: { duration: 0.12, ease: "easeOut" },
+  scale: { duration: 0.16, ease: "easeOut" },
 } as const;
 
 const useToggle = (
@@ -194,18 +194,6 @@ const useToggle = (
   });
 };
 
-const peekHintKey = ({
-  mine,
-  opensWho,
-}: {
-  mine: boolean;
-  opensWho: boolean;
-}) => {
-  if (opensWho || mine) return null;
-
-  return "peek.hint_add";
-};
-
 const usePopWhenChosen = (
   icon: React.RefObject<HTMLSpanElement | null>,
   mine: boolean,
@@ -256,7 +244,6 @@ const ReactionPill = ({
   const pressable =
     canAct && (mine || (item.usable && item.remainingToday !== 0));
   const opensWho = signedIn && !pressable;
-  const hintKey = peekHintKey({ mine, opensWho });
   const iconRef = React.useRef<HTMLSpanElement>(null);
   const formatter = countFormatter(locale, count >= 1000);
   usePopWhenChosen(iconRef, mine, flying);
@@ -299,6 +286,7 @@ const ReactionPill = ({
           : "text-muted-foreground",
       )}
       disabled={busy && !opensWho}
+      focusableWhenDisabled
       onClick={opensWho ? onShowWho : onPick}
       size="xs"
       variant="outline"
@@ -322,7 +310,7 @@ const ReactionPill = ({
   return (
     <ReactionPeek
       count={count}
-      hint={hintKey ? t(hintKey) : null}
+      hint={opensWho || mine ? null : t("peek.hint_add")}
       onSeeAll={onShowWho}
       reaction={item}
       target={target}
@@ -392,6 +380,7 @@ const ReactionBarItems = ({
   const shouldReduceMotion = useReducedMotion();
   const isCoarsePointer = useCoarsePointer();
   const listRef = React.useRef<HTMLUListElement>(null);
+  const pickerRef = React.useRef<HTMLButtonElement>(null);
   const [flight, setFlight] = React.useState<null | ReactionFlightPlan>(null);
   const codes = pills.map(({ item }) => item.code);
   const [slots, setSlots] = React.useState<readonly PillSlot[]>(() =>
@@ -451,6 +440,9 @@ const ReactionBarItems = ({
                 mine={chosen.has(item.code)}
                 onPick={() => {
                   onPick(item.code);
+                  // Taking back the last reaction removes this pill.
+                  if (chosen.has(item.code) && count === 1)
+                    pickerRef.current?.focus();
                 }}
                 onShowWho={() => {
                   onWhoChange({ filter: item.code, open: true });
@@ -480,6 +472,7 @@ const ReactionBarItems = ({
           disabled={busy}
           onPick={onPick}
           summary={summary}
+          triggerRef={pickerRef}
         />
       ) : guest ? (
         <GuestReactLink />

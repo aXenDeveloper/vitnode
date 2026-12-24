@@ -1,9 +1,5 @@
-import { cn } from 'cn'
-
-import type { AiFeatureKey } from '@/site/home/ai-features'
 import type { ScreenKey } from '@/site/marketing/screens'
 
-import { AI_FEATURES } from '@/site/home/ai-features'
 import { SCREEN_SIZE, SCREENS } from '@/site/marketing/screens'
 
 /** A rectangle of a 1600x866 capture, in the capture's own pixels. */
@@ -35,15 +31,6 @@ export const screenSource = (key: ScreenKey): FragmentCut['src'] => ({
   dark: SCREENS[key].dark.large,
   light: SCREENS[key].light.large,
 })
-
-/** The capture of one AI feature on the home page; those exist in the dark theme only. */
-export const aiWindowSource = (key: AiFeatureKey): FragmentCut['src'] => {
-  const feature = AI_FEATURES.find((entry) => entry.key === key)
-
-  if (!feature) throw new Error(`Unknown AI feature: ${key}`)
-
-  return { dark: feature.window.large }
-}
 
 const percent = (value: number) => `${Math.round(value * 1e5) / 1e3}%`
 
@@ -104,29 +91,25 @@ const Captures = ({
  * element with the `dark` class it shows the dark capture.
  *
  * @example
- * <Fragment cut={TOPIC_HEADER} className="w-full max-w-xl" depth={2} />
+ * <Fragment cut={TOPIC_HEADER} depth={2} />
  */
 export const Fragment = ({
-  className,
   cut,
   depth = 1,
   priority = false,
-  style,
 }: {
-  className?: string
   cut: FragmentCut
   /** How far it stands off the page: 1 lies on it, 3 floats in front. */
   depth?: 1 | 2 | 3
   /** Loads it with the page, for a piece on the first screen. */
   priority?: boolean
-  style?: React.CSSProperties
 }) => {
   const { alt, radius, rect, src, tab } = cut
 
   return (
     <div
-      className={cn('relative w-full', className)}
-      style={{ aspectRatio: `${rect.w} / ${rect.h}`, ...style }}
+      className="relative w-full"
+      style={{ aspectRatio: `${rect.w} / ${rect.h}` }}
     >
       {tab ? (
         <div

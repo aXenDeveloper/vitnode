@@ -3,7 +3,6 @@ import type { ResolvedPackageMessagesModule } from "./types.js";
 import { toSingleQuotedLiteral } from "../plugin-routes/resolve.js";
 import { CORE_LOCALE_FILES, CORE_PLUGIN_ID } from "./core.js";
 
-/** Where the generated file imports its type from. */
 const TYPES_SPECIFIER = "@vitnode/core/lib/i18n/types";
 
 const HEADER = `/* oxlint-disable */
@@ -52,19 +51,10 @@ const entryFor = ({
 };
 
 /**
- * The source of an app's package translation registry.
- *
- * A string rather than a file, so the one part of this that has to be exactly
- * reproducible is a pure function of its input and can be asserted byte for
- * byte. Writing it - and deciding whether it changed - belongs to the build tool
- * that has a filesystem.
- *
- * Core's entry is prepended here rather than passed in, because core is not a
- * configured plugin: an app that installs nothing still renders core's own UI,
- * and its translations must not depend on a plugin list. Object key order is not
- * what decides the merge - `buildBundledMessagesSources` reads core first and
- * then walks the configured plugins in order - so this ordering exists purely so
- * that the same configuration writes the same bytes.
+ * The source of an app's package translation registry. Core's entry is added
+ * here because core is not a configured plugin and an app without plugins still
+ * renders core's UI. The key order only keeps the bytes stable:
+ * `buildBundledMessagesSources` decides the merge.
  */
 export const generatePackageMessagesSource = (
   modules: readonly ResolvedPackageMessagesModule[],

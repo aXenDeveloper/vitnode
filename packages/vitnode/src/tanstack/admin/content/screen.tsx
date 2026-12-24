@@ -18,7 +18,7 @@ import { ContentAdminRouteContent } from "./route-screen";
 export interface ContentAdminScreenProps
   extends ContentAdminRouteData, ContentFormScreenData {
   children?: React.ReactNode;
-  /** How a table control changes the URL - the Stage 7 seam. */
+  /** How a table control changes the URL. */
   navigate: AdminTableNavigate<ContentListRouteSearch>;
   /** This installation's content types, with their override components. */
   registry: ContentFrontendRegistry;

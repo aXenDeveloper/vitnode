@@ -4,7 +4,7 @@ import { PageTitle } from '@vitnode/core/components/ui/page-title'
 
 import type { JsxNode } from '../jsx-code'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 const ACTIONS = ['none', 'one action', 'two actions'] as const
 
@@ -58,17 +58,9 @@ export default definePlayground<Values>({
     desc: { kind: 'text' },
     back: { kind: 'text', placeholder: 'Back to users' },
     children: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(children) =>
-            set({ children: children as Values['children'] })
-          }
-          options={ACTIONS}
-          value={values.children}
-        />
-      ),
+      kind: 'select',
+      options: ACTIONS,
+      showType: true,
     },
   },
   render: (values) => {

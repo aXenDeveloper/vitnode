@@ -59,7 +59,7 @@ export interface AutoFormArrayField {
 }
 
 export interface AutoFormArrayProps extends ItemAutoFormComponentProps {
-  /** Defaults to "Add Item" (not translated - pass your own). */
+  /** Defaults to "Add item", translated. */
   addButtonLabel?: string;
   className?: string;
   /** The inputs of each row, one per key of the array's item object. */
@@ -83,7 +83,7 @@ export const AutoFormArray = ({
   field: parentField,
   description,
   fields: fieldDefinitions,
-  addButtonLabel = "Add Item",
+  addButtonLabel,
   maxItems: maxItemsProp,
   minItems: minItemsProp,
   showRemoveButton = true,
@@ -153,15 +153,14 @@ export const AutoFormArray = ({
             orientation="responsive"
           >
             {fieldDefinitions.map(fieldDef => {
-              const fullFieldName = `${id}[${index}].${fieldDef.id}`;
               const fieldParams = itemParams
                 ? getNestedParam(itemParams, fieldDef.id)
                 : undefined;
 
               return (
                 <FormField
-                  key={fullFieldName}
-                  name={fullFieldName}
+                  key={fieldDef.id}
+                  name={`${id}[${index}].${fieldDef.id}`}
                   render={({ field, fieldState }) => (
                     <Field
                       className={fieldDef.className}
@@ -170,56 +169,33 @@ export const AutoFormArray = ({
                       <AutoFormFieldSlot
                         component={fieldDef.component}
                         description={
-                          typeof fieldParams === "object" &&
-                          fieldParams &&
-                          "description" in fieldParams &&
-                          typeof fieldParams.description === "string"
+                          typeof fieldParams?.description === "string"
                             ? fieldParams.description
                             : undefined
                         }
                         field={field}
                         itemParams={
-                          fieldParams &&
-                          typeof fieldParams === "object" &&
-                          "itemParams" in fieldParams
+                          fieldParams && "itemParams" in fieldParams
                             ? (fieldParams.itemParams as InputParams)
                             : undefined
                         }
                         otherProps={{
                           isOptional: false,
                           ["aria-invalid"]: fieldState.invalid,
-                          enum:
-                            fieldParams &&
-                            typeof fieldParams === "object" &&
-                            "enum" in fieldParams &&
-                            Array.isArray(fieldParams.enum)
-                              ? fieldParams.enum
-                              : undefined,
+                          enum: Array.isArray(fieldParams?.enum)
+                            ? fieldParams.enum
+                            : undefined,
                           maxLength:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "maxLength" in fieldParams &&
-                            typeof fieldParams.maxLength === "number"
+                            typeof fieldParams?.maxLength === "number"
                               ? fieldParams.maxLength
                               : undefined,
                           minLength:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "minLength" in fieldParams &&
-                            typeof fieldParams.minLength === "number"
+                            typeof fieldParams?.minLength === "number"
                               ? fieldParams.minLength
                               : undefined,
-                          pattern:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "pattern" in fieldParams
-                              ? htmlPatternOrUndefined(fieldParams.pattern)
-                              : undefined,
+                          pattern: htmlPatternOrUndefined(fieldParams?.pattern),
                           type:
-                            typeof fieldParams === "object" &&
-                            fieldParams &&
-                            "type" in fieldParams &&
-                            typeof fieldParams.type === "string"
+                            typeof fieldParams?.type === "string"
                               ? fieldParams.type
                               : undefined,
                         }}
@@ -270,7 +246,7 @@ export const AutoFormArray = ({
           variant="outline"
         >
           <PlusIcon aria-hidden />
-          {addButtonLabel}
+          {addButtonLabel ?? t("add_item")}
         </Button>
       </FieldGroup>
 

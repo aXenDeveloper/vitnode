@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
+import { json } from "@/modules/openapi";
 
 import { searchSuggestionsLimit } from "../lib/query-params";
 import { zodSearchSuggestion } from "../search.schema";
@@ -18,14 +19,10 @@ export const popularRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ items: z.array(zodSearchSuggestion) }),
-          },
-        },
-        description: "Popular content",
-      },
+      200: json(
+        z.object({ items: z.array(zodSearchSuggestion) }),
+        "Popular content",
+      ),
     },
   },
   handler: async c => {

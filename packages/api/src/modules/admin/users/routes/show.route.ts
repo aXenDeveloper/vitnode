@@ -8,6 +8,9 @@ import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveUserRoles, userRoleSchema } from "@/lib/resolve-user-roles";
 import { resolveUserImagePolicy, zodUserImagePolicy } from "@/lib/user-images";
 import { UserModel } from "@/models/user";
+import { json } from "@/modules/openapi";
+
+import { userNotFoundResponse } from "../lib/target-user";
 
 export const showUserAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.users.canView,
@@ -21,64 +24,51 @@ export const showUserAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
+      200: json(
+        z.object({
+          id: z.number(),
+          name: z.string(),
+          email: z.string(),
+          nameCode: z.string(),
+          firstName: z.string().nullable(),
+          lastName: z.string().nullable(),
+          phone: z.string().nullable(),
+          headline: z.string().nullable(),
+          showRealName: z.boolean(),
+          createdAt: z.date(),
+          newsletter: z.boolean(),
+          avatarColor: z.string(),
+          avatarUrl: z.string().nullable(),
+          coverUrl: z.string().nullable(),
+          emailVerified: z.boolean(),
+          roleId: z.number(),
+          role: userRoleSchema,
+          secondaryRoles: z.array(userRoleSchema),
+          birthday: z.date().nullable(),
+          language: z.string(),
+          timeZone: z.string().nullable(),
+          /** An account hold keeps the user from signing in. */
+          isHeld: z.boolean(),
+          isStaff: z.boolean(),
+          imagePolicy: zodUserImagePolicy,
+          /** The open deletion request: pending, or failed and waiting for a retry. */
+          pendingDeletion: z
+            .object({
+              attempts: z.number(),
               id: z.number(),
-              name: z.string(),
-              email: z.string(),
-              nameCode: z.string(),
-              firstName: z.string().nullable(),
-              lastName: z.string().nullable(),
-              phone: z.string().nullable(),
-              headline: z.string().nullable(),
-              showRealName: z.boolean(),
-              createdAt: z.date(),
-              newsletter: z.boolean(),
-              avatarColor: z.string(),
-              avatarUrl: z.string().nullable(),
-              coverUrl: z.string().nullable(),
-              emailVerified: z.boolean(),
-              roleId: z.number(),
-              role: userRoleSchema,
-              secondaryRoles: z.array(userRoleSchema),
-              birthday: z.date().nullable(),
-              language: z.string(),
-              timeZone: z.string().nullable(),
-              /** An account hold keeps the user from signing in. */
-              isHeld: z.boolean(),
-              isStaff: z.boolean(),
-              imagePolicy: zodUserImagePolicy,
-              /** The open deletion request: pending, or failed and waiting for a retry. */
-              pendingDeletion: z
-                .object({
-                  attempts: z.number(),
-                  id: z.number(),
-                  lastError: z.string().nullable(),
-                  scheduledAt: z.date(),
-                  source: z.enum(["user", "admin"]),
-                  status: z.enum(["pending", "failed"]),
-                })
-                .nullable(),
-            }),
-          },
-        },
-        description: "User found",
-      },
+              lastError: z.string().nullable(),
+              scheduledAt: z.date(),
+              source: z.enum(["user", "admin"]),
+              status: z.enum(["pending", "failed"]),
+            })
+            .nullable(),
+        }),
+        "User found",
+      ),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string(),
-            }),
-          },
-        },
-        description: "User not found",
-      },
+      404: userNotFoundResponse,
     },
   },
   handler: async c => {

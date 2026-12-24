@@ -21,6 +21,9 @@ import {
   isRoleSettingValue,
   roleSettingAllowsUnlimited,
 } from "@/lib/role-settings";
+import { json, jsonBody } from "@/modules/openapi";
+
+import { assertCanManageAdminRole } from "../lib/assert-manage-admin-role";
 
 const zodValue = z.union([z.boolean(), z.number(), z.string(), z.null()]);
 
@@ -154,15 +157,9 @@ export const showRoleSettingsAdminRoute = buildRoute({
       "The settings plugins add to a role, with the role's values; `0` reads the defaults of a new role (Admin only)",
     request: { params: showParams },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodRoleSettings } },
-        description: "Every plugin's settings for the role",
-      },
+      200: json(zodRoleSettings, "Every plugin's settings for the role"),
       403: { description: "Access Denied" },
-      404: {
-        content: { "application/json": { schema: zodError } },
-        description: "Role not found",
-      },
+      404: json(zodError, "Role not found"),
     },
   },
   handler: async c => {
@@ -193,39 +190,25 @@ export const updateRoleSettingsAdminRoute = buildRoute({
       "Save the values of settings plugins add to a role. Settings left out keep their value (Admin only)",
     request: {
       params: updateParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              values: z
-                .array(
-                  z.object({
-                    pluginId: z.string(),
-                    key: z.string(),
-                    value: zodValue,
-                  }),
-                )
-                .max(500),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          values: z
+            .array(
+              z.object({
+                pluginId: z.string(),
+                key: z.string(),
+                value: zodValue,
+              }),
+            )
+            .max(500),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodRoleSettings } },
-        description: "The role's settings after the save",
-      },
-      400: {
-        content: { "application/json": { schema: zodError } },
-        description: "An unknown setting, or a value it does not accept",
-      },
+      200: json(zodRoleSettings, "The role's settings after the save"),
+      400: json(zodError, "An unknown setting, or a value it does not accept"),
       403: { description: "Access Denied" },
-      404: {
-        content: { "application/json": { schema: zodError } },
-        description: "Role not found",
-      },
+      404: json(zodError, "Role not found"),
     },
   },
   handler: async c => {
@@ -234,6 +217,10 @@ export const updateRoleSettingsAdminRoute = buildRoute({
     const configs = c.get("core").roleSettings;
     const role = await readRole(c, id);
     if (!role) return c.json({ error: "not_found" }, 404);
+    await assertCanManageAdminRole(c, {
+      permission: "can_edit_admin",
+      roleId: id,
+    });
 
     const definitions = new Map(
       configs.flatMap(({ groups, pluginId }) =>

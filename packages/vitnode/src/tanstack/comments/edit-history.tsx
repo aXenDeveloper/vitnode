@@ -320,7 +320,7 @@ const HistoryRow = ({
   return (
     <li>
       <button
-        className="hover:bg-muted focus-visible:bg-muted flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none"
+        className="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start text-sm transition-colors duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset"
         onClick={onOpen}
         type="button"
       >
@@ -388,7 +388,7 @@ export const ContentCommentEditHistory = ({
           render={
             <button
               aria-label={t("trigger_label", { count: editCount })}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-0.5 rounded-sm text-xs font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-3"
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 relative inline-flex cursor-pointer items-center gap-0.5 rounded-sm text-xs font-medium transition-colors duration-150 ease-out outline-none focus-visible:ring-3 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3.5"
               type="button"
             />
           }

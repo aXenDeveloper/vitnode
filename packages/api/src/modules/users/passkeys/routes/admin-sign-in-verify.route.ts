@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { isStaff } from "@/lib/check-staff-permission";
 import { PasskeyError, PasskeyModel } from "@/models/passkey";
 import { completeSignIn } from "@/models/user/complete-sign-in";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../../mfa/mfa.schema";
 import { passkeyFailure } from "../lib/failure";
@@ -21,26 +22,14 @@ export const passkeyAdminSignInVerifyRoute = buildRoute({
       "Finish signing in to the AdminCP with a user-verified passkey and start an AdminCP session. The account must hold staff access right now; a public session is never read or upgraded.",
     path: "/admin-sign-in",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              response: zodPasskeyAuthenticationResponseSchema,
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          response: zodPasskeyAuthenticationResponseSchema,
+        }),
+      ),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ id: z.number() }),
-          },
-        },
-        description: "Signed in to the AdminCP",
-      },
+      201: json(z.object({ id: z.number() }), "Signed in to the AdminCP"),
       ...PASSKEY_ERROR_RESPONSES,
       ...MFA_REQUIRED_RESPONSE,
     },

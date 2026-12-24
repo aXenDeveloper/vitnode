@@ -9,6 +9,7 @@ import { CONTENT_ID_KEY_LENGTH } from "@/content/const";
 import { cacheStore } from "@/lib/cache";
 import { resolveClientIp } from "@/lib/client-ip";
 import { rateLimitKey } from "@/middlewares/rate-limiter.middleware";
+import { json, jsonBody } from "@/modules/openapi";
 
 const SEARCH_POPULARITY_REPEAT_WINDOW_SECONDS = 30 * 60;
 
@@ -30,28 +31,19 @@ export const popularityRoute = buildRoute({
       "Counts a page view or a search click towards an item's popularity. Repeats from the same viewer within 30 minutes are ignored when Redis is configured.",
     path: "/popularity",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              itemId: z.string().trim().min(1).max(CONTENT_ID_KEY_LENGTH),
-              itemType: z.string().trim().min(1).max(100),
-              signal: z.enum(["click", "view"]),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          itemId: z.string().trim().min(1).max(CONTENT_ID_KEY_LENGTH),
+          itemType: z.string().trim().min(1).max(100),
+          signal: z.enum(["click", "view"]),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ recorded: z.boolean() }),
-          },
-        },
-        description: "Whether the signal counted",
-      },
+      200: json(
+        z.object({ recorded: z.boolean() }),
+        "Whether the signal counted",
+      ),
     },
   },
   handler: async c => {

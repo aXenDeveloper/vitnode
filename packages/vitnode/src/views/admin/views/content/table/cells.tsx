@@ -49,13 +49,15 @@ const Empty = ({ label }: { label: string }) => (
 
 /** Only the shapes a column can actually hold - never "[object Object]". */
 const asText = (value: unknown): string => {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "bigint") {
-    return value.toString();
+  switch (typeof value) {
+    case "bigint":
+    case "boolean":
+    case "number":
+    case "string":
+      return String(value);
+    default:
+      return "";
   }
-  if (typeof value === "boolean") return String(value);
-
-  return "";
 };
 
 const singleFileOf = (

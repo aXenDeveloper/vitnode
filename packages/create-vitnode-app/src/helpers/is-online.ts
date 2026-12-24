@@ -19,7 +19,6 @@ function getProxy(): string | undefined {
 export async function getOnline(): Promise<boolean> {
   try {
     await lookup("registry.yarnpkg.com");
-    // If DNS lookup succeeds, we are online
 
     return true;
   } catch {
@@ -31,17 +30,14 @@ export async function getOnline(): Promise<boolean> {
 
     const { hostname } = new URL(proxy);
     if (!hostname) {
-      // Invalid proxy URL
       return false;
     }
 
     try {
       await lookup(hostname);
-      // If DNS lookup succeeds for the proxy server, we are online
 
       return true;
     } catch {
-      // The DNS lookup for the proxy server also failed, so we are offline
       return false;
     }
   }

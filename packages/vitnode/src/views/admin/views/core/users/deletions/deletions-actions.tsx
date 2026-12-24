@@ -13,7 +13,10 @@ import { lineIcon } from "@/lib/line-icon";
 
 import type { AdminMutationResult } from "../../shared/admin-mutation";
 
-import { isAdminMutationError } from "../../shared/admin-mutation";
+import {
+  isAdminConfirmationCancelled,
+  isAdminMutationError,
+} from "../../shared/admin-mutation";
 
 const ArrowClockwiseLineIcon = lineIcon(ArrowClockwiseIcon);
 
@@ -49,6 +52,7 @@ export const AccountDeletionActions = ({
           const result = await onErase(deletionId);
           onClose();
           if (isAdminMutationError(result)) {
+            if (isAdminConfirmationCancelled(result.error)) return;
             toast.error(tErrors("title"), {
               description: tErrors("internal_server_error"),
             });

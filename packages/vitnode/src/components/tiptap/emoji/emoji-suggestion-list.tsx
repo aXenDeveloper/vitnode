@@ -1,8 +1,5 @@
 import type { EmojiItem } from "@tiptap/extension-emoji";
-import type {
-  SuggestionKeyDownProps,
-  SuggestionProps,
-} from "@tiptap/suggestion";
+import type { SuggestionProps } from "@tiptap/suggestion";
 
 import { cn } from "cn";
 import React from "react";
@@ -10,12 +7,11 @@ import { useTranslations } from "use-intl";
 
 import {
   SUGGESTION_POPUP_CLASS,
-  useActiveDescendant,
+  type SuggestionListRef,
+  useSuggestionList,
 } from "../suggestion-popup";
 
-export interface EmojiSuggestionListRef {
-  onKeyDown: (props: SuggestionKeyDownProps) => boolean;
-}
+export type EmojiSuggestionListRef = SuggestionListRef;
 
 export const EmojiSuggestionList = ({
   command,
@@ -27,62 +23,9 @@ export const EmojiSuggestionList = ({
   textbox?: HTMLElement;
 }) => {
   const t = useTranslations("core.global.editor.emoji");
-  const [activeIndex, setActiveIndex] = React.useState(0);
-  const [renderedItems, setRenderedItems] = React.useState(items);
-  const listRef = React.useRef<HTMLDivElement>(null);
-  const baseId = React.useId();
-  const listId = `${baseId}-list`;
-  const optionIdOf = (index: number) => `${baseId}-option-${index}`;
-
-  if (renderedItems !== items) {
-    setRenderedItems(items);
-    setActiveIndex(0);
-  }
-
-  const select = (index: number) => {
-    const item = items[index];
-    if (!item) return;
-
-    command({ name: item.name });
-  };
-
-  React.useImperativeHandle(ref, () => ({
-    onKeyDown: ({ event }) => {
-      if (items.length === 0) return false;
-
-      if (event.key === "ArrowUp") {
-        setActiveIndex(current => (current + items.length - 1) % items.length);
-
-        return true;
-      }
-
-      if (event.key === "ArrowDown") {
-        setActiveIndex(current => (current + 1) % items.length);
-
-        return true;
-      }
-
-      if (event.key === "Enter" || event.key === "Tab") {
-        select(activeIndex);
-
-        return true;
-      }
-
-      return false;
-    },
-  }));
-
-  useActiveDescendant({
-    activeId: items[activeIndex] ? optionIdOf(activeIndex) : undefined,
-    listId,
-    textbox,
-  });
-
-  React.useEffect(() => {
-    listRef.current
-      ?.querySelector("[data-active='true']")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [activeIndex]);
+  const select = (item: EmojiItem) => command({ name: item.name });
+  const { activeIndex, listId, listRef, optionIdOf, setActiveIndex } =
+    useSuggestionList({ items, onSelect: select, ref, textbox });
 
   if (items.length === 0) {
     return (
@@ -119,7 +62,7 @@ export const EmojiSuggestionList = ({
           data-active={index === activeIndex}
           id={optionIdOf(index)}
           key={item.name}
-          onClick={() => select(index)}
+          onClick={() => select(item)}
           onMouseEnter={() => setActiveIndex(index)}
           role="option"
           type="button"

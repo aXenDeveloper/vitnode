@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { setUserBlock, UserBlockError } from "@/lib/user-blocks/service";
+import { json, jsonBody } from "@/modules/openapi";
 import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 import {
@@ -9,14 +10,6 @@ import {
   zodUserBlockError,
   zodUserBlockLevel,
 } from "../blocks.schema";
-
-const json = <Schema extends z.ZodType>(
-  schema: Schema,
-  description: string,
-) => ({
-  content: { "application/json": { schema } },
-  description,
-});
 
 export const setUserBlockRoute = buildRoute({
   route: {
@@ -26,14 +19,7 @@ export const setUserBlockRoute = buildRoute({
     path: "/{userId}",
     request: {
       params: z.object({ userId: zodBlockedUserIdParam }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({ level: zodUserBlockLevel }),
-          },
-        },
-      },
+      body: jsonBody(z.object({ level: zodUserBlockLevel })),
     },
     responses: {
       200: json(z.object({ level: zodUserBlockLevel }), "The level now set"),
@@ -65,17 +51,8 @@ export const setUserBlockRoute = buildRoute({
       return c.json(result, 200);
     } catch (error) {
       if (!(error instanceof UserBlockError)) throw error;
-      const body = { error: error.code };
-      switch (error.status) {
-        case 400:
-          return c.json(body, 400);
-        case 403:
-          return c.json(body, 403);
-        case 404:
-          return c.json(body, 404);
-        case 409:
-          return c.json(body, 409);
-      }
+
+      return c.json({ error: error.code }, error.status);
     }
   },
 });

@@ -4,15 +4,14 @@ import React from "react";
 import { useTranslations } from "use-intl";
 
 import { Avatar } from "@/components/avatar";
-import { FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 import { PickerClear } from "@/components/ui/picker-trigger";
 import { UserFormat } from "@/components/user-format";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 
 import { AsyncPicker } from "../common/async-picker";
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 
 export interface UserOption {
   avatarColor: string;
@@ -105,13 +104,8 @@ export const AutoFormUser = ({
   description,
   disabled,
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
   label,
   labelRight,
-  // Language-aware inputs only - dropped so it never reaches the DOM.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
   otherProps,
   placeholder,
   search,
@@ -144,47 +138,45 @@ export const AutoFormUser = ({
       : (known[value] ?? (selected?.id === value ? selected : null));
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          isOptional={otherProps.isOptional}
-          labelRight={labelRight}
-          tip={tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={otherProps.isOptional}
+      label={label}
+      labelRight={labelRight}
+      tip={tip}
+    >
       <div className="relative w-full">
-        <AsyncPicker<UserOption>
-          disabled={disabled}
-          invalid={otherProps["aria-invalid"]}
-          onSelect={option => {
-            setKnown(seen => ({ ...seen, [option.id]: option }));
-            field.onChange(option.id);
-          }}
-          renderOption={option => <UserOptionRow user={option} />}
-          search={search}
-          searchPlaceholder={searchPlaceholder}
-          selectedIds={value === null ? [] : [value]}
-          trigger={
-            current ? (
-              <span
-                className={cn(
-                  "flex min-w-0 items-center gap-2",
-                  clearButton && "me-8",
-                )}
-              >
-                <UserAvatar size={20} user={current} />
-                <UserOptionName user={current} />
-              </span>
-            ) : (
-              <span className="text-muted-foreground truncate">
-                {placeholder ?? t("select_option")}
-              </span>
-            )
-          }
-        />
+        <FormControl>
+          <AsyncPicker<UserOption>
+            disabled={disabled}
+            invalid={otherProps["aria-invalid"]}
+            onSelect={option => {
+              setKnown(seen => ({ ...seen, [option.id]: option }));
+              field.onChange(option.id);
+            }}
+            renderOption={option => <UserOptionRow user={option} />}
+            search={search}
+            searchPlaceholder={searchPlaceholder}
+            selectedIds={value === null ? [] : [value]}
+            trigger={
+              current ? (
+                <span
+                  className={cn(
+                    "flex min-w-0 items-center gap-2",
+                    clearButton && "me-8",
+                  )}
+                >
+                  <UserAvatar size={20} user={current} />
+                  <UserOptionName user={current} />
+                </span>
+              ) : (
+                <span className="text-muted-foreground truncate">
+                  {placeholder ?? t("select_option")}
+                </span>
+              )
+            }
+          />
+        </FormControl>
 
         {clearButton && (
           <PickerClear
@@ -193,9 +185,6 @@ export const AutoFormUser = ({
           />
         )}
       </div>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

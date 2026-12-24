@@ -1,6 +1,6 @@
 import type { PermissionStaffType } from "@vitnode/api/lib/permission-staff";
 
-import { ShieldIcon, UserIcon } from "@phosphor-icons/react/ssr";
+import { PlusIcon, ShieldIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 import { toast } from "sonner";
@@ -82,8 +82,8 @@ export const CreateStaffFormContent = ({
   };
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div className="space-y-3">
+    <div className="flex max-w-2xl flex-col gap-6">
+      <div className="flex flex-col gap-3">
         <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {t("assign_to")}
         </h2>
@@ -118,7 +118,7 @@ export const CreateStaffFormContent = ({
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div>
         {/* Keyed: both branches are `AsyncPicker` in the same slot, so without a
             key React keeps one instance and its role results reach the user
             `renderOption`. */}
@@ -182,6 +182,7 @@ export const CreateStaffFormContent = ({
 
       <div className="flex justify-end">
         <Button disabled={!canSubmit} isLoading={isLoading} onClick={onSubmit}>
+          <PlusIcon aria-hidden />
           {t("submit")}
         </Button>
       </div>

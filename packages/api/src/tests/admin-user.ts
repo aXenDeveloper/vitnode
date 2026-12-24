@@ -1,0 +1,23 @@
+/** The root member signed in to the AdminCP in route tests. */
+export const adminUser = {
+  avatarColor: "000000",
+  headline: null,
+  phone: null,
+  hideOnlineStatus: false,
+  showRealName: false,
+  timeZone: null,
+  firstName: null,
+  lastName: null,
+  avatarUrl: null,
+  birthday: null,
+  coverUrl: null,
+  createdAt: new Date(),
+  email: "test@test.com",
+  emailVerified: true,
+  id: 1,
+  language: "en",
+  name: "Test",
+  nameCode: "test",
+  newsletter: false,
+  roleId: 1,
+};

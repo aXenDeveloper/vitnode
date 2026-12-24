@@ -178,8 +178,6 @@ describe("contentSitemapIndexXml", () => {
 
 describe("contentSitemapChunks", () => {
   it("is one page for an empty content type, not zero", () => {
-    // An index that lists a file which does not exist is a broken index, and a
-    // content type with nothing published today will have something tomorrow.
     expect(contentSitemapChunks({ total: 0 })).toStrictEqual({
       pages: 1,
       size: 1_000,

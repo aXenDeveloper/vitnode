@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
+import { json } from "@/modules/openapi";
 
 import { zodPaginationQuery } from "../../../lib/with-pagination";
 import { withSearchPreviews } from "../lib/previews";
@@ -35,14 +36,7 @@ export const searchRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodSearchResultSchema,
-          },
-        },
-        description: "Search results",
-      },
+      200: json(zodSearchResultSchema, "Search results"),
     },
   },
   handler: async c => {

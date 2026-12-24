@@ -11,6 +11,7 @@ import {
   zodPaginationPageInfo,
   zodPaginationQuery,
 } from "@/lib/with-pagination";
+import { json } from "@/modules/openapi";
 import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 import { userBlocksResponseHeaders, zodUserBlockLevel } from "../blocks.schema";
@@ -23,29 +24,25 @@ export const listUserBlocksRoute = buildRoute({
     path: "/",
     request: { query: zodPaginationQuery },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              edges: z.array(
-                z.object({
-                  createdAt: z.date(),
-                  level: zodUserBlockLevel,
-                  user: z.object({
-                    avatarColor: z.string(),
-                    avatarUrl: z.string().nullable(),
-                    id: z.number().int(),
-                    name: z.string(),
-                    nameCode: z.string(),
-                  }),
-                }),
-              ),
-              pageInfo: zodPaginationPageInfo,
+      200: json(
+        z.object({
+          edges: z.array(
+            z.object({
+              createdAt: z.date(),
+              level: zodUserBlockLevel,
+              user: z.object({
+                avatarColor: z.string(),
+                avatarUrl: z.string().nullable(),
+                id: z.number().int(),
+                name: z.string(),
+                nameCode: z.string(),
+              }),
             }),
-          },
-        },
-        description: "A page of the member's ignored and blocked members",
-      },
+          ),
+          pageInfo: zodPaginationPageInfo,
+        }),
+        "A page of the member's ignored and blocked members",
+      ),
       401: { description: "Not signed in" },
     },
   },

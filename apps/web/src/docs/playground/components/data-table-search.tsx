@@ -3,7 +3,7 @@ import { Badge } from '@vitnode/core/components/ui/badge'
 import { type DemoUser, demoUsers } from '../../examples/data-table-demo-users'
 import { resolveLocalTable } from '../../local-table-data'
 import { type ColumnDef, DataTable } from '../../preview-data-table'
-import { definePlayground, PlaygroundText } from '../shell'
+import { definePlayground } from '../shell'
 
 interface Values extends Record<string, unknown> {
   search: boolean
@@ -27,15 +27,8 @@ export default definePlayground<Values>({
   controls: {
     search: { kind: 'boolean' },
     searchPlaceholder: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundText
-          disabled={!values.search}
-          id={id}
-          onChange={(searchPlaceholder) => set({ searchPlaceholder })}
-          value={values.searchPlaceholder}
-        />
-      ),
+      kind: 'text',
+      disabled: (values) => !values.search,
     },
   },
   render: (values) => (

@@ -159,7 +159,7 @@ export const BlogCategoryChips = (props: BlogCategoryNavProps) => {
   return (
     <nav
       aria-label={t("categories")}
-      className="-mx-4 overflow-x-auto px-4 pb-1"
+      className="-mx-4 -mt-1 overflow-x-auto px-4 py-1"
       data-page-transition="fade"
     >
       <ul className="flex w-max gap-2">

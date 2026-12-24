@@ -1,5 +1,3 @@
-import type { SuggestionKeyDownProps } from "@tiptap/suggestion";
-
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -18,7 +16,8 @@ import type { MentionCommandProps } from "./mention-suggestion";
 
 import {
   SUGGESTION_POPUP_CLASS,
-  useActiveDescendant,
+  type SuggestionListRef,
+  useSuggestionList,
 } from "../suggestion-popup";
 
 /** Typing pauses this long before the members are looked up. */
@@ -28,9 +27,7 @@ const SKELETON_ROWS = 3;
 
 const MENTION_MIN_QUERY_LENGTH = 3;
 
-export interface MentionSuggestionListRef {
-  onKeyDown: (props: SuggestionKeyDownProps) => boolean;
-}
+export type MentionSuggestionListRef = SuggestionListRef;
 
 export interface MentionSuggestionListProps {
   command: (props: MentionCommandProps) => void;
@@ -75,62 +72,10 @@ export const MentionSuggestionList = ({
     () => (isReady && search !== "" ? (suggestions.data ?? []) : []),
     [isReady, search, suggestions.data],
   );
-  const [activeIndex, setActiveIndex] = React.useState(0);
-  const [renderedItems, setRenderedItems] = React.useState(items);
-  const listRef = React.useRef<HTMLDivElement>(null);
-  const baseId = React.useId();
-  const listId = `${baseId}-list`;
-  const optionIdOf = (index: number) => `${baseId}-option-${index}`;
-
-  if (renderedItems !== items) {
-    setRenderedItems(items);
-    setActiveIndex(0);
-  }
-
-  const select = (index: number) => {
-    const item = items[index];
-    if (!item) return;
-
+  const select = (item: (typeof items)[number]) =>
     command({ id: item.id, label: item.name, nameCode: item.nameCode });
-  };
-
-  React.useImperativeHandle(ref, () => ({
-    onKeyDown: ({ event }) => {
-      if (items.length === 0) return false;
-
-      if (event.key === "ArrowUp") {
-        setActiveIndex(current => (current + items.length - 1) % items.length);
-
-        return true;
-      }
-
-      if (event.key === "ArrowDown") {
-        setActiveIndex(current => (current + 1) % items.length);
-
-        return true;
-      }
-
-      if (event.key === "Enter" || event.key === "Tab") {
-        select(activeIndex);
-
-        return true;
-      }
-
-      return false;
-    },
-  }));
-
-  useActiveDescendant({
-    activeId: items[activeIndex] ? optionIdOf(activeIndex) : undefined,
-    listId,
-    textbox,
-  });
-
-  React.useEffect(() => {
-    listRef.current
-      ?.querySelector("[data-active='true']")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [activeIndex]);
+  const { activeIndex, listId, listRef, optionIdOf, setActiveIndex } =
+    useSuggestionList({ items, onSelect: select, ref, textbox });
 
   if (!isReady) return null;
 
@@ -223,7 +168,7 @@ export const MentionSuggestionList = ({
           data-active={index === activeIndex}
           id={optionIdOf(index)}
           key={item.id}
-          onClick={() => select(index)}
+          onClick={() => select(item)}
           onMouseDown={keepEditorFocus}
           onMouseEnter={() => setActiveIndex(index)}
           role="option"

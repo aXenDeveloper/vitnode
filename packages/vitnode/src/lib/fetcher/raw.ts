@@ -97,10 +97,6 @@ export const buildApiUrl = ({
  * The untyped core of the fetcher: URL building, headers, and the error
  * logging every VitNode API call shares.
  *
- * `coreFetcher` wraps this with the route-literal type inference, and the
- * Content Engine wraps it with content-type schemas - both get the same
- * request behaviour without a second implementation.
- *
  * Resolves with the `Response` for every status except `500` - check `res.ok`
  * or `res.status` before reading the body; any other `4xx` or `5xx` is also
  * logged to the console. Rejects on a `500` (with the response body in the
@@ -126,11 +122,8 @@ export const rawApiFetch = async (
     ...additionalHeaders,
   });
 
-  // `options` first, so the three fields this function computes always win. It
-  // used to be spread last, which made `method` reachable from a caller reaching
-  // past the type - a `get` could leave as a `post`. `body` and `headers` were
-  // already protected by the `Omit`; `method` is now too, and the order here is
-  // what makes that true at runtime rather than only in the type.
+  // `options` first, so a caller reaching past the type cannot override the
+  // fields computed here - a `get` must not leave as a `post`.
   const init: RequestInit = {
     ...options,
     method: method.toUpperCase(),
@@ -146,10 +139,7 @@ export const rawApiFetch = async (
   if (response.status === 500) {
     const errorText = await response.text();
     throw new Error(
-      // The body first, `statusText` only as a fallback. It used to be
-      // `statusText ?? errorText`, which never fell through - `statusText` is
-      // essentially always a non-empty string - so the one part that says *what*
-      // went wrong was discarded on every 500.
+      // The body says what went wrong; `statusText` is only a fallback.
       `${response.status} - ${loggedPath}\n${errorText.trim() === "" ? response.statusText : errorText}`,
     );
   }

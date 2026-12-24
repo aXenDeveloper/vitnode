@@ -6,7 +6,7 @@ import type {
   ObjectPropertyKind,
 } from "oxc-parser";
 
-import { isValueProperty, unwrap } from "./ast";
+import { isValueProperty, plainKey, stringLiteral, unwrap } from "./ast";
 
 export type EffectiveProperty =
   | { at: number; kind: "unsafe"; reason: string }
@@ -15,30 +15,10 @@ export type EffectiveProperty =
 
 const staticKey = (
   property: ObjectMethodProperty | ObjectProperty,
-): null | string => {
-  const { key } = property;
-
-  if (!property.computed) {
-    if (key.type === "Identifier") return key.name;
-    if (key.type === "Literal") return String(key.value);
-
-    return null;
-  }
-
-  const value = unwrap(key as Expression);
-  if (value.type === "Literal" && typeof value.value === "string") {
-    return value.value;
-  }
-  if (
-    value.type === "TemplateLiteral" &&
-    value.expressions.length === 0 &&
-    value.quasis.length === 1
-  ) {
-    return value.quasis[0]?.value.cooked ?? null;
-  }
-
-  return null;
-};
+): null | string =>
+  property.computed
+    ? stringLiteral(property.key as Expression)
+    : plainKey(property);
 
 const spreadMaySet = (
   element: Extract<ObjectPropertyKind, { type: "SpreadElement" }>,

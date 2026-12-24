@@ -32,7 +32,7 @@ import { blogDemo } from "./blog";
 import { cleanupDemoWordFilters, seedDemoWordFilters } from "./filters";
 import { forumDemo } from "./forum";
 import { legalDemo } from "./legal";
-import { api, Client, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, Client, CORE_PLUGIN } from "./lib/client";
 import { loadDemoEnv, purgeDemoCache, withDemoDatabase } from "./lib/database";
 import { DemoImageStore } from "./lib/images";
 import { DemoVideoStore } from "./lib/videos";
@@ -281,11 +281,15 @@ const acceptCurrentTerms = async (members: DemoMember[]) => {
   if (accepted > 0) log(`terms accepted for ${String(accepted)} members`);
 };
 
-/** Runs recorded for this install and not cleaned up yet, oldest first. */
-const activeRuns = async (): Promise<Manifest[]> => {
-  const names = (await readdir(RUNS_DIR).catch(() => []))
+/** The manifests of runs not cleaned up yet, oldest first. */
+const runFiles = async (): Promise<string[]> =>
+  (await readdir(RUNS_DIR).catch(() => []))
     .filter(name => name.endsWith(".json"))
     .sort();
+
+/** Runs recorded for this install and not cleaned up yet, oldest first. */
+const activeRuns = async (): Promise<Manifest[]> => {
+  const names = await runFiles();
   const runs = await Promise.all(
     names.map(
       async name =>
@@ -396,7 +400,7 @@ const seed = async () => {
     const user = client ? await sessionOf(client) : null;
     if (!client || !user) {
       throw new Error(
-        `Could not create or sign in "${person.name}" (${String(created.status)} ${JSON.stringify(created.data).slice(0, 300)}). A user with that name may already exist; clean up the earlier run first.`,
+        `Could not create or sign in "${person.name}" (${answerOf(created)}). A user with that name may already exist; clean up the earlier run first.`,
       );
     }
     if (created.ok) {
@@ -623,10 +627,7 @@ const backdate = async ({
 const cleanup = async (which: string) => {
   let runId = which;
   if (which === "last") {
-    const runs = (await readdir(RUNS_DIR).catch(() => []))
-      .filter(name => name.endsWith(".json"))
-      .sort();
-    const last = runs.at(-1);
+    const last = (await runFiles()).at(-1);
     if (!last) throw new Error("No demo run to clean up.");
     runId = last.replace(/\.json$/, "");
   }
@@ -672,9 +673,7 @@ const cleanup = async (which: string) => {
     let result = await erase();
     if (result.status === 409) result = await erase();
     if (!result.ok && result.status !== 404) {
-      log(
-        `account ${String(id)}: ${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`,
-      );
+      log(`account ${String(id)}: ${answerOf(result)}`);
     }
   }
   log(`accounts deleted: ${String(manifest.users.length)}`);

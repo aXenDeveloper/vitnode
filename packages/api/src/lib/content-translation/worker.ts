@@ -165,6 +165,29 @@ const readCurrent = async (
 const backoff = (attempts: number) =>
   new Date(Date.now() + Math.min(5 * MINUTE * 2 ** (attempts - 1), 6 * HOUR));
 
+const failFor = (reason: string, ms: number): Outcome => ({
+  kind: "failed",
+  reason,
+  retryAt: new Date(Date.now() + ms),
+  retrying: false,
+});
+
+const skipForLong = (reason: string): Outcome => ({
+  kind: "skipped",
+  reason,
+  retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
+});
+
+const waitForBudget = (periodEnd: Date): Outcome => {
+  const inAnHour = new Date(Date.now() + HOUR);
+
+  return {
+    kind: "defer",
+    status: "waiting_budget",
+    until: periodEnd < inAnHour ? periodEnd : inAnHour,
+  };
+};
+
 const translateJob = async (
   c: Context<EnvVitNode>,
   job: Job,
@@ -205,11 +228,7 @@ const translateJob = async (
     settings,
   });
   if (decision.state !== "missing") {
-    return {
-      kind: "skipped",
-      reason: decision.reason ?? decision.state,
-      retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
-    };
+    return skipForLong(decision.reason ?? decision.state);
   }
 
   const sourceLocale =
@@ -225,11 +244,7 @@ const translateJob = async (
     contentTranslateAiAction.measureInput(input) >
       contentTranslateAiAction.defaults.maxInputCharacters
   ) {
-    return {
-      kind: "skipped",
-      reason: "too_long",
-      retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
-    };
+    return skipForLong("too_long");
   }
 
   const ai = c.get("ai");
@@ -244,12 +259,7 @@ const translateJob = async (
   try {
     const estimate = await ai.estimateAsSystem(request);
     if (estimate.maxUsd === null) {
-      return {
-        kind: "failed",
-        reason: "AI_PRICING_MISSING",
-        retryAt: new Date(Date.now() + HOUR),
-        retrying: false,
-      };
+      return failFor("AI_PRICING_MISSING", HOUR);
     }
     const { periodEnd, spentUsd } = await contentTranslationSpendUsd(c);
     if (
@@ -259,13 +269,7 @@ const translateJob = async (
         estimate.maxUsd,
       )
     ) {
-      const inAnHour = new Date(Date.now() + HOUR);
-
-      return {
-        kind: "defer",
-        status: "waiting_budget",
-        until: periodEnd < inAnHour ? periodEnd : inAnHour,
-      };
+      return waitForBudget(periodEnd);
     }
 
     const result = await ai.runAsSystem(request);
@@ -281,15 +285,12 @@ const translateJob = async (
         ),
       );
     } catch (error) {
-      return {
-        kind: "failed",
-        reason:
-          error instanceof AutoTranslateSegmentsError
-            ? "invalid_segments"
-            : "invalid_document",
-        retryAt: new Date(Date.now() + 24 * HOUR),
-        retrying: false,
-      };
+      return failFor(
+        error instanceof AutoTranslateSegmentsError
+          ? "invalid_segments"
+          : "invalid_document",
+        24 * HOUR,
+      );
     }
 
     const current = await readCurrent(c, job);
@@ -320,13 +321,7 @@ const translateJob = async (
     const code = isAiError(error) ? error.code : "AI_FAILED";
     if (BUDGET_CODES.has(code)) {
       const { periodEnd } = await contentTranslationSpendUsd(c);
-      const inAnHour = new Date(Date.now() + HOUR);
-
-      return {
-        kind: "defer",
-        status: "waiting_budget",
-        until: periodEnd < inAnHour ? periodEnd : inAnHour,
-      };
+      return waitForBudget(periodEnd);
     }
     if (SLOT_CODES.has(code)) {
       return {
@@ -336,27 +331,13 @@ const translateJob = async (
       };
     }
     if (CONFIG_CODES.has(code)) {
-      return {
-        kind: "failed",
-        reason: code,
-        retryAt: new Date(Date.now() + HOUR),
-        retrying: false,
-      };
+      return failFor(code, HOUR);
     }
     if (code === "AI_INPUT_TOO_LARGE") {
-      return {
-        kind: "skipped",
-        reason: "too_long",
-        retryAt: new Date(Date.now() + SKIPPED_JOB_BACKOFF_MS),
-      };
+      return skipForLong("too_long");
     }
     if (code === "AI_INVALID_OUTPUT") {
-      return {
-        kind: "failed",
-        reason: code,
-        retryAt: new Date(Date.now() + 24 * HOUR),
-        retrying: false,
-      };
+      return failFor(code, 24 * HOUR);
     }
 
     const retrying = job.attempts < job.maxAttempts;

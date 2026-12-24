@@ -132,7 +132,11 @@ export interface ItemAutoFormComponentProps {
   label?: React.ReactNode;
   /** Content shown at the right end of the label row. */
   labelRight?: React.ReactNode;
-  /** Edit one value per enabled language. Supported by `AutoFormInput`, `AutoFormTextarea` and `AutoFormEditor`. */
+  /**
+   * Edit one value per enabled language. Supported by `AutoFormInput`,
+   * `AutoFormTextarea` and `AutoFormEditor`; every other field takes it out of
+   * the rest props, so it never lands on a DOM element.
+   */
   multiLang?: boolean;
   /** Constraints read from the field's Zod schema, plus the field's `aria-invalid` state. */
   otherProps: {

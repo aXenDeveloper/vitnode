@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { PasskeyModel } from "@/models/passkey";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { passkeyFailure, requireSignedInUser } from "../lib/failure";
 import {
@@ -18,27 +19,15 @@ export const passkeyRegistrationVerifyRoute = buildRoute({
       "Finish adding a passkey. Verifies the attestation against the challenge issued to this browser and account.",
     path: "/register",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              name: zodPasskeyNameSchema.optional(),
-              response: zodPasskeyRegistrationResponseSchema,
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          name: zodPasskeyNameSchema.optional(),
+          response: zodPasskeyRegistrationResponseSchema,
+        }),
+      ),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ passkey: zodPasskeySchema }),
-          },
-        },
-        description: "Passkey saved",
-      },
+      201: json(z.object({ passkey: zodPasskeySchema }), "Passkey saved"),
       ...PASSKEY_ERROR_RESPONSES,
     },
   },

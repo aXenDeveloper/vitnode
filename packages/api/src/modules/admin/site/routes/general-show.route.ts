@@ -8,6 +8,7 @@ import {
   readSiteSettingsRow,
   siteSettingsFileIds,
 } from "@/lib/site-settings.server";
+import { json } from "@/modules/openapi";
 
 import { zodSiteSettingsAdmin } from "../general.schema";
 import { adminImageOf } from "../lib/images";
@@ -20,10 +21,7 @@ export const showSiteSettingsAdminRoute = buildRoute({
       "The General settings as saved overrides with their revision, the images they reference and the API's own defaults (Admin only).",
     path: "/general",
     responses: {
-      200: {
-        content: { "application/json": { schema: zodSiteSettingsAdmin } },
-        description: "General settings",
-      },
+      200: json(zodSiteSettingsAdmin, "General settings"),
     },
   },
   handler: async c => {

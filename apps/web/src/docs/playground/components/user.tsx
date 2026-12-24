@@ -5,7 +5,7 @@ import {
 } from '@vitnode/core/components/form/fields/input-users'
 import { z } from 'zod'
 
-import { definePlayground, PlaygroundSelect } from '../shell'
+import { definePlayground } from '../shell'
 
 interface Values extends Record<string, unknown> {
   clearable: boolean
@@ -67,15 +67,9 @@ export default definePlayground<Values>({
     placeholder: { kind: 'text', placeholder: 'Select an option' },
     searchPlaceholder: { kind: 'text', placeholder: 'Search…' },
     selected: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(value) => set({ selected: value as Values['selected'] })}
-          options={['null', 'Ada Lovelace']}
-          value={values.selected}
-        />
-      ),
+      kind: 'select',
+      options: ['null', 'Ada Lovelace'],
+      showType: true,
     },
     clearable: { kind: 'boolean' },
     disabled: { kind: 'boolean' },

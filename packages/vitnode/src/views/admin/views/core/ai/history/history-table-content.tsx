@@ -1,4 +1,4 @@
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
+import { ClockCounterClockwiseIcon, EyeIcon } from "@phosphor-icons/react/ssr";
 import React from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -17,7 +17,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLastPresent } from "@/hooks/use-last-present";
 import {
   type AiActionTranslate,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/ai/action-text";
 import { formatAiPoints, formatAiUsd } from "@/lib/ai/format-points";
 import { AI_RUN_STATUS_LIST } from "@/lib/ai/run-status";
+import { PendingFrame } from "@/tanstack/pending/route-pending-skeleton";
 
 import type {
   AdminAiAction,
@@ -186,6 +187,7 @@ export const AiHistoryTableContent = ({
 }: AiHistoryTableProps) => {
   const t = useTranslations("admin.ai.history");
   const tOrigin = useTranslations("admin.ai.origin");
+  const tGlobal = useTranslations("core.global");
   const tAll = useTranslations() as unknown as AiActionTranslate;
   const locale = useLocale();
   const [openRun, setOpenRun] = React.useState<AdminAiRunRow | null>(null);
@@ -279,6 +281,7 @@ export const AiHistoryTableContent = ({
                 size="sm"
                 variant="ghost"
               >
+                <EyeIcon aria-hidden weight="duotone" />
                 {t("list.details")}
               </Button>
             ),
@@ -326,9 +329,10 @@ export const AiHistoryTableContent = ({
           {shownRun ? (
             <React.Suspense
               fallback={
-                <div className="flex items-center justify-center p-6">
-                  <Spinner size="xl" />
-                </div>
+                <PendingFrame className="gap-4 p-0" label={tGlobal("loading")}>
+                  <Skeleton className="h-28 rounded-lg" />
+                  <Skeleton className="h-48 rounded-lg" />
+                </PendingFrame>
               }
             >
               <AiRunDetailContent id={shownRun.id} runQuery={runQuery} />

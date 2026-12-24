@@ -42,10 +42,12 @@ export const useContentContainerOptions = (
 };
 
 const ContainerFieldProblem = ({
+  isRetrying,
   label,
   message,
   onRetry,
 }: {
+  isRetrying?: boolean;
   label: string;
   message: string;
   onRetry?: () => void;
@@ -65,6 +67,7 @@ const ContainerFieldProblem = ({
         {onRetry ? (
           <Button
             className="shrink-0"
+            isLoading={isRetrying}
             onClick={onRetry}
             size="sm"
             type="button"
@@ -110,6 +113,7 @@ export const ContentContainerField = ({
 
     return (
       <ContainerFieldProblem
+        isRetrying={query.isFetching}
         label={spec.label}
         message={t(forbidden ? "forbidden" : "loadFailed")}
         onRetry={

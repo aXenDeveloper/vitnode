@@ -389,14 +389,9 @@ export interface BuildPluginReturn<P extends string = string> {
    * Every locale file this plugin ships, as literal `*.json` specifiers an
    * app's bundler can resolve - `{ en: "@acme/blog/locales/en.json" }`.
    *
-   * Declared rather than derived from `pluginId`, because where a package keeps
-   * its JSON is the package's own business and its `exports` map is what
-   * decides whether a path resolves at all.
-   *
-   * This is what an app's translations are actually loaded from. `messages`
-   * below is the plugin's own barrel, whose `import("./en.json")` is relative
-   * to the plugin's build output and so is a specifier no host bundler can
-   * follow.
+   * An app's translations are loaded from this. `messages` below is the
+   * plugin's own barrel, whose `import("./en.json")` is relative to the
+   * plugin's build output, which no host bundler can follow.
    */
   localeFiles?: LocaleFilesMap;
   /** The plugin's generated manifest (`src/manifest.gen.ts`). */

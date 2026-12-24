@@ -11,7 +11,7 @@
 import type { Client } from "./lib/client";
 import type { DemoMember } from "./types";
 
-import { api, CORE_PLUGIN } from "./lib/client";
+import { answerOf, api, CORE_PLUGIN } from "./lib/client";
 
 const PROFILE_FIELDS_ADMIN = api(CORE_PLUGIN, "/admin/profile-fields");
 const ADMIN_USERS = api(CORE_PLUGIN, "/admin/users");
@@ -643,9 +643,7 @@ export const seedDemoProfileFields = async ({
     );
     if (!result.ok) {
       skipped++;
-      log(
-        `profile field "${field.key}": ${String(result.status)} ${JSON.stringify(result.data).slice(0, 200)}`,
-      );
+      log(`profile field "${field.key}": ${answerOf(result)}`);
       continue;
     }
 
@@ -679,9 +677,7 @@ export const seedDemoProfileFields = async ({
           if (saved.ok) {
             membersFilled++;
           } else {
-            log(
-              `profile fields for ${entry.handle}: ${String(saved.status)} ${JSON.stringify(saved.data).slice(0, 200)}`,
-            );
+            log(`profile fields for ${entry.handle}: ${answerOf(saved)}`);
           }
         }
       }
@@ -703,9 +699,7 @@ export const seedDemoProfileFields = async ({
           if (saved.ok) {
             staffFilled++;
           } else {
-            log(
-              `staff profile fields for ${entry.handle}: ${String(saved.status)} ${JSON.stringify(saved.data).slice(0, 200)}`,
-            );
+            log(`staff profile fields for ${entry.handle}: ${answerOf(saved)}`);
           }
         }
       }
@@ -742,7 +736,7 @@ export const seedDemoProfileFields = async ({
       );
       if (!updated.ok) {
         log(
-          `profile field "${field.key}" option archive: ${String(updated.status)} ${JSON.stringify(updated.data).slice(0, 200)}`,
+          `profile field "${field.key}" option archive: ${answerOf(updated)}`,
         );
       }
     }
@@ -753,9 +747,7 @@ export const seedDemoProfileFields = async ({
         { method: "POST" },
       );
       if (!archived.ok && archived.status !== 409) {
-        log(
-          `profile field "${field.key}" archive: ${String(archived.status)} ${JSON.stringify(archived.data).slice(0, 200)}`,
-        );
+        log(`profile field "${field.key}" archive: ${answerOf(archived)}`);
       }
     }
   }
@@ -783,9 +775,7 @@ export const cleanupDemoProfileFields = async (
       { method: "POST" },
     );
     if (!archive.ok && archive.status !== 404 && archive.status !== 409) {
-      log(
-        `profile field ${field.key} archive: ${String(archive.status)} ${JSON.stringify(archive.data).slice(0, 200)}`,
-      );
+      log(`profile field ${field.key} archive: ${answerOf(archive)}`);
       continue;
     }
 
@@ -796,9 +786,7 @@ export const cleanupDemoProfileFields = async (
     if (removed.ok || removed.status === 404) {
       deleted++;
     } else {
-      log(
-        `profile field ${field.key} delete: ${String(removed.status)} ${JSON.stringify(removed.data).slice(0, 200)}`,
-      );
+      log(`profile field ${field.key} delete: ${answerOf(removed)}`);
     }
   }
 

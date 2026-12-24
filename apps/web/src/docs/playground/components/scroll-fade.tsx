@@ -88,16 +88,10 @@ export default definePlayground<Values>({
   controls: {
     edges: { kind: 'select' },
     size: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          disabled={values.edges === 'scroll-fade-none'}
-          id={id}
-          onChange={(size) => set({ size: size as Values['size'] })}
-          options={SIZES}
-          value={values.size}
-        />
-      ),
+      kind: 'select',
+      disabled: (values) => values.edges === 'scroll-fade-none',
+      options: SIZES,
+      showType: true,
     },
     '--scroll-fade-reveal': {
       kind: 'custom',

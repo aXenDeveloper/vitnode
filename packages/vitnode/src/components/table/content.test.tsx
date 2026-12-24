@@ -246,3 +246,36 @@ describe("ContentDataTable custom rows and groups", () => {
     expect(screen.getByRole("rowheader", { name: /Community/ })).toBeTruthy();
   });
 });
+
+describe("ContentDataTable page links", () => {
+  it("leaves a click with a modifier key to the browser", () => {
+    const navigate = vi.fn().mockResolvedValue(undefined);
+    render(
+      <DataTableNavigationProvider
+        value={{ navigate, searchParams: new URLSearchParams() }}
+      >
+        <ContentDataTable<TestItem>
+          columns={[{ accessorKey: "name", header: "Name" }]}
+          edges={[{ id: 1, name: "Item 1" }]}
+          id="pages"
+          order={mockOrder}
+          pageInfo={{
+            ...mockPageInfo,
+            hasNextPage: true,
+            totalCount: 20,
+            totalPages: 2,
+          }}
+        />
+      </DataTableNavigationProvider>,
+    );
+    const next = screen.getByRole("link", { name: /next/i });
+
+    // `fireEvent` answers whether the browser may still follow the link.
+    expect(fireEvent.click(next, { ctrlKey: true })).toBe(true);
+    expect(fireEvent.click(next, { metaKey: true })).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+
+    expect(fireEvent.click(next)).toBe(false);
+    expect(navigate).toHaveBeenCalledOnce();
+  });
+});

@@ -149,8 +149,7 @@ const postToOrigins = async (
   c: Context,
   body: string,
 ): Promise<{ attempted: number; delivered: number }> => {
-  // Not logged: no configured origin is the default, not a misconfiguration.
-  // A front end that wants to be told says so through `content.revalidateOrigins`.
+  // Not logged: no configured `content.revalidateOrigins` is the default.
   const origins = originsFor(c);
   if (origins.length === 0) return { attempted: 0, delivered: 0 };
 
@@ -165,10 +164,8 @@ const postToOrigins = async (
     return { attempted: origins.length, delivered: 0 };
   }
 
-  // One origin failing must not stop the others: they are separate deployments
-  // with separate caches, and a stale page on one is not a reason for a stale
-  // page on all of them. Posted side by side, so a slow origin and its retry
-  // delay the request once rather than once per origin.
+  // One origin failing must not stop the others: they have separate caches.
+  // Side by side, so a slow origin and its retry delay the request only once.
   const results = await Promise.all(
     origins.map(async origin => {
       if (!isSafeOrigin(origin)) {
@@ -253,8 +250,7 @@ const log = async (
   try {
     await c.get("log")?.[level](text);
   } catch {
-    // The logger writes to the database, so it can fail for the same reason the
-    // request did. The console is the only place left.
+    // The logger writes to the database, so it can fail as the request did.
     // oxlint-disable-next-line no-console
     console.error(text);
   }

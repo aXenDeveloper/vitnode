@@ -208,7 +208,17 @@ const ContentCommentComposerForm = (props: ContentCommentComposerFormProps) => {
         <div className="flex flex-wrap items-center gap-2">
           {isUnavailable ? null : <ComposerSubmitButton mode={props.mode} />}
           {onCancel ? (
-            <Button onClick={onCancel} type="button" variant="ghost">
+            <Button
+              onClick={event => {
+                // The form unmounts: keep the reader's place on the comment.
+                const comment =
+                  event.currentTarget.closest<HTMLElement>("li[tabindex]");
+                onCancel();
+                comment?.focus({ preventScroll: true });
+              }}
+              type="button"
+              variant="ghost"
+            >
               {t("form.cancel")}
             </Button>
           ) : null}

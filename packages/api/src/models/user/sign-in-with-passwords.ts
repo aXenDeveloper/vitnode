@@ -53,10 +53,8 @@ export const signInWithPassword = async ({
 
   const passwords = new PasswordModel();
 
-  // Both branches derive a key before answering. Returning early here - which is
-  // what this did - made "no account with that email" measurably faster than
-  // "wrong password", so anyone could sift a list of addresses for the ones that
-  // are registered simply by timing the 403s.
+  // Both branches derive a key before answering, so timing the 403s does not
+  // tell which addresses are registered.
   if (!user?.password) {
     await passwords.verifyDummyPassword(password);
     await isAccountHeld(db, user?.id ?? 0);

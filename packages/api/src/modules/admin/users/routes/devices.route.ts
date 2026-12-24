@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { listUserDevices, zodUserDeviceSchema } from "@/models/user-devices";
+import { json } from "@/modules/openapi";
 
 import {
   findTargetUserId,
@@ -22,14 +23,10 @@ export const listUserDevicesAdminRoute = buildRoute({
       params: z.object({ id: zodTargetUserIdParam }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ devices: z.array(zodUserDeviceSchema) }),
-          },
-        },
-        description: "The user's devices, most recently seen first",
-      },
+      200: json(
+        z.object({ devices: z.array(zodUserDeviceSchema) }),
+        "The user's devices, most recently seen first",
+      ),
       403: {
         description: "Access Denied",
       },

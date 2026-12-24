@@ -1,12 +1,13 @@
 import { z } from "@hono/zod-openapi";
 import { eq } from "drizzle-orm";
-import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { core_users } from "@/database/users";
 import { userUpdatedEvent } from "@/events/users";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { resolveBrowseAnonymouslyPolicies } from "@/models/user-presence";
+import { json, jsonBody } from "@/modules/openapi";
+import { requireSignedInUser } from "@/modules/users/passkeys/lib/failure";
 
 const zodPrivacy = z.object({
   hideOnlineStatus: z.boolean().openapi({ example: true }),
@@ -19,30 +20,19 @@ export const updateMyPrivacyRoute = buildRoute({
       "Browse anonymously: hide the signed-in user's online status and last activity from other members. Staff with `users:can_view_hidden_presence` still see it. Takes effect on the next presence read. Refused with 403 when the user's roles force it on or don't allow it.",
     path: "/me/privacy",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodPrivacy } },
-      },
+      body: jsonBody(zodPrivacy),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodPrivacy } },
-        description: "Saved privacy settings",
-      },
+      200: json(zodPrivacy, "Saved privacy settings"),
       401: { description: "Unauthorized" },
-      403: {
-        content: {
-          "application/json": { schema: z.object({ error: z.string() }) },
-        },
-        description: "The user's roles decide this setting",
-      },
+      403: json(
+        z.object({ error: z.string() }),
+        "The user's roles decide this setting",
+      ),
     },
   },
   handler: async c => {
-    const user = c.get("user");
-    if (!user) {
-      throw new HTTPException(401, { message: "Unauthorized" });
-    }
+    const user = requireSignedInUser(c.get("user"));
 
     const { hideOnlineStatus } = c.req.valid("json");
     const policy = (await resolveBrowseAnonymouslyPolicies(c, [user])).get(

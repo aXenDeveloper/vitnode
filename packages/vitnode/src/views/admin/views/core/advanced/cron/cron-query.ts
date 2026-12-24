@@ -9,11 +9,9 @@ import type {
 
 import { OPERATIONAL_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import {
-  AdminRequestError,
-  describeAdminParams,
-} from "@/views/admin/admin-request";
+import { describeAdminParams } from "@/views/admin/admin-request";
 import { adminQueryRoot } from "@/views/admin/table/query";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 export {
   CRON_ORDER_BY,
@@ -51,15 +49,11 @@ export const fetchCronPage: CronPageFetcher = async params => {
     path: "/",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "the cron list",
-      describeAdminParams(params),
-    );
-  }
-
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "the cron list",
+    describeAdminParams(params),
+  );
 };
 
 /** The root every cached page of the cron list hangs off. */
@@ -101,11 +95,7 @@ export const fetchCronHealth = async (): Promise<CronHealth> => {
     path: "/health",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the cron health");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the cron health");
 };
 
 export const cronHealthQueryOptions = () =>

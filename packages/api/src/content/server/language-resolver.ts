@@ -35,9 +35,8 @@ const disabledLocales = (c: Context): ReadonlySet<string> => {
 };
 
 /**
- * The languages table, shared across requests. Short-lived, because the only
- * thing that writes it is `db:prepare`, which runs outside any request and so
- * has no way to expire a cache entry.
+ * The languages table, shared across requests. Short-lived, because
+ * `db:prepare`, its only writer, cannot expire a cache entry.
  */
 const languagesCache = defineCacheEntry({
   name: "content.languages",
@@ -95,11 +94,9 @@ const load = async (
   return rows.map(row => ({
     id: row.id,
     isDefault: row.isDefault,
-    // `core_languages` is the registry of languages that *exist*; the app config
-    // says which ones it currently serves. A language the config does not
-    // mention at all stays usable - dropping a locale from `i18n.locales` must
-    // not make existing content unwritable - but one listed with
-    // `enabled: false` is a deliberate switch-off.
+    // A language the app config does not mention stays usable - dropping a
+    // locale from `i18n.locales` must not make existing content unwritable -
+    // but one listed with `enabled: false` is deliberately off.
     isEnabled: !disabled.has(row.code.toLowerCase()),
     locale: row.code,
   }));
@@ -118,8 +115,7 @@ export const listContentLanguages = async (
   try {
     return await pending;
   } catch (error) {
-    // A failed load must not be cached: the next call in the same request would
-    // get the same rejection with no chance of recovering from a blip.
+    // Not cached, or a blip would fail every later call in the request.
     perRequest.delete(c);
     throw error;
   }
@@ -251,12 +247,9 @@ const describeProblem = (problem: ContentLocalizationProblem): string =>
   }`;
 
 /**
- * The boot guard: refuses to serve an install whose localized content types name
- * a default locale it cannot honour.
- *
- * Loud on purpose. A localized record is created with its default translation in
- * one transaction, so a broken `defaultLocale` means *no record can be created
- * at all* - it is not a degraded mode worth booting into.
+ * The boot guard: refuses to serve an install whose localized content types
+ * name a default locale it cannot honour, because no record could be created at
+ * all.
  */
 export const assertContentLocalizationLanguages = async (
   c: Context,
@@ -273,15 +266,10 @@ export const assertContentLocalizationLanguages = async (
 };
 
 /**
- * The same check, run at most once per process.
- *
- * Memoised rather than repeated per request: the languages table can change while
- * the process runs, but a *definition's* `defaultLocale` cannot - and the failure
- * this catches is a configuration mistake, which is either there at boot or not
- * at all. A language deleted afterwards is caught by the foreign key.
- *
- * A failure is not memoised, so a database that was not up yet gets checked
- * again on the next request instead of poisoning the process.
+ * The same check, run at most once per process: a definition's `defaultLocale`
+ * cannot change while it runs, and the foreign key catches a language deleted
+ * afterwards. A failure is not memoised, so a database that was not up yet gets
+ * checked again on the next request.
  */
 const bootCheck = createSettledMemo<true>();
 
@@ -302,10 +290,8 @@ export const resetContentLocalizationCheck = (): void => {
 };
 
 /**
- * The database handle a translation read or write should use.
- *
- * Shared with the base service's convention: `tx` when the caller owns a
- * transaction, the request's client otherwise.
+ * The database handle a translation read or write should use: `tx` when the
+ * caller owns a transaction, the request's client otherwise.
  */
 export const contentDatabase = (
   c: Context,

@@ -151,9 +151,8 @@ const assertGroup = (
 
     if (fieldValue.required || leafValue.nullable) continue;
 
-    // `assertLeafFields` has already proven every leaf is one of
-    // `CONTENT_ADVANCED_LEAF_KINDS`, all of which carry `defaultValue` - but
-    // the descriptor union here is still the wide one.
+    // Every leaf kind carries `defaultValue`; the descriptor union here is
+    // wider.
     const hasDefault =
       leafValue.kind === "dateTime"
         ? leafValue.defaultNow
@@ -248,9 +247,8 @@ const assertReferenceCollection = (
     );
   }
 
-  // "set null" describes a column that is set to NULL. A junction row has no
-  // such column: the honest analogue of "forget this reference" is to delete the
-  // row, which is `cascade`.
+  // A junction row has no column to set to NULL: forgetting the reference means
+  // deleting the row, which is `cascade`.
   if (fieldValue.onDelete === "set null") {
     throw new ContentEngineError(
       `${noun} field "${name}" is \`multiple: true\` with \`onDelete: "set null"\`, which has nothing to null: a to-many reference is a junction row, not a nullable column. Use \`"cascade"\` to drop the reference when the target goes, or \`"restrict"\` to refuse the delete.`,
@@ -428,11 +426,8 @@ const assertLeafColumnsAreFree = (
     seen.set(leaf.columnName, leaf.path);
   }
 
-  // A junction table's own columns are fixed, so a *group* whose flattened name
-  // matched one would be a problem only on the base table - which the check
-  // above already covers. What is left is the group-name-versus-leaf-name case:
-  // `seo` and `seoTitle` declared side by side is caught above, and a leaf
-  // called the same as its own group is harmless.
+  // The check above covers flattened names; what is left is a group and a leaf
+  // of the same name.
   for (const group of Object.keys(groups)) {
     if (!junctionSystemFields.includes(group)) continue;
 

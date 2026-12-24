@@ -464,7 +464,7 @@ const QuickAskPanel = ({
         sideOffset={6}
       >
         <QuickAskMorph stage={stage}>
-          {stage === "streaming" && runner.phase.kind === "streaming" ? (
+          {stage === "streaming" ? (
             <div className="p-2">
               <QuickAskStreamingRow
                 label={streamingLabel}

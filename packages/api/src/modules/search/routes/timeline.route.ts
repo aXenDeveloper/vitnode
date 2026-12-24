@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { contentSearchHiddenAccess } from "@/content/server/hidden-access";
+import { json } from "@/modules/openapi";
 
 import { searchTimeline } from "../lib/timeline";
 import {
@@ -21,14 +22,7 @@ export const timelineRoute = buildRoute({
       query: zodSearchTimelineQuery,
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: zodSearchResultSchema,
-          },
-        },
-        description: "Timeline",
-      },
+      200: json(zodSearchResultSchema, "Timeline"),
     },
   },
   handler: async c => {

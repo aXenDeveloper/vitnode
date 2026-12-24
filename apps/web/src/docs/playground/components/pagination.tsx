@@ -18,7 +18,7 @@ import {
   type PlaygroundControlContext,
   unlessDefault,
 } from '../shell'
-import { PlaygroundTextFields } from '../text-fields'
+import { textFields } from '../text-fields'
 
 interface Values extends Record<string, unknown> {
   ellipsis: boolean
@@ -132,18 +132,10 @@ export default definePlayground<Values>({
     },
     ellipsis: { kind: 'boolean' },
     size: { kind: 'select' },
-    text: {
-      kind: 'custom',
-      render: (context) => (
-        <PlaygroundTextFields
-          context={context}
-          fields={[
-            { key: 'previousText', label: 'Previous', placeholder: 'Previous' },
-            { key: 'nextText', label: 'Next', placeholder: 'Next' },
-          ]}
-        />
-      ),
-    },
+    text: textFields([
+      { key: 'previousText', label: 'Previous', placeholder: 'Previous' },
+      { key: 'nextText', label: 'Next', placeholder: 'Next' },
+    ]),
   },
   render: (values, set) => {
     const page = pageOf(values)

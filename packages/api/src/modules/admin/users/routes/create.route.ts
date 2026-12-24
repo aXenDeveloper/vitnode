@@ -4,6 +4,7 @@ import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { PasswordModel } from "@/models/password";
 import { UserModel } from "@/models/user";
+import { json, jsonBody } from "@/modules/openapi";
 import {
   USER_EMAIL_MAX_LENGTH,
   USER_NAME_MAX_LENGTH,
@@ -34,28 +35,17 @@ export const createUserAdminRoute = buildRoute({
     description: "Create a new user (Admin only)",
     path: "/create",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodCreateUserAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodCreateUserAdminSchema),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-              name: z.string(),
-              email: z.email(),
-            }),
-          },
-        },
-        description: "User created",
-      },
+      201: json(
+        z.object({
+          id: z.number(),
+          name: z.string(),
+          email: z.email(),
+        }),
+        "User created",
+      ),
       403: {
         description: "Access Denied",
       },

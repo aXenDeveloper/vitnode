@@ -4,6 +4,8 @@ import { manifest } from "@vitnode/api/manifest";
 
 import { fetcherClient } from "@/lib/fetcher-client";
 
+import type { SuccessJson } from "../../shared/admin-read";
+
 export type NotificationsMutationResult<T> =
   | { data: T; error?: never; status?: never }
   | { data?: never; error: string; status: number };
@@ -41,118 +43,91 @@ export interface NotificationsAdminActions {
   ) => Promise<NotificationsMutationResult<{ success: boolean }>>;
 }
 
-const FAILED = { error: "Request failed", status: 500 } as const;
+const send = async <TResponse extends Response>(
+  request: () => Promise<TResponse>,
+): Promise<NotificationsMutationResult<SuccessJson<TResponse>>> => {
+  try {
+    const response = await request();
+    if (!response.ok) {
+      return { error: await response.text(), status: response.status };
+    }
 
-const failure = async (response: {
-  status: number;
-  text: () => Promise<string>;
-}) => ({ error: await response.text(), status: response.status });
+    return { data: (await response.json()) as SuccessJson<TResponse> };
+  } catch {
+    return { error: "Request failed", status: 500 };
+  }
+};
 
 export const notificationsAdminActionsInBrowser: NotificationsAdminActions = {
-  cancelQueuedEmails: async () => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        method: "post",
-        module: "admin/notifications",
-        path: "/emails/cancel",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
-  deleteAll: async () => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        method: "post",
-        module: "admin/notifications",
-        path: "/delete-all",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
-  markEverythingRead: async () => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        method: "post",
-        module: "admin/notifications",
-        path: "/read-all",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
-  pause: async () => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        method: "post",
-        module: "admin/notifications",
-        path: "/pause",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
-  resetMemberPreferences: async () => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        method: "post",
-        module: "admin/notifications",
-        path: "/members/reset-preferences",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
-  resume: async () => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        method: "post",
-        module: "admin/notifications",
-        path: "/resume",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
-  updateTypePolicy: async (type, body) => {
-    try {
-      const response = await fetcherClient({
-        plugin: manifest.id,
-        args: { body, params: { type } },
-        method: "put",
-        module: "admin/notifications",
-        path: "/types/{type}",
-      });
-      if (!response.ok) return await failure(response);
-
-      return { data: await response.json() };
-    } catch {
-      return FAILED;
-    }
-  },
+  cancelQueuedEmails: async () =>
+    await send(
+      async () =>
+        await fetcherClient({
+          plugin: manifest.id,
+          method: "post",
+          module: "admin/notifications",
+          path: "/emails/cancel",
+        }),
+    ),
+  deleteAll: async () =>
+    await send(
+      async () =>
+        await fetcherClient({
+          plugin: manifest.id,
+          method: "post",
+          module: "admin/notifications",
+          path: "/delete-all",
+        }),
+    ),
+  markEverythingRead: async () =>
+    await send(
+      async () =>
+        await fetcherClient({
+          plugin: manifest.id,
+          method: "post",
+          module: "admin/notifications",
+          path: "/read-all",
+        }),
+    ),
+  pause: async () =>
+    await send(
+      async () =>
+        await fetcherClient({
+          plugin: manifest.id,
+          method: "post",
+          module: "admin/notifications",
+          path: "/pause",
+        }),
+    ),
+  resetMemberPreferences: async () =>
+    await send(
+      async () =>
+        await fetcherClient({
+          plugin: manifest.id,
+          method: "post",
+          module: "admin/notifications",
+          path: "/members/reset-preferences",
+        }),
+    ),
+  resume: async () =>
+    await send(
+      async () =>
+        await fetcherClient({
+          plugin: manifest.id,
+          method: "post",
+          module: "admin/notifications",
+          path: "/resume",
+        }),
+    ),
+  updateTypePolicy: async (type, body) =>
+    await send(
+      async () =>
+        await fetcherClient({
+          plugin: manifest.id,
+          args: { body, params: { type } },
+          method: "put",
+          module: "admin/notifications",
+          path: "/types/{type}",
+        }),
+    ),
 };

@@ -400,34 +400,39 @@ const identifierKindOf = (column: PgColumn): IdentifierKind | undefined => {
 export const isPaginationIdentifierColumn = (column: PgColumn): boolean =>
   identifierKindOf(column) !== undefined;
 
+/** A `number` or `uuid` identifier, which a cursor carries as it is. */
+const plainIdentifierOf = (
+  kind: IdentifierKind | undefined,
+  value: unknown,
+): number | string | undefined => {
+  if (kind === "number") {
+    return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+      ? value
+      : undefined;
+  }
+
+  return kind === "uuid" && typeof value === "string" && UUID.test(value)
+    ? value
+    : undefined;
+};
+
 export const cursorIdentifierOf = (
   column: PgColumn,
   value: unknown,
 ): PaginationCursorIdentifier => {
-  switch (identifierKindOf(column)) {
-    case "bigint":
-      if (typeof value === "bigint" && value > 0n) return value.toString();
-      if (
-        typeof value === "string" &&
-        POSITIVE_DECIMAL_INTEGER.test(value) &&
-        postgresBigint(value) !== undefined
-      ) {
-        return value;
-      }
-      break;
-    case "number":
-      if (
-        typeof value === "number" &&
-        Number.isSafeInteger(value) &&
-        value > 0
-      ) {
-        return value;
-      }
-      break;
-    case "uuid":
-      if (typeof value === "string" && UUID.test(value)) return value;
-      break;
+  const kind = identifierKindOf(column);
+  if (kind === "bigint") {
+    if (typeof value === "bigint" && value > 0n) return value.toString();
+    if (
+      typeof value === "string" &&
+      POSITIVE_DECIMAL_INTEGER.test(value) &&
+      postgresBigint(value) !== undefined
+    ) {
+      return value;
+    }
   }
+  const identifier = plainIdentifierOf(kind, value);
+  if (identifier !== undefined) return identifier;
 
   throw new Error(
     `Cannot build a pagination cursor from the identifier on "${column.name}".`,
@@ -438,28 +443,19 @@ export const cursorIdentifierForColumn = (
   column: PgColumn,
   value: PaginationCursorIdentifier,
 ): bigint | number | string => {
-  switch (identifierKindOf(column)) {
-    case "bigint":
-      if (typeof value === "string" && POSITIVE_DECIMAL_INTEGER.test(value)) {
-        const parsed = postgresBigint(value);
-        if (parsed !== undefined) {
-          return isStringInt64Column(column) ? parsed.toString() : parsed;
-        }
-      }
-      break;
-    case "number":
-      if (
-        typeof value === "number" &&
-        Number.isSafeInteger(value) &&
-        value > 0
-      ) {
-        return value;
-      }
-      break;
-    case "uuid":
-      if (typeof value === "string" && UUID.test(value)) return value;
-      break;
+  const kind = identifierKindOf(column);
+  if (
+    kind === "bigint" &&
+    typeof value === "string" &&
+    POSITIVE_DECIMAL_INTEGER.test(value)
+  ) {
+    const parsed = postgresBigint(value);
+    if (parsed !== undefined) {
+      return isStringInt64Column(column) ? parsed.toString() : parsed;
+    }
   }
+  const identifier = plainIdentifierOf(kind, value);
+  if (identifier !== undefined) return identifier;
 
   throw badRequest(INVALID_CURSOR);
 };

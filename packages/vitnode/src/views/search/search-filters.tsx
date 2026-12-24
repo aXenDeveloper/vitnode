@@ -2,11 +2,8 @@ import {
   CalendarIcon,
   CaretDownIcon,
   CheckIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
-import { useQuery } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
 import { useFormatter, useNow, useTranslations } from "use-intl";
@@ -27,8 +24,13 @@ import type { SearchDateRange, SearchDayRange } from "./search-params";
 import type { SearchResultAuthor } from "./types";
 
 import { getSearchTypeRenderer, searchTypeKeys } from "./registry";
-import { searchAuthorsQueryOptions } from "./search-filters-query";
-import { SEARCH_DATE_PRESETS, SEARCH_TERM_DEBOUNCE_MS } from "./search-params";
+import { AuthorOptions } from "./search-author-options";
+import {
+  FilterGroup,
+  FilterLinkButton,
+  FilterPicker,
+} from "./search-filter-parts";
+import { SEARCH_DATE_PRESETS } from "./search-params";
 
 export interface SearchFilterValue {
   authors: SearchResultAuthor[];
@@ -52,50 +54,10 @@ export const activeSearchFilterCount = ({
   types.length + authors.length + (range === "all" ? 0 : 1);
 
 const ROW =
-  "hover:bg-muted flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors";
+  "hover:bg-muted flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors";
 
 const middayOf = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-
-const LinkButton = ({
-  children,
-  onClick,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-}) => (
-  <button
-    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
-    onClick={onClick}
-    type="button"
-  >
-    {children}
-  </button>
-);
-
-const Group = ({
-  children,
-  label,
-  onReset,
-}: {
-  children: React.ReactNode;
-  label: string;
-  onReset?: () => void;
-}) => {
-  const t = useTranslations("core.search.filters");
-
-  return (
-    <fieldset className="flex min-w-0 flex-col gap-1">
-      <div className="flex items-center justify-between gap-2 px-2 pb-1">
-        <legend className="text-foreground text-sm font-semibold">
-          {label}
-        </legend>
-        {onReset && <LinkButton onClick={onReset}>{t("reset")}</LinkButton>}
-      </div>
-      {children}
-    </fieldset>
-  );
-};
 
 const TypeGroup = ({
   counts,
@@ -109,7 +71,7 @@ const TypeGroup = ({
   const t = useTranslations("core.search");
 
   return (
-    <Group
+    <FilterGroup
       label={t("filters.content")}
       onReset={types.length > 0 ? () => onChange([]) : undefined}
     >
@@ -144,7 +106,7 @@ const TypeGroup = ({
           </label>
         );
       })}
-    </Group>
+    </FilterGroup>
   );
 };
 
@@ -180,7 +142,7 @@ const CustomRangeField = ({
         aria-label={t("customRange", { range: label })}
         render={
           <button
-            className="bg-card border-input hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-start text-sm shadow-xs transition-colors outline-none focus-visible:ring-3"
+            className="bg-card border-input hover:bg-muted focus-visible:border-ring focus-visible:ring-ring/50 flex h-10 w-full items-center gap-2 rounded-lg border px-3 text-start text-sm shadow-xs transition-colors outline-none focus-visible:ring-3 pointer-coarse:h-11"
             type="button"
           />
         }
@@ -217,6 +179,7 @@ const CustomRangeField = ({
             {t("pickDates")}
           </span>
           <Button onClick={() => setOpen(false)} size="sm">
+            <CheckIcon aria-hidden />
             {t("done")}
           </Button>
         </div>
@@ -248,7 +211,7 @@ const DateGroup = ({
   const options: SearchDateRange[] = ["all", ...SEARCH_DATE_PRESETS, "custom"];
 
   return (
-    <Group
+    <FilterGroup
       label={t("filters.date")}
       onReset={
         range === "all"
@@ -294,77 +257,7 @@ const DateGroup = ({
           />
         </div>
       )}
-    </Group>
-  );
-};
-
-const useDebouncedValue = (value: string, delay: number) => {
-  const [debounced, setDebounced] = React.useState(value);
-
-  React.useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay);
-
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-
-  return debounced;
-};
-
-const AuthorOptions = ({
-  onToggle,
-  selected,
-  term,
-}: {
-  onToggle: (author: SearchResultAuthor) => void;
-  selected: SearchResultAuthor[];
-  term: string;
-}) => {
-  const t = useTranslations("core.search.filters");
-  const debounced = useDebouncedValue(term.trim(), SEARCH_TERM_DEBOUNCE_MS / 2);
-  const { data, isLoading } = useQuery(
-    searchAuthorsQueryOptions({ term: debounced }),
-  );
-  const authors = data?.authors ?? [];
-
-  if (isLoading) {
-    return (
-      <p className="text-muted-foreground px-2 py-3 text-center text-sm">
-        {t("loadingAuthors")}
-      </p>
-    );
-  }
-
-  if (authors.length === 0) {
-    return (
-      <p className="text-muted-foreground px-2 py-3 text-center text-sm">
-        {t("noAuthors", { term })}
-      </p>
-    );
-  }
-
-  return (
-    <>
-      {authors.map(author => {
-        const pressed = selected.some(entry => entry.id === author.id);
-
-        return (
-          <button
-            aria-pressed={pressed}
-            className="hover:bg-muted focus-visible:bg-muted flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1 text-start text-sm outline-none"
-            key={author.id}
-            onClick={() => onToggle(author)}
-            type="button"
-          >
-            <Avatar alt="" size={24} user={author} />
-            <span className="min-w-0 flex-1 truncate">{author.name}</span>
-            <CheckIcon
-              aria-hidden
-              className={cn("text-primary size-4", !pressed && "invisible")}
-            />
-          </button>
-        );
-      })}
-    </>
+    </FilterGroup>
   );
 };
 
@@ -376,8 +269,6 @@ const AuthorGroup = ({
   onChange: (authors: SearchResultAuthor[]) => void;
 }) => {
   const t = useTranslations("core.search.filters");
-  const [open, setOpen] = React.useState(false);
-  const [term, setTerm] = React.useState("");
 
   const toggle = (author: SearchResultAuthor) =>
     onChange(
@@ -387,7 +278,7 @@ const AuthorGroup = ({
     );
 
   return (
-    <Group
+    <FilterGroup
       label={t("authors")}
       onReset={authors.length > 0 ? () => onChange([]) : undefined}
     >
@@ -410,59 +301,17 @@ const AuthorGroup = ({
               </button>
             </span>
           ))}
-          <Popover
-            onOpenChange={next => {
-              setOpen(next);
-              if (!next) setTerm("");
-            }}
-            open={open}
-          >
-            <PopoverTrigger
-              render={
-                <button
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring flex h-7 items-center gap-1 rounded-full px-2 text-sm focus-visible:ring-2 focus-visible:outline-none [&_svg_path[opacity]]:hidden"
-                  type="button"
-                />
-              }
-            >
-              <PlusIcon aria-hidden className="size-4" />
-              {authors.length > 0 ? t("addAuthor") : t("anyAuthor")}
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="flex w-72 flex-col gap-0 p-0"
-            >
-              <label className="relative flex items-center border-b">
-                <span className="sr-only">{t("findAuthor")}</span>
-                <MagnifyingGlassIcon
-                  aria-hidden
-                  className="text-muted-foreground pointer-events-none absolute start-3 size-4"
-                  weight="duotone"
-                />
-                <input
-                  autoComplete="off"
-                  autoFocus={!isCoarsePointer()}
-                  className="h-11 w-full bg-transparent ps-9 pe-3 text-base outline-none"
-                  data-1p-ignore
-                  onChange={e => setTerm(e.target.value)}
-                  placeholder={t("findAuthor")}
-                  spellCheck={false}
-                  type="search"
-                  value={term}
-                />
-              </label>
-              <div className="flex max-h-72 flex-col gap-0.5 overflow-y-auto p-1">
-                <AuthorOptions
-                  onToggle={toggle}
-                  selected={authors}
-                  term={term}
-                />
-              </div>
-            </PopoverContent>
-          </Popover>
+          <FilterPicker
+            autoFocus={!isCoarsePointer()}
+            label={authors.length > 0 ? t("addAuthor") : t("anyAuthor")}
+            renderOptions={({ term }) => (
+              <AuthorOptions onToggle={toggle} selected={authors} term={term} />
+            )}
+            searchLabel={t("findAuthor")}
+          />
         </div>
       </div>
-    </Group>
+    </FilterGroup>
   );
 };
 
@@ -508,13 +357,13 @@ export const SearchFilters = ({
                 {active}
               </span>
               <span className="ms-auto">
-                <LinkButton
+                <FilterLinkButton
                   onClick={() =>
                     onClearAll ? onClearAll() : onChange(EMPTY_SEARCH_FILTERS)
                   }
                 >
                   {t("clearAll")}
-                </LinkButton>
+                </FilterLinkButton>
               </span>
             </>
           )}

@@ -46,9 +46,6 @@ describe("pluginRouteSpecs", () => {
     const specs = specsOf(page("/blog/:slug", { component: lazyPage() }));
 
     expect(specs).toHaveLength(1);
-    // `:slug` in the manifest, `$slug` in the router. Neither spelling is the
-    // other's, which is the reason the conversion is a function and not a regex
-    // written twice.
     expect(specs[0].path).toBe("/blog/$slug");
     expect(specs[0].route.path).toBe("/blog/:slug");
   });
@@ -65,9 +62,8 @@ describe("pluginRouteSpecs", () => {
   });
 
   /**
-   * The same validation the build ran, re-run over the same declarations - so a
-   * plugin built against another version of VitNode fails here, naming the
-   * plugin, rather than becoming a route nothing can ever match.
+   * A plugin built against another version of VitNode fails here, naming the
+   * plugin.
    */
   it("refuses a tree that does not hold together", () => {
     expect(() =>
@@ -112,9 +108,8 @@ describe("the tree a nested declaration describes", () => {
   });
 
   /**
-   * A flattened route carries its path in full - which is what makes a collision
-   * visible - and a router composes a child's path onto its parent's. This is
-   * the one place the first form becomes the second.
+   * A flattened route carries its full path, and a router composes a child's
+   * path onto its parent's.
    */
   it("gives a child only what it adds to its parent's path", () => {
     expect(byId(GUIDE).path).toBe("/example/guide");
@@ -132,9 +127,8 @@ describe("the tree a nested declaration describes", () => {
 
 describe("the namespaces a route's provider mounts", () => {
   /**
-   * A route's provider *replaces* the shell's rather than adding to it, so a
-   * page inside a layout has to name the layout's strings too - and `core.global`
-   * is what every shared VitNode component translates through.
+   * A route's provider replaces the shell's rather than adding to it, and every
+   * shared VitNode component translates through `core.global`.
    */
   it("inherits its layouts' namespaces and adds the global set", () => {
     expect(byId(GUIDE_INDEX).namespaces).toEqual([
@@ -148,12 +142,7 @@ describe("the namespaces a route's provider mounts", () => {
     ]);
   });
 
-  /**
-   * The other half of the same rule: a route that declares nothing mounts no
-   * provider at all and reads the root's, which already holds exactly
-   * `core.global`. A second identical provider would be a second cache read for
-   * the same bytes.
-   */
+  /** It reads the root's provider, which already holds `core.global`. */
   it("stays empty for a route that declares none", () => {
     expect(
       specsOf(page("/page", { component: lazyPage() }))[0].namespaces,
@@ -176,8 +165,7 @@ describe("the eager search schema", () => {
 describe("pluginRouteSearchDeps", () => {
   /**
    * A match id is built from the loader's deps, so two spellings of one query
-   * string must produce one object - otherwise swapping two parameters re-runs
-   * the loader and remounts the page.
+   * string would re-run the loader and remount the page.
    */
   it("sorts keys, so parameter order is not part of the identity", () => {
     expect(Object.keys(pluginRouteSearchDeps({ b: 2, a: 1, c: 3 }))).toEqual([
@@ -203,8 +191,8 @@ describe("pluginRouteSearchDeps", () => {
   });
 
   /**
-   * `Object.fromEntries` defines own properties rather than assigning them, so a
-   * `__proto__` parameter is an own key here and not a prototype write.
+   * `Object.fromEntries` defines own properties, so `__proto__` is an own key
+   * and not a prototype write.
    */
   it("keeps a __proto__ parameter as an ordinary key", () => {
     const deps = pluginRouteSearchDeps(JSON.parse('{"__proto__": {"bad": 1}}'));

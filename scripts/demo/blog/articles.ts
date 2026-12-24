@@ -82,7 +82,6 @@ export const DEMO_BLOG_CATEGORIES: DemoBlogCategory[] = [
 ];
 
 export const DEMO_ARTICLES: DemoArticle[] = [
-  // -------------------------------------------------------------------------
   {
     authors: ["staff", "nadia"],
     categories: ["community"],
@@ -148,8 +147,6 @@ Grab a cup. We are glad you are here.`,
       },
     ],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["maya", "dev"],
     categories: ["guides"],
@@ -291,8 +288,6 @@ Questions? Ask in the comments, that is what they are for.`,
       },
     ],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["oliver"],
     categories: ["gear"],
@@ -410,8 +405,6 @@ Four of six tasters preferred A or C for espresso. For filter, B and A were a co
       },
     ],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["tomasz"],
     categories: ["origins"],
@@ -517,8 +510,6 @@ Następnym razem, gdy na torebce zobaczysz „washed”, pomyśl o kanałach, zb
       },
     ],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["tomasz", "maya"],
     categories: ["guides"],
@@ -646,8 +637,6 @@ We learned the bloom and the swirl from this video:
       },
     ],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["nadia", "sofia"],
     categories: ["community"],
@@ -718,8 +707,6 @@ Thank you, Sofia! Have someone in mind for the next interview? Tell us in the co
       },
     ],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["jonas"],
     categories: ["guides", "community"],
@@ -757,8 +744,6 @@ Brew one batch with a coffee you would normally drink hot, and one with somethin
       },
     ],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["dev"],
     categories: ["guides"],
@@ -785,8 +770,6 @@ As the beans heat up, water inside them turns to steam and pressure builds until
 Part 2 covers cooling, resting and why you should not drink it the same day.`,
     comments: [],
   },
-
-  // -------------------------------------------------------------------------
   {
     authors: ["oliver", "dev"],
     categories: ["guides"],

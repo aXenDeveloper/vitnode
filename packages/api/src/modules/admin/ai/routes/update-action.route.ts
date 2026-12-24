@@ -8,6 +8,7 @@ import {
   missingCapabilities,
 } from "@/lib/ai/capabilities";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { zodAiActionSettingsInput } from "../ai.schema";
 
@@ -19,18 +20,10 @@ export const updateAiActionAdminRoute = buildRoute({
       "Configure one AI action: switch, model, fallback, limits and editorial instructions.",
     path: "/actions",
     request: {
-      body: {
-        required: true,
-        content: { "application/json": { schema: zodAiActionSettingsInput } },
-      },
+      body: jsonBody(zodAiActionSettingsInput),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: z.object({ ok: z.literal(true) }) },
-        },
-        description: "Saved",
-      },
+      200: json(z.object({ ok: z.literal(true) }), "Saved"),
       400: { description: "A model lacks a capability the action needs" },
       404: { description: "Unknown action" },
     },

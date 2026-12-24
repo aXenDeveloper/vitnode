@@ -353,36 +353,14 @@ function MenubarSubTrigger({
   );
 }
 
-function MenubarSubContent({
-  className,
-  align = "start",
-  alignOffset = -4,
-  side = "right",
-  sideOffset = 0,
-  anchor,
-  ...props
-}: Pick<
-  React.ComponentProps<typeof MenuPrimitive.Positioner>,
-  "align" | "alignOffset" | "anchor" | "side" | "sideOffset"
-> &
-  React.ComponentProps<typeof MenuPrimitive.Popup>) {
+function MenubarSubContent(props: React.ComponentProps<typeof MenubarContent>) {
   return (
-    <MenuPrimitive.Portal>
-      <MenuPrimitive.Positioner
-        align={align}
-        alignOffset={alignOffset}
-        anchor={anchor}
-        className="isolate z-50 outline-none"
-        side={side}
-        sideOffset={sideOffset}
-      >
-        <MenuPrimitive.Popup
-          className={cn(menuPopupClassName, className)}
-          data-slot="menubar-sub-content"
-          {...props}
-        />
-      </MenuPrimitive.Positioner>
-    </MenuPrimitive.Portal>
+    <MenubarContent
+      data-slot="menubar-sub-content"
+      side="right"
+      sideOffset={0}
+      {...props}
+    />
   );
 }
 

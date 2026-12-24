@@ -110,10 +110,8 @@ export const rethrowAsHttpError = (
     });
   }
 
-  // Before the generic unique-violation mapping below, and before
-  // `ContentInputError`: a reserved address is a 409 that names the slug and the
-  // locale, where the driver's own `23505` cannot say which of the two constraints
-  // - the live slug index or the history reservation - refused the write.
+  // Before the unique-violation mapping and `ContentInputError` below: this 409
+  // names the slug and the locale, which the driver's `23505` cannot.
   if (error instanceof ContentDeliverySlugReserved) {
     throw contentDeliveryConflict({
       code: CONTENT_DELIVERY_CODES.slugReserved,
@@ -168,7 +166,11 @@ export const rethrowAsHttpError = (
   // to fall through to: that keeps the sentence and drops `code` and `field`,
   // the two parts a form can act on. A `ContentFileReferenceError` is the same
   // 400 either way - it just says which field and which rule.
-  if (error instanceof ContentFileReferenceError) {
+  if (
+    error instanceof ContentFileReferenceError ||
+    error instanceof ContentTagAssignmentError ||
+    error instanceof ContentContainerAssignmentError
+  ) {
     throw contentFileRejected({
       code: error.code,
       field: error.field,
@@ -176,24 +178,7 @@ export const rethrowAsHttpError = (
     });
   }
 
-  if (error instanceof ContentTagAssignmentError) {
-    throw contentFileRejected({
-      code: error.code,
-      field: error.field,
-      message: error.detail,
-    });
-  }
-
-  if (error instanceof ContentContainerAssignmentError) {
-    throw contentFileRejected({
-      code: error.code,
-      field: error.field,
-      message: error.detail,
-    });
-  }
-
-  // Written for the client on purpose - "provide the slug explicitly" is
-  // useless if it never leaves the server.
+  // The message is written for the client, so it has to reach it.
   if (error instanceof ContentInputError) {
     throw new HTTPException(400, { message: error.message });
   }
@@ -213,8 +198,7 @@ export const rethrowAsHttpError = (
     case NOT_NULL_VIOLATION:
       throw new HTTPException(400, { message: "A required field is missing." });
     case UNIQUE_VIOLATION:
-      // Same status either way; an editorial route just says it in a shape a
-      // client can branch on, alongside the version conflict it shares with.
+      // Same status; an editorial route adds a shape a client can branch on.
       throw structured
         ? contentConflict({
             code: CONTENT_CONFLICT_CODES.unique,

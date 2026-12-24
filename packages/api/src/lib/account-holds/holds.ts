@@ -1,17 +1,6 @@
 import type { Context } from "hono";
 
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  gt,
-  inArray,
-  isNull,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { AuditActor } from "@/lib/audit/context";
@@ -31,6 +20,7 @@ import { userHoldPlacedEvent, userHoldReleasedEvent } from "@/events/users";
 import { AUDIT_SYSTEM_ACTOR } from "@/lib/audit/context";
 import { writeAuditLog } from "@/lib/audit/write";
 import { describeError } from "@/lib/error-details";
+import { activeSanctionCondition } from "@/lib/moderation/sanctions/load";
 import { revokeAccountRecoveryTokens } from "@/lib/recovery-tokens";
 import {
   ACCOUNT_HOLD_HISTORY_LIMIT,
@@ -156,12 +146,7 @@ const assertAnotherRootRemains = async (
         and(
           inArray(core_moderation_sanctions.userId, others),
           eq(core_moderation_sanctions.type, "suspension"),
-          isNull(core_moderation_sanctions.revokedAt),
-          lte(core_moderation_sanctions.startsAt, now),
-          or(
-            isNull(core_moderation_sanctions.endsAt),
-            gt(core_moderation_sanctions.endsAt, now),
-          ),
+          activeSanctionCondition(core_moderation_sanctions, now),
         ),
       ),
     tx

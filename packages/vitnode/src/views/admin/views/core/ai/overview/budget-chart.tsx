@@ -4,8 +4,6 @@ import { d3Curve } from "@tanstack/charts/d3/shape";
 import { decorative } from "@tanstack/charts/mark/decorative";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scalePoint } from "@tanstack/charts/scales/point";
-import { tooltip } from "@tanstack/charts/tooltip";
-import { portal } from "@tanstack/charts/tooltip/portal";
 import { listAiDays, shiftAiMonth } from "@vitnode/api/lib/ai/overview-range";
 import { curveMonotoneX } from "d3-shape";
 import React from "react";
@@ -22,6 +20,7 @@ import {
   ClientRendererChart,
   useChartRenderer,
 } from "./chart-parts";
+import { overviewChartBase } from "./overview-chart-base";
 import { useOverviewFormat } from "./overview-format";
 import { cumulativeCost, usdNumber } from "./overview-metrics";
 
@@ -207,36 +206,8 @@ export const AiBudgetChart = ({
             },
           },
         },
-        gradients: [
-          {
-            id: gradientId,
-            stops: [
-              { color: SPEND, offset: 0, opacity: 0.22 },
-              { color: SPEND, offset: 1, opacity: 0 },
-            ],
-            x1: 0,
-            x2: 0,
-            y1: 0,
-            y2: 1,
-          },
-        ],
+        ...overviewChartBase(SPEND, gradientId),
         margin: { top: 16 },
-        focus: "nearest-x",
-        focusRing: {
-          fill: SPEND,
-          radius: 4,
-          stroke: "var(--card)",
-          strokeWidth: 2,
-        },
-        maxFocusDistance: Number.POSITIVE_INFINITY,
-        tooltip: {
-          anchor: "point",
-          motion: chartTooltipMotion,
-          offset: 10,
-          placement: "top",
-          portal,
-          use: tooltip,
-        },
       }),
     [
       actual,

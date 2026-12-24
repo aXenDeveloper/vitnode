@@ -55,16 +55,14 @@ export const contentDeliveryEffects = async (
       contentTypeId: definition.id,
       event,
       itemId,
-      // Present only for a localized URL: "nobody heard the Polish article moved"
-      // is a different incident from "nobody heard the article moved".
+      // Only for a localized URL: which language nobody heard about matters.
       ...(locale === null ? {} : { locale }),
     });
   };
 
-  // A canonical path this engine could not build is a URL nobody can visit, so
-  // there is no delivery fact to announce. It happens for a slug written straight
-  // into the database, and for a localized content type whose slug is shared - which
-  // has one segment and several URLs, so no single canonical path.
+  // No buildable canonical path, no delivery fact to announce: a slug written
+  // straight into the database, or a localized content type with a shared slug,
+  // which has several URLs.
   if (
     delivery === undefined ||
     !delivery.slugChanged ||
@@ -118,10 +116,9 @@ export const contentDeliveryInvalidation = (
 ): ContentDeliveryInvalidation | undefined => {
   if (!definition.delivery.enabled) return undefined;
 
-  // A content type with delivery whose mutation reported nothing still expires its
-  // delivery metadata - a shared SEO field moving changes what every locale's
-  // `<head>` renders even though no URL moved. Only the sitemap is conditional, and
-  // an absent outcome means the mutation touched no slug-bearing path at all.
+  // A mutation that reported no delivery outcome touched no slug-bearing path,
+  // but a shared SEO field may still have moved what every locale's `<head>`
+  // renders. Only the sitemap is conditional.
   return {
     sitemap: delivery?.sitemap ?? {
       contentChanged: false,

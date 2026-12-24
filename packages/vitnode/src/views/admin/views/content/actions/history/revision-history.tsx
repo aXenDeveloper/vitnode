@@ -1,6 +1,9 @@
 import type { ContentId } from "@vitnode/api/content/ids";
 
-import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowDownIcon,
+  ClockCounterClockwiseIcon,
+} from "@phosphor-icons/react/ssr";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CONTENT_PERMISSIONS } from "@vitnode/api/content/const";
 import React from "react";
@@ -10,9 +13,9 @@ import type { ContentFormSpec } from "@/content/admin/spec";
 
 import { useAdminStaffPermission } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 import { useContentFormNavigation } from "../../form/navigation";
+import { ContentPanelError, ContentPanelSkeleton } from "../content-panel";
 import {
   contentRevisionHistoryQueryOptions,
   flattenContentRevisionPages,
@@ -65,32 +68,36 @@ export const RevisionHistory = ({
   );
 
   if (history.isPending) {
+    return <ContentPanelSkeleton />;
+  }
+
+  if (!history.data) {
     return (
-      <HistoryNotice>
-        <div className="flex items-center justify-center">
-          <Spinner size="xl" />
-        </div>
-      </HistoryNotice>
+      <ContentPanelError
+        description={t("list_load_failed")}
+        onRetry={() => void history.refetch()}
+      />
     );
   }
 
-  const pages = history.data?.pages ?? [];
-  const edges = flattenContentRevisionPages(pages);
+  const nextPageFailed =
+    history.isFetchNextPageError && !history.isFetchingNextPage;
+  const edges = flattenContentRevisionPages(history.data.pages);
 
   const version = Math.max(currentVersion, edges[0]?.version ?? 0);
-  // A read that failed answers with an empty page and a sentence rather than by
-  // rejecting, so an unreachable API reads as "we could not load this" instead
-  // of as a record with no history - which is what a brand-new record looks like.
-  const error = pages.find(page => page.error !== undefined)?.error ?? null;
 
   if (edges.length === 0) {
     return (
       <HistoryNotice>
         <span className="bg-muted text-muted-foreground flex size-11 items-center justify-center rounded-full">
-          <ClockCounterClockwiseIcon aria-hidden className="size-5" />
+          <ClockCounterClockwiseIcon
+            aria-hidden
+            className="size-5"
+            weight="duotone"
+          />
         </span>
         <p className="text-muted-foreground max-w-xs text-sm text-balance">
-          {error === null ? t("empty") : t("list_load_failed")}
+          {t("empty")}
         </p>
       </HistoryNotice>
     );
@@ -107,14 +114,13 @@ export const RevisionHistory = ({
             id={id}
             isCurrent={index === 0}
             key={revision.id}
-            onRestored={() => {
-              // The timeline itself has already been invalidated by the
-              // transport's `settled`; this is the rest of the screen - the row
-              // behind the dialog, the page heading - which lives outside React
-              // Query and is each host's own to bring back in step.
-              refresh();
-            }}
-            previousId={edges[index + 1]?.id ?? null}
+            onPreviousNeeded={() => void history.fetchNextPage()}
+            // `settled` invalidated the timeline; this is the rest of the screen.
+            onRestored={refresh}
+            previousFailed={nextPageFailed}
+            previousId={
+              edges[index + 1]?.id ?? (history.hasNextPage ? undefined : null)
+            }
             revision={revision}
             singular={singular}
             spec={spec}
@@ -123,8 +129,10 @@ export const RevisionHistory = ({
         ))}
       </ul>
 
-      {error !== null && error !== "" ? (
-        <p className="text-destructive text-sm">{error}</p>
+      {nextPageFailed ? (
+        <p className="text-destructive text-center text-sm" role="alert">
+          {t("list_load_failed")}
+        </p>
       ) : null}
 
       {history.hasNextPage ? (
@@ -138,6 +146,7 @@ export const RevisionHistory = ({
           type="button"
           variant="outline"
         >
+          <ArrowDownIcon aria-hidden />
           {t("load_more")}
         </Button>
       ) : null}

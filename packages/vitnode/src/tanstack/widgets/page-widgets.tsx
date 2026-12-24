@@ -20,11 +20,8 @@ import { pageWidgetsRegistry } from "./registry";
 
 /**
  * Everything a registered editable page needs to be editable, from the page
- * definition alone.
- *
- * Core owns the two routes a page layout is read and written through, so it
- * owns talking to them: a page wraps its zones in this and declares nothing
- * else - no query, no adapter, no permission check of its own.
+ * definition alone: a page wraps its zones in this and declares no query,
+ * adapter or permission check of its own.
  *
  * Staff holding the page definition's permission get an edit mode; everyone
  * else sees the saved widgets. Warm its data with `loadPageWidgets` in the
@@ -85,8 +82,7 @@ export const PageWidgets = ({
   const permission = page.permission;
   const canEdit =
     // Never offered while the stored layout is unknown: the editor would open
-    // on empty zones, and a Save from there is a Save that meant to write over
-    // whatever is actually stored.
+    // on empty zones, and a Save would overwrite whatever is actually stored.
     layout != null &&
     permission.plugin !== undefined &&
     holdsPagePermission(held, {

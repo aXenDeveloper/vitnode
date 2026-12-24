@@ -13,14 +13,13 @@ import { useTranslations } from "use-intl";
 import { AlertReveal } from "@/components/ui/alert-reveal";
 import { AttachmentAction } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
-import { FormControl, FormMessage } from "@/components/ui/form";
+import { FormControl, useFormPendingUpload } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { AutoFormFileValue } from "./file-shared";
 import type { FileUploadOptions } from "./file-upload-queue";
 
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import { AutoFormFileDisplayContext } from "./file-display";
 import {
   FileCard,
@@ -197,12 +196,6 @@ export const AutoFormFile = ({
   onUpload,
   otherProps: { isOptional },
   tip,
-  // Only the language-aware inputs implement this - dropped here so it never
-  // lands on the DOM element below. A file is never localized.
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
 }: AutoFormFileProps) => {
   const t = useTranslations("core.global.file");
   const display = React.use(AutoFormFileDisplayContext);
@@ -230,6 +223,8 @@ export const AutoFormFile = ({
     onUpload,
   });
 
+  useFormPendingUpload(upload.isPending);
+
   const remove = () => {
     reset();
     field.onChange(null);
@@ -247,19 +242,15 @@ export const AutoFormFile = ({
       : null;
 
   return (
-    <>
-      {!!label && (
-        <AutoFormLabel
-          className={cn(cover && "sr-only")}
-          isOptional={isOptional}
-          labelRight={labelRight}
-          // A cover hides the label visually; a lone help icon would read as noise.
-          tip={cover ? undefined : tip}
-        >
-          {label}
-        </AutoFormLabel>
-      )}
-
+    <AutoFormFieldFrame
+      description={description}
+      isOptional={isOptional}
+      label={label}
+      labelClassName={cn(cover && "sr-only")}
+      labelRight={labelRight}
+      // A cover hides the label visually; a lone help icon would read as noise.
+      tip={cover ? undefined : tip}
+    >
       <FormControl>
         <div className="flex flex-col gap-2">
           {cover ? (
@@ -331,10 +322,7 @@ export const AutoFormFile = ({
           </AlertReveal>
         </div>
       </FormControl>
-
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };
 

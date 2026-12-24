@@ -15,6 +15,7 @@ import { sendSecurityAlert } from "@/lib/security-alerts";
 import { ForgotPasswordTokenModel, PasswordModel } from "@/models/password";
 import { finishSessionRevocation } from "@/models/session-revoke";
 import { resetCredentials } from "@/models/user/reset-credentials";
+import { jsonBody } from "@/modules/openapi";
 import { zodNewPassword } from "@/modules/users/lib/new-password";
 
 export const zodChangePasswordSchema = z.object({
@@ -25,31 +26,21 @@ export const zodChangePasswordSchema = z.object({
 
 export const changePasswordRoute = buildRoute({
   termsAcceptance: "exempt",
+  allowWhenOffline: true,
   route: {
     method: "post",
     description: "Change user password",
     path: "/change-password",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodChangePasswordSchema,
-          },
-        },
-      },
+      body: jsonBody(zodChangePasswordSchema),
     },
     responses: {
       201: {
         description: "Password changed",
       },
       400: {
-        // Thrown by the handler below when the `userId` + `token` +
-        // unexpired-`expiresAt` lookup finds nothing - a wrong link, a spent one,
-        // or one older than thirty minutes. Declared so the status is part of the
-        // route's contract rather than an undocumented throw a client has to
-        // discover: `fetcher()` types `res.status` from this list, so a caller
-        // cannot branch on a status the route does not admit to.
+        // Thrown by the handler. Declared because `fetcher()` types `res.status`
+        // from this list.
         description: "Invalid or expired token",
       },
     },

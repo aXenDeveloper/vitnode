@@ -50,14 +50,16 @@ const BlogEmpty = ({
   action,
   description,
   icon,
+  role,
   title,
 }: {
   action?: React.ReactNode;
   description: string;
   icon: React.ReactNode;
+  role?: "alert";
   title: string;
 }) => (
-  <Empty className="border">
+  <Empty className="border" role={role}>
     <EmptyHeader>
       <EmptyMedia variant="icon">{icon}</EmptyMedia>
       <EmptyTitle render={<h2 />}>{title}</EmptyTitle>
@@ -211,6 +213,7 @@ export const BlogIndex = ({
           }
           description={t("error.desc")}
           icon={<WarningIcon aria-hidden="true" weight="duotone" />}
+          role="alert"
           title={t("error.title")}
         />
       );
@@ -224,6 +227,7 @@ export const BlogIndex = ({
               className={buttonVariants({ variant: "outline" })}
               href={BLOG_HREF}
             >
+              <NewspaperIcon aria-hidden="true" weight="duotone" />
               {t("no_results.action")}
             </HrefLink>
           }

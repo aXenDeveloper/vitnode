@@ -126,10 +126,6 @@ describe("resolveContentAdminScreen", () => {
       ).toMatchObject({ action: "edit", itemId: 7 });
     });
 
-    /**
-     * A dialog-mode content type has no form *page*, and answering one would be
-     * a second, unstyled way into the same form.
-     */
     it("refuses the form URLs of a dialog-mode content type", () => {
       const registry = registryOf(dialogPost);
 

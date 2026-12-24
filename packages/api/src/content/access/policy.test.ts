@@ -95,8 +95,6 @@ describe("audiences", () => {
 });
 
 describe("prerequisites", () => {
-  // Every action open except the one named: the action and everything that
-  // needs it are closed to a guest, the rest stay open.
   it.each([
     [
       "view",

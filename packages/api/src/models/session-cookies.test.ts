@@ -9,27 +9,13 @@ import { core_admin_permissions } from "@/database/admins";
 import { core_sessions_known_devices } from "@/database/sessions";
 import { core_users } from "@/database/users";
 import { parseSetCookies } from "@/lib/fetcher/set-cookie";
+import { SESSION_AUTHORIZATION as AUTHORIZATION } from "@/tests/sessions";
 
 import { DeviceModel } from "./device";
 import { SessionModel } from "./session";
 import { SessionAdminModel } from "./session-admin";
 
 type Authorization = EnvVariablesVitNode["core"]["authorization"];
-
-const AUTHORIZATION: Authorization = {
-  adminCookieExpires: 1000 * 60 * 60 * 24,
-  adminCookieName: "vitnode_auth_admin",
-  cookieDomain: undefined,
-  cookie_expires: 1000 * 60 * 60 * 24 * 90,
-  cookieName: "vitnode_auth",
-  cookieSecure: true,
-  deviceCookieExpires: 1000 * 60 * 60 * 24 * 365,
-  deviceCookieName: "vitnode_device",
-  passkeys: { enabled: false, problems: [] },
-  password: { enabled: true },
-  ssoAdapters: [],
-  twoFactor: { passkeysCount: true, requireForAdmins: false },
-};
 
 const fakeDb = () => {
   const chain = (kind: string, table: unknown) => {

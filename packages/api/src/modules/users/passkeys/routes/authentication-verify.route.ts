@@ -10,6 +10,7 @@ import {
 } from "@/models/email-verification";
 import { PasskeyError, PasskeyModel } from "@/models/passkey";
 import { completeSignIn } from "@/models/user/complete-sign-in";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { MFA_REQUIRED_RESPONSE, mfaRequiredBody } from "../../mfa/mfa.schema";
 import { passkeyFailure } from "../lib/failure";
@@ -28,37 +29,20 @@ export const passkeyAuthenticationVerifyRoute = buildRoute({
       "Finish signing in with a passkey and start a normal session. Never starts an AdminCP session.",
     path: "/sign-in",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              response: zodPasskeyAuthenticationResponseSchema,
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          response: zodPasskeyAuthenticationResponseSchema,
+        }),
+      ),
     },
     responses: {
-      201: {
-        content: {
-          "application/json": {
-            schema: z.object({ id: z.number() }),
-          },
-        },
-        description: "Signed in",
-      },
+      201: json(z.object({ id: z.number() }), "Signed in"),
       ...PASSKEY_ERROR_RESPONSES,
       ...MFA_REQUIRED_RESPONSE,
-      403: {
-        content: {
-          "application/json": {
-            schema: z.union([zodPasskeyErrorSchema, zodAccountDeletionHold]),
-          },
-        },
-        description:
-          "The passkey could not be verified or the email is not confirmed yet. `{ error: 'account_on_hold' }` when the passkey is right and the account is on hold. For an account scheduled for deletion: `{ error: 'account_deletion_pending', scheduledAt, token }`, and no session starts until `POST /sign_in/cancel-deletion` confirms with that token",
-      },
+      403: json(
+        z.union([zodPasskeyErrorSchema, zodAccountDeletionHold]),
+        "The passkey could not be verified or the email is not confirmed yet. `{ error: 'account_on_hold' }` when the passkey is right and the account is on hold. For an account scheduled for deletion: `{ error: 'account_deletion_pending', scheduledAt, token }`, and no session starts until `POST /sign_in/cancel-deletion` confirms with that token",
+      ),
     },
   },
   handler: async c => {

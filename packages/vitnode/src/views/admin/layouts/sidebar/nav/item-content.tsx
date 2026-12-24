@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/sidebar";
 import { HrefLink } from "@/tanstack/link";
 
-import type { AdminNavItem, AdminNavSubItem } from "./nav-model";
+import type { AdminNavItem } from "./nav-model";
 
 import { navItemActivity } from "./nav-active";
 import {
@@ -45,9 +45,7 @@ export const navPanelClass =
   "ease-fluid h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-200 outline-none data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-150 data-starting-style:h-0 data-starting-style:opacity-0 peer-focus-visible/nav:transition-none motion-reduce:transition-none";
 
 const externalProps = (isOpenInNewTab?: boolean) =>
-  isOpenInNewTab
-    ? { rel: "noopener noreferrer", target: "_blank" }
-    : { rel: undefined, target: undefined };
+  isOpenInNewTab ? { rel: "noopener noreferrer", target: "_blank" } : undefined;
 
 export const ItemNavAdminContent = ({
   href,
@@ -147,7 +145,7 @@ export const ItemNavAdminContent = ({
             sideOffset={8}
           >
             <DropdownMenuLabel>{title}</DropdownMenuLabel>
-            {items.map((item: AdminNavSubItem) => (
+            {items.map(item => (
               <DropdownMenuItem
                 className="data-current:bg-accent data-current:font-medium"
                 data-current={item.href === activeChild || undefined}
@@ -191,7 +189,7 @@ export const ItemNavAdminContent = ({
 
       <CollapsibleContent className={navPanelClass}>
         <SidebarMenuSub className="mx-0 translate-x-0 gap-0.5 border-s-0 p-0 pt-0.5 group-data-[collapsible=icon]:flex rtl:translate-x-0">
-          {items.map((item: AdminNavSubItem) => (
+          {items.map(item => (
             <SidebarMenuSubItem
               className="before:border-sidebar-foreground/20 after:border-sidebar-foreground/20 before:pointer-events-none before:absolute before:start-4 before:top-0 before:bottom-1/2 before:w-2.5 before:rounded-es-lg before:border-s before:border-b after:pointer-events-none after:absolute after:start-4 after:top-1/2 after:bottom-0 after:border-s last:after:hidden"
               key={item.href}

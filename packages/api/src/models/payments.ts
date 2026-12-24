@@ -358,11 +358,16 @@ export class PaymentsModel {
     );
   }
 
-  private async expireUnstarted(row: PaymentRow, errorCode: string) {
-    const expired = await this.db.transaction(async tx => {
+  /** Ends a payment that never got a checkout, unless something else did first. */
+  private async endUnstarted(
+    row: PaymentRow,
+    status: "expired" | "failed",
+    errorCode: string,
+  ) {
+    const ended = await this.db.transaction(async tx => {
       const [updated] = await tx
         .update(core_payments)
-        .set({ status: "expired", errorCode })
+        .set({ status, errorCode })
         .where(
           and(
             eq(core_payments.id, row.id),
@@ -376,7 +381,7 @@ export class PaymentsModel {
       return updated;
     });
 
-    if (expired) await this.emitStatusChange(expired);
+    if (ended) await this.emitStatusChange(ended);
   }
 
   private async lockPaymentForCheckout(
@@ -486,7 +491,7 @@ export class PaymentsModel {
     }
 
     if (!open.checkoutId) {
-      await this.expireUnstarted(open, "checkout_not_created");
+      await this.endUnstarted(open, "expired", "checkout_not_created");
 
       return null;
     }
@@ -545,23 +550,7 @@ export class PaymentsModel {
       await this.logProviderError(provider, "createCheckout", error);
 
       if (error instanceof PaymentProviderError && error.kind === "rejected") {
-        const failed = await this.db.transaction(async tx => {
-          const [updated] = await tx
-            .update(core_payments)
-            .set({ status: "failed", errorCode: error.code.slice(0, 64) })
-            .where(
-              and(
-                eq(core_payments.id, row.id),
-                eq(core_payments.status, "pending"),
-                isNull(core_payments.checkoutId),
-              ),
-            )
-            .returning();
-          if (updated) await this.audit(tx, updated, "pending");
-
-          return updated;
-        });
-        if (failed) await this.emitStatusChange(failed);
+        await this.endUnstarted(row, "failed", error.code.slice(0, 64));
 
         throw new PaymentError("provider_rejected", error.message);
       }
@@ -962,7 +951,7 @@ export class PaymentsModel {
       try {
         if (!row.checkoutId) {
           if (row.createdAt.getTime() < now - ORPHAN_ATTEMPT_MS) {
-            await this.expireUnstarted(row, "checkout_not_created");
+            await this.endUnstarted(row, "expired", "checkout_not_created");
           }
           continue;
         }

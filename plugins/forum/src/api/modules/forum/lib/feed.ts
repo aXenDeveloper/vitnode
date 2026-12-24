@@ -271,13 +271,8 @@ const rankTopics = async (
     .limit(limit);
 
   return rows.map(row => ({
-    commentCount: row.commentCount,
-    forum: row.forum,
-    id: row.id,
+    ...row,
     lastActivityAt: iso(row.lastActivityAt),
-    pinned: row.pinned,
-    points: row.points,
-    viewCount: row.viewCount,
   }));
 };
 

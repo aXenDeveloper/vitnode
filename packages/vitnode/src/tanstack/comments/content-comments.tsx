@@ -22,7 +22,6 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { AuthorAttribution } from "@/components/author-attribution";
-import { Avatar } from "@/components/avatar";
 import { DateFormat } from "@/components/date-format";
 import { IgnoredContent } from "@/components/ignored-content";
 import { RichTextContent } from "@/components/rich-text/rich-text-content";
@@ -38,7 +37,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserFormat } from "@/components/user-format";
-import { UserPreview } from "@/components/user-preview";
 import { useRevealHashTarget } from "@/hooks/use-reveal-hash-target";
 import { useWindowVirtualList } from "@/hooks/use-window-virtual-list";
 import { lineIcon } from "@/lib/line-icon";
@@ -72,8 +70,12 @@ import {
 import {
   CardThreadContext,
   commentAnchorIdOf,
+  CommentAvatar,
   ContentCommentCard,
   nodeTime,
+  permalinkOf,
+  readDate,
+  recordField,
 } from "./card-thread";
 import { ContentCommentsClosedNote } from "./closed-note";
 import {
@@ -106,19 +108,6 @@ export { CONTENT_COMMENT_ANCHOR_PREFIX };
 
 export type { ContentCommentRenderState } from "./card-thread";
 export type { ContentCommentsDisplay };
-
-type AnyDisplay = AnyCommentsDisplay;
-
-const recordField = (record: unknown, name: string): unknown =>
-  typeof record === "object" && record !== null && name in record
-    ? (record as Record<string, unknown>)[name]
-    : undefined;
-
-const readDate = (record: unknown, name: string): null | string => {
-  const value = recordField(record, name);
-
-  return typeof value === "string" ? value : null;
-};
 
 const CommentBody = ({ record }: { record: unknown }) => {
   const { comments } = useContentCommentsContext();
@@ -194,7 +183,7 @@ export const ContentCommentItem = <TRecord,>({
 }) => {
   const t = useTranslations("core.comments");
   const item = useContentCommentItem(node);
-  const options = display as AnyDisplay;
+  const options = display as AnyCommentsDisplay;
   const { record } = node;
 
   if (!record) {
@@ -235,20 +224,7 @@ export const ContentCommentItem = <TRecord,>({
       className="min-w-0 flex-1 rounded-2xl border border-dashed px-4"
     >
       <div className="flex min-w-0 flex-1 gap-3">
-        {person ? (
-          <UserPreview
-            className="shrink-0 rounded-full"
-            decorative
-            nameCode={person.nameCode}
-          >
-            <Avatar alt="" className="size-8" size={32} user={person} />
-          </UserPreview>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="bg-muted size-8 shrink-0 rounded-full"
-          />
-        )}
+        <CommentAvatar author={person} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <article
             aria-labelledby={authorId}
@@ -282,12 +258,8 @@ export const ContentCommentItem = <TRecord,>({
                   <>
                     <span aria-hidden="true">·</span>
                     <a
-                      className="hover:text-foreground rounded-sm tabular-nums hover:underline"
-                      href={
-                        options.permalink
-                          ? options.permalink(anchorId)
-                          : `#${anchorId}`
-                      }
+                      className="hover:text-foreground rounded-sm tabular-nums underline-offset-4 hover:underline"
+                      href={permalinkOf(options, anchorId)}
                     >
                       <time dateTime={new Date(date).toISOString()}>
                         <DateFormat date={date} />
@@ -587,10 +559,13 @@ export const ContentCommentsLiveStatus = ({
 export const ContentCommentsComposer = ({
   className,
   hideLabel = false,
+  onOpenChange,
   showTitle = true,
 }: {
   className?: string;
   hideLabel?: boolean;
+  /** Called when the form opens and closes, also when it unmounts open. */
+  onOpenChange?: (open: boolean) => void;
   showTitle?: boolean;
 }) => {
   const t = useTranslations("core.comments");
@@ -600,6 +575,17 @@ export const ContentCommentsComposer = ({
   );
   const [formKey, setFormKey] = React.useState(0);
   const isRestricted = useIsPostingRestricted();
+  const isOpen = state !== "closed";
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    onOpenChange?.(true);
+
+    return () => {
+      onOpenChange?.(false);
+    };
+  }, [isOpen, onOpenChange]);
+
   if (!comments.features.create) return null;
   if (comments.closedToViewer) {
     return (
@@ -872,7 +858,7 @@ const containsAny = (node: CommentTreeNode, ids: Set<ContentId>): boolean =>
 const containsAnchor = (
   node: CommentTreeNode,
   anchorId: string,
-  display: AnyDisplay,
+  display: AnyCommentsDisplay,
 ): boolean =>
   commentAnchorIdOf(node, display) === anchorId ||
   node.children.some(child => containsAnchor(child, anchorId, display));
@@ -1113,7 +1099,8 @@ const SORT_ICONS = {
  * The conversations as a window-scrolled virtual list: only the cards near the
  * screen are mounted, so a thread with hundreds of conversations stays fast.
  * The conversation a `#comment-...` link points to stays mounted wherever it
- * is, so the link can find, scroll to and focus it.
+ * is, so the link can find, scroll to and focus it, and so do those with an
+ * edit or reply form open.
  */
 const CommentList = ({
   composer,
@@ -1122,7 +1109,7 @@ const CommentList = ({
 }: {
   /** Shown between the toolbar and the list, where Newest puts new comments. */
   composer?: React.ReactNode;
-  display: AnyDisplay;
+  display: AnyCommentsDisplay;
   /** The comment anchor in the URL hash, such as `comment-42`. */
   targetId: null | string;
 }) => {
@@ -1130,7 +1117,7 @@ const CommentList = ({
   const { comments } = useContentCommentsContext();
   const { tree } = comments;
   const queryClient = useQueryClient();
-  const savedSort = useSavedCommentSort();
+  const sort = useSavedCommentSort();
   const points = usePointTotals(tree);
   // Read once per section, so a live update never reshuffles the ranking.
   // Reactions the loader warmed rank a saved `top` from the first render.
@@ -1142,9 +1129,8 @@ const CommentList = ({
   });
   const pointsQuery = useQuery({
     ...pointsOptions,
-    enabled: savedSort === "top",
+    enabled: sort === "top",
   });
-  const sort = savedSort;
   // A saved `top` with nothing warmed shows a skeleton until it is ranked,
   // never a stand-in order that reshuffles once the points arrive.
   const waitingForPoints = sort === "top" && !pointsQuery.data;
@@ -1191,13 +1177,16 @@ const CommentList = ({
     // What happened after the last comment waits until it is loaded.
     ...(comments.hasMore ? [] : activityRow(timeline?.tail)),
   ];
-  const targetIndex = targetId
-    ? rows.findIndex(
-        row =>
-          row.kind === "conversation" &&
-          containsAnchor(row.node, targetId, display),
-      )
-    : -1;
+  // The linked comment, and those with a form open: unmounting one would lose
+  // what was typed.
+  const draftIdSet = new Set<ContentId>(comments.draftIds);
+  const keepMounted = rows.flatMap((row, index) =>
+    row.kind === "conversation" &&
+    ((targetId !== null && containsAnchor(row.node, targetId, display)) ||
+      (draftIdSet.size > 0 && containsAny(row.node, draftIdSet)))
+      ? [index]
+      : [],
+  );
 
   const list = useWindowVirtualList<HTMLOListElement>({
     count: rows.length,
@@ -1225,7 +1214,7 @@ const CommentList = ({
           ? "unread"
           : "new";
     },
-    keepMounted: targetIndex,
+    keepMounted,
   });
   const captureSort = useSortAnimation(list.listProps.ref, sort);
 
@@ -1421,7 +1410,7 @@ const ContentCommentsSection = ({
   title,
 }: {
   className?: string;
-  display: AnyDisplay;
+  display: AnyCommentsDisplay;
   hideTitle?: boolean;
   id: null | string;
   title?: React.ReactNode;
@@ -1431,10 +1420,15 @@ const ContentCommentsSection = ({
   const headingId = React.useId();
   const animateEntries = useAnimateEntries();
   // Newest first puts the composer above the list, where new comments land.
-  const composerOnTop =
-    useSavedCommentSort() === "newest" &&
-    comments.status === "success" &&
-    comments.tree.length > 0;
+  // Moving it remounts it and loses the text, so it waits until its form closes.
+  const hasList = comments.status === "success" && comments.tree.length > 0;
+  const belongsOnTop = useSavedCommentSort() === "newest" && hasList;
+  const [isComposing, setIsComposing] = React.useState(false);
+  const [isPlacedOnTop, setIsPlacedOnTop] = React.useState(belongsOnTop);
+  if (!isComposing && isPlacedOnTop !== belongsOnTop) {
+    setIsPlacedOnTop(belongsOnTop);
+  }
+  const composerOnTop = isPlacedOnTop && hasList;
   const composer = (
     // Above the list, the cards a new sort moves slide out from under it.
     <div
@@ -1444,7 +1438,11 @@ const ContentCommentsSection = ({
       )}
       data-sort-composer={composerOnTop ? "" : undefined}
     >
-      <ContentCommentsComposer hideLabel showTitle={false} />
+      <ContentCommentsComposer
+        hideLabel
+        onOpenChange={setIsComposing}
+        showTitle={false}
+      />
     </div>
   );
   const [postedReplyId, setPostedReplyId] = React.useState<ContentId | null>(
@@ -1603,7 +1601,7 @@ export const ContentComments = <TRecord, TId extends ContentId>({
     >
       <ContentCommentsSection
         className={className}
-        display={display as AnyDisplay}
+        display={display as AnyCommentsDisplay}
         hideTitle={hideTitle}
         id={id}
         title={title}

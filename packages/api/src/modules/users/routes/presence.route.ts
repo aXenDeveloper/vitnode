@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { UserPresenceModel } from "@/models/user-presence";
+import { json } from "@/modules/openapi";
 
 import {
   presenceResponseHeaders,
@@ -19,16 +20,8 @@ export const presenceRoute = buildRoute({
       params: z.object({ id: zodPresenceUserId }),
     },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodUserPresence } },
-        description: "Presence",
-      },
-      404: {
-        content: {
-          "application/json": { schema: z.object({ error: z.string() }) },
-        },
-        description: "User not found",
-      },
+      200: json(zodUserPresence, "Presence"),
+      404: json(z.object({ error: z.string() }), "User not found"),
     },
   },
   handler: async c => {

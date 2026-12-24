@@ -106,11 +106,9 @@ export const emitContentEvent = async (
       value instanceof Date ? value.toISOString() : value,
     ]),
   );
-  // Every content write announces itself here once its transaction has
-  // committed, so this is where cached pages learn the content moved. Neither
-  // waits for the other: a listener does not read the page cache, and the cache
-  // does not care who listened. A failure travels with the event's own, so the
-  // scheduled path retries it.
+  // Every content write announces itself here after its transaction commits, so
+  // this is where cached pages learn of it. The two are independent, and either
+  // failure is reported so the scheduled path retries.
   const event = contentEventDefinitionOf(definition, action);
   // Before the pages expire, so a thread re-rendered next shows the entry.
   await recordContentEventActivity(c, definition, action, wire);

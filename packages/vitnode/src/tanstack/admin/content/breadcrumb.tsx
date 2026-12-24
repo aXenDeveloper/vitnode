@@ -18,8 +18,7 @@ export const ContentAdminBreadcrumbContent = ({
 }: ContentAdminBreadcrumbProps) => {
   const model = contentBreadcrumbModel(route);
 
-  // The loader did not resolve - see the note above. Nothing below this line
-  // has a content type to name, and `RouteMessages` has no namespaces to mount.
+  // The loader did not resolve, so there is no content type to name.
   if (model.kind === "none") return null;
 
   return (

@@ -1,16 +1,11 @@
-import type { ContentfulStatusCode } from "hono/utils/http-status";
-
-import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 
 import type { SSOApiPlugin } from "@/models/sso";
 
+import { requestSsoProviderJson } from "@/lib/sso-protocol";
 import { getRedirectUri } from "@/models/sso";
 
 import { FACEBOOK_ICON } from "./icons";
-
-// A provider that stops answering would otherwise hang the sign-in request.
-const PROVIDER_TIMEOUT_MS = 10_000;
 
 export const FACEBOOK_GRAPH_VERSION = "v26.0";
 
@@ -91,26 +86,12 @@ export const FacebookSSOApiPlugin = ({
       url.searchParams.set("redirect_uri", redirectUri);
       url.searchParams.set("client_id", clientId);
       url.searchParams.set("client_secret", clientSecret);
-      const res = await fetch(url.toString(), {
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+
+      return await requestSsoProviderJson({
+        schema: tokenSchema,
+        step: "token",
+        url,
       });
-      if (!res.ok) {
-        throw new HTTPException(
-          +res.status.toString() as ContentfulStatusCode,
-          {
-            message: "Internal error requesting token",
-          },
-        );
-      }
-
-      const { data, error } = tokenSchema.safeParse(await res.json());
-      if (error || !data) {
-        throw new HTTPException(400, {
-          message: "Invalid token response",
-        });
-      }
-
-      return data;
     },
 
     fetchUser: async ({ access_token }) => {
@@ -119,26 +100,11 @@ export const FacebookSSOApiPlugin = ({
       );
       url.searchParams.set("fields", FACEBOOK_USER_FIELDS);
       url.searchParams.set("access_token", access_token);
-      const res = await fetch(url.toString(), {
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      const userData = await requestSsoProviderJson({
+        schema: userSchema,
+        step: "profile",
+        url,
       });
-      if (!res.ok) {
-        throw new HTTPException(
-          +res.status.toString() as ContentfulStatusCode,
-          {
-            message: "Internal error requesting user",
-          },
-        );
-      }
-      const { data: userData, error: userError } = userSchema.safeParse(
-        await res.json(),
-      );
-      if (userError || !userData) {
-        throw new HTTPException(400, {
-          message: "Invalid user response",
-        });
-      }
-
       const picture = userData.picture?.data;
 
       return {

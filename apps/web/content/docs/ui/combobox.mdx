@@ -200,6 +200,7 @@ import { ComboboxMatch } from '@vitnode/core/components/ui/combobox'
 
 `fetchData` loads options from your API as people type, debounced by 500ms.
 Each selection stores a `{ value, label }` object.
+If `fetchData` throws, the list shows an error with a **Try again** button.
 
 ```tsx
 import { fetcher } from '@vitnode/core/tanstack/fetcher'

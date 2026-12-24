@@ -176,13 +176,10 @@ export class DeviceModel {
   /**
    * The device this request already has a record for, or `null`.
    *
-   * Reads only - and that distinction is the point. A session row is tied to a
-   * device row, so a request with no device on file cannot be carrying a valid
-   * session, and *reading* one is the only thing session resolution needs. It
-   * used to call {@link getOrCreateDeviceId} instead, which meant any request
-   * with a made-up `vitnode_auth` cookie inserted a `core_sessions_known_devices`
-   * row before discovering the session did not exist. Unauthenticated, and one
-   * row per request, for as long as anybody cared to keep sending them.
+   * Reads only. A session row is tied to a device row, so a request with no
+   * device on file cannot carry a valid session. Session resolution must use
+   * this and not {@link getOrCreateDeviceId}, or any unauthenticated request with
+   * a made-up `vitnode_auth` cookie inserts a `core_sessions_known_devices` row.
    */
   async getExistingDeviceId(): Promise<KnownDevice | null> {
     const remembered = existingDeviceByRequest.get(this.c);

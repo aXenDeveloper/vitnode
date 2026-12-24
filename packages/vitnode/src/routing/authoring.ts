@@ -12,13 +12,9 @@ type UnknownLoaderData =
 
 /**
  * `PluginRouteOptions`, arranged so a plugin's `load` types its `head` and its
- * breadcrumb.
- *
- * Exported for the framework layer's own authoring helpers, which bind
- * `TContext` to the richer context they actually provide - see
- * `@vitnode/core/tanstack/plugin-routes`. `definePluginRoute` below pins it to
- * {@link PluginRouteContext}, so the plugin-facing door still promises exactly
- * what every host guarantees and nothing more.
+ * breadcrumb. `@vitnode/core/tanstack/plugin-routes` binds `TContext` to the
+ * richer context it provides; `definePluginRoute` below pins it to
+ * {@link PluginRouteContext}, which every host guarantees.
  */
 export type AuthoredPluginRouteOptions<TData, TSearch, TContext> = Omit<
   PluginRouteOptions<TData, TSearch, TContext>,

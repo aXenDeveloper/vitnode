@@ -4,7 +4,6 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react/ssr";
-import React from "react";
 import { useTranslations } from "use-intl";
 
 import type { ItemAutoFormComponentProps } from "@/components/form/auto-form";
@@ -21,22 +20,10 @@ export interface ContentRepeatableFieldProps extends ItemAutoFormComponentProps 
   spec: ContentFormFieldSpec;
 }
 
-/** One row as the editor holds it: the API's shape plus a key for React. */
-interface EditorRow {
-  key: string;
-  values: Record<string, unknown>;
-}
+type RowValues = Record<string, unknown>;
 
-const toRows = (value: unknown): EditorRow[] =>
-  Array.isArray(value)
-    ? (value as Record<string, unknown>[]).map((values, index) => ({
-        key:
-          typeof values.id === "number"
-            ? `saved-${values.id}`
-            : `draft-${index}`,
-        values,
-      }))
-    : [];
+const rowKey = (values: RowValues, index: number): string =>
+  typeof values.id === "number" ? `saved-${values.id}` : `draft-${index}`;
 
 export const ContentRepeatableField = ({
   field,
@@ -46,15 +33,9 @@ export const ContentRepeatableField = ({
 }: ContentRepeatableFieldProps) => {
   const t = useTranslations("core.content.form");
   const leaves = spec.fields ?? [];
-  const rows = toRows(field.value);
+  const rows = Array.isArray(field.value) ? (field.value as RowValues[]) : [];
   const max = spec.maxItems ?? Number.MAX_SAFE_INTEGER;
   const legendId = `content-repeatable-${spec.name}`;
-
-  const nextKeyRef = React.useRef(0);
-
-  const commit = (next: EditorRow[]) => {
-    field.onChange(next.map(row => row.values));
-  };
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= rows.length) return;
@@ -62,7 +43,7 @@ export const ContentRepeatableField = ({
     const next = [...rows];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    commit(next);
+    field.onChange(next);
   };
 
   return (
@@ -88,7 +69,7 @@ export const ContentRepeatableField = ({
           });
 
           return (
-            <li className="rounded-lg border p-4" key={row.key}>
+            <li className="rounded-lg border p-4" key={rowKey(row, index)}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-muted-foreground text-sm">
                   {position}
@@ -122,7 +103,7 @@ export const ContentRepeatableField = ({
                   <Button
                     aria-label={t("list.remove", { position: index + 1 })}
                     onClick={() => {
-                      commit(rows.filter((_, at) => at !== index));
+                      field.onChange(rows.filter((_, at) => at !== index));
                     }}
                     size="icon"
                     type="button"
@@ -140,20 +121,15 @@ export const ContentRepeatableField = ({
                     loadOptions={loadOptions}
                     name={`${field.name}.${index}.${leaf.name}`}
                     onChange={next => {
-                      commit(
+                      field.onChange(
                         rows.map((item, at) =>
-                          at === index
-                            ? {
-                                ...item,
-                                values: { ...item.values, [leaf.name]: next },
-                              }
-                            : item,
+                          at === index ? { ...item, [leaf.name]: next } : item,
                         ),
                       );
                     }}
                     otherProps={props.otherProps}
                     spec={leaf}
-                    value={row.values[leaf.name]}
+                    value={row[leaf.name]}
                   />
                 ))}
               </div>
@@ -166,8 +142,7 @@ export const ContentRepeatableField = ({
         className="mt-4"
         disabled={rows.length >= max}
         onClick={() => {
-          nextKeyRef.current += 1;
-          commit([...rows, { key: `new-${nextKeyRef.current}`, values: {} }]);
+          field.onChange([...rows, {}]);
         }}
         size="sm"
         type="button"

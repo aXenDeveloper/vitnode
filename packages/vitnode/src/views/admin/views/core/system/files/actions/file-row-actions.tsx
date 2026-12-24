@@ -129,7 +129,6 @@ export const FileRowActions = ({
                     path: "/{id}/download",
                     method: "get",
                     args: { params: { id: String(id) }, query: {} },
-                    options: { credentials: "include" },
                   })
               : undefined
           }

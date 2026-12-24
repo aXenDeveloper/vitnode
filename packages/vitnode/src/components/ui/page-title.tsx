@@ -58,7 +58,7 @@ export const PageTitle = ({
         <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1 self-center text-start">
           {back ? (
             <Link
-              className="text-muted-foreground hover:text-foreground ease-fluid focus-visible:outline-ring inline-flex w-fit max-w-full items-center gap-1.5 rounded-sm text-sm font-medium underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-3.5 [&_svg]:shrink-0"
+              className="text-muted-foreground hover:text-foreground ease-fluid focus-visible:outline-ring relative inline-flex w-fit max-w-full items-center gap-1.5 rounded-sm text-sm font-medium underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3 [&_svg]:size-3.5 [&_svg]:shrink-0"
               data-page-transition="back"
               to={back.href}
             >

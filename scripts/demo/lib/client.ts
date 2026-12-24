@@ -127,7 +127,7 @@ export class Client {
     const result = await this.request<T>(path, options);
     if (!result.ok) {
       throw new Error(
-        `${options.method ?? "GET"} ${path} as ${this.label} -> ${String(result.status)} ${JSON.stringify(result.data).slice(0, 400)}`,
+        `${options.method ?? "GET"} ${path} as ${this.label} -> ${answerOf(result)}`,
       );
     }
 
@@ -139,3 +139,7 @@ export const api = (plugin: string, path: string): string =>
   `/api/${plugin}${path}`;
 
 export const CORE_PLUGIN = "@vitnode/core";
+
+/** What the server answered, for a log line or an error. */
+export const answerOf = (result: { data: unknown; status: number }): string =>
+  `${String(result.status)} ${JSON.stringify(result.data).slice(0, 300)}`;

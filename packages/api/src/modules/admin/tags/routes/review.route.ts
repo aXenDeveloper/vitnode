@@ -12,7 +12,7 @@ import {
 } from "@/events/content-tags";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json } from "@/modules/openapi";
 import { queueContentTagReindex } from "@/modules/tags/tasks/tags.tasks";
 
 import { tagErrorResponse } from "../lib/tag-errors";

@@ -102,13 +102,10 @@ export async function fetcherClient<
 }
 
 /**
- * The one signature a fetch can have in **both** runtimes.
- *
- * The browser's, deliberately: it is the narrower of the two, so a call typed
- * against it carries no `allowSaveCookies`, no forwarded headers and no origin
- * override - none of which a browser can honour. `tanstack/fetcher`'s universal
- * `fetcher` and this module's `fetcherClient` both satisfy it, which is what
- * lets a feature take its transport as an argument.
+ * The one signature a fetch can have in **both** runtimes: the browser's, which
+ * has no `allowSaveCookies`, forwarded headers or origin override. The universal
+ * `fetcher` of `tanstack/fetcher` and `fetcherClient` both satisfy it, so a
+ * feature can take its transport as an argument.
  */
 export type UniversalFetcher = typeof fetcherClient;
 

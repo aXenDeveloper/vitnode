@@ -12,7 +12,8 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { forgetReactionCatalog } from "@/lib/reactions/catalog";
 import { REACTIONS_LIMITS } from "@/lib/reactions/const";
-import { json } from "@/modules/reactions/reactions.schema";
+import { assertCanManageAdminRole } from "@/modules/admin/roles/lib/assert-manage-admin-role";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { dailyLimitSchema, errorSchema } from "../reactions.schema";
 
@@ -97,12 +98,7 @@ export const updateRoleReactionsAdminRoute = buildRoute({
       "Save a role's reaction settings: whether it can react, to its own content too, reactions per item and the daily total (Admin only)",
     request: {
       params: roleParams,
-      body: {
-        required: true,
-        content: {
-          "application/json": { schema: roleReactionSettingsSchema },
-        },
-      },
+      body: jsonBody(roleReactionSettingsSchema),
     },
     responses: {
       200: json(roleReactionSettingsSchema, "Saved settings"),
@@ -116,6 +112,7 @@ export const updateRoleReactionsAdminRoute = buildRoute({
     const db = c.get("db");
     const before = await readSettings(db, roleId);
     if (!before) return c.json({ error: "not_found" }, 404);
+    await assertCanManageAdminRole(c, { permission: "can_edit_admin", roleId });
 
     await db.transaction(async tx => {
       await tx

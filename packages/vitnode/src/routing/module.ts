@@ -50,33 +50,20 @@ export interface PluginRouteHead {
 }
 
 /**
- * The least a route's `load` can count on, whoever mounts it.
- *
- * Deliberately small, and deliberately not the host's context: a route is handed
- * a *projection*, so a field a host happens to carry does not become public API
- * by accident - compiling today and arriving `undefined` on the next host.
- *
- * A framework layer widens this for the routes it mounts by passing its own
- * context type as `TContext` - see `@vitnode/core/tanstack/plugin-routes`, which
- * adds the query client every loader warms its data through, and the session a
- * guarded route has already been checked against.
+ * The least a route's `load` can count on, whoever mounts it. Kept small on
+ * purpose: a field one host happens to carry must not become public API by
+ * accident. A framework layer widens it by passing its own type as `TContext`;
+ * `@vitnode/core/tanstack/plugin-routes` adds the query client and the session
+ * of a guarded route.
  */
 export interface PluginRouteContext {
   locale: string;
 }
 
 /**
- * Translates one of the route's declared messages.
- *
- * A plain function type, because nothing in `routing/` may reach into a
- * framework layer - `boundaries.test.ts` holds that line. The runtime builds it
- * from the namespaces the route declared in `messages`, which it has already
- * fetched by the time either `load` or `head` runs.
- *
- * Keys are full dotted paths, the namespace included:
- * `t("@acme/site-notes.home.title")`. A component writes
- * `useTranslations("@acme/site-notes.home")` and then `t("title")`; here there is
- * no component to scope, so the whole key is spelled out.
+ * Translates one of the route's declared messages, which are already loaded
+ * when `load` or `head` runs. Keys are full dotted paths, the namespace
+ * included: `t("@acme/site-notes.home.title")`.
  */
 export type PluginRouteTranslator = (
   key: string,
@@ -103,11 +90,8 @@ export interface PluginRouteHeadArgs<TData = unknown, TSearch = unknown> {
   params: Readonly<Record<string, string>>;
   search: TSearch;
   /**
-   * Translates one of the namespaces this route declared in `messages`.
-   *
-   * `head` runs outside the React tree, so `useTranslations` cannot reach it -
-   * this is the same strings by another door. The namespaces are already loaded
-   * by the time `head` runs, so nothing here waits on the network.
+   * Translates one of the namespaces this route declared in `messages`. `head`
+   * runs outside the React tree, so `useTranslations` cannot reach it.
    */
   t: PluginRouteTranslator;
 }
@@ -124,23 +108,19 @@ export interface PluginRouteBreadcrumbProps<
 }
 
 /**
- * A crumb that renders several items rather than one label.
- *
- * Declared structurally rather than imported from the breadcrumb model, because
- * nothing in `routing/` may reach into a framework layer - see
- * `boundaries.test.ts`. The two shapes are checked against each other where they
- * meet, in `tanstack/plugin-routes/components.tsx`.
+ * A crumb that renders several items rather than one label. Declared
+ * structurally, because `routing/` may not import a framework layer;
+ * `tanstack/plugin-routes/components.tsx` checks it against the breadcrumb
+ * model.
  */
 export interface PluginRouteBreadcrumbGroup<
   TData = unknown,
   TSearch = unknown,
 > {
   /**
-   * A plain function type rather than `React.ComponentType`, so the props are
-   * contravariant and a group written against `unknown` loader data can be
-   * declared on a route that has some. `ComponentType` carries a `propTypes`
-   * field that is *co*variant in the props, which would make every such group a
-   * type error for no reason a reader could act on.
+   * A plain function type, so the props are contravariant and a group written
+   * against `unknown` loader data fits any route. `React.ComponentType` is
+   * covariant in its props through `propTypes`.
    */
   group: (
     props: PluginRouteBreadcrumbProps<TData, TSearch>,
@@ -148,12 +128,8 @@ export interface PluginRouteBreadcrumbGroup<
 }
 
 /**
- * What a route may say about its own crumb.
- *
- * `false` and `null` both mean "this route contributes nothing to the trail" and
- * are accepted alike, because one of them is what an author writes when the
- * answer is computed (`condition ? Crumb : null`) and the other is what they
- * write when it is not.
+ * What a route may say about its own crumb. `false` and `null` both mean "this
+ * route contributes nothing to the trail".
  */
 export type PluginRouteBreadcrumbDeclaration<
   TData = unknown,
@@ -252,10 +228,9 @@ export interface CheckedPluginRouteOptions {
   breadcrumb?: PluginRouteBreadcrumbDeclaration;
   head?: (args: PluginRouteHeadArgs) => PluginRouteHead;
   /**
-   * The context is `unknown` here and only here: this is the *runtime's* view of
-   * a module it has just loaded and checked, and what the route was authored
-   * against - the public projection, or one of the narrower ones a guard earns -
-   * is a question the mount has already answered by the time it calls this.
+   * `unknown` because this is the runtime's view of a module it has just
+   * loaded; the mount has already matched the context the route was authored
+   * against.
    */
   load?: (args: PluginRouteLoadArgs<unknown, unknown>) => unknown;
   notFound?: React.ComponentType;
@@ -349,10 +324,8 @@ export const readPluginRouteModule = (
   }
 
   return {
-    // The one cast in the module, and the one the check above is standing in
-    // for: `typeof === "function"` is everything a runtime can know about a
-    // component, and the plugin's own `satisfies PluginRoutePageModule` is what
-    // checked the props.
+    // `typeof === "function"` is all a runtime can know about a component; the
+    // plugin's own `satisfies PluginRoutePageModule` checked the props.
     component: module.default as CheckedPluginRouteModule["component"],
     route: options,
   };

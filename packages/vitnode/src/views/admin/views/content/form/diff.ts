@@ -1,3 +1,5 @@
+import type { ContentId } from "@vitnode/api/content/ids";
+
 import type { ContentFormSpec } from "@/content/admin/spec";
 
 import {
@@ -9,6 +11,8 @@ import type {
   ContentTranslationInput,
   TranslationRow,
 } from "../content-mutation";
+
+import { sameContentValue } from "../live/values";
 
 export const missingContentCollections = (
   spec: ContentFormSpec,
@@ -39,7 +43,7 @@ export const contentTranslationDiff = (
 
     const changed = Object.fromEntries(
       Object.entries(next).filter(
-        ([name, value]) => existing.values[name] !== value,
+        ([name, value]) => !sameContentValue(existing.values[name], value),
       ),
     );
     if (Object.keys(changed).length === 0) continue;
@@ -60,19 +64,54 @@ export const contentSharedChanged = (
 ): boolean => {
   if (!data) return true;
 
-  return Object.entries(payload).some(([name, value]) => {
-    const before = data[name];
+  return Object.entries(payload).some(
+    ([name, value]) => !sameContentValue(data[name], value),
+  );
+};
 
-    if (Array.isArray(before) && Array.isArray(value)) {
-      return (
-        before.length !== value.length ||
-        before.some((item, index) => item !== value[index])
-      );
+/** The rows as just saved. Their versions stay old until read back. */
+export const applyContentTranslations = (
+  opened: readonly TranslationRow[],
+  saved: readonly ContentTranslationInput[],
+  itemId: ContentId,
+): TranslationRow[] => [
+  ...opened.map(row => {
+    const entry = saved.find(item => item.locale === row.locale);
+
+    return entry ? { ...row, values: { ...row.values, ...entry.values } } : row;
+  }),
+  ...saved
+    .filter(entry => !opened.some(row => row.locale === entry.locale))
+    .map(({ locale, values }) => ({
+      itemId,
+      languageId: 0,
+      locale,
+      values,
+      version: 0,
+    })),
+];
+
+/**
+ * Takes the versions of a late read, except where someone else changed the text
+ * since: that row keeps its old version, so saving over it is still a conflict.
+ */
+export const confirmContentTranslations = (
+  expected: readonly TranslationRow[],
+  fresh: readonly TranslationRow[],
+): TranslationRow[] =>
+  fresh.flatMap(row => {
+    const known = expected.find(item => item.locale === row.locale);
+    if (
+      known &&
+      Object.entries(known.values).every(([name, value]) =>
+        sameContentValue(row.values[name], value),
+      )
+    ) {
+      return [row];
     }
 
-    return before !== value;
+    return known && known.version > 0 ? [known] : [];
   });
-};
 
 export interface IncompleteContentTranslation {
   locale: string;

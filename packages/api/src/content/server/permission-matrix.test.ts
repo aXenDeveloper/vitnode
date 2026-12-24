@@ -9,6 +9,7 @@ import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
 import { core_users } from "@/database/users";
 import { core_moderation_sanctions } from "@/database/warnings";
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import {
   testCategoryContentType,
@@ -64,8 +65,7 @@ const kitchenSink = defineContentType({
       onDelete: "set null",
       target: () => testCategoryContentType,
     }),
-    // A collection, so the advanced write path is exercised through the same
-    // `PUT` an ordinary field edit goes through.
+    // A collection, so the advanced write path is exercised too.
     faq: field.repeatable({
       fields: {
         question: field.text({ required: true, maxLength: 200 }),
@@ -75,15 +75,12 @@ const kitchenSink = defineContentType({
   },
   publicApi: {
     path: "everything",
-    // `id` is exposed because delivery resolves alternates by identifier off the
-    // public projection, and a localized delivery content type is refused without
-    // it.
+    // A localized delivery content type has to expose `id`.
     fields: ["id", "title", "slug", "featured", "publishedAt"],
     orderableFields: ["publishedAt"],
   },
-  // Stage 8, so the delivery route is audited like every other one. `redirects`
-  // needs `editorial` and a localized slug, and this fixture has both - which is
-  // the whole reason it is the maximal one rather than a second fixture.
+  // `redirects` needs `editorial` and a localized slug; this fixture has both,
+  // so the delivery route is audited too.
   delivery: {
     redirects: true,
     seo: { titleField: "title" },
@@ -103,29 +100,6 @@ const MODULE = kitchenSink.permissionModule;
 const PLUGIN_ID = "@vitnode/example";
 const OTHER_PLUGIN_ID = "@vitnode/other";
 const ALL_PERMISSIONS = Object.values(CONTENT_PERMISSIONS);
-
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 /** Concrete values for the path parameters the generated routes declare. */
 const PARAMS: Record<string, string> = {
@@ -243,9 +217,6 @@ describe("the generated permission matrix", () => {
     "GET /live-preview/people": "can_view",
     "GET /options/{field}": "can_view",
     "GET /{id}": "can_view",
-    // Read-only: it reports what the slug mutations already did, so the
-    // permission that allowed the mutation is the only one it needs. There is
-    // no manual redirect manager to gate separately.
     "GET /{id}/delivery": "can_view",
     "GET /{id}/public-locales": "can_view",
     "GET /{id}/revisions": "can_view",
@@ -256,9 +227,6 @@ describe("the generated permission matrix", () => {
     "GET /{id}/translations/{locale}/revisions": "can_view",
     "GET /{id}/translations/{locale}/revisions/{revisionId}": "can_view",
     "POST /": "can_create",
-    // The composite create the AdminCP form posts to. `can_create`, exactly
-    // like the plain one - it writes the same base row, plus the default
-    // translation the engine has always required alongside it.
     "POST /localized": "can_create",
     // A copy is a new record.
     "POST /{id}/duplicate": "can_create",
@@ -269,8 +237,6 @@ describe("the generated permission matrix", () => {
     "POST /{id}/revisions/{revisionId}/restore": "can_restore",
     "POST /{id}/schedule": "can_publish",
     "POST /{id}/schedule/{scheduleId}/cancel": "can_publish",
-    // Writing a language is editing the record, so it is the same permission
-    // the shared `PUT` asks for. There is no translation permission.
     "POST /{id}/translations/{locale}": "can_edit",
     "POST /{id}/translations/{locale}/preview": "can_view",
     "POST /{id}/translations/{locale}/publish": "can_publish",
@@ -280,8 +246,6 @@ describe("the generated permission matrix", () => {
     "POST /{id}/unhide": "can_hide",
     "POST /{id}/unpublish": "can_publish",
     "PUT /{id}": "can_edit",
-    // The composite save. One check for the shared half and every language,
-    // because one Save button writes one record.
     "PUT /{id}/localized": "can_edit",
     "PUT /{id}/translations/{locale}": "can_edit",
     "GET /{id}/draft": "can_edit",
@@ -299,9 +263,7 @@ describe("the generated permission matrix", () => {
   };
 
   it("gates every route on a staff permission", async () => {
-    // Nothing granted, so a route with a permission answers 403 and a route
-    // without one answers whatever its handler does. The assertion is over the
-    // whole array rather than a list somebody has to remember to extend.
+    // Over the whole array, so a new route cannot be forgotten.
     for (const { route } of routes) {
       const res = await request(
         route.method.toUpperCase(),
@@ -322,8 +284,6 @@ describe("the generated permission matrix", () => {
     for (const { route } of routes) {
       await grant(grantOf([DOCUMENTED_MATRIX[label(route)]]));
 
-      // One check per route, not two: a second would mean a route gated twice,
-      // where only one of the two is visible in the AdminCP permission editor.
       expect([label(route), await statusOf(route)]).not.toEqual([
         label(route),
         403,
@@ -370,8 +330,6 @@ describe("the generated permission matrix", () => {
       ["POST", "/7/publish"],
       ["POST", "/7/unpublish"],
       ["POST", "/7/revisions/3/restore"],
-      // A shared revision *and* a locale's own: `can_restore` depends on
-      // `can_edit` and is still its own grant on top of it.
       ["POST", "/7/translations/pl/revisions/3/restore"],
       ["POST", "/7/schedule"],
       ["POST", "/7/schedule/5/cancel"],
@@ -388,8 +346,7 @@ describe("the generated permission matrix", () => {
       ["POST", "/7/translations/pl"],
       ["PUT", "/7/translations/pl"],
     ])("reaches %s %s", async (method, path) => {
-      // Past the guard is all this asserts. What the handler then does with a
-      // record that is not there belongs to the translation suites.
+      // Only the guard is asserted here.
       await expect(statusFor(method, path)).resolves.not.toBe(403);
     });
 
@@ -481,10 +438,9 @@ describe("the generated permission matrix", () => {
     });
 
     it("does not follow the plugin the request is being served by", async () => {
-      // The same model, mounted by a second plugin. Its routes ask under
-      // `@vitnode/other`, so granting `@vitnode/example`'s module grants
-      // nothing here - which is what stops one plugin's roles reaching another
-      // plugin's content through a module name they happen to share.
+      // The same model, mounted by a second plugin, asks under
+      // `@vitnode/other`: a grant for `@vitnode/example`'s module must not
+      // reach it.
       const other = new OpenAPIHono();
       other.use("*", async (c, next) => {
         c.set("admin", { user: adminUser });
@@ -858,8 +814,6 @@ describe("the follow permission matrix", () => {
     return instance;
   })();
 
-  // Reading or changing a follow is the signed-in member's own business: a
-  // guest is turned away before the record is even looked up.
   it.each(["GET", "PUT", "DELETE"])(
     "%s /{id}/follow answers 401 to a guest",
     async method => {

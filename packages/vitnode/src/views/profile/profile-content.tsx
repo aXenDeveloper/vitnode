@@ -17,6 +17,7 @@ import { useFormatter, useNow, useTranslations } from "use-intl";
 import { Avatar } from "@/components/avatar";
 import { MotionFeatures } from "@/components/motion-features";
 import { RoleFormat } from "@/components/role-format";
+import { useDocumentBody } from "@/components/table/use-document-body";
 import { Card, CardFooter, CardPanel } from "@/components/ui/card";
 import {
   Drawer,
@@ -41,15 +42,6 @@ const STICK_AT = 96;
 /** `(1 - cos 45°) / 2` as a percentage: where the 45° diagonal meets a circular avatar edge. */
 const CIRCLE_EDGE_PERCENT_AT_45_DEG = ((1 - Math.SQRT1_2) / 2) * 100;
 const EASE_FLUID = [0.22, 1, 0.36, 1] as const;
-
-const emptySubscribe = () => () => undefined;
-
-const useIsClient = () =>
-  React.useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
 
 /**
  * `top` for the sticky card: the header offset while the card fits the
@@ -156,7 +148,7 @@ const MobileStickyProfileBar = ({
   user: UserProfile;
 }) => {
   const tPresence = useTranslations("core.global.presence");
-  const isClient = useIsClient();
+  const body = useDocumentBody();
   const reducedMotion = Boolean(useReducedMotion());
   const [visible, setVisible] = React.useState(false);
 
@@ -182,7 +174,7 @@ const MobileStickyProfileBar = ({
     };
   }, [sentinelRef]);
 
-  if (!isClient) return null;
+  if (!body) return null;
 
   const isOnline = presence?.status === "online";
 
@@ -243,7 +235,7 @@ const MobileStickyProfileBar = ({
         ) : null}
       </AnimatePresence>
     </MotionFeatures>,
-    document.body,
+    body,
   );
 };
 
@@ -320,6 +312,23 @@ export const ProfileSidebarSection = ({
   );
 };
 
+const JoinedDate = ({ user }: { user: UserProfile }) => {
+  const t = useTranslations("core.profile");
+  const format = useFormatter();
+  const joinedAt = new Date(user.createdAt);
+
+  return (
+    <>
+      <span className="sr-only">{t("memberSince")}: </span>
+      <time dateTime={joinedAt.toISOString()}>
+        {t("joined", {
+          date: format.dateTime(joinedAt, { month: "short", year: "numeric" }),
+        })}
+      </time>
+    </>
+  );
+};
+
 const AboutSections = ({
   about,
   includeAbout = true,
@@ -334,36 +343,24 @@ const AboutSections = ({
   user: UserProfile;
 }) => {
   const t = useTranslations("core.profile");
-  const format = useFormatter();
-  const joinedAt = new Date(user.createdAt);
 
   return (
     <div className="flex flex-col gap-7 p-4 empty:hidden">
-      {includeAbout ? (
+      {includeAbout || about ? (
         <ProfileSidebarSection icon={InfoIcon} title={t("about")}>
-          <ul className="text-muted-foreground flex flex-col gap-1.5 text-sm">
-            {presence ? <li className="flex min-w-0">{presence}</li> : null}
-            <li className="flex min-w-0 items-center gap-2">
-              <CalendarDotsIcon
-                aria-hidden="true"
-                className="size-4 shrink-0"
-                weight="duotone"
-              />
-              <span className="sr-only">{t("memberSince")}: </span>
-              <time dateTime={joinedAt.toISOString()}>
-                {t("joined", {
-                  date: format.dateTime(joinedAt, {
-                    month: "short",
-                    year: "numeric",
-                  }),
-                })}
-              </time>
-            </li>
-          </ul>
-          {about}
-        </ProfileSidebarSection>
-      ) : about ? (
-        <ProfileSidebarSection icon={InfoIcon} title={t("about")}>
+          {includeAbout ? (
+            <ul className="text-muted-foreground flex flex-col gap-1.5 text-sm">
+              {presence ? <li className="flex min-w-0">{presence}</li> : null}
+              <li className="flex min-w-0 items-center gap-2">
+                <CalendarDotsIcon
+                  aria-hidden="true"
+                  className="size-4 shrink-0"
+                  weight="duotone"
+                />
+                <JoinedDate user={user} />
+              </li>
+            </ul>
+          ) : null}
           {about}
         </ProfileSidebarSection>
       ) : null}
@@ -468,19 +465,11 @@ export const ProfileContent = ({
   wide = false,
 }: ProfileContentProps) => {
   const t = useTranslations("core.profile");
-  const format = useFormatter();
   const cardRef = React.useRef<HTMLElement>(null);
   const sentinelRef = React.useRef<HTMLDivElement>(null);
   const stickyTop = useStickyTop(cardRef);
   const [aboutOpen, setAboutOpen] = React.useState(false);
   const compact = wide || Boolean(restricted);
-  const joinedAt = new Date(user.createdAt);
-  const joinedLabel = t("joined", {
-    date: format.dateTime(joinedAt, {
-      month: "short",
-      year: "numeric",
-    }),
-  });
   const statCells = restricted ? null : (
     <dl className="flex flex-wrap justify-between gap-x-4 gap-y-3">
       {stats}
@@ -600,8 +589,7 @@ export const ProfileContent = ({
                       className="size-3.5 shrink-0"
                       weight="duotone"
                     />
-                    <span className="sr-only">{t("memberSince")}: </span>
-                    <time dateTime={joinedAt.toISOString()}>{joinedLabel}</time>
+                    <JoinedDate user={user} />
                   </span>
                 </div>
               )}

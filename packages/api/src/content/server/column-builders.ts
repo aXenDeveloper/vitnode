@@ -125,16 +125,12 @@ export const buildTranslationSystemColumns = ({
 }): Record<string, AnyPgColumnBuilder> => ({
   itemId: buildIdForeignKey(itemStrategy)
     .notNull()
-    // Cascade: a record's translations are part of the record, so removing it
-    // takes them with it in one statement - there is no loop over locales
-    // anywhere, and no window in which a translation outlives its row.
+    // Cascade: a record's translations go with it in one statement.
     .references(itemReference, { onDelete: onItemDelete, onUpdate: "cascade" }),
   languageId: integer()
     .notNull()
-    // Restrict, unlike `core_languages_words`, which cascades. Deleting a
-    // language must not silently delete every article written in it: the
-    // AdminCP's language screen should refuse, and the person should decide
-    // what happens to the content first.
+    // Restrict, unlike `core_languages_words`: deleting a language must not
+    // silently delete every article written in it.
     .references(languageReference, {
       onDelete: "restrict",
       onUpdate: "cascade",
@@ -182,11 +178,9 @@ export const buildContentColumn = ({
 }): AnyPgColumnBuilder => {
   const { nullable } = fieldValue;
 
-  // A group is several columns and a repeatable is a table, so neither reaches
-  // here: `contentStorageColumns` flattens the first and drops the second before
-  // the table generator ever sees them. Reaching this line means a caller
-  // skipped that flattening, which would otherwise show up as an untyped column
-  // in the migration rather than as a message.
+  // `contentStorageColumns` flattens a group and drops a repeatable before
+  // this, so reaching this line means a caller skipped it - better a message
+  // than an untyped column in the migration.
   if (fieldValue.kind === "group" || fieldValue.kind === "repeatable") {
     throw new ContentEngineError(
       `Field "${name}" is a ${fieldValue.kind} and has no column of its own. Flatten the field map with \`contentStorageColumns\` before building columns from it.`,
@@ -248,12 +242,9 @@ export const buildContentColumn = ({
         );
       }
 
-      // RESTRICT, always, and not a per-field choice. `cascade` would delete an
-      // article because somebody tidied up the Files screen, and `set null`
-      // would blank a cover image with nothing to show it ever had one. Refusing
-      // the *file* deletion is the only outcome that loses nothing - and it is
-      // what makes `StorageModel.deleteFile` able to answer 409 rather than
-      // leaving a content row pointing at bytes that are gone.
+      // Always RESTRICT: `cascade` would delete an article with its file and
+      // `set null` would silently blank a cover. It is what lets
+      // `StorageModel.deleteFile` answer 409.
       const column = integer().references(reference, {
         onDelete: "restrict",
         onUpdate: "cascade",
@@ -292,8 +283,7 @@ export const buildContentColumn = ({
       return nullable ? column : column.notNull();
     }
     case "slug":
-      // Always NOT NULL and never defaulted: a row nobody can address by URL
-      // is not worth allowing, and there is no sensible default URL.
+      // NOT NULL with no default: a row must be addressable by URL.
       return varchar({
         length: fieldValue.maxLength ?? CONTENT_SLUG_DEFAULT_LENGTH,
       }).notNull();

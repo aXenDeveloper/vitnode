@@ -50,7 +50,7 @@ import {
   plainOutcome,
   readJson,
 } from "./route-helpers";
-import { contentSearchAdvancedValues, syncContentSearch } from "./search-sync";
+import { syncContentRecordSearch } from "./search-sync";
 import { contentTranslationEffects } from "./translation-effects";
 import { withTranslationHttpErrors } from "./translation-http-errors";
 
@@ -92,10 +92,8 @@ export const buildContentLocalizedAdminRoutes = <
         )
       : jsonResponse(zodContentInvalidInput, description);
 
-  // Every arm a composite save can be refused with, in one union: the base row's
-  // (version, unique), the translations' (version, exists, disabled language,
-  // localized unique) and delivery's reserved address. A client has to be able to
-  // tell which half of the form to point at, and in which language.
+  // Every way a composite save can be refused, so a client can tell which half
+  // of the form to point at, and in which language.
   const conflict = jsonResponse(
     z.union([
       zodContentConflict,
@@ -106,22 +104,17 @@ export const buildContentLocalizedAdminRoutes = <
   );
 
   /**
-   * One language's half of the form.
-   *
-   * `values` is the **partial** localized shape rather than the create shape,
-   * because the same entry describes both "create this translation" and "these
-   * two fields of it changed". Which one it is follows from `expectedVersion`,
-   * and a create is re-parsed through the strict create schema - so a translation
-   * still cannot come into being without its required fields, whichever route
-   * brought it here.
+   * One language's half of the form. `values` is the partial localized shape,
+   * because the entry describes both a create and an update; `expectedVersion`
+   * tells which. A create is re-parsed through the strict create schema, so a
+   * translation always has its required fields.
    */
   const translationEntry = z.object({
     /**
      * The version the editor loaded, on a translation that already exists.
-     *
-     * Absent means "this language had no translation when I opened the form".
-     * Getting that wrong is a 409 rather than a silent overwrite: the row is
-     * there, and somebody created it after the form was opened.
+     * Absent means the language had no translation when the form was opened; if
+     * somebody has created one since, that is a 409 rather than a silent
+     * overwrite.
      */
     expectedVersion: z.number().int().positive().optional(),
     locale: z.string().min(1).max(CONTENT_LOCALE_MAX_LENGTH),
@@ -152,12 +145,10 @@ export const buildContentLocalizedAdminRoutes = <
     left.toLowerCase() === right.toLowerCase();
 
   /**
-   * Writes one language inside the caller's transaction.
-   *
-   * The whole of the per-locale write path, reached exactly as the single-locale
-   * route reaches it: editorial when the content type has history, the plain
-   * repository when it does not. The outcome comes back so its effects can fire
-   * *after* the commit and never inside it.
+   * Writes one language inside the caller's transaction, as the single-locale
+   * route does: editorial when the content type has history, the plain
+   * repository when not. The outcome comes back so its effects can fire after
+   * the commit.
    */
   const writeTranslation = async (
     c: Context,
@@ -223,11 +214,9 @@ export const buildContentLocalizedAdminRoutes = <
   };
 
   /**
-   * The shared half of a composite write, through whichever service owns it.
-   *
-   * An editorial content type writes a revision and enforces the version; a plain
-   * one does neither, because it has neither. Either way this is the same call
-   * the single-record route makes - inside the caller's transaction.
+   * The shared half of a composite write, inside the caller's transaction: the
+   * editorial service writes a revision and enforces the version, the plain one
+   * does neither.
    */
   const editorialService = (c: Context) => {
     const build = model.editorialService;
@@ -241,11 +230,8 @@ export const buildContentLocalizedAdminRoutes = <
   };
 
   /**
-   * The effects one shared write owes, once its transaction has committed.
-   *
-   * `contentEditorialEffects` for an editorial content type - the same call the
-   * single-record routes make, so which event and which search operation an
-   * outcome deserves stays stated in exactly one place - and the plain
+   * The effects one shared write owes, once its transaction has committed:
+   * `contentEditorialEffects` for an editorial content type, and the plain
    * event/index pair for one without.
    */
   const announceShared = async (
@@ -287,8 +273,7 @@ export const buildContentLocalizedAdminRoutes = <
         ),
       },
     );
-    await syncContentSearch(c, definition, {
-      advanced: await contentSearchAdvancedValues(c, model, id),
+    await syncContentRecordSearch(c, model, {
       changedFields: [...changedFields],
       operation,
       pluginId,
@@ -316,18 +301,15 @@ export const buildContentLocalizedAdminRoutes = <
       const entries = body.translations as TranslationEntry[];
 
       if (!entries.some(entry => sameLocale(entry.locale, defaultLocale))) {
-        // The one invariant a create cannot bend: a record exists in at least
-        // its default language or it does not exist. Refused here rather than
-        // left to a foreign key, so the message names the language instead of
-        // quoting a constraint.
+        // A record exists in at least its default language or not at all.
+        // Refused here so the message names the language.
         throw new HTTPException(400, {
           message: `A ${name} is created in its default language "${defaultLocale}". Fill in its required fields in that language.`,
         });
       }
 
-      // The default translation first, so the record is never momentarily one
-      // without it - even inside the transaction that would be a state the
-      // triggers and the slug reservations could observe.
+      // The default translation first: triggers and slug reservations inside
+      // the transaction must never see the record without it.
       const ordered = [...entries].sort((left, right) =>
         sameLocale(left.locale, defaultLocale)
           ? -1
@@ -383,9 +365,8 @@ export const buildContentLocalizedAdminRoutes = <
         { contentTypeId: definition.id, structured: editorial },
       );
 
-      // Everything below runs after the commit. An event emitted inside a
-      // transaction that later rolls back is a claim the rest of the system
-      // cannot take back.
+      // After the commit: an event from a rolled-back write cannot be taken
+      // back.
       await announceShared(c, result.outcome, result.row, "create", []);
       for (const written of result.written) {
         await contentTranslationEffects(c, definition, written, {
@@ -400,9 +381,8 @@ export const buildContentLocalizedAdminRoutes = <
 
   const update = buildRoute({
     pluginId,
-    // `can_edit`, for the shared half and every language alike: one Save button
-    // writes one record, and there is no second permission for the part of it
-    // that happens to live on the translation table.
+    // `can_edit` for the shared half and every language: one Save button writes
+    // one record.
     adminStaffPermission: staffPermission(CONTENT_PERMISSIONS.edit),
     route: {
       method: "put",

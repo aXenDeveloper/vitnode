@@ -9,7 +9,8 @@ import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { isUniqueViolation } from "@/lib/db-errors";
 import { forgetWordFilters } from "@/lib/moderation/spam/settings";
-import { errorSchema, json } from "@/modules/moderation/moderation.schema";
+import { errorSchema } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { savedWordFilterValues, wordFilterValues } from "../lib/values";
 import { idParams, wordFilterBody } from "../word-filters.schema";
@@ -23,10 +24,7 @@ export const updateWordFilterAdminRoute = buildRoute({
       "Edit a word filter (Admin only). Text saved earlier stays as it is",
     request: {
       params: idParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: wordFilterBody } },
-      },
+      body: jsonBody(wordFilterBody),
     },
     responses: {
       200: json(z.object({ id: z.number() }), "Word filter updated"),

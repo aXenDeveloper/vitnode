@@ -206,7 +206,6 @@ export interface StorageUploadOptions {
   maxBytes?: number;
   /** Extra data stored in the `core_files.metadata` JSON column. */
   metadata?: Record<string, unknown>;
-
   /** The owner recorded on the file. Defaults to the signed-in admin or user; `null` for none. */
   userId?: null | number;
   /**
@@ -224,10 +223,19 @@ interface ProcessedImage {
   extension: null | string;
   mimeType: string;
   placeholder: null | string;
-
   skippedConversion: null | string;
   variants: RenderedImageVariant[];
 }
+
+const unprocessedImage = (body: Buffer, mimeType: string): ProcessedImage => ({
+  body,
+  dimensions: null,
+  extension: null,
+  mimeType,
+  placeholder: null,
+  skippedConversion: null,
+  variants: [],
+});
 
 export class StorageImageUnprocessableError extends HTTPException {
   constructor(message: string) {
@@ -302,9 +310,7 @@ const reasonSuffix = (error: unknown): string => {
 };
 
 /**
- * Turns a failed re-encode into the most specific thing that can be said.
- *
- * Two outcomes, and both were previously "Invalid or corrupt image file":
+ * Turns a failed re-encode into the most specific thing that can be said:
  *
  * - **over the format's pixel limit** - sharp says "too large for the WebP
  *   format" and the file itself is fine. `exceedsWebpLimit` heads this off for
@@ -466,15 +472,7 @@ export class StorageModel {
   ): Promise<ProcessedImage> {
     const image = this.c.get("core")?.storage?.image;
     if (!image || !PROCESSABLE_IMAGE_MIME_TYPES.has(mimeType)) {
-      return {
-        body,
-        mimeType,
-        extension: null,
-        dimensions: null,
-        placeholder: null,
-        skippedConversion: null,
-        variants: [],
-      };
+      return unprocessedImage(body, mimeType);
     }
 
     const quality = image.quality ?? DEFAULT_IMAGE_QUALITY;
@@ -484,10 +482,8 @@ export class StorageModel {
 
     let sharp;
     try {
-      const { default: s } = await import("sharp");
-      sharp = s;
-      // oxlint-disable-next-line no-unused-vars
-    } catch (err) {
+      ({ default: sharp } = await import("sharp"));
+    } catch {
       throw new HTTPException(500, {
         message:
           "The image optimization library (sharp) failed to load, so images cannot be processed. Install `sharp` on the API server, or remove `storage.image` from the API config to store images as they are uploaded.",
@@ -498,8 +494,7 @@ export class StorageModel {
     // different reasons and only one of them means "bad file". A PNG that will
     // not decode at all is broken; a PNG that decodes and then will not
     // re-encode is usually too big for the target format, which is a limit
-    // rather than a fault. Collapsing both into "Invalid or corrupt image file"
-    // sent people off to re-export an image that was never corrupt.
+    // rather than a fault.
     let metadata;
     try {
       metadata = await sharp(body, sharpOptions).metadata();
@@ -517,15 +512,7 @@ export class StorageModel {
     }
 
     if (!metadata.format) {
-      return {
-        body,
-        mimeType,
-        extension: null,
-        dimensions: null,
-        placeholder: null,
-        skippedConversion: null,
-        variants: [],
-      };
+      return unprocessedImage(body, mimeType);
     }
 
     const dimensions =
@@ -665,9 +652,8 @@ export class StorageModel {
    * Engine file column references this table with `ON DELETE RESTRICT`, and so
    * does every retained revision's file pin - so the `DELETE` is what asks
    * Postgres "is anything still using this?", and it is the only thing that can
-   * answer correctly under concurrency. Deleting the object first, as this used
-   * to, meant a referenced file lost its bytes and *then* had its removal
-   * refused: the article survived, pointing at a 404.
+   * answer correctly under concurrency. Deleting the object first would lose
+   * the bytes of a referenced file whose removal is then refused.
    *
    * The two things that can hold a file are **not** the same thing, and this
    * says which one did:
@@ -859,15 +845,7 @@ export class StorageModel {
     assertDeclaredImageType(body, file.type);
 
     const processed: ProcessedImage = keepFormat
-      ? {
-          body,
-          dimensions: null,
-          extension: null,
-          mimeType: file.type,
-          placeholder: null,
-          skippedConversion: null,
-          variants: [],
-        }
+      ? unprocessedImage(body, file.type)
       : await this.processImage(body, file.type, {
           withVariants: !privateStore,
         });

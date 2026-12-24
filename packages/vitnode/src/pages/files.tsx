@@ -20,7 +20,6 @@ export const route = defineAuthenticatedRoute<
   MyFilesRouteData,
   UncheckedMyFilesSearch
 >({
-  // `head` after `load`, always.
   load: async ({ context, search, t }) =>
     await loadMyFilesRoute({
       ...context,

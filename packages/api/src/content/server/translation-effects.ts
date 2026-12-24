@@ -38,9 +38,8 @@ const payloadFor = (
     contentId: outcome.row.itemId,
     languageId: outcome.languageId,
     locale: outcome.locale,
-    // Absent rather than `undefined` when the content type keeps no history: a
-    // listener that acts on a revision must not be handed one that is not there,
-    // and `"revisionId" in payload` is how it checks.
+    // Absent rather than `undefined` without a history: a listener checks
+    // `"revisionId" in payload`.
     ...(outcome.revisionId === null ? {} : { revisionId: outcome.revisionId }),
     version: outcome.version,
   };
@@ -143,10 +142,9 @@ export const contentTranslationEffects = async (
     { pluginId, publicState: publicStateFor(definition, outcome) },
   );
 
-  // Same rule as the base effects: the transaction is closed, so a listener that
-  // never heard about this translation cannot fail the request - but it must not
-  // vanish either. The locale travels with it, because "nobody heard about the
-  // Polish copy" is a different incident from "nobody heard about the record".
+  // As in the base effects: the transaction is closed, so an unheard listener
+  // cannot fail the request, but it must not vanish either. The locale tells
+  // which copy nobody heard about.
   await reportContentEventFailures(c, {
     action: EVENT_ACTION[outcome.operation],
     contentTypeId: definition.id,
@@ -172,8 +170,7 @@ export const contentTranslationEffects = async (
   return {
     ...withDelivery,
     event,
-    // Scoped to the locale that moved. Omitting it would rewrite every other
-    // language's document for a change none of them contains.
+    // Omitting the locale would rewrite every other language's document.
     search: await syncContentLocalizedSearch(c, model, {
       // A translation mutation rewrites this locale's whole document, so it has
       // to carry the shared collections as well: changing `seo.description`

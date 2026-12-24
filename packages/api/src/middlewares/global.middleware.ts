@@ -427,6 +427,15 @@ export const globalMiddleware = ({
   const notificationPush = resolveNotificationPushConfig(notifications?.push);
   const auditRetentionDays = resolveAuditRetentionDays(activityLogs);
   const queueRetentionDays = resolveQueueRetentionDays(queue);
+  const definitionsOf = <T>(
+    read: (plugin: (typeof plugins)[number]) => readonly T[] | undefined,
+  ) =>
+    plugins.flatMap(plugin =>
+      (read(plugin) ?? []).map(definition => ({
+        definition,
+        pluginId: plugin.pluginId,
+      })),
+    );
   const pluginsMetadata = plugins.map(plugin => ({
     id: plugin.pluginId,
   }));
@@ -520,21 +529,11 @@ export const globalMiddleware = ({
   // Validated once more across *all* plugins: `buildApiPlugin` can only catch
   // collisions inside a single plugin.
   const contentTypesMetadata: RegisteredContentType[] = validateContentTypes(
-    plugins.flatMap(plugin =>
-      (plugin.contentTypes ?? []).map(definition => ({
-        definition,
-        pluginId: plugin.pluginId,
-      })),
-    ),
+    definitionsOf(plugin => plugin.contentTypes),
   );
 
   const contentContainersMetadata = validateContentContainers(
-    plugins.flatMap(plugin =>
-      (plugin.contentContainers ?? []).map(definition => ({
-        definition,
-        pluginId: plugin.pluginId,
-      })),
-    ),
+    definitionsOf(plugin => plugin.contentContainers),
   );
   assertContentContainerReferences(
     [
@@ -615,12 +614,7 @@ export const globalMiddleware = ({
   );
 
   const notificationsMetadata = createNotificationRegistry(
-    plugins.flatMap(plugin =>
-      (plugin.notificationTypes ?? []).map(definition => ({
-        definition,
-        pluginId: plugin.pluginId,
-      })),
-    ),
+    definitionsOf(plugin => plugin.notificationTypes),
   );
 
   const paymentsMetadata = {
@@ -663,36 +657,16 @@ export const globalMiddleware = ({
 
   const moderationMetadata: ModerationRegistry = validateModerationRegistry({
     catalog: permissionStaffMetadata,
-    scopes: plugins.flatMap(plugin =>
-      (plugin.moderation?.scopes ?? []).map(definition => ({
-        definition,
-        pluginId: plugin.pluginId,
-      })),
-    ),
-    targets: plugins.flatMap(plugin =>
-      (plugin.moderation?.reportTargets ?? []).map(definition => ({
-        definition,
-        pluginId: plugin.pluginId,
-      })),
-    ),
+    scopes: definitionsOf(plugin => plugin.moderation?.scopes),
+    targets: definitionsOf(plugin => plugin.moderation?.reportTargets),
   });
 
   const mentionsMetadata = validateMentionsRegistry(
-    plugins.flatMap(plugin =>
-      (plugin.mentions?.targets ?? []).map(definition => ({
-        definition,
-        pluginId: plugin.pluginId,
-      })),
-    ),
+    definitionsOf(plugin => plugin.mentions?.targets),
   );
 
   const reactionsMetadata = validateReactionsRegistry(
-    plugins.flatMap(plugin =>
-      (plugin.reactions?.targets ?? []).map(definition => ({
-        definition,
-        pluginId: plugin.pluginId,
-      })),
-    ),
+    definitionsOf(plugin => plugin.reactions?.targets),
   );
 
   // Everything in `core` but the two values below is fixed once the plugins are

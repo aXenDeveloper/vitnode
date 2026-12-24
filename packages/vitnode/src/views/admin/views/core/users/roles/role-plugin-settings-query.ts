@@ -6,11 +6,8 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 import { fetcherClient } from "@/lib/fetcher-client";
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
-import {
-  type AdminMutationResult,
-  runAdminApiMutation,
-} from "@/views/admin/views/core/shared/admin-mutation";
+import { runAdminAction } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import { adminRolesQueryRoot } from "./roles-query";
 
@@ -22,11 +19,8 @@ const fetchRolePluginSettings = async (roleId: number) => {
     path: "/{id}/settings",
     args: { params: { id: roleId } },
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the role's plugin settings");
-  }
 
-  return (await response.json()).plugins;
+  return (await readAdminJson(response, "the role's plugin settings")).plugins;
 };
 
 /** The settings plugins add to a role, grouped by plugin and section. */
@@ -58,17 +52,14 @@ export const adminRolePluginSettingsQueryOptions = (
 export const updateAdminRolePluginSettings = async (
   roleId: number,
   values: AdminRolePluginSettingInput[],
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body: { values }, params: { id: roleId } },
         method: "put",
         module: "admin/roles",
-        options: { credentials: "include" },
         path: "/{id}/settings",
       }),
-  });
+  );

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { listNotifications } from "@/models/notifications/inbox";
+import { json } from "@/modules/openapi";
 
 import { requireNotificationUser } from "../lib/require-notification-user";
 import {
@@ -25,17 +26,13 @@ export const listNotificationsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              items: z.array(zodNotificationItem),
-              nextCursor: z.string().nullable(),
-            }),
-          },
-        },
-        description: "One page of notifications",
-      },
+      200: json(
+        z.object({
+          items: z.array(zodNotificationItem),
+          nextCursor: z.string().nullable(),
+        }),
+        "One page of notifications",
+      ),
       ...unauthorizedResponse,
     },
   },

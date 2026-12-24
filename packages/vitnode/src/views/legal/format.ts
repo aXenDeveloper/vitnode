@@ -16,7 +16,7 @@ export const formatLegalDate = (
     minute: "2-digit",
     timeZone,
     timeZoneName: "short",
-  }).format(typeof value === "string" ? new Date(value) : value);
+  }).format(new Date(value));
 
 /**
  * A legal date without the time ("Jan 1, 2027"), for dense lists and cards
@@ -25,7 +25,7 @@ export const formatLegalDate = (
  */
 export const formatLegalDay = (value: Date | string, locale: string): string =>
   new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-    typeof value === "string" ? new Date(value) : value,
+    new Date(value),
   );
 
 /** A language's name in the reader's language, else its code. */

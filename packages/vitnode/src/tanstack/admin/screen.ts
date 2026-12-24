@@ -27,9 +27,8 @@ export const requireAdminPermission = (
 ): void => {
   if (hasAdminPermission(access, args)) return;
 
-  // TanStack Router's own control-flow signal - a typed value the router catches
-  // and turns into the nearest `notFoundComponent`. Throwing it is what stops
-  // the loader.
+  // TanStack Router's own control-flow signal, turned into the nearest
+  // `notFoundComponent`.
   // oxlint-disable-next-line typescript/only-throw-error
   throw notFound();
 };

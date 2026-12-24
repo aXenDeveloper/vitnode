@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import type { SsoConnectionErrorCode } from "@/models/sso-connection";
 
 import { SSO_PROFILE_FIELDS } from "@/lib/shared/sso-profile";
+import { json } from "@/modules/openapi";
 
 const ERROR_CODES = [
   "access_denied",
@@ -26,14 +27,8 @@ export const zodSsoConnectionErrorSchema = z.object({
   error: z.enum(ERROR_CODES),
 });
 
-const errorResponse = (description: string) => ({
-  content: {
-    "application/json": {
-      schema: zodSsoConnectionErrorSchema,
-    },
-  },
-  description,
-});
+const errorResponse = (description: string) =>
+  json(zodSsoConnectionErrorSchema, description);
 
 export const SSO_CONNECTION_ERROR_RESPONSES = {
   400: errorResponse("The request or its state was rejected"),

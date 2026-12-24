@@ -16,17 +16,10 @@ import { RevealPanel } from "@/components/reveal-panel";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 import { SANCTION_ICONS } from "@/views/moderation/warnings/sanction-icons";
 
@@ -242,27 +235,18 @@ export const RoleSanctions = ({ roleId }: { roleId: number }) => {
 
   if (!query.data && !query.isPending) {
     return (
-      <Empty className="md:p-6" role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ShieldWarningIcon aria-hidden weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={query.isFetching}
-            onClick={() => void query.refetch()}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden />
-            {tError("try_again")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className="md:p-6"
+        description={t("load_error.desc")}
+        icon={<ShieldWarningIcon aria-hidden weight="duotone" />}
+        retry={{
+          isLoading: query.isFetching,
+          label: tError("try_again"),
+          onClick: () => void query.refetch(),
+          size: "sm",
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 

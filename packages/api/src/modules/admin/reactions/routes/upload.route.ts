@@ -1,9 +1,8 @@
-import { z } from "@hono/zod-openapi";
 import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { json } from "@/modules/reactions/reactions.schema";
+import { fileBody, json } from "@/modules/openapi";
 
 import { storeReactionImage } from "../lib/image";
 import { errorSchema, uploadResultSchema } from "../reactions.schema";
@@ -16,18 +15,7 @@ export const uploadReactionImageAdminRoute = buildRoute({
     description:
       "Upload a custom reaction image: PNG, JPEG, WebP or GIF (animated too), up to 512 KB (Admin only). It is checked by its contents, scaled to fit 256x256, and an animated image gets a still first frame for reduced motion. Save the reaction with the returned ids",
     request: {
-      body: {
-        required: true,
-        content: {
-          "multipart/form-data": {
-            schema: z.object({
-              file: z
-                .instanceof(File)
-                .openapi({ format: "binary", type: "string" }),
-            }),
-          },
-        },
-      },
+      body: fileBody,
     },
     responses: {
       200: json(uploadResultSchema, "Stored image"),

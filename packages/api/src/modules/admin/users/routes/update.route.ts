@@ -34,12 +34,14 @@ import { readRunningPrimaryGrant, RoleGrantsModel } from "@/models/role-grants";
 import { invalidateSessionCacheForUser } from "@/models/session-revoke";
 import { SsoConnectionModel } from "@/models/sso-connection";
 import { assertCanChangeSanctionedMembership } from "@/modules/admin/roles/lib/role-sanctions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   assertCanAssignRoles,
   assertCanEditAdminTarget,
 } from "../lib/assert-edit-user-permission";
 import { adminUserAuditChanges } from "../lib/audit-changes";
+import { userNotFoundResponse } from "../lib/target-user";
 
 const nameRegex = /^(?!.* {2})[\p{L}\p{N}._@ -]*$/u;
 const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -134,57 +136,30 @@ export const updateUserAdminRoute = buildRoute({
       params: z.object({
         id: z.string().openapi({ example: "1" }),
       }),
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodUpdateUserAdminSchema,
-          },
-        },
-      },
+      body: jsonBody(zodUpdateUserAdminSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              id: z.number(),
-              name: z.string(),
-              email: z.email(),
-              nameCode: z.string(),
-            }),
-          },
-        },
-        description: "User updated",
-      },
-      400: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "Invalid role, language or time zone",
-      },
+      200: json(
+        z.object({
+          id: z.number(),
+          name: z.string(),
+          email: z.email(),
+          nameCode: z.string(),
+        }),
+        "User updated",
+      ),
+      400: json(
+        z.object({ error: z.string() }),
+        "Invalid role, language or time zone",
+      ),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description: "User not found",
-      },
-      409: {
-        content: {
-          "application/json": {
-            schema: z.object({ error: z.string() }),
-          },
-        },
-        description:
-          "Email or name already exists, `temporaryPrimaryRole` is needed, or `account_held`: the email of an account on hold cannot change, because that would free the address",
-      },
+      404: userNotFoundResponse,
+      409: json(
+        z.object({ error: z.string() }),
+        "Email or name already exists, `temporaryPrimaryRole` is needed, or `account_held`: the email of an account on hold cannot change, because that would free the address",
+      ),
     },
   },
   handler: async c => {
@@ -317,14 +292,9 @@ export const updateUserAdminRoute = buildRoute({
       if (roleIdsToValidate.some(id => !assignableRoleIds.has(id))) {
         return c.json({ error: "Invalid role" }, 400);
       }
-    }
 
-    // Every role being attached, in one check, before any of them is written.
-    // Secondary roles carry the same weight as the primary one -
-    // `loadStaffPermissions` reads them all - so guarding only `body.roleId`
-    // left `secondaryRoleIds` as a way to hand out root without holding
-    // `can_edit_admin`.
-    if (roleIdsToValidate.length > 0) {
+      // Secondary roles carry the same weight as the primary one
+      // (`loadStaffPermissions` reads them all), so all are checked.
       await assertCanAssignRoles(c, roleIdsToValidate);
     }
 

@@ -6,7 +6,7 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { RECORD_STALE_TIME } from "@/lib/query-freshness";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_PROFILE_FIELDS_SCREEN,
   adminScopedQueryKey,
@@ -26,11 +26,8 @@ const fetchAdminProfileFields = async (view: AdminProfileFieldsView) => {
     module: "admin/profile-fields",
     path: "/",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the profile fields");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the profile fields");
 };
 
 export type AdminProfileFieldsPage = Awaited<

@@ -1,21 +1,12 @@
 import type { Announcements } from "@dnd-kit/core";
 
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { closestCenter, DndContext } from "@dnd-kit/core";
 import {
   restrictToParentElement,
   restrictToVerticalAxis,
 } from "@dnd-kit/modifiers";
 import {
   SortableContext,
-  sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
@@ -30,6 +21,7 @@ import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type { AutoFormFileValue } from "./file-shared";
 
+import { useSortableSensors } from "../../../lib/dnd/sensors";
 import { fileGalleryDrop } from "./file-order";
 import { FileCard, FileCardFailed, FileCardSkeleton } from "./file-shared";
 
@@ -183,15 +175,7 @@ export const FileGallery = ({
 }: FileGalleryProps) => {
   const t = useTranslations("core.global.file");
   const rowName = useRowName();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
+  const sensors = useSortableSensors();
 
   const ids = rows.flatMap(row => (row.kind === "file" ? [row.id] : []));
   const isSortable = ordered && ids.length > 1;

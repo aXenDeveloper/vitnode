@@ -31,30 +31,6 @@
   }
 }
 
-.mk-grid {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in oklab, var(--border) 80%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--border) 80%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 44px 44px;
-  mask-image: radial-gradient(
-    ellipse 80% 70% at 50% 40%,
-    black 30%,
-    transparent 100%
-  );
-}
-
-.mk-section-anchor {
-  scroll-margin-top: 5rem;
-}
-
 /* Nothing loops in a section the visitor cannot see: the pets and spinners in
    the illustrations pause with it, not only the `mk-anim-` loops. */
 [data-offscreen] *,
@@ -70,8 +46,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Unlayered, so it replaces transition-colors: the colors are listed here too. */
   .mk-press {
-    transition: scale 150ms ease-out;
+    transition:
+      scale 150ms ease-out,
+      color 150ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
   }
 
   .mk-press:active {
@@ -218,20 +199,6 @@ body:has(.mk-final-cta) .mk-footer {
 
 [data-paused] .mk-anim-dust {
   animation-play-state: paused;
-}
-
-/* A control answers the pointer with one small step. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .mk-step {
-    transition:
-      translate 150ms ease-out,
-      scale 150ms ease-out,
-      background-color 150ms ease-out;
-  }
-
-  .mk-step:hover {
-    translate: 0 -1px;
-  }
 }
 
 /* Screens: an endless strip. The middle screen stands in front and its neighbours tuck in behind it. */
@@ -529,8 +496,8 @@ body:has(.mk-final-cta) .mk-footer {
   rotate: 9deg;
   translate: -3% 5%;
   transition:
-    rotate 220ms ease-in,
-    translate 220ms ease-in;
+    rotate 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* Falling is gravity: it starts slowly and keeps speeding up. */
@@ -575,87 +542,12 @@ body:has(.mk-final-cta) .mk-footer {
 
 .mk-cat-climb > * {
   translate: 0 104%;
-  transition: translate 200ms ease-in;
+  transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .mk-cat-climb[data-up] > * {
   translate: 0 0;
   transition: translate 460ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-/* Peek: only the head shows over the edge; it ducks and comes up somewhere else. */
-.mk-cat-peek {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 5.5rem;
-  overflow: hidden;
-  /* The whole clip sits above the block; where along the edge is a transform. */
-  translate: calc(var(--mk-cat-at) * (100cqw - 5.5rem)) -100%;
-}
-
-.mk-cat-peek-head {
-  translate: 0 0;
-  transition: translate 420ms cubic-bezier(0.34, 1.3, 0.64, 1);
-}
-
-.mk-cat-peek[data-down] .mk-cat-peek-head {
-  translate: 0 104%;
-  transition: translate 200ms ease-in;
-}
-
-/* Reader: Tabby walks under the headline and the word above it lights up. */
-.mk-cat-word {
-  position: relative;
-  transition: color 200ms ease-out;
-}
-
-.mk-cat-word::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: -0.08em;
-  height: 0.07em;
-  border-radius: 999px;
-  background: var(--primary);
-  scale: 0 1;
-  transform-origin: left;
-  transition: scale 260ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.mk-cat-word[data-read] {
-  color: var(--primary);
-}
-
-.mk-cat-word[data-read]::after {
-  scale: 1 1;
-}
-
-/* Tabby is already on screen and walks to the next word: ease in and out. */
-.mk-cat-reader {
-  position: absolute;
-  top: 0;
-  left: 0;
-  translate: var(--mk-cat-x, 0) 0;
-  transition: translate 520ms cubic-bezier(0.65, 0, 0.35, 1);
-}
-
-@keyframes mk-cat-step {
-  0%,
-  50%,
-  100% {
-    translate: 0 0;
-  }
-  25%,
-  75% {
-    translate: 0 -0.25rem;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mk-cat-reader[data-walking] > * {
-    animation: mk-cat-step 520ms ease-in-out;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -668,7 +560,7 @@ body:has(.mk-final-cta) .mk-footer {
   }
 }
 
-/* Reduced motion: nothing falls, ducks or walks. Things change place with a short fade. */
+/* Reduced motion: nothing falls or climbs. Things change place with a short fade. */
 @media (prefers-reduced-motion: reduce) {
   .mk-cat .mk-cat-ledge-body[data-phase='slip'],
   .mk-cat .mk-cat-ledge-body[data-phase='fall'] {
@@ -683,11 +575,7 @@ body:has(.mk-final-cta) .mk-footer {
   }
 
   .mk-cat-climb > *,
-  .mk-cat-climb[data-up] > *,
-  .mk-cat-peek-head,
-  .mk-cat-peek[data-down] .mk-cat-peek-head,
-  .mk-cat-reader,
-  .mk-cat-word::after {
+  .mk-cat-climb[data-up] > * {
     transition: none;
   }
 }

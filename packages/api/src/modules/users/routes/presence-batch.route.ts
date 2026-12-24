@@ -3,6 +3,7 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { PRESENCE_BATCH_MAX_USERS } from "@/lib/user-presence";
 import { UserPresenceModel } from "@/models/user-presence";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { presenceResponseHeaders, zodUserPresence } from "../presence.schema";
 
@@ -13,34 +14,25 @@ export const presenceBatchRoute = buildRoute({
     description: `Presence of up to ${PRESENCE_BATCH_MAX_USERS} members at once - for member lists, comment threads and anything else showing many users. Unknown IDs are left out.`,
     path: "/presence/batch",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: z.object({
-              userIds: z
-                .array(z.number().int().positive().max(2_147_483_647))
-                .min(1)
-                .max(PRESENCE_BATCH_MAX_USERS)
-                .openapi({ example: [1, 2, 3] }),
-            }),
-          },
-        },
-      },
+      body: jsonBody(
+        z.object({
+          userIds: z
+            .array(z.number().int().positive().max(2_147_483_647))
+            .min(1)
+            .max(PRESENCE_BATCH_MAX_USERS)
+            .openapi({ example: [1, 2, 3] }),
+        }),
+      ),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              presences: z.array(
-                z.object({ userId: z.number(), presence: zodUserPresence }),
-              ),
-            }),
-          },
-        },
-        description: "Presence of every member found",
-      },
+      200: json(
+        z.object({
+          presences: z.array(
+            z.object({ userId: z.number(), presence: zodUserPresence }),
+          ),
+        }),
+        "Presence of every member found",
+      ),
     },
   },
   handler: async c => {

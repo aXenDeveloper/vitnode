@@ -1,7 +1,7 @@
 import React from "react";
-import { useDebouncedCallback } from "use-debounce";
 import { useTranslations } from "use-intl";
 
+import { OptionsError } from "@/components/options-error";
 import {
   Command,
   CommandEmpty,
@@ -13,6 +13,7 @@ import {
 import { PickerTrigger } from "@/components/ui/picker-trigger";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAsyncOptions } from "@/hooks/use-async-options";
 
 /** Anything this picker can offer: an identity and whatever renders it. */
 export interface AsyncPickerOption {
@@ -20,10 +21,12 @@ export interface AsyncPickerOption {
 }
 
 export function AsyncPicker<TOption extends AsyncPickerOption>({
+  "aria-describedby": ariaDescribedBy,
   className,
   closeOnSelect = true,
   disabled,
   emptyLabel,
+  id,
   invalid,
   onSelect,
   renderOption,
@@ -32,11 +35,14 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
   selectedIds = [],
   trigger,
 }: {
+  "aria-describedby"?: string;
   className?: string;
   /** Set to `false` to keep the list open while several options are picked. */
   closeOnSelect?: boolean;
   disabled?: boolean;
   emptyLabel?: string;
+  /** The trigger's id. An element with the id `${id}-label` names it, next to the picked value. */
+  id?: string;
   invalid?: boolean;
   onSelect: (option: TOption) => void;
   renderOption: (option: TOption) => React.ReactNode;
@@ -47,47 +53,29 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
 }) {
   const t = useTranslations("core.global");
   const [open, setOpen] = React.useState(false);
-  const [options, setOptions] = React.useState<TOption[]>([]);
-  const [isSearching, setIsSearching] = React.useState(false);
-
-  const runSearch = React.useCallback(
-    async (value: string) => {
-      setIsSearching(true);
-      try {
-        setOptions(await search(value));
-      } catch (error) {
-        // A search that fails is an empty list plus a console line, never a
-        // thrown error: this sits inside a form, and taking the page down
-        // because a lookup timed out loses whatever else was typed.
-        // oxlint-disable-next-line no-console
-        console.error(error);
-        setOptions([]);
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    [search],
-  );
-  const debouncedSearch = useDebouncedCallback(runSearch, 400);
+  const { hasFailed, isSearching, options, ...picker } =
+    useAsyncOptions(search);
   const selected = new Set(selectedIds);
 
   return (
     <Popover
       onOpenChange={next => {
         setOpen(next);
-        if (next) {
-          setOptions([]);
-          void runSearch("");
-        }
+        if (next) picker.open();
       }}
       open={open}
     >
       <PickerTrigger
+        aria-describedby={ariaDescribedBy}
         aria-invalid={invalid}
+        aria-labelledby={id ? `${id}-label ${id}-value` : undefined}
         className={className}
         disabled={disabled}
+        id={id}
       >
-        {trigger}
+        <span className="contents" id={id ? `${id}-value` : undefined}>
+          {trigger}
+        </span>
       </PickerTrigger>
 
       <PopoverContent
@@ -96,7 +84,7 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
       >
         <Command shouldFilter={false}>
           <CommandInput
-            onValueChange={debouncedSearch}
+            onValueChange={picker.search}
             placeholder={searchPlaceholder ?? t("search_placeholder")}
           />
           <CommandList>
@@ -106,6 +94,8 @@ export function AsyncPicker<TOption extends AsyncPickerOption>({
                 <Skeleton className="h-4.5 w-1/2" />
                 <Skeleton className="h-4.5 w-3/5" />
               </div>
+            ) : hasFailed ? (
+              <OptionsError onRetry={picker.retry} />
             ) : (
               <>
                 <CommandEmpty>

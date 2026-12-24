@@ -7,11 +7,11 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
   type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminJsonAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_USER_PROFILE_FIELDS_SCREEN,
   adminScopedQueryKey,
@@ -25,11 +25,8 @@ const fetchUserProfileFields = async (userId: number) => {
     module: "admin/users",
     path: "/{id}/profile-fields",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the member's profile fields");
-  }
 
-  return await response.json();
+  return await readAdminJson(response, "the member's profile fields");
 };
 
 export type AdminUserProfileFields = Awaited<
@@ -60,16 +57,13 @@ export const updateAdminUserProfileFields = async (
   userId: number,
   body: ProfileFieldsWrite,
 ): Promise<AdminMutationResult<AdminUserProfileFields>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: async response => (await response.json()) as AdminUserProfileFields,
-    request: async () =>
+  await runAdminJsonAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { id: userId } },
         method: "patch",
         module: "admin/users",
-        options: { credentials: "include" },
         path: "/{id}/profile-fields",
       }),
-  });
+  );

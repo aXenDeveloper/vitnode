@@ -16,7 +16,6 @@ import { MotionFeatures } from "@/components/motion-features";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
-  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -24,6 +23,7 @@ import {
 } from "@/components/ui/empty";
 import { glideSidebarIndicators } from "@/components/ui/sidebar-glide";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { NotificationFeedRow } from "./notification-days";
 import type { NotificationItemProps } from "./notification-item";
@@ -270,26 +270,18 @@ export const NotificationsFeed = ({
 
   if (feed.isError && items.length === 0) {
     return (
-      <Empty className={cn("p-6", className)} role="alert">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <BellSlashIcon aria-hidden="true" weight="duotone" />
-          </EmptyMedia>
-          <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-          <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button
-            isLoading={feed.isFetching}
-            onClick={feed.refetch}
-            size="sm"
-            variant="outline"
-          >
-            <ArrowClockwiseIcon aria-hidden="true" />
-            {t("retry")}
-          </Button>
-        </EmptyContent>
-      </Empty>
+      <LoadErrorEmpty
+        className={cn("p-6", className)}
+        description={t("load_error.desc")}
+        icon={<BellSlashIcon aria-hidden="true" weight="duotone" />}
+        retry={{
+          isLoading: feed.isFetching,
+          label: t("retry"),
+          onClick: feed.refetch,
+          size: "sm",
+        }}
+        title={t("load_error.title")}
+      />
     );
   }
 

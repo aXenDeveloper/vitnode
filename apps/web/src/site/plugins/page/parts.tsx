@@ -28,16 +28,10 @@ export const BlockEyebrow = ({
   </p>
 )
 
-/** A feature's name and its few lines; `as` sets the heading level. */
-export const FeatureText = ({
-  as: Heading = 'h3',
-  feature,
-}: {
-  as?: 'h3' | 'h4'
-  feature: Feature
-}) => (
+/** A feature's name and its few lines. */
+export const FeatureText = ({ feature }: { feature: Feature }) => (
   <div className="flex min-w-0 flex-col gap-1">
-    <Heading className="leading-tight font-semibold">{feature.title}</Heading>
+    <h4 className="leading-tight font-semibold">{feature.title}</h4>
     <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
       {feature.text}
     </p>

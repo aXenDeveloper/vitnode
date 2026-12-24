@@ -169,6 +169,7 @@ export const WidgetPanel = ({
                     weight="duotone"
                   />
                   <SidebarInput
+                    aria-label={t("panel.search")}
                     className="ps-8"
                     onChange={event => setQuery(event.target.value)}
                     placeholder={t("panel.search")}

@@ -73,15 +73,10 @@ const filterValue = (
  * Builds an equality filter from validated query parameters.
  *
  * Filter keys are looked up in the column map, so no caller can reach a SQL
- * identifier. A key that is not a declared field is a hard error here rather
- * than something quietly dropped - the generated list route has already stripped
- * the query-string keys that are not filters, so anything arriving with an
- * unrecognised key came from code, and code should hear about it.
- *
- * The public filter type also excludes the kinds that have no equality filter,
- * and `null` on a `NOT NULL` field. Both are re-checked here because a cast, a
- * plain-JavaScript caller or an object built at runtime can bypass the type -
- * and the type is not what protects the query.
+ * identifier. An undeclared key is a hard error: the generated list route has
+ * already stripped unknown query-string keys, so it came from code. Kinds
+ * without an equality filter, and `null` on a `NOT NULL` field, are re-checked
+ * because a cast or a JavaScript caller can bypass the type.
  */
 export const buildFilterCondition = ({
   allowed,
@@ -105,11 +100,8 @@ export const buildFilterCondition = ({
   filters: Record<string, unknown>;
   /**
    * Compiles a to-many relation's `{ contains }` filter into an indexed
-   * `EXISTS` over its junction table.
-   *
-   * Injected rather than built here because it needs the generated tables,
-   * which this module deliberately knows nothing about - and because a caller
-   * that passes none simply has no to-many relation to filter on.
+   * `EXISTS` over its junction table. Injected, because it needs the generated
+   * tables, which this module knows nothing about.
    */
   membership?: (
     field: string,
@@ -131,11 +123,8 @@ export const buildFilterCondition = ({
       );
     }
 
-    // `status` is a generated column, not a declared field, so there is no
-    // descriptor to drive the checks below. The generated schema's `z.enum`
-    // already narrowed it on the HTTP path; this re-checks the value for the
-    // direct-service path, where a cast or a runtime-built object could put
-    // anything here.
+    // `status` is a generated column with no descriptor for the checks below.
+    // `z.enum` narrowed it on the HTTP path; this covers a direct service call.
     if (publication && name === "status" && columns.status) {
       if (!isContentPublicationStatus(raw)) {
         throw new ContentEngineError(
@@ -166,9 +155,8 @@ export const buildFilterCondition = ({
 
     const fieldValue = fields[name];
 
-    // A to-many relation has no column, so it is answered before the column
-    // lookup: `{ contains: 7 }` becomes an indexed `EXISTS` over the junction
-    // table rather than an equality against something that does not exist.
+    // A to-many relation has no column: `{ contains: 7 }` becomes an indexed
+    // `EXISTS` over the junction table.
     if (fieldValue && isContentReferenceCollection(fieldValue)) {
       const filter = raw as ContentRelationFilter;
       if (
@@ -299,8 +287,7 @@ export const diffChangedPaths = (
   for (const [name, fieldValue] of Object.entries(fields)) {
     const next = patch[name];
     if (next === undefined) continue;
-    // A collection is not a column, so it is not this function's to diff - the
-    // advanced store answers for it, against the rows rather than the patch.
+    // Not a column: the advanced store diffs it against the rows.
     if (isContentCollectionField(fieldValue)) continue;
 
     if (fieldValue.kind !== "group") {
@@ -327,10 +314,8 @@ export const diffChangedPaths = (
     )) {
       if (!(leaf in inner) || leafValue === undefined) continue;
 
-      // `readContentLeaf` rather than a direct column read, so the same diff
-      // works against a database row (flattened columns) and against a logical
-      // one - a translation's `values` is the second, and the translation
-      // restore path diffs exactly that.
+      // `readContentLeaf` diffs flattened database rows and logical ones alike;
+      // the translation restore path passes the second.
       if (sameValue(readContentLeaf(current, name, leaf), leafValue)) continue;
 
       changed.push(contentFieldPath(name, leaf));

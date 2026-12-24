@@ -39,12 +39,10 @@ interface DocsPageHit {
 
 const groupByPage = (results: DocsSearchResult[]): DocsPageHit[] =>
   results.reduce<DocsPageHit[]>((pages, result) => {
-    if (result.type === 'page') return [...pages, { page: result }]
-
     const current = pages.at(-1)
-    if (current && !current.firstHit && !result.table) {
+    if (result.type === 'page') pages.push({ page: result })
+    else if (current && !current.firstHit && !result.table)
       current.firstHit = result
-    }
 
     return pages
   }, [])

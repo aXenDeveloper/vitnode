@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PermissionsStaffArgs } from "@/lib/permission-staff";
 
+import { adminUser } from "@/tests/admin-user";
 import { createTestCache } from "@/tests/cache";
 import {
   testCategoryContentType,
@@ -36,29 +37,6 @@ const grant = (...names: string[]): PermissionsStaffArgs[] =>
     permission,
     plugin: PLUGIN_ID,
   }));
-
-const adminUser = {
-  avatarColor: "000000",
-  headline: null,
-  phone: null,
-  hideOnlineStatus: false,
-  showRealName: false,
-  timeZone: null,
-  firstName: null,
-  lastName: null,
-  avatarUrl: null,
-  birthday: null,
-  coverUrl: null,
-  createdAt: new Date(),
-  email: "test@test.com",
-  emailVerified: true,
-  id: 1,
-  language: "en",
-  name: "Test",
-  nameCode: "test",
-  newsletter: false,
-  roleId: 1,
-};
 
 const row = (overrides: Record<string, unknown> = {}) => ({
   createdAt: new Date("2026-01-01T00:00:00Z"),
@@ -233,18 +211,20 @@ describe("route registration", () => {
 });
 
 describe("POST /localized", () => {
+  const createdOutcome = {
+    changed: true,
+    changedFields: [],
+    operation: "create",
+    previousSlug: null,
+    restoredFromRevisionId: null,
+    revisionId: 4,
+    row: row(),
+    version: 1,
+  };
+
   it("writes the base row and the default translation in one transaction", async () => {
     const { app, editorial, translationEditorial, txLog } = await harness();
-    editorial.create.mockResolvedValue({
-      changed: true,
-      changedFields: [],
-      operation: "create",
-      previousSlug: null,
-      restoredFromRevisionId: null,
-      revisionId: 4,
-      row: row(),
-      version: 1,
-    });
+    editorial.create.mockResolvedValue(createdOutcome);
     translationEditorial.create.mockResolvedValue(
       translationOutcome({ operation: "create" }),
     );
@@ -278,24 +258,13 @@ describe("POST /localized", () => {
 
     expect(response.status).toBe(400);
     expect(await response.text()).toContain('"en"');
-    // Nothing was written, and nothing was copied between languages to paper
-    // over the gap.
     expect(editorial.create).not.toHaveBeenCalled();
     expect(txLog.entered).toBe(false);
   });
 
   it("writes the default translation before any other language", async () => {
     const { app, editorial, translationEditorial } = await harness();
-    editorial.create.mockResolvedValue({
-      changed: true,
-      changedFields: [],
-      operation: "create",
-      previousSlug: null,
-      restoredFromRevisionId: null,
-      revisionId: 4,
-      row: row(),
-      version: 1,
-    });
+    editorial.create.mockResolvedValue(createdOutcome);
     translationEditorial.create.mockImplementation(
       async (_id: number, locale: string) =>
         await Promise.resolve(
@@ -318,16 +287,7 @@ describe("POST /localized", () => {
 
   it("rolls the whole create back when one language is refused", async () => {
     const { app, editorial, translationEditorial } = await harness();
-    editorial.create.mockResolvedValue({
-      changed: true,
-      changedFields: [],
-      operation: "create",
-      previousSlug: null,
-      restoredFromRevisionId: null,
-      revisionId: 4,
-      row: row(),
-      version: 1,
-    });
+    editorial.create.mockResolvedValue(createdOutcome);
     translationEditorial.create.mockImplementation(
       async (_id: number, locale: string) => {
         if (locale === "pl") {
@@ -392,8 +352,6 @@ describe("PUT /{id}/localized", () => {
 
     expect(response.status).toBe(200);
     expect(txLog.committed).toBe(true);
-    // Each half carries its own precondition: the base row's version and each
-    // translation's own. That is what lets two translators work at once.
     expect(editorial.update.mock.calls[0][2].expectedVersion).toBe(3);
     expect(translationEditorial.update.mock.calls[0][3].expectedVersion).toBe(
       2,
@@ -416,8 +374,6 @@ describe("PUT /{id}/localized", () => {
     });
 
     expect(response.status).toBe(200);
-    // No base update at all: no version bump, no base revision, no `updated`
-    // event, and nothing for the English cache to expire.
     expect(editorial.update).not.toHaveBeenCalled();
     expect(translationEditorial.update).toHaveBeenCalledTimes(1);
     expect(translationEditorial.update.mock.calls[0][1]).toBe("pl");
@@ -451,9 +407,6 @@ describe("PUT /{id}/localized", () => {
       values: { featured: true },
     });
 
-    // The transaction threw, so the shared write and the Polish write are gone
-    // with it - "shared saved, English conflicted" is exactly the state a single
-    // Save button must never leave behind.
     expect(response.status).toBe(409);
     const body = (await response.json()) as { code: string; locale: string };
     expect(body).toMatchObject({
@@ -534,8 +487,6 @@ describe("PUT /{id}/localized", () => {
       values: { featured: true },
     });
 
-    // Gated on the server, not on whether the browser disabled an input - and
-    // one check for the shared half and the languages alike.
     expect(response.status).toBe(403);
     expect(editorial.update).not.toHaveBeenCalled();
     expect(translationEditorial.update).not.toHaveBeenCalled();

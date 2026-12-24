@@ -3,12 +3,19 @@ import {
   SpinnerGapIcon,
   WarningIcon,
 } from "@phosphor-icons/react/ssr";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import React from "react";
+import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { Textarea } from "@/components/ui/textarea";
+import { useAdminIdentity } from "@/tanstack/admin/identity";
 
+import type { DashboardMutationResult } from "../dashboard-actions";
+import type { DashboardStoredLayout } from "../layout-query";
+
+import { dashboardLayoutQueryKey } from "../layout-query";
 import { saveWidgetSettingsInBrowser } from "../widget-mutations";
 
 const AUTOSAVE_DELAY = 1200;
@@ -26,31 +33,71 @@ export const NotesContent = ({
   const [status, setStatus] = React.useState<
     "error" | "idle" | "saved" | "saving"
   >("idle");
-  const savedValueRef = React.useRef(defaultValue);
+  const queryClient = useQueryClient();
+  const adminUserId = useAdminIdentity();
+  /** The text last sent, or `null` when sending it failed. */
+  const sentRef = React.useRef<null | string>(defaultValue);
+  const queueRef = React.useRef<Promise<DashboardMutationResult>>(
+    Promise.resolve(undefined),
+  );
+
+  /** One save at a time, so an older text never lands over a newer one. */
+  const save = async (content: string) => {
+    sentRef.current = content;
+    const saving = queueRef.current.then(
+      async () =>
+        await saveWidgetSettingsInBrowser({ settings: { content }, widgetId }),
+    );
+    queueRef.current = saving;
+    const failed = Boolean((await saving)?.error);
+    const isNewest = sentRef.current === content;
+    if (failed && isNewest) sentRef.current = null;
+
+    return { failed, isNewest };
+  };
+
+  const autosave = React.useEffectEvent(async () => {
+    setStatus("saving");
+    const { failed, isNewest } = await save(value);
+    if (isNewest) setStatus(failed ? "error" : "saved");
+  });
 
   React.useEffect(() => {
-    if (value === savedValueRef.current) return;
+    if (value === sentRef.current) return;
 
-    const timeout = setTimeout(async () => {
-      setStatus("saving");
-      const pending = value;
-      const res = await saveWidgetSettingsInBrowser({
-        settings: { content: pending },
-        widgetId,
-      });
-
-      if (res?.error) {
-        setStatus("error");
-
-        return;
-      }
-
-      savedValueRef.current = pending;
-      setStatus("saved");
-    }, AUTOSAVE_DELAY);
+    const timeout = setTimeout(() => void autosave(), AUTOSAVE_DELAY);
 
     return () => clearTimeout(timeout);
-  }, [value, widgetId]);
+  }, [value]);
+
+  const leave = React.useEffectEvent(() => {
+    if (value !== sentRef.current) void save(value);
+    void queueRef.current.then(result => {
+      if (result?.error) toast.error(t("error"));
+    });
+    if (value === defaultValue) return;
+
+    // Only now: the board remounts this widget when its stored settings change,
+    // which would take the focus away while typing.
+    queryClient.setQueryData<DashboardStoredLayout>(
+      dashboardLayoutQueryKey(adminUserId),
+      layout => {
+        if (!layout) return layout;
+
+        const stored = layout.find(item => item.id === widgetId);
+        const item = {
+          ...stored,
+          id: widgetId,
+          settings: { ...stored?.settings, content: value },
+        };
+
+        return stored
+          ? layout.map(other => (other === stored ? item : other))
+          : [...layout, item];
+      },
+    );
+  });
+  React.useEffect(() => () => leave(), []);
 
   return (
     <div className="flex flex-1 flex-col gap-2">

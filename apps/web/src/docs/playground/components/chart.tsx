@@ -17,7 +17,7 @@ import {
 } from '@vitnode/core/components/ui/chart-utils'
 
 import { EntranceChart } from '../../entrance-chart'
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 const chartData = [
   { month: 'January', desktop: 186, mobile: 80 },
@@ -115,20 +115,10 @@ export default definePlayground<Values>({
     hideLabel: { kind: 'boolean' },
     hideIndicator: { kind: 'boolean' },
     labelFormatter: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          disabled={values.hideLabel}
-          id={id}
-          onChange={(labelFormatter) =>
-            set({
-              labelFormatter: labelFormatter as Values['labelFormatter'],
-            })
-          }
-          options={LABEL_FORMATTERS}
-          value={values.labelFormatter}
-        />
-      ),
+      kind: 'select',
+      disabled: (values) => values.hideLabel,
+      options: LABEL_FORMATTERS,
+      showType: true,
     },
   },
   render: (values) => (

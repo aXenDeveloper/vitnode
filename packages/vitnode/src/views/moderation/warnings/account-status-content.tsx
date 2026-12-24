@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   ChatTeardropTextIcon,
   ShieldCheckIcon,
   ShieldIcon,
@@ -20,21 +19,13 @@ import type {
 import { ContentDataTable } from "@/components/table/content";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card, CardPanel } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { settingsSectionId } from "@/views/auth/settings/settings-group";
 import { SettingsPageHeading } from "@/views/auth/settings/settings-page-heading";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 import { standingFromAccountStatus } from "@/views/profile/warnings/standing";
 import {
   reasonTextOf,
@@ -50,6 +41,7 @@ import type {
   AccountStatusHistoryParams,
 } from "./warnings-api";
 
+import { pageInfoOf } from "../page-info";
 import { SANCTION_ICONS } from "./sanction-icons";
 import { SuspensionStatusBadge } from "./suspension-status-badge";
 import { WarningStatusBadge } from "./warning-format";
@@ -352,21 +344,13 @@ const LoadError = ({
   const t = useTranslations("core.moderation.account_status");
 
   return (
-    <Empty className="border" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <ChatTeardropTextIcon aria-hidden="true" weight="duotone" />
-        </EmptyMedia>
-        <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-        <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button isLoading={isFetching} onClick={onRetry} variant="outline">
-          <ArrowClockwiseIcon aria-hidden="true" />
-          {t("retry")}
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <LoadErrorEmpty
+      className="border"
+      description={t("load_error.desc")}
+      icon={<ChatTeardropTextIcon aria-hidden="true" weight="duotone" />}
+      retry={{ isLoading: isFetching, label: t("retry"), onClick: onRetry }}
+      title={t("load_error.title")}
+    />
   );
 };
 
@@ -391,9 +375,7 @@ const HistoryTable = ({
     );
   }
 
-  const { page, pageSize, total } = query.data;
   const edges = rowsOf(query.data.items);
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const columns: ColumnDef<HistoryRow>[] = [
     {
       cell: ({ row }) => <ItemCell row={row} />,
@@ -476,17 +458,7 @@ const HistoryTable = ({
           columns: ["at", "points"],
           defaultOrder: { column: "at", order: "desc" },
         }}
-        pageInfo={{
-          count: edges.length,
-          currentPage: page,
-          endCursor: null,
-          hasNextPage: page < totalPages,
-          hasPreviousPage: page > 1,
-          pageSize,
-          startCursor: null,
-          totalCount: total,
-          totalPages,
-        }}
+        pageInfo={pageInfoOf({ ...query.data, items: edges })}
         rowOpens={row => {
           onOpen(
             row.kind === "warning"

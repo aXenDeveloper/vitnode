@@ -35,6 +35,7 @@ import {
   isValueProperty,
   listImports,
   objectValue,
+  plainKey,
   stringValue,
   topLevelNames,
   unwrap,
@@ -580,12 +581,7 @@ export const readAdminPermissions = (
         status: "unresolved",
       };
     }
-    const key =
-      property.key.type === "Identifier"
-        ? property.key.name
-        : property.key.type === "Literal"
-          ? String(property.key.value)
-          : null;
+    const key = plainKey(property);
     const entries = arrayValue(property);
     if (key === null || entries === null) {
       return {
@@ -755,8 +751,7 @@ export const planPermission = (
     );
   }
 
-  if (declarations.modules.get(ref.module)?.includes(ref.permission) === true)
-    return;
+  if (declarations.modules.get(ref.module)?.includes(ref.permission)) return;
 
   const key = staffPermissionKey(ref.permission);
   const clash = declarations.modules

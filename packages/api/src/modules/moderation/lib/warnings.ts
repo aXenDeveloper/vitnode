@@ -13,7 +13,6 @@ import type {
 } from "@/lib/moderation/warnings";
 import type { WarningReason } from "@/lib/moderation/warnings/reasons";
 
-import { core_users } from "@/database/users";
 import {
   core_moderation_sanctions,
   core_moderation_warning_thresholds,
@@ -63,6 +62,7 @@ import {
   reportError,
   updateReport,
 } from "./reports";
+import { loadMember } from "./sanctions";
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -127,24 +127,6 @@ interface ResolvedWarningDraft {
   report: null | ReportRow;
   user: WarningTargetUser;
 }
-
-const loadTargetUser = async (
-  c: Context,
-  userId: number,
-): Promise<null | WarningTargetUser> => {
-  const [user] = await c
-    .get("db")
-    .select({
-      id: core_users.id,
-      name: core_users.name,
-      roleId: core_users.roleId,
-    })
-    .from(core_users)
-    .where(eq(core_users.id, userId))
-    .limit(1);
-
-  return user ?? null;
-};
 
 const resolveContent = async (
   c: Context,
@@ -222,9 +204,7 @@ export const resolveWarningDraft = async (
   moderator: ModeratorContext,
   input: WarningDraftInput,
 ): Promise<ResolvedWarningDraft> => {
-  const user = await loadTargetUser(c, input.userId);
-  if (!user) throw reportError(404, { error: "user_not_found" });
-
+  const user = await loadMember(c, input.userId);
   const refusal = await warningTargetRefusal(c, moderator, user);
   if (refusal) throw reportError(403, { error: refusal });
 

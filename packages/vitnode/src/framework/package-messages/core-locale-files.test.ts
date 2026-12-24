@@ -24,8 +24,8 @@ describe("core's declared locale files", () => {
   });
 
   /**
-   * `src/locales/api/` is the server's email strings, and a web bundle has no
-   * use for them - the split is the whole point of `buildApiMessagesSources`.
+   * `src/locales/api/` is the server's email strings; a web bundle has no use
+   * for them.
    */
   it("leaves the API's own tree out of it", () => {
     expect(Object.values(CORE_LOCALE_FILES).join(" ")).not.toContain(

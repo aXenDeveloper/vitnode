@@ -21,20 +21,17 @@ import {
   profileFieldCategoryInputSchema,
 } from "@/lib/profile-fields/contract";
 import { invalidateProfileFieldPages } from "@/lib/profile-fields/service.server";
+import { json, jsonBody } from "@/modules/openapi";
 
 import { hasExactIds, positionById, reorderRequest } from "../../reorder";
 import {
   errorSchema,
   idParams,
-  json,
   LOCK_PROFILE_FIELDS,
 } from "../lib/definition-input";
 
 const manage = coreStaffPermissions.admin.profile_fields.canManage;
-const body = {
-  required: true,
-  content: { "application/json": { schema: profileFieldCategoryInputSchema } },
-} as const;
+const body = jsonBody(profileFieldCategoryInputSchema);
 const saved = json(z.object({ id: z.number().int() }), "Category saved");
 const forbidden = { description: "Access denied" };
 const missing = json(errorSchema, "Category not found");

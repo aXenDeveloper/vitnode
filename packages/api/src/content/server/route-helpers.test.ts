@@ -111,8 +111,6 @@ describe("plainOutcome", () => {
   });
 
   it("has no revision, because there is no history to write", () => {
-    // The whole point of the plain path: a localized content type without
-    // `editorial` still emits its events, and carries no revision id.
     expect(plainOutcome<Article>("update", row).revisionId).toBeNull();
     expect(
       plainOutcome<Article>("update", row).restoredFromRevisionId,

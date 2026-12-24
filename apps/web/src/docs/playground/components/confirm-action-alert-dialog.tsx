@@ -9,7 +9,7 @@ import { Button } from '@vitnode/core/components/ui/button'
 import { toast } from 'sonner'
 
 import { iconWeight, isLineIcon } from '../icon-weight'
-import { definePlayground, PlaygroundSelect, unlessDefault } from '../shell'
+import { definePlayground, unlessDefault } from '../shell'
 
 const ICONS = { ArchiveIcon, SignOutIcon, TrashIcon, UserMinusIcon }
 
@@ -53,15 +53,9 @@ export default definePlayground<Values>({
       placeholder: 'You can’t undo this.',
     },
     icon: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(icon) => set({ icon: icon as IconName })}
-          options={['default', ...Object.keys(ICONS)]}
-          value={values.icon}
-        />
-      ),
+      kind: 'select',
+      options: ['default', ...Object.keys(ICONS)],
+      showType: true,
     },
     textSubmit: { kind: 'text', placeholder: 'Continue' },
     submitVariant: { kind: 'select' },

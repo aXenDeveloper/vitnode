@@ -173,6 +173,44 @@ describe("pending submissions of cascaded content", () => {
     });
   });
 
+  it("moves held content to the queue of the board its content moved to", async () => {
+    const held = {
+      ...submission(1, policyTopics.definition.id, 10),
+      containerDefinitionId: testPolicyBoardContainers.id,
+      containerId: BOARD.APPROVE,
+    };
+    const memory = createMemoryDb([
+      [core_content_containers, policyBoardRows()],
+      [core_content_revisions, []],
+      [policyTopics.table, [policyTopicRow(10, BOARD.APPROVE)]],
+      [policyReplies.table, []],
+      [
+        core_content_submissions,
+        [held, { ...held, id: 2, status: "rejected" }],
+      ],
+    ] as [Table, readonly object[]][]);
+    const variables: Record<string, unknown> = {
+      core: {
+        contentModels: [{ model: policyTopics, pluginId: POLICY_PLUGIN_ID }],
+      },
+      db: memory.db,
+      events: {
+        emit: async () => await Promise.resolve({ failures: [] }),
+      },
+    };
+
+    await createContentContainerService(
+      { get: (key: string) => variables[key] } as unknown as Context,
+      { definition: testPolicyBoardContainers, pluginId: POLICY_PLUGIN_ID },
+    ).delete(BOARD.APPROVE, {
+      content: { action: "move", targetId: BOARD.OPEN },
+    });
+
+    expect(
+      memory.rows(core_content_submissions).map(row => row.containerId),
+    ).toEqual([BOARD.OPEN, BOARD.APPROVE]);
+  });
+
   it("keeps them pending when the delete is refused", async () => {
     const { c, statuses } = boards();
 

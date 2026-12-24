@@ -21,12 +21,9 @@ import { useDialog } from "@/components/ui/dialog";
 import { useFormApi } from "@/components/ui/form";
 import { ValueSwap } from "@/components/ui/value-swap";
 
+import { useReasonSchema } from "../use-reason-schema";
 import { SANCTION_ICONS } from "./sanction-icons";
-import {
-  ACCOUNT_STATUS_QUERY_KEY,
-  applySanction,
-  WARNINGS_QUERY_ROOT,
-} from "./warnings-api";
+import { applySanction, invalidateStanding } from "./warnings-api";
 
 const isSanctionType = (value: unknown): value is SanctionType =>
   SANCTION_TYPES.some(type => type === value);
@@ -59,7 +56,6 @@ export const RestrictMemberForm = ({
   const t = useTranslations("core.moderation.warn");
   const tApply = useTranslations("core.moderation.warn.sanctions.apply");
   const tSanctions = useTranslations("core.moderation.warn.sanctions");
-  const tConfirm = useTranslations("core.moderation.profile_card.confirm");
   const queryClient = useQueryClient();
   const { setIsDirty, setOpen } = useDialog();
   // One key per opened form: sending it twice restricts the member once.
@@ -67,19 +63,10 @@ export const RestrictMemberForm = ({
   const formSchema = z.object({
     type: z.enum(SANCTION_TYPES).default("posting_restriction"),
     endsAt: z.string().nullable().default(null),
-    reason: z
-      .string({ error: tConfirm("reason_required") })
-      .trim()
-      .min(WARNING_LIMITS.explanationMinLength, {
-        error: tConfirm("reason_min", {
-          count: WARNING_LIMITS.explanationMinLength,
-        }),
-      })
-      .max(WARNING_LIMITS.sanctionReasonMaxLength, {
-        error: tConfirm("reason_max", {
-          count: WARNING_LIMITS.sanctionReasonMaxLength,
-        }),
-      }),
+    reason: useReasonSchema(
+      WARNING_LIMITS.explanationMinLength,
+      WARNING_LIMITS.sanctionReasonMaxLength,
+    ),
   });
 
   const onSubmit: AutoFormOnSubmit<typeof formSchema> = async values => {
@@ -104,10 +91,7 @@ export const RestrictMemberForm = ({
     toast.success(tApply(`done.${values.type}`), {
       description: tApply("done_desc", { name: user.name }),
     });
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: WARNINGS_QUERY_ROOT }),
-      queryClient.invalidateQueries({ queryKey: ACCOUNT_STATUS_QUERY_KEY }),
-    ]);
+    await invalidateStanding(queryClient);
   };
 
   return (

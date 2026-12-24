@@ -73,9 +73,8 @@ export const dispatchContentNotificationIntent = async (
       tx,
     });
 
-  // Processed right after the response when the write came from a request;
-  // a rolled-back write leaves nothing to claim. The queue cron covers the
-  // rest, including writes made by background tasks.
+  // Processed right after the response when a request wrote it; the queue cron
+  // covers the rest. A rolled-back write leaves nothing to claim.
   if (queued.id !== null) {
     (
       c.get("notifications") as

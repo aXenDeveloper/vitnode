@@ -16,10 +16,7 @@ import { fetcherClient } from "@/lib/fetcher-client";
 import { ModerationDialogCard } from "@/views/moderation/moderation-dialog-card";
 
 import { invalidateModcp } from "../modcp/modcp-query";
-import {
-  ACCOUNT_STATUS_QUERY_KEY,
-  WARNINGS_QUERY_ROOT,
-} from "../warnings/warnings-api";
+import { invalidateStanding } from "../warnings/warnings-api";
 
 type MarkSpammerFailure =
   | "forbidden"
@@ -110,8 +107,7 @@ export const MarkSpammerButton = ({
     setOpen(false);
     await Promise.all([
       invalidateModcp(queryClient),
-      queryClient.invalidateQueries({ queryKey: WARNINGS_QUERY_ROOT }),
-      queryClient.invalidateQueries({ queryKey: ACCOUNT_STATUS_QUERY_KEY }),
+      invalidateStanding(queryClient),
     ]);
   };
 

@@ -9,6 +9,7 @@ import type { EnvVitNode } from "@/middlewares/global.middleware";
 import { core_users } from "@/database/users";
 import { findOpenAccountDeletion } from "@/lib/account-deletion/requests";
 import { getStaffFlags } from "@/lib/check-staff-permission";
+import { json } from "@/modules/openapi";
 
 /** `userId` in the path of every member follow route. */
 export const zodFollowUserParams = z.object({
@@ -24,10 +25,7 @@ export const zodFollowUserParams = z.object({
 export const zodFollowError = z.object({ error: z.string() });
 
 /** A JSON response entry of a follow route's OpenAPI `responses`. */
-export const json = <T>(schema: T, description: string) => ({
-  content: { "application/json": { schema } },
-  description,
-});
+export { json };
 
 /** The followed member, as the follow routes need them. */
 export interface FollowTarget {

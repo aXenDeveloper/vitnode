@@ -99,10 +99,8 @@ const pollError = (
     res: Response.json({ code, field }, { status }),
   });
 
-const errorResponse = (description: string) => ({
-  content: { "application/json": { schema: zodForumPollError } },
-  description,
-});
+const errorResponse = (description: string) =>
+  json(zodForumPollError, description);
 
 /** The plain text of a poll the word filter checks, keyed by its field path. */
 const pollTexts = (poll: ForumPollInput): Record<string, string> => ({
@@ -140,15 +138,23 @@ const applyPollTexts = (
   return filtered.data;
 };
 
-/** The topic, its poll and the viewer's relation to them, or a `404`. */
-const loadVisiblePoll = async (c: Context, topicId: number) => {
+/**
+ * The topic, its poll and the viewer's relation to them: `null` when the topic
+ * has no poll they may see, the same for a missing poll and a hidden one. A
+ * `404` when they may not see the topic.
+ */
+const findVisiblePoll = async (c: Context, topicId: number) => {
   const db = c.get("db");
   const topic = await loadPollTopic(db, topicId);
   if (!topic) throw pollError(404, "not_found");
-  const stored = await loadPoll(db, topicId);
-  if (!stored) throw pollError(404, "not_found");
-  const access = await resolvePollAccess(c, topic);
-  if (!canSeePoll(access, stored)) throw pollError(404, "not_found");
+  const [stored, access] = await Promise.all([
+    loadPoll(db, topicId),
+    resolvePollAccess(c, topic),
+  ]);
+  if (!canSeePoll(access, { heldAt: null, suppressedAt: null })) {
+    throw pollError(404, "not_found");
+  }
+  if (!stored || !canSeePoll(access, stored)) return null;
   const settings = await loadForumPollSettings(c, topic.forum);
   const poll = {
     ...stored,
@@ -158,10 +164,21 @@ const loadVisiblePoll = async (c: Context, topicId: number) => {
   return { access, poll, topic };
 };
 
-/** The poll with the viewer's state, as every poll route answers. */
-const pollStateOf = async (c: Context, topicId: number) => {
+type VisiblePoll = NonNullable<Awaited<ReturnType<typeof findVisiblePoll>>>;
+
+/** {@link findVisiblePoll}, or a `404` when there is no poll to act on. */
+const loadVisiblePoll = async (
+  c: Context,
+  topicId: number,
+): Promise<VisiblePoll> => {
+  const visible = await findVisiblePoll(c, topicId);
+  if (!visible) throw pollError(404, "not_found");
+
+  return visible;
+};
+
+const describePollState = async (c: Context, { access, poll }: VisiblePoll) => {
   const db = c.get("db");
-  const { access, poll } = await loadVisiblePoll(c, topicId);
   const [options, locked] = await Promise.all([
     loadPollOptions(db, poll.id),
     hasBallots(db, poll.id),
@@ -173,6 +190,10 @@ const pollStateOf = async (c: Context, topicId: number) => {
     viewer: await buildPollViewer(c, { access, locked, now, options, poll }),
   };
 };
+
+/** The poll with the viewer's state, as every poll write answers. */
+const pollStateOf = async (c: Context, topicId: number) =>
+  await describePollState(c, await loadVisiblePoll(c, topicId));
 
 const requireUser = (c: Context) => {
   const user = c.get("user");
@@ -233,40 +254,21 @@ export const createTopicWithPollRoute = buildRoute({
         topicContent.schemas.publicWrite.record,
         "The topic, live or waiting for review, with its poll",
       ),
-      400: {
-        content: {
-          "application/json": { schema: zodContentPublicWriteRejection },
-        },
-        description: "Invalid topic or poll",
-      },
-      401: {
-        content: {
-          "application/json": { schema: zodContentPublicWriteRejection },
-        },
-        description: "Not signed in",
-      },
-      403: {
-        content: {
-          "application/json": { schema: zodContentPublicWriteRejection },
-        },
-        description: "No role allowed to start polls or topics in the forum",
-      },
-      404: {
-        content: {
-          "application/json": { schema: zodContentPublicWriteRejection },
-        },
-        description: "No such forum, or one the member may not see",
-      },
-      409: {
-        content: { "application/json": { schema: zodContentConflict } },
-        description: "A unique value is taken",
-      },
-      422: {
-        content: {
-          "application/json": { schema: zodContentPublicWriteRejection },
-        },
-        description: "Refused by the word filter or the new-member link rules",
-      },
+      400: json(zodContentPublicWriteRejection, "Invalid topic or poll"),
+      401: json(zodContentPublicWriteRejection, "Not signed in"),
+      403: json(
+        zodContentPublicWriteRejection,
+        "No role allowed to start polls or topics in the forum",
+      ),
+      404: json(
+        zodContentPublicWriteRejection,
+        "No such forum, or one the member may not see",
+      ),
+      409: json(zodContentConflict, "A unique value is taken"),
+      422: json(
+        zodContentPublicWriteRejection,
+        "Refused by the word filter or the new-member link rules",
+      ),
     },
   },
   handler: async c => {
@@ -421,8 +423,8 @@ export const topicPollRoute = buildRoute({
 
 /**
  * The poll with the viewer's own state: their ballot, whether and why they
- * may vote, and the totals the poll's rules let them see. Private and never
- * cached.
+ * may vote, and the totals the poll's rules let them see. Both are `null` when
+ * the topic has no poll they may see. Private and never cached.
  */
 export const topicPollViewerRoute = buildRoute({
   route: {
@@ -432,15 +434,25 @@ export const topicPollViewerRoute = buildRoute({
       "A topic's poll with the viewer's ballot, voting state and the totals they may see",
     request: { params: zodParams },
     responses: {
-      200: json(zodForumPollState, "The poll and the viewer's state"),
+      200: json(
+        zodForumPollState,
+        "The poll and the viewer's state, both null without a poll they may see",
+      ),
       400: { description: "Invalid topic id" },
-      404: errorResponse("No poll the viewer may see"),
+      404: errorResponse("No topic the viewer may see"),
     },
   },
   handler: async c => {
     const { id } = c.req.valid("param");
+    const visible = await findVisiblePoll(c, id);
 
-    return c.json(await pollStateOf(c, id), 200, PRIVATE);
+    return c.json(
+      visible
+        ? await describePollState(c, visible)
+        : { poll: null, viewer: null },
+      200,
+      PRIVATE,
+    );
   },
 });
 
@@ -647,12 +659,7 @@ export const updateTopicPollRoute = buildRoute({
       403: errorResponse("Not the author, and not a moderator"),
       404: errorResponse("No poll the viewer may see"),
       409: errorResponse("The poll has ballots, or changed since it was read"),
-      422: {
-        content: {
-          "application/json": { schema: zodContentPublicWriteRejection },
-        },
-        description: "Refused by the word filter",
-      },
+      422: json(zodContentPublicWriteRejection, "Refused by the word filter"),
     },
   },
   handler: async c => {

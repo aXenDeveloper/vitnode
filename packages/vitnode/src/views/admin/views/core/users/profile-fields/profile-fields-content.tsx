@@ -15,14 +15,12 @@ import React from "react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "use-intl";
 
-import type { DataTableNavigation } from "@/components/table/navigation";
 import type { AdminMutationResult } from "@/views/admin/views/core/shared/admin-mutation";
 import type { AdminRoleSearch } from "@/views/admin/views/core/users/roles/roles-query";
 
 import { ContentDataTable } from "@/components/table/content";
 import { DataTableNavigationProvider } from "@/components/table/navigation";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -31,9 +29,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TooltipWithContent } from "@/components/ui/tooltip";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { FormFieldsPendingSkeleton } from "@/tanstack/pending/shapes";
+import { IconAction } from "@/views/admin/views/core/shared/icon-action";
+import { STATIC_TABLE_NAVIGATION } from "@/views/admin/views/core/shared/static-data-table";
 import { ProfileFieldAudienceBadge } from "@/views/profile-fields/profile-field-audience-badge";
 import { resolveProfileFieldText } from "@/views/profile-fields/profile-fields-query";
 
@@ -85,11 +84,6 @@ export type ProfileFieldEditorState =
   | { categoryId: number; mode: "create" }
   | { field: AdminProfileField; mode: "edit" };
 
-const STATIC_NAVIGATION: DataTableNavigation = {
-  navigate: () => undefined,
-  searchParams: new URLSearchParams(),
-};
-
 const ProfileFieldRowActions = ({
   busy,
   label,
@@ -123,49 +117,41 @@ const ProfileFieldRowActions = ({
       role="group"
     >
       {showEdit ? (
-        <TooltipWithContent text={t("actions.edit")}>
-          <Button
-            aria-label={`${t("actions.edit")}: ${label}`}
-            onClick={() => onEdit(row, name)}
-            onFocus={prepareName}
-            onPointerDown={prepareName}
-            size="icon"
-            variant="ghost"
-          >
-            <PencilIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          aria-label={`${t("actions.edit")}: ${label}`}
+          onClick={() => onEdit(row, name)}
+          onFocus={prepareName}
+          onPointerDown={prepareName}
+          tooltip={t("actions.edit")}
+        >
+          <PencilIcon aria-hidden weight="duotone" />
+        </IconAction>
       ) : null}
       {showArchive ? (
-        <TooltipWithContent text={archiveLabel}>
-          <Button
-            aria-label={`${archiveLabel}: ${label}`}
-            isLoading={busy}
-            onClick={async () => {
-              await onToggleArchive(row);
-            }}
-            size="icon"
-            variant="ghost"
-          >
-            {archived ? (
-              <ArrowCounterClockwiseIcon aria-hidden weight="duotone" />
-            ) : (
-              <ArchiveIcon aria-hidden weight="duotone" />
-            )}
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          aria-label={`${archiveLabel}: ${label}`}
+          isLoading={busy}
+          onClick={async () => {
+            await onToggleArchive(row);
+          }}
+          tooltip={archiveLabel}
+        >
+          {archived ? (
+            <ArrowCounterClockwiseIcon aria-hidden />
+          ) : (
+            <ArchiveIcon aria-hidden weight="duotone" />
+          )}
+        </IconAction>
       ) : null}
       {showDelete ? (
-        <TooltipWithContent text={t("actions.delete")}>
-          <Button
-            aria-label={`${t("actions.delete")}: ${label}`}
-            onClick={() => onDelete(row)}
-            size="icon"
-            variant="destructive"
-          >
-            <TrashIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+        <IconAction
+          aria-label={`${t("actions.delete")}: ${label}`}
+          onClick={() => onDelete(row)}
+          tooltip={t("actions.delete")}
+          variant="destructive"
+        >
+          <TrashIcon aria-hidden weight="duotone" />
+        </IconAction>
       ) : null}
     </div>
   );
@@ -375,7 +361,7 @@ export const ProfileFieldsContent = ({
 
   return (
     <>
-      <DataTableNavigationProvider value={STATIC_NAVIGATION}>
+      <DataTableNavigationProvider value={STATIC_TABLE_NAVIGATION}>
         <ProfileCategoryList
           categories={categories}
           fields={fields}

@@ -5,6 +5,7 @@ import {
   EditorContent,
   type Extensions,
   useEditor,
+  useEditorState,
 } from "@tiptap/react";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import {
@@ -18,6 +19,7 @@ import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
 import { useEditorConfig } from "@/components/editor-provider";
+import { useFormPendingUpload } from "@/components/ui/form";
 
 import { TipTapDragHandle } from "./drag-handle";
 import {
@@ -30,7 +32,7 @@ import { useCanMention } from "./mention/use-can-mention";
 import { QuickAskPopover } from "./quick-ask/quick-ask-popover";
 import { editorEmojiItems, toRichTextDocument } from "./rich-text-json";
 import { TipTapToolbar } from "./toolbar/tiptap-toolbar";
-import { editorUploadKindOf } from "./uploads/flow";
+import { editorUploadKindOf, hasPendingEditorUploads } from "./uploads/flow";
 import { ReusableUploadsBar } from "./uploads/reusable-uploads-bar";
 import {
   type EditorReusableUpload,
@@ -161,16 +163,23 @@ const editorUploadKindsOf = (
   ).join(",");
 };
 
-/** Whether the `@` popup may open, read by the mention extension on each `@`. */
-class MentionsSwitch {
-  private enabled = false;
-
-  isEnabled(): boolean {
-    return this.enabled;
+/**
+ * A value the extensions read when they need it. Tiptap keeps the extensions
+ * an editor was created with, so a value captured in them would go stale.
+ */
+class LiveValue<TValue> {
+  constructor(value: TValue) {
+    this.value = value;
   }
 
-  set(enabled: boolean): void {
-    this.enabled = enabled;
+  private value: TValue;
+
+  get(): TValue {
+    return this.value;
+  }
+
+  set(value: TValue): void {
+    this.value = value;
   }
 }
 
@@ -208,12 +217,10 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
   const invalid = rest["aria-invalid"];
   const canMention = useCanMention();
   const mentionsEnabled = mentions && canMention;
-  // Read by the extension, so the extension list stays stable when the
-  // session or the prop changes.
-  const [mentionsSwitch] = React.useState(() => new MentionsSwitch());
+  const [liveMentions] = React.useState(() => new LiveValue(false));
   React.useEffect(() => {
-    mentionsSwitch.set(mentionsEnabled);
-  }, [mentionsEnabled, mentionsSwitch]);
+    liveMentions.set(mentionsEnabled);
+  }, [liveMentions, mentionsEnabled]);
 
   const uploadOptions: EditorUploadsOptions =
     typeof uploads === "object" ? uploads : {};
@@ -256,13 +263,20 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     [allowsRemoteImages, t, uploadContentType, uploadKinds, uploadSession],
   );
 
+  const [liveUploadRuntime] = React.useState(
+    () => new LiveValue<EditorUploadRuntime | null>(null),
+  );
+  React.useEffect(() => {
+    liveUploadRuntime.set(uploadRuntime);
+  }, [liveUploadRuntime, uploadRuntime]);
+
   // Stable options keep `useEditor` from calling `setOptions` on every render.
   const allExtensions = React.useMemo(
     () => [
       ...createTipTapExtensions({
         customEmojis: emojis,
-        getMentionsEnabled: () => mentionsSwitch.isEnabled(),
-        getUploadRuntime: () => uploadRuntime,
+        getMentionsEnabled: () => liveMentions.get(),
+        getUploadRuntime: () => liveUploadRuntime.get(),
         placeholder: placeholderText,
         undoRedo,
       }),
@@ -271,10 +285,10 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
     [
       emojis,
       extensions,
-      mentionsSwitch,
+      liveMentions,
+      liveUploadRuntime,
       placeholderText,
       undoRedo,
-      uploadRuntime,
     ],
   );
   const editorProps = React.useMemo(
@@ -333,6 +347,13 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
       changeTimerRef.current = setTimeout(flushChange, ON_CHANGE_DELAY_MS);
     },
   });
+
+  const isUploading = useEditorState({
+    editor,
+    selector: ({ editor: current }) =>
+      current !== null && hasPendingEditorUploads(current.state.doc),
+  });
+  useFormPendingUpload(isUploading ?? false);
 
   React.useEffect(() => flushChange, [flushChange]);
 

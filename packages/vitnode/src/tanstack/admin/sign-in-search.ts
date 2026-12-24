@@ -5,11 +5,9 @@ export interface AdminSignInSearch {
 }
 
 /**
- * The AdminCP sign-in page's query string.
- *
- * Its own module rather than the page's, because `src/routes.ts` names it and
- * that file must not reach a page: a route tree is data the build reads in Node,
- * and importing a screen from it would put the screen in the initial bundle.
+ * The AdminCP sign-in page's query string. Its own module because
+ * `src/routes.ts` imports it: the build reads that file in Node, and importing
+ * a screen from it would put the screen in the initial bundle.
  */
 export const normalizeAdminSignInSearch = (
   input: Record<string, unknown>,

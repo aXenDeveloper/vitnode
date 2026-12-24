@@ -330,10 +330,9 @@ const MIGRATION_LOCK_APPLICATION_NAME = "vitnode-migration-lock";
  * ## Why this is a connection of its own
  *
  * An advisory lock belongs to a *session*, so the lock has to be taken and
- * released on one connection that stays open for the whole bootstrap. The
- * obvious way to get one is `postgres`' own `reserve()`, which pins a connection
- * out of the application's pool - and that is exactly what this used to do, and
- * it deadlocks.
+ * released on one connection that stays open for the whole bootstrap.
+ * `postgres`' own `reserve()` pins one out of the application's pool, and that
+ * deadlocks.
  *
  * The pool has a size. `drizzle({ connection })` passes an app's options through
  * to `postgres`, so `max: 1` is a configuration a VitNode app is entitled to
@@ -582,24 +581,8 @@ const DEFAULT_SEED_LANGUAGES: SeedLanguage[] = [
 /**
  * The `core_languages` rows an API config asks for.
  *
- * Pure, and the answer to a question the bootstrap used to get wrong.
- *
- * ## What it replaced
- *
- * The seed read the *frontend* config - `getConfig({ type: "config" })`, which
- * walks the working directory looking for a `src/vitnode.config.ts`. Run from
- * the app that owns the schema, which in this repository and in every generated
- * monorepo is the API, there is no such file to find: the web app's config is a
- * sibling the search never reaches. So the lookup returned `null`, the fallback
- * ran, and a fresh database came up with `en` and nothing else - however many
- * languages the installation actually serves. `pl` was missing from
- * `core_languages`, and everything keyed on a language row - translations,
- * localized content, the AdminCP's language switcher - had nowhere to put it.
- *
- * A database bootstrap discovering a *frontend* by walking the filesystem was
- * the mistake underneath the symptom. The API config is the one this command
- * already loads, an installation declares its languages once and points both
- * configs at that declaration, and nothing here looks for a sibling app.
+ * Read from the API config, never from a frontend's: the web app is a sibling
+ * this command cannot find from the app that owns the schema.
  *
  * ## The rules
  *
@@ -667,25 +650,21 @@ export const initialDataForDatabase = async (given?: VitNodeApiConfig) => {
       .insert(core_roles)
       .values([
         {
-          // Guest role
           protected: true,
           guest: true,
           allowReact: false,
           allowMentions: false,
         },
         {
-          // Member role
           protected: true,
           default: true,
         },
         {
-          // Moderator role
           protected: true,
           color: "hsl(122, 80%, 45%)",
           allowUploadFiles: true,
         },
         {
-          // Administrator role
           protected: true,
           root: true,
           color: "hsl(0, 100%, 50%)",
@@ -704,11 +683,8 @@ export const initialDataForDatabase = async (given?: VitNodeApiConfig) => {
      * missing translation is a missing translation rather than a wrong one.
      * Renaming a role in the AdminCP is how a real name gets there.
      *
-     * The *code* has to be a language that exists, though. `languageCode`
-     * references `core_languages.code`, so the `"en"` this was hard-coded to
-     * was a foreign-key violation waiting for the first installation that does
-     * not serve English - which is reachable now that these rows come from the
-     * app's own configuration rather than from a fallback that always said `en`.
+     * The *code* has to be a language that exists, though: `languageCode`
+     * references `core_languages.code`, and an installation need not serve `en`.
      */
     await dbClient.insert(core_languages_words).values(
       [

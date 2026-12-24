@@ -56,18 +56,15 @@ const appTree = (): { admin: AnyRoute; main: AnyRoute; root: AnyRoute } => {
   ]);
   root.addChildren([main, admin]);
 
-  // Widened at the boundary rather than at every use. `createRoute` types
-  // `children` as the tuple it was built with, and every assertion below reads
-  // the tree *after* the composition has mutated it - which is a different
-  // shape, and the one this file is about.
+  // Widened here once: `createRoute` types `children` as the tuple it was built
+  // with, and every assertion below reads the tree after the composition has
+  // mutated it.
   return { admin, main, root };
 };
 
 const owns = (tree: AnyRoute, pathname: string): boolean => {
-  // A router per question, built from the tree as it stands right now - which is
-  // the state the dev server is in after a composition: a new router graph over
-  // the mutated singleton. Asking a router held from before the change would be
-  // testing the wrong thing.
+  // A router per question, built from the tree as it stands now: the state the
+  // dev server is in after a composition.
   const matches = createRouter({ routeTree: tree }).matchRoutes(
     pathname,
     undefined,
@@ -133,10 +130,6 @@ describe("enabling, disabling and re-enabling a plugin on a live route tree", ()
     expect(owns(root, "/example")).toBe(true);
   });
 
-  /**
-   * A path *edit* rather than a removal - the same plugin, a different URL. Both
-   * halves have to hold, and only the removal half is easy to get wrong.
-   */
   it("follows a route that moved, and drops the path it left", () => {
     const { admin, main, root } = appTree();
     const mountUnder = { admin, main };

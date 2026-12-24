@@ -1,9 +1,9 @@
-/** 32 random bytes as hex, for a one-time token stored only as {@link hashSessionToken}. */
-export const createRandomToken = (): string => {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
+const toHex = (bytes: Uint8Array): string =>
+  Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 
-  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
-};
+/** Random bytes as hex, for a token stored only as {@link hashSessionToken}. */
+export const createRandomToken = (byteLength = 32): string =>
+  toHex(crypto.getRandomValues(new Uint8Array(byteLength)));
 
 /**
  * The stored form of a session token: SHA-256, lowercase hex.
@@ -14,15 +14,7 @@ export const createRandomToken = (): string => {
  * synchronous digest in this runtime.
  */
 export const hashSessionToken = async (token: string): Promise<string> => {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(token);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-  const bytes = new Uint8Array(hashBuffer);
+  const data = new TextEncoder().encode(token);
 
-  let result = "";
-  for (const byte of bytes) {
-    result += byte.toString(16).padStart(2, "0");
-  }
-
-  return result;
+  return toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", data)));
 };

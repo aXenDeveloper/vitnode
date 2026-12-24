@@ -93,8 +93,7 @@ export const createContentRevisionsModel = <
       eq(core_content_revisions.pluginId, pluginId),
       eq(core_content_revisions.contentTypeId, contentTypeId),
       eq(core_content_revisions.itemId, contentIdKey(itemId)),
-      // `IS NULL` rather than `= NULL`: the shared scope is the absence of a
-      // language, and an equality against `null` matches nothing in SQL.
+      // `IS NULL`: an equality against `null` matches nothing in SQL.
       languageId === null
         ? isNull(core_content_revisions.languageId)
         : eq(core_content_revisions.languageId, languageId),
@@ -143,15 +142,10 @@ export const createContentRevisionsModel = <
           .values(fileIds.map(fileId => ({ fileId, revisionId: row.id })));
       }
 
-      // Versions are strictly increasing and unique per record, so "everything
-      // at or below `newVersion - retention`" is exactly the set outside the
-      // window - one indexed range delete, in the same transaction, with no
-      // background job to depend on.
-      //
-      // The pruned revisions' file pins go with them: the pin references the
-      // revision `ON DELETE CASCADE`, so the last pin on a file disappearing is
-      // exactly the moment that file becomes deletable again. There is no
-      // unpinning code to forget to run.
+      // Versions are strictly increasing and unique per record, so "at or below
+      // `newVersion - retention`" is exactly the set outside the window: one
+      // indexed range delete, in the same transaction. The pruned revisions'
+      // file pins go with them by `ON DELETE CASCADE`.
       const keepFrom = input.version - retention;
       if (keepFrom > 0) {
         await tx
@@ -175,17 +169,15 @@ export const createContentRevisionsModel = <
           core_users,
           eq(core_content_revisions.actorUserId, core_users.id),
         )
-        // Both joins are LEFT: a system revision has no actor, and an actor
-        // whose account has since been deleted has no name - neither is a reason
-        // to drop the revision itself from the history.
+        // LEFT joins: a system revision has no actor and a deleted account no
+        // name.
         .leftJoin(core_roles, eq(core_users.roleId, core_roles.id))
         // The revision id is the *last* predicate, not the only one.
         .where(and(scope(itemId), eq(core_content_revisions.id, revisionId)))
         .limit(1);
 
-      // The column holds either snapshot shape; which one is settled by the
-      // `languageId` this model was built with, and the scope predicate above has
-      // just proven the row matches it.
+      // The `languageId` this model was built with settles the snapshot shape,
+      // and the scope predicate proved the row matches it.
       return row ? (row as ContentRevisionDetail<TSnapshot>) : null;
     },
 
@@ -197,9 +189,8 @@ export const createContentRevisionsModel = <
           core_users,
           eq(core_content_revisions.actorUserId, core_users.id),
         )
-        // Both joins are LEFT: a system revision has no actor, and an actor
-        // whose account has since been deleted has no name - neither is a reason
-        // to drop the revision itself from the history.
+        // LEFT joins: a system revision has no actor and a deleted account no
+        // name.
         .leftJoin(core_roles, eq(core_users.roleId, core_roles.id))
         .where(scope(itemId))
         .orderBy(desc(core_content_revisions.version))
@@ -214,8 +205,7 @@ export const createContentRevisionsModel = <
         CONTENT_REVISIONS_MAX_PAGE_SIZE,
       );
 
-      // One LEFT JOIN resolves every author in the same round trip - opening the
-      // history must not cost one query per row.
+      // One LEFT JOIN resolves every author, never one query per row.
       const rows = await c
         .get("db")
         .select(metaSelection)
@@ -224,9 +214,8 @@ export const createContentRevisionsModel = <
           core_users,
           eq(core_content_revisions.actorUserId, core_users.id),
         )
-        // Both joins are LEFT: a system revision has no actor, and an actor
-        // whose account has since been deleted has no name - neither is a reason
-        // to drop the revision itself from the history.
+        // LEFT joins: a system revision has no actor and a deleted account no
+        // name.
         .leftJoin(core_roles, eq(core_users.roleId, core_roles.id))
         .where(
           cursor === undefined
@@ -238,9 +227,8 @@ export const createContentRevisionsModel = <
               and(scope(itemId), lt(core_content_revisions.version, cursor)),
         )
         .orderBy(desc(core_content_revisions.version))
-        // One more than asked for: whether another page exists is a fact about
-        // the data, and reading one extra row is cheaper than a COUNT and
-        // cannot disagree with the rows just returned.
+        // One extra row tells whether another page exists: cheaper than a
+        // COUNT, and it cannot disagree with the rows returned.
         .limit(size + 1);
 
       const edges = rows.slice(0, size);

@@ -166,12 +166,9 @@ export const createContentSlugHistoryModel = ({
 
     const owner = await findOwner(tx, { languageId, slug }, { lock: true });
 
-    // A missing owner here means the row that blocked the insert is not visible to
-    // this transaction's snapshot. Under READ COMMITTED that cannot happen - the
-    // insert waited for the other transaction and the next statement sees its
-    // commit - and under a stricter isolation level it means somebody else has the
-    // address and we simply cannot see them yet. Either way this transaction did
-    // not get it, and refusing is the only answer that is never wrong.
+    // No visible owner: under READ COMMITTED it cannot happen, and under a
+    // stricter isolation level somebody else has the address and we cannot see
+    // them yet. This transaction did not get it, so it is refused.
     if (owner === null || contentIdKey(owner.itemId) !== contentIdKey(itemId)) {
       throw new ContentDeliverySlugReserved({ contentTypeId, locale, slug });
     }
@@ -192,9 +189,8 @@ export const createContentSlugHistoryModel = ({
       throw new ContentDeliverySlugReserved({ contentTypeId, locale, slug });
     },
 
-    // Establish and stop. A row that is already here is left as it stands - a
-    // retired address stays retired, because this call means "this was live once"
-    // and never "this is live now".
+    // A row that is already here stays as it is, retired or not: this call
+    // means "this was live once", never "this is live now".
     ensureCurrent: async (tx, args) => await claim(tx, args),
 
     list: async ({ itemId, languageId, limit }, database) => {
@@ -212,10 +208,8 @@ export const createContentSlugHistoryModel = ({
         .select(ENTRY_COLUMNS)
         .from(core_content_slug_history)
         .where(and(...conditions))
-        // Current address first, then the retired ones newest to oldest: that is
-        // the order somebody reading the panel wants, and `id` breaks the tie so
-        // two rows created in the same millisecond do not swap places between
-        // reads.
+        // Current address first, then the retired ones newest to oldest; `id`
+        // breaks a tie within one millisecond.
         .orderBy(
           asc(core_content_slug_history.retiredAt),
           desc(core_content_slug_history.id),
@@ -234,10 +228,8 @@ export const createContentSlugHistoryModel = ({
 
       const { itemId, languageId, path, slug } = args;
 
-      // Its own row, coming back into service: a slug that moved away and then
-      // moved back, or a republish of the address it already had. `path` is
-      // rewritten as well as `retiredAt`, because a content type whose
-      // `publicApi.path` changed serves the address from a different prefix now.
+      // Its own row coming back into service. `path` is rewritten too, because
+      // `publicApi.path` may have changed since.
       await tx
         .update(core_content_slug_history)
         .set({ path, retiredAt: null })
@@ -263,9 +255,8 @@ export const createContentSlugHistoryModel = ({
             eq(core_content_slug_history.itemId, contentIdKey(itemId)),
             eq(core_content_slug_history.slug, slug),
             languageCondition(languageId, core_content_slug_history.languageId),
-            // Only an *active* row is retired. A slug already marked historical
-            // keeps the moment it stopped being live, which is the only timestamp
-            // that means anything to an audit.
+            // Only an active row: one already historical keeps the moment it
+            // stopped being live.
             isNull(core_content_slug_history.retiredAt),
           ),
         )

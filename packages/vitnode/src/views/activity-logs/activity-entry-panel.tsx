@@ -1,15 +1,9 @@
-import {
-  ArrowSquareOutIcon,
-  FunnelIcon,
-  LockIcon,
-} from "@phosphor-icons/react/ssr";
+import { LockIcon } from "@phosphor-icons/react/ssr";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useFormatter, useTranslations } from "use-intl";
 
 import { DateFormat } from "@/components/date-format";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
 
 import type { ActivityChangeRow } from "./activity-changes";
 import type { ActivityDetail, ActivityFilterOptions } from "./activity-query";
@@ -18,7 +12,10 @@ import {
   activityChangedFields,
   activityChangeRows,
   ActivityChangeValue,
+  ActivityEntryActions,
+  ActivityFieldBadges,
   activityMetadataChangeRows,
+  activityRevisionRows,
   formatActivityValue,
   isEmptyActivityValue,
 } from "./activity-changes";
@@ -102,16 +99,10 @@ const useEntryContent = (
   const labels = useActivityLabels(plugins);
   const field = (name: string) => labels.field(entry, name);
   const pairs = activityMetadataChangeRows(entry.metadata, field);
-  const revisionRows = (entry.revision?.fields ?? []).map(revisionField => ({
-    after: revisionField.after,
-    before: revisionField.before,
-    label: field(revisionField.name),
-    name: revisionField.name,
-  }));
   const rows = [
     ...activityChangeRows(entry.changes, field),
     ...pairs.rows,
-    ...revisionRows,
+    ...activityRevisionRows(entry.revision, field),
   ];
   const changedNames = rows.length ? [] : activityChangedFields(entry.metadata);
   const facts = Object.entries(entry.metadata)
@@ -123,7 +114,7 @@ const useEntryContent = (
     )
     .map(([key, value]) => ({ key, label: field(key), value }));
 
-  return { changedNames, facts, labels, rows };
+  return { changedNames, facts, field, labels, rows };
 };
 
 /**
@@ -147,7 +138,7 @@ export const ActivityEntryPanel = ({
   const t = useTranslations("core.activity_logs.detail");
   const { data: entry, isError } = useQuery(activityDetailQueryOptions(id));
 
-  if (isError) {
+  if (isError && !entry) {
     return (
       <p className="text-muted-foreground text-sm leading-relaxed" role="alert">
         {t("not_found")}
@@ -178,23 +169,22 @@ const ActivityEntryPanelContent = ({
   showArea: boolean;
 }) => {
   const t = useTranslations("core.activity_logs.detail");
-  const { changedNames, facts, labels, rows } = useEntryContent(entry, plugins);
-  const {
-    actor,
-    metadata: { locale },
-  } = entry;
+  const { changedNames, facts, field, labels, rows } = useEntryContent(
+    entry,
+    plugins,
+  );
+  const { locale } = entry.metadata;
 
   return (
     <div className="flex flex-col gap-4">
       {rows.length ? <ChangesTable rows={rows} /> : null}
       {changedNames.length ? (
-        <ul aria-label={t("changes")} className="flex flex-wrap gap-2">
-          {changedNames.map(name => (
-            <li key={name}>
-              <Badge variant="secondary">{labels.field(entry, name)}</Badge>
-            </li>
-          ))}
-        </ul>
+        <ActivityFieldBadges
+          aria-label={t("changes")}
+          className="flex flex-wrap gap-2"
+          label={field}
+          names={changedNames}
+        />
       ) : null}
       {!rows.length && !changedNames.length && !facts.length ? (
         <p className="text-muted-foreground text-sm leading-relaxed">
@@ -228,27 +218,7 @@ const ActivityEntryPanelContent = ({
 
       <div className="border-foreground/10 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          {entry.targetHref ? (
-            <Link
-              className={buttonVariants({ size: "sm", variant: "outline" })}
-              to={entry.targetHref}
-            >
-              <ArrowSquareOutIcon aria-hidden />
-              {t("open_target")}
-            </Link>
-          ) : null}
-          {onFilterActor && actor ? (
-            <Button
-              onClick={() => {
-                onFilterActor(actor);
-              }}
-              size="sm"
-              variant="ghost"
-            >
-              <FunnelIcon aria-hidden weight="duotone" />
-              {t("filter_actor")}
-            </Button>
-          ) : null}
+          <ActivityEntryActions entry={entry} onFilterActor={onFilterActor} />
         </div>
         <dl className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           <div className="flex items-center gap-1">

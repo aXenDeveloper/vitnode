@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 export const zodSendTestEmailSchema = z.object({
   content: z.string().min(1).max(5000),
@@ -18,24 +19,10 @@ export const sendTestEmailDebugAdminRoute = buildRoute({
       "Send a test email to verify that the email adapter is configured correctly.",
     path: "/send-test-email",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodSendTestEmailSchema,
-          },
-        },
-      },
+      body: jsonBody(zodSendTestEmailSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ success: z.boolean() }),
-          },
-        },
-        description: "Test email sent",
-      },
+      200: json(z.object({ success: z.boolean() }), "Test email sent"),
       400: {
         description: "Email adapter not configured",
       },

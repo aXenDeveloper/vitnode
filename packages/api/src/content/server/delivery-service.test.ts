@@ -211,9 +211,8 @@ const buildService = ({
     }
 
     if (table === core_content_slug_history) {
-      // The resolver asks for one address at a time, so the stub returns the whole
-      // set and relies on the service having narrowed it - which it cannot here.
-      // Each test therefore supplies at most one row.
+      // The stub cannot narrow by address, so each test supplies at most one
+      // row.
       return history.map(row => ({ createdAt: new Date(0), ...row }));
     }
 
@@ -324,8 +323,6 @@ describe("resolveSlug", () => {
         ],
       });
 
-      // One hop, not two: the resolver reads the record's *current* slug rather
-      // than the next entry in the chain.
       expect(await service.resolveSlug(retired)).toStrictEqual({
         location: "/articles/c",
         status: 308,
@@ -367,8 +364,7 @@ describe("resolveSlug", () => {
   it("never redirects a slug to itself", async () => {
     const service = buildService({
       byId: { 42: [article("same")] },
-      // The live lookup misses - a stale reservation - and the destination equals
-      // the address asked for. A redirect loop is worse than a 404.
+      // A stale reservation whose destination is the address asked for.
       bySlug: {},
       definition: articleType,
       history: [
@@ -435,9 +431,6 @@ describe("localized resolveSlug", () => {
 
   it("refuses to point one locale's URL at another language's page", async () => {
     const service = buildService({
-      // Published in English only. A Polish historical URL must not 308 to the
-      // English page: that is the wrong language under a URL that says otherwise,
-      // declared permanent.
       byId: { 7: [translation("en", "hello")] },
       bySlug: {},
       definition: localizedType,
@@ -663,8 +656,6 @@ describe("sitemap", () => {
       tableName: "delivery_no_sitemap",
     });
 
-    // An empty page rather than a throw: a site-level index enumerates every
-    // delivery-enabled content type, and one of them opting out is a choice.
     expect(
       await buildService({ definition: noSitemap }).sitemap(),
     ).toStrictEqual({ entries: [], nextCursor: null });

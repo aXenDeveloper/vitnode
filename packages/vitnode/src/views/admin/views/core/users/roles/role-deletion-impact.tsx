@@ -14,7 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { useAdminIdentity } from "@/tanstack/admin/identity";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 import {
   ADMIN_ROLES_SCREEN,
   adminScopedQueryKey,
@@ -31,15 +31,12 @@ const fetchRoleDeletionImpact = async (
     module: "admin/roles",
     path: "/{id}/deletion-impact",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "what deleting a role does",
-      `id=${roleId}`,
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "what deleting a role does",
+    `id=${roleId}`,
+  );
 };
 
 export type RoleDeletionImpact = Awaited<

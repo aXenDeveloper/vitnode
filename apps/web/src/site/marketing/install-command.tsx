@@ -1,16 +1,14 @@
-import { CheckIcon, CopyIcon } from '@phosphor-icons/react/ssr'
+import { CheckIcon, CopyIcon, WarningIcon } from '@phosphor-icons/react/ssr'
 import { Card } from '@vitnode/core/components/ui/card'
 import { cn } from 'cn'
 import { useEffect, useRef, useState } from 'react'
 
 import type { PackageManager } from './use-package-manager'
 
-export const INSTALL_COMMAND = 'npx create-vitnode-app@canary'
-
 /** The command that creates a VitNode app, for each package manager. */
 export const CREATE_APP_COMMANDS = {
   bun: 'bun create vitnode-app@canary',
-  npm: INSTALL_COMMAND,
+  npm: 'npx create-vitnode-app@canary',
   pnpm: 'pnpm create vitnode-app@canary',
 } satisfies Record<PackageManager, string>
 
@@ -18,27 +16,29 @@ const COPIED_MS = 1500
 
 export const InstallCommand = ({
   className,
-  command = INSTALL_COMMAND,
+  command,
   copiedLabel,
   copyLabel,
+  failedLabel,
   isMultiline = false,
   onCopy,
-  prefix = '$',
 }: {
   className?: string
-  /** The text shown and copied. Defaults to the create-app command. */
-  command?: string
+  /** The text shown and copied. */
+  command: string
   copiedLabel: string
   copyLabel: string
+  /** Shown when the browser blocks the copy; the command is then selected. */
+  failedLabel: string
   /** Lets a long text wrap onto more lines on a narrow screen. */
   isMultiline?: boolean
   /** Runs after the text has reached the clipboard. */
   onCopy?: () => void
-  /** The prompt character drawn before the text. */
-  prefix?: string
 }) => {
-  const [isCopied, setIsCopied] = useState(false)
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null)
+  const code = useRef<HTMLElement>(null)
   const timer = useRef<number | undefined>(undefined)
+  const isCopied = result === 'copied'
 
   useEffect(
     () => () => {
@@ -51,14 +51,17 @@ export const InstallCommand = ({
     try {
       await navigator.clipboard.writeText(command)
     } catch {
+      if (code.current) getSelection()?.selectAllChildren(code.current)
+      setResult('failed')
+
       return
     }
 
-    setIsCopied(true)
+    setResult('copied')
     onCopy?.()
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
-      setIsCopied(false)
+      setResult(null)
     }, COPIED_MS)
   }
 
@@ -71,13 +74,14 @@ export const InstallCommand = ({
       )}
     >
       <span aria-hidden className="text-muted-foreground select-none">
-        {prefix}
+        $
       </span>
       <code
         className={cn(
           'min-w-0 flex-1',
           isMultiline ? 'text-sm leading-relaxed wrap-anywhere' : 'truncate',
         )}
+        ref={code}
       >
         {command}
       </code>
@@ -85,16 +89,19 @@ export const InstallCommand = ({
         aria-label={isCopied ? copiedLabel : copyLabel}
         className="mk-press text-muted-foreground hover:text-foreground hover:bg-muted relative flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors before:absolute before:-inset-1"
         onClick={() => void handleCopy()}
+        title={result === 'failed' ? failedLabel : undefined}
         type="button"
       >
         {isCopied ? (
           <CheckIcon aria-hidden className="text-primary size-4" />
+        ) : result === 'failed' ? (
+          <WarningIcon aria-hidden className="size-4" weight="duotone" />
         ) : (
           <CopyIcon aria-hidden className="size-4" weight="duotone" />
         )}
       </button>
       <span aria-live="polite" className="sr-only">
-        {isCopied ? copiedLabel : ''}
+        {isCopied ? copiedLabel : result === 'failed' ? failedLabel : ''}
       </span>
     </Card>
   )

@@ -8,12 +8,8 @@ import {
 } from '@phosphor-icons/react/ssr'
 import { Toggle } from '@vitnode/core/components/ui/toggle'
 
-import {
-  definePlayground,
-  PlaygroundSelect,
-  PlaygroundText,
-  unlessDefault,
-} from '../shell'
+import { iconText } from '../icon-text'
+import { definePlayground, unlessDefault } from '../shell'
 
 /** Each icon with the name an icon-only toggle announces. */
 const ICONS = {
@@ -66,27 +62,11 @@ export default definePlayground<Values>({
   controls: {
     variant: { kind: 'select' },
     size: { kind: 'select' },
-    children: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <div className="flex flex-col gap-2">
-          <PlaygroundText
-            id={id}
-            onChange={(children) => set({ children })}
-            placeholder="Empty for an icon-only toggle"
-            value={values.children}
-          />
-          <div className="w-48">
-            <PlaygroundSelect
-              id={`${id}-icon`}
-              onChange={(icon) => set({ icon: icon as IconName })}
-              options={['none', ...Object.keys(ICONS)]}
-              value={values.icon}
-            />
-          </div>
-        </div>
-      ),
-    },
+    children: iconText({
+      icons: ICONS,
+      label: 'Toggle icon',
+      placeholder: 'Empty for an icon-only toggle',
+    }),
     defaultPressed: { kind: 'boolean' },
     disabled: { kind: 'boolean' },
   },

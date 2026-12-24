@@ -86,7 +86,7 @@
 .sa-heading button {
   color: var(--muted-foreground);
 }
-.sa-heading button:disabled {
+.sa-heading button[aria-disabled='true'] {
   opacity: 0.45;
   cursor: default;
 }
@@ -159,7 +159,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .sa-options button[aria-pressed='false']:hover,
-  .sa-heading button:enabled:hover {
+  .sa-heading button:not([aria-disabled='true']):hover {
     color: var(--accent-foreground);
     background: var(--accent);
   }
@@ -171,7 +171,7 @@
       background-color 160ms ease-out,
       color 160ms ease-out;
   }
-  .sa-demo button:enabled:active {
+  .sa-demo button:enabled:not([aria-disabled='true']):active {
     transform: scale(0.97);
   }
   .sa-sheet li span {

@@ -15,6 +15,7 @@ import {
 } from "@/lib/site-settings";
 import { loadPublicSiteSettings } from "@/lib/site-settings.server";
 import { canBypassSiteOffline, loadSiteStatus } from "@/lib/site-status.server";
+import { json } from "@/modules/openapi";
 
 const zodPublicSiteSettingsResponse = zodPublicSiteSettings.extend({
   navigation: zodPublicSiteNavigation.optional(),
@@ -42,12 +43,7 @@ export const siteSettingsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": { schema: zodPublicSiteSettingsResponse },
-        },
-        description: "Public General settings",
-      },
+      200: json(zodPublicSiteSettingsResponse, "Public General settings"),
     },
   },
   handler: async c => {

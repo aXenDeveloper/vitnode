@@ -5,6 +5,7 @@ import { buildRoute } from "@/builders";
 import { core_roles } from "@/database/roles";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveRoleNames } from "@/lib/resolve-role-names";
+import { json } from "@/modules/openapi";
 
 import { roleAdminColumns, roleAdminSchema } from "../lib/role-read";
 
@@ -20,27 +21,16 @@ export const showRoleAdminRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: roleAdminSchema,
-          },
-        },
-        description: "Role found",
-      },
+      200: json(roleAdminSchema, "Role found"),
       403: {
         description: "Access Denied",
       },
-      404: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              error: z.string(),
-            }),
-          },
-        },
-        description: "Role not found",
-      },
+      404: json(
+        z.object({
+          error: z.string(),
+        }),
+        "Role not found",
+      ),
     },
   },
   handler: async c => {

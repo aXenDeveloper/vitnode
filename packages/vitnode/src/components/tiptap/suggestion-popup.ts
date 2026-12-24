@@ -1,4 +1,7 @@
-import type { SuggestionProps } from "@tiptap/suggestion";
+import type {
+  SuggestionKeyDownProps,
+  SuggestionProps,
+} from "@tiptap/suggestion";
 
 import React from "react";
 
@@ -59,4 +62,74 @@ export const useActiveDescendant = ({
       textbox.removeAttribute("aria-controls");
     };
   }, [activeId, listId, textbox]);
+};
+
+export interface SuggestionListRef {
+  onKeyDown: (props: SuggestionKeyDownProps) => boolean;
+}
+
+/** The active option, its keyboard control and its ids, shared by the suggestion lists. */
+export const useSuggestionList = <TItem>({
+  items,
+  onSelect,
+  ref,
+  textbox,
+}: {
+  items: TItem[];
+  onSelect: (item: TItem) => void;
+  ref: React.Ref<SuggestionListRef> | undefined;
+  textbox: HTMLElement | undefined;
+}) => {
+  const [activeIndex, setActiveIndex] = React.useState(0);
+  const [renderedItems, setRenderedItems] = React.useState(items);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const baseId = React.useId();
+  const listId = `${baseId}-list`;
+  const optionIdOf = (index: number) => `${baseId}-option-${index}`;
+
+  if (renderedItems !== items) {
+    setRenderedItems(items);
+    setActiveIndex(0);
+  }
+
+  React.useImperativeHandle(ref, () => ({
+    onKeyDown: ({ event }) => {
+      if (items.length === 0) return false;
+
+      if (event.key === "ArrowUp") {
+        setActiveIndex(current => (current + items.length - 1) % items.length);
+
+        return true;
+      }
+
+      if (event.key === "ArrowDown") {
+        setActiveIndex(current => (current + 1) % items.length);
+
+        return true;
+      }
+
+      if (event.key === "Enter" || event.key === "Tab") {
+        const item = items[activeIndex];
+        if (item) onSelect(item);
+
+        return true;
+      }
+
+      return false;
+    },
+  }));
+
+  useActiveDescendant({
+    activeId: items[activeIndex] ? optionIdOf(activeIndex) : undefined,
+    listId,
+    textbox,
+  });
+
+  React.useEffect(() => {
+    listRef.current
+      ?.querySelector("[data-active='true']")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
+
+  return { activeIndex, listId, listRef, optionIdOf, setActiveIndex };
 };

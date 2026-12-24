@@ -5,7 +5,6 @@ import {
   toSingleQuotedLiteral,
 } from "./resolve.js";
 
-/** Where the generated file imports its type from. */
 const TYPES_SPECIFIER = "@vitnode/core/routing";
 
 const HEADER = `/* oxlint-disable */
@@ -37,11 +36,8 @@ const FOOTER = ` as const satisfies readonly PluginRouteDeclarationSource[]
 `;
 
 /**
- * The static imports of each plugin's route declarations.
- *
- * Numbered rather than named after the plugin, because a package name contains
- * characters an identifier may not - and a positional name that is only ever
- * used a few lines below is easier to check than an escaping rule.
+ * The static imports of each plugin's route declarations, numbered because a
+ * package name contains characters an identifier may not.
  */
 const importLines = (
   modules: readonly ResolvedPluginRoutesModule[],
@@ -74,15 +70,8 @@ const sourcesLiteral = (
 };
 
 /**
- * The source of an app's plugin route registry.
- *
- * A string rather than a file, so the one part of this that has to be exactly
- * reproducible is a pure function of its input and can be asserted byte for
- * byte. Writing it - and deciding whether it changed - belongs to the build tool
- * that has a filesystem.
- *
- * Sorted and de-duplicated on the way in, so "same configuration, same bytes" is
- * a property of this function rather than a promise about how it is called.
+ * The source of an app's plugin route registry, sorted and de-duplicated so the
+ * same configuration gives the same bytes.
  */
 export const generatePluginRoutesSource = (
   modules: readonly ResolvedPluginRoutesModule[],

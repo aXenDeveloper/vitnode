@@ -39,7 +39,7 @@ const RolesReveal = ({ children }: { children: React.ReactNode }) => {
         "grid transition-[grid-template-rows,opacity,translate] motion-reduce:translate-y-0 motion-reduce:transition-opacity",
         open
           ? "translate-y-0 grid-rows-[1fr] opacity-100 duration-250 ease-[cubic-bezier(0.32,0.72,0,1)]"
-          : "-translate-y-1 grid-rows-[0fr] opacity-0 duration-180 ease-[cubic-bezier(0.4,0,1,1)]",
+          : "-translate-y-1 grid-rows-[0fr] opacity-0 duration-180 ease-[cubic-bezier(0.32,0.72,0,1)]",
       )}
       inert={!open}
     >

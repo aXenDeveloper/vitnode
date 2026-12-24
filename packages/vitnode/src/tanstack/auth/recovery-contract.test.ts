@@ -16,10 +16,9 @@ describe("reset-request results", () => {
   });
 
   it("answers the same way whether or not the address exists", () => {
-    // Not a tautology: the API returns 201 for an unknown address, for a known
-    // one, and for a known one it decided not to email because a link was already
-    // requested in the last five minutes. One status, one result, nothing to
-    // enumerate.
+    // The API returns 201 for an unknown address, a known one, and one it did
+    // not email because a link was requested in the last five minutes: nothing
+    // to enumerate.
     expect(passwordResetRequestResultFromStatus(201)).toEqual({ ok: true });
   });
 
@@ -70,9 +69,8 @@ describe("change-password results", () => {
   });
 
   it("reads a 400 as a link that cannot be used", () => {
-    // The API looks the row up by userId AND token AND an unexpired expiresAt, so
-    // a wrong link, a spent link and a link older than thirty minutes are one
-    // status - and "ask for a fresh one" is the answer to all three.
+    // A wrong link, a spent one and one older than thirty minutes are one
+    // status.
     expect(changePasswordResultFromStatus(400)).toEqual({
       ok: false,
       reason: "invalid_token",

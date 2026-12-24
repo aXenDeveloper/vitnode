@@ -80,10 +80,8 @@ export const createContentLocalizedService = <
     create: async ({ shared, translation }, options = {}) => {
       const locale = options.locale ?? defaultLocale;
 
-      // A record always starts in its default language. Creating it straight
-      // into Polish would leave the default translation missing - the one thing
-      // the invariant above promises is always there - and every later stage
-      // would need a "unless it was created in another locale" branch.
+      // A record always starts in its default language, so the default
+      // translation is always there and no later stage needs a special case.
       if (locale.toLowerCase() !== defaultLocale.toLowerCase()) {
         throw new ContentEngineError(
           `A ${contentTypeName(definition.id)} is created in its default locale "${defaultLocale}", not "${locale}". Create it first, then add the "${locale}" translation.`,
@@ -94,18 +92,15 @@ export const createContentLocalizedService = <
       const run = async (
         tx: ContentDatabase,
       ): Promise<ContentLocalizedCreateResult<TDefinition>> => {
-        // Resolved inside the transaction, so a default language that has just
-        // been removed rolls the base insert back with it rather than leaving an
-        // untranslatable row behind.
+        // Resolved inside the transaction, so a default language that was just
+        // removed rolls the base insert back too.
         const language = await translations.resolveDefaultLanguage({ tx });
 
         const row = await service.create(shared, { tx });
 
-        // Through the editorial layer when there is one and an actor to attribute
-        // it to, so the default translation's first values are restorable rather
-        // than being the one state no revision ever recorded. Same transaction
-        // either way: the base row and its default translation still commit or
-        // roll back together.
+        // Through the editorial layer when there is one and an actor, so the
+        // default translation's first values have a revision. Same transaction
+        // either way.
         if (editorial && options.actor) {
           const outcome = await editorial.create(
             row.id,

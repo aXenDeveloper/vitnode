@@ -78,9 +78,8 @@ ${body(`[
   });
 
   /**
-   * The property the whole design rests on: a page module is never named by the
-   * app. Only the plugin's small declaration module is imported, and every page
-   * is reached through the `import()` inside that plugin's own `lazy()` call.
+   * A page module is never named by the app: every page is reached through the
+   * `import()` inside the plugin's own `lazy()` call.
    */
   it("names no page module, and contains no dynamic import at all", () => {
     const source = generatePluginRoutesSource(modules("@vitnode/example"));

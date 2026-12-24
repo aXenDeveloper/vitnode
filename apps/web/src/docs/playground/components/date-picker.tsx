@@ -84,17 +84,9 @@ export default definePlayground<Values>({
       ),
     },
     calendarProps: {
-      kind: 'custom',
-      render: ({ id, set, values }) => (
-        <PlaygroundSelect
-          id={id}
-          onChange={(calendarProps) =>
-            set({ calendarProps: calendarProps as Values['calendarProps'] })
-          }
-          options={['none', 'birthday']}
-          value={values.calendarProps}
-        />
-      ),
+      kind: 'select',
+      options: ['none', 'birthday'],
+      showType: true,
     },
     disabled: { kind: 'boolean' },
   },

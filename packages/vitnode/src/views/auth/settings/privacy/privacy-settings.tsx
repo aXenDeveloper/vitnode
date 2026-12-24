@@ -29,13 +29,14 @@ export const PrivacySettings = ({
 }) => {
   const t = useTranslations("core.auth.settings.overview");
   const tErrors = useTranslations("core.global.errors");
-  const [isSaving, setIsSaving] = React.useState(false);
+  const [saving, setSaving] = React.useState<boolean | null>(null);
   const labelId = React.useId();
   const descId = React.useId();
   const reasonId = React.useId();
   const lockedReason = policy === "allowed" ? null : t(LOCKED_REASON[policy]);
   const checked =
-    policy === "forced" || (policy === "allowed" && hideOnlineStatus);
+    policy === "forced" ||
+    (policy === "allowed" && (saving ?? hideOnlineStatus));
 
   const control = (
     <Switch
@@ -43,11 +44,11 @@ export const PrivacySettings = ({
       aria-labelledby={labelId}
       checked={checked}
       className={lockedReason ? "pointer-events-none" : undefined}
-      disabled={isSaving || lockedReason !== null}
+      disabled={saving !== null || lockedReason !== null}
       onCheckedChange={async next => {
-        setIsSaving(true);
+        setSaving(next);
         const result = await onUpdate({ hideOnlineStatus: next });
-        setIsSaving(false);
+        setSaving(null);
 
         if (result.error) {
           toast.error(tErrors("title"), {

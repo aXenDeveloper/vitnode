@@ -4,6 +4,7 @@ import { z } from "zod";
 import { buildRoute } from "@/builders";
 import { core_ai_user_overrides } from "@/database/ai";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 import { decimalOrNull } from "../lib/decimal-or-null";
 
@@ -15,22 +16,18 @@ export const getAiUserOverrideAdminRoute = buildRoute({
     path: "/access/users/{userId}",
     request: { params: z.object({ userId: z.coerce.number().int() }) },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({
-              override: z
-                .object({
-                  blocked: z.boolean(),
-                  monthlyPoints: z.string().nullable(),
-                  unlimited: z.boolean(),
-                })
-                .nullable(),
-            }),
-          },
-        },
-        description: "AI exception of a user",
-      },
+      200: json(
+        z.object({
+          override: z
+            .object({
+              blocked: z.boolean(),
+              monthlyPoints: z.string().nullable(),
+              unlimited: z.boolean(),
+            })
+            .nullable(),
+        }),
+        "AI exception of a user",
+      ),
     },
   },
   handler: async c => {

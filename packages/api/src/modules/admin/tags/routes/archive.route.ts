@@ -10,7 +10,7 @@ import {
 } from "@/events/content-tags";
 import { writeAuditLog } from "@/lib/audit/write";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
-import { json } from "@/modules/moderation/moderation.schema";
+import { json, jsonBody } from "@/modules/openapi";
 import { queueContentTagReindex } from "@/modules/tags/tasks/tags.tasks";
 
 import { tagErrorResponse } from "../lib/tag-errors";
@@ -62,10 +62,7 @@ export const archiveTagAdminRoute = buildRoute({
       "Archive (`archived: true`) or restore a tag (Admin only). An archived tag leaves the picker, record chips and suggestions; its associations and revision history stay, and restoring brings them back.",
     request: {
       params: tagIdParams,
-      body: {
-        required: true,
-        content: { "application/json": { schema: archiveBody } },
-      },
+      body: jsonBody(archiveBody),
     },
     responses: {
       200: json(adminTagWriteSchema, "Tag archived or restored"),

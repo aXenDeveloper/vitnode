@@ -8,6 +8,7 @@ import { useFormatter, useLocale, useTranslations } from "use-intl";
 
 import type { AdminRoleSearch } from "@/views/admin/views/core/users/roles/roles-query";
 
+import { OptionsError } from "@/components/options-error";
 import { RoleFormat } from "@/components/role-format";
 import { resolveRoleName } from "@/components/role-name";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,10 @@ const RoleRow = ({
   const t = useTranslations("admin.role_automation.roles_dialog");
   const primaryCell = (
     <label className={cn(CELL, blockedPrimary && "cursor-not-allowed")}>
-      <span className="sr-only">{t("primary_label", { role: name })}</span>
+      <span className="sr-only">
+        {t("primary_label", { role: name })}
+        {blockedPrimary ? ` ${blockedPrimary}` : null}
+      </span>
       <RadioGroupItem disabled={!!blockedPrimary} value={String(role.id)} />
     </label>
   );
@@ -130,7 +134,12 @@ const useRoleRows = ({
   const [query, setQuery] = React.useState("");
   const [search, setSearch] = React.useState("");
   const searchLater = useDebouncedCallback(setSearch, 300);
-  const { data: options, isFetching } = useQuery({
+  const {
+    data: options,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     gcTime: 0,
     placeholderData: keepPreviousData,
     queryFn: async () => await searchRoles(search),
@@ -160,7 +169,9 @@ const useRoleRows = ({
   ];
 
   return {
+    hasFailed: isError && !options,
     isFetching,
+    onRetry: () => void refetch(),
     onSearch: (value: string) => {
       setQuery(value);
       searchLater(value);
@@ -283,12 +294,14 @@ const UserRolesForm = ({
   const replacesTemporary =
     hasTemporaryPrimary && draft.primaryId !== initial.primaryId;
   const waits = replacesTemporary && draft.waits === true;
-  const { isFetching, onSearch, query, rows } = useRoleRows({
-    draft,
-    initial,
-    knownRoles,
-    searchRoles,
-  });
+  const { hasFailed, isFetching, onRetry, onSearch, query, rows } = useRoleRows(
+    {
+      draft,
+      initial,
+      knownRoles,
+      searchRoles,
+    },
+  );
 
   const noteOf = (roleId: number): React.ReactNode => {
     if (waits && roleId === draft.primaryId) {
@@ -431,7 +444,14 @@ const UserRolesForm = ({
                   role={role}
                 />
               );
-            }) ?? <RowsSkeleton />}
+            }) ??
+              (hasFailed ? (
+                <li>
+                  <OptionsError onRetry={onRetry} />
+                </li>
+              ) : (
+                <RowsSkeleton />
+              ))}
             {rows?.length === 0 ? (
               <li className="text-muted-foreground flex min-h-24 items-center justify-center text-sm">
                 {t("no_results")}

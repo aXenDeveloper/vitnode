@@ -42,6 +42,7 @@ import { elapsedShare } from "./standing";
 import {
   LiftLabel,
   reasonTextOf,
+  RestrictionStatus,
   SuspensionLength,
   SuspensionNode,
   SuspensionTitle,
@@ -311,7 +312,6 @@ const SuspensionBody = ({
   suspension: StandingSuspension;
 }) => {
   const t = useTranslations("core.moderation.profile_card.sheet");
-  const tCard = useTranslations("core.moderation.profile_card");
   const tSanctions = useTranslations("core.moderation.warn.sanctions");
   const tList = useTranslations("core.moderation.warn.list");
   const tStatus = useTranslations("core.moderation.account_status");
@@ -335,17 +335,7 @@ const SuspensionBody = ({
               FEEDBACK_TONE_TEXT.destructive,
             )}
           >
-            {suspension.type === "suspension"
-              ? endsAt
-                ? tCard("suspended_until", {
-                    relative: format.relativeTime(endsAt, now),
-                  })
-                : tCard("suspended_indefinitely")
-              : endsAt
-                ? tCard(`restricted_until.${suspension.type}`, {
-                    relative: format.relativeTime(endsAt, now),
-                  })
-                : tCard(`restricted_indefinitely.${suspension.type}`)}
+            <RestrictionStatus restriction={suspension} />
           </p>
           {served === null ? (
             <p className="text-muted-foreground text-sm leading-relaxed text-pretty">

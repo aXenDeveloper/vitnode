@@ -5,7 +5,6 @@ import type { ColumnDef } from "@/components/table/data-table-content";
 
 import { DateFormat } from "@/components/date-format";
 import { ContentDataTable } from "@/components/table/content";
-import { DataTableNavigationProvider } from "@/components/table/navigation";
 import {
   readTableOrder,
   readTablePage,
@@ -15,6 +14,7 @@ import {
 import type { Device } from "./devices-query";
 import type { RevokeDevice } from "./devices-revoke";
 
+import { SettingsTable } from "../settings-table";
 import { deviceIcons, DeviceName } from "./device-item";
 import { RevokeDeviceButton } from "./revoke-device-button";
 
@@ -30,7 +30,6 @@ export const OtherDevicesTable = ({
 }) => {
   const t = useTranslations("core.auth.settings.devices");
   const prefix = React.useId();
-  const table = React.useRef<HTMLDivElement>(null);
   // This list can appear under any settings URL. Keep its controls local.
   const [searchParams, setSearchParams] = React.useState(
     () => new URLSearchParams({ first: String(PAGE_SIZES[0]) }),
@@ -124,47 +123,36 @@ export const OtherDevicesTable = ({
   ];
 
   return (
-    <DataTableNavigationProvider
-      value={{
-        navigate: next => {
-          // A shorter last page would leave the next settings section in view.
-          const element = table.current;
-          if (element && element.getBoundingClientRect().top < 0) {
-            element.scrollIntoView({ block: "start", behavior: "instant" });
-          }
-          setSearchParams(new URLSearchParams(next));
-        },
-        searchParams,
-      }}
+    <SettingsTable
+      onSearchParamsChange={setSearchParams}
+      searchParams={searchParams}
     >
-      <div className="-mx-4 scroll-mt-32 sm:-mx-5 md:scroll-mt-20" ref={table}>
-        <ContentDataTable
-          aria-label={t("other_devices")}
-          columns={columns}
-          edges={edges}
-          id="other-devices-table"
-          order={{
-            defaultOrder: DEFAULT_ORDER,
-            columns: ["browser", "lastSeen", "expiresAt"],
-          }}
-          pageInfo={
-            devices.length > PAGE_SIZES[0]
-              ? {
-                  count: edges.length,
-                  currentPage: page,
-                  endCursor: null,
-                  hasNextPage: page < totalPages,
-                  hasPreviousPage: page > 1,
-                  pageSize,
-                  startCursor: null,
-                  totalCount: devices.length,
-                  totalPages,
-                }
-              : undefined
-          }
-          pageSizeOptions={PAGE_SIZES}
-        />
-      </div>
-    </DataTableNavigationProvider>
+      <ContentDataTable
+        aria-label={t("other_devices")}
+        columns={columns}
+        edges={edges}
+        id="other-devices-table"
+        order={{
+          defaultOrder: DEFAULT_ORDER,
+          columns: ["browser", "lastSeen", "expiresAt"],
+        }}
+        pageInfo={
+          devices.length > PAGE_SIZES[0]
+            ? {
+                count: edges.length,
+                currentPage: page,
+                endCursor: null,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1,
+                pageSize,
+                startCursor: null,
+                totalCount: devices.length,
+                totalPages,
+              }
+            : undefined
+        }
+        pageSizeOptions={PAGE_SIZES}
+      />
+    </SettingsTable>
   );
 };

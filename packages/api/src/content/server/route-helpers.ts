@@ -40,11 +40,8 @@ export const contentIdentifier = <
 };
 
 /**
- * The validated payload, re-read through the very schema that produced it.
- *
- * `c.req.valid()` cannot infer through a generic route config, which is what
- * every Content Engine route is. This keeps the handlers cast-free and
- * correctly typed.
+ * The validated payload, re-read through the schema that produced it, as
+ * `c.req.valid()` cannot infer through a generic route config.
  */
 export const readJson = async <TValue>(
   c: Context,
@@ -73,14 +70,10 @@ export const jsonResponse = (schema: z.ZodType, description: string) => ({
 });
 
 /**
- * Turns a bare repository result into the outcome the effects expect.
- *
- * The path a localized content type **without** `editorial` takes, for every
- * mutation including publish and unpublish: there is no history to write, so
- * there is no revision id - but the event still fires, because
- * `translation_published` and friends are gated on localization and
- * publication, not on editorial. With `editorial` the service produces a
- * richer outcome itself and this is not used.
+ * Turns a bare repository result into the outcome the effects expect, for every
+ * mutation of a localized content type without `editorial`: there is no
+ * revision id, but `translation_published` and friends still fire, as they are
+ * gated on localization and publication only.
  */
 export const plainOutcome = <TDefinition>(
   operation: ContentTranslationEditorialOutcome<TDefinition>["operation"],

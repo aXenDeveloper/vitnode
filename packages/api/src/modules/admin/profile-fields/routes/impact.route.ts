@@ -3,13 +3,9 @@ import { z } from "@hono/zod-openapi";
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { readProfileFieldDefinition } from "@/lib/profile-fields/service.server";
+import { json } from "@/modules/openapi";
 
-import {
-  answerCounts,
-  errorSchema,
-  idParams,
-  json,
-} from "../lib/definition-input";
+import { answerCounts, errorSchema, idParams } from "../lib/definition-input";
 
 export const profileFieldImpactAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.profile_fields.canView,

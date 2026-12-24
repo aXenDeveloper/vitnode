@@ -62,17 +62,13 @@ export interface AuthApiJsonOrText<TBody> extends AuthApiJson<TBody> {
 }
 
 /**
- * The calls an auth transport makes, as requests rather than as results.
+ * The calls an auth transport makes, as requests rather than as results. A
+ * requester picks the fetcher and whether the answer's cookies may be relayed;
+ * this module maps every answer, so the browser and server adapters cannot
+ * drift apart.
  *
- * A requester says *where* a call goes and *how* it travels - which fetcher,
- * and whether the answer's cookies may be relayed. Everything after the answer
- * arrives - the status mapping, the bodies read off the finite cases, the
- * failures that must not throw - is this module's, so the browser adapter and
- * the server one cannot drift apart.
- *
- * Generic in the session payload alone: `SessionApi` is inferred from the route
- * the adapter actually calls, and a requester that erased it would erase that
- * type for every consumer of `readSession`.
+ * Generic in the session payload, so `SessionApi` stays inferred from the route
+ * the adapter calls.
  */
 export interface AuthApiRequester<TSession> {
   cancelDeletionSignIn: (
@@ -141,9 +137,6 @@ export interface AuthActions {
 export interface AuthOperations<TSession> extends AuthActions {
   readSession: () => Promise<TSession>;
 }
-
-/** The `url` a start answer carries, with no assumption that it carries one. */
-const startUrlOf = (body: { url?: unknown }): unknown => body.url;
 
 const startPasskeyCeremony = async (
   call: () => Promise<AuthApiJson<PasskeySignInOptionsBody>>,
@@ -330,12 +323,11 @@ export const createAuthOperations = <TSession>(
       return ssoStartResultFromStatus(response.status, undefined);
     }
 
-    // `json()` rather than a swallowing read: a 200 whose body is not the
-    // documented one is a broken API, not a missing provider, and the throw is
-    // what the caller has always seen.
+    // `json()` throws on purpose: a 200 without the documented body is a broken
+    // API, not a missing provider.
     return ssoStartResultFromStatus(
       response.status,
-      startUrlOf(await response.json()),
+      (await response.json()).url,
     );
   },
 

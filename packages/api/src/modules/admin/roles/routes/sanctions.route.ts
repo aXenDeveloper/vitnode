@@ -8,7 +8,6 @@ import { SanctionError } from "@/lib/moderation/sanctions/write";
 import { SANCTION_TYPES } from "@/lib/moderation/warnings";
 import {
   errorSchema,
-  json,
   reportPersonSchema,
 } from "@/modules/moderation/moderation.schema";
 import {
@@ -16,6 +15,7 @@ import {
   revokeSchema,
   sanctionInputSchema,
 } from "@/modules/moderation/warnings.schema";
+import { json } from "@/modules/openapi";
 
 import {
   applyRoleSanction,

@@ -43,13 +43,7 @@ export const useCatalogDraggable = ({
     id: catalogDraggableId(type),
   });
 
-/**
- * The Layout section's one entry, dragged the way a block is.
- *
- * There is only ever one of these on screen, so it needs no id of its own
- * beyond a constant: an area carries no type, and what lands is a new empty
- * area rather than anything the registry knows about.
- */
+/** Only one is ever on screen, so its draggable id is a constant. */
 export const useAreaCatalogDraggable = (): CatalogDraggable =>
   useCatalogEntryDraggable({
     data: { kind: "catalog-area" },

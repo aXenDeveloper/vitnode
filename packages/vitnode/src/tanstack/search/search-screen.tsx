@@ -3,7 +3,10 @@ import React from "react";
 
 import { PageTitle } from "@/components/ui/page-title";
 import { SearchControlsContent } from "@/views/search/search-controls-content";
-import { normalizeSearchTags } from "@/views/search/search-params";
+import {
+  normalizeSearchTags,
+  normalizeSearchTerm,
+} from "@/views/search/search-params";
 
 import type { SearchRouteData } from "./search-route";
 
@@ -43,11 +46,17 @@ export const SearchRouteContent = ({
   // URL that only echoes it back (after a tag change navigates) must not reset
   // them. A term the controls did not type - the header search, back/forward
   // to another term - starts them over.
+  // `params` still holds the old term until the loader finishes, so only a
+  // change of the URL's term counts.
   const [appliedTerm, setAppliedTerm] = React.useState(term);
+  const [urlTerm, setUrlTerm] = React.useState(term);
   const [generation, setGeneration] = React.useState(0);
-  if (term !== appliedTerm) {
-    setAppliedTerm(term);
-    setGeneration(value => value + 1);
+  if (term !== urlTerm) {
+    setUrlTerm(term);
+    if (term !== appliedTerm) {
+      setAppliedTerm(term);
+      setGeneration(value => value + 1);
+    }
   }
 
   return (
@@ -62,7 +71,7 @@ export const SearchRouteContent = ({
           }
           key={generation}
           onSearchChange={next => {
-            setAppliedTerm(next);
+            setAppliedTerm(normalizeSearchTerm(next) ?? "");
             replaceSearchInUrl(next);
           }}
           // Tags live in the URL: a shared link, back/forward and "clear all"

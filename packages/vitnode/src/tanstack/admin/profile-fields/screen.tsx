@@ -1,5 +1,6 @@
 import {
   ArchiveIcon,
+  ArrowClockwiseIcon,
   ListBulletsIcon,
   PlusIcon,
 } from "@phosphor-icons/react/ssr";
@@ -148,6 +149,7 @@ const ProfileFieldsScreen = ({
               }}
               variant="outline"
             >
+              <ArrowClockwiseIcon aria-hidden />
               {t("load_error.retry")}
             </Button>
           </EmptyContent>

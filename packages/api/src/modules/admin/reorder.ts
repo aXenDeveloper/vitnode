@@ -3,15 +3,10 @@ import type { PgColumn } from "drizzle-orm/pg-core";
 import { z } from "@hono/zod-openapi";
 import { sql } from "drizzle-orm";
 
+import { jsonBody } from "@/modules/openapi";
+
 export const reorderRequest = {
-  body: {
-    required: true,
-    content: {
-      "application/json": {
-        schema: z.object({ ids: z.array(z.number().int()).min(1) }),
-      },
-    },
-  },
+  body: jsonBody(z.object({ ids: z.array(z.number().int()).min(1) })),
 };
 
 // Removing a matched ID makes a duplicate fail the same check as an unknown ID.

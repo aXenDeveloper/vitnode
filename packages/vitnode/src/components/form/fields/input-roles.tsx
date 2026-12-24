@@ -6,14 +6,13 @@ import { useLocale, useTranslations } from "use-intl";
 import { RoleFormat } from "@/components/role-format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FormMessage } from "@/components/ui/form";
+import { FormControl } from "@/components/ui/form";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { RoleOption, RoleSearch } from "./roles";
 
 import { AsyncPicker } from "../common/async-picker";
-import { AutoFormDesc } from "../common/desc";
-import { AutoFormLabel } from "../common/label";
+import { AutoFormFieldFrame } from "../common/field-frame";
 import { roleOptionName } from "./roles";
 
 export type { RoleOption, RoleSearch };
@@ -56,12 +55,8 @@ export const AutoFormRoles = ({
   disabled,
   excludeIds = [],
   field,
-  // oxlint-disable-next-line no-unused-vars
-  itemParams,
   label,
   labelRight,
-  // oxlint-disable-next-line no-unused-vars
-  multiLang,
   multiple = false,
   otherProps,
   placeholder,
@@ -94,69 +89,54 @@ export const AutoFormRoles = ({
     field.onChange(multiple ? ids.filter(item => item !== id) : null);
   };
 
-  const label_ = !!label && (
-    <AutoFormLabel
+  const picker = (
+    <FormControl>
+      <AsyncPicker<RoleOption>
+        disabled={disabled}
+        invalid={otherProps["aria-invalid"]}
+        onSelect={option => {
+          setKnown(seen => ({ ...seen, [option.id]: option }));
+
+          if (!multiple) {
+            field.onChange(option.id);
+
+            return;
+          }
+
+          field.onChange(
+            ids.includes(option.id)
+              ? ids.filter(item => item !== option.id)
+              : [...ids, option.id],
+          );
+        }}
+        renderOption={option => <RoleLabel id={option.id} role={option} />}
+        search={async value =>
+          (await search(value)).filter(role => !excludeIds.includes(role.id))
+        }
+        searchPlaceholder={searchPlaceholder}
+        selectedIds={ids}
+        trigger={
+          !multiple && ids.length > 0 ? (
+            <RoleLabel id={ids[0]} role={known[ids[0]]} />
+          ) : (
+            <span className="text-muted-foreground truncate">
+              {placeholder ?? t("select_option")}
+            </span>
+          )
+        }
+      />
+    </FormControl>
+  );
+
+  return (
+    <AutoFormFieldFrame
+      description={description}
       isOptional={otherProps.isOptional}
+      label={label}
       labelRight={labelRight}
       tip={tip}
     >
-      {label}
-    </AutoFormLabel>
-  );
-
-  const picker = (
-    <AsyncPicker<RoleOption>
-      disabled={disabled}
-      invalid={otherProps["aria-invalid"]}
-      onSelect={option => {
-        setKnown(seen => ({ ...seen, [option.id]: option }));
-
-        if (!multiple) {
-          field.onChange(option.id);
-
-          return;
-        }
-
-        field.onChange(
-          ids.includes(option.id)
-            ? ids.filter(item => item !== option.id)
-            : [...ids, option.id],
-        );
-      }}
-      renderOption={option => <RoleLabel id={option.id} role={option} />}
-      search={async value =>
-        (await search(value)).filter(role => !excludeIds.includes(role.id))
-      }
-      searchPlaceholder={searchPlaceholder}
-      selectedIds={ids}
-      trigger={
-        !multiple && ids.length > 0 ? (
-          <RoleLabel id={ids[0]} role={known[ids[0]]} />
-        ) : (
-          <span className="text-muted-foreground truncate">
-            {placeholder ?? t("select_option")}
-          </span>
-        )
-      }
-    />
-  );
-
-  if (!multiple) {
-    return (
-      <>
-        {label_}
-        {picker}
-        {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-        <FormMessage />
-      </>
-    );
-  }
-
-  return (
-    <>
-      {label_}
-
-      {ids.length > 0 && (
+      {multiple && ids.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {ids.map(id => (
             <li key={id}>
@@ -182,8 +162,6 @@ export const AutoFormRoles = ({
       )}
 
       {picker}
-      {!!description && <AutoFormDesc>{description}</AutoFormDesc>}
-      <FormMessage />
-    </>
+    </AutoFormFieldFrame>
   );
 };

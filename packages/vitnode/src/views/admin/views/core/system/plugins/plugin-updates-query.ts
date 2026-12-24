@@ -8,7 +8,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { manifest } from "@vitnode/api/manifest";
 
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import { installedPluginsQueryKey } from "./plugins-query";
 
@@ -25,11 +25,7 @@ export const fetchPluginUpdates: PluginUpdatesFetcher = async () => {
     path: "/updates",
   });
 
-  if (!response.ok) {
-    throw new AdminRequestError(response.status, "the plugin update status");
-  }
-
-  return await response.json();
+  return await readAdminJson(response, "the plugin update status");
 };
 
 export const pluginUpdatesQueryKey = [

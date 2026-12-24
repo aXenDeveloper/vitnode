@@ -38,8 +38,9 @@ import {
 } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
-import { formatShortNumber } from "@/components/ui/short-number";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingNumber } from "@/components/ui/sliding-number";
+import { countFormatter } from "@/components/ui/sliding-number-utils";
 import { TooltipWithContent } from "@/components/ui/tooltip";
 import { NOTIFICATION_SETTINGS_HREF } from "@/views/notifications/notifications-query";
 
@@ -307,7 +308,7 @@ const FollowPanel = ({
           {state.following ? t("panel.title_following") : t("panel.title")}
         </h2>
         <button
-          className="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm tabular-nums underline-offset-4 hover:underline"
+          className="text-muted-foreground hover:text-foreground relative flex items-center gap-1.5 text-sm tabular-nums underline-offset-4 hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-3"
           onClick={onOpenFollowers}
           type="button"
         >
@@ -564,14 +565,13 @@ const SignedInFollowButton = ({
   }
 
   const state = query.data;
-  const { following } = state;
+  const { followerCount: count, following } = state;
   const pendingAction = mutation.isPending ? mutation.variables : undefined;
   const busy = mutation.isPending;
   // Follow is the call to action; Following settles into an outline once the
   // beat has played, so the whole group changes color together.
   const variant = following && beat === "idle" ? "outline" : "default";
-  const count = formatShortNumber(state.followerCount, { locale });
-  const countLabel = t("followers_label", { count: state.followerCount });
+  const countLabel = t("followers_label", { count });
   const iconSize = size === "default" ? "icon" : "icon-sm";
 
   const toggle = (
@@ -583,12 +583,8 @@ const SignedInFollowButton = ({
       iconOnly={iconOnly}
       messages={messages}
       onToggle={() => {
-        if (following) {
-          mutation.mutate({ kind: "unfollow" });
-
-          return;
-        }
-        play(mutation.mutateAsync({ kind: "follow" }));
+        if (following) mutation.mutate({ kind: "unfollow" });
+        else play(mutation.mutateAsync({ kind: "follow" }));
       }}
       pending={
         pendingAction?.kind === "follow" || pendingAction?.kind === "unfollow"
@@ -632,7 +628,10 @@ const SignedInFollowButton = ({
                 size={size}
                 variant={variant}
               >
-                {count.short}
+                <SlidingNumber
+                  formatter={countFormatter(locale, count >= 1000)}
+                  value={count}
+                />
               </Button>
             </TooltipWithContent>
             {variant === "default" ? <PrimarySeparator /> : null}
@@ -674,7 +673,7 @@ const SignedInFollowButton = ({
         <React.Suspense fallback={null}>
           <FollowersDialog
             config={config}
-            followerCount={state.followerCount}
+            followerCount={count}
             messages={messages}
             onOpenChange={setFollowersOpen}
             open={followersOpen}
@@ -785,26 +784,20 @@ export const ContentFollowButton = ({
 }) => {
   const session = useSessionQuery();
   const userId = session.data?.user?.id;
+  const skeleton = (
+    <Skeleton
+      className={cn(
+        followSkeletonClassName(iconOnly, hideCount, size),
+        className,
+      )}
+    />
+  );
 
   return (
-    <React.Suspense
-      fallback={
-        <Skeleton
-          className={cn(
-            followSkeletonClassName(iconOnly, hideCount, size),
-            className,
-          )}
-        />
-      }
-    >
+    <React.Suspense fallback={skeleton}>
       <RouteMessages namespaces={CONTENT_FOLLOW_NAMESPACES}>
         {session.isPending ? (
-          <Skeleton
-            className={cn(
-              followSkeletonClassName(iconOnly, hideCount, size),
-              className,
-            )}
-          />
+          skeleton
         ) : userId === undefined ? (
           <GuestFollowButton
             className={className}

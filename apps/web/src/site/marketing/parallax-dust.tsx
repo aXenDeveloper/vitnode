@@ -109,13 +109,7 @@ const usePointerParallax = (isMounted: boolean) => {
   return ref
 }
 
-export const ParallaxDust = ({
-  className,
-  tone = 'primary',
-}: {
-  className?: string
-  tone?: 'primary' | 'white'
-}) => {
+export const ParallaxDust = () => {
   const [isMounted, setIsMounted] = useState(false)
   const ref = usePointerParallax(isMounted)
 
@@ -132,10 +126,7 @@ export const ParallaxDust = ({
   return (
     <div
       aria-hidden
-      className={cn(
-        'pointer-events-none absolute inset-0 -z-10 overflow-hidden',
-        className,
-      )}
+      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       ref={ref}
     >
       {isMounted
@@ -149,8 +140,7 @@ export const ParallaxDust = ({
                 ({ delay, duration, isLarge, key, left, top }) => (
                   <span
                     className={cn(
-                      'mk-anim-dust absolute rounded-full',
-                      tone === 'white' ? 'bg-white' : 'bg-primary',
+                      'mk-anim-dust absolute rounded-full bg-white',
                       plane === 2 ? 'size-2' : isLarge ? 'size-1.5' : 'size-1',
                     )}
                     key={key}

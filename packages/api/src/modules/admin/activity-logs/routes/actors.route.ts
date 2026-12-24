@@ -5,6 +5,7 @@ import {
   zodAuditActorsQuery,
 } from "@/lib/audit/query";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 
 export const activityLogActorsAdminRoute = buildRoute({
   adminStaffPermission: coreStaffPermissions.admin.activity_logs.canView,
@@ -15,10 +16,7 @@ export const activityLogActorsAdminRoute = buildRoute({
       "The accounts that acted in a staff log, by current name, for the actor filter",
     request: { query: zodAuditActorsQuery },
     responses: {
-      200: {
-        content: { "application/json": { schema: zodAuditActors } },
-        description: "Up to 20 actors",
-      },
+      200: json(zodAuditActors, "Up to 20 actors"),
     },
   },
   handler: async c =>

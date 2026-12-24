@@ -120,6 +120,7 @@ const ForumNotFound = () => {
             className={buttonVariants({ variant: "outline" })}
             href={FORUM_HREF}
           >
+            <ArrowLeftIcon aria-hidden="true" />
             {t("back")}
           </HrefLink>
         </EmptyContent>

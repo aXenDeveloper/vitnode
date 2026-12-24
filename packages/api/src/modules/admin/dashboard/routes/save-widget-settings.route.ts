@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json, jsonBody } from "@/modules/openapi";
 
 import {
   isSettingsTooLarge,
@@ -26,24 +27,10 @@ export const saveDashboardWidgetSettingsAdminRoute = buildRoute({
       "Merge settings into a single widget on the signed-in admin's dashboard",
     path: "/widget-settings",
     request: {
-      body: {
-        required: true,
-        content: {
-          "application/json": {
-            schema: zodSaveWidgetSettingsSchema,
-          },
-        },
-      },
+      body: jsonBody(zodSaveWidgetSettingsSchema),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ success: z.boolean() }),
-          },
-        },
-        description: "Widget settings saved",
-      },
+      200: json(z.object({ success: z.boolean() }), "Widget settings saved"),
     },
   },
   handler: async c => {

@@ -12,6 +12,7 @@ import {
 import type { TranslationRow } from "../content-mutation";
 
 import {
+  confirmContentTranslations,
   contentSharedChanged,
   contentTranslationDiff,
   missingContentCollections,
@@ -224,5 +225,31 @@ describe("contentSharedChanged", () => {
     expect(
       contentSharedChanged({ categories: [3, 9] }, { categories: [9, 3] }),
     ).toBe(true);
+  });
+});
+
+describe("confirmContentTranslations", () => {
+  const saved = [
+    translation("en", { title: "Saved" }),
+    translation("pl", { title: "Zapisany" }, 0),
+  ];
+
+  it("takes the new version of a text that is still the saved one", () => {
+    const fresh = [
+      translation("en", { slug: "saved", title: "Saved" }, 4),
+      translation("pl", { title: "Zapisany" }, 1),
+    ];
+
+    expect(confirmContentTranslations(saved, fresh)).toEqual(fresh);
+  });
+
+  it("keeps saving over someone else's text a conflict", () => {
+    expect(
+      confirmContentTranslations(saved, [
+        translation("en", { title: "Theirs" }, 5),
+        translation("pl", { title: "Ich" }, 2),
+        translation("de", { title: "Deren" }, 1),
+      ]),
+    ).toEqual([saved[0]]);
   });
 });

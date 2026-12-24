@@ -166,9 +166,8 @@ export const resolveAdmin = <TFields>(
   const fieldNames = Object.keys(fields);
   const isLocalized = (name: string): boolean =>
     localizedFields[name] !== undefined;
-  // The wider subset a DataTable cell and a toast title may name. A localized
-  // field is one column on the translation table, so it can be *shown* in the
-  // reader's own language - it just cannot be sorted or filtered by.
+  // What a DataTable cell and a toast title may name. A localized field can be
+  // shown in the reader's language, but not sorted or filtered by.
   const displayFieldNames = fieldNames.filter(name =>
     isAdminColumnField(fields[name]),
   );
@@ -188,8 +187,8 @@ export const resolveAdmin = <TFields>(
     );
   };
 
-  // The surfaces that address a column of the **base table**: a localized field
-  // is not one, and a query cannot pretend otherwise.
+  // These surfaces address a column of the base table, which a localized field
+  // is not.
   for (const [label, names] of [
     ["admin.list.orderableFields", admin.list?.orderableFields],
     [
@@ -205,8 +204,8 @@ export const resolveAdmin = <TFields>(
     assertColumnField(label, columns);
   }
 
-  // The presentation surfaces. Localized names are welcome; a group or a
-  // collection still is not, because neither is one cell or one title.
+  // Presentation surfaces take localized names, but not a group or a
+  // collection.
   for (const [label, names] of [
     ["admin.list.searchableFields", admin.list?.searchableFields],
     [
@@ -266,11 +265,8 @@ export const resolveAdmin = <TFields>(
     new Set(columnFieldNames),
   );
 
-  // A file column holds a `core_files.id`, so an `ORDER BY` on it sorts by upload
-  // order - a fact about the files table, not about the records, and one that
-  // moves whenever a file is replaced. The same reasoning rules it out as a title
-  // or a colour: both are things a person reads off a row, and an integer is
-  // neither.
+  // A file column holds a `core_files.id`: ordering by it follows upload order,
+  // and as a title or a colour an integer tells a reader nothing.
   const fileColumn = (label: string, names: readonly string[]): void => {
     const found = names.find(name => fields[name]?.kind === "file");
     if (found === undefined) return;
@@ -303,10 +299,8 @@ export const resolveAdmin = <TFields>(
       : [admin.colorField],
   );
 
-  // A published/draft badge is the first thing anyone looks for, so it leads
-  // the default column list. Advanced fields are absent by default: a to-many
-  // relation and a repeatable are each an extra query, and defaulting them into
-  // the list would issue one per row.
+  // Advanced fields are left out by default: each to-many relation and
+  // repeatable is an extra query.
   const columns =
     admin.list?.columns?.map(String) ??
     (publication
@@ -322,9 +316,8 @@ export const resolveAdmin = <TFields>(
     );
   }
 
-  // Sections *are* the order when they are used, so the flat list every other
-  // consumer reads is their concatenation rather than a second declaration that
-  // could disagree with them.
+  // Sections are the order when they are used, so the flat list is their
+  // concatenation.
   const formFields =
     sections.length > 0
       ? sections.flatMap(section => section.fields)
@@ -372,9 +365,8 @@ export const resolveAdmin = <TFields>(
     );
   }
 
-  // A colour is drawn from the row itself, so - unlike the title - it has to be
-  // a real column: a per-language swatch would be a different colour depending
-  // on who is looking at it.
+  // A colour has to be a real column: a per-language swatch would differ by
+  // reader.
   const colorField = admin.colorField ?? null;
   if (colorField !== null && !columnFieldNames.includes(colorField)) {
     throw new ContentEngineError(

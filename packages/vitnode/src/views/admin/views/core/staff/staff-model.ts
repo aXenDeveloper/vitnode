@@ -10,10 +10,6 @@ import {
   staffScopeCovers,
 } from "@vitnode/api/lib/staff-permission";
 
-/* -------------------------------------------------------------------------- */
-/*                              Where things live                             */
-/* -------------------------------------------------------------------------- */
-
 export const STAFF_TYPE_SEGMENT = {
   admin: "admins",
   moderator: "moderators",
@@ -46,9 +42,7 @@ export const staffCreateHref = (type: PermissionStaffType): string =>
 /**
  * `/admin/core/staff/admins/edit/12` - where a create goes when it succeeds.
  *
- * Creating an entry grants *nothing*: the row exists with no permissions until
- * somebody chooses them. Landing on the edit screen rather than back on the list
- * is what makes that a two-step flow instead of a silent no-op.
+ * A new entry grants nothing, so its permissions are the next step.
  */
 export const staffEditHref = (
   type: PermissionStaffType,
@@ -58,11 +52,8 @@ export const staffEditHref = (
 /**
  * The breadcrumb labels these screens override.
  *
- * `/admin/core/staff` is a nav *group* with no page of its own, and
- * `/admin/core/staff/admins` is in the sidebar under a shorter name than the
- * page's own heading - so both are named explicitly rather than humanised from
- * the URL. Returned as data so every route's `staticData.breadcrumb` builds the
- * same trail from the same two strings.
+ * `/admin/core/staff` is a nav group with no page of its own, and the sidebar
+ * names `/admin/core/staff/admins` shorter than the page's own heading.
  */
 export const staffBreadcrumbLabels = ({
   listLabel,
@@ -77,19 +68,14 @@ export const staffBreadcrumbLabels = ({
   [staffListHref(type)]: listLabel,
 });
 
-/* -------------------------------------------------------------------------- */
-/*                                 Entry ids                                  */
-/* -------------------------------------------------------------------------- */
-
 /** Postgres `integer`, the same ceiling the users route has. */
 const MAX_STAFF_ENTRY_ID = 2_147_483_647;
 
 /**
  * The staff entry id in the URL, or `null` if it cannot be one.
  *
- * The same rule as {@link normalizeAdminUserId}, and for the same reason: `$id`
- * matches any segment, `Number("abc")` is `NaN`, and `?id=NaN` is a request
- * nobody meant to make. One decimal spelling per id keeps the cache honest.
+ * The same rule as {@link normalizeAdminUserId}: `$id` matches any segment, and
+ * one decimal spelling per id keeps one cache entry per id.
  */
 export const normalizeStaffEntryId = (
   raw: null | string | string[] | undefined,
@@ -100,10 +86,6 @@ export const normalizeStaffEntryId = (
 
   return Number(value) <= MAX_STAFF_ENTRY_ID ? value : null;
 };
-
-/* -------------------------------------------------------------------------- */
-/*                            The permission catalog                          */
-/* -------------------------------------------------------------------------- */
 
 /** One permission as a plugin declares it, after normalisation on the API. */
 export interface StaffCatalogEntry {
@@ -168,25 +150,17 @@ export interface StaffPluginGroup {
 /**
  * How a label is looked up, without naming an i18n library.
  *
- * The AdminCP's permission labels are *flat top-level message keys* -
- * `"@vitnode/core:users:can_view"` - because a plugin declares them in its own
- * locale file and they have to merge into one tree. So the lookup is
- * "translate this exact key, or tell me you cannot", which is what both a root
- * translator and a plain resolved map can answer.
+ * Permission labels are flat top-level message keys
+ * (`"@vitnode/core:users:can_view"`), because each plugin declares its own and
+ * they merge into one tree. `undefined` means the key has no translation.
  */
 export type StaffLabelLookup = (key: string) => string | undefined;
 
 /**
  * The whole checkbox tree, built from what the API declared and what is granted.
  *
- * Plugins with no permissions *for this staff type* are dropped, and so are
- * modules with none: `moderator` and `admin` are separate catalogs, and a plugin
- * that declares only admin permissions must not appear as an empty section on
- * the moderators screen.
- *
- * The label falls back to the raw identifier rather than to an empty string. A
- * plugin that shipped no translation still has a usable form - `can_delete` is
- * ugly but true - where a blank row is a permission nobody can identify.
+ * Plugins and modules with no permissions for this staff type are dropped. An
+ * untranslated label falls back to the raw identifier, never to a blank row.
  */
 export const buildStaffPermissionGroups = ({
   catalog,
@@ -333,10 +307,6 @@ export const grantedStaffPermissionKeys = (
 ): Set<string> =>
   new Set(permissions.map(permission => staffPermissionKey(permission)));
 
-/* -------------------------------------------------------------------------- */
-/*                              Dependency rules                              */
-/* -------------------------------------------------------------------------- */
-
 /** Which permissions would break if a given key were revoked. */
 export const staffPermissionDependents = (
   items: readonly StaffPermissionItem[],
@@ -368,16 +338,10 @@ export const isStaffPermissionLocked = (
 /**
  * The next checked set after one toggle.
  *
- * Turning a permission *on* is a single addition - the form only offers the box
- * when its dependencies are already granted, so nothing else has to change.
- *
- * Turning one *off* cascades: everything that depended on it, and everything
- * that depended on those, down to a fixed point. The walk is a stack rather than
- * recursion and only pushes keys still in the set, so a dependency cycle - which
- * a badly declared plugin can produce - terminates instead of hanging the tab.
- *
- * Returns a new `Set` and never mutates the one it was given, so it is safe as a
- * `setState` updater.
+ * Turning a permission on is a single addition: the form only offers the box
+ * when its dependencies are granted. Turning one off cascades to everything that
+ * depended on it. The walk only pushes keys still in the set, so a dependency
+ * cycle in a badly declared plugin terminates. Returns a new `Set`.
  */
 export const toggleStaffPermission = ({
   checked,
@@ -413,11 +377,8 @@ export const toggleStaffPermission = ({
 /**
  * Tick or clear a whole module or a whole plugin at once.
  *
- * Deliberately *not* dependency-aware in the "on" direction: selecting
- * everything in a module grants the dependencies too, because they are in the
- * module. In the "off" direction it is a plain removal, and the submit
- * transformation below is what stops a half-cleared module from sending a grant
- * whose gate has gone.
+ * Not dependency-aware: a module holds its own dependencies, and
+ * {@link staffPermissionsForSubmit} drops a grant whose dependency was cleared.
  */
 export const setStaffPermissionsChecked = ({
   checked,
@@ -450,27 +411,17 @@ export const countGrantedStaffPermissions = (
     0,
   );
 
-/* -------------------------------------------------------------------------- */
-/*                               What is submitted                            */
-/* -------------------------------------------------------------------------- */
-
 /**
  * The permission list the API is sent.
  *
- * Three rules, and each one mirrors something `update-permissions.route.ts` does
- * on the way in - so the form submits what it is about to be given back rather
- * than something the API will quietly prune:
+ * Three rules, each mirroring what `update-permissions.route.ts` prunes:
  *
- * 1. **Unrestricted sends nothing.** The flag means "everything, including
- *    permissions that do not exist yet", so an explicit list alongside it is at
- *    best redundant and at worst a snapshot that looks authoritative later.
- * 2. **Only permissions in the catalog.** The set is built from the catalog, so
- *    this holds by construction - but it is what makes the empty case correct
- *    when a plugin is uninstalled between load and save.
- * 3. **Only permissions whose dependencies are all granted.** The cascade above
- *    keeps the set clean while editing; this is the final gate, and it is
- *    applied repeatedly until stable so a broken chain collapses completely
- *    rather than one link at a time.
+ * 1. Unrestricted sends nothing: the flag covers permissions that do not exist
+ *    yet, which a list would not.
+ * 2. Only permissions in the catalog: a plugin may be uninstalled between load
+ *    and save.
+ * 3. Only permissions whose dependencies are all granted, applied until stable
+ *    so a broken chain collapses completely.
  */
 export const staffPermissionsForSubmit = ({
   checked,
@@ -514,23 +465,12 @@ export const staffPermissionsForSubmit = ({
     });
 };
 
-/* -------------------------------------------------------------------------- */
-/*                          Labels, and how to load them                      */
-/* -------------------------------------------------------------------------- */
-
 /**
  * Every message key the permission tree needs, in a stable order.
  *
- * One per plugin title, one per module and one per permission - so a catalog
- * with ten modules and thirty permissions needs forty-one keys, and they are all
- * *top-level* keys in the merged message tree rather than a namespace anything
- * can be sliced by.
- *
- * That matters because the i18n runtime takes namespaces, not keys, and refuses
- * more than {@link MAX_NAMESPACES} of them per request. So the loader asks for
- * these in chunks - see {@link chunkStaffLabelKeys} - which is why they have to
- * be enumerable, de-duplicated and deterministic rather than read ad hoc while
- * rendering.
+ * They are all top-level keys, and the i18n runtime refuses more than
+ * {@link MAX_NAMESPACES} of those per request, so the loader asks for them in
+ * chunks (see {@link chunkStaffLabelKeys}).
  */
 export const staffLabelKeys = ({
   catalog,
@@ -578,11 +518,8 @@ export const staffLabelKeys = ({
 };
 
 /**
- * Those keys, split into requests the i18n runtime will accept.
- *
- * A plain fixed-size chunking, and the size is the caller's because the limit
- * belongs to the i18n layer rather than to the staff model. An empty catalog
- * chunks to nothing rather than to one empty request.
+ * Those keys, split into requests of `size`, the i18n layer's limit. An empty
+ * catalog gives no request at all.
  */
 export const chunkStaffLabelKeys = (
   keys: readonly string[],
@@ -600,11 +537,8 @@ export const chunkStaffLabelKeys = (
 /**
  * A label lookup over messages that were loaded as flat keys.
  *
- * `"@vitnode/core"` is an object (`{ title }`) because a plugin's own namespace
- * holds more than its name, while `"@vitnode/core:users"` is a plain string - so
- * the two shapes are both handled here rather than at every call site. Anything
- * else present under a key is ignored rather than stringified, because
- * `[object Object]` in a permission list is worse than the raw identifier.
+ * `"@vitnode/core"` is an object (`{ title }`), while `"@vitnode/core:users"` is
+ * a plain string. Anything else under a key counts as no translation.
  */
 export const staffLabelLookupFrom = (
   messages: Record<string, unknown>,

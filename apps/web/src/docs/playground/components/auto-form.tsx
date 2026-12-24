@@ -67,6 +67,7 @@ export default definePlayground<Values>({
           />
           <div className="w-40">
             <PlaygroundSelect
+              aria-label="Submit button variant"
               id={`${id}-variant`}
               onChange={(variant) =>
                 set({ submitVariant: variant as SubmitVariant })

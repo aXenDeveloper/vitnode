@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
+import { json } from "@/modules/openapi";
 import { queueSearchRebuild } from "@/modules/search/lib/rebuild";
 
 export const zodRebuildSearchSchema = z.object({
@@ -28,14 +29,7 @@ export const rebuildSearchDebugAdminRoute = buildRoute({
       },
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ queued: z.boolean() }),
-          },
-        },
-        description: "Rebuild queued",
-      },
+      200: json(z.object({ queued: z.boolean() }), "Rebuild queued"),
       404: { description: "No indexer is registered for that collection" },
     },
   },

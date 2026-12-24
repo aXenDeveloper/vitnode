@@ -183,11 +183,10 @@ export const contentContainerPolicyFallback = (
 });
 
 /**
- * The effective policy of one content type in one container.
- *
- * `chain` is the container followed by its ancestors, nearest first. Every key
- * is decided on its own: the first container in the chain that sets it, then
- * the definition's per-type default, its general default and the fallback.
+ * The effective policy of one content type in one container. `chain` is the
+ * container followed by its ancestors, nearest first. Per key: the first
+ * container that sets it, then the definition's per-type default, its general
+ * default and the fallback.
  */
 export const resolveContentContainerPolicy = ({
   chain,

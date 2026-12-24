@@ -215,10 +215,8 @@ export const resolvePublicApi = <TField extends string>(
   const exposedSet = uniqueFieldSet(id, "publicApi.fields", exposed);
   const localized = Object.keys(localizedFields).length > 0;
 
-  // The localized public response carries the language it was actually served
-  // in, under `locale`. A declared field of that name would shadow it, and the
-  // reader would have no way to tell a Polish article from an English one served
-  // through the fallback - which is the one thing that response has to say.
+  // The localized response reports the language it was served in as `locale`; a
+  // field of that name would hide that a reader got the fallback language.
   if (localized && exposedSet.has("locale")) {
     throw new ContentEngineError(
       'publicApi.fields includes "locale", which a localized content type reserves: every public localized response carries the language it resolved to under that name. Rename the field.',
@@ -257,11 +255,9 @@ export const resolvePublicApi = <TField extends string>(
       );
     }
 
-    // A group or a repeatable is never exposed whole. Naming `seo` would
-    // publish `seo.indexable` because somebody wanted `seo.title`, and a field
-    // added to the group later would become public without anyone deciding it
-    // should - which is precisely what an allowlist with no wildcard exists to
-    // stop. Its leaves are named one at a time.
+    // A group or a repeatable is never exposed whole: a leaf added to it later
+    // would become public without anyone deciding so. Its leaves are named one
+    // at a time.
     if (fieldValue.kind === "group" || fieldValue.kind === "repeatable") {
       const leaves = Object.keys(
         (fieldValue as { fields: ContentFieldMap }).fields,
@@ -323,8 +319,7 @@ export const resolvePublicApi = <TField extends string>(
     const target = resolveFieldTarget(fields, name);
     if (target === null || target.container === "repeatable") return true;
     // A to-many relation filters through an indexed EXISTS over its junction
-    // table rather than by equality, but it is still a `relation` kind - so the
-    // ordinary kind check accepts it and the query builder branches on `multiple`.
+    // table; the query builder branches on `multiple`.
 
     return !isFilterableFieldKind(target.descriptor.kind);
   });
@@ -339,11 +334,9 @@ export const resolvePublicApi = <TField extends string>(
 
   const declaredOrderable = (publicApi.orderableFields ?? []).map(String);
   assertExposed("publicApi.orderableFields", declaredOrderable);
-  // Before the generic collection check below, so a file field hears why *it* is
-  // not orderable rather than being told it is a set. A file column holds a
-  // `core_files.id`, so ordering by one orders by upload order - a fact about the
-  // files table rather than about the records, and one that changes meaning the
-  // moment a file is replaced. Order by `publishedAt`.
+  // Before the generic collection check, so a file field hears its own reason:
+  // it holds a `core_files.id`, so ordering by it follows upload order and
+  // moves when a file is replaced.
   const fileOrderable = declaredOrderable.find(
     name => resolveFieldTarget(fields, name)?.descriptor.kind === "file",
   );
@@ -368,14 +361,10 @@ export const resolvePublicApi = <TField extends string>(
       { contentTypeId: id },
     );
   }
-  // A localized column is not on the base table, and ordering by one would not
-  // just be awkward to generate - it would be wrong. The list a reader pages
-  // through would reshuffle itself for every language, and a fallback set would
-  // interleave two collations, so the same cursor would mean two different
-  // positions. Order by something the record has one of.
+  // A localized column is not on the base table, and ordering by one would
+  // reshuffle the list per language, so one cursor would mean two positions.
   const localizedOrderable = declaredOrderable.find(name => {
-    // A leaf of a localized group is on the translation table, so it is exactly
-    // as unorderable as the localized field it belongs to.
+    // A leaf of a localized group is on the translation table too.
     const path = splitContentFieldPath(name);
 
     return localizedFields[path ? path[0] : name] !== undefined;

@@ -65,9 +65,8 @@ describe("a guard reads the session again once it has been invalidated", () => {
   });
 
   it("does not read again inside the stale window", async () => {
-    // The preload property `SESSION_STALE_TIME` exists for: the router runs
-    // `defaultPreload: 'intent'`, so hovering a guarded link runs its
-    // `beforeLoad`, and that must not cost a round trip per hover.
+    // The router runs `defaultPreload: 'intent'`, so hovering a guarded link
+    // runs its `beforeLoad`.
     const queryClient = new QueryClient();
 
     await ensureAuthState(queryClient);
@@ -88,9 +87,8 @@ describe("a guard reads the session again once it has been invalidated", () => {
   });
 
   it("answers with the new visitor rather than the cached one", async () => {
-    // The sign-in flow, in the order `useSignInAction` performs it: the API has
-    // set the cookie, the entry is invalidated, and only then does the router
-    // move. A guard at the destination must decide on the new session.
+    // The order `useSignInAction` performs: cookie set, entry invalidated, then
+    // the router moves.
     const queryClient = new QueryClient();
 
     const before = await ensureAuthState(queryClient);
@@ -105,9 +103,8 @@ describe("a guard reads the session again once it has been invalidated", () => {
   });
 
   it("would not have, through a static-staleTime read", async () => {
-    // The control, and the reason this suite exists. Without it every assertion
-    // above would pass on the implementation that had the bug - `ensureAuthState`
-    // could go back to `staleTime: "static"` and only this fails.
+    // The control: without it every assertion above would pass with `staleTime:
+    // "static"`.
     const queryClient = new QueryClient();
 
     await queryClient.query({
@@ -127,9 +124,8 @@ describe("a guard reads the session again once it has been invalidated", () => {
   });
 
   it("rejects rather than answering when the session cannot be read", async () => {
-    // `query` propagates, where `prefetchSession` swallows. A guard must not
-    // be handed a stale answer during an outage - `_authenticated` leaves the
-    // rejection to the router's error path rather than signing anybody out.
+    // A guard must not be handed a stale answer during an outage, nor sign
+    // anybody out.
     const queryClient = new QueryClient();
 
     nextFailure = new Error("the session could not be read");

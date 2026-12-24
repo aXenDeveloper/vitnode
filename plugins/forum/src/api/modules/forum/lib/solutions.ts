@@ -201,6 +201,20 @@ export const readTopicSolution = async (
   };
 };
 
+/** The stored choice, effective or not; version `0` before the first one. */
+const readStoredSolution = async (db: Database, topicId: number) => {
+  const [stored] = await db
+    .select({
+      commentId: forum_topic_solutions.commentId,
+      version: forum_topic_solutions.version,
+    })
+    .from(forum_topic_solutions)
+    .where(eq(forum_topic_solutions.topicId, topicId))
+    .limit(1);
+
+  return stored ?? { commentId: null, version: 0 };
+};
+
 /** The viewer's controls for one readable topic. */
 export const readSolutionControls = async (
   c: Context,
@@ -208,19 +222,9 @@ export const readSolutionControls = async (
 ): Promise<SolutionControls> => {
   const db = c.get("db");
   const user = c.get("user");
-  const [stored] = await db
-    .select({
-      commentId: forum_topic_solutions.commentId,
-      version: forum_topic_solutions.version,
-    })
-    .from(forum_topic_solutions)
-    .where(eq(forum_topic_solutions.topicId, topic.id))
-    .limit(1);
+  const { version } = await readStoredSolution(db, topic.id);
   const effective = (await loadEffectiveSolutions(c, [topic.id])).get(topic.id);
-  const base = {
-    commentId: effective ?? null,
-    version: stored?.version ?? 0,
-  };
+  const base = { commentId: effective ?? null, version };
   const forums = await solutionForumIds(c);
   if (!user || !forums.has(topic.forum)) {
     return { ...base, canManage: false, moderator: false };
@@ -306,18 +310,7 @@ export const changeTopicSolution = async (
       isModerator,
       isOwner: topic.author === user.id,
     });
-    const [stored] = await tx
-      .select({
-        commentId: forum_topic_solutions.commentId,
-        version: forum_topic_solutions.version,
-      })
-      .from(forum_topic_solutions)
-      .where(eq(forum_topic_solutions.topicId, topicId))
-      .limit(1);
-    const current = {
-      commentId: stored?.commentId ?? null,
-      version: stored?.version ?? 0,
-    };
+    const current = await readStoredSolution(tx, topicId);
     const controls = (commentIdNow: null | number, version: number) => ({
       canManage: true,
       commentId: commentIdNow,
@@ -335,16 +328,10 @@ export const changeTopicSolution = async (
       starterIsActor: topic.author === user.id,
     });
     if (decision.kind === "forbidden") return decision;
-    if (decision.kind === "noop") {
+    if (decision.kind !== "write") {
       return {
         controls: controls(current.commentId, current.version),
-        kind: "done",
-      } as const;
-    }
-    if (decision.kind === "conflict") {
-      return {
-        controls: controls(current.commentId, current.version),
-        kind: "conflict",
+        kind: decision.kind === "noop" ? "done" : "conflict",
       } as const;
     }
 
@@ -466,25 +453,16 @@ const expireSolutionCaches = async (
 /** Caches, the event and the answer author's notification, after the commit. */
 const solutionChangeEffects = async (
   c: Context,
-  change: Change,
+  { title, ...change }: Change,
 ): Promise<void> => {
   await expireSolutionCaches(c, [change.topicId]);
-  const payload = {
-    actorId: change.actorId,
-    byModerator: change.byModerator,
-    commentId: change.commentId,
-    forumId: change.forumId,
-    previousCommentId: change.previousCommentId,
-    topicId: change.topicId,
-    version: change.version,
-  };
   await c
     .get("events")
     .emit(
       change.commentId === null
         ? forumTopicSolutionClearedEvent
         : forumTopicSolutionSelectedEvent,
-      payload,
+      change,
     );
   if (change.commentId === null) return;
 
@@ -507,7 +485,7 @@ const solutionChangeEffects = async (
       contentId: String(change.commentId),
       contentTypeId: commentContent.definition.id,
       rootId: String(change.topicId),
-      topicTitle: change.title,
+      topicTitle: title,
     },
     // One notice per reply and topic: choosing it again after a replace,
     // or a retried request, never notifies twice.

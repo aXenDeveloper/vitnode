@@ -2,6 +2,7 @@ import { z } from "@hono/zod-openapi";
 
 import { buildRoute } from "@/builders";
 import { MAX_SEARCH_TAG_SUGGESTIONS } from "@/lib/search-tags";
+import { json } from "@/modules/openapi";
 
 import { positiveIntOrUndefined } from "../lib/query-params";
 import { resolveSearchTagFilter } from "../lib/tag-filter";
@@ -24,14 +25,7 @@ export const tagsRoute = buildRoute({
       }),
     },
     responses: {
-      200: {
-        content: {
-          "application/json": {
-            schema: z.object({ tags: z.array(zodSearchTagSuggestion) }),
-          },
-        },
-        description: "Tags",
-      },
+      200: json(z.object({ tags: z.array(zodSearchTagSuggestion) }), "Tags"),
     },
   },
   handler: async c => {

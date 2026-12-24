@@ -434,22 +434,19 @@ const HeaderSearchMorph = ({
 
       return;
     }
-    if (entry.kind === "source") {
-      onNavigate(entry.item.url);
-
-      return;
-    }
     if (entry.kind === "tag") {
       onNavigate(contentTagSearchHref([entry.tag.slug]));
 
       return;
     }
 
-    void recordSearchPopularity({
-      itemId: entry.item.itemId,
-      itemType: entry.item.itemType,
-      signal: "click",
-    });
+    if (entry.kind === "item") {
+      void recordSearchPopularity({
+        itemId: entry.item.itemId,
+        itemType: entry.item.itemType,
+        signal: "click",
+      });
+    }
     onNavigate(entry.item.url);
   };
 
@@ -467,12 +464,15 @@ const HeaderSearchMorph = ({
 
       return;
     }
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex(Math.min(activePosition + 1, entries.length - 1));
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveIndex(Math.max(activePosition - 1, 0));
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      const last = entries.length - 1;
+      const next = Math.max(0, Math.min(activePosition + step, last));
+      setActiveIndex(next);
+      document
+        .getElementById(`${listId}-${optionId(entries[next]?.id ?? "")}`)
+        ?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && activeEntry) {
       event.preventDefault();
       select(activeEntry);
@@ -580,7 +580,7 @@ const HeaderSearchMorph = ({
             />
             {recent.map(entry => (
               <button
-                className="text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring h-7 rounded-full px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                className="text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring h-7 max-w-full cursor-pointer truncate rounded-full px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-11"
                 key={entry}
                 onClick={() => {
                   changeQuery(entry);
@@ -669,13 +669,16 @@ const HeaderSearchMorph = ({
                     entry.kind === "see-all" && (
                       <div
                         className={cn(
-                          "text-primary flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium pointer-coarse:min-h-11",
+                          "text-primary flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium wrap-anywhere pointer-coarse:min-h-11",
                           activeEntry?.id === entry.id && "bg-accent",
                         )}
                         key={entry.id}
                         {...optionProps(entry, positionOf(entry))}
                       >
-                        <ArrowRightIcon aria-hidden className="size-4" />
+                        <ArrowRightIcon
+                          aria-hidden
+                          className="size-4 shrink-0"
+                        />
                         {t("dialog.see_all", { term: trimmedQuery })}
                       </div>
                     ),

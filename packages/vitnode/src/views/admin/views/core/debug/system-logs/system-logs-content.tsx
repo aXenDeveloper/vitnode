@@ -41,9 +41,7 @@ export const SystemLogsContent = ({ data }: { data: DebugLogsPage }) => {
 
             return (
               <span>
-                {isLong
-                  ? `${content.slice(0, CONTENT_CHARACTERS)}...`
-                  : content}
+                {isLong ? `${content.slice(0, CONTENT_CHARACTERS)}…` : content}
               </span>
             );
           },

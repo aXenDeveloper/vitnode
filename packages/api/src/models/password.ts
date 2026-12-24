@@ -69,14 +69,9 @@ export class PasswordModel {
   /**
    * Burns one password derivation and returns `false`.
    *
-   * Sign-in used to answer "no such email" without hashing anything, so an
-   * unknown address came back in about a millisecond and a known one took as
-   * long as scrypt does. That difference is measurable over the network, which
-   * turns the sign-in endpoint into an oracle for *which addresses hold
-   * accounts* - the list every credential-stuffing run wants first.
-   *
-   * Calling this on the not-found path spends the same work, so both answers
-   * take the same time and say the same thing.
+   * Call it when no account matches the email. Without it the answer comes back
+   * measurably faster than for a wrong password, which tells a caller *which
+   * addresses hold accounts*.
    */
   async verifyDummyPassword(password: string): Promise<boolean> {
     return await this.verifyPassword(password, DUMMY_HASH);

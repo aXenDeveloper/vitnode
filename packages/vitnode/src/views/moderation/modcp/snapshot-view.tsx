@@ -22,11 +22,12 @@ export const readSnapshot = (value: unknown) =>
 
 const FieldValue = ({ field }: { field: ModerationSnapshotField }) => {
   const t = useTranslations("core.moderation.modcp.detail.snapshot");
+  const empty = <p className="text-muted-foreground text-sm">{t("empty")}</p>;
 
   switch (field.kind) {
     case "file":
       return field.value.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        empty
       ) : (
         <ul className="flex flex-col gap-2">
           {field.value.map(file => (
@@ -63,7 +64,7 @@ const FieldValue = ({ field }: { field: ModerationSnapshotField }) => {
           content={field.value}
         />
       ) : (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        empty
       );
     case "text":
       return field.value ? (
@@ -71,7 +72,7 @@ const FieldValue = ({ field }: { field: ModerationSnapshotField }) => {
           {field.value}
         </p>
       ) : (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        empty
       );
     default:
       return (

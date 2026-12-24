@@ -309,19 +309,17 @@ export const invalidateMemberRoles = async (
 export const roleNotificationName = async (
   c: Context,
   roleId: number,
-): Promise<{ languageCode: string; value: string }[]> => {
-  return notificationNameOf(await resolveRoleNames(c, [roleId]), roleId);
-};
+): Promise<{ languageCode: string; value: string }[]> =>
+  notificationNameOf(await resolveRoleNames(c, [roleId]), roleId);
 
 const notificationNameOf = (
   names: Awaited<ReturnType<typeof resolveRoleNames>>,
   roleId: number,
-) => {
-  return (names.get(roleId) ?? []).map(({ languageCode, name }) => ({
+) =>
+  (names.get(roleId) ?? []).map(({ languageCode, name }) => ({
     languageCode,
     value: name,
   }));
-};
 
 /**
  * Gives, extends and ends temporary roles. Every change writes an audit entry
@@ -358,6 +356,16 @@ export class RoleGrantsModel {
       .limit(1);
 
     return role !== undefined && !role.guest;
+  }
+
+  private async auditTarget(tx: RoleGrantsDb, userId: number) {
+    const [row] = await tx
+      .select({ name: core_users.name })
+      .from(core_users)
+      .where(eq(core_users.id, userId))
+      .limit(1);
+
+    return { id: userId, label: row?.name ?? String(userId), type: "user" };
   }
 
   private async endLocked(
@@ -420,11 +428,7 @@ export class RoleGrantsModel {
           roleId: grant.roleId,
           slot: grant.slot,
         },
-        target: {
-          id: grant.userId,
-          label: await this.userLabel(tx, grant.userId),
-          type: "user",
-        },
+        target: await this.auditTarget(tx, grant.userId),
       },
       tx,
     );
@@ -472,11 +476,7 @@ export class RoleGrantsModel {
           roleId: grant.roleId,
           ...(source ? { source } : {}),
         },
-        target: {
-          id: grant.userId,
-          label: await this.userLabel(tx, grant.userId),
-          type: "user",
-        },
+        target: await this.auditTarget(tx, grant.userId),
       },
       tx,
     );
@@ -519,16 +519,6 @@ export class RoleGrantsModel {
     ]);
 
     return user ? { primary: user.roleId, secondary } : null;
-  }
-
-  private async userLabel(tx: RoleGrantsDb, userId: number): Promise<string> {
-    const [row] = await tx
-      .select({ name: core_users.name })
-      .from(core_users)
-      .where(eq(core_users.id, userId))
-      .limit(1);
-
-    return row?.name ?? String(userId);
   }
 
   /**
@@ -830,11 +820,7 @@ export class RoleGrantsModel {
             slot: input.slot,
             source: input.source,
           },
-          target: {
-            id: user.id,
-            label: await this.userLabel(tx, user.id),
-            type: "user",
-          },
+          target: await this.auditTarget(tx, user.id),
         },
         tx,
       );
@@ -856,22 +842,20 @@ export class RoleGrantsModel {
     });
 
     await invalidateMemberRoles(this.c, input.userId);
+    const payload = {
+      expiresAt: result.expiresAt.toISOString(),
+      grantId: result.grantId,
+      roleId: input.roleId,
+      userId: input.userId,
+    };
     if (result.created) {
       await this.c.get("events").emit(roleGrantCreatedEvent, {
-        expiresAt: result.expiresAt.toISOString(),
-        grantId: result.grantId,
-        roleId: input.roleId,
+        ...payload,
         slot: input.slot,
         source: input.source,
-        userId: input.userId,
       });
     } else {
-      await this.c.get("events").emit(roleGrantExtendedEvent, {
-        expiresAt: result.expiresAt.toISOString(),
-        grantId: result.grantId,
-        roleId: input.roleId,
-        userId: input.userId,
-      });
+      await this.c.get("events").emit(roleGrantExtendedEvent, payload);
     }
 
     return {

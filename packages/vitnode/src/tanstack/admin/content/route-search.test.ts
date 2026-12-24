@@ -37,8 +37,7 @@ const notes = defineContentType({
   tableName: "blog_note",
   fields: { title: field.text({ required: true }) },
   // Declared empty on purpose: `searchableFields` otherwise defaults to every
-  // text, textarea and slug column, so a content type with any prose has a
-  // search box unless it says it does not.
+  // text, textarea and slug column.
   admin: { list: { searchableFields: [] } },
 }) as AnyContentTypeDefinition;
 
@@ -88,10 +87,6 @@ describe("contentListFilters", () => {
     });
   });
 
-  /**
-   * A key outside the contract reaches neither the URL the controls rebuild nor
-   * the cache key. `?tab=2` is not a filter and must not become one.
-   */
   it("drops a key the content type does not accept", () => {
     expect(contentListFilters({ nope: "1", tab: "2" }, articles)).toEqual({});
   });

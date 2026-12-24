@@ -83,7 +83,7 @@ const UpdateGroup = ({
                       version: entry.version,
                     })
               }
-              className="hover:bg-muted focus-visible:bg-muted flex items-center justify-between gap-3 rounded-md px-2 py-1.5 transition-[background-color] duration-150 ease-out outline-none"
+              className="hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring/50 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset"
               href={ADMIN_PLUGINS_HREF}
               onClick={onNavigate}
             >
@@ -160,7 +160,10 @@ const SecurityPillContent = ({
       </div>
 
       {updates.isError ? (
-        <p className="text-muted-foreground px-4 py-3 text-sm leading-relaxed text-pretty">
+        <p
+          className="text-muted-foreground px-4 py-3 text-sm leading-relaxed text-pretty"
+          role="alert"
+        >
           {t("load_error")}
         </p>
       ) : groups === null ? (
@@ -198,7 +201,7 @@ const SecurityPillContent = ({
       ) : null}
 
       <AdminLink
-        className="text-primary hover:bg-muted focus-visible:bg-muted rounded-b-xl border-t px-4 py-2.5 text-center text-sm font-medium transition-[background-color] duration-150 ease-out outline-none"
+        className="text-primary hover:bg-muted focus-visible:bg-muted focus-visible:ring-ring/50 rounded-b-xl border-t px-4 py-2.5 text-center text-sm font-medium transition-[background-color] duration-150 ease-out outline-none focus-visible:ring-3 focus-visible:ring-inset"
         href={ADMIN_PLUGINS_HREF}
         onClick={onNavigate}
       >

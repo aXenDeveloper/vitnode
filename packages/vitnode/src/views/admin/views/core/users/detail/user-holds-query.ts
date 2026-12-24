@@ -9,13 +9,12 @@ import type { AdminIdentity } from "@/views/admin/views/core/shared/admin-scope"
 
 import { fetcherClient } from "@/lib/fetcher-client";
 import { fetcher } from "@/tanstack/fetcher";
-import { AdminRequestError } from "@/views/admin/admin-request";
 import {
   adminErrorCodeOf,
-  type AdminMutationResult,
-  runAdminApiMutation,
+  runAdminAction,
 } from "@/views/admin/views/core/shared/admin-mutation";
 import { ADMIN_USER_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
+import { readAdminJson } from "@/views/admin/views/core/shared/admin-read";
 
 import { adminUserQueryKey } from "./user-query";
 
@@ -36,15 +35,12 @@ const fetchAdminUserHolds = async (userId: number) => {
     module: "admin/users",
     path: "/{id}/holds",
   });
-  if (!response.ok) {
-    throw new AdminRequestError(
-      response.status,
-      "a user's account holds",
-      `id=${userId}`,
-    );
-  }
 
-  return await response.json();
+  return await readAdminJson(
+    response,
+    "a user's account holds",
+    `id=${userId}`,
+  );
 };
 
 export type AdminUserHolds = Awaited<ReturnType<typeof fetchAdminUserHolds>>;
@@ -80,38 +76,30 @@ export interface PlaceAdminUserHoldInput {
 export const placeAdminUserHold = async (
   userId: number,
   body: PlaceAdminUserHoldInput,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 201,
-    parse: () => true as const,
-    request: async () =>
+) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { body, params: { id: String(userId) } },
         method: "post",
         module: "admin/users",
-        options: { credentials: "include" },
         path: "/{id}/holds",
       }),
-  });
+    201,
+  );
 
-export const releaseAdminUserHold = async (
-  userId: number,
-  holdId: number,
-): Promise<AdminMutationResult<true>> =>
-  await runAdminApiMutation({
-    expected: 200,
-    parse: () => true as const,
-    request: async () =>
+export const releaseAdminUserHold = async (userId: number, holdId: number) =>
+  await runAdminAction(
+    async () =>
       await fetcherClient({
         plugin: manifest.id,
         args: { params: { holdId: String(holdId), id: String(userId) } },
         method: "post",
         module: "admin/users",
-        options: { credentials: "include" },
         path: "/{id}/holds/{holdId}/release",
       }),
-  });
+  );
 
 const HOLD_ERRORS = [
   "already_held",

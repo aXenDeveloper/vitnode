@@ -1,5 +1,4 @@
 import {
-  ArrowClockwiseIcon,
   CheckCircleIcon,
   FlagIcon,
   PaperPlaneTiltIcon,
@@ -28,17 +27,10 @@ import {
   DialogTitle,
   useDialog,
 } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { isCoarsePointer } from "@/lib/coarse-pointer";
 import { AuthCard } from "@/views/auth/auth-card";
+import { LoadErrorEmpty } from "@/views/error/load-error";
 
 import type { ModerationFailure } from "../moderation-mutations";
 import type { ReportReasonOption } from "../report-reasons-query";
@@ -372,28 +364,18 @@ const ReasonStep = (
   if (!reasonsQuery.isError) return <ReasonSkeleton />;
 
   return (
-    <Empty className="border" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FlagIcon aria-hidden="true" weight="duotone" />
-        </EmptyMedia>
-        <EmptyTitle>{t("load_error.title")}</EmptyTitle>
-        <EmptyDescription>{t("load_error.desc")}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <Button
-          isLoading={reasonsQuery.isFetching}
-          onClick={async () => {
-            await reasonsQuery.refetch();
-          }}
-          size="sm"
-          variant="outline"
-        >
-          <ArrowClockwiseIcon aria-hidden="true" />
-          {t("retry")}
-        </Button>
-      </EmptyContent>
-    </Empty>
+    <LoadErrorEmpty
+      className="border"
+      description={t("load_error.desc")}
+      icon={<FlagIcon aria-hidden="true" weight="duotone" />}
+      retry={{
+        isLoading: reasonsQuery.isFetching,
+        label: t("retry"),
+        onClick: () => void reasonsQuery.refetch(),
+        size: "sm",
+      }}
+      title={t("load_error.title")}
+    />
   );
 };
 

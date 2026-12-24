@@ -35,11 +35,9 @@ export const SceneAvatar = ({
 /** One of several values stacked in the same grid cell; only the shown one is visible. */
 export const Variant = ({
   children,
-  className,
   shown,
 }: {
   children: React.ReactNode
-  className?: string
   shown: boolean
 }) => (
   <span
@@ -48,7 +46,6 @@ export const Variant = ({
       'col-start-1 row-start-1 transition-opacity',
       EASE,
       shown ? 'opacity-100 duration-200' : 'opacity-0 duration-150',
-      className,
     )}
     inert={!shown}
   >
