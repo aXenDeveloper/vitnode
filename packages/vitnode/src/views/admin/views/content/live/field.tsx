@@ -187,7 +187,6 @@ const LiveField = ({
   );
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the language moves inside the field's own switcher, which knows nothing of locks
     if (!heldRef.current || heldLocaleRef.current === locale) return;
 
     run("release");
@@ -236,7 +235,6 @@ const LiveField = ({
   );
 
   const { onDraft } = session;
-  // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent -- a subscription to the session's draft events, nothing handed upwards
   React.useEffect(() => onDraft(applyDraft), [onDraft]);
 
   const onFocusCapture = () => {

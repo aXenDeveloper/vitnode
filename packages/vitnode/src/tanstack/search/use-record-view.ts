@@ -23,7 +23,6 @@ export const useRecordView = ({
   itemType: string;
 }): void => {
   React.useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
     if (itemId === null) return;
 
     void recordSearchPopularity({

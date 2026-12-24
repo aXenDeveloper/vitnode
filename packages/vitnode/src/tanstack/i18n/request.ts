@@ -1,5 +1,4 @@
 import "@tanstack/react-start/server-only";
-
 import type { LocaleRouting } from "@vitnode/api/lib/i18n/locale-routing";
 
 import { normalizeHost } from "@vitnode/api/lib/i18n/locale-domains";

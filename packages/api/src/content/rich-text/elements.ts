@@ -53,7 +53,7 @@ const SAFE_PROTOCOLS: ReadonlySet<string> = new Set([
   "tel:",
 ]);
 
-// eslint-disable-next-line no-control-regex
+// oxlint-disable-next-line no-control-regex
 const IGNORED_IN_SCHEME = /[\u0000- \u007F-\u009F]/g;
 
 export const sanitizeRichTextHref = (value: unknown): null | string => {

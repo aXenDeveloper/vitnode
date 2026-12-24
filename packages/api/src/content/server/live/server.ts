@@ -80,7 +80,7 @@ const resetSchema = z.object({
 });
 
 const logError = (message: string, error: unknown): void => {
-  // eslint-disable-next-line no-console
+  // oxlint-disable-next-line no-console
   console.error(message, error);
 };
 

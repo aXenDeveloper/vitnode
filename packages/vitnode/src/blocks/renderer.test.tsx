@@ -1,4 +1,6 @@
 import { render, screen } from "@testing-library/react";
+import { createBlockInstance } from "@vitnode/api/blocks/instance";
+import { field } from "@vitnode/api/content/fields";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
@@ -7,9 +9,7 @@ import type {
   BlockValidationMode,
 } from "./types";
 
-import { field } from "@vitnode/api/content/fields";
 import { defineBlock } from "./define";
-import { createBlockInstance } from "@vitnode/api/blocks/instance";
 import { createBlockRegistry, setDefaultBlockRegistry } from "./registry";
 import { ContentRenderer } from "./renderer";
 

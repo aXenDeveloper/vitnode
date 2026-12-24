@@ -252,13 +252,12 @@ const apiDeps = (runtime: Runtime) => ({
   hono: versionsPackageJson.hono,
   react: versionsPackageJson.react,
   "react-dom": versionsPackageJson.reactDom,
-  "react-email": versionsPackageJson.reactEmail,
   ws: versionsPackageJson.ws,
   zod: versionsPackageJson.zod,
 });
 
 const apiDevDeps = (oxlint: boolean, runtime: Runtime) => ({
-  "@react-email/ui": versionsPackageJson.reactEmailUi,
+  "react-email": versionsPackageJson.reactEmail,
   ...(runtime === "bun" ? { "@types/bun": versionsPackageJson.typesBun } : {}),
   "@types/node": versionsPackageJson.typesNode,
   "@types/react": versionsPackageJson.typesReact,
@@ -301,8 +300,6 @@ const singleAppDeps = {
   "drizzle-kit": versionsPackageJson.drizzleKit,
   "drizzle-orm": versionsPackageJson.drizzleOrm,
   hono: versionsPackageJson.hono,
-  "react-email": versionsPackageJson.reactEmail,
-  shadcn: versionsPackageJson.shadcn,
 };
 
 const tanstackWebDevDeps = {
@@ -320,18 +317,13 @@ const tanstackWebDevDeps = {
 
 const singleAppDevDeps = (oxlint: boolean, deploy: DeployTarget) => ({
   ...tanstackWebDevDeps,
-  "@react-email/ui": versionsPackageJson.reactEmailUi,
+  "react-email": versionsPackageJson.reactEmail,
   ...withIf(oxlint, oxcDevDeps),
   turbo: versionsPackageJson.turbo,
   ...withIf(deploy === "cloudflare", {
     wrangler: versionsPackageJson.wrangler,
   }),
 });
-
-const webDeps = {
-  ...tanstackWebDeps,
-  shadcn: versionsPackageJson.shadcn,
-};
 
 /**
  * The web workspace of a split deployment imports no API code of its own -
@@ -473,7 +465,7 @@ export const createPackageJSON = async ({
       engines,
       scripts: webScripts(oxlint, runtime),
       dependencies: {
-        ...webDeps,
+        ...tanstackWebDeps,
         "@vitnode/api": vitnodeVersionRange,
         "@vitnode/core": vitnodeVersionRange,
         ...pluginDeps,

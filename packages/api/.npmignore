@@ -7,6 +7,7 @@
 /tsconfig.json
 /global.d.ts
 /tsdown.config.ts
+/tsdown.emails.config.ts
 /vitest.config.ts
 /scripts
 /types

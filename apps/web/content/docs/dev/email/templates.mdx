@@ -79,7 +79,7 @@ import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
 } from "@vitnode/api/emails/default-template";
 import { EmailButton } from "@vitnode/api/emails/ui/button";
-import { Heading, Section, Text } from "react-email";
+import { Heading, Section, Text } from "@vitnode/api/emails/components";
 import { createTranslator } from "use-intl";
 
 interface NewNoteEmailProps extends DefaultTemplateEmailProps {
@@ -262,7 +262,7 @@ await c.get("email").send({
 
 ## Preview templates
 
-React Email's preview server renders a folder's templates in the browser, with hot reload. Add a script to the plugin's `package.json` (`react-email` is already a dependency), on a port your app doesn't use:
+React Email's preview server renders a folder's templates in the browser, with hot reload. Add a script to the plugin's `package.json` (`react-email` is already a dev dependency), on a port your app doesn't use. The first run asks to install `@react-email/ui`, the preview app; accept it:
 
 ```json title="plugins/site-notes/package.json"
 {

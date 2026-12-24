@@ -210,7 +210,7 @@ export class EmailModel {
 
     // One React render: the plain-text part is the same conversion `render`
     // runs for `{ plainText: true }`, applied to the HTML we already have.
-    const { render, toPlainText } = await import("react-email");
+    const { render, toPlainText } = await import("@react-email/render");
     const renderedHtml = await render(htmlContent);
 
     return {

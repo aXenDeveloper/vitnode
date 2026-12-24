@@ -1,11 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-
 import type {
   RichTextDocument,
   RichTextMark,
   RichTextNode,
 } from "@vitnode/api/content/rich-text/document";
+
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import { RichTextContent } from "./rich-text-content";
 

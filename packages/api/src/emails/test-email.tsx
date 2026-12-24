@@ -1,4 +1,4 @@
-import { Text } from "react-email";
+import { Text } from "@/emails/components";
 
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,

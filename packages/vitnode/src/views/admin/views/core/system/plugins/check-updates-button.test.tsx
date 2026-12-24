@@ -2,10 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { CheckPluginUpdatesResult } from "./plugin-updates-query";
-
 import { AdminStaffPermissionProvider } from "@/components/staff-permission/provider";
 import { updateSummary } from "@/tests/update-summary";
+
+import type { CheckPluginUpdatesResult } from "./plugin-updates-query";
 
 import { CheckUpdatesButton } from "./check-updates-button";
 import {

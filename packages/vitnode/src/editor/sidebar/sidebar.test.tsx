@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { field } from "@vitnode/api/content/fields";
 import { act, type ReactElement, useEffect, useReducer, useState } from "react";
 import { describe, expect, it } from "vitest";
 
@@ -7,12 +8,11 @@ import type { VisualEditorContextValue } from "../context";
 
 import { defineBlock } from "../../blocks/define";
 import { createBlockRegistry } from "../../blocks/registry";
-import { field } from "@vitnode/api/content/fields";
+import { VisualEditorProvider } from "../provider";
 import {
   initialVisualEditorState,
   visualEditorReducer,
 } from "../state/reducer";
-import { VisualEditorProvider } from "../provider";
 import { EditorSidebar } from "./sidebar";
 
 const heroFields = { headline: field.text({ required: true }) };

@@ -1,7 +1,5 @@
 import type { routeMiddlewareSchema } from "@vitnode/api/modules/middleware/middleware.schema";
-/* oxlint-disable react-you-might-not-need-an-effect/no-external-store-subscription */
 /* oxlint-disable react/set-state-in-effect */
-/* oxlint-disable react-you-might-not-need-an-effect/no-adjust-state-on-prop-change */
 import type { z } from "zod";
 
 import React from "react";

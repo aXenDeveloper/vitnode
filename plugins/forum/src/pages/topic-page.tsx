@@ -170,7 +170,6 @@ const TopicViewInner = ({ loaderData, navigate, search }: TopicViewProps) => {
   });
 
   useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the event happened on the previous page; landing here is all that is left of it
     if (!created || announcedRef.current) return;
     announcedRef.current = true;
 

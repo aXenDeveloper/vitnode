@@ -1,7 +1,7 @@
+import { Text } from "@vitnode/api/emails/components";
 import DefaultTemplateEmail, {
   type DefaultTemplateEmailProps,
 } from "@vitnode/api/emails/default-template";
-import { Text } from "react-email";
 
 TestTemplateEmail.PreviewProps =
   DefaultTemplateEmail.PreviewProps satisfies DefaultTemplateEmailProps;

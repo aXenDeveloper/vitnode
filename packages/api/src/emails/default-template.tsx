@@ -1,3 +1,5 @@
+import type { EmailModelSendArgs } from "@/models/email";
+
 import {
   Body,
   Container,
@@ -10,9 +12,7 @@ import {
   Tailwind,
   type TailwindConfig,
   Text,
-} from "react-email";
-
-import type { EmailModelSendArgs } from "@/models/email";
+} from "@/emails/components";
 
 import { CONFIG } from "../lib/config";
 

@@ -36,6 +36,7 @@
     "dev": "vitnode dev",
     "lint": "oxlint --type-aware",
     "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -52,7 +53,6 @@
     "@vitnode/api": "workspace:*",
     "@vitnode/core": "workspace:*",
     "cn": "^0.5.2",
-    "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.3",
     "motion": "^15.0.3",
@@ -68,7 +68,6 @@
     "@vitnode/config": "workspace:*",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "postgres": "^4.3.0",
     "tsdown": "^0.23.10",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

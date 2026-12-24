@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
+import { notificationsStateChannel } from "@vitnode/api/ws/notifications";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   notificationStateStore,
   useNotificationState,
 } from "@/views/notifications/notification-state-store";
-import { notificationsStateChannel } from "@vitnode/api/ws/notifications";
 import { VitNodeWebSocketProvider } from "@/ws/provider";
 
 import { SESSION_QUERY_KEY } from "../auth/state";

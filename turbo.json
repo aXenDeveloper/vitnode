@@ -67,6 +67,10 @@
       "dependsOn": ["^build:plugins"],
       "outputs": []
     },
+    "typecheck": {
+      "dependsOn": ["^build:plugins"],
+      "outputs": []
+    },
     "lint:fix": {
       "cache": false
     },

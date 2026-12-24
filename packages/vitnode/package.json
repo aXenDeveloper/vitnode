@@ -77,7 +77,6 @@
     "oxlint-tsgolint": "^7.0.2009",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
     "tsdown": "^0.23.10",
@@ -214,6 +213,7 @@
       "default": "./dist/src/*.js"
     },
     "./locales/*.json": "./src/locales/*.json",
+    "./styles/shadcn.css": "./src/shadcn.css",
     "./styles/theme.css": "./src/theme.css",
     "./styles/tiptap.css": "./src/tiptap.css",
     "./styles/view-transitions.css": "./src/view-transitions.css"
@@ -226,7 +226,8 @@
     "test:watch": "vitest --project unit --project isolated --project dom",
     "test:coverage": "vitest run --project unit --project isolated --project dom --coverage",
     "lint": "oxlint --type-aware",
-    "lint:fix": "oxlint --type-aware --fix"
+    "lint:fix": "oxlint --type-aware --fix",
+    "typecheck": "tsc --noEmit"
   },
   "type": "module",
   "engines": {

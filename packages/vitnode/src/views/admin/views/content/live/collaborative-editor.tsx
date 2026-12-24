@@ -90,7 +90,6 @@ const useDocTransport = (live: boolean): ContentDocTransport => {
   );
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- `live` arrives over the socket; this forwards it to providers outside React
     if (liveRef.current === live) return;
     liveRef.current = live;
     for (const listener of listenersRef.current) listener(live);
@@ -158,7 +157,7 @@ export const ContentLiveRichTextEditor = ({
       user: opener,
       ydoc,
     });
-    // eslint-disable-next-line react/set-state-in-effect, react-you-might-not-need-an-effect/no-adjust-state-on-prop-change, react-you-might-not-need-an-effect/no-external-store-subscription -- a resource with a lifetime, not derived state
+    // oxlint-disable-next-line react/set-state-in-effect -- a resource with a lifetime, not derived state
     setBinding({ provider, user: opener, ydoc });
 
     return () => {
@@ -217,7 +216,6 @@ export const ContentLiveRichTextEditor = ({
         .setContent(seedValue)
         .run();
     });
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-pass-live-state-to-parent -- the registry lives outside React: AI tools find the editor through it
     const stopRegister = richText.register(field, locale, {
       replace: document => {
         editor.commands.setContent(document);
@@ -231,7 +229,6 @@ export const ContentLiveRichTextEditor = ({
   }, [binding, editor, field, locale, richText, seedValue]);
 
   React.useEffect(() => {
-    // eslint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- `user` comes from presence over the socket, not from an event here
     if (!editor || editor.isDestroyed) return;
     editor.commands.updateUser(user);
   }, [editor, user]);

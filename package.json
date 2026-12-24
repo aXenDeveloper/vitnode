@@ -25,6 +25,7 @@
     "dev:check": "node scripts/dev.mjs check",
     "lint": "turbo lint && bun run format:check",
     "lint:fix": "turbo lint:fix && bun run format",
+    "typecheck": "turbo typecheck",
     "format": "oxfmt \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "format:check": "oxfmt --check \"**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}\"",
     "test": "turbo test",
@@ -33,17 +34,16 @@
     "i18n:delete": "cd apps/api && bun run i18n:delete",
     "i18n:update": "cd apps/api && bun run i18n:update",
     "i18n:update:ai": "cd apps/api && bun run i18n:update:ai",
+    "knip": "bunx knip@6.58.0 --dependencies",
     "doctor": "npx react-doctor@latest"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@vitnode/config": "workspace:*",
     "oxfmt": "^0.83.0",
-    "react-doctor": "^0.9.23",
     "tsx": "^4.23.16",
     "turbo": "^2.11.17",
-    "typescript": "^7.1.2",
-    "zod": "^4.6.6"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": "^22.22.0 || ^24.15.0 || >=26.0.0"

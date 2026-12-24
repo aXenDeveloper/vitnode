@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import { Section, Text } from "react-email";
+
+import { Section, Text } from "@/emails/components";
 
 /**
  * A bordered, rounded card for an email's message, with header, title,

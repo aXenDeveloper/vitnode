@@ -1,6 +1,8 @@
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+
 import type { EnvironmentConfig } from "../environment.ts";
+
 import {
   copyDirectoryExcludingPlugins,
   copyFile,

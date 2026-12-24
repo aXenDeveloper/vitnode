@@ -131,7 +131,6 @@ const PreviewFrame = ({
     sync();
     // The frame's document exists only after mount, so the portal target is
     // set here rather than in the initial state.
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-initialize-state
     setBody(doc.body);
 
     // Theme switches and style updates follow the admin page.

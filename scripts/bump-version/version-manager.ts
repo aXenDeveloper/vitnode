@@ -2,6 +2,7 @@ import { execSync, spawn } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { EOL } from "node:os";
 import { join } from "node:path";
+
 import type { EnvironmentConfig } from "./environment.ts";
 
 interface Config {

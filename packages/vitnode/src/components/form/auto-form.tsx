@@ -305,7 +305,6 @@ const AutoFormFieldShell = ({
     // The error changes inside the form store's validation, not in a handler
     // this component owns, so the effect is where the change is observable.
     if (
-      // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler
       !isNewError ||
       !element ||
       element.parentElement?.closest(INVALID_FIELD_SELECTOR)
