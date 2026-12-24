@@ -156,6 +156,7 @@ buildPrompt: (input, { instructions }) => ({
 | `measureInput(input)`      | Characters counted against `maxInputCharacters`. Override it when only part of the input reaches the prompt, as the blog's article review does (the title plus at most 30,000 characters) |
 | `output: "text"`           | The model returns text, `parseText(text, input)` turns it into your value, then `outputSchema` checks it     |
 | `output: "object"`         | The model returns JSON through the AI SDK's `Output.object`, checked by `outputSchema`. Requires `structured-output`; cannot be streamed |
+| `privateInput: true`       | For input that holds private text, such as messages between members. A provider's error can repeat what it was sent, so the site's logs only get the kind of failure and its status code |
 
 An empty answer, a throwing `parseText()` or a schema mismatch fails with `AI_INVALID_OUTPUT`, and the user is not charged. An object action next to **Summarize topic**, reusing that file's imports:
 

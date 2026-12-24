@@ -12,6 +12,7 @@ import {
   listFilesRequest,
 } from "@/lib/api/file-contracts";
 import { parseImageDimensions } from "@/lib/api/upload";
+import { notConfidentialFile } from "@/lib/confidential-files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { resolveRoleNames } from "@/lib/resolve-role-names";
 import { withPagination, zodPaginationPageInfo } from "@/lib/with-pagination";
@@ -60,6 +61,7 @@ export const listFilesAdminRoute = buildRoute({
       c,
       primaryCursor: core_files.id,
       search: [core_files.name],
+      where: notConfidentialFile(),
       query: async ({ cursorSelection, limit, offset, where, orderBy }) =>
         await c
           .get("db")

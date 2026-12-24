@@ -69,7 +69,7 @@ export const SITE_NAVIGATION_LIMITS = {
   /** Header rows in all, dropdown links included. */
   total: 60,
   /** Shortcuts in the mobile bottom bar, besides the built-in Menu. */
-  mobileBottomBar: 3,
+  mobileBottomBar: 4,
 } as const;
 
 /** The page-cache tag of every render that read the published menus. */

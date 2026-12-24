@@ -1,8 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { buildRoute } from "@/builders";
 import { core_files } from "@/database/files";
+import { notConfidentialFile } from "@/lib/confidential-files";
 import { coreStaffPermissions } from "@/lib/core-staff-permissions";
 import { json, jsonBody } from "@/modules/openapi";
 
@@ -30,7 +31,7 @@ export const updateFileAltPolicyAdminRoute = buildRoute({
       .get("db")
       .update(core_files)
       .set({ altPolicy })
-      .where(eq(core_files.id, id));
+      .where(and(eq(core_files.id, id), notConfidentialFile()));
 
     return c.json({ ok: true as const }, 200);
   },
