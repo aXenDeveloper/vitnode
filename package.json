@@ -21,6 +21,7 @@
     "dev:core": "node scripts/dev.mjs core",
     "dev:blog": "node scripts/dev.mjs blog",
     "dev:forum": "node scripts/dev.mjs forum",
+    "dev:chats": "node scripts/dev.mjs chats",
     "dev:all": "node scripts/dev.mjs all",
     "dev:check": "node scripts/dev.mjs check",
     "lint": "turbo lint && bun run format:check",

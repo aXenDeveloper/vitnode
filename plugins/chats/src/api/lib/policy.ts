@@ -1,0 +1,116 @@
+import type { WriteBlock } from "@/contract/conversations";
+import type { ConversationKind, ConversationStatus } from "@/contract/values";
+
+/**
+ * The rules, as pure functions of facts read live from the database. Every way
+ * into chats - routes, the socket, scheduled sends, previews, search, files and
+ * AI - decides through these, so no path is more generous than another.
+ */
+
+/** What stands between two members, whoever acts. */
+export interface PairFacts {
+  /** A block in either direction. */
+  isBlocked: boolean;
+  /** Both accounts exist and neither is suspended, held or being deleted. */
+  isPeerReachable: boolean;
+  peerAllowsDirect: boolean;
+  viewerAllowsDirect: boolean;
+}
+
+/**
+ * Whether the pair may exchange anything directly. The viewer's own switch is
+ * named, since they can change it; everything about the other member is one
+ * neutral `unavailable`.
+ */
+export const directBlock = (
+  facts: PairFacts,
+): "direct_off" | "unavailable" | null => {
+  if (!facts.viewerAllowsDirect) return "direct_off";
+  if (facts.isBlocked || !facts.isPeerReachable || !facts.peerAllowsDirect) {
+    return "unavailable";
+  }
+
+  return null;
+};
+
+export type StartDecision = "direct" | "direct_off" | "request" | "unavailable";
+
+/** How a first message to someone goes out: straight away, as a request, or not at all. */
+export const startDecision = (
+  facts: PairFacts & {
+    audience: "following" | "members" | "mutual" | "nobody" | "roles";
+    isInAudience: boolean;
+    peerAllowsRequests: boolean;
+  },
+): StartDecision => {
+  const block = directBlock(facts);
+  if (block) return block;
+  if (facts.isInAudience) return "direct";
+
+  return facts.audience !== "nobody" && facts.peerAllowsRequests
+    ? "request"
+    : "unavailable";
+};
+
+/** Everything that decides whether the viewer can write in one conversation now. */
+export interface WriteFacts {
+  /** Their role lets them use chats, and post here when it is the global chat. */
+  hasGrant: boolean;
+  /** A posting restriction, suspension, hold or pending deletion on the account. */
+  isRestricted: boolean;
+  kind: ConversationKind;
+  /** Only for the global chat: the site made it read-only. */
+  isReadOnly: boolean;
+  /** Only for the global chat. */
+  isSilenced: boolean;
+  /** Only for direct conversations. */
+  pair: null | PairFacts;
+  status: ConversationStatus;
+  /** Who started the direct conversation. */
+  viewerStarted: boolean;
+}
+
+/**
+ * Why the viewer cannot write, or `null` when they can. The order matters:
+ * their account first, then the pair, then the conversation's own state.
+ */
+export const writeBlock = (facts: WriteFacts): null | WriteBlock => {
+  if (facts.isRestricted) return "restricted";
+  if (!facts.hasGrant) return "not_allowed";
+  if (facts.kind === "global") {
+    if (facts.isSilenced) return "silenced";
+
+    return facts.isReadOnly ? "read_only" : null;
+  }
+  if (facts.pair) {
+    const block = directBlock(facts.pair);
+    if (block) return block;
+  }
+  if (facts.status === "request") {
+    return facts.viewerStarted ? "request_pending" : "request_received";
+  }
+  if (facts.status === "declined") return "declined";
+
+  return facts.status === "closed" ? "closed" : null;
+};
+
+/** Whether receipts flow between two members: both share them and neither blocks or ignores the other. */
+export const sharesReceipts = (facts: {
+  isGlobal: boolean;
+  isHidden: boolean;
+  peerShares: boolean;
+  viewerShares: boolean;
+}): boolean =>
+  !facts.isGlobal && !facts.isHidden && facts.peerShares && facts.viewerShares;
+
+/** `now` inside a daily window in minutes of the day; `from > to` runs over midnight. */
+export const isInQuietHours = (
+  minute: number,
+  hours: { from: number; to: number } | null,
+): boolean => {
+  if (!hours || hours.from === hours.to) return false;
+
+  return hours.from < hours.to
+    ? minute >= hours.from && minute < hours.to
+    : minute >= hours.from || minute < hours.to;
+};
