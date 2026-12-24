@@ -23,10 +23,12 @@ export interface FailedFileUpload {
   error: unknown;
   file: File;
   order: number;
+  progress?: null | number;
 }
 
 export type FileUploadProgressEntry = QueuedFileUpload & {
   progress: null | number;
+  secondsLeft?: number;
 };
 
 export interface FileUploadQueueState {
@@ -130,15 +132,24 @@ export const createFileUploadQueue = ({
     });
   };
 
-  const reportProgress = (order: number, fraction: number) => {
+  const reportProgress = (order: number, fraction: number, elapsed: number) => {
+    if (!Number.isFinite(fraction)) return;
     const progress = Math.min(1, Math.max(0, fraction));
     const entry = state.pending.find(current => current.order === order);
     if (!entry || entry.progress === progress) return;
 
+    // Estimate from actual transfer time, excluding time waiting in the pool.
+    const secondsLeft =
+      elapsed >= 500 && progress > 0
+        ? Math.round(((elapsed / 1000) * (1 - progress)) / progress)
+        : undefined;
+
     setState({
       ...state,
       pending: state.pending.map(current =>
-        current.order === order ? { ...current, progress } : current,
+        current.order === order
+          ? { ...current, progress, secondsLeft }
+          : current,
       ),
     });
   };
@@ -153,9 +164,10 @@ export const createFileUploadQueue = ({
     let failure: unknown;
     let failed = false;
     try {
+      const started = performance.now();
       stored = await upload(file, {
         onProgress: fraction => {
-          reportProgress(order, fraction);
+          reportProgress(order, fraction, performance.now() - started);
         },
         signal: controller.signal,
       });
@@ -170,7 +182,12 @@ export const createFileUploadQueue = ({
 
     if (failed || !stored) {
       onSettled({ error: failure, file });
-      finish(order, { error: failure, file, order });
+      finish(order, {
+        error: failure,
+        file,
+        order,
+        progress: state.pending.find(entry => entry.order === order)?.progress,
+      });
 
       return;
     }

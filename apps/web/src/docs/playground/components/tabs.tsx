@@ -21,21 +21,24 @@ const TABS = [
   {
     value: 'overview',
     label: 'Overview',
-    body: 'Pinned threads, new members and what changed this week.',
+    body: 'Your team has 8 members on the Pro plan.',
   },
   {
     value: 'activity',
     label: 'Activity',
-    body: 'A taller panel, on purpose. Signed in from a new device, updated the profile cover and joined the moderators role. The panel area grows to fit.',
+    body: 'Maya invited Sam to the team yesterday. Sam joined this morning and published the first draft of the release notes.',
   },
   {
     value: 'billing',
     label: 'Billing',
-    body: 'Short and sweet.',
+    body: 'Your next invoice is due on July 1.',
   },
 ]
 
+const LIST_LABEL = 'Team workspace'
 const DISABLED_TAB = 'billing'
+const COUNT_CLASS =
+  'bg-foreground/10 text-foreground rounded-full px-1.5 text-xs tabular-nums'
 const PANEL_CLASS = 'text-muted-foreground leading-relaxed text-pretty'
 
 const preset = (
@@ -71,14 +74,21 @@ export default definePlayground<Values>({
       defaultValue="overview"
       orientation={values.orientation}
     >
-      <TabsList variant={values.variant}>
+      <TabsList aria-label={LIST_LABEL} variant={values.variant}>
         {TABS.map(({ label, value }) => (
           <TabsTrigger
             disabled={values.disabled && value === DISABLED_TAB}
             key={value}
             value={value}
           >
-            {label}
+            {value === 'activity' ? (
+              <>
+                {label}
+                <span className={COUNT_CLASS}>2</span>
+              </>
+            ) : (
+              label
+            )}
           </TabsTrigger>
         ))}
       </TabsList>
@@ -109,14 +119,27 @@ export default definePlayground<Values>({
     children: [
       {
         name: 'TabsList',
-        props: { variant: unlessDefault(values.variant, 'default') },
+        props: {
+          'aria-label': LIST_LABEL,
+          variant: unlessDefault(values.variant, 'default'),
+        },
         children: TABS.map(({ label, value }) => ({
           name: 'TabsTrigger',
           props: {
             disabled: values.disabled && value === DISABLED_TAB,
             value,
           },
-          children: [label],
+          children:
+            value === 'activity'
+              ? [
+                  label,
+                  {
+                    name: 'span',
+                    props: { className: COUNT_CLASS },
+                    children: ['2'],
+                  },
+                ]
+              : [label],
         })),
       },
       {

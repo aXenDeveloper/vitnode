@@ -30,7 +30,7 @@ export const TipTapToolbar = ({ editor }: { editor: Editor }) => {
       <TooltipGroup>
         <div
           aria-label={t("toolbar")}
-          className="bg-card sticky top-0 z-10 flex items-center gap-0.5 overflow-x-auto rounded-t-md border-b p-1 *:data-[slot=separator]:mx-1 *:data-[slot=separator]:h-5 sm:flex-wrap"
+          className="bg-muted text-muted-foreground [&_button[aria-pressed=true]]:bg-card [&_button[aria-pressed=true]]:text-card-foreground no-scrollbar supports-[animation-timeline:scroll()]:scroll-fade-x sticky top-0 z-10 flex h-10 items-center gap-0.5 overflow-x-auto overscroll-x-contain rounded-t-lg py-1 *:shrink-0 *:data-[slot=separator]:mx-1 [&_button:focus-visible]:outline-offset-[-2px] [&_button[aria-pressed=true]]:shadow-xs"
           onFocus={onFocus}
           onKeyDown={onKeyDown}
           ref={toolbarRef}

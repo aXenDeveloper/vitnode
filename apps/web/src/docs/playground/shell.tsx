@@ -2,6 +2,7 @@ import type { TypeNode } from 'fumadocs-ui/components/type-table'
 
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
+import { Card, CardPanel } from '@vitnode/core/components/ui/card'
 import { Input } from '@vitnode/core/components/ui/input'
 import {
   Select,
@@ -261,10 +262,10 @@ const PlaygroundShell = <V extends PlaygroundValues>({
 
   return (
     <div className="not-prose @container flex flex-col gap-3">
-      <div className="from-fd-primary/1 bg-card/50 overflow-hidden rounded-xl border bg-linear-to-br">
+      <div className="docs-stage overflow-hidden rounded-xl border">
         <div
           className={cn(
-            'flex min-h-72 items-center justify-center-safe overflow-x-auto p-6 *:max-w-full',
+            'flex min-h-72 items-center justify-center-safe overflow-x-auto p-3 *:max-w-full sm:p-6',
             definition.stageClassName,
           )}
         >
@@ -314,8 +315,8 @@ const PlaygroundShell = <V extends PlaygroundValues>({
         ) : null}
       </div>
       <JsxCodeBlock code={definition.code(values)} />
-      <div className="bg-card overflow-hidden rounded-xl border">
-        <div className="flex h-11 items-center justify-between gap-3 border-b ps-4 pe-2">
+      <Card variant="secondary">
+        <div className="flex min-h-10 items-center justify-between gap-3 ps-3 pe-1">
           <span className="text-sm font-medium">Props</span>
           <Button
             disabled={!changed}
@@ -327,7 +328,7 @@ const PlaygroundShell = <V extends PlaygroundValues>({
             Reset
           </Button>
         </div>
-        <div className="divide-y">
+        <CardPanel>
           {Object.entries(type).map(([name, node]) => {
             const control = definition.controls[name]
             const id = `${idPrefix}-${name}`
@@ -385,8 +386,8 @@ const PlaygroundShell = <V extends PlaygroundValues>({
               </div>
             )
           })}
-        </div>
-      </div>
+        </CardPanel>
+      </Card>
     </div>
   )
 }

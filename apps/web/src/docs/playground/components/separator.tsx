@@ -1,48 +1,82 @@
 import { Separator } from '@vitnode/core/components/ui/separator'
-import { cn } from 'cn'
 
 import { definePlayground, unlessDefault } from '../shell'
 
 interface Values extends Record<string, unknown> {
+  decorative: boolean
+  label: string
   orientation: 'horizontal' | 'vertical'
+  thumbnail: boolean
 }
 
-const LINKS = ['Forum', 'Blog', 'Docs']
+const layout = (orientation: Values['orientation']) =>
+  orientation === 'vertical'
+    ? 'flex items-center gap-3 text-sm'
+    : 'flex w-80 max-w-full flex-col items-center gap-3 text-sm'
 
 export default definePlayground<Values>({
-  initial: { orientation: 'horizontal' },
+  initial: {
+    decorative: true,
+    label: 'or',
+    orientation: 'horizontal',
+    thumbnail: false,
+  },
+  presetValues: { thumbnail: true },
+  presets: [
+    { label: 'Horizontal', values: { label: '', orientation: 'horizontal' } },
+    {
+      label: 'With a label',
+      values: { label: 'or', orientation: 'horizontal' },
+    },
+    { label: 'Vertical', values: { label: '', orientation: 'vertical' } },
+  ],
   controls: {
     orientation: { kind: 'select' },
-  },
-  render: ({ orientation }) => (
-    <div
-      className={cn(
-        'text-foreground flex gap-4 text-sm',
-        orientation === 'vertical' ? 'h-5 items-center' : 'w-80 flex-col',
-      )}
-    >
-      {LINKS.flatMap((link, index) => [
-        index > 0 && (
-          <Separator key={`${link}-separator`} orientation={orientation} />
-        ),
-        <span key={link}>{link}</span>,
-      ])}
-    </div>
-  ),
-  code: ({ orientation }) => ({
-    name: 'div',
-    props: {
-      className:
-        orientation === 'vertical'
-          ? 'flex h-5 items-center gap-4'
-          : 'flex flex-col gap-4',
+    label: {
+      kind: 'text',
+      placeholder: 'or',
+      disabled: ({ orientation }) => orientation === 'vertical',
     },
-    children: LINKS.flatMap((link, index) => [
-      index > 0 && {
+    decorative: { kind: 'boolean' },
+  },
+  render: ({ decorative, label, orientation, thumbnail }) => {
+    const separator = (
+      <Separator
+        decorative={decorative}
+        label={label}
+        orientation={orientation}
+      />
+    )
+
+    if (thumbnail)
+      return (
+        <div className="flex h-8 w-24 items-center justify-center">
+          {separator}
+        </div>
+      )
+
+    return (
+      <div className={layout(orientation)}>
+        <span>Email</span>
+        {separator}
+        <span>Passkey</span>
+      </div>
+    )
+  },
+  code: ({ decorative, label, orientation }) => ({
+    name: 'div',
+    props: { className: layout(orientation) },
+    children: [
+      { name: 'span', children: ['Email'] },
+      {
         name: 'Separator',
-        props: { orientation: unlessDefault(orientation, 'horizontal') },
+        props: {
+          decorative: !decorative && { expression: 'false' },
+          label: orientation === 'horizontal' ? label || undefined : undefined,
+          orientation: unlessDefault(orientation, 'horizontal'),
+        },
       },
-      { name: 'span', children: [link] },
-    ]),
+      { name: 'span', children: ['Passkey'] },
+    ],
   }),
 })

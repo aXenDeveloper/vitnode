@@ -25,6 +25,7 @@ import {
   type ItemAutoFormComponentProps,
 } from "../../components/form/auto-form";
 import { Button } from "../../components/ui/button";
+import { Card, CardPanel } from "../../components/ui/card";
 import { useFormApi } from "../../components/ui/form";
 import { TooltipWithContent } from "../../components/ui/tooltip";
 import { buildFormSchemaFromSpec } from "../../content/admin/spec";
@@ -269,43 +270,53 @@ const BlockPropertiesPanelContent = ({
         title={name}
       />
 
-      <div className="flex flex-col gap-6 p-4">
-        {issue === null ? null : (
-          <div
-            className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
-            role="status"
-          >
-            <WarningIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0"
-              weight="duotone"
-            />
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm leading-relaxed text-pretty">
-                {entry ? t("invalid_block") : t("block.issue.unknown_type")}
-              </p>
-              <p className="text-sm leading-relaxed opacity-80">{issue}</p>
+      <div className="px-3 pb-4">
+        <Card variant="secondary">
+          <CardPanel>
+            <div className="flex flex-col gap-6 p-3">
+              {issue === null ? null : (
+                <div
+                  className="border-destructive/30 bg-destructive/10 text-destructive flex gap-2 rounded-lg border p-3"
+                  role="status"
+                >
+                  <WarningIcon
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0"
+                    weight="duotone"
+                  />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="text-sm leading-relaxed text-pretty">
+                      {entry
+                        ? t("invalid_block")
+                        : t("block.issue.unknown_type")}
+                    </p>
+                    <p className="text-sm leading-relaxed opacity-80">
+                      {issue}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {entry ? (
+                <BlockVariantControl
+                  definition={entry.definition}
+                  target={target}
+                  variant={instance.variant}
+                />
+              ) : null}
+
+              {entry ? (
+                <BlockPropertiesForm
+                  entry={entry}
+                  instance={instance}
+                  key={`${target.zoneId}/${target.nodeId}/${baseline}`}
+                  onSent={onSent}
+                  target={target}
+                />
+              ) : null}
             </div>
-          </div>
-        )}
-
-        {entry ? (
-          <BlockVariantControl
-            definition={entry.definition}
-            target={target}
-            variant={instance.variant}
-          />
-        ) : null}
-
-        {entry ? (
-          <BlockPropertiesForm
-            entry={entry}
-            instance={instance}
-            key={`${target.zoneId}/${target.nodeId}/${baseline}`}
-            onSent={onSent}
-            target={target}
-          />
-        ) : null}
+          </CardPanel>
+        </Card>
       </div>
     </section>
   );

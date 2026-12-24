@@ -14,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@vitnode/core/components/ui/dropdown-menu'
-import { toast } from 'sonner'
+import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
 
 export default function DropdownMenuActionsExample() {
   return (
@@ -28,13 +28,15 @@ export default function DropdownMenuActionsExample() {
         </p>
       </div>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button aria-label="Post actions" size="icon-sm" variant="ghost">
-              <DotsThreeOutlineIcon aria-hidden weight="duotone" />
-            </Button>
-          }
-        />
+        <TooltipWithContent text="Post actions">
+          <DropdownMenuTrigger
+            render={
+              <Button aria-label="Post actions" size="icon-sm" variant="ghost">
+                <DotsThreeOutlineIcon aria-hidden weight="duotone" />
+              </Button>
+            }
+          />
+        </TooltipWithContent>
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem>
             <PencilIcon aria-hidden weight="duotone" />
@@ -44,8 +46,8 @@ export default function DropdownMenuActionsExample() {
             <PushPinIcon aria-hidden weight="duotone" />
             Pin to top
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => toast.success('Link copied')}>
-            <LinkIcon aria-hidden />
+          <DropdownMenuItem>
+            <LinkIcon aria-hidden weight="duotone" />
             Copy link
           </DropdownMenuItem>
           <DropdownMenuItem disabled>

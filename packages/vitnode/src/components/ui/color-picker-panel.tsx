@@ -1,4 +1,8 @@
-import { EyedropperIcon, XIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowsDownUpIcon,
+  EyedropperIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import {
   AnimatePresence,
@@ -50,12 +54,6 @@ const LOUPE_ENTER: Transition = {
   mass: 0.6,
 };
 const LOUPE_EXIT: Transition = { duration: 0.12, ease: [0.16, 1, 0.3, 1] };
-const SECTION_SPRING: Transition = {
-  type: "spring",
-  stiffness: 360,
-  damping: 32,
-  mass: 0.6,
-};
 
 // The thumb is 18px wide; tracks inset their rail by half of it, so the thumb
 // never pokes out of the rounded ends.
@@ -178,7 +176,7 @@ const ColorThumb = ({
   return (
     <m.span
       className={cn(
-        "focus-visible:ring-ring/50 absolute z-10 size-4.5 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-3",
+        "focus-visible:outline-ring absolute z-10 size-4.5 -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2",
         className,
       )}
       style={{ left, top }}
@@ -269,7 +267,7 @@ const ColorArea = ({
 
   return (
     <div
-      className="relative h-40 w-full cursor-crosshair touch-none rounded-xl after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset"
+      className="relative h-40 w-full cursor-crosshair touch-none rounded-md after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset"
       style={{
         backgroundImage: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hsv.h} 100% 50%))`,
       }}
@@ -379,7 +377,6 @@ const EyeDropperButton = ({ onPick }: { onPick: (color: string) => void }) => {
   return (
     <Button
       aria-label={t("eyedropper")}
-      className="rounded-full"
       onClick={async () => {
         try {
           const { sRGBHex } = await new EyeDropper().open();
@@ -402,7 +399,7 @@ const EyeDropperButton = ({ onPick }: { onPick: (color: string) => void }) => {
   );
 };
 
-const FIELD_CLASS_NAME = "h-9 rounded-full tabular-nums";
+const FIELD_CLASS_NAME = "h-10 tabular-nums";
 
 // A whole color pasted into a field replaces the color (the panel handles the
 // paste), so whatever was half typed there goes.
@@ -443,7 +440,7 @@ const HexField = ({
     <div className="relative min-w-0 flex-1" ref={scope}>
       <span
         aria-hidden
-        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-sm"
+        className="text-muted-foreground pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 font-mono text-sm"
       >
         #
       </span>
@@ -498,14 +495,14 @@ const ChannelField = ({
     <div className="relative min-w-0 flex-1">
       <span
         aria-hidden
-        className="text-muted-foreground pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-xs"
+        className="text-muted-foreground pointer-events-none absolute start-1.5 top-1/2 -translate-y-1/2 text-xs"
       >
         {label}
       </span>
       <Input
         aria-label={name}
         autoComplete="off"
-        className={cn(FIELD_CLASS_NAME, "ps-4.5 pe-1 text-center")}
+        className={cn(FIELD_CLASS_NAME, "ps-4 pe-0.5 text-center")}
         inputMode="numeric"
         maxLength={3}
         onBlur={commitDraft}
@@ -549,7 +546,8 @@ export const ColorPickerPanel = ({
   value: string;
 }) => {
   const t = useTranslations("core.global");
-  const reducedMotion = useReducedMotion() ?? false;
+  const [keyboard, setKeyboard] = React.useState(false);
+  const reducedMotion = (useReducedMotion() ?? false) || keyboard;
   const [hsv, setHsv] = React.useState(() => colorToHsv(value) ?? FALLBACK_HSV);
   const [format, setFormat] = React.useState<ColorFormat>("hex");
   // The value the panel last read, and the one it last wrote: an outside
@@ -658,113 +656,98 @@ export const ColorPickerPanel = ({
     if (pasted.format) setFormat(pasted.format);
   };
 
-  const sections = [
-    <ColorArea
-      hex={hex}
-      hsv={hsv}
-      key="area"
-      onChange={commit}
-      reducedMotion={reducedMotion}
-    />,
-    <div className="flex items-center gap-3" key="hue">
-      <EyeDropperButton onPick={color => commitColor(color)} />
-      <HueSlider
-        hex={hex}
-        hue={Math.round(hsv.h)}
-        onChange={h => {
-          commit({ ...hsv, h });
-        }}
-        reducedMotion={reducedMotion}
-      />
-    </div>,
-    <div className="flex items-center gap-1.5" key="fields">
-      <Button
-        aria-label={t("color_picker.format", { format: formatLabel })}
-        className="text-muted-foreground w-12 shrink-0 rounded-full text-xs"
-        onClick={() => {
-          setFormat(FORMATS[(FORMATS.indexOf(format) + 1) % FORMATS.length]);
-        }}
-        type="button"
-        variant="outline"
-      >
-        <ActionSwapText animation="roll" value={format}>
-          {formatLabel}
-        </ActionSwapText>
-      </Button>
-
-      {format === "hex" ? (
-        <HexField
-          hex={hex}
-          onCommit={next => commitColor(next)}
-          reducedMotion={reducedMotion}
-        />
-      ) : (
-        <div className="flex min-w-0 flex-1 gap-1.5">
-          {channels.map((channel, index) => (
-            <ChannelField
-              key={channel.key}
-              label={channel.label}
-              max={channel.max}
-              name={channel.name}
-              onCommit={next => {
-                commitChannel(index, next);
-              }}
-              value={channel.value}
-            />
-          ))}
-        </div>
-      )}
-
-      <CopyButton
-        aria-label={t("color_picker.copy", { format: formatLabel })}
-        className="rounded-full"
-        content={formatColor(rgb, format)}
-        size="icon"
-      />
-    </div>,
-    <ColorPresetPicker
-      className="w-full grid-cols-8 gap-2 px-0.5 pt-1 sm:w-full sm:gap-2"
-      key="presets"
-      onChange={onChange}
-      value={value}
-    />,
-    allowRemoveColor && value ? (
-      <Button
-        className="w-full"
-        key="remove"
-        onClick={() => onChange?.("")}
-        size="sm"
-        type="button"
-        variant="ghost"
-      >
-        <XIcon aria-hidden />
-        {t("remove")}
-      </Button>
-    ) : null,
-  ].filter(section => section !== null);
-
   return (
     <MotionFeatures withLayoutAndDrag>
-      {/* `contents` keeps the sections as the popover's own flex items. */}
-      <div className="contents" onPaste={onPaste}>
-        {sections.map((section, index) => (
-          <m.div
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            initial={
-              reducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -6, filter: "blur(4px)" }
-            }
-            key={section.key}
-            transition={
-              reducedMotion
-                ? { duration: 0.15 }
-                : { ...SECTION_SPRING, delay: 0.04 + index * 0.035 }
-            }
+      <div
+        className="flex flex-col gap-3"
+        onKeyDownCapture={() => setKeyboard(true)}
+        onPaste={onPaste}
+        onPointerDownCapture={() => setKeyboard(false)}
+      >
+        <ColorArea
+          hex={hex}
+          hsv={hsv}
+          onChange={commit}
+          reducedMotion={reducedMotion}
+        />
+        <div className="flex items-center gap-3">
+          <EyeDropperButton onPick={color => commitColor(color)} />
+          <HueSlider
+            hex={hex}
+            hue={Math.round(hsv.h)}
+            onChange={h => {
+              commit({ ...hsv, h });
+            }}
+            reducedMotion={reducedMotion}
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Button
+            aria-label={t("color_picker.format", { format: formatLabel })}
+            className="w-15 gap-1 px-1.5 font-mono text-xs"
+            onClick={() => {
+              setFormat(
+                FORMATS[(FORMATS.indexOf(format) + 1) % FORMATS.length],
+              );
+            }}
+            type="button"
+            variant="outline"
           >
-            {section}
-          </m.div>
-        ))}
+            <ArrowsDownUpIcon
+              aria-hidden
+              className="text-muted-foreground size-3.5"
+            />
+            <ActionSwapText animation="roll" value={format}>
+              {formatLabel}
+            </ActionSwapText>
+          </Button>
+
+          {format === "hex" ? (
+            <HexField
+              hex={hex}
+              onCommit={next => commitColor(next)}
+              reducedMotion={reducedMotion}
+            />
+          ) : (
+            <div className="flex min-w-0 flex-1 gap-1.5">
+              {channels.map((channel, index) => (
+                <ChannelField
+                  key={channel.key}
+                  label={channel.label}
+                  max={channel.max}
+                  name={channel.name}
+                  onCommit={next => {
+                    commitChannel(index, next);
+                  }}
+                  value={channel.value}
+                />
+              ))}
+            </div>
+          )}
+
+          <CopyButton
+            aria-label={t("color_picker.copy", { format: formatLabel })}
+            content={formatColor(rgb, format)}
+            size="icon"
+          />
+        </div>
+        <ColorPresetPicker
+          className="w-full grid-cols-8 gap-2 px-0.5 pt-1 sm:w-full sm:gap-2"
+          onChange={onChange}
+          value={value}
+        />
+        {allowRemoveColor && value ? (
+          <Button
+            className="w-full"
+            onClick={() => onChange?.("")}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            <XIcon aria-hidden />
+            {t("remove")}
+          </Button>
+        ) : null}
       </div>
     </MotionFeatures>
   );

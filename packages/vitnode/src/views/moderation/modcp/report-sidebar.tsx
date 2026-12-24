@@ -363,7 +363,7 @@ const FieldRow = ({
   </div>
 );
 
-const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
+export const AssigneeField = ({ data, onDone, userId }: ReportContext) => {
   const t = useTranslations("core.moderation.modcp.detail");
   const fail = useReportFailure();
   const { report } = data;
@@ -552,6 +552,15 @@ const Visibility = ({ data }: { data: ModcpReportDetail }) => {
   );
 };
 
+export const ReportControls = ({ data, onDone, userId }: ReportContext) => (
+  <div className="flex gap-2">
+    <div className="min-w-0 flex-1">
+      <StatusButton data={data} onDone={onDone} userId={userId} />
+    </div>
+    <ActionsMenu data={data} onDone={onDone} userId={userId} />
+  </div>
+);
+
 export const ReportSidebar = ({
   data,
   onDone,
@@ -565,12 +574,7 @@ export const ReportSidebar = ({
 
   return (
     <div className="flex flex-col gap-4 @3xl/modcp-detail:sticky @3xl/modcp-detail:top-24">
-      <div className="flex gap-2">
-        <div className="min-w-0 flex-1">
-          <StatusButton data={data} onDone={onDone} userId={userId} />
-        </div>
-        <ActionsMenu data={data} onDone={onDone} userId={userId} />
-      </div>
+      <ReportControls data={data} onDone={onDone} userId={userId} />
       {data.permissions.warn && author ? (
         <WarnAuthorButton
           className="w-full"

@@ -15,7 +15,7 @@ export default function TypographySpecimen() {
       </span>
       <div className="flex flex-col gap-4">
         <p className="text-muted-foreground font-mono text-xs leading-relaxed">
-          system-ui: San Francisco · Segoe UI · Roboto
+          Geist · Geist Mono
         </p>
         <ul className="flex flex-col gap-2">
           {WEIGHTS.map((weight) => (

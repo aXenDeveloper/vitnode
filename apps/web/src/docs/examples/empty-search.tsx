@@ -1,6 +1,7 @@
 import {
   MagnifyingGlassIcon as Search,
   MagnifyingGlassMinusIcon as SearchX,
+  XIcon,
 } from '@phosphor-icons/react/ssr'
 import { Button } from '@vitnode/core/components/ui/button'
 import {
@@ -62,19 +63,19 @@ export default function EmptySearchExample() {
           ))}
         </ul>
       ) : (
-        <Empty className="border p-6 md:p-8">
+        <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <SearchX aria-hidden weight="duotone" />
             </EmptyMedia>
             <EmptyTitle>No integrations found</EmptyTitle>
             <EmptyDescription>
-              Nothing matches “{trimmed}”. Check the spelling or try a shorter
-              search.
+              Nothing matches “{trimmed}”. Try a shorter search.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button onClick={() => setQuery('')} size="sm" variant="outline">
+            <Button onClick={() => setQuery('')} size="sm" variant="secondary">
+              <XIcon aria-hidden />
               Clear search
             </Button>
           </EmptyContent>

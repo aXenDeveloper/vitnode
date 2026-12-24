@@ -33,7 +33,7 @@ export const SettingsNavContent = ({
   return (
     <SideNav
       aria-label={t("title")}
-      className="flex flex-col gap-4 md:gap-5"
+      className="flex flex-col gap-4 md:gap-5 [&>[data-sidebar=active-indicator]]:shadow-none [&>[data-sidebar=active-indicator]]:inset-ring-0 [&>[data-sidebar]]:rounded-md"
       glideActive
       variant="raised"
     >
@@ -41,7 +41,7 @@ export const SettingsNavContent = ({
         <div className="flex flex-col gap-1" key={group.key}>
           <p
             aria-hidden
-            className="text-muted-foreground px-3 text-xs font-medium"
+            className="text-muted-foreground px-2 text-xs font-medium"
           >
             {tGroups(group.key)}
           </p>
@@ -100,10 +100,10 @@ const SettingsLink = ({
       {...link}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "focus-visible:ring-ring/50 relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm wrap-anywhere transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none md:min-h-9",
+        "focus-visible:ring-ring/50 relative flex min-h-11 items-center gap-2.5 rounded-md px-2 text-sm wrap-anywhere transition-[color,scale] duration-150 ease-out outline-none focus-visible:ring-3 active:scale-98 motion-reduce:transition-none md:pointer-fine:min-h-8",
         isActive
-          ? "bg-card text-foreground inset-ring-foreground/10 shadow-xs inset-ring dark:bg-white/10"
-          : "text-foreground/75 hover:text-foreground",
+          ? "bg-foreground/10 text-foreground"
+          : "text-foreground/85 hover:text-foreground [&>svg]:text-muted-foreground hover:[&>svg]:text-foreground",
         // The gliding indicators draw the background once they run.
         "group-data-glide/side-nav:bg-transparent group-data-glide/side-nav:shadow-none group-data-glide/side-nav:inset-ring-0 group-data-glide/side-nav:active:scale-100",
       )}

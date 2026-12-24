@@ -231,19 +231,22 @@ export const SettingsPanel = ({
   };
 
   return (
-    <div className="container mx-auto flex flex-col gap-6 px-4 pt-6 md:pt-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-4 md:pt-8">
       {header}
 
       <div
-        className="flex scroll-mt-16 flex-col gap-5 outline-none md:grid md:scroll-mt-20 md:grid-cols-[16rem_minmax(0,1fr)] md:items-start md:gap-6 lg:gap-10"
+        className="flex scroll-mt-16 flex-col gap-5 outline-none md:grid md:scroll-mt-20 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start md:gap-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12"
         ref={frameRef}
         tabIndex={-1}
       >
         <SettingsSearchContext value={trimmed}>
           <aside
-            className="bg-background text-foreground @container sticky top-14 z-10 flex min-w-0 items-center gap-3 max-md:-mx-4 max-md:px-4 max-md:py-2 sm:top-16 md:top-20 md:max-h-[calc(100dvh-6rem)] md:flex-col md:items-stretch"
+            className="bg-background text-foreground @container sticky top-14 z-10 flex min-w-0 items-center gap-3 max-md:-mx-4 max-md:px-4 max-md:py-2 sm:top-16 md:top-20 md:max-h-[calc(100dvh-6rem)] md:flex-col md:items-stretch md:gap-4"
             data-page-chrome="section-nav"
           >
+            <div className="hidden px-2 text-base font-semibold md:block">
+              {t("title")}
+            </div>
             <SettingsMobileNav {...nav} />
             <search className="min-w-0 flex-1 md:flex-none [&_input]:text-ellipsis max-md:[&_input]:h-11">
               <SettingsSearchInput
@@ -258,7 +261,7 @@ export const SettingsPanel = ({
             </div>
           </aside>
 
-          <div className="min-w-0" {...region}>
+          <div className="mx-auto w-full max-w-3xl min-w-0" {...region}>
             {/* Hidden, not unmounted: the page keeps its state while searching. */}
             <div
               className="flex flex-col gap-8"

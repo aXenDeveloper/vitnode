@@ -27,14 +27,14 @@ import { AutoFormEditor } from "@/components/form/fields/editor";
 import { AutoFormSwitch } from "@/components/form/fields/switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useFormApi } from "@/components/ui/form";
 import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import { useFormApi } from "@/components/ui/form";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { getVitNodeConfig } from "@/vitnode.config";
 
@@ -129,9 +129,9 @@ const StatusHeader = ({ data }: { data: AdminSiteStatus }) => {
   const { offline } = useFormValues();
 
   return (
-    <FrameHeader className="grid-cols-[auto_1fr] gap-y-0.5">
+    <CardHeader className="grid-cols-[auto_1fr] gap-y-0.5">
       <StatusIcon offline={offline} />
-      <FrameTitle className="col-start-2 flex min-w-0 flex-wrap items-center gap-2">
+      <CardTitle className="col-start-2 flex min-w-0 flex-wrap items-center gap-2">
         <ValueSwap swapKey={String(offline)}>
           {offline ? t("status.offline") : t("status.online")}
         </ValueSwap>
@@ -143,8 +143,8 @@ const StatusHeader = ({ data }: { data: AdminSiteStatus }) => {
             {t("status.not_saved")}
           </Badge>
         )}
-      </FrameTitle>
-      <FrameDescription className="col-start-2">
+      </CardTitle>
+      <CardDescription className="col-start-2">
         {data.changedAt ? (
           <>
             {t("status.last_switched")} <DateFormat date={data.changedAt} />
@@ -155,8 +155,8 @@ const StatusHeader = ({ data }: { data: AdminSiteStatus }) => {
         ) : (
           t("status.never")
         )}
-      </FrameDescription>
-    </FrameHeader>
+      </CardDescription>
+    </CardHeader>
   );
 };
 
@@ -361,14 +361,15 @@ export const SiteStatusFrame = ({
       ]}
       formSchema={formSchema}
       layout={rendered => (
-        <Frame
+        <Card
           aria-label={t("title")}
           className="scroll-mt-4"
           id={SITE_STATUS_ANCHOR}
           render={<section />}
+          variant="secondary"
         >
           <StatusHeader data={data} />
-          <FramePanel>
+          <CardPanel>
             <div className="flex flex-col p-4">
               {rendered.offline}
               <OfflineDetails>
@@ -379,9 +380,9 @@ export const SiteStatusFrame = ({
                 </div>
               </OfflineDetails>
             </div>
-          </FramePanel>
+          </CardPanel>
           {canManage ? <SaveFooter data={data} /> : null}
-        </Frame>
+        </Card>
       )}
       onSubmit={onSubmit}
     />

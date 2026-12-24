@@ -180,7 +180,7 @@ function AlertDialogFooter({
     <div
       className={cn(
         modalActionsClassName,
-        "gap-3 sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
+        "sm:justify-center [&>button]:h-auto [&>button]:min-h-9 [&>button]:max-w-full [&>button]:py-2 [&>button]:whitespace-normal",
         className,
       )}
       data-slot="alert-dialog-footer"
@@ -197,7 +197,7 @@ function AlertDialogMedia({
   return (
     <div
       className={cn(
-        "text-muted-foreground mb-2 inline-flex size-10 items-center justify-center *:[svg]:size-10",
+        "bg-muted text-foreground mb-2 inline-flex size-10 items-center justify-center rounded-lg *:[svg]:size-6",
         className,
       )}
       data-slot="alert-dialog-media"
@@ -214,7 +214,7 @@ function AlertDialogTitle({
   return (
     <AlertDialogPrimitive.Title
       className={cn(
-        "font-heading text-2xl leading-tight font-semibold tracking-tight text-balance",
+        "font-heading text-lg leading-snug font-semibold text-balance wrap-anywhere",
         className,
       )}
       data-slot="alert-dialog-title"
@@ -231,7 +231,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       className={cn(
-        "text-muted-foreground *:[a]:hover:text-foreground text-sm leading-relaxed text-pretty *:[a]:underline *:[a]:underline-offset-3",
+        "text-muted-foreground *:[a]:hover:text-foreground text-sm leading-relaxed text-pretty *:[a]:underline *:[a]:underline-offset-4",
         className,
       )}
       data-slot="alert-dialog-description"

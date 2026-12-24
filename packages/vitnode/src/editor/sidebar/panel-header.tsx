@@ -23,26 +23,24 @@ export const EditorPanelHeader = ({
   leading?: ReactNode;
   title: ReactNode;
 }): ReactElement => (
-  <header className="border-border bg-card sticky top-0 z-10 flex flex-col gap-3 border-b p-4">
+  <header className="bg-background text-foreground top-0 z-10 flex flex-col gap-2 px-4 pt-3 pb-2 md:sticky md:pt-4 md:pb-3">
     <div className="flex min-h-9 items-center gap-2">
       {leading}
 
       {icon === undefined ? null : (
         <span
           aria-hidden="true"
-          className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
+          className="bg-card text-card-foreground ring-border flex size-9 shrink-0 items-center justify-center rounded-md shadow-xs ring-1 [&_svg]:size-5"
         >
           {icon}
         </span>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <h2 className="truncate text-sm leading-relaxed font-semibold">
-          {title}
-        </h2>
+        <h2 className="truncate text-base leading-6 font-semibold">{title}</h2>
 
         {description === undefined ? null : (
-          <p className="text-muted-foreground truncate text-xs leading-relaxed">
+          <p className="text-muted-foreground text-xs leading-relaxed text-pretty wrap-anywhere">
             {description}
           </p>
         )}

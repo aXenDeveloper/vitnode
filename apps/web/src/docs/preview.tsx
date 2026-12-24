@@ -101,7 +101,7 @@ export const Preview = ({
   return (
     <div
       className={cn(
-        'from-fd-primary/1 bg-card/50 flex min-h-112.5 items-center justify-center rounded-xl border bg-linear-to-br p-6 *:max-w-120 [&_p]:m-0',
+        'docs-stage flex min-h-72 items-center justify-center rounded-xl border p-3 sm:p-6 *:max-w-120 [&_p]:m-0',
         className,
       )}
       data-docs-preview={name}

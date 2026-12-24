@@ -5,8 +5,9 @@
  * Blocks are separated by a blank line:
  *   `## Heading` / `### Heading`, `- item` lists, `1. item` lists,
  *   `[ ] task` / `[x] task` lists, `> quote` (a lone `>` line starts a new
- *   paragraph inside it), fenced code blocks, `| a | b |` tables (a
- *   `|---|` line makes the rows above it headers), `---` rules,
+ *   paragraph inside it), fenced code blocks (after the language, an optional
+ *   file name: `` ```ts pours.ts ``), `| a | b |` tables (a `|---|` line makes
+ *   the rows above it headers), `---` rules,
  *   `!info text` / `!warning text` / `!success text` panels, and paragraphs
  *   (a single line break inside one becomes a hard break).
  * Inline: `**bold**`, `*italic*`, `~~strike~~`, `++underline++`,
@@ -211,7 +212,7 @@ export const richText = (
 
   for (let index = 0; index < lines.length; index++) {
     const line = (lines[index] ?? "").trimEnd();
-    const fence = /^```(\w*)$/.exec(line.trim());
+    const fence = /^```(\w*)(?: (\S+))?$/.exec(line.trim());
     if (fence) {
       flush();
       const code: string[] = [];
@@ -219,7 +220,10 @@ export const richText = (
         code.push(lines[index] ?? "");
       }
       content.push({
-        attrs: { language: fence[1] === "" ? null : fence[1] },
+        attrs: {
+          filename: fence[2] ?? null,
+          language: fence[1] === "" ? null : fence[1],
+        },
         content: [{ text: code.join("\n"), type: "text" }],
         type: "codeBlock",
       });

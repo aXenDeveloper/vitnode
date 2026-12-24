@@ -4,13 +4,13 @@ import type { ProfileFieldType } from "@vitnode/api/lib/profile-fields/contract"
 import {
   CalendarBlankIcon,
   CheckIcon,
-  CheckSquareIcon,
   HashIcon,
   LinkIcon,
   ListChecksIcon,
   RadioButtonIcon,
   TextAlignLeftIcon,
   TextTIcon,
+  ToggleRightIcon,
 } from "@phosphor-icons/react/ssr";
 import { PROFILE_FIELD_TYPES } from "@vitnode/api/lib/profile-fields/contract";
 import { cn } from "cn";
@@ -28,7 +28,7 @@ export const PROFILE_FIELD_ICONS: Record<ProfileFieldType, PhosphorIcon> = {
   integer: lineIcon(HashIcon),
   date: CalendarBlankIcon,
   url: LinkIcon,
-  checkbox: CheckSquareIcon,
+  checkbox: ToggleRightIcon,
   select: RadioButtonIcon,
   multiselect: ListChecksIcon,
 };

@@ -8,11 +8,11 @@ import {
 } from '@phosphor-icons/react/ssr'
 import { Badge } from '@vitnode/core/components/ui/badge'
 import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@vitnode/core/components/ui/frame'
+  Card,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from '@vitnode/core/components/ui/card'
 import {
   Item,
   ItemActions,
@@ -43,14 +43,14 @@ const Fact = ({
   </Item>
 )
 
-export default function FrameGridExample() {
+export default function CardGridExample() {
   return (
     <div className="not-prose grid w-full gap-4 md:grid-cols-2">
-      <Frame>
-        <FrameHeader>
-          <FrameTitle render={<h3 />}>Personal information</FrameTitle>
-        </FrameHeader>
-        <FramePanel render={<ul />}>
+      <Card variant="secondary">
+        <CardHeader>
+          <CardTitle render={<h3 />}>Personal information</CardTitle>
+        </CardHeader>
+        <CardPanel render={<ul />}>
           <Fact icon={PhoneIcon} label="Phone" value="+48 600 700 800" />
           <Fact
             badge={<Badge variant="outline">Auto</Badge>}
@@ -58,13 +58,13 @@ export default function FrameGridExample() {
             label="Time zone"
             value="Europe/Warsaw"
           />
-        </FramePanel>
-      </Frame>
-      <Frame>
-        <FrameHeader>
-          <FrameTitle render={<h3 />}>Account</FrameTitle>
-        </FrameHeader>
-        <FramePanel render={<ul />}>
+        </CardPanel>
+      </Card>
+      <Card variant="secondary">
+        <CardHeader>
+          <CardTitle render={<h3 />}>Account</CardTitle>
+        </CardHeader>
+        <CardPanel render={<ul />}>
           <Fact icon={AtIcon} label="Nickname" value="ada" />
           <Fact
             badge={<Badge variant="success">Verified</Badge>}
@@ -72,8 +72,8 @@ export default function FrameGridExample() {
             label="Email address"
             value="ada@example.com"
           />
-        </FramePanel>
-      </Frame>
+        </CardPanel>
+      </Card>
     </div>
   )
 }

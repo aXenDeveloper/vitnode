@@ -1,10 +1,8 @@
 import {
-  CaretDownIcon,
   CaretLeftIcon,
   CaretRightIcon,
   CheckIcon,
   MagnifyingGlassIcon,
-  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
@@ -15,12 +13,12 @@ import { useTranslations } from "use-intl";
 import { MotionFeatures } from "@/components/motion-features";
 import { useIsMobile } from "@/hooks/use-mobile";
 
+import { AutoHeight } from "./auto-height";
 import {
   cascaderColumns,
   type CascaderLevel,
   type CascaderOption,
   findCascaderPath,
-  focusLater,
   focusOption,
   handleCascaderOptionKeyDown,
   isCascaderBranch,
@@ -28,16 +26,23 @@ import {
   panelOf,
   searchCascader,
 } from "./cascader-utils";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { Input } from "./input";
+import { menuRowClassName, menuSeparatorClassName } from "./menu-styles";
+import { PickerClear, PickerTrigger } from "./picker-trigger";
+import { Popover, PopoverContent } from "./popover";
 
 export type { CascaderOption } from "./cascader-utils";
 
-const PANEL_TRANSITION = { type: "spring", duration: 0.3, bounce: 0 } as const;
+const PANEL_TRANSITION = { duration: 0.16, ease: [0.22, 1, 0.36, 1] } as const;
 
 const DRILL_VARIANTS = {
-  center: { opacity: 1, x: "0%" },
-  enter: (offset: number) => ({ opacity: 0, x: `${offset * 40}%` }),
-  exit: (offset: number) => ({ opacity: 0, x: `${offset * -40}%` }),
+  center: { opacity: 1, x: 0 },
+  enter: (offset: number) => ({ opacity: 0, x: offset * 12 }),
+  exit: (offset: number) => ({
+    opacity: 0,
+    x: offset * -8,
+    transition: { duration: offset ? 0.07 : 0 },
+  }),
 };
 
 const PresentColumn = (props: React.ComponentProps<typeof m.div>) => {
@@ -161,15 +166,28 @@ const useCascader = ({
   });
   const [open, setOpen] = React.useState(false);
   const [activePath, setActivePath] = React.useState<string[]>([]);
-  const [direction, setDirection] = React.useState<-1 | 1>(1);
+  // Do not move the focused row underneath a keyboard user.
+  const keyboard = React.useRef(false);
+  const [direction, setDirection] = React.useState<-1 | 0 | 1>(0);
   const [query, setQuery] = React.useState("");
   const columns = cascaderColumns(options, activePath);
+  const pendingFocus = React.useRef<null | {
+    panel: Element | null;
+    pick: "active" | "first";
+  }>(null);
+
+  // The next animation frame can arrive before React mounts the new column.
+  React.useLayoutEffect(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    if (target) focusOption(target.panel, activePath.length, target.pick);
+  }, [activePath]);
 
   const handleOpenChange = (next: boolean) => {
     if (next) {
       setActivePath(selectedPath.slice(0, -1).map(option => option.value));
       setQuery("");
-      setDirection(1);
+      setDirection(0);
     }
     setOpen(next);
   };
@@ -179,20 +197,28 @@ const useCascader = ({
     setOpen(false);
   };
 
+  const move = (panel: Element | null, forward: boolean) => {
+    if (keyboard.current || shouldReduceMotion) {
+      setDirection(0);
+    } else {
+      setDirection(forward === Boolean(panel && isRtl(panel)) ? -1 : 1);
+    }
+  };
+
   const openBranch = (
     level: number,
     option: CascaderOption,
     panel: Element | null,
     focusNext: boolean,
   ) => {
-    setDirection(panel && isRtl(panel) ? -1 : 1);
+    move(panel, true);
     setActivePath(current => [...current.slice(0, level), option.value]);
-    if (focusNext) focusLater(panel, level + 1, "first");
+    pendingFocus.current = focusNext ? { panel, pick: "first" } : null;
   };
 
   const goBack = (panel: Element | null) => {
-    setDirection(panel && isRtl(panel) ? 1 : -1);
-    focusLater(panel, Math.max(0, activePath.length - 1), "active");
+    move(panel, false);
+    pendingFocus.current = { panel, pick: "active" };
     setActivePath(current => current.slice(0, -1));
   };
 
@@ -235,6 +261,12 @@ const useCascader = ({
     goBack,
     handleOpenChange,
     isDrill,
+    onKeyboard: () => {
+      keyboard.current = true;
+    },
+    onPointer: () => {
+      keyboard.current = false;
+    },
     open,
     openBranch,
     pathTo,
@@ -250,7 +282,7 @@ const useCascader = ({
     selectedValues: new Set(selectedPath.map(option => option.value)),
     separator,
     setQuery,
-    transition: shouldReduceMotion ? { duration: 0 } : PANEL_TRANSITION,
+    transition: direction ? PANEL_TRANSITION : { duration: 0 },
     value,
   };
 };
@@ -259,7 +291,7 @@ type CascaderController = ReturnType<typeof useCascader>;
 
 /**
  * A listbox whose highlight glides between options, like the AdminCP sidebar:
- * one layer follows the mouse and keyboard focus, sliding and taking each
+ * one layer slides with the mouse and snaps to keyboard focus, taking each
  * option's tint. Moved in the DOM, so hovering never re-renders the list.
  * Touch keeps the options' own pressed state.
  */
@@ -270,7 +302,7 @@ const GlideListbox = ({
 }: React.ComponentProps<"div">) => {
   const indicatorRef = React.useRef<HTMLSpanElement>(null);
 
-  const show = (target: EventTarget | null) => {
+  const show = (target: EventTarget | null, pointer = false) => {
     const indicator = indicatorRef.current;
     const item =
       target instanceof Element
@@ -284,9 +316,11 @@ const GlideListbox = ({
       return;
     }
     // Appear in place; only an already visible highlight slides.
-    indicator.style.transitionProperty = indicator.dataset.shown
-      ? ""
-      : "opacity";
+    indicator.style.transitionProperty = !pointer
+      ? "none"
+      : indicator.dataset.shown
+        ? ""
+        : "opacity";
     indicator.style.translate = `${item.offsetLeft}px ${item.offsetTop}px`;
     indicator.style.width = `${item.offsetWidth}px`;
     indicator.style.height = `${item.offsetHeight}px`;
@@ -307,7 +341,7 @@ const GlideListbox = ({
       }}
       onPointerLeave={event => {
         const focused = event.currentTarget.querySelector(":focus-visible");
-        show(focused);
+        show(focused, !focused);
       }}
       onPointerOver={event => {
         // Gaps and the divider between rows keep the highlight where it is,
@@ -317,14 +351,14 @@ const GlideListbox = ({
           event.target instanceof Element &&
           event.target.closest('[role="option"]:not([disabled])')
         ) {
-          show(event.target);
+          show(event.target, true);
         }
       }}
       {...props}
     >
       <span
         aria-hidden
-        className="bg-accent ease-fluid pointer-events-none absolute top-0 left-0 rounded-sm opacity-0 transition-[translate,width,height,opacity,background-color] duration-200 motion-reduce:transition-[opacity,background-color]"
+        className="bg-accent ease-fluid pointer-events-none absolute top-0 left-0 rounded-sm opacity-0 transition-[translate,opacity,background-color] duration-150 motion-reduce:transition-opacity"
         data-slot="cascader-highlight"
         ref={indicatorRef}
       />
@@ -396,7 +430,9 @@ const CascaderOptionEnd = ({
   }
 
   return isSelected ? (
-    <CheckIcon aria-hidden className="size-4 shrink-0" />
+    <span className="text-primary shrink-0">
+      <CheckIcon aria-hidden className="size-4" />
+    </span>
   ) : null;
 };
 
@@ -423,7 +459,8 @@ const cascaderOptionState = (
 
 const cascaderOptionClassName = (option: CascaderOption, chosen: boolean) =>
   cn(
-    "relative flex w-full cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm transition-colors duration-150 ease-out outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:py-2.5",
+    menuRowClassName,
+    "w-full text-start disabled:pointer-events-none disabled:opacity-50",
     option.color
       ? "text-foreground data-[active=true]:bg-(--cascader-tint) pointer-coarse:active:bg-(--cascader-tint)"
       : "hover:text-accent-foreground focus-visible:text-accent-foreground pointer-coarse:active:bg-accent data-[active=true]:bg-accent/60",
@@ -511,6 +548,9 @@ const CascaderOptionItem = ({
   );
 };
 
+const listClassName =
+  "flex max-h-[min(--spacing(72),calc(var(--available-height)---spacing(24)))] flex-col overflow-y-auto overscroll-contain p-1.25";
+
 const CascaderColumn = ({
   cascader,
   column,
@@ -533,7 +573,7 @@ const CascaderColumn = ({
           ? (cascader.placeholder ?? t("select_option"))
           : parent?.label
       }
-      className="flex max-h-[min(--spacing(72),calc(var(--available-height)---spacing(14)))] flex-col overflow-y-auto overscroll-contain p-1"
+      className={listClassName}
       id={cascader.columnId(level)}
       role="listbox"
     >
@@ -557,7 +597,7 @@ const CascaderColumn = ({
           />
           <span
             aria-hidden
-            className="border-foreground/15 mx-2 my-1 shrink-0 border-t border-dashed"
+            className={cn(menuSeparatorClassName, "shrink-0")}
           />
         </>
       ) : null}
@@ -603,10 +643,7 @@ const CascaderSearchResults = ({
   return (
     <GlideListbox
       aria-label={t("search_placeholder")}
-      className={cn(
-        "flex max-h-[min(--spacing(72),calc(var(--available-height)---spacing(14)))] flex-col overflow-y-auto overscroll-contain p-1",
-        !cascader.isDrill && "w-80",
-      )}
+      className={cn(listClassName, !cascader.isDrill && "w-80")}
       role="listbox"
     >
       {results.map((path, index) => {
@@ -656,41 +693,48 @@ const CascaderDrillView = ({ cascader }: { cascader: CascaderController }) => {
 
   return (
     <MotionFeatures>
-      <div className="relative overflow-hidden">
-        <AnimatePresence custom={direction} initial={false} mode="popLayout">
-          <PresentColumn
-            animate="center"
-            className="w-full"
-            custom={direction}
-            exit="exit"
-            initial="enter"
-            key={activePath.slice(0, level).join("/") || "root"}
-            transition={transition}
-            variants={DRILL_VARIANTS}
-          >
-            {parent && (
-              <button
-                className="hover:bg-accent text-muted-foreground focus-visible:bg-accent flex w-full items-center gap-1 border-b px-2 py-2 text-start text-sm outline-none"
-                onClick={event => {
-                  cascader.goBack(panelOf(event.currentTarget));
-                }}
-                type="button"
-              >
-                <CaretLeftIcon aria-hidden className="size-4 rtl:rotate-180" />
-                <span className="sr-only">{t("go_back")}: </span>
-                <span className="text-foreground min-w-0 flex-1 truncate font-medium">
-                  {parent.label}
-                </span>
-              </button>
-            )}
-            <CascaderColumn
-              cascader={cascader}
-              column={columns[level] ?? []}
-              level={level}
-            />
-          </PresentColumn>
-        </AnimatePresence>
-      </div>
+      <AutoHeight instant={!direction}>
+        <div className="relative overflow-hidden">
+          <AnimatePresence custom={direction} initial={false} mode="popLayout">
+            <PresentColumn
+              animate="center"
+              className="bg-popover text-popover-foreground w-full"
+              custom={direction}
+              exit="exit"
+              initial="enter"
+              key={activePath.slice(0, level).join("/") || "root"}
+              transition={
+                direction ? { ...transition, delay: 0.07 } : transition
+              }
+              variants={DRILL_VARIANTS}
+            >
+              {parent && (
+                <button
+                  className="bg-muted/50 text-muted-foreground hover:bg-accent focus-visible:bg-accent focus-visible:outline-ring flex min-h-9 w-full cursor-pointer items-center gap-2 border-b px-3.5 py-1.5 text-start text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:min-h-11"
+                  onClick={event => {
+                    cascader.goBack(panelOf(event.currentTarget));
+                  }}
+                  type="button"
+                >
+                  <CaretLeftIcon
+                    aria-hidden
+                    className="size-4 rtl:rotate-180"
+                  />
+                  <span className="sr-only">{t("go_back")}: </span>
+                  <span className="text-foreground min-w-0 flex-1 truncate font-medium">
+                    {parent.label}
+                  </span>
+                </button>
+              )}
+              <CascaderColumn
+                cascader={cascader}
+                column={columns[level] ?? []}
+                level={level}
+              />
+            </PresentColumn>
+          </AnimatePresence>
+        </div>
+      </AutoHeight>
     </MotionFeatures>
   );
 };
@@ -701,13 +745,22 @@ const CascaderColumnsView = ({
   cascader: CascaderController;
 }) => (
   <MotionFeatures>
-    <div className="flex max-w-(--available-width) overflow-x-auto overflow-y-hidden">
-      <AnimatePresence initial={false}>
+    <div
+      className={cn(
+        "relative flex max-w-(--available-width) overflow-x-auto overflow-y-hidden [--column-width:--spacing(56)]",
+        cascader.direction !== 0 &&
+          "ease-fluid motion-safe:transition-[width] motion-safe:duration-200",
+      )}
+      style={{
+        width: `calc(var(--column-width) * ${cascader.columns.length})`,
+      }}
+    >
+      <AnimatePresence initial={false} mode="popLayout">
         {cascader.columns.map((column, level) => (
           <PresentColumn
             animate={{ opacity: 1, x: 0 }}
-            className="w-56 shrink-0 border-e last:border-e-0"
-            exit={{ opacity: 0, x: -8 * cascader.direction }}
+            className="bg-popover text-popover-foreground w-(--column-width) shrink-0 border-e last:border-e-0"
+            exit={{ opacity: 0, transition: { duration: 0 } }}
             initial={{ opacity: 0, x: -8 * cascader.direction }}
             key={["root", ...cascader.activePath.slice(0, level)].join("/")}
             transition={cascader.transition}
@@ -728,15 +781,15 @@ const CascaderSearchInput = ({
   const t = useTranslations("core.global");
 
   return (
-    <div className="flex items-center gap-2 border-b px-3">
+    <div className="relative p-2">
       <MagnifyingGlassIcon
         aria-hidden
-        className="text-muted-foreground size-4 shrink-0"
+        className="text-muted-foreground pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2"
         weight="duotone"
       />
-      <input
+      <Input
         aria-label={t("search_placeholder")}
-        className="placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-base outline-none pointer-fine:text-sm"
+        className="h-9 ps-8"
         data-cascader-search=""
         onChange={event => {
           cascader.setQuery(event.target.value);
@@ -820,9 +873,17 @@ const CascaderValue = ({
       )}
       data-slot="cascader-value"
     >
-      {labels.length > 0
-        ? labels.join(separator)
-        : (cascader.placeholder ?? t("select_option"))}
+      {labels.length > 0 ? (
+        <>
+          <span className="text-muted-foreground">
+            {labels.length > 1 &&
+              labels.slice(0, -1).join(separator) + separator}
+          </span>
+          {labels.at(-1)}
+        </>
+      ) : (
+        (cascader.placeholder ?? t("select_option"))
+      )}
     </span>
   );
 };
@@ -854,13 +915,12 @@ const CascaderTrigger = ({
 
   return (
     <div className={cn("relative w-full", className)} data-slot="cascader">
-      <PopoverTrigger
+      <PickerTrigger
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
         aria-labelledby={ariaLabelledBy}
         className={cn(
-          "border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 hover:bg-muted dark:bg-input/30 dark:hover:bg-input/50 bg-card flex w-full items-center justify-between gap-1.5 rounded-md border py-2 ps-2.5 pe-2 text-start text-sm whitespace-nowrap shadow-xs transition-[color,border-color,box-shadow] outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-3",
-          stacked ? "min-h-11 py-1.5 ps-2" : "h-9",
+          stacked && "h-auto min-h-11 py-1.5 ps-2",
           // The chosen option's color washes in from the start edge.
           chosen?.color &&
             "bg-[linear-gradient(to_right,var(--cascader-tint),transparent_70%)] hover:border-(--cascader-edge) rtl:bg-[linear-gradient(to_left,var(--cascader-tint),transparent_70%)]",
@@ -886,25 +946,9 @@ const CascaderTrigger = ({
           reserveClear={canClear}
           stacked={stacked}
         />
-        <CaretDownIcon
-          aria-hidden
-          className={cn(
-            "text-muted-foreground ease-fluid pointer-events-none size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
-            cascader.open && "rotate-180",
-          )}
-        />
-      </PopoverTrigger>
+      </PickerTrigger>
       {canClear && (
-        <button
-          aria-label={t("clear")}
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring/50 active:bg-muted absolute inset-y-0 end-8 my-auto flex size-6 items-center justify-center rounded-sm outline-none after:absolute after:-inset-2 focus-visible:ring-3 pointer-coarse:after:-inset-2.5 [&_svg_path[opacity]]:hidden"
-          onClick={() => {
-            cascader.commit([]);
-          }}
-          type="button"
-        >
-          <XIcon aria-hidden className="size-3.5" />
-        </button>
+        <PickerClear label={t("clear")} onClear={() => cascader.commit([])} />
       )}
     </div>
   );
@@ -975,11 +1019,16 @@ const Cascader = ({
       <PopoverContent
         align="start"
         className={cn(
-          "w-auto gap-0 overflow-x-hidden p-0",
+          "w-auto gap-0 overflow-x-hidden rounded-lg p-0",
           isDrill && "w-(--anchor-width)",
         )}
       >
-        <div data-slot="cascader-panel">
+        <div
+          data-slot="cascader-panel"
+          onKeyDownCapture={cascader.onKeyboard}
+          onPointerDownCapture={cascader.onPointer}
+          onPointerOverCapture={cascader.onPointer}
+        >
           {searchable && <CascaderSearchInput cascader={cascader} />}
           <CascaderPanel cascader={cascader} />
         </div>

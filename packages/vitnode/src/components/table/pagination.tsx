@@ -80,10 +80,7 @@ const PageSizeSelectDataTable = ({
       }}
       value={`${pageSize}`}
     >
-      <SelectTrigger
-        aria-label={t("rows_per_page")}
-        className="bg-card h-8 w-18"
-      >
+      <SelectTrigger aria-label={t("rows_per_page")} className="w-18" size="sm">
         <SelectValue />
       </SelectTrigger>
       <SelectContent side="top">
@@ -297,7 +294,10 @@ export const PaginationDataTable = ({
       <div
         aria-busy={isPending}
         className={cn(
-          "border-foreground/10 flex w-full flex-col gap-4 border-t px-4 py-3 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:px-6",
+          "flex w-full gap-4 px-4 pt-3 pb-1.5",
+          showCursorPagination || showNumberedPagination
+            ? "flex-col @2xl:flex-row @2xl:items-center @2xl:justify-between"
+            : "flex-wrap items-center justify-between",
           isPending && "pointer-events-none opacity-60",
         )}
       >

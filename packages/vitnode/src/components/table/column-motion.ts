@@ -3,8 +3,8 @@ import type React from "react";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-const GLIDE_MS = 250;
-const GLIDE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const GLIDE_MS = 240;
+const GLIDE_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 
 const cellsOf = (row: Element) =>
   Array.from(row.querySelectorAll<HTMLElement>(":scope > th, :scope > td"));
@@ -27,6 +27,7 @@ export const glideColumnsDataTable = (
     const cells = cellsOf(row);
     if (cells.length !== next.length) continue;
     for (const [index, cell] of cells.entries()) {
+      if (cell.hasAttribute("data-pinned")) continue;
       const delta = previous[index] - next[index];
       if (Math.abs(delta) < 1) continue;
       animations.push(

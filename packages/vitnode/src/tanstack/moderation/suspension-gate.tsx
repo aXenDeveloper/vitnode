@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import React from "react";
 
-import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
+import { Card, CardFooter, CardPanel } from "@/components/ui/card";
 import { framedPopupClassName } from "@/components/ui/modal-scrim";
 import { PendingDialog } from "@/components/ui/pending-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,8 +37,8 @@ export const redirectSuspendedSession = (
 };
 
 const DialogSkeleton = ({ timed }: { timed: boolean }) => (
-  <Frame aria-busy="true">
-    <FramePanel>
+  <Card aria-busy="true" variant="secondary">
+    <CardPanel>
       <div className="flex flex-col items-center gap-5 p-4 sm:p-7">
         <div className="flex w-full flex-col items-center gap-3">
           <Skeleton className="size-22 rounded-full" />
@@ -53,12 +53,12 @@ const DialogSkeleton = ({ timed }: { timed: boolean }) => (
           <Skeleton className="h-16 w-full" />
         </div>
       </div>
-    </FramePanel>
-    <FrameFooter className="flex flex-col gap-3 py-3">
+    </CardPanel>
+    <CardFooter className="flex-col flex-nowrap items-stretch gap-3 py-3 text-sm leading-relaxed">
       <Skeleton className="h-12 w-full" />
       {import.meta.env.DEV ? <Skeleton className="h-9 w-full" /> : null}
-    </FrameFooter>
-  </Frame>
+    </CardFooter>
+  </Card>
 );
 
 export const SuspensionGate = () => {

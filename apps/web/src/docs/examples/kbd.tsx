@@ -1,107 +1,49 @@
-import { FloppyDiskIcon, MagnifyingGlassIcon } from '@phosphor-icons/react/ssr'
-import { Button } from '@vitnode/core/components/ui/button'
+import { Kbd } from '@vitnode/core/components/ui/kbd'
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from '@vitnode/core/components/ui/input-group'
-import { Kbd, KbdGroup } from '@vitnode/core/components/ui/kbd'
-import { TooltipWithContent } from '@vitnode/core/components/ui/tooltip'
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@vitnode/core/components/ui/toggle-group'
 import React from 'react'
 
-const subscribeToNothing = () => () => {}
-
-const useIsApple = () =>
-  React.useSyncExternalStore(
-    subscribeToNothing,
-    () => /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
-    () => true,
-  )
-
-const modifierKeys = [
-  { symbol: '⌘', name: 'Command' },
-  { symbol: '⇧', name: 'Shift' },
-  { symbol: '⌥', name: 'Option' },
-  { symbol: '⌃', name: 'Control' },
+const shortcuts = [
+  { action: 'Search', keys: ['mod', 'K'] },
+  { action: 'Save draft', keys: ['mod', 'S'] },
+  { action: 'Publish post', keys: ['mod', 'enter'] },
+  { action: 'Preview post', keys: ['mod', 'shift', 'P'] },
+  { action: 'Close preview', keys: ['esc'] },
 ]
 
-const ModifierKey = () => {
-  const isApple = useIsApple()
+const KbdExample = () => {
+  const [platform, setPlatform] = React.useState<'mac' | 'other'>('mac')
 
-  if (isApple) {
-    return (
-      <Kbd>
-        <span aria-hidden="true">⌘</span>
-        <span className="sr-only">Command</span>
-      </Kbd>
-    )
-  }
-
-  return <Kbd>Ctrl</Kbd>
-}
-
-export default function KbdExample() {
   return (
-    <div className="not-prose flex w-full max-w-sm flex-col items-center gap-6">
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {modifierKeys.map(({ symbol, name }) => (
-          <Kbd key={name} title={name}>
-            <span aria-hidden="true">{symbol}</span>
-            <span className="sr-only">{name}</span>
-          </Kbd>
-        ))}
-        <Kbd>Esc</Kbd>
-        <Kbd>Enter</Kbd>
-      </div>
-
-      <p className="text-muted-foreground flex flex-wrap items-center justify-center gap-2 text-sm leading-relaxed text-pretty">
-        Open search with
-        <KbdGroup>
-          <ModifierKey />
-          <Kbd>K</Kbd>
-        </KbdGroup>
-        or copy with
-        <KbdGroup>
-          <ModifierKey />
-          <span aria-hidden="true">+</span>
-          <Kbd>C</Kbd>
-        </KbdGroup>
-      </p>
-
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button size="sm" variant="outline">
-          Accept invite
-          <Kbd>Enter</Kbd>
-        </Button>
-        <TooltipWithContent
-          text={
-            <>
-              Save changes
-              <KbdGroup>
-                <ModifierKey />
-                <Kbd>S</Kbd>
-              </KbdGroup>
-            </>
-          }
+    <div className="not-prose flex w-full max-w-sm flex-col gap-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">Keyboard shortcuts</span>
+        <ToggleGroup
+          aria-label="Operating system"
+          onValueChange={([next]) => {
+            if (next === 'mac' || next === 'other') setPlatform(next)
+          }}
+          size="sm"
+          value={[platform]}
         >
-          <Button aria-label="Save" size="icon-sm" variant="outline">
-            <FloppyDiskIcon aria-hidden weight="duotone" />
-          </Button>
-        </TooltipWithContent>
+          <ToggleGroupItem value="mac">macOS</ToggleGroupItem>
+          <ToggleGroupItem value="other">Windows</ToggleGroupItem>
+        </ToggleGroup>
       </div>
-
-      <InputGroup>
-        <InputGroupInput aria-label="Search" placeholder="Search…" />
-        <InputGroupAddon>
-          <MagnifyingGlassIcon aria-hidden weight="duotone" />
-        </InputGroupAddon>
-        <InputGroupAddon align="inline-end">
-          <KbdGroup>
-            <ModifierKey />
-            <Kbd>K</Kbd>
-          </KbdGroup>
-        </InputGroupAddon>
-      </InputGroup>
+      <dl className="flex flex-col gap-3">
+        {shortcuts.map(({ action, keys }) => (
+          <div className="flex items-center justify-between gap-2" key={action}>
+            <dt>{action}</dt>
+            <dd>
+              <Kbd keys={keys} platform={platform} size="md" />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   )
 }
+
+export default KbdExample

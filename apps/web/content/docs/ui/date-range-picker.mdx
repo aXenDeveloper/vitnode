@@ -1,0 +1,114 @@
+---
+title: Date Range Picker
+description: Pick an inclusive range in AutoForm or compare reporting periods in a filter.
+icon: CalendarDots
+---
+
+Use the Date Range Picker for a report or booking with a start and end date. For a single day, use the [Date Picker](/docs/ui/date-picker).
+
+## Preview
+
+Choose a quick range or select two days. Hover over the second day or move focus with the arrow keys to preview the range. **Apply range** confirms it. Escape discards the draft.
+
+<Playground
+  name="date-range-picker"
+  type={{
+    value: { type: 'DateRangeValue', description: 'The applied range as { from: Date, to: Date }. Both days count.' },
+    onChange: {
+      type: '(range: DateRangeValue, comparison?: DateRangeValue | null, mode?: DateRangeCompare) => void',
+      description: 'Required. Receives the range on Apply, plus the comparison and mode when enabled.',
+    },
+    compare: {
+      type: 'boolean',
+      default: 'false',
+      description: 'Add a comparison selector and shade the comparison dates.',
+    },
+    defaultCompare: {
+      type: '"off" | "previous" | "year"',
+      default: '"previous"',
+      description: 'Initial comparison mode.',
+    },
+    placeholder: { type: 'string', default: '"Pick a start and an end date"', description: 'Shown when value is empty.' },
+    onClear: { type: '() => void', description: 'Provide this callback to show Clear dates when a range is set.' },
+    presets: { type: 'readonly DateRangePreset[]', default: '9 quick ranges', description: 'Replace the built-in periods or pass [] to hide the list.' },
+    activePreset: { type: 'string | null', description: 'Show the matching preset label on the trigger.' },
+    onPresetSelect: { type: '(key: string) => void', description: 'Handle presets without a range function immediately.' },
+    disabledDays: { type: 'Matcher | Matcher[]', description: 'Exclude matching days from calendar selections and resolved presets.' },
+    startMonth: { type: 'Date', description: 'Earliest month to show.' },
+    endMonth: { type: 'Date', description: 'Latest month to show.' },
+    today: { type: 'Date', default: 'Local day when opened', description: 'Reference day for the calendar and presets.' },
+    align: { type: '"start" | "center" | "end"', default: '"end"', description: 'Align the popover with the trigger.' },
+    disabled: { type: 'boolean', default: 'false', description: 'Disable the trigger. Other button props also pass through.' },
+  }}
+/>
+
+## AutoForm
+
+<Preview name="date-range-picker-auto-form" />
+
+`AutoFormDateRangePicker` stores a pair of local `YYYY-MM-DD` strings, start first. Optional fields show **Clear dates** and clear to `undefined`. Save the example to see the submitted dates.
+
+```tsx title="report-filter.tsx"
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormDateRangePicker } from '@vitnode/core/components/form/fields/date-range-picker'
+import { toast } from 'sonner'
+import { z } from 'zod'
+
+const formSchema = z.object({
+  dates: z.tuple([z.iso.date(), z.iso.date()]).optional(),
+})
+
+export const ReportFilter = () => (
+  <AutoForm
+    formSchema={formSchema}
+    fields={[
+      {
+        id: 'dates',
+        component: props => (
+          <AutoFormDateRangePicker
+            {...props}
+            label="Report dates"
+            placeholder="All dates"
+          />
+        ),
+      },
+    ]}
+    onSubmit={({ dates }) => {
+      toast.success('Report dates saved', {
+        description: dates ? dates.join(' – ') : 'Includes all dates.',
+      })
+    }}
+  />
+)
+```
+
+Set `allowClear={false}` to hide the clear action. The field's `onChange` receives the same string pair as the form. When `compare` is enabled, the callback also receives a comparison pair or `null` and the mode. Only the primary dates enter the form.
+
+## Reporting periods
+
+Import `DateRangePicker`, `DateRangeValue` and `DateRangeCompare` from `@vitnode/core/components/ui/date-range-picker`. The standalone picker uses local `Date` objects. It shows two months side by side on wide screens and a single month with scrolling presets on phones.
+
+| Mode | Comparison |
+| --- | --- |
+| `previous` | The same number of days immediately before the start date |
+| `year` | The same dates one year earlier, with February 29 mapped to February 28 |
+| `off` | No comparison. The callback receives `null` |
+
+## Custom presets
+
+Pass a translated label, a unique key and a function that returns dates. The function receives local midnight on the reference day. AutoForm requires the function for every custom preset.
+
+```tsx
+const presets = [
+  {
+    key: 'fortnight',
+    label: 'Last 14 days',
+    range: (today: Date) => ({
+      from: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 13),
+      to: today,
+    }),
+  },
+]
+```
+
+For a standalone filter that resolves dates on the server, omit `range` and pass `onPresetSelect`. Selecting a preset sends its key and closes the popover immediately. Update `value` and `activePreset` when the server responds.

@@ -1,8 +1,11 @@
 ---
 title: Context Menu
-description: A menu that opens on right-click or long-press, with shortcuts, submenus, checkbox and radio items.
+description: Open actions for a file or row with a right-click, a long press or Shift+F10.
 icon: CursorClick
 ---
+
+Use a context menu for actions on the item under the pointer. In the preview,
+choose **Move to → Archive** and check the folder under the file name.
 
 ## Preview
 
@@ -30,18 +33,22 @@ icon: CursorClick
       default: '0',
     },
     variant: {
-      description: 'On `ContextMenuItem`: the look of the item.',
+      description: 'Sets the style of the Move to trash action.',
       type: 'default | destructive',
       default: 'default',
     },
     inset: {
       description:
-        'On `ContextMenuItem`: start padding to line up with checkbox and radio items.',
+        'Aligns a label with the text of nearby items that have icons.',
       type: 'boolean',
       default: 'false',
     },
+    checked: {
+      description: 'Controls the check mark on the Pin file item.',
+      type: 'boolean',
+    },
     disabled: {
-      description: 'On `ContextMenuItem`: visible but not interactive.',
+      description: 'Keeps Copy file name visible and prevents selection.',
       type: 'boolean',
       default: 'false',
     },
@@ -61,64 +68,84 @@ icon: CursorClick
 
 ## Usage
 
-```ts
+Right-click or long-press a trigger to open the menu at the pointer. Give a
+plain trigger `tabIndex={0}` so people can focus it and press
+<kbd>Shift</kbd>+<kbd>F10</kbd> or the Menu key.
+
+```tsx
+import {
+  CopyIcon,
+  FileTextIcon,
+  FolderIcon,
+  PushPinIcon,
+  TrashIcon,
+} from '@phosphor-icons/react/ssr'
 import {
   ContextMenu,
+  ContextMenuCheckboxItem,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
   ContextMenuSeparator,
   ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from '@vitnode/core/components/ui/context-menu'
+import { useState } from 'react'
 ```
 
-Right-click the trigger, or long-press it on touch. The menu opens at the
-cursor or finger.
+For the playground example, keep the folder and pin state in the component
+that renders the file. The menu unmounts when it closes.
 
-## Submenus
+```tsx
+const [folder, setFolder] = useState('Documents')
+const [pinned, setPinned] = useState(true)
+const copyName = () => navigator.clipboard.writeText('forum-rules.pdf')
+```
 
-Nest a `ContextMenuSub` for less common actions. It opens on hover, click or
-the right arrow key.
+## Submenus and choices
+
+Nest a `ContextMenuSub` inside `ContextMenuContent`. Hover over **Move to**,
+click it or press the right arrow key to open its submenu.
 
 ```tsx
 <ContextMenuSub>
-  <ContextMenuSubTrigger>More tools</ContextMenuSubTrigger>
-  <ContextMenuSubContent className="w-48">
-    <ContextMenuItem>Developer tools</ContextMenuItem>
+  <ContextMenuSubTrigger>
+    <FolderIcon aria-hidden weight="duotone" />
+    Move to
+  </ContextMenuSubTrigger>
+  <ContextMenuSubContent>
+    <ContextMenuRadioGroup onValueChange={setFolder} value={folder}>
+      <ContextMenuRadioItem value="Documents">Documents</ContextMenuRadioItem>
+      <ContextMenuRadioItem value="Archive">Archive</ContextMenuRadioItem>
+    </ContextMenuRadioGroup>
   </ContextMenuSubContent>
 </ContextMenuSub>
 ```
 
-## Checkbox and radio items
-
-`ContextMenuCheckboxItem` toggles on its own. Items in a
-`ContextMenuRadioGroup` pick one. Both work controlled or uncontrolled.
+Use a radio group for one choice and a checkbox for an independent setting.
+Both reserve space at the end of the row for the check mark. Use `inset` on
+rows without an icon to line up their labels.
 
 ```tsx
-<ContextMenuCheckboxItem checked={showBookmarks} onCheckedChange={setShowBookmarks}>
-  Show bookmarks bar
+<ContextMenuCheckboxItem checked={pinned} onCheckedChange={setPinned}>
+  <PushPinIcon aria-hidden weight="duotone" />
+  Pin file
 </ContextMenuCheckboxItem>
-<ContextMenuRadioGroup onValueChange={setPerson} value={person}>
-  <ContextMenuRadioItem value="pedro">Pedro Duarte</ContextMenuRadioItem>
-</ContextMenuRadioGroup>
 ```
-
-The check mark sits at the start of the row. Add `inset` to plain items, labels
-and sub-triggers in the same menu so their text lines up.
 
 ## Shortcuts and destructive items
 
-`ContextMenuShortcut` is only a label: bind the keys yourself. Use
-`variant="destructive"` for actions you can't take back.
-
-```ts
-import { TrashIcon } from '@phosphor-icons/react/ssr'
-```
+`ContextMenuShortcut` displays a hint. Bind the shortcut in your app.
+Use `variant="destructive"` for actions that remove data.
 
 ```tsx
-<ContextMenuItem variant="destructive">
+<ContextMenuItem onClick={() => setFolder('Trash')} variant="destructive">
   <TrashIcon aria-hidden weight="duotone" />
-  Delete
+  Move to trash
   <ContextMenuShortcut>⌘⌫</ContextMenuShortcut>
 </ContextMenuItem>
 ```
@@ -127,8 +154,8 @@ import { TrashIcon } from '@phosphor-icons/react/ssr'
 
 <Preview name="context-menu-fallback" />
 
-Nothing on screen shows that a context menu exists, and keyboard users can't
-open one at all. Put every action somewhere visible too, like the `⋯`
+People may miss the context menu. Offer the same actions through a visible
+control, like the `⋯`
 [Dropdown Menu](/docs/ui/dropdown-menu) on each row above.
 
 ## Accessibility
@@ -137,7 +164,9 @@ open one at all. Put every action somewhere visible too, like the `⋯`
   submenu, a letter jumps to a match and <kbd>Escape</kbd> closes it.
 - The trigger sets `select-none`, so a long-press doesn't start a text
   selection. Rows grow to a 44px tap target on touch screens.
-- Reduced motion turns the scale-in off.
+- The popup grows from its anchor in 200ms and closes in 150ms. The highlight
+  moves between rows with the mouse and jumps directly on keyboard navigation.
+  Reduced motion skips the scale and the moving highlight.
 
 ## Props
 
@@ -169,7 +198,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
 />
 
 `ContextMenuCheckboxItem` takes `checked`, `defaultChecked` and
-`onCheckedChange`; `ContextMenuRadioGroup` takes `value`, `defaultValue` and
+`onCheckedChange`. `ContextMenuRadioGroup` takes `value`, `defaultValue` and
 `onValueChange`. Both item types accept `inset` and `disabled` too.
 
 ## API Reference

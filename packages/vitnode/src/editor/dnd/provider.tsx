@@ -571,7 +571,7 @@ export const EditorDndProvider = ({
               <div
                 className={cn(
                   BLOCK_CATALOG_CARD_CLASS,
-                  "size-full",
+                  "ring-border size-full rounded-lg ring-1",
                   DRAG_OVERLAY_LIFT_CLASS,
                 )}
               >
@@ -599,7 +599,7 @@ export const EditorDndProvider = ({
               overlay.instance !== undefined ? (
                 <div
                   className={cn(
-                    "bg-background text-foreground size-full overflow-hidden rounded-md border",
+                    "bg-card text-card-foreground size-full overflow-hidden rounded-xl border",
                     DRAG_OVERLAY_LIFT_CLASS,
                   )}
                 >
@@ -620,7 +620,7 @@ export const EditorDndProvider = ({
                 >
                   <span
                     aria-hidden="true"
-                    className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-sm [&_svg]:size-4"
+                    className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-md [&_svg]:size-5"
                   >
                     {overlay.kind === "existing-area" ? (
                       <ColumnsIcon aria-hidden weight="duotone" />

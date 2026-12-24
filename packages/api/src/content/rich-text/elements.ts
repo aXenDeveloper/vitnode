@@ -114,6 +114,17 @@ const PANEL_KINDS: ReadonlySet<string> = new Set([
 
 const CODE_LANGUAGE = /^[a-z0-9][\w#+.-]{0,31}$/i;
 
+export const sanitizeRichTextCodeLanguage = (value: unknown): null | string =>
+  typeof value === "string" && CODE_LANGUAGE.test(value) ? value : null;
+
+/** Longest file name shown above a code block; the rest is cut. */
+export const RICH_TEXT_CODE_FILENAME_MAX_LENGTH = 120;
+
+export const sanitizeRichTextCodeFilename = (value: unknown): null | string =>
+  typeof value === "string"
+    ? value.trim().slice(0, RICH_TEXT_CODE_FILENAME_MAX_LENGTH) || null
+    : null;
+
 const HEADING_LEVELS: ReadonlySet<number> = new Set([1, 2, 3, 4, 5, 6]);
 
 export const positiveInteger = (value: unknown): null | number =>
@@ -529,15 +540,19 @@ export const richTextNodeElement = (
         tag: "ul",
       };
     case "codeBlock": {
-      const language = node.attrs?.language;
+      const language = sanitizeRichTextCodeLanguage(node.attrs?.language);
+      const filename = sanitizeRichTextCodeFilename(node.attrs?.filename);
 
       return {
+        attrs: {
+          ...(filename === null ? {} : { "data-filename": filename }),
+          ...(node.attrs?.lineNumbers === false
+            ? { "data-line-numbers": "false" }
+            : {}),
+        },
         children: [
           {
-            attrs:
-              typeof language === "string" && CODE_LANGUAGE.test(language)
-                ? { class: `language-${language}` }
-                : {},
+            attrs: language === null ? {} : { class: `language-${language}` },
             children: [RICH_TEXT_SLOT],
             tag: "code",
           },

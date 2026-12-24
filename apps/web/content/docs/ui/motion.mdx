@@ -32,12 +32,15 @@ only for progress bars and spinners.
 
 | What                           | Enter   | Exit    |
 | ------------------------------ | ------- | ------- |
-| Tooltip, popover, menu         | 150ms   | 100ms   |
+| Tooltip                        | 150ms   | 100ms   |
+| Popover, menu, hover card      | 200ms   | 150ms   |
 | Dialog, alert dialog           | 200ms   | 150ms   |
 | Sheet, drawer, big panels      | 300ms   | 200ms   |
 | Press feedback, hover, toggles | ≤ 150ms | ≤ 150ms |
 
-Exits are shorter than entrances.
+Exits are shorter than entrances. Popups and dialogs fade out on a gentler
+`cubic-bezier(0.25, 0.46, 0.45, 0.94)`, because `ease-fluid` would hide them
+within the first two frames.
 
 ## Interruptible
 
@@ -49,15 +52,16 @@ transitions keyed on Base UI's `data-starting-style` and `data-ending-style`
 instead of `@keyframes`.
 
 ```tsx
-<div className="ease-fluid transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none" />
+<div className="ease-fluid transition-[opacity,scale] duration-200 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-[cubic-bezier(0.25,0.46,0.45,0.94)] motion-reduce:transition-none" />
 ```
 
 ## Springs
 
 <Preview name="motion-spring" className="*:max-w-full" />
 
-Components that need a spring (`Switch`, `ToggleGroup`, `Combobox` chips) use
-`motion/react` with a critically damped spring: fast, no wobble. Use `bounce`
+The switch thumb slides with a 200ms CSS transition and stretches on press.
+`Checkbox`, `ToggleGroup` and `Combobox` chips use a critically damped
+spring from `motion/react`. Use `bounce`
 only when a gesture carries momentum into the release, like flinging a drawer
 away.
 

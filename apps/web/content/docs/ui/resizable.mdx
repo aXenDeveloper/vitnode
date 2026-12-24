@@ -1,10 +1,14 @@
 ---
 title: Resizable
-description: Resizable panel groups with draggable, keyboard-friendly handles, collapsible panels and layouts that survive a reload.
+description: Split a workspace into panels that people can resize with a pointer or keyboard.
 icon: SquareSplitHorizontal
 ---
 
+Use a resizable group to keep a list beside its details or a log below the output.
+
 ## Preview
+
+Drag either divider, or focus it and press an arrow key. Double-click to restore the starting size.
 
 <Playground
   name="resizable"
@@ -13,6 +17,11 @@ icon: SquareSplitHorizontal
       description: 'Direction panels are laid out and resized in.',
       type: 'horizontal | vertical',
       default: 'horizontal',
+    },
+    resizeTargetMinimumSize: {
+      description: 'Minimum resize target in pixels for touch and mouse input.',
+      type: '{ coarse: number; fine: number }',
+      default: '{ coarse: 24, fine: 12 }',
     },
     defaultLayout: {
       description: 'Initial layout as panel id → percentage (0-100).',
@@ -57,29 +66,28 @@ import {
 } from '@vitnode/core/components/ui/resizable'
 ```
 
-The group sets an inline `height: 100%`, so a height class on it is ignored.
-Give the **parent** a height instead.
-
-Groups nest: put a `ResizablePanelGroup` inside a `ResizablePanel` to split it
-again, like the terminal in the preview.
-
-## Vertical
+Give the parent a height. The group fills it. Nest a group with
+`orientation="vertical"` inside a panel to stack the output and log.
 
 ```tsx
-<ResizablePanelGroup orientation="vertical">
-```
-
-## With handle
-
-`withHandle` adds a grip, so people know the divider can be grabbed.
-
-```tsx
-<ResizableHandle withHandle />
+<div className="h-64">
+  <ResizablePanelGroup>
+    <ResizablePanel collapsible defaultSize="34%" minSize="20%">
+      Runs
+    </ResizablePanel>
+    <ResizableHandle aria-label="Resize runs" withHandle />
+    <ResizablePanel minSize="45%">Output</ResizablePanel>
+  </ResizablePanelGroup>
+</div>
 ```
 
 ## Sizes
 
-The value's type decides the unit:
+The divider darkens after a short hover. Add `withHandle` for a raised grip.
+The grip and drag target grow on touch screens. Panels follow the pointer
+directly. Keyboard changes and double-click resets take effect immediately.
+
+The value determines the unit.
 
 | Value                 | Unit       | Example                  |
 | --------------------- | ---------- | ------------------------ |
@@ -91,12 +99,12 @@ The value's type decides the unit:
 <ResizablePanel defaultSize="25%" maxSize="40%" minSize={180}>
 ```
 
-Panels without `defaultSize` share the leftover space. Double-click a handle to
-reset its panel to `defaultSize`.
+Panels without `defaultSize` share the leftover space.
 
 ## Collapsible
 
-A `collapsible` panel snaps to `collapsedSize` once dragged below `minSize`.
+By default, a `collapsible` panel folds when you drag it past the midpoint
+between `minSize` and `collapsedSize`. A panel folded to zero leaves the tab order.
 For a toggle button, call `collapse()` or `expand()` on its `panelRef`.
 
 ```tsx
@@ -144,7 +152,7 @@ export const RememberedLayout = () => {
       <ResizablePanel defaultSize="40%" id="sidebar">
         Sidebar
       </ResizablePanel>
-      <ResizableHandle withHandle />
+      <ResizableHandle aria-label="Resize sidebar" withHandle />
       <ResizablePanel id="content">Content</ResizablePanel>
     </ResizablePanelGroup>
   )
@@ -159,9 +167,10 @@ exists: it's what the user asked for, before a small screen squeezed it.
 
 - Each handle is a focusable `role="separator"` with `aria-valuenow`,
   `aria-valuemin`, `aria-valuemax` and `aria-controls`.
-- Arrow keys resize by 5% along the group's orientation.
+- Name each divider with `aria-label`, for example `aria-label="Resize runs"`.
+- Arrow keys resize by 5 percentage points along the group’s axis. Hold `Shift` for two steps.
 - `Home` and `End` jump to the minimum or maximum size.
-- `Enter` collapses or expands a `collapsible` panel.
+- `Enter` collapses or expands the panel before the divider if it’s `collapsible`.
 - `F6` moves to the next handle, `Shift + F6` to the previous one.
 - Touch dragging only claims the resize axis, so panels still scroll the other
   way.
@@ -193,7 +202,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
       default: '"100%"',
     },
     collapsible: {
-      description: 'Collapses when dragged below `minSize`.',
+      description: 'Lets the panel fold to `collapsedSize`.',
       type: 'boolean',
       default: 'false',
     },
@@ -241,6 +250,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   }}
 />
 
-## API Reference
+## API reference
 
 [react-resizable-panels](https://react-resizable-panels.vercel.app/)

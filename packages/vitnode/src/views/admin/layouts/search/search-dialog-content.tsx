@@ -126,7 +126,7 @@ const PageRow = ({
     <div
       className={cn(
         "flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2",
-        active && "bg-muted",
+        active && "bg-accent text-accent-foreground",
       )}
       {...optionProps}
     >
@@ -194,7 +194,7 @@ const UserRow = ({
   <div
     className={cn(
       "flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2",
-      active && "bg-muted",
+      active && "bg-accent text-accent-foreground",
     )}
     {...optionProps}
   >
@@ -459,10 +459,10 @@ export const SearchAdminDialogContent = ({
 
   return (
     <div
-      className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-2xl ring-1"
+      className="bg-muted text-popover-foreground ring-border flex flex-col rounded-xl p-1 shadow-xl ring-1"
       data-page-transition="fade"
     >
-      <div className="bg-popover ring-border overflow-hidden rounded-lg ring-1">
+      <div className="bg-popover ring-border overflow-hidden rounded-lg shadow-xs ring-1">
         <div className="flex h-14 items-center gap-3 px-4 sm:h-16 sm:px-5">
           <MagnifyingGlassIcon
             aria-hidden

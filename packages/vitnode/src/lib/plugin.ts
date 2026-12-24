@@ -95,10 +95,10 @@ interface AdminNavItem extends Pick<
  * },
  * ```
  */
-export type AdminNavDeclaration = AdminNavItem & {
-  /** Nested links. Their icons show in search only, falling back to the parent's. */
+export type AdminNavDeclaration = {
+  /** Nested links inherit the parent’s icon in the sidebar and search unless they supply their own. */
   items?: AdminNavItem[];
-};
+} & AdminNavItem;
 
 /** A content type, as much of it as the sidebar reads: what it is, and its icon. */
 export type AdminNavContentType = Pick<

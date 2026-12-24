@@ -8,13 +8,13 @@ import type { AccountDeletionsSummary } from "@/views/admin/views/core/users/del
 import { AdminStaffPermissionGate } from "@/components/staff-permission/provider";
 import { Button } from "@/components/ui/button";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { ADMIN_DEBUG_PERMISSIONS } from "@/views/admin/views/core/shared/admin-permissions";
 import { UnstableChannelTag } from "@/views/admin/views/core/shared/unstable-channel-tag";
@@ -24,7 +24,7 @@ import type { DebugHealth } from "../health/health";
 import { ClearCacheAction } from "../actions/clear-cache/clear-cache";
 import { DEBUG_TAB_ICONS } from "../nav/debug-nav";
 import { ToneIcon } from "../tone";
-import { FRAME_ACTION_STACKED, IssueRow } from "./frame-row";
+import { CARD_ACTION_STACKED, IssueRow } from "./frame-row";
 import { PrivacyRequestsFrame } from "./privacy-requests";
 import { SecurityUpdateAlert } from "./security";
 
@@ -64,20 +64,20 @@ export const DebugOverview = ({
 
       {siteStatus}
 
-      <Frame>
-        <FrameHeader>
-          <FrameTitle>
+      <Card variant="secondary">
+        <CardHeader>
+          <CardTitle>
             {health.issues.length > 0
               ? t("overview.attention", { count: health.issues.length })
               : t("overview.healthy")}
-          </FrameTitle>
-          <FrameDescription>
+          </CardTitle>
+          <CardDescription>
             {t("overview.summary", {
               critical: critical.length,
               warnings,
             })}
-          </FrameDescription>
-          <FrameAction className={FRAME_ACTION_STACKED}>
+          </CardDescription>
+          <CardAction className={CARD_ACTION_STACKED}>
             <Button
               isLoading={isRechecking}
               onClick={onRecheck}
@@ -87,31 +87,31 @@ export const DebugOverview = ({
               {isRechecking ? null : <ArrowsClockwiseIcon aria-hidden />}
               {t("overview.recheck")}
             </Button>
-          </FrameAction>
-        </FrameHeader>
+          </CardAction>
+        </CardHeader>
         {health.issues.length > 0 ? (
-          <FramePanel>
+          <CardPanel>
             {health.issues.map(issue => (
               <IssueRow issue={issue} key={issue.id} />
             ))}
-          </FramePanel>
+          </CardPanel>
         ) : null}
-      </Frame>
+      </Card>
 
       {deletions ? <PrivacyRequestsFrame summary={deletions} /> : null}
 
       {health.areas.length > 0 ? (
-        <Frame>
-          <FrameHeader>
-            <FrameTitle>{t("overview.systems.title")}</FrameTitle>
-            <FrameDescription>{t("overview.systems.desc")}</FrameDescription>
+        <Card variant="secondary">
+          <CardHeader>
+            <CardTitle>{t("overview.systems.title")}</CardTitle>
+            <CardDescription>{t("overview.systems.desc")}</CardDescription>
             <AdminStaffPermissionGate {...ADMIN_DEBUG_PERMISSIONS.clearCache}>
-              <FrameAction className={FRAME_ACTION_STACKED}>
+              <CardAction className={CARD_ACTION_STACKED}>
                 <ClearCacheAction onClearCache={onClearCache} />
-              </FrameAction>
+              </CardAction>
             </AdminStaffPermissionGate>
-          </FrameHeader>
-          <FramePanel>
+          </CardHeader>
+          <CardPanel>
             {health.areas.map(area => {
               const Icon = DEBUG_TAB_ICONS[area.id];
 
@@ -144,8 +144,8 @@ export const DebugOverview = ({
                 </Link>
               );
             })}
-          </FramePanel>
-        </Frame>
+          </CardPanel>
+        </Card>
       ) : null}
     </div>
   );

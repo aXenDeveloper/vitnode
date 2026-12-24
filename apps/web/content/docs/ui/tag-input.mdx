@@ -1,0 +1,106 @@
+---
+title: Tag input
+description: Collect a list of free-form values in AutoForm. Check each tag, paste several at once and set a limit with Zod.
+icon: Tag
+---
+
+Use `AutoFormTagInput` for a `string[]` that people can add to freely. For
+choices that must match existing records, use a [Combobox](/docs/ui/combobox).
+
+## Preview
+
+<Playground
+  name="tag-input"
+  type={{
+    label: { type: 'ReactNode', description: 'Names the text input. Supply an external label or aria-label if omitted.' },
+    value: { type: 'readonly string[]', description: 'Unique tags in display order, controlled by the parent.' },
+    defaultValue: { type: 'readonly string[]', default: '[]', description: 'Initial tags when uncontrolled.' },
+    onChange: { type: '(tags: string[]) => void', description: 'Receives the full list once per change, including a paste.' },
+    onBlur: { type: '() => void', description: 'Runs when focus leaves the field.' },
+    max: { type: 'number', description: 'Caps the number of tags and shows a counter.' },
+    normalize: { type: '(tag: string) => string', default: 'trim', description: 'Cleans each value before checking for duplicates and validating.' },
+    validate: { type: '(tag: string) => true | string', description: 'Return true to accept a tag or an error message to keep it editable.' },
+    splitOnSpace: { type: 'boolean', default: 'false', description: 'Also separate tags at spaces.' },
+    avatar: { type: 'boolean', default: 'false', description: 'Show the first character in a circle.' },
+    placeholder: { type: 'string', description: 'Replaces the translated prompt in the text input.' },
+    hint: { type: 'ReactNode', description: 'Help shown below the field until an error appears.' },
+    error: { type: 'ReactNode', description: 'Marks the input invalid and shows a message.' },
+    optional: { type: 'boolean', default: 'false', description: 'Adds an optional marker beside the label.' },
+    name: { type: 'string', description: 'Adds one hidden form input per committed tag.' },
+    disabled: { type: 'boolean', default: 'false', description: 'Prevents interaction and excludes the tags from native form submission.' },
+    readOnly: { type: 'boolean', default: 'false', description: 'Keeps the field focusable and hides the remove buttons.' },
+  }}
+/>
+
+## Use with AutoForm
+
+Paste `Design, Web apps, X` into the example. The field skips the existing
+`design` tag, adds `web apps` and leaves `X` in the input. Change it to
+`UX` and press **Enter**, then choose **Apply topics** to see the array.
+
+<Preview name="tag-input" />
+
+`AutoFormTagInput` reads the initial tags and the array’s `.max()` from
+the schema. Pass `max` to override the field limit. Keep the schema check
+for the submitted array. Use the same item schema in `validate` to give
+feedback before a value becomes a tag.
+
+```tsx
+import { AutoForm } from '@vitnode/core/components/form/auto-form'
+import { AutoFormTagInput } from '@vitnode/core/components/form/fields/tag-input'
+import { z } from 'zod'
+
+const topic = z.string().min(2).max(24)
+const formSchema = z.object({
+  topics: z.array(topic).min(1, 'Add at least 1 topic.').max(5)
+    .default(['design', 'accessibility']),
+})
+
+export const TopicForm = ({ apply }: { apply: (topics: string[]) => void }) => (
+  <AutoForm
+    fields={[
+      {
+        id: 'topics',
+        component: (props) => (
+          <AutoFormTagInput
+            {...props}
+            label="Topics"
+            normalize={(text) => text.trim().toLowerCase()}
+            validate={(text) =>
+              topic.safeParse(text).success || 'Use 2 to 24 characters per topic.'
+            }
+          />
+        ),
+      },
+    ]}
+    formSchema={formSchema}
+    onSubmit={({ topics }) => apply(topics)}
+  />
+)
+```
+
+[AutoForm](/docs/ui/auto-form) owns the value, name, change and blur
+handlers, optional marker and schema errors. Use `description` for short
+instructions and `tip` for extra help.
+
+## Edit tags
+
+- **Enter**, a comma or a semicolon adds the draft. **Tab** adds it as focus leaves the field.
+- Paste a list separated by commas, semicolons, tabs or line breaks. Spaces stay inside a tag unless you enable `splitOnSpace`.
+- **Backspace** in an empty input focuses the last tag. Press it again to remove that tag.
+- **Left** at the start of the input moves to the last tag. Use **Left** and **Right** to move between tags, then **Delete** or **Backspace** to remove one.
+- **Escape** clears the draft. From a tag it returns focus to the input.
+
+## Use outside AutoForm
+
+Import `TagInput` for a filter or another local control. With `name`, read the
+list from a native form using `formData.getAll('topics')`. Only committed tags
+are included.
+
+```tsx
+import { TagInput } from '@vitnode/core/components/ui/tag-input'
+
+export const TopicFilter = () => (
+  <TagInput defaultValue={['Design']} label="Topics" max={6} name="topics" />
+)
+```

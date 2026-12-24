@@ -1,10 +1,13 @@
 ---
 title: Hover Card
-description: A preview card that appears when you hover or focus a link, like a profile peek on a mention.
+description: Preview a profile or thread when someone hovers over a link or focuses it with the keyboard.
 icon: Cursor
 ---
 
 ## Preview
+
+Hover over the username, then move into the card. It stays open while you read
+the profile or follow the link.
 
 <Playground
   name="hover-card"
@@ -18,12 +21,12 @@ icon: Cursor
     align: {
       description: 'Alignment against the trigger.',
       type: 'start | center | end',
-      default: 'center',
+      default: 'start',
     },
     sideOffset: {
       description: 'Gap from the trigger in pixels.',
       type: 'number',
-      default: '4',
+      default: '8',
     },
     alignOffset: {
       description: 'Shift along the alignment axis in pixels.',
@@ -62,9 +65,10 @@ import {
 } from '@vitnode/core/components/ui/hover-card'
 ```
 
-`HoverCardTrigger` renders a real link, so give it an `href`. Clicking it goes
-there like any other link. The card is `w-64` by default, positioned like a
-[Popover](/docs/ui/popover).
+`HoverCardTrigger` renders a link. Set its `href` to the page you’re previewing.
+`HoverCardContent` opens 8px below the start of the link. It defaults to
+`w-80` and shrinks to fit the available space. Use `className="w-72"` for a
+compact profile like the one above.
 
 ## Inside text
 
@@ -81,11 +85,11 @@ on the trigger.
 
 ## Accessibility
 
-- Keyboard focus opens the card too.
+- Focus the link with Tab to open the preview. Press Escape to dismiss it.
+- On hover, the card fades and scales into place over 200ms, and leaves the same way in 150ms. Reduced motion keeps only the fade.
 - Touch screens have no hover, so the card never shows there. Everything in it
   must also be on the page the link opens.
-- Don't put buttons or forms in it. Use a [Popover](/docs/ui/popover) for
-  anything interactive.
+- Use a [Popover](/docs/ui/popover) for forms or actions that require a decision.
 
 ## API Reference
 

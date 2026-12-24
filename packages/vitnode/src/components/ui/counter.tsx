@@ -51,7 +51,7 @@ function Counter({
   return (
     <div
       className={cn(
-        "bg-card inline-flex items-center gap-1 rounded-lg border p-1 shadow-xs",
+        "bg-card text-card-foreground ring-border inline-flex items-center gap-0.5 rounded-lg p-0.5 shadow-xs ring-1",
         className,
       )}
       data-slot="counter"
@@ -60,7 +60,7 @@ function Counter({
     >
       <Button
         aria-label={t("decrease")}
-        className="rounded-sm transition-[background-color,color,scale] active:not-aria-[haspopup]:not-in-data-[slot=button-group]:scale-95"
+        className="rounded-sm focus-visible:-outline-offset-2"
         disabled={disabled || current <= min}
         onClick={() => {
           change(-1);
@@ -72,14 +72,14 @@ function Counter({
       </Button>
       <output
         aria-live="polite"
-        className="flex min-w-8 justify-center px-1 text-sm font-medium tabular-nums"
+        className="flex min-w-9 justify-center px-1 font-mono text-sm font-medium tabular-nums"
         data-slot="counter-value"
       >
         <SlidingNumber value={current} />
       </output>
       <Button
         aria-label={t("increase")}
-        className="rounded-sm transition-[background-color,color,scale] active:not-aria-[haspopup]:not-in-data-[slot=button-group]:scale-95"
+        className="rounded-sm focus-visible:-outline-offset-2"
         disabled={disabled || current >= max}
         onClick={() => {
           change(1);

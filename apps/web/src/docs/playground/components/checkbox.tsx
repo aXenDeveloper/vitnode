@@ -15,39 +15,60 @@ interface Values extends Record<string, unknown> {
   defaultChecked: boolean
   disabled: boolean
   indeterminate: boolean
+  thumbnail: boolean
 }
 
-const LABEL = 'I have read the community rules'
-const DESCRIPTION = 'Be kind, stay on topic, no spam.'
-const ERROR = 'Accept the rules to post.'
+const LABEL = 'Select all threads'
+const DESCRIPTION = 'This applies to the current page.'
+const ERROR = 'Select at least one thread to continue.'
 
-const CheckboxPreview = ({ values }: { values: Values }) => {
+const CheckboxPreview = ({
+  set,
+  values,
+}: {
+  set: (patch: Partial<Values>) => void
+  values: Values
+}) => {
   const id = React.useId()
   const invalid = values['aria-invalid']
 
+  if (values.thumbnail) {
+    return (
+      <div className="p-3">
+        <Checkbox
+          checked={values.defaultChecked}
+          indeterminate={values.indeterminate}
+        />
+      </div>
+    )
+  }
+
   return (
     <Field
-      className="w-sm"
+      className="w-full max-w-sm"
       data-disabled={values.disabled}
       data-invalid={invalid}
       orientation="horizontal"
     >
       <Checkbox
-        aria-describedby={invalid ? `${id}-error` : undefined}
+        aria-describedby={`${id}-details`}
         aria-invalid={invalid || undefined}
-        defaultChecked={values.defaultChecked}
+        checked={values.defaultChecked}
         disabled={values.disabled}
         id={id}
         indeterminate={values.indeterminate}
-        // A new default only applies to a fresh checkbox.
-        key={String(values.defaultChecked)}
+        onCheckedChange={(checked) =>
+          set({ defaultChecked: checked, indeterminate: false })
+        }
       />
       <FieldContent>
         <FieldLabel htmlFor={id}>{LABEL}</FieldLabel>
         {invalid ? (
-          <FieldError id={`${id}-error`}>{ERROR}</FieldError>
+          <FieldError id={`${id}-details`}>{ERROR}</FieldError>
         ) : (
-          <FieldDescription>{DESCRIPTION}</FieldDescription>
+          <FieldDescription id={`${id}-details`}>
+            {DESCRIPTION}
+          </FieldDescription>
         )}
       </FieldContent>
     </Field>
@@ -60,14 +81,27 @@ export default definePlayground<Values>({
     defaultChecked: true,
     disabled: false,
     indeterminate: false,
+    thumbnail: false,
   },
+  presetValues: { thumbnail: true },
+  presets: [
+    {
+      label: 'Unchecked',
+      values: { defaultChecked: false, indeterminate: false },
+    },
+    {
+      label: 'Checked',
+      values: { defaultChecked: true, indeterminate: false },
+    },
+    { label: 'Mixed', values: { defaultChecked: false, indeterminate: true } },
+  ],
   controls: {
     defaultChecked: { kind: 'boolean' },
     indeterminate: { kind: 'boolean' },
     disabled: { kind: 'boolean' },
     'aria-invalid': { kind: 'boolean' },
   },
-  render: (values) => <CheckboxPreview values={values} />,
+  render: (values, set) => <CheckboxPreview set={set} values={values} />,
   code: (values) => {
     const invalid = values['aria-invalid']
 
@@ -82,11 +116,11 @@ export default definePlayground<Values>({
         {
           name: 'Checkbox',
           props: {
-            'aria-describedby': invalid ? 'rules-error' : undefined,
+            'aria-describedby': 'threads-details',
             'aria-invalid': invalid,
             defaultChecked: values.defaultChecked,
             disabled: values.disabled,
-            id: 'rules',
+            id: 'threads',
             indeterminate: values.indeterminate,
           },
         },
@@ -95,16 +129,20 @@ export default definePlayground<Values>({
           children: [
             {
               name: 'FieldLabel',
-              props: { htmlFor: 'rules' },
+              props: { htmlFor: 'threads' },
               children: [LABEL],
             },
             invalid
               ? {
                   name: 'FieldError',
-                  props: { id: 'rules-error' },
+                  props: { id: 'threads-details' },
                   children: [ERROR],
                 }
-              : { name: 'FieldDescription', children: [DESCRIPTION] },
+              : {
+                  name: 'FieldDescription',
+                  props: { id: 'threads-details' },
+                  children: [DESCRIPTION],
+                },
           ],
         },
       ],

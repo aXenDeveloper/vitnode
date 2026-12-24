@@ -17,6 +17,7 @@ import { useFormatter, useNow, useTranslations } from "use-intl";
 import { Avatar } from "@/components/avatar";
 import { MotionFeatures } from "@/components/motion-features";
 import { RoleFormat } from "@/components/role-format";
+import { Card, CardFooter, CardPanel } from "@/components/ui/card";
 import {
   Drawer,
   DrawerContent,
@@ -25,7 +26,6 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { Frame, FrameFooter, FramePanel } from "@/components/ui/frame";
 import { UserCoverImage } from "@/components/user-cover-image";
 import { sharedPagePart } from "@/tanstack/view-transitions/shared";
 
@@ -644,14 +644,14 @@ export const ProfileContent = ({
         >
           {/* Desktop card: actions, stats, aside and open About sections. */}
           {restricted ? (
-            <Frame>
-              <FramePanel className="p-4 sm:p-7">{restricted}</FramePanel>
+            <Card variant="secondary">
+              <CardPanel className="p-4 sm:p-7">{restricted}</CardPanel>
               {action ? (
-                <FrameFooter className="hidden flex-wrap items-center gap-2 lg:flex">
+                <CardFooter className="hidden text-sm leading-relaxed lg:flex">
                   {action}
-                </FrameFooter>
+                </CardFooter>
               ) : null}
-            </Frame>
+            </Card>
           ) : (
             <>
               <div className="bg-card hidden flex-col overflow-hidden rounded-xl border shadow-lg shadow-black/10 lg:flex">

@@ -5,10 +5,10 @@ import React from 'react'
 import { useCssVariables } from '../use-css-variables'
 
 const SCALE = [
-  { className: 'rounded-sm', factor: '0.6', usage: 'Menu items, tags' },
+  { className: 'rounded-sm', factor: '0.6', usage: 'Menu items, keys' },
   { className: 'rounded-md', factor: '0.8', usage: 'Buttons, inputs' },
   { className: 'rounded-lg', factor: '1', usage: 'Menus, selects' },
-  { className: 'rounded-xl', factor: '1.4', usage: 'Cards, dialogs' },
+  { className: 'rounded-xl', factor: '1.4', usage: 'Cards, popovers' },
   { className: 'rounded-2xl', factor: '1.8', usage: 'Big panels' },
   { className: 'rounded-3xl', factor: '2.2', usage: 'Hero media' },
   { className: 'rounded-4xl', factor: '2.6', usage: 'Showcase blocks' },
@@ -42,10 +42,8 @@ const ScaleRow = ({ entry }: { entry: (typeof SCALE)[number] }) => {
         <span className="text-muted-foreground font-mono text-xs tabular-nums">
           ×{entry.factor} · {radius}
         </span>
+        <span className="text-muted-foreground text-xs">{entry.usage}</span>
       </div>
-      <span className="text-muted-foreground hidden text-xs sm:inline">
-        {entry.usage}
-      </span>
     </li>
   )
 }
@@ -58,7 +56,7 @@ export default function ElevationRadiusScale() {
   const current = base ?? themeRem
 
   return (
-    <div className="flex w-full flex-col gap-4">
+    <div className="@container/radii flex w-full flex-col gap-4">
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-xs whitespace-nowrap" id={labelId}>
@@ -86,7 +84,7 @@ export default function ElevationRadiusScale() {
         />
       </div>
       <ul
-        className="m-0 grid list-none grid-cols-1 gap-2 ps-0 sm:grid-cols-2"
+        className="m-0 grid list-none grid-cols-1 gap-2 ps-0 @md/radii:grid-cols-2"
         style={{ '--radius': `${current}rem` } as React.CSSProperties}
       >
         {SCALE.map((entry) => (

@@ -11,7 +11,7 @@ Members fill in optional profile fields themselves: first name, last name, phone
 
 ## Personal information
 
-Members edit `firstName`, `lastName`, `phone` and `headline` at **Settings → Overview** (`/settings`). The **Profile** card lists them read-only. **Edit profile** opens one sheet with every field, **Show my real name** and the time zone, saved together with **Save changes**.
+Members edit `firstName`, `lastName`, `phone` and `headline` at **Settings → Profile** (`/settings`). Members edit the fields in place. **Save changes** saves the form, including **Show my real name** and the time zone. **Discard** restores the last saved values.
 
 Cleared fields are stored as `null`. The session payload carries all of them, so code that reads the session needs no extra request.
 
@@ -26,7 +26,7 @@ The `PATCH` body takes any subset of `{ firstName, lastName, phone, headline, sh
 
 ## Time zone
 
-`timeZone` sits under **Region** in the **Edit profile** sheet. It takes an IANA name such as `Europe/Warsaw`; **Use device time zone** fills it from the browser, still saved with **Save changes**. `null` follows the language, then UTC.
+`timeZone` sits under **Settings → Profile → Region**. It takes an IANA name such as `Europe/Warsaw`; **Use device time zone** fills it from the browser, still saved with **Save changes**. `null` follows the language, then UTC.
 
 Notification digests use this time zone. Read it as `c.get("user")?.timeZone` for anything else that needs local time.
 
@@ -82,7 +82,7 @@ Each role has **Allow editing personal information** in its **Profile & privacy*
 
 [Image allowances](/docs/dev/working-with-users/avatars#role-settings) work the other way: any one role grants them. Because this setting defaults to `true`, "any role grants" would let a member's other roles undo a lock set on one role.
 
-A locked member's **Edit profile** sheet shows only the time zone, and `PATCH /users/me` answers `403`. Staff can still edit locked fields from [the AdminCP](/docs/guides/users/add-user).
+A locked member can still change their time zone. Their personal details are read-only, and `PATCH /users/me` answers `403`. Staff can still edit locked fields from [the AdminCP](/docs/guides/users/add-user).
 
 ## Turn fields off for the whole install
 
@@ -103,7 +103,7 @@ export const vitNodeApiConfig = buildApiConfig({
 
 A field switched off disappears from the settings card and form, and `PATCH /users/me` refuses to write it, even from a stale tab. The column keeps its data, so turning it back on restores it.
 
-With `showRealName` off, every profile shows the nickname. With every field off, the **Edit profile** button disappears.
+With `showRealName` off, every profile shows the nickname. Disabled fields stay out of the profile form.
 
 ## Custom profile fields
 
@@ -163,7 +163,7 @@ Staff with **Change members' custom profile answers** (`users:can_edit_profile_f
 
 ### Required fields
 
-`required` applies only when a member saves the custom section of **Edit profile**: the save is refused until every required field they may edit holds an answer, and a required answer cannot be cleared. Sign-in, SSO, sign-up and other account changes never ask for it, and a hidden, disabled, locked or ineligible field is never required. Members who joined before a field became required see a **Missing** badge on it the next time they open the form.
+`required` applies when a member saves **Settings → Profile**. The save is refused until every required field they may edit holds an answer, and a required answer cannot be cleared. Sign-in, SSO, sign-up and other account changes never ask for it, and a hidden, disabled, locked or ineligible field is never required. Members who joined before a field became required see a **Missing** badge on it the next time they open the form.
 
 ### Widening an audience
 

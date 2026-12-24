@@ -1,17 +1,17 @@
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@vitnode/core/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@vitnode/core/components/ui/card";
 import { cn } from "cn";
 import React from "react";
 
 /**
- * A titled `Frame` section of the article editor: icon, title, optional
- * description and header action, with the content in a padded panel.
+ * A titled article editor card with an icon, optional description, header
+ * action and padded panel.
  */
 export const EditorFrame = ({
   action,
@@ -37,13 +37,14 @@ export const EditorFrame = ({
   const titleId = React.useId();
 
   return (
-    <Frame
+    <Card
       aria-labelledby={titleId}
       className={cn("w-full", className)}
       render={<section />}
+      variant="secondary"
     >
-      <FrameHeader>
-        <FrameTitle
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id={titleId}
           render={<h2 />}
@@ -54,17 +55,15 @@ export const EditorFrame = ({
             weight="duotone"
           />
           {title}
-        </FrameTitle>
-        {description ? (
-          <FrameDescription>{description}</FrameDescription>
-        ) : null}
-        {action ? <FrameAction>{action}</FrameAction> : null}
-      </FrameHeader>
-      <FramePanel>
+        </CardTitle>
+        {description ? <CardDescription>{description}</CardDescription> : null}
+        {action ? <CardAction>{action}</CardAction> : null}
+      </CardHeader>
+      <CardPanel>
         <div className={cn("flex flex-col gap-4 p-4", panelClassName)}>
           {children}
         </div>
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };

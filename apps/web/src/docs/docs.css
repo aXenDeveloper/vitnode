@@ -60,6 +60,103 @@
   background-attachment: local;
 }
 
+/* The sidebar uses the same selected surface as other navigation. */
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active] {
+  border-radius: var(--radius-md);
+  transition:
+    background-color 150ms var(--ease-fluid),
+    color 150ms var(--ease-fluid);
+}
+
+:is(#nd-sidebar, #nd-sidebar-mobile) a[data-active='true'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--border);
+
+  & svg {
+    color: var(--color-fd-primary);
+  }
+}
+
+#nd-page .prose :is(h2, h3)[id] {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+#nd-page .prose > div:has(> table):not([data-docs-preview]) {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-xs);
+
+  & > table {
+    margin: 0;
+    border: 0;
+    font-size: var(--text-sm);
+    background-color: transparent;
+  }
+
+  & th {
+    background-color: var(--muted);
+    color: var(--muted-foreground);
+    font-weight: 500;
+  }
+
+  & :is(th, td) {
+    padding: --spacing(2.5) --spacing(3);
+  }
+}
+
+/* MDX tabs are separate from Tabs or any other control in a live example. */
+#nd-page .prose > div:has(> [role='tablist']):not([data-docs-preview]) {
+  background-color: var(--muted);
+  color: var(--foreground);
+  padding: --spacing(1);
+  gap: --spacing(1);
+
+  & > [role='tablist'] {
+    gap: --spacing(1);
+    padding-inline: 0;
+    align-items: center;
+  }
+
+  & > [role='tablist'] > [role='tab'] {
+    border: 0;
+    border-radius: var(--radius-md);
+    padding: --spacing(1.5) --spacing(3);
+    transition:
+      background-color 150ms var(--ease-fluid),
+      color 150ms var(--ease-fluid);
+  }
+
+  & > [role='tablist'] > [role='tab'][aria-selected='true'] {
+    color: var(--card-foreground);
+    background: var(--card);
+    box-shadow: var(--shadow-xs);
+  }
+
+  & > [role='tabpanel'] {
+    border-radius: var(--radius-lg);
+  }
+
+  & > [role='tabpanel']:has(> figure:only-child) {
+    padding: 0;
+
+    & > figure {
+      margin: 0;
+      box-shadow: none;
+    }
+  }
+}
+
+.docs-stage {
+  background-color: color-mix(in oklab, var(--background) 60%, var(--muted));
+  color: var(--foreground);
+  box-shadow: var(--shadow-xs);
+}
+
 /* These stay over the article while it moves. Fumadocs renders them, so they
    are named here instead of with `data-page-chrome`. */
 :root:active-view-transition-type(vitnode-region) {
@@ -103,8 +200,7 @@
    get a 44px hit area without changing how they look, and the TOC links and tabs
    (inside scroll containers that would clip a hit area) grow to 44px rows. */
 @media (pointer: coarse) {
-  button[aria-controls='nd-sidebar-mobile'],
-  #nd-page figure.shiki button[aria-live] {
+  button[aria-controls='nd-sidebar-mobile'] {
     position: relative;
 
     &::after {

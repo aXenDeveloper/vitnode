@@ -87,7 +87,8 @@ const MultiLangTextarea = ({
 
 /**
  * A multi-line text input for an `AutoForm` string field, with the schema's
- * length limits. Supports `multiLang`. Spread the props `AutoForm` passes and add a `label`.
+ * length limits. Row limits and `expandable` work with addons and `multiLang`.
+ * @example <AutoFormTextarea {...props} label="About" expandable maxRows={8} />
  */
 export const AutoFormTextarea = ({
   label,

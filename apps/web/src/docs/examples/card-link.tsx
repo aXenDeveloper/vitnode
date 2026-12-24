@@ -20,7 +20,7 @@ export default function CardLinkExample() {
           Build your first VitNode plugin in about 10 minutes, coffee included.
         </p>
       </CardContent>
-      <CardFooter className="py-2">
+      <CardFooter>
         <a
           className={cn(buttonVariants({ variant: 'link' }), 'px-0')}
           href="https://vitnode.com/docs"

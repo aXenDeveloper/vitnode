@@ -362,14 +362,17 @@ function FormControl({ children, ...props }: React.ComponentProps<"div">) {
  * The field's error messages, once the form's `mode` reveals them; renders
  * nothing otherwise. Duplicate messages are shown once. Use inside `FormField`.
  */
-function FormMessage(props: React.ComponentProps<typeof FieldError>) {
+function FormMessage({
+  children,
+  ...props
+}: React.ComponentProps<typeof FieldError>) {
   const { errors, formMessageId } = useFormField();
 
-  if (!errors.length) {
-    return null;
-  }
-
-  return <FieldError errors={errors} id={formMessageId} {...props} />;
+  return (
+    <FieldError errors={errors} id={formMessageId} {...props}>
+      {errors.length ? children : null}
+    </FieldError>
+  );
 }
 
 export {

@@ -9,12 +9,12 @@ import {
 import { Oops } from "@/components/pet/parts";
 import { PetSvg } from "@/components/pet/pet-svg";
 import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardDescription,
+  CardFooter,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 
 import { AuthFrame } from "../auth/auth-card";
 
@@ -75,30 +75,33 @@ export const ErrorContent = ({
   title?: React.ReactNode;
 }) => (
   <AuthFrame className="max-w-2xl">
-    <Frame className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 ease-fluid @container motion-safe:duration-200">
-      <FramePanel>
+    <Card
+      className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 ease-fluid @container motion-safe:duration-200"
+      variant="secondary"
+    >
+      <CardPanel>
         <div className="flex min-w-0 flex-col items-center gap-5 px-4 py-8 text-center wrap-anywhere @lg:gap-7 @lg:p-12">
           <ErrorMark code={code} />
           <div className="flex flex-col gap-2">
             {/* `render` puts the text inside the heading. */}
             {/* react-doctor-disable-next-line react-doctor/heading-has-content */}
-            <FrameTitle className="text-3xl @lg:text-4xl" render={<h1 />}>
+            <CardTitle className="text-3xl @lg:text-4xl" render={<h1 />}>
               <span className="sr-only">{code}</span> {title}
-            </FrameTitle>
+            </CardTitle>
             {description ? (
-              <FrameDescription className="text-base leading-relaxed text-balance @lg:text-lg">
+              <CardDescription className="text-base leading-relaxed text-balance @lg:text-lg">
                 {description}
-              </FrameDescription>
+              </CardDescription>
             ) : null}
           </div>
           {primaryAction}
         </div>
-      </FramePanel>
+      </CardPanel>
       {actions ? (
-        <FrameFooter className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 py-3 text-center @lg:gap-x-6 @lg:py-4">
+        <CardFooter className="justify-center gap-x-3 gap-y-2 py-3 text-center text-sm leading-relaxed @lg:gap-x-6 @lg:py-4">
           {actions}
-        </FrameFooter>
+        </CardFooter>
       ) : null}
-    </Frame>
+    </Card>
   </AuthFrame>
 );

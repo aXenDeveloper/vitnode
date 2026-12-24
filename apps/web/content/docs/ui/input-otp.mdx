@@ -28,6 +28,14 @@ icon: Key
       type: '(value: string) => void',
     },
     disabled: { description: 'Disables the input.', type: 'boolean' },
+    isVerifying: {
+      description: 'Locks the input and pulses the slots during verification.',
+      type: 'boolean',
+    },
+    verifiedLabel: {
+      description: 'Replaces the slots with a confirmation and locks the input.',
+      type: 'string',
+    },
     'aria-invalid': {
       description:
         'Turns every slot red. Link the error with `aria-describedby`.',
@@ -135,10 +143,20 @@ import { REGEXP_ONLY_DIGITS } from '@vitnode/core/components/ui/input-otp'
 
 ## Submit when complete
 
-`onComplete` fires on both components when every slot is filled.
+With a built-in pattern, both components remove spaces and hyphens on paste.
+For example, `123-456` fills all 6 digits. Pass `pasteTransformer` to change this.
+
+`onComplete` fires when every slot is filled. Set `isVerifying` while the
+request is pending. Pass a localized `verifiedLabel` only after the server
+accepts the code.
 
 ```tsx
-<AutoFormInputOTP {...props} onComplete={(code) => verify(code)} />
+<AutoFormInputOTP
+  {...props}
+  isVerifying={isPending}
+  onComplete={(code) => verify(code)}
+  verifiedLabel={isVerified ? 'Code verified' : undefined}
+/>
 ```
 
 ## Wrong code
@@ -167,7 +185,8 @@ import { setFormFieldError } from '@vitnode/core/components/ui/form'
 - With `InputOTP` alone, add an `id` and a `<Label htmlFor>`. Link help text
   and errors with `aria-describedby`, and set `aria-invalid` on errors.
 - Slots are hidden from screen readers, so no digit is read twice.
-- Characters animate in, except with reduced motion.
+- With reduced motion, characters fade, the focus ring moves instantly and
+  rejected codes stay still.
 
 ## Props
 

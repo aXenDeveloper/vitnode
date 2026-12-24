@@ -2,8 +2,7 @@ import type { FileRejectionReason } from "@vitnode/api/lib/file-constraints";
 
 import {
   ArrowCounterClockwiseIcon,
-  FileIcon,
-  SpinnerGapIcon,
+  CheckIcon,
   UploadIcon,
   WarningIcon,
   XIcon,
@@ -11,22 +10,25 @@ import {
 import { fileFormatLabels } from "@vitnode/api/lib/file-constraints";
 import { formatBytes } from "@vitnode/api/lib/format-bytes";
 import { cn } from "cn";
+import { AnimatePresence, useIsPresent, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import React from "react";
 import { useTranslations } from "use-intl";
 
+import { MotionFeatures } from "@/components/motion-features";
 import {
   Attachment,
   AttachmentAction,
   AttachmentActions,
   AttachmentContent,
   AttachmentDescription,
+  AttachmentFileIcon,
   AttachmentMedia,
   AttachmentTitle,
 } from "@/components/ui/attachment";
-import { Button } from "@/components/ui/button";
+import { Card, CardFooter, CardPanel } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { SlidingNumber } from "@/components/ui/sliding-number";
-import { Spinner } from "@/components/ui/spinner";
 
 /**
  * A stored file as a file field shows it - what an upload resolves with and
@@ -130,7 +132,7 @@ export const useUploadFailureMessage = (): ((args: {
         });
       }
 
-      return error.message;
+      return t("errors.upload_failed");
     },
     [t],
   );
@@ -157,9 +159,17 @@ const useFileConstraintParts = ({
   });
 
   return {
-    count: count ? t("count", { max: count.max, used: count.used }) : null,
+    count: count
+      ? t.rich("count", {
+          max: count.max,
+          used: count.used,
+          number: () => <SlidingNumber value={count.used} />,
+        })
+      : null,
     formats: formats.length > 0 ? formats.join(", ") : t("any_format"),
-    maxSize: t("max_size", { size: formatBytes(maxBytes) }),
+    maxSize: t("max_size", {
+      size: formatBytes(maxBytes).replace(" ", "\u00a0"),
+    }),
   };
 };
 
@@ -171,7 +181,7 @@ export const FileConstraintsLine = (props: FileConstraintsProps) => {
       <span data-slot="file-formats">{parts.formats}</span>
       <span data-slot="file-max-size">
         {parts.maxSize}
-        {parts.count ? ` · ${parts.count}` : null}
+        {parts.count ? <> · {parts.count}</> : null}
       </span>
     </div>
   );
@@ -184,9 +194,7 @@ const FileConstraintsHint = (props: FileConstraintsProps) => {
     <>
       <span data-slot="file-formats">{parts.formats}</span>
       {" · "}
-      <span className="whitespace-nowrap" data-slot="file-max-size">
-        {parts.maxSize}
-      </span>
+      <span data-slot="file-max-size">{parts.maxSize}</span>
       {parts.count ? (
         <>
           {" · "}
@@ -205,214 +213,266 @@ const FileConstraintsHint = (props: FileConstraintsProps) => {
 const carriesFiles = (event: React.DragEvent) =>
   [...event.dataTransfer.types].includes("Files");
 
-const UploadProgress = ({
-  label,
-  progress,
+const UploadSheets = ({
+  formats,
+  compact,
 }: {
-  label: string;
-  progress: number;
+  compact: boolean;
+  formats: string[];
 }) => {
-  const percent = Math.round(progress * 100);
+  const left = formats[0] ?? "PDF";
+  const right = formats[1] ?? (formats.length ? left : "PNG");
 
   return (
-    <div className="flex w-full items-center gap-2" data-slot="file-progress">
-      <Progress aria-label={label} className="flex-1" value={percent} />
-      <span className="text-muted-foreground w-9 shrink-0 text-end text-xs tabular-nums">
-        {percent}%
+    <span
+      aria-hidden
+      className={cn(
+        "pointer-events-none grid h-14 w-20 shrink-0 place-items-center *:col-start-1 *:row-start-1",
+        compact && "h-11 w-14 scale-80",
+      )}
+    >
+      <AttachmentFileIcon
+        className="ease-fluid -translate-x-3.5 translate-y-1 -rotate-10 transition-transform duration-200 motion-safe:group-hover/dropzone:-translate-x-4.5 motion-safe:group-hover/dropzone:-rotate-16 motion-safe:group-data-dragging/dropzone:-translate-x-6 motion-safe:group-data-dragging/dropzone:-rotate-24 motion-reduce:transition-none"
+        name={`file.${left}`}
+      />
+      <AttachmentFileIcon
+        className="ease-fluid translate-x-3.5 translate-y-1 rotate-10 transition-transform duration-200 motion-safe:group-hover/dropzone:translate-x-4.5 motion-safe:group-hover/dropzone:rotate-16 motion-safe:group-data-dragging/dropzone:translate-x-6 motion-safe:group-data-dragging/dropzone:rotate-24 motion-reduce:transition-none"
+        name={`file.${right}`}
+      />
+      <span className="bg-card text-card-foreground border-input ease-fluid group-data-dragging/dropzone:border-primary group-data-dragging/dropzone:bg-primary group-data-dragging/dropzone:text-primary-foreground relative grid h-11 w-9 place-items-center rounded-md border shadow-xs transition-[translate,scale,background-color,color,border-color] duration-200 motion-safe:group-hover/dropzone:-translate-y-0.5 motion-safe:group-data-dragging/dropzone:-translate-y-1.5 motion-safe:group-data-dragging/dropzone:scale-105 motion-reduce:transition-none">
+        <UploadIcon aria-hidden className="size-4" weight="duotone" />
       </span>
-    </div>
+    </span>
+  );
+};
+
+/** The localized prompt highlights the picker action without nesting another button. */
+export const FilePickerPrompt = ({
+  multiple = false,
+}: {
+  multiple?: boolean;
+}) => {
+  const t = useTranslations("core.global.file");
+
+  return (
+    <>
+      {t.rich(multiple ? "drop_many" : "drop", {
+        browse: text => (
+          <span className="text-primary dark:text-foreground underline-offset-4 group-hover/dropzone:underline dark:underline">
+            {text}
+          </span>
+        ),
+      })}
+    </>
+  );
+};
+
+const FileSection = ({ children }: { children: React.ReactNode }) => {
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
+  const closed = reduced
+    ? { opacity: 0 }
+    : { gridTemplateRows: "0fr", opacity: 0 };
+
+  return (
+    <m.div
+      animate={{ gridTemplateRows: "1fr", opacity: 1 }}
+      className="grid min-w-0"
+      exit={{ ...closed, transition: { duration: 0.15, ease: "easeOut" } }}
+      inert={!present || undefined}
+      initial={closed}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+    >
+      <div className="min-h-0 overflow-clip">{children}</div>
+    </m.div>
   );
 };
 
 /**
- * The drop target of the file fields: a large surface that opens the file
- * picker on click and accepts files dragged onto it. `constraints` prints the
- * accepted formats and size limit inside it; while `pending` it shows upload
- * progress and an optional cancel button instead.
+ * A file picker with a framed drop target. The optional children are upload
+ * rows, with a summary in the footer. While pending it only accepts cancellation.
  */
 export const FileDropzone = ({
   accept,
+  children,
   compact = false,
   constraints,
   disabled,
   disabledLabel,
+  footer,
   multiple = false,
   onCancel,
   onPick,
   pending,
+  pendingFile,
   progress = null,
   promptLabel,
   state,
 }: {
   accept?: string;
+  children?: React.ReactNode;
   /** One row (icon, prompt and hint side by side) instead of a centred block. */
   compact?: boolean;
   /** Accepted formats, size limit and optional count, printed under the prompt. */
   constraints?: FileConstraintsProps;
   disabled?: boolean;
-  /** The prompt while `disabled`, such as a limit being reached. */
+  /** The prompt while disabled, such as a limit being reached. */
   disabledLabel?: string;
+  footer?: React.ReactNode;
   multiple?: boolean;
   onCancel?: () => void;
   onPick: (files: File[]) => void;
   pending: boolean;
+  pendingFile?: File;
   progress?: null | number;
-  promptLabel: string;
+  promptLabel: React.ReactNode;
   state: "done" | "error" | "idle" | "uploading";
 }) => {
   const t = useTranslations("core.global.file");
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const dragDepthRef = React.useRef(0);
-  const [isDragging, setIsDragging] = React.useState(false);
-  const isInteractive = !disabled && !pending;
+  const hintId = React.useId();
+  const promptId = React.useId();
+  const [dragging, setDragging] = React.useState(false);
+  const interactive = !disabled && !pending;
+  const active = interactive && dragging;
+  const formats = constraints ? fileFormatLabels(constraints) : [];
 
   const pick = (list: FileList | null) => {
-    if (!isInteractive) return;
-
-    const files = [...(list ?? [])];
-    if (files.length > 0) onPick(files);
+    if (interactive && list?.length) onPick([...list]);
   };
 
-  const dragProps = {
-    onDragEnter: (event: React.DragEvent) => {
-      if (!carriesFiles(event)) return;
+  const handleDrag = (event: React.DragEvent) => {
+    if (!carriesFiles(event)) return;
 
-      event.preventDefault();
-      dragDepthRef.current += 1;
-      if (isInteractive) setIsDragging(true);
-    },
-    onDragLeave: (event: React.DragEvent) => {
-      if (!carriesFiles(event)) return;
-
-      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
-      if (dragDepthRef.current === 0) setIsDragging(false);
-    },
-    onDragOver: (event: React.DragEvent) => {
-      if (!carriesFiles(event)) return;
-
-      event.preventDefault();
-      event.dataTransfer.dropEffect = isInteractive ? "copy" : "none";
-    },
-    onDrop: (event: React.DragEvent) => {
-      event.preventDefault();
-      dragDepthRef.current = 0;
-      setIsDragging(false);
-      pick(event.dataTransfer.files);
-    },
+    event.preventDefault();
+    event.dataTransfer.dropEffect = interactive ? "copy" : "none";
+    setDragging(interactive);
   };
-
-  const surfaceClassName = cn(
-    "group/dropzone bg-muted/60 ease-fluid flex w-full rounded-2xl p-1.5 text-start transition-[scale,background-color] duration-200 outline-none motion-reduce:transition-none",
-    "focus-visible:ring-ring/50 focus-visible:ring-3",
-    isInteractive && "hover:bg-muted cursor-pointer",
-    isDragging && "bg-muted scale-101 motion-reduce:scale-100",
-    disabled && "cursor-not-allowed",
-  );
-  const frameClassName = cn(
-    "border-border ease-fluid flex min-w-0 flex-1 items-center rounded-xl border border-dashed transition-colors duration-200 motion-reduce:transition-none",
-    compact
-      ? "flex-row gap-3 px-3 py-2.5"
-      : "min-h-48 flex-col justify-center gap-3 p-6 text-center",
-    isInteractive && "group-hover/dropzone:border-muted-foreground/40",
-    isDragging && "border-primary group-hover/dropzone:border-primary",
-    state === "error" && !isDragging && "border-destructive/40",
-  );
-  const iconClassName = cn(
-    "bg-background text-foreground ease-fluid flex shrink-0 items-center justify-center rounded-full shadow-xs ring-1 ring-black/8 transition-[translate,scale,background-color,color] duration-200 motion-reduce:transition-none dark:ring-white/10 [&_svg]:size-4",
-    compact ? "size-9" : "size-11",
-    isDragging &&
-      "bg-primary text-primary-foreground -translate-y-1 scale-110 motion-reduce:translate-y-0 motion-reduce:scale-100",
-    disabled && "text-muted-foreground",
-  );
-  const textClassName = cn(
-    "flex min-w-0 flex-col gap-1",
-    compact ? "flex-1" : "items-center",
-  );
-  const hintClassName =
-    "text-muted-foreground text-xs leading-relaxed text-pretty";
-
-  if (pending) {
-    return (
-      <div
-        aria-busy
-        className={surfaceClassName}
-        data-slot="file-dropzone"
-        {...dragProps}
-      >
-        <div className={frameClassName}>
-          <span aria-hidden className={iconClassName}>
-            <SpinnerGapIcon
-              aria-hidden
-              className="text-muted-foreground animate-spin motion-reduce:animate-none"
-            />
-          </span>
-          <div className={cn(textClassName, "w-full max-w-xs")}>
-            <span className="text-sm font-medium">{t("uploading")}</span>
-            {progress !== null && (
-              <UploadProgress label={t("uploading")} progress={progress} />
-            )}
-          </div>
-          {!!onCancel && (
-            <Button
-              onClick={onCancel}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {t("cancel_upload")}
-            </Button>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <>
-      <input
-        accept={accept}
-        className="hidden"
-        data-slot="file-input"
-        disabled={!isInteractive}
-        multiple={multiple}
-        onChange={event => {
-          pick(event.target.files);
-          event.target.value = "";
-        }}
-        ref={inputRef}
-        tabIndex={-1}
-        type="file"
-      />
-      <button
-        // Not `disabled`: a disabled button drops drag events, and the browser
-        // would then open a dropped file in place of the page.
-        aria-disabled={disabled ? true : undefined}
-        className={surfaceClassName}
-        data-dragging={isDragging ? "" : undefined}
-        data-slot="file-dropzone"
-        onClick={() => {
-          if (isInteractive) inputRef.current?.click();
-        }}
-        type="button"
-        {...dragProps}
-      >
-        <span className={frameClassName}>
-          <span aria-hidden className={iconClassName}>
-            <UploadIcon aria-hidden />
-          </span>
-          <span className={textClassName}>
-            <span className="text-sm font-medium text-balance">
-              {disabled && disabledLabel ? disabledLabel : promptLabel}
-            </span>
-            {!!constraints && (
-              <span className={hintClassName}>
-                <FileConstraintsHint {...constraints} />
-              </span>
+    <MotionFeatures>
+      <Card className="w-full" variant="secondary">
+        <CardPanel className="p-1.5">
+          <div
+            className="min-w-0"
+            onDragEnter={handleDrag}
+            onDragLeave={event => {
+              if (
+                event.relatedTarget instanceof Node &&
+                event.currentTarget.contains(event.relatedTarget)
+              )
+                return;
+              setDragging(false);
+            }}
+            onDragOver={handleDrag}
+            onDrop={event => {
+              event.preventDefault();
+              setDragging(false);
+              pick(event.dataTransfer.files);
+            }}
+          >
+            <input
+              accept={accept}
+              className="hidden"
+              data-slot="file-input"
+              disabled={!interactive}
+              multiple={multiple}
+              onChange={event => {
+                pick(event.target.files);
+                event.target.value = "";
+              }}
+              ref={inputRef}
+              tabIndex={-1}
+              type="file"
+            />
+            {pending ? (
+              <div
+                aria-busy
+                className={cn("grid items-center", !compact && "min-h-38")}
+                data-slot="file-dropzone"
+              >
+                <FileCardSkeleton
+                  name={pendingFile?.name ?? t("uploading")}
+                  onCancel={onCancel}
+                  progress={progress}
+                  size={pendingFile?.size ?? 0}
+                />
+              </div>
+            ) : (
+              <button
+                aria-describedby={constraints ? hintId : undefined}
+                aria-disabled={disabled}
+                aria-labelledby={promptId}
+                className={cn(
+                  "bg-muted/30 text-foreground ease-fluid border-input focus-visible:outline-ring flex w-full min-w-0 items-center rounded-md border border-dashed transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none [&>*]:pointer-events-none",
+                  compact
+                    ? "gap-2 px-2 py-2.5 text-start"
+                    : "min-h-38 flex-col justify-center gap-2 px-3 py-5 text-center",
+                  disabled
+                    ? "text-muted-foreground cursor-not-allowed"
+                    : "group/dropzone hover:border-muted-foreground/60 hover:bg-muted/60 cursor-pointer",
+                  state === "error" && !active && "border-destructive/50",
+                  active &&
+                    "border-primary bg-primary/5 hover:border-primary hover:bg-primary/5",
+                )}
+                data-dragging={active ? "" : undefined}
+                data-slot="file-dropzone"
+                data-state={state}
+                onClick={() => {
+                  if (interactive) inputRef.current?.click();
+                }}
+                type="button"
+              >
+                <UploadSheets compact={compact} formats={formats} />
+                <span className="flex max-w-full min-w-0 flex-col gap-1">
+                  <span
+                    className="grid items-center text-sm font-medium text-balance *:col-start-1 *:row-start-1"
+                    id={promptId}
+                  >
+                    <span
+                      aria-hidden={active}
+                      className={cn(
+                        "ease-fluid transition-opacity duration-150",
+                        active && "opacity-0",
+                      )}
+                    >
+                      {disabled && disabledLabel ? disabledLabel : promptLabel}
+                    </span>
+                    <span
+                      aria-hidden={!active}
+                      className={cn(
+                        "text-primary ease-fluid transition-opacity duration-150",
+                        !active && "opacity-0",
+                      )}
+                    >
+                      {t("release")}
+                    </span>
+                  </span>
+                  {constraints && (
+                    <span
+                      className="text-muted-foreground text-xs leading-relaxed text-pretty wrap-anywhere"
+                      id={hintId}
+                    >
+                      <FileConstraintsHint {...constraints} />
+                    </span>
+                  )}
+                </span>
+              </button>
             )}
-          </span>
-        </span>
-      </button>
-    </>
+            <AnimatePresence initial={false}>
+              {children && <FileSection key="rows">{children}</FileSection>}
+            </AnimatePresence>
+          </div>
+        </CardPanel>
+        <AnimatePresence initial={false}>
+          {footer && (
+            <FileSection key="summary">
+              <CardFooter className="block py-1 text-sm">{footer}</CardFooter>
+            </FileSection>
+          )}
+        </AnimatePresence>
+      </Card>
+    </MotionFeatures>
   );
 };
 
@@ -423,6 +483,26 @@ const FileCardLeading = ({ children }: { children?: React.ReactNode }) => (
   >
     {children}
   </div>
+);
+
+const rowClassName =
+  "w-full min-w-0 flex-nowrap gap-2 rounded-none border-0 shadow-none has-data-[slot=attachment-media]:px-2 has-data-[slot=attachment-media]:py-2.5";
+
+const FileMedia = ({ name, image }: { image?: string; name: string }) => (
+  <AttachmentMedia
+    className={cn(
+      "w-9",
+      !image &&
+        "bg-transparent group-data-[state=error]/attachment:bg-transparent",
+    )}
+    variant={image ? "image" : "icon"}
+  >
+    {image ? (
+      <img alt="" decoding="async" loading="lazy" src={image} />
+    ) : (
+      <AttachmentFileIcon name={name} />
+    )}
+  </AttachmentMedia>
 );
 
 export const FileCard = ({
@@ -436,17 +516,28 @@ export const FileCard = ({
   leading?: React.ReactNode;
   state?: "done" | "error" | "idle" | "uploading";
 }) => (
-  <Attachment className="w-full" state={state}>
+  <Attachment
+    className={cn(
+      rowClassName,
+      "rounded-lg border in-data-[slot=file-list]:rounded-none in-data-[slot=file-list]:border-0",
+    )}
+    state={state}
+  >
     {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
-    <AttachmentMedia variant={isImageFile(file) ? "image" : "icon"}>
-      {isImageFile(file) ? (
-        <img alt="" decoding="async" loading="lazy" src={file.url} />
-      ) : (
-        <FileIcon aria-hidden weight="duotone" />
-      )}
-    </AttachmentMedia>
+    <FileMedia
+      image={isImageFile(file) ? file.url : undefined}
+      name={file.name}
+    />
     <AttachmentContent>
-      <AttachmentTitle>{file.name}</AttachmentTitle>
+      <div className="flex items-center gap-1.5">
+        <AttachmentTitle>{file.name}</AttachmentTitle>
+        {state === "done" && (
+          <CheckIcon
+            aria-hidden
+            className="text-muted-foreground size-3 shrink-0"
+          />
+        )}
+      </div>
       {file.size > 0 && (
         <AttachmentDescription>{formatBytes(file.size)}</AttachmentDescription>
       )}
@@ -461,6 +552,7 @@ export const FileCardSkeleton = ({
   name,
   onCancel,
   progress = null,
+  secondsLeft,
   size,
   style,
 }: {
@@ -469,6 +561,7 @@ export const FileCardSkeleton = ({
   name: string;
   onCancel?: () => void;
   progress?: null | number;
+  secondsLeft?: number;
   size: number;
   style?: React.CSSProperties;
 }) => {
@@ -477,48 +570,48 @@ export const FileCardSkeleton = ({
 
   return (
     <Attachment
-      className={cn("isolate w-full", className)}
+      className={cn(rowClassName, className)}
       state="uploading"
       style={style}
     >
-      {percent !== null && (
-        <span
-          aria-hidden
-          className="absolute inset-0 -z-10 overflow-hidden rounded-xl"
-        >
-          <span
-            className="bg-primary/10 ease-fluid block h-full w-full origin-left transition-transform duration-300 motion-reduce:transition-none rtl:origin-right"
-            data-slot="file-progress-fill"
-            style={{ transform: `scaleX(${progress})` }}
-          />
-        </span>
-      )}
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
-      <AttachmentMedia>
-        <FileIcon aria-hidden weight="duotone" />
-      </AttachmentMedia>
-      <AttachmentContent>
+      <FileMedia name={name} />
+      <AttachmentContent className="@container/upload">
         <AttachmentTitle>{name}</AttachmentTitle>
         <AttachmentDescription>
-          {t("uploading")} · {formatBytes(size)}
+          {percent === null ? (
+            t("uploading")
+          ) : (
+            <>
+              <SlidingNumber value={percent} />%
+            </>
+          )}
+          {size > 0 && (
+            <span className="hidden @min-[8rem]/upload:inline">
+              {" "}
+              · {formatBytes(size)}
+            </span>
+          )}
+          {secondsLeft !== undefined && (
+            <span className="hidden @min-[13rem]/upload:inline">
+              {" · "}
+              {secondsLeft < 1
+                ? t("finishing")
+                : t.rich("remaining", {
+                    seconds: secondsLeft,
+                    number: () => <SlidingNumber value={secondsLeft} />,
+                  })}
+            </span>
+          )}
         </AttachmentDescription>
+        <Progress
+          aria-label={t("upload_progress_named", { name })}
+          className="mt-1.5 *:data-[slot=progress-track]:h-1"
+          value={percent}
+        />
       </AttachmentContent>
-      <AttachmentActions className="gap-1">
-        {percent === null ? (
-          <Spinner aria-label={t("uploading")} className="mx-1.5" />
-        ) : (
-          <span
-            aria-label={t("upload_progress_named", { name })}
-            aria-valuemax={100}
-            aria-valuemin={0}
-            aria-valuenow={percent}
-            className="text-muted-foreground w-10 text-end text-xs tabular-nums"
-            role="progressbar"
-          >
-            <SlidingNumber value={percent} />%
-          </span>
-        )}
-        {!!onCancel && (
+      {!!onCancel && (
+        <AttachmentActions>
           <AttachmentAction
             aria-label={t("cancel_upload_named", { name })}
             onClick={onCancel}
@@ -526,8 +619,8 @@ export const FileCardSkeleton = ({
           >
             <XIcon aria-hidden />
           </AttachmentAction>
-        )}
-      </AttachmentActions>
+        </AttachmentActions>
+      )}
     </Attachment>
   );
 };
@@ -538,38 +631,48 @@ export const FileCardFailed = ({
   name,
   onDismiss,
   onRetry,
+  progress,
 }: {
   leading?: React.ReactNode;
   message: string;
   name: string;
   onDismiss: () => void;
-  onRetry: () => void;
+  onRetry?: () => void;
+  progress?: null | number;
 }) => {
   const t = useTranslations("core.global.file");
 
   return (
-    <Attachment className="bg-destructive/5 w-full" state="error">
+    <Attachment className={rowClassName} state="error">
       {!!leading && <FileCardLeading>{leading}</FileCardLeading>}
-      <AttachmentMedia>
-        <WarningIcon aria-hidden weight="duotone" />
-      </AttachmentMedia>
-      <AttachmentContent>
+      <FileMedia name={name} />
+      <AttachmentContent role="alert">
         <AttachmentTitle>{name}</AttachmentTitle>
-        <AttachmentDescription
-          className="leading-relaxed text-pretty whitespace-normal"
-          role="alert"
-        >
+        <AttachmentDescription className="text-destructive leading-relaxed text-pretty wrap-anywhere whitespace-normal">
           {message}
         </AttachmentDescription>
+        {progress != null && progress > 0 && (
+          <span
+            aria-hidden
+            className="bg-foreground/10 mt-1.5 block h-1 overflow-hidden rounded-full"
+          >
+            <span
+              className="bg-destructive block size-full origin-left rounded-full rtl:origin-right"
+              style={{ transform: `scaleX(${progress})` }}
+            />
+          </span>
+        )}
       </AttachmentContent>
       <AttachmentActions className="gap-1">
-        <AttachmentAction
-          aria-label={t("retry_named", { name })}
-          onClick={onRetry}
-          type="button"
-        >
-          <ArrowCounterClockwiseIcon aria-hidden />
-        </AttachmentAction>
+        {onRetry && (
+          <AttachmentAction
+            aria-label={t("retry_named", { name })}
+            onClick={onRetry}
+            type="button"
+          >
+            <ArrowCounterClockwiseIcon aria-hidden />
+          </AttachmentAction>
+        )}
         <AttachmentAction
           aria-label={t("dismiss_named", { name })}
           onClick={onDismiss}
@@ -591,7 +694,7 @@ export const FileError = ({
 }) => (
   <div className="flex flex-wrap items-center gap-2" data-slot="file-error">
     <p
-      className="text-destructive flex flex-1 items-start gap-1.5 text-sm"
+      className="text-destructive flex min-w-0 flex-1 items-start gap-1.5 text-sm wrap-anywhere"
       role="alert"
     >
       <WarningIcon

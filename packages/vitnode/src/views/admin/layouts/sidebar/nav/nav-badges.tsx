@@ -1,5 +1,7 @@
 import React from "react";
 
+import { SlidingNumber } from "@/components/ui/sliding-number";
+
 export interface AdminNavBadge {
   count: number;
   label: string;
@@ -41,8 +43,8 @@ export const sumAdminNavBadges = (
 
 export const NavBadge = ({ badge }: { badge: AdminNavBadge | undefined }) =>
   badge === undefined ? null : (
-    <span className="bg-primary text-primary-foreground ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs font-medium tabular-nums">
-      <span aria-hidden>{badge.count}</span>
+    <span className="text-muted-foreground [[data-active]>&]:bg-primary/15 [[data-active]>&]:text-sidebar-accent-foreground [[data-current]>&]:bg-primary/15 [[data-current]>&]:text-accent-foreground ms-auto flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-xs tabular-nums">
+      <SlidingNumber aria-hidden value={badge.count} />
       <span className="sr-only">{badge.label}</span>
     </span>
   );

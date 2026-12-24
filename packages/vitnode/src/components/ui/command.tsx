@@ -10,7 +10,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+
+import {
+  commandBar,
+  commandFrame,
+  commandPanel,
+  commandPosition,
+  commandResults,
+  commandRow,
+} from "./command-styles";
+import { menuSeparatorClassName, menuShortcutClassName } from "./menu-styles";
 
 /** A `cmdk` command menu: a filterable list of actions. */
 function Command({
@@ -20,7 +29,8 @@ function Command({
   return (
     <CommandPrimitive
       className={cn(
-        "bg-popover text-popover-foreground flex size-full flex-col overflow-hidden rounded-xl p-1 in-data-[slot=dialog-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        commandPanel,
+        "w-full in-data-[slot=popover-content]:rounded-none in-data-[slot=popover-content]:shadow-none in-data-[slot=popover-content]:ring-0",
         className,
       )}
       data-slot="command"
@@ -51,9 +61,13 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "bg-popover/90 top-1/3 max-h-[calc(66.667dvh-2rem)] translate-y-0 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-xl p-0 backdrop-blur-sm sm:max-h-[calc(66.667dvh-min(5rem,10dvh))]",
+          commandPosition,
+          commandFrame,
+          "translate-y-0 gap-0 overflow-hidden inset-ring-0 transition-none data-starting-style:scale-100 data-starting-style:opacity-100",
+          showCloseButton && "[&_[data-slot=command-input-wrapper]]:pe-14",
           className,
         )}
+        overlayClassName="transition-none data-starting-style:opacity-100"
         showCloseButton={showCloseButton}
       >
         <DialogHeader className="sr-only">
@@ -66,30 +80,46 @@ function CommandDialog({
   );
 }
 
-/** The search input that filters the menu, with a search icon. */
+/** Filters the menu. In a popover the search bar becomes an inset field. */
 function CommandInput({
   className,
+  hint,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandPrimitive.Input> & {
+  /** Optional trailing hint, hidden in narrow menus and on touchscreens. */
+  hint?: React.ReactNode;
+}) {
   return (
-    <div className="p-1 pb-0" data-slot="command-input-wrapper">
-      <InputGroup className="border-input/30 bg-input/30 h-8 rounded-lg shadow-none">
-        <CommandPrimitive.Input
-          className={cn(
-            "w-full text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50 pointer-fine:text-sm",
-            className,
-          )}
-          data-slot="command-input"
-          {...props}
-        />
-        <InputGroupAddon>
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="size-4 shrink-0 opacity-50"
-            weight="duotone"
-          />
-        </InputGroupAddon>
-      </InputGroup>
+    <div
+      className={cn(
+        commandBar,
+        "focus-within:border-ring @container",
+        "in-data-[slot=popover-content]:bg-card dark:in-data-[slot=popover-content]:bg-input/30 in-data-[slot=popover-content]:text-card-foreground in-data-[slot=popover-content]:m-2 in-data-[slot=popover-content]:h-9 in-data-[slot=popover-content]:gap-2 in-data-[slot=popover-content]:rounded-md in-data-[slot=popover-content]:border in-data-[slot=popover-content]:px-2 in-data-[slot=popover-content]:shadow-xs",
+        "in-data-[slot=popover-content]:ease-fluid in-data-[slot=popover-content]:not-focus-within:border-input in-data-[slot=popover-content]:focus-within:outline-ring in-data-[slot=popover-content]:transition-[border-color,box-shadow] in-data-[slot=popover-content]:duration-150 in-data-[slot=popover-content]:focus-within:outline-1 motion-reduce:transition-none",
+      )}
+      data-slot="command-input-wrapper"
+    >
+      <MagnifyingGlassIcon
+        aria-hidden
+        className="text-muted-foreground pointer-events-none size-4.5 shrink-0 in-data-[slot=popover-content]:size-4"
+        weight="duotone"
+      />
+      <CommandPrimitive.Input
+        className={cn(
+          "placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none disabled:cursor-not-allowed in-data-[slot=popover-content]:pointer-fine:text-sm",
+          className,
+        )}
+        data-slot="command-input"
+        {...props}
+      />
+      {hint && (
+        <span
+          aria-hidden
+          className="text-muted-foreground hidden shrink-0 items-center gap-1 text-xs font-medium @sm:pointer-fine:flex"
+        >
+          {hint}
+        </span>
+      )}
     </div>
   );
 }
@@ -102,7 +132,8 @@ function CommandList({
   return (
     <CommandPrimitive.List
       className={cn(
-        "no-scrollbar max-h-72 min-h-0 scroll-py-1 overflow-x-hidden overflow-y-auto overscroll-contain outline-none in-data-[slot=dialog-content]:pb-2",
+        commandResults,
+        "in-data-[slot=popover-content]:max-h-72 [&>[cmdk-list-sizer]]:p-1.25",
         className,
       )}
       data-slot="command-list"
@@ -118,7 +149,12 @@ function CommandEmpty({
 }: React.ComponentProps<typeof CommandPrimitive.Empty>) {
   return (
     <CommandPrimitive.Empty
-      className={cn("py-6 text-center text-sm", className)}
+      className={cn(
+        // cmdk registers items after hydration. Avoid showing an empty message
+        // alongside server-rendered results before that first registration.
+        "text-muted-foreground px-3 py-6 text-center text-sm leading-relaxed wrap-anywhere [[cmdk-list-sizer]:has([cmdk-item])_&]:hidden",
+        className,
+      )}
       data-slot="command-empty"
       {...props}
     />
@@ -133,7 +169,7 @@ function CommandGroup({
   return (
     <CommandPrimitive.Group
       className={cn(
-        "text-foreground **:[[cmdk-group-heading]]:text-muted-foreground overflow-hidden p-1 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium",
+        "**:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group-heading]]:px-2.5 **:[[cmdk-group-heading]]:pt-2.5 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium",
         className,
       )}
       data-slot="command-group"
@@ -149,7 +185,7 @@ function CommandSeparator({
 }: React.ComponentProps<typeof CommandPrimitive.Separator>) {
   return (
     <CommandPrimitive.Separator
-      className={cn("bg-foreground/10 -mx-1 h-px w-auto", className)}
+      className={cn(menuSeparatorClassName, className)}
       data-slot="command-separator"
       {...props}
     />
@@ -168,7 +204,10 @@ function CommandItem({
   return (
     <CommandPrimitive.Item
       className={cn(
-        "group/command-item data-selected:bg-foreground/5 data-selected:text-foreground data-selected:**:[svg]:text-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-md data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        // cmdk also renders data-disabled="false", so match only the true value.
+        commandRow,
+        "group/command-item relative outline-hidden data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 in-data-[slot=popover-content]:pointer-fine:min-h-8.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not(:first-child):not([class*='size-'])]:size-4",
+        "[&>svg:first-child]:bg-popover [&>svg:first-child]:text-muted-foreground [&>svg:first-child]:ring-border [&>svg:first-child]:size-6 [&>svg:first-child]:rounded-sm [&>svg:first-child]:p-1 [&>svg:first-child]:ring-1",
         className,
       )}
       data-slot="command-item"
@@ -177,7 +216,7 @@ function CommandItem({
       {children}
       <CheckIcon
         aria-hidden
-        className="ms-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
+        className="ms-auto hidden size-4 group-has-data-[slot=command-shortcut]/command-item:hidden! group-data-[checked=true]/command-item:block"
       />
     </CommandPrimitive.Item>
   );
@@ -191,7 +230,8 @@ function CommandShortcut({
   return (
     <span
       className={cn(
-        "text-muted-foreground group-data-selected/command-item:text-foreground ms-auto text-xs tracking-widest",
+        menuShortcutClassName,
+        "group-data-[selected=true]/command-item:text-foreground group-data-[selected=true]/command-item:**:data-[slot=kbd]:bg-popover inline-flex items-center gap-1",
         className,
       )}
       data-slot="command-shortcut"

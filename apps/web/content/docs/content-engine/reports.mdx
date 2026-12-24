@@ -23,7 +23,7 @@ implementation:
 import { ImgDocs } from "@/components/fumadocs/img";
 import reportDialog from "./reports-dialog.webp";
 import detail from "./reports-article-page.webp";
-import queue from "./reports-modcp-queue.webp";
+import queue from "../dev/moderation/moderation-modcp-queue.webp";
 import report from "./reports-modcp-report.webp";
 
 The `reports` option adds a **Report** button to your content: a reader picks a reason, and the report reaches the ModCP queue with a snapshot of what they saw. This page adds it to newsroom articles.
@@ -197,10 +197,10 @@ Sign in as the moderator and open `/modcp/reports`. The report is in the queue w
   withoutBackground
   className="*:max-w-full"
   src={queue}
-  alt="The ModCP Reports board with Spam reports about a comment and topics in the New and Done columns, and nothing In progress"
+  alt="The ModCP Reports board with reports grouped by status and controls to search or filter by assignee"
 />
 
-Open it. It shows the reason, the reporter's details and a snapshot of the article when reported, with no author for a staff-written one. **Open current content** links to the live article:
+Select the card, then choose **Open report** in the preview. The full report shows the reason, the reporter's details and a snapshot of the article when reported, with no author for a staff-written one. **Open current content** links to the live article:
 
 <ImgDocs
   withoutBackground

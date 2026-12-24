@@ -32,15 +32,15 @@ import { AutoFormRadioGroup } from "@/components/form/fields/radio-group";
 import { AutoFormTextarea } from "@/components/form/fields/textarea";
 import { useLanguages } from "@/components/languages-provider";
 import { isRichTextEmpty } from "@/components/rich-text";
-import { useFormApi } from "@/components/ui/form";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import { useFormApi } from "@/components/ui/form";
 import { PageTitle } from "@/components/ui/page-title";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -137,7 +137,7 @@ const DOT: Record<LanguageStatus, string> = {
   missing: "bg-warn",
 };
 
-/** A titled `Frame` of the editor: icon, title, description and an action. */
+/** An editor card with an icon, title, description and action. */
 const EditorFrame = ({
   action,
   children,
@@ -158,9 +158,14 @@ const EditorFrame = ({
   const titleId = React.useId();
 
   return (
-    <Frame aria-labelledby={titleId} className="w-full" render={<section />}>
-      <FrameHeader>
-        <FrameTitle
+    <Card
+      aria-labelledby={titleId}
+      className="w-full"
+      render={<section />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id={titleId}
           render={<h2 />}
@@ -171,16 +176,14 @@ const EditorFrame = ({
             weight="duotone"
           />
           {title}
-        </FrameTitle>
-        {description ? (
-          <FrameDescription>{description}</FrameDescription>
-        ) : null}
-        {action ? <FrameAction>{action}</FrameAction> : null}
-      </FrameHeader>
-      <FramePanel>
+        </CardTitle>
+        {description ? <CardDescription>{description}</CardDescription> : null}
+        {action ? <CardAction>{action}</CardAction> : null}
+      </CardHeader>
+      <CardPanel>
         <div className="flex flex-col gap-6 p-4 sm:p-6">{children}</div>
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };
 
@@ -308,7 +311,7 @@ export const LegalDraftForm = ({
   back: PageTitleBack;
   /** Listed first in the language tabs and marked as the default. */
   defaultLanguageCode: string;
-  /** In the Document frame's corner, e.g. "Start from…". */
+  /** In the Document card's corner, e.g. "Start from…". */
   documentAction?: React.ReactNode;
   kind: LegalDocumentKind;
   /** After a save, with the new revision and the state that was saved. */

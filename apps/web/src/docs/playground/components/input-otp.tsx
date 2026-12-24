@@ -26,8 +26,10 @@ type PatternName = keyof typeof PATTERNS
 interface Values extends Record<string, unknown> {
   'aria-invalid': boolean
   disabled: boolean
+  isVerifying: boolean
   maxLength: number
   pattern: PatternName
+  verifiedLabel: string
 }
 
 const LABEL = 'Verification code'
@@ -57,10 +59,12 @@ const InputOTPPreview = ({ values }: { values: Values }) => {
         aria-invalid={invalid || undefined}
         disabled={values.disabled}
         id={id}
+        isVerifying={values.isVerifying}
         // A new length or pattern starts from an empty code.
         key={`${length}-${values.pattern}`}
         maxLength={length}
         pattern={PATTERNS[values.pattern]}
+        verifiedLabel={values.verifiedLabel || undefined}
       >
         {groups.map((size, groupIndex) => {
           const start = startOf(groups, groupIndex)
@@ -95,8 +99,10 @@ export default definePlayground<Values>({
   initial: {
     'aria-invalid': false,
     disabled: false,
+    isVerifying: false,
     maxLength: 6,
     pattern: 'REGEXP_ONLY_DIGITS',
+    verifiedLabel: '',
   },
   controls: {
     maxLength: { kind: 'number', max: 8, min: 1 },
@@ -112,6 +118,8 @@ export default definePlayground<Values>({
       ),
     },
     disabled: { kind: 'boolean' },
+    isVerifying: { kind: 'boolean' },
+    verifiedLabel: { kind: 'text', placeholder: 'Code verified' },
     'aria-invalid': { kind: 'boolean' },
   },
   render: (values) => <InputOTPPreview values={values} />,
@@ -127,11 +135,13 @@ export default definePlayground<Values>({
           'aria-invalid': values['aria-invalid'],
           disabled: values.disabled,
           id: 'code',
+          isVerifying: values.isVerifying,
           maxLength: length,
           pattern:
             values.pattern === 'none'
               ? undefined
               : { expression: values.pattern },
+          verifiedLabel: values.verifiedLabel || undefined,
         },
         children: groups.flatMap((size, groupIndex): JsxNode[] => {
           const start = startOf(groups, groupIndex)

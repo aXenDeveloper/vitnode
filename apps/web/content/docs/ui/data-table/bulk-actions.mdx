@@ -1,18 +1,16 @@
 ---
-title: Bulk Actions
+title: Bulk actions
 description: Tick a few rows and act on all of them at once from a floating bar.
 icon: Checks
 ---
 
-## Preview
+Pass `bulkActions` to let members select rows. The header checkbox selects the current page.
 
 <Preview name="data-table-bulk-actions" withoutBackground />
 
 ## Usage
 
-Passing `bulkActions` turns selection on. Each row gets a checkbox, and the
-header checkbox ticks the whole page. While anything is ticked, a bar floats at
-the bottom of the viewport with the count, your actions and a clear button.
+By default, the count, actions and clear button float at the bottom of the viewport. For a short list, set `bulkActionsPlacement="footer"` to show them in place of pagination until the selection clears.
 
 ```tsx
 <ContentDataTable
@@ -75,11 +73,11 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   type={{
     selected: {
       description: 'Ticked row ids, in the order they were ticked.',
-      type: 'number[]',
+      type: '(number | string)[]',
     },
     isSelected: {
       description: 'Whether one row is ticked.',
-      type: '(id: number) => boolean',
+      type: '(id: number | string) => boolean',
     },
     allSelected: {
       description: 'Every row on the page is ticked.',
@@ -91,7 +89,7 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
     },
     toggle: {
       description: 'Ticks or unticks one row.',
-      type: '(id: number) => void',
+      type: '(id: number | string) => void',
     },
     toggleAll: {
       description: 'Ticks or unticks every row on the page.',

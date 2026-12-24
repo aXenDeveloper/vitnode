@@ -1,3 +1,4 @@
+import { PuzzlePieceIcon } from '@phosphor-icons/react/ssr'
 import {
   Card,
   CardContent,
@@ -8,23 +9,25 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from '@vitnode/core/components/ui/empty'
 
 export default function EmptyCompactExample() {
   return (
-    <Card className="not-prose w-full max-w-xs" size="sm">
-      <CardHeader>
-        <CardTitle>Sidebar widgets</CardTitle>
+    <Card className="not-prose w-full max-w-110" size="sm">
+      <CardHeader className="border-b">
+        <CardTitle>Plugin details</CardTitle>
       </CardHeader>
       <CardContent>
-        <Empty className="border p-6">
+        <Empty className="min-h-36 p-0">
           <EmptyHeader>
-            <EmptyTitle className="text-sm" render={<p />}>
-              No widgets yet
-            </EmptyTitle>
-            <EmptyDescription className="text-xs">
-              Widgets from your plugins will show up here.
+            <EmptyMedia variant="icon">
+              <PuzzlePieceIcon aria-hidden weight="duotone" />
+            </EmptyMedia>
+            <EmptyTitle render={<p />}>No plugin selected</EmptyTitle>
+            <EmptyDescription>
+              Choose a plugin to see its version and settings.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

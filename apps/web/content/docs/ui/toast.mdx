@@ -61,9 +61,17 @@ toast.success('Post published', {
 })
 ```
 
+The thin line along the bottom shows the time left before dismissal. Hover
+over the stack to pause it. Change `duration` in the preview to try a longer
+countdown. The default is 4 seconds.
+
+Loading toasts and toasts with `duration: Infinity` have no countdown. When
+a promise settles, the countdown starts on its result. The line stays hidden
+when the device requests reduced motion.
+
 ## Variants
 
-A variant tints the icon, title and action button. The card stays neutral.
+A variant tints the icon and action button. The card stays neutral.
 
 ```ts
 toast('Thread moved')

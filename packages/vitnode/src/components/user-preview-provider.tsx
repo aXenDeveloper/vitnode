@@ -59,7 +59,7 @@ export const UserPreviewProvider = ({
         {({ payload }) =>
           payload ? (
             <React.Suspense fallback={null}>
-              <UserPreviewPopup nameCode={payload.nameCode} />
+              <UserPreviewPopup payload={payload} />
             </React.Suspense>
           ) : null
         }

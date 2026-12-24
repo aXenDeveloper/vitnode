@@ -1,19 +1,21 @@
 ---
 title: Typography
-description: VitNode's type system with the native system font, a type scale with built-in letter spacing, balanced headings and tabular numbers.
+description: Use VitNode’s sans and mono fonts, built-in tracking, balanced headings and tabular numbers.
 icon: TextT
 ---
 
-VitNode uses each device's own system font, so nothing is downloaded and text
-never shifts on load. Each size in the type scale has built-in letter spacing.
+Use the host’s sans face for labels, headings and reading. Switch to
+`font-mono` for code, keys and identifiers.
 
 ## Font
 
-<Preview name="typography-specimen" className="*:max-w-full" />
+<Preview name="typography-specimen" className="min-h-0 *:max-w-full" />
 
-`font-sans` is the system UI stack: San Francisco on Apple devices, Segoe UI on
-Windows, Roboto on Android. Swap `--font-sans` in `src/styles.css` for a brand
-font. Stick to three weights: `font-normal`, `font-medium`, `font-semibold`.
+The starter loads Geist and Geist Mono. The VitNode website also uses Inter in
+AdminCP. Inherit the font in plugin components so they follow the host.
+
+Use `font-normal` for body copy, `font-medium` for labels and `font-semibold`
+for headings. [Page Title](/docs/ui/page-title) handles page headings.
 
 ## Type scale
 
@@ -31,7 +33,7 @@ Use a few clear steps, not many similar ones. Weight and color set hierarchy as
 much as size does.
 
 ```tsx
-<h2 className="text-2xl font-semibold text-balance">Notifications</h2>
+<h2 className="text-base font-semibold text-balance">Notifications</h2>
 <p className="text-muted-foreground text-sm leading-relaxed">
   Choose what lands in your inbox.
 </p>
@@ -51,12 +53,11 @@ much as size does.
 `tabular-nums` gives every digit the same width, so counters, prices and table
 columns don't shift when values change.
 
-```tsx
-<span className="tabular-nums">{onlineCount} online</span>
-```
+Use [Sliding Number](/docs/ui/counter#sliding-number) for a live count. Pass an
+`Intl.NumberFormat` as `formatter` for grouping, currency or units.
 
 ## Body text rules
 
 - `leading-relaxed` on paragraphs, never below `text-sm` (14px) for reading.
 - `max-w-prose` for long text.
-- `text-xs` only for labels, badges and timestamps.
+- `text-xs` only for keys, badges and short metadata.

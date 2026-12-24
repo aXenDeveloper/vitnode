@@ -21,7 +21,7 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from "@/components/ui/combobox";
-import { FormMessage } from "@/components/ui/form";
+import { FormControl, FormMessage } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useValueSwapEnter, valueSwapKey } from "@/components/ui/value-swap";
 
@@ -51,7 +51,9 @@ type AutoFormComboboxProps = ItemAutoFormComponentProps &
     /** With `multiple`, how many selected chips show before the rest collapse. */
     maxVisibleChips?: number;
     placeholder?: string;
+    /** Custom chip content. The remove button retains the option label. */
     renderChip?: (item: ComboboxAsyncItem) => React.ReactNode;
+    /** Custom row content for enum values and async results. */
     renderItem?: (item: ComboboxAsyncItem) => React.ReactNode;
     showClear?: boolean;
   } & (
@@ -153,8 +155,8 @@ const useComboboxSource = ({
     id,
     queryKey,
   });
-  const staticItemLabel = (item: string) =>
-    labels.find(l => l.value === item)?.label ?? item;
+  const labelByValue = new Map(labels.map(item => [item.value, item.label]));
+  const staticItemLabel = (item: string) => labelByValue.get(item) ?? item;
   const fallbackPlaceholder = placeholder ?? t("select_option");
   const onComboboxInputValueChange: ComboboxOnInputValueChange = (
     value,
@@ -220,7 +222,9 @@ const ComboboxItemsList = ({
 
   const renderStaticItem = (item: string) => (
     <ComboboxItem key={item} value={item}>
-      {staticItemLabel(item)}
+      {renderItem
+        ? renderItem({ label: staticItemLabel(item), value: item })
+        : staticItemLabel(item)}
     </ComboboxItem>
   );
 
@@ -250,7 +254,7 @@ const ComboboxPopupContent = ({
 
   if (listProps.isAsync && isLoading) {
     return (
-      <div className="space-y-2 p-2">
+      <div aria-busy="true" className="flex flex-col gap-2 p-2">
         <Skeleton className="h-6 rounded-sm" />
         <Skeleton className="h-6 rounded-sm" />
       </div>
@@ -267,19 +271,19 @@ const ComboboxPopupContent = ({
 
 const ComboboxChipValues = ({
   disabled,
-  invalid,
-  labels,
+  onBlur,
+  staticItemLabel,
   maxVisibleChips,
   placeholder,
   renderChip,
   values,
 }: {
   disabled?: boolean;
-  invalid: boolean;
-  labels: ComboboxOption[];
   maxVisibleChips?: number;
+  onBlur: () => void;
   placeholder: string;
   renderChip?: (item: ComboboxAsyncItem) => React.ReactNode;
+  staticItemLabel: (value: string) => string;
   values: (ComboboxAsyncItem | string)[];
 }) => {
   const hiddenCount =
@@ -292,13 +296,13 @@ const ComboboxChipValues = ({
           const item =
             typeof value === "string"
               ? {
-                  label: labels.find(l => l.value === value)?.label ?? value,
+                  label: staticItemLabel(value),
                   value,
                 }
               : value;
 
           return (
-            <ComboboxChip key={item.value}>
+            <ComboboxChip key={item.value} label={item.label}>
               {renderChip ? renderChip(item) : item.label}
             </ComboboxChip>
           );
@@ -307,11 +311,13 @@ const ComboboxChipValues = ({
           <ComboboxChipOverflow count={hiddenCount} key="overflow" />
         )}
       </ComboboxChipList>
-      <ComboboxChipsInput
-        aria-invalid={invalid}
-        disabled={disabled}
-        placeholder={values.length === 0 ? placeholder : undefined}
-      />
+      <FormControl>
+        <ComboboxChipsInput
+          disabled={disabled}
+          onBlur={onBlur}
+          placeholder={values.length === 0 ? placeholder : undefined}
+        />
+      </FormControl>
     </>
   );
 };
@@ -385,22 +391,10 @@ export const AutoFormCombobox = ({
   const comboboxValue = toComboboxValue(field.value, multiple);
   const inputRef = React.useRef<HTMLInputElement>(null);
   useValueSwapEnter(inputRef, multiple ? "" : valueSwapKey(comboboxValue));
-  const invalid = otherProps?.["aria-invalid"] ?? false;
   const onComboboxValueChange: ComboboxOnValueChange = (value, event) => {
     field.onChange(value);
     onValueChange?.(value, event);
   };
-  const popupContent = (
-    <ComboboxContent anchor={anchor}>
-      <ComboboxPopupContent
-        groupedItems={source.groupedItems}
-        isAsync={source.isAsync}
-        isLoading={source.isLoading}
-        renderItem={renderItem}
-        staticItemLabel={source.staticItemLabel}
-      />
-    </ComboboxContent>
-  );
 
   return (
     <>
@@ -429,37 +423,42 @@ export const AutoFormCombobox = ({
         {...props}
       >
         {multiple ? (
-          <>
-            <ComboboxChips className={className} ref={anchor}>
-              <ComboboxValue>
-                {(values: (ComboboxAsyncItem | string)[]) => (
-                  <ComboboxChipValues
-                    disabled={disabled}
-                    invalid={invalid}
-                    labels={labels}
-                    maxVisibleChips={maxVisibleChips}
-                    placeholder={source.inputPlaceholder}
-                    renderChip={renderChip}
-                    values={values}
-                  />
-                )}
-              </ComboboxValue>
-            </ComboboxChips>
-            {popupContent}
-          </>
+          <ComboboxChips className={className} ref={anchor}>
+            <ComboboxValue>
+              {(values: (ComboboxAsyncItem | string)[]) => (
+                <ComboboxChipValues
+                  disabled={disabled}
+                  maxVisibleChips={maxVisibleChips}
+                  onBlur={field.onBlur}
+                  placeholder={source.inputPlaceholder}
+                  renderChip={renderChip}
+                  staticItemLabel={source.staticItemLabel}
+                  values={values}
+                />
+              )}
+            </ComboboxValue>
+          </ComboboxChips>
         ) : (
-          <>
+          <FormControl>
             <ComboboxInput
-              aria-invalid={invalid}
               className={className}
               disabled={disabled}
+              onBlur={field.onBlur}
               placeholder={source.inputPlaceholder}
               ref={inputRef}
               showClear={showClear}
             />
-            {popupContent}
-          </>
+          </FormControl>
         )}
+        <ComboboxContent anchor={multiple ? anchor : undefined}>
+          <ComboboxPopupContent
+            groupedItems={source.groupedItems}
+            isAsync={source.isAsync}
+            isLoading={source.isLoading}
+            renderItem={renderItem}
+            staticItemLabel={source.staticItemLabel}
+          />
+        </ComboboxContent>
       </Combobox>
 
       {!!description && <AutoFormDesc>{description}</AutoFormDesc>}

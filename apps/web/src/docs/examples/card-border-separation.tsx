@@ -19,12 +19,12 @@ export default function CardBorderSeparationExample() {
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="border-y px-4 py-3">
+      <CardContent className="border-t px-4 py-3">
         <p className="leading-relaxed">
           2 posts were reported for spam in the last hour.
         </p>
       </CardContent>
-      <CardFooter className="border-none px-4 py-3">
+      <CardFooter>
         <Button className="w-full" variant="outline">
           Open queue
         </Button>

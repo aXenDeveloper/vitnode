@@ -1,8 +1,8 @@
-import { FileTextIcon } from '@phosphor-icons/react/ssr'
 import {
   Attachment,
   AttachmentContent,
   AttachmentDescription,
+  AttachmentFileIcon,
   AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
@@ -28,11 +28,11 @@ export default function AttachmentLayoutsExample() {
       <div className="flex flex-wrap items-center gap-2">
         {SIZES.map((size) => (
           <Attachment key={size} size={size}>
-            <AttachmentMedia>
-              <FileTextIcon aria-hidden weight="duotone" />
+            <AttachmentMedia className="bg-transparent">
+              <AttachmentFileIcon name={`size-${size}.pdf`} />
             </AttachmentMedia>
             <AttachmentContent>
-              <AttachmentTitle>size-{size}.pdf</AttachmentTitle>
+              <AttachmentTitle>{`size-${size}.pdf`}</AttachmentTitle>
             </AttachmentContent>
           </Attachment>
         ))}

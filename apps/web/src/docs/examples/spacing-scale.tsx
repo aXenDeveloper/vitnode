@@ -3,15 +3,13 @@ import React from 'react'
 import { useCssVariables } from '../use-css-variables'
 
 const STEPS = [
+  { className: 'w-0.5', step: '0.5' },
   { className: 'w-1', step: '1' },
+  { className: 'w-1.5', step: '1.5' },
   { className: 'w-2', step: '2' },
   { className: 'w-3', step: '3' },
   { className: 'w-4', step: '4' },
   { className: 'w-6', step: '6' },
-  { className: 'w-8', step: '8' },
-  { className: 'w-12', step: '12' },
-  { className: 'w-16', step: '16' },
-  { className: 'w-24', step: '24' },
 ] as const
 
 const SPACING_VARIABLE = ['spacing'] as const

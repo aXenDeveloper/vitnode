@@ -10,7 +10,7 @@ import React from 'react'
 const entrance = motion({
   transition: {
     type: 'tween',
-    duration: 700,
+    duration: 300,
     easing: cubicBezier(0.22, 1, 0.36, 1),
   },
 })
@@ -25,7 +25,7 @@ export const EntranceChart = <
   const [target, setTarget] = React.useState<HTMLDivElement | null>(null)
   const entry = useIntersectionObserver(target, {
     freezeOnceVisible: true,
-    threshold: 0.4,
+    threshold: 0.1,
   })
 
   return (

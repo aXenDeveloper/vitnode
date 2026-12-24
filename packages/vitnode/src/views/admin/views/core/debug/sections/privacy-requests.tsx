@@ -7,18 +7,18 @@ import type { AccountDeletionsSummary } from "@/views/admin/views/core/users/del
 
 import { buttonVariants } from "@/components/ui/button";
 import {
-  Frame,
-  FrameAction,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 import { daysSince } from "@/views/admin/views/core/users/deletions/deletions-query";
 
 import { TONE_TEXT } from "../tone";
-import { FRAME_ACTION_STACKED } from "./frame-row";
+import { CARD_ACTION_STACKED } from "./frame-row";
 
 type StatTone = "critical" | "neutral" | "warn";
 
@@ -130,13 +130,16 @@ export const PrivacyRequestsFrame = ({
         : t("none");
 
   return (
-    <Frame render={<section aria-labelledby="privacy-requests-title" />}>
-      <FrameHeader>
-        <FrameTitle id="privacy-requests-title" render={<h2 />}>
+    <Card
+      render={<section aria-labelledby="privacy-requests-title" />}
+      variant="secondary"
+    >
+      <CardHeader>
+        <CardTitle id="privacy-requests-title" render={<h2 />}>
           {t("title")}
-        </FrameTitle>
-        <FrameDescription>{t("desc")}</FrameDescription>
-        <FrameAction className={FRAME_ACTION_STACKED}>
+        </CardTitle>
+        <CardDescription>{t("desc")}</CardDescription>
+        <CardAction className={CARD_ACTION_STACKED}>
           <Link
             className={buttonVariants({ size: "sm", variant: "ghost" })}
             resetScroll={false}
@@ -145,9 +148,9 @@ export const PrivacyRequestsFrame = ({
             {t("open")}
             <CaretRightIcon aria-hidden />
           </Link>
-        </FrameAction>
-      </FrameHeader>
-      <FramePanel>
+        </CardAction>
+      </CardHeader>
+      <CardPanel>
         <dl className="[&>*]:border-border m-0 grid grid-cols-2 @2xl/debug-panel:grid-cols-4 @2xl/debug-panel:[&>*:not(:last-child)]:border-r @max-2xl/debug-panel:[&>*:nth-child(-n+2)]:border-b @max-2xl/debug-panel:[&>*:nth-child(odd)]:border-r">
           <OldestRequestStat
             deadlineDays={summary.deadlineDays}
@@ -179,7 +182,7 @@ export const PrivacyRequestsFrame = ({
             value={summary.erasedLast30Days}
           />
         </dl>
-      </FramePanel>
-    </Frame>
+      </CardPanel>
+    </Card>
   );
 };

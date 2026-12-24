@@ -3,12 +3,12 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
-/** A centered empty state, e.g. for a list with no items. */
+/** Centers an empty state. Add `border` for a dashed frame or `min-h-full p-0` to fill a panel. */
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-lg border-dashed p-6 text-center text-balance md:p-12",
+        "[&:is(.border,.border-2)]:bg-background [&:is(.border,.border-2)]:text-foreground dark:[&:is(.border,.border-2)]:bg-foreground/2 flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-5 rounded-xl border-dashed px-6 pt-12 pb-13 text-center text-sm",
         className,
       )}
       data-slot="empty"
@@ -21,7 +21,10 @@ function Empty({ className, ...props }: React.ComponentProps<"div">) {
 function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex max-w-sm flex-col items-center gap-2", className)}
+      className={cn(
+        "flex w-full max-w-108 flex-col items-center gap-1",
+        className,
+      )}
       data-slot="empty-header"
       {...props}
     />
@@ -34,7 +37,7 @@ const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg:not([class*='size-'])]:size-6",
+        icon: "bg-card text-muted-foreground mb-3 size-11 rounded-lg border shadow-xs [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {
@@ -45,7 +48,7 @@ const emptyMediaVariants = cva(
 
 /**
  * An illustration or icon. `variant` is `"default"` or `"icon"`, which puts the
- * icon in a muted tile; defaults to `"default"`.
+ * icon on a raised tile. It defaults to `"default"`.
  */
 function EmptyMedia({
   className,
@@ -73,7 +76,7 @@ function EmptyTitle({
     props: mergeProps<"h3">(
       {
         className: cn(
-          "font-heading text-lg font-medium text-balance",
+          "max-w-full text-sm font-medium text-balance wrap-anywhere",
           className,
         ),
       },
@@ -94,7 +97,7 @@ function EmptyDescription({
   return (
     <div
       className={cn(
-        "text-muted-foreground [&>a:hover]:text-primary text-sm/relaxed [&>a]:underline [&>a]:underline-offset-4",
+        "text-muted-foreground [&>a:hover]:text-primary max-w-full text-sm/relaxed text-balance wrap-anywhere [&>a]:underline [&>a]:underline-offset-4",
         className,
       )}
       data-slot="empty-description"
@@ -103,12 +106,12 @@ function EmptyDescription({
   );
 }
 
-/** Actions, such as a create button. */
+/** Centers actions in a row and wraps them when space runs out. */
 function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance",
+        "flex w-full max-w-108 min-w-0 flex-wrap items-center justify-center gap-2 text-sm text-balance pointer-coarse:gap-y-3",
         className,
       )}
       data-slot="empty-content"

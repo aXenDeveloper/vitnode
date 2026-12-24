@@ -21,6 +21,7 @@ import { ContentDataTable } from "@/components/table/content";
 import { DataTableSkeleton } from "@/components/table/data-table-content";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardPanel } from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -30,7 +31,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
-import { Frame, FramePanel } from "@/components/ui/frame";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { settingsSectionId } from "@/views/auth/settings/settings-group";
@@ -177,8 +177,8 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
       id={settingsSectionId("standing")}
       tabIndex={-1}
     >
-      <Frame data-slot="settings-card">
-        <FramePanel>
+      <Card data-slot="settings-card" variant="secondary">
+        <CardPanel>
           <div className="flex flex-col gap-5 p-4 sm:flex-row sm:items-center sm:p-5">
             <span
               aria-hidden="true"
@@ -237,8 +237,8 @@ const Hero = ({ standing }: { standing: ProfileStanding }) => {
               </span>
             </div>
           </div>
-        </FramePanel>
-      </Frame>
+        </CardPanel>
+      </Card>
     </section>
   );
 };

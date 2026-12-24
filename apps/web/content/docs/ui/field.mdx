@@ -1,8 +1,11 @@
 ---
 title: Field
-description: Layout components for form labels, descriptions, errors and groups of controls. Every AutoForm field is built from them.
+description: Connect a control to its label, help text and validation errors.
 icon: ListChecks
 ---
+
+[AutoForm](/docs/ui/auto-form) connects labels, controls and errors for you.
+Use `Field` directly for a [custom field](#inside-a-custom-autoform-field) or a setting that saves immediately.
 
 ## Preview
 
@@ -15,11 +18,11 @@ icon: ListChecks
       default: 'vertical',
     },
     'data-invalid': {
-      description: 'Colors the field as an error.',
+      description: 'Marks the group as invalid. Set `aria-invalid` on the control too.',
       type: 'boolean',
     },
     'data-disabled': {
-      description: 'Fades the field and its label.',
+      description: 'Dims the label and description. Set `disabled` on the control too.',
       type: 'boolean',
     },
     children: {
@@ -32,34 +35,28 @@ icon: ListChecks
 
 ## Usage
 
-```ts
+```tsx
 import {
   Field,
-  FieldContent,
   FieldDescription,
-  FieldError,
-  FieldGroup,
   FieldLabel,
-  FieldLegend,
-  FieldSeparator,
-  FieldSet,
-  FieldTitle,
 } from '@vitnode/core/components/ui/field'
+import { Input } from '@vitnode/core/components/ui/input'
+
+export const BackupEmail = () => (
+  <Field>
+    <FieldLabel htmlFor="backup-email" required>Backup email</FieldLabel>
+    <Input aria-describedby="email-help" id="backup-email" required type="email" />
+    <FieldDescription id="email-help">
+      Use an address you can access if you’re locked out.
+    </FieldDescription>
+  </Field>
+)
 ```
 
-```tsx
-<Field>
-  <FieldLabel htmlFor="username">Username</FieldLabel>
-  <Input id="username" />
-  <FieldDescription>Pick something your friends can type.</FieldDescription>
-</Field>
-```
-
-<Callout>
-  For forms, use [AutoForm](/docs/ui/auto-form): it renders every field with
-  these parts, ids and ARIA included. Use `Field` directly in [custom AutoForm
-  fields](#inside-a-custom-autoform-field) and settings that save instantly.
-</Callout>
+`required` on the label adds a muted asterisk. Set `required` on the control
+to enable native validation. For an optional field, pass a translated string
+such as `optional="Optional"` to `FieldLabel`.
 
 ## Anatomy
 
@@ -79,58 +76,43 @@ import {
 ## Orientation
 
 `Field` is vertical by default. Use `horizontal` for checkboxes and switches.
-Markup order decides the side: put the control first to show it on the left.
+Put the control first to show it on the left.
 
 ```tsx
 <Field orientation="horizontal">
   <FieldContent>
     <FieldLabel htmlFor="digest">Weekly digest</FieldLabel>
-    <FieldDescription>A short recap, every Monday.</FieldDescription>
+    <FieldDescription id="digest-help">Get a summary every Monday.</FieldDescription>
   </FieldContent>
-  <Switch id="digest" />
+  <Switch aria-describedby="digest-help" id="digest" />
 </Field>
 ```
 
 ### Responsive
 
 `responsive` stacks when narrow and goes side by side once its `FieldGroup` is
-wide enough. It's a container query on the group's width, not the window's.
+at least 28rem wide.
 
 ```tsx
 <FieldGroup>
   <Field orientation="responsive">
     <FieldContent>
       <FieldLabel htmlFor="name">Display name</FieldLabel>
-      <FieldDescription>Shown next to your posts.</FieldDescription>
+      <FieldDescription id="name-help">Shown next to your posts.</FieldDescription>
     </FieldContent>
-    <Input id="name" />
+    <Input aria-describedby="name-help" id="name" />
   </Field>
 </FieldGroup>
 ```
 
 ## Fieldset and legend
 
+Group related controls in a `FieldSet`. Its `FieldLegend` gives the group an accessible name.
+
 <Preview name="field" />
 
-Screen readers read the legend before each field inside, so "Mentions" becomes
-"Notifications, Mentions".
-
-```tsx
-<FieldSet>
-  <FieldLegend>Notifications</FieldLegend>
-  <FieldGroup>
-    <Field orientation="horizontal">
-      <Checkbox id="mentions" />
-      <FieldLabel htmlFor="mentions">Mentions</FieldLabel>
-    </Field>
-    <FieldSeparator>or</FieldSeparator>
-    <Field>
-      <FieldLabel htmlFor="backup-email">Backup email</FieldLabel>
-      <Input id="backup-email" type="email" />
-    </Field>
-  </FieldGroup>
-</FieldSet>
-```
+Edit the subject or introduction to see the [character counter](/docs/ui/input-group#character-counter).
+Change **Topics per email** to **5** to clear the error.
 
 ## Choice cards
 
@@ -168,21 +150,30 @@ Set `data-invalid` on the field and `aria-invalid` on the control, and point
 ```tsx
 <Field data-invalid={isInvalid}>
   <FieldLabel htmlFor="email">Email</FieldLabel>
-  <Input aria-describedby="email-error" aria-invalid={isInvalid} id="email" />
-  {isInvalid && <FieldError id="email-error">That is not an email.</FieldError>}
+  <Input
+    aria-describedby={isInvalid ? 'email-error' : undefined}
+    aria-invalid={isInvalid}
+    id="email"
+    type="email"
+  />
+  <FieldError id="email-error">
+    {isInvalid ? 'Enter an email like name@example.com.' : null}
+  </FieldError>
 </Field>
 ```
+
+Keep `FieldError` mounted so it can animate closed when the error clears.
 
 `FieldError` also takes `errors`. It drops duplicates, shows one message as
 text and several as a list, and renders nothing when empty.
 
 ```tsx
-<FieldError errors={[{ message: 'Too short' }, { message: 'Too short' }]} />
+<FieldError errors={[{ message: 'Use at least 3 characters.' }, { message: 'Use at least 3 characters.' }]} />
 ```
 
 ## Inside a custom AutoForm field
 
-Combine `Field` with AutoForm's parts to match the built-in fields:
+These parts connect a custom control to AutoForm.
 
 - `AutoFormLabel` is a `FieldLabel` pointed at the control, with the "Optional" hint.
 - `AutoFormDesc` renders the description.
@@ -223,26 +214,35 @@ export const AutoFormSettingSwitch = ({
 )
 ```
 
-Use it like any field: `component: props => <AutoFormSettingSwitch {...props} label="Weekly digest" />`.
+Pass `props => <AutoFormSettingSwitch {...props} label="Weekly digest" />` as the field’s `component`.
 
 ## Accessibility
 
 - Give every control an `id` and its `FieldLabel` a matching `htmlFor`. Clicking
   the label then focuses or toggles the control.
-- `Field` has `role="group"`, so control, label and help text are announced
-  together.
+- Give the description an `id` and reference it with `aria-describedby` on the control.
+  If both help and an error are visible, list both IDs separated by a space.
 - `FieldError` has `role="alert"`, so new messages are read out as they appear.
 - Choice cards keep the real radio or checkbox inside. Tab, arrow keys and
   Space work as usual.
 
 ## Props
 
-Every part accepts the props of the element it renders, plus:
+Each part accepts native element props and the options below.
 
 import { TypeTable } from 'fumadocs-ui/components/type-table'
 
 <TypeTable
   type={{
+    'FieldLabel.required': {
+      description: 'Shows an asterisk beside the label.',
+      type: 'boolean',
+      default: 'false',
+    },
+    'FieldLabel.optional': {
+      description: 'Localized text beside the label. Hidden when required.',
+      type: 'string',
+    },
     'FieldLegend.variant': {
       description: 'Section-sized or label-sized legend.',
       type: 'legend | label',
@@ -260,6 +260,6 @@ import { TypeTable } from 'fumadocs-ui/components/type-table'
   }}
 />
 
-## API Reference
+## Related
 
-[shadcn/ui - Field](https://ui.shadcn.com/docs/components/base/field)
+[AutoForm](/docs/ui/auto-form) and [Input group](/docs/ui/input-group)

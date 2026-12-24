@@ -12,22 +12,26 @@ the values below change.
 
 <Preview name="colors-tokens" className="*:max-w-full" />
 
-Each token is a CSS variable in `src/styles.css` and a Tailwind color:
-`bg-card`, `text-card-foreground`, `border-input`. Click a swatch's copy button
-to grab its class.
+The host imports `@vitnode/core/styles/theme.css` in `src/styles.css`.
+Each swatch shows a live token value. Its copy button gives you the
+background and text classes together.
+
+Use `text-foreground` for labels, `text-muted-foreground` for hints,
+`border` for dividers and `border-input` for field edges. Reserve `ring` for
+keyboard focus.
 
 ## Written in OKLCH
 
 ```css
---primary: oklch(0.52 0.2 264);
+--primary: oklch(0.54 0.17 262);
 ```
 
 | `L` Lightness         | `C` Chroma               | `H` Hue                             |
 | --------------------- | ------------------------ | ----------------------------------- |
 | `0` black - `1` white | `0` gray - `~0.37` vivid | `27` red · `155` green · `264` blue |
 
-Same `L` means the same perceived brightness, so contrast is predictable: tune
-`L` for readability, keep `H` for brand.
+Adjust lightness first, then [check the contrast](/docs/ui/accessibility#contrast)
+on each surface in both themes.
 
 ## Surfaces stack
 
@@ -46,11 +50,13 @@ rises. Always pair a surface with its `-foreground` text.
 
 <Preview name="colors-status" />
 
-Status colors have no `-foreground`. Use them as text on a soft tint of
-themselves, or let the component pick the colors.
+Use the `success`, `warning` and `destructive` variants on Badge or Alert.
+For a custom surface, choose `bg-success-soft`, `bg-warn-soft` or
+`bg-destructive-soft`. The theme handles the tint in both modes. Keep the
+status visible in words.
 
 ```tsx
-<span className="bg-success/10 text-success dark:bg-success/20 rounded-md px-2 py-1 text-sm">
+<span className="bg-success-soft text-success rounded-sm px-2 py-1 text-sm">
   Published
 </span>
 ```
@@ -76,5 +82,5 @@ const chartConfig = {
 
 - Keep a screen to 3-5 colors: neutrals, primary and one status.
 - Never use purple prominently, and never change `--primary`.
-- Filled `primary` is for short labels. Its dark-mode contrast is too low for
-  paragraphs.
+- Pair a filled primary action with `text-primary-foreground`. Use the default
+  foreground for paragraphs.

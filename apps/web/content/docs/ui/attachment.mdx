@@ -4,7 +4,15 @@ description: Upload one file or a sortable gallery, with drag and drop, progress
 icon: Paperclip
 ---
 
-## Preview
+## Dropzone
+
+<Preview name="attachment-auto-form" />
+
+Drop up to 4 files on **Attachments**, or select **browse**. This demo keeps files
+on your device. Try a spreadsheet (XLSX) to see an interrupted upload, then
+use the retry arrow to finish it. Drop a ZIP file to see a rejection before upload.
+
+## Attachment card
 
 <Playground
   name="attachment"
@@ -47,11 +55,6 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 <Tabs items={['Auto Form', 'Manual']}>
   <Tab value="Auto Form">
 
-<Preview name="attachment-auto-form" />
-
-Drop files on the drop zone or click it to browse. Each row shows upload
-progress and a percentage; click × to cancel.
-
 `AutoFormFile` takes one file and stores its **file id** (a number).
 `AutoFormFiles` takes many and stores an array of ids.
 
@@ -88,7 +91,8 @@ const formSchema = z.object({
       component: (props) => (
         <AutoFormFiles
           {...props}
-          label="Gallery"
+          allowedExtensions={['.pdf', '.png', '.jpg', '.xlsx']}
+          label="Attachments"
           maxBytes={5 * 1024 * 1024}
           maxItems={4}
           onUpload={uploadFile}
@@ -110,6 +114,7 @@ import {
   AttachmentActions,
   AttachmentContent,
   AttachmentDescription,
+  AttachmentFileIcon,
   AttachmentMedia,
   AttachmentTitle,
 } from '@vitnode/core/components/ui/attachment'
@@ -123,11 +128,13 @@ import {
 `onUpload(file, { onProgress, signal })` uploads the picked `File` and returns
 the stored file (`{ id, name, size, url, mimeType? }`). The field saves its `id`.
 
-- Call `onProgress(fraction)` with `0` to `1` to fill the row and show a
-  percentage. Skip it and the row shimmers with a spinner instead.
+- Call `onProgress(fraction)` with a value between `0` and `1` to show a bar and
+  percentage. On wider rows, `AutoFormFiles` estimates time left from the
+  transfer rate. Without progress reports, the bar shows activity only.
 - Pass `signal` to your request. Cancelling from the card aborts it, and any late
   response is ignored.
-- Throw to fail. The file stays as an error card with a **Try again** button.
+- Throw if the upload fails. The row shows a localized error and a retry action.
+  A file rejected before upload can only be dismissed.
 
 `fetch` can't report upload progress, so use `XMLHttpRequest` for the bar:
 
@@ -164,7 +171,9 @@ const uploadFile = async (
 ## Removing and existing files
 
 Removing a file from `AutoFormFiles` shows a toast with **Undo**, which puts it
-back in the same spot without a re-upload.
+back in the same spot without uploading it again. **Clear files** appears when
+at least 2 rows remain, all transfers have stopped and `minItems` is 0.
+**Undo** restores the uploaded files if there’s still room.
 
 To show the files of a record you are editing, pass `file={existing}` or
 `files={existing}`.
@@ -194,6 +203,7 @@ since a browser check can be bypassed.
 
 | Part                | Does                                                                                                      |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `AttachmentFileIcon` | Shows a folded document and a short extension badge from `name`. Put the full file name in `AttachmentTitle`. |
 | `AttachmentGroup`   | A horizontal scroll row that fades at the edges                                                           |
 | `AttachmentTrigger` | Makes the whole attachment clickable. Render it as a link to open the file. Focus shows one ring, not two |
 
@@ -202,7 +212,7 @@ since a browser check can be bypassed.
 - Give every `AttachmentAction` an `aria-label` that names the file, such as
   "Remove report.pdf", not just "Remove".
 - Previews sit next to the file name, so `alt=""` is right.
-- The fields announce reordering and list each rejected file with the reason.
+- The gallery announces upload counts and reordering. Each rejected file shows the reason.
 - The drop zone is one button: Tab to it and press Enter or Space to browse.
   It only lights up when the drag carries files.
 - Each upload row exposes its percentage as a `progressbar` named after the

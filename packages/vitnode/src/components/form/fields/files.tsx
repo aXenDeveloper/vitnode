@@ -1,3 +1,4 @@
+import { CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { useMutation } from "@tanstack/react-query";
 import {
   fileAcceptAttribute,
@@ -9,7 +10,9 @@ import React from "react";
 import { toast } from "sonner";
 import { useTranslations } from "use-intl";
 
+import { Button } from "@/components/ui/button";
 import { FormControl, FormMessage } from "@/components/ui/form";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 
 import type { ItemAutoFormComponentProps } from "../auto-form";
 import type { FileGalleryRow } from "./file-gallery";
@@ -21,8 +24,9 @@ import { AutoFormLabel } from "../common/label";
 import { FileGallery } from "./file-gallery";
 import { planFileGallery, removeFileId } from "./file-order";
 import {
+  FileCardFailed,
   FileDropzone,
-  FileError,
+  FilePickerPrompt,
   resolveFormFiles,
   useUploadFailureMessage,
 } from "./file-shared";
@@ -80,7 +84,9 @@ export const AutoFormFiles = ({
   const t = useTranslations("core.global.file");
   const failureMessage = useUploadFailureMessage();
   const [queued, setQueued] = React.useState(EMPTY_FILE_UPLOAD_QUEUE_STATE);
-  const [rejections, setRejections] = React.useState<string[]>([]);
+  const [rejections, setRejections] = React.useState<
+    { message: string; name: string }[]
+  >([]);
   const [uploaded, setUploaded] = React.useState<AutoFormFileValue[]>([]);
 
   const constraints = { allowedExtensions, allowedMimeTypes, maxBytes };
@@ -145,11 +151,14 @@ export const AutoFormFiles = ({
     setRejections([]);
 
     const accepted: File[] = [];
-    const refused: string[] = [];
+    const refused = new Map<string, { message: string; name: string }>();
 
     for (const file of chosen) {
+      const reject = (message: string) => {
+        refused.set(`${file.name}:${message}`, { name: file.name, message });
+      };
       if (accepted.length >= remaining) {
-        refused.push(t("errors.too_many", { max: maxItems, name: file.name }));
+        reject(t("errors.too_many", { max: maxItems, name: file.name }));
         continue;
       }
 
@@ -163,24 +172,20 @@ export const AutoFormFiles = ({
         continue;
       }
 
-      refused.push(
-        t("errors.named", {
-          message:
-            rejection.reason === "size"
-              ? t("errors.too_large", {
-                  max: formatBytes(maxBytes),
-                  size: rejection.value,
-                })
-              : t("errors.wrong_format", {
-                  formats: formats.join(", "),
-                  value: rejection.value,
-                }),
-          name: file.name,
-        }),
+      reject(
+        rejection.reason === "size"
+          ? t("errors.too_large", {
+              max: formatBytes(maxBytes),
+              size: rejection.value,
+            })
+          : t("errors.wrong_format", {
+              formats: formats.join(", "),
+              value: rejection.value,
+            }),
       );
     }
 
-    if (refused.length > 0) setRejections([...new Set(refused)]);
+    if (refused.size > 0) setRejections([...refused.values()]);
 
     getQueue().enqueue(accepted);
   };
@@ -189,7 +194,11 @@ export const AutoFormFiles = ({
 
   const restore = (id: number, index: number) => {
     const current = idsRef.current;
-    if (current.includes(id) || current.length >= maxItems) return;
+    if (
+      current.includes(id) ||
+      current.length + getQueue().state.pending.length >= maxItems
+    )
+      return;
 
     commit([...current.slice(0, index), id, ...current.slice(index)]);
   };
@@ -232,6 +241,7 @@ export const AutoFormFiles = ({
             name: entry.name,
             order: entry.order,
             progress: entry.progress,
+            secondsLeft: entry.secondsLeft,
             size: entry.size,
           },
         ]
@@ -247,14 +257,36 @@ export const AutoFormFiles = ({
         maxBytes,
       }) ?? t("errors.upload_failed"),
     name: entry.file.name,
+    progress: entry.progress,
     order: entry.order,
   }));
   const galleryRows = [...rows, ...failedRows];
 
+  const total = galleryRows.length + rejections.length;
+  const hasFailures = rejections.length > 0 || failedRows.length > 0;
+  const clear = () => {
+    setRejections([]);
+    for (const entry of queued.failed) getQueue().dismiss(entry.order);
+    if (!ids.length) return;
+    commit([]);
+    toast(t("cleared"), {
+      description: t("cleared_desc", { count: ids.length }),
+      action: {
+        label: t("undo"),
+        onClick: () => {
+          const current = idsRef.current;
+          const restored = [...new Set([...ids, ...current])];
+          if (restored.length + getQueue().state.pending.length <= maxItems)
+            commit(restored);
+        },
+      },
+    });
+  };
+
   const state =
     pending.length > 0
       ? "uploading"
-      : rejections.length > 0 || failedRows.length > 0
+      : hasFailures
         ? "error"
         : ids.length > 0
           ? "done"
@@ -282,35 +314,91 @@ export const AutoFormFiles = ({
             }}
             disabled={remaining <= 0}
             disabledLabel={t("limit_reached")}
+            footer={
+              total > 0 && (
+                <div className="flex min-h-8 flex-wrap items-center justify-between gap-1">
+                  <span
+                    className="flex items-center gap-1.5 text-xs"
+                    role="status"
+                  >
+                    {hasFailures ? (
+                      <WarningIcon
+                        aria-hidden
+                        className="text-warn size-4"
+                        weight="duotone"
+                      />
+                    ) : (
+                      pending.length === 0 && (
+                        <CheckIcon aria-hidden className="size-4" />
+                      )
+                    )}
+                    <span>
+                      {t.rich("uploaded_count", {
+                        count: ids.length,
+                        total,
+                        done: () => <SlidingNumber value={ids.length} />,
+                        all: () => <SlidingNumber value={total} />,
+                      })}
+                    </span>
+                  </span>
+                  {pending.length === 0 && minItems === 0 && total > 1 && (
+                    <Button
+                      onClick={clear}
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                    >
+                      <XIcon aria-hidden />
+                      {t("clear")}
+                    </Button>
+                  )}
+                </div>
+              )
+            }
             multiple
             onPick={pick}
             pending={false}
-            promptLabel={t("drop_many")}
+            promptLabel={<FilePickerPrompt multiple />}
             state={state}
-          />
+          >
+            {total > 0 && (
+              <div className="divide-y">
+                {galleryRows.length > 0 && (
+                  <FileGallery
+                    canRemove={ids.length > minItems}
+                    onCancel={order => {
+                      getQueue().cancel(order);
+                    }}
+                    onDismiss={order => {
+                      getQueue().dismiss(order);
+                    }}
+                    onRemove={remove}
+                    onReorder={commit}
+                    onRetry={
+                      remaining > 0
+                        ? order => getQueue().retry(order)
+                        : undefined
+                    }
+                    ordered={ordered}
+                    rows={galleryRows}
+                  />
+                )}
 
-          {galleryRows.length > 0 && (
-            <FileGallery
-              canRemove={ids.length > minItems}
-              onCancel={order => {
-                getQueue().cancel(order);
-              }}
-              onDismiss={order => {
-                getQueue().dismiss(order);
-              }}
-              onRemove={remove}
-              onReorder={commit}
-              onRetry={order => {
-                if (remaining > 0) getQueue().retry(order);
-              }}
-              ordered={ordered}
-              rows={galleryRows}
-            />
-          )}
-
-          {rejections.map(message => (
-            <FileError key={message}>{message}</FileError>
-          ))}
+                {rejections.map(entry => (
+                  <FileCardFailed
+                    key={`${entry.name}:${entry.message}`}
+                    message={entry.message}
+                    name={entry.name}
+                    onDismiss={() =>
+                      setRejections(current =>
+                        current.filter(item => item !== entry),
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </FileDropzone>
         </div>
       </FormControl>
 

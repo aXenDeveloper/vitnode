@@ -59,24 +59,24 @@ export default function ResizablePersistDemo() {
   return (
     <div className="not-prose h-48 w-full max-w-md">
       <ResizablePanelGroup
-        className="bg-background text-foreground rounded-lg border"
+        className="bg-card text-card-foreground rounded-xl border shadow-xs"
         defaultLayout={defaultLayout}
         id="docs-resizable-persist"
         onLayoutChanged={(layout, meta) => {
           if (meta.isUserInteraction) saveLayout(meta.requestedLayout ?? layout)
         }}
       >
-        <ResizablePanel defaultSize="40%" id="sidebar" minSize="20%">
-          <div className="flex h-full items-center justify-center p-4">
+        <ResizablePanel defaultSize="40%" id="sidebar" minSize="30%">
+          <div className="flex h-full items-center justify-center p-2">
             <span className="text-sm font-medium">Sidebar</span>
           </div>
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle aria-label="Resize sidebar" withHandle />
         <ResizablePanel id="content" minSize="30%">
-          <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
+          <div className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center wrap-anywhere">
             <span className="text-sm font-medium">Content</span>
             <span className="text-muted-foreground text-xs text-pretty">
-              Resize, then reload. It remembers.
+              Reload to check the saved layout.
             </span>
           </div>
         </ResizablePanel>

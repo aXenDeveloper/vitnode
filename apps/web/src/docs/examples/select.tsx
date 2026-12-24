@@ -1,3 +1,4 @@
+import { GlobeIcon, ShieldIcon, UsersIcon } from '@phosphor-icons/react/ssr'
 import { AutoForm } from '@vitnode/core/components/form/auto-form'
 import { AutoFormSelect } from '@vitnode/core/components/form/fields/select'
 import { toast } from 'sonner'
@@ -17,13 +18,28 @@ export default function SelectExample() {
           component: (props) => (
             <AutoFormSelect
               {...props}
-              description="Who can read threads in this category."
               label="Visibility"
               labels={[
-                { value: 'public', label: 'Everyone' },
-                { value: 'members', label: 'Signed-in members' },
-                { value: 'staff', label: 'Staff only' },
+                {
+                  value: 'public',
+                  label: 'Everyone',
+                  icon: <GlobeIcon aria-hidden weight="duotone" />,
+                  description: 'Includes guests',
+                },
+                {
+                  value: 'members',
+                  label: 'Signed-in members',
+                  icon: <UsersIcon aria-hidden weight="duotone" />,
+                  description: 'Requires an account',
+                },
+                {
+                  value: 'staff',
+                  label: 'Staff only',
+                  icon: <ShieldIcon aria-hidden weight="duotone" />,
+                  description: 'Administrators and moderators',
+                },
               ]}
+              tip="Who can read threads in this category."
             />
           ),
         },

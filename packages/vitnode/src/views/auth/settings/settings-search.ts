@@ -21,7 +21,7 @@ export const SETTINGS_SEARCH_INDEX = [
   {
     description: "overview.regionDesc",
     page: "overview",
-    section: "personal",
+    section: "region",
     title: "overview.timeZone",
   },
   { page: "overview", section: "account", title: "overview.nickname" },

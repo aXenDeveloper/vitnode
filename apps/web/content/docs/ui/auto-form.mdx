@@ -143,6 +143,9 @@ Import each one from `@vitnode/core/components/form/fields/<file>`. Spread
 | `AutoFormRoles`          | `input-roles`     | [Roles](/docs/ui/roles)                           |
 | `AutoFormUser`           | `input-users`     | [User](/docs/ui/user)                             |
 | `AutoFormDatePicker`     | `date-picker`     | [Date Picker](/docs/ui/date-picker)               |
+| `AutoFormDateRangePicker` | `date-range-picker` | [Date range picker](/docs/ui/date-range-picker) |
+| `AutoFormTimePicker` | `time-picker` | [Time picker](/docs/ui/time-picker) |
+| `AutoFormTagInput` | `tag-input` | [Tag input](/docs/ui/tag-input) |
 | `AutoFormDateTime`       | `date-time`       | -                                                 |
 | `AutoFormArray`          | `array`           | [Arrays](#arrays)                                 |
 
@@ -217,6 +220,9 @@ const formSchema = z.object({
 - Any Zod check works, `.refine()` included. Its `message` is what users see.
 
 ## Validation
+
+`FormMessage` opens space for an error and closes it when the value is valid.
+Keep it mounted below the control so it can announce changes and finish closing.
 
 By default a message appears once you leave a field, then updates as you type.
 
@@ -396,6 +402,13 @@ onSubmit={async (values, form) => {
   }
 }}
 ```
+
+## Steps
+
+Use a [stepper form](/docs/ui/stepper-form) when a later choice depends on an
+earlier answer. Supply `steps` on `AutoForm` and set each field’s `step` to
+the matching step value. Continue checks the current fields. Going back
+preserves the answers. The last step validates the complete form before saving.
 
 ## Tabs
 

@@ -16,6 +16,7 @@ import type { EditorEmojiSection } from "@/components/editor-provider";
 import type { EditorUploadRuntime } from "./uploads/runtime";
 
 import { EditorAttachment } from "./attachment/attachment";
+import { EditorCodeBlock } from "./code-block/code-block";
 import { customEmojiToTipTap } from "./emoji/custom-emoji";
 import { emojiSuggestion } from "./emoji/emoji-suggestion";
 import { LazyEmoji } from "./emoji/lazy-emoji";
@@ -46,6 +47,7 @@ export const createTipTapExtensions = ({
   undoRedo?: boolean;
 } = {}): Extensions => [
   StarterKit.configure({
+    codeBlock: false,
     ...(undoRedo ? {} : { undoRedo: false }),
     orderedList: {
       HTMLAttributes: {
@@ -78,7 +80,9 @@ export const createTipTapExtensions = ({
   FontSize,
   Typography,
   Placeholder.configure({
-    placeholder: placeholder ?? "",
+    // An empty code block has a header, which the text would cover.
+    placeholder: ({ node }) =>
+      node.type.name === EditorCodeBlock.name ? "" : (placeholder ?? ""),
   }),
   Audio.configure({
     HTMLAttributes: {
@@ -107,6 +111,7 @@ export const createTipTapExtensions = ({
   EditorAttachment,
   EditorVideo,
   EditorUploads.configure({ getRuntime: getUploadRuntime }),
+  EditorCodeBlock,
   TaskList,
   TaskItem.configure({ nested: true }),
   Panel,

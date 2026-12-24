@@ -1,6 +1,10 @@
 import type { ReactElement } from "react";
 
-import { PlusIcon, ProhibitIcon } from "@phosphor-icons/react/ssr";
+import {
+  PlusIcon,
+  ProhibitIcon,
+  SquaresFourIcon,
+} from "@phosphor-icons/react/ssr";
 import { isBlockAreaInstance } from "@vitnode/api/blocks/area";
 import { cn } from "cn";
 import { createElement, Fragment, memo, useEffect, useMemo } from "react";
@@ -210,22 +214,22 @@ export const EditableZone = ({
   return (
     <div
       className={cn(
-        "relative rounded-md outline-1 outline-offset-4 transition-[outline-color,background-color,opacity] duration-150 ease-out outline-dashed motion-reduce:transition-none",
-        ZONE_CLASSES[tone],
+        "relative rounded-xl outline-1 outline-offset-4 transition-[outline-color,background-color,opacity] duration-150 ease-out outline-dashed motion-reduce:transition-none",
+        nodes.length === 0 ? "outline-none" : ZONE_CLASSES[tone],
       )}
       data-editor-zone={tone}
       ref={setNodeRef}
     >
       <span
         className={cn(
-          "bg-card pointer-events-none absolute start-3 -top-3.5 z-10 flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs leading-relaxed font-medium shadow-xs transition-colors duration-150",
+          "bg-card ease-fluid pointer-events-none absolute start-3 -top-3 z-10 flex max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-md border px-2 py-0.5 text-xs leading-relaxed font-medium shadow-xs transition-colors duration-150 motion-reduce:transition-none",
           highlighted
             ? "border-primary/50 text-primary"
             : "border-border text-muted-foreground",
         )}
       >
         <span className="sr-only">{t("zone.label")} </span>
-        {zoneDisplayName(mount.id)}
+        <span className="truncate">{zoneDisplayName(mount.id)}</span>
         {inserting ? (
           <span className="sr-only"> {t("zone.targeted")}</span>
         ) : null}
@@ -238,7 +242,7 @@ export const EditableZone = ({
       {nodes.length === 0 ? (
         <div
           className={cn(
-            "flex min-h-32 flex-col items-center justify-center gap-3 rounded-md border border-dashed p-6 text-center transition-colors duration-150 md:min-h-40",
+            "ease-fluid flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-center transition-colors duration-150 motion-reduce:transition-none md:min-h-40",
             DROP_TARGET_CLASSES[tone],
           )}
         >
@@ -248,13 +252,17 @@ export const EditableZone = ({
             <>
               <span
                 className={cn(
-                  "flex size-10 items-center justify-center rounded-full transition-colors duration-150",
+                  "ease-fluid flex size-9 items-center justify-center rounded-md transition-colors duration-150 motion-reduce:transition-none",
                   highlighted
                     ? "bg-primary text-primary-foreground"
-                    : "bg-primary/10 text-primary",
+                    : "bg-muted text-muted-foreground",
                 )}
               >
-                <PlusIcon aria-hidden="true" className="size-5" />
+                <SquaresFourIcon
+                  aria-hidden
+                  className="size-5"
+                  weight="duotone"
+                />
               </span>
               <p className="text-muted-foreground text-sm leading-relaxed text-pretty">
                 {t("zone.drop_here")}

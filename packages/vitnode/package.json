@@ -214,6 +214,7 @@
       "default": "./dist/src/*.js"
     },
     "./locales/*.json": "./src/locales/*.json",
+    "./styles/theme.css": "./src/theme.css",
     "./styles/tiptap.css": "./src/tiptap.css",
     "./styles/view-transitions.css": "./src/view-transitions.css"
   },
@@ -243,6 +244,7 @@
     "@tanstack/react-virtual": "^3.15.0",
     "@tanstack/router-core": "^1.172.0",
     "@tiptap/extension-audio": "^3.35.2",
+    "@tiptap/extension-code-block": "^3.35.2",
     "@tiptap/extension-collaboration": "^3.35.2",
     "@tiptap/extension-collaboration-caret": "^3.35.2",
     "@tiptap/extension-drag-handle": "^3.35.2",

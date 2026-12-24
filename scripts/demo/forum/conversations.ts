@@ -591,12 +591,25 @@ Type @ and a name to mention someone, like @nadia, and they get a notification. 
 
 ---
 
-Code blocks are handy for roast logs:
+## Code blocks
+
+Handy for roast logs:
 
 \`\`\`
 00:00  charge at 200 °C
 08:40  first crack
 10:30  drop
+\`\`\`
+
+Pick a language at the top of the block and the code gets colors. You can also name the file and number the lines. Readers can copy it with one click:
+
+\`\`\`json recipe.json
+{
+  "method": "V60",
+  "dose": 15,
+  "water": 250,
+  "grind": "medium-fine"
+}
 \`\`\``,
     react: { like: 5, love: 2, thanks: 3 },
     followers: ["maya", "sofia", "dev", "jonas"],
@@ -1275,6 +1288,82 @@ Finally someone says it. I switched to filtered water and my ~~terrible~~ superm
 
 I see what you did there.`,
         react: { haha: 4 },
+      },
+    ],
+  },
+
+  {
+    forum: "filter",
+    by: "dev",
+    title: "I wrote a tiny script to log my brews",
+    tags: ["recipes", "home-setup"],
+    daysAgo: 6,
+    followers: ["tomasz", "hana"],
+    text: `My brew notes lived on sticky notes until the sticky notes fell into the sink. So now it's a script.
+
+It takes the dose, the water and a refractometer reading, and tells me the extraction:
+
+\`\`\`python brew.py
+# Extraction yield, in percent
+def extraction(dose, beverage, tds):
+    return round(beverage * tds / dose, 1)
+
+brew = {"dose": 15, "beverage": 218, "tds": 1.38}
+result = extraction(**brew)
+
+if 18 <= result <= 22:
+    print(f"{result}% - write this one down")
+else:
+    print(f"{result}% - change the grind")
+\`\`\`
+
+Save it as \`brew.py\` and run it after every cup:
+
+\`\`\`bash
+# Add the result to the log
+python3 brew.py >> brews.txt
+tail -n 5 brews.txt
+\`\`\`
+
+No refractometer? Skip this and trust your tongue. It's cheaper and has a better interface.`,
+    react: { haha: 2, like: 5, love: 1 },
+    replies: [
+      {
+        by: "oliver",
+        text: "You automated writing down a number. I respect it.",
+        react: { haha: 5 },
+      },
+      {
+        by: "tomasz",
+        text: `Nice! I wanted the pours too, so here is mine. It prints the running total for a 4:6 brew:
+
+\`\`\`ts pours.ts
+const water = 300;
+const pours = [0.2, 0.2, 0.2, 0.2, 0.2];
+
+let total = 0;
+for (const [index, share] of pours.entries()) {
+  total += water * share;
+  // One pour every 45 seconds
+  console.log(\`\${index * 45}s: pour to \${Math.round(total)} g\`);
+}
+\`\`\``,
+        react: { like: 4, thanks: 1 },
+      },
+      {
+        by: "leo",
+        text: "Does it work without the refractometer if I just make the number up?",
+        react: { haha: 4 },
+      },
+      {
+        by: "dev",
+        re: 2,
+        text: `@leo of course:
+
+\`\`\`python
+tds = 1.38  # trust me
+\`\`\``,
+        react: { haha: 6 },
       },
     ],
   },

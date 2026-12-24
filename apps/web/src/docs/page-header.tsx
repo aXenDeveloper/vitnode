@@ -46,19 +46,6 @@ const SectionPath = ({ folders }: { folders: Folder[] }) => (
   </p>
 )
 
-const IconArtwork = ({ icon }: { icon: React.ReactNode }) => (
-  <div
-    aria-hidden="true"
-    className="relative hidden size-40 shrink-0 items-center justify-center select-none @xl:flex"
-  >
-    <span className="border-fd-primary/10 absolute inset-0 rounded-4xl border" />
-    <span className="border-fd-primary/15 bg-fd-primary/5 absolute inset-5 rounded-xl border" />
-    <span className="bg-fd-background text-fd-primary relative flex size-20 items-center justify-center rounded-2xl border shadow-sm [&_svg]:size-9">
-      {icon}
-    </span>
-  </div>
-)
-
 export const DocsPageHeader = ({
   description,
   githubUrl,
@@ -82,52 +69,47 @@ export const DocsPageHeader = ({
 
   return (
     <div className="@container">
-      <header className="flex items-center gap-10 border-b pt-2 pb-10">
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          {(Boolean(icon) || sectionPath.length > 0) && (
-            <div className="flex items-center gap-3">
-              {icon && (
-                <span
-                  aria-hidden="true"
-                  className="bg-fd-background text-fd-primary flex size-10 shrink-0 items-center justify-center rounded-xl border shadow-xs @xl:hidden [&_svg]:size-5"
-                >
-                  {icon}
-                </span>
-              )}
-              {sectionPath.length > 0 && <SectionPath folders={sectionPath} />}
-            </div>
+      <header className="flex flex-col gap-3 border-b pt-2 pb-6">
+        {sectionPath.length > 0 && <SectionPath folders={sectionPath} />}
+        <div className="flex items-center gap-3">
+          {icon && (
+            <span
+              aria-hidden="true"
+              className="bg-card text-fd-primary ring-border grid size-10 shrink-0 place-items-center rounded-lg shadow-xs ring-1 [&_svg]:size-5"
+            >
+              {icon}
+            </span>
           )}
-          <DocsTitle className="text-3xl tracking-tight text-balance @xl:text-4xl">
+          <DocsTitle className="text-3xl tracking-tight text-balance wrap-anywhere">
             <span {...sharedPagePart('title')}>{title}</span>
           </DocsTitle>
-          <DocsDescription className="mb-0 text-lg leading-relaxed text-pretty">
-            {description}
-          </DocsDescription>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {implementation && (
-              <ImplementationPromptActions
-                implementation={implementation}
-                markdownUrl={markdownUrl}
-                origin={SITE_ORIGIN}
-                title={title}
-                url={url}
-              />
-            )}
-            <CopyButton
-              content={async () => await loadMarkdown(markdownUrl)}
-              size="sm"
-              variant="secondary"
-            >
-              Copy Markdown
-            </CopyButton>
-            <ViewOptionsPopover
-              className={buttonVariants({ size: 'sm', variant: 'secondary' })}
-              githubUrl={githubUrl}
-              markdownUrl={markdownUrl}
-            />
-          </div>
         </div>
-        {icon && <IconArtwork icon={icon} />}
+        <DocsDescription className="text-muted-foreground mb-0 max-w-prose text-base leading-relaxed text-pretty">
+          {description}
+        </DocsDescription>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {implementation && (
+            <ImplementationPromptActions
+              implementation={implementation}
+              markdownUrl={markdownUrl}
+              origin={SITE_ORIGIN}
+              title={title}
+              url={url}
+            />
+          )}
+          <CopyButton
+            content={async () => await loadMarkdown(markdownUrl)}
+            size="sm"
+            variant="secondary"
+          >
+            Copy Markdown
+          </CopyButton>
+          <ViewOptionsPopover
+            className={buttonVariants({ size: 'sm', variant: 'secondary' })}
+            githubUrl={githubUrl}
+            markdownUrl={markdownUrl}
+          />
+        </div>
       </header>
     </div>
   )

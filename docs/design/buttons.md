@@ -20,7 +20,7 @@ import { PlusIcon } from "@phosphor-icons/react/ssr";
 
 // Correct: views/admin/views/containers/container-manager.tsx
 <Button onClick={openCreate}>
-  <PlusIcon aria-hidden weight="duotone" />
+  <PlusIcon aria-hidden />
   {t("create.title", { name: labels.singular })}
 </Button>
 
@@ -32,7 +32,7 @@ import { PlusIcon } from "@phosphor-icons/react/ssr";
 
 ```
 Icon-only  → icon-sm in rows and toolbars · icon-xs in chips and inputs · icon in headers
-Text       → sm in a Card, Frame, Empty, Item or toolbar · xs in badge-height rows
+Text       → sm in a Card, Empty, Item or toolbar · xs in badge-height rows
              · lg for the main call to action on an auth or error page · default otherwise
 ```
 

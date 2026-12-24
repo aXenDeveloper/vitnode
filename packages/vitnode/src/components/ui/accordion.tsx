@@ -48,7 +48,7 @@ function AccordionTrigger({
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
-          "group/accordion-trigger focus-visible:border-ring focus-visible:ring-ring/50 **:data-[slot=accordion-trigger-icon]:text-muted-foreground hover:text-foreground ease-fluid relative flex flex-1 items-start justify-between rounded-md border border-transparent py-4 text-start text-sm font-medium transition-[color,opacity] duration-150 outline-none focus-visible:ring-3 active:opacity-70 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4",
+          "group/accordion-trigger **:data-[slot=accordion-trigger-icon]:text-muted-foreground hover:bg-foreground/5 ease-fluid focus-visible:outline-ring relative flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-2 py-3 text-start text-sm font-medium transition-[color,background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 active:opacity-70 aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4",
           className,
         )}
         data-slot="accordion-trigger"
@@ -82,7 +82,7 @@ function AccordionContent({
     >
       <div
         className={cn(
-          "[&_a]:hover:text-foreground pt-0 pb-4 [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+          "text-muted-foreground [&_a]:hover:text-foreground px-2 pt-1 pb-3 leading-relaxed [&_a]:underline [&_a]:underline-offset-4 [&_p:not(:last-child)]:mb-4",
           className,
         )}
       >

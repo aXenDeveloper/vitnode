@@ -20,7 +20,11 @@ import { useTranslations } from "use-intl";
 import { useEditorConfig } from "@/components/editor-provider";
 
 import { TipTapDragHandle } from "./drag-handle";
-import { EditorSkeleton } from "./editor-skeleton";
+import {
+  editorFrameClass,
+  editorPanelClass,
+  EditorSkeleton,
+} from "./editor-skeleton";
 import { createTipTapExtensions } from "./extension";
 import { useCanMention } from "./mention/use-can-mention";
 import { QuickAskPopover } from "./quick-ask/quick-ask-popover";
@@ -171,7 +175,7 @@ class MentionsSwitch {
 }
 
 const EDITOR_CLASS =
-  "max-w-full min-h-40 py-4 ps-5 pe-4 text-base focus:outline-none pointer-fine:text-sm";
+  "max-w-full min-h-40 scroll-mt-12 py-4 ps-6 pe-4 text-base leading-relaxed wrap-anywhere focus:outline-none pointer-fine:text-sm";
 
 const subscribeNever = () => () => {};
 const getIsHydrated = () => true;
@@ -363,8 +367,12 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
   return (
     <div
       className={cn(
-        "bg-card focus-within:border-ring focus-within:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 ease-fluid relative w-full rounded-md border shadow-xs transition-[border-color,box-shadow] duration-150 focus-within:ring-3 aria-invalid:ring-3 motion-reduce:transition-none",
-        { "max-h-80 overflow-hidden overflow-y-auto": !disableScroll },
+        editorFrameClass,
+        "ease-fluid focus-within:border-ring focus-within:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-destructive/20 transition-[border-color,box-shadow] duration-150 focus-within:ring-3 aria-invalid:ring-3 motion-reduce:transition-none",
+        {
+          "max-h-80 scroll-pt-10 overflow-y-auto overscroll-contain":
+            !disableScroll,
+        },
         className,
       )}
       onBlur={event => {
@@ -384,13 +392,15 @@ export const TipTapEditor = (props: TipTapEditorProps) => {
           value={reusableUploads ?? NO_REUSABLE_UPLOADS}
         >
           <TipTapToolbar editor={editor} />
-          <ReusableUploadsBar editor={editor} />
-          <TipTapDragHandle editor={editor} />
-          <QuickAskPopover editor={editor} />
-          <EditorContent
-            className="w-full min-w-full cursor-text"
-            editor={editor}
-          />
+          <div className={editorPanelClass}>
+            <ReusableUploadsBar editor={editor} />
+            <TipTapDragHandle editor={editor} />
+            <QuickAskPopover editor={editor} />
+            <EditorContent
+              className="w-full min-w-full cursor-text"
+              editor={editor}
+            />
+          </div>
         </EditorReusableUploadsContext>
       </EditorUploadRuntimeContext>
     </div>

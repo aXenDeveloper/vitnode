@@ -11,13 +11,14 @@ import type { AdminPluginUpdates } from "@/views/admin/views/core/system/plugins
 
 import { DateFormat } from "@/components/date-format";
 import { buttonVariants } from "@/components/ui/button";
-import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import {
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@/components/ui/frame";
+  Card,
+  CardDescription,
+  CardHeader,
+  CardPanel,
+  CardTitle,
+} from "@/components/ui/card";
+import { FEEDBACK_TONE_TEXT } from "@/components/ui/feedback-tone";
 import { debugTabPath } from "@/tanstack/admin/debug/route-search";
 
 import { safeHttpsHref } from "../../system/plugins/plugin-update-status";
@@ -102,12 +103,14 @@ export const SecurityUpdatePanel = ({
   const fixed = security.fixedVersion;
 
   return (
-    <section
+    <Card
       aria-labelledby="debug-security-update"
-      className={cn("flex flex-col rounded-lg p-1", SECURITY_SURFACE)}
+      className={cn("rounded-lg", SECURITY_SURFACE)}
+      render={<section />}
+      variant="secondary"
     >
-      <FrameHeader>
-        <FrameTitle
+      <CardHeader>
+        <CardTitle
           className="flex items-center gap-2"
           id="debug-security-update"
         >
@@ -117,14 +120,14 @@ export const SecurityUpdatePanel = ({
             weight="duotone"
           />
           {t("panel.title")}
-        </FrameTitle>
-        <FrameDescription>
+        </CardTitle>
+        <CardDescription>
           {fixed
             ? t("panel.desc", { fixed, version })
             : t("panel.desc_no_fix", { version })}
-        </FrameDescription>
-      </FrameHeader>
-      <FramePanel>
+        </CardDescription>
+      </CardHeader>
+      <CardPanel>
         <Row label={t("panel.details")}>
           <a
             className="text-primary inline-flex items-center gap-1 hover:underline"
@@ -177,7 +180,7 @@ export const SecurityUpdatePanel = ({
             </a>
           </div>
         ) : null}
-      </FramePanel>
-    </section>
+      </CardPanel>
+    </Card>
   );
 };

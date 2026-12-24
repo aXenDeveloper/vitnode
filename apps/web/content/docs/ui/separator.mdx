@@ -1,8 +1,10 @@
 ---
 title: Separator
-description: A thin horizontal or vertical line that separates content, with the right separator semantics built in.
+description: Separate sections with a horizontal line, put a label between options or divide items in a row.
 icon: Minus
 ---
+
+Use a separator when spacing alone leaves the boundary between groups unclear.
 
 ## Preview
 
@@ -10,46 +12,66 @@ icon: Minus
   name="separator"
   type={{
     orientation: {
-      description:
-        "Direction of the line. A vertical line takes the parent's full height.",
+      description: 'Horizontal lines fill the available width. Vertical lines are 18px tall.',
       type: 'horizontal | vertical',
       default: 'horizontal',
     },
+    label: {
+      description: 'Centers a label in a horizontal line. Long labels wrap.',
+      type: 'ReactNode',
+    },
+    decorative: {
+      description: 'Set to `false` for a section boundary that screen readers should announce.',
+      type: 'boolean',
+      default: 'true',
+    },
     className: {
-      description: 'Extra classes, such as a margin or a custom color.',
-      type: 'string',
+      description: 'Extra classes for the separator, such as `h-6` for a taller vertical line.',
+      type: 'string | ((state) => string)',
     },
     render: {
-      description: 'Element to render instead of the default `div`.',
-      type: 'ReactElement',
+      description: 'Replaces the default `div`.',
+      type: 'ReactElement | ((props, state) => ReactElement)',
     },
   }}
 />
 
 ## Usage
 
-```ts
+```tsx
 import { Separator } from '@vitnode/core/components/ui/separator'
+
+export const SignInOptions = () => (
+  <div className="flex flex-col gap-3">
+    <span>Email</span>
+    <Separator label="or" />
+    <span>Passkey</span>
+  </div>
+)
 ```
 
 ## Vertical
 
-A vertical separator takes the parent's full height, so give the row a
-height:
+A vertical separator centers itself in a row. Set its height to match taller controls.
 
 ```tsx
-<div className="flex h-5 items-center gap-4">
+<div className="flex items-center gap-3">
   <span>Forum</span>
-  <Separator orientation="vertical" />
+  <Separator className="h-6" orientation="vertical" />
   <span>Blog</span>
 </div>
 ```
 
 ## Accessibility
 
-It renders `role="separator"` with the matching `aria-orientation`, so screen
-readers know where one group ends.
+By default, screen readers read the label and skip the lines. Set
+`decorative={false}` to announce a section boundary with its orientation.
+A text label supplies the accessible name. For an icon, pass `aria-label`.
 
-## API Reference
+```tsx
+<Separator decorative={false} label="Earlier" />
+```
 
-[Base UI - Separator](https://base-ui.com/react/components/separator#api-reference)
+## API reference
+
+[Base UI Separator](https://base-ui.com/react/components/separator#api-reference)

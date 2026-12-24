@@ -19,6 +19,7 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
+import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import {
   useQueryClient,
   useSuspenseInfiniteQuery,
@@ -39,6 +40,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SlidingNumber } from "@/components/ui/sliding-number";
 import { useLastPresent } from "@/hooks/use-last-present";
 import { DragLift } from "@/lib/dnd/drag-lift";
 import {
@@ -55,6 +57,7 @@ import type {
   ModcpBoardStatus,
 } from "../modcp-query";
 import type { BoardOverride, BoardPerson } from "./board-moves";
+import type { BoardScope } from "./board-toolbar";
 
 import { assignReport, claimReport } from "../../moderation-mutations";
 import {
@@ -68,8 +71,12 @@ import {
   ResolveReportForm,
   useReportFailure,
 } from "../report-forms";
-import { StatusLozenge } from "../report-tone";
-import { BOARD_CARD_CLASS, BoardCard, BoardCardBody } from "./board-card";
+import {
+  BOARD_CARD_CLASS,
+  BoardCard,
+  BoardCardBody,
+  BoardStatusIcon,
+} from "./board-card";
 import {
   boardColumns,
   columnCount,
@@ -77,6 +84,7 @@ import {
   planBoardMove,
   slotIndex,
 } from "./board-moves";
+import { BoardToolbar } from "./board-toolbar";
 
 const COLUMN_PREFIX = "column-";
 
@@ -177,24 +185,33 @@ const DropSlot = ({ height, hint }: { height: number; hint: string }) => (
 
 const BoardColumn = ({
   count,
+  draggable,
   hasMore,
   isLoadingMore,
+  list,
   onLoadMore,
   onMove,
+  onSelect,
   rows,
+  selectedId,
   slot,
   status,
 }: {
   count: number;
+  draggable: boolean;
   hasMore: boolean;
   isLoadingMore: boolean;
+  list: boolean;
   onLoadMore: () => void;
   onMove: (row: ModcpBoardReport, to: ModcpBoardStatus) => void;
+  onSelect: (id: number) => void;
   rows: ModcpBoardReport[];
+  selectedId?: number;
   slot: null | { height: number; hint: string; index: number };
   status: ModcpBoardStatus;
 }) => {
   const t = useTranslations("core.moderation.modcp.reports.board");
+  const statusLabel = useTranslations("core.moderation.statuses");
   const headingId = React.useId();
   const { setNodeRef } = useDroppable({ id: `${COLUMN_PREFIX}${status}` });
   const slotElement =
@@ -206,16 +223,24 @@ const BoardColumn = ({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "bg-muted/50 flex min-w-0 flex-col gap-2 rounded-xl p-2 ring-2 ring-transparent transition-[box-shadow,background-color] duration-150 ease-out motion-reduce:transition-none",
+        "bg-muted/65 text-foreground flex min-w-0 flex-col gap-1 rounded-xl p-1 ring-2 ring-transparent transition-[box-shadow,background-color] duration-150 ease-out motion-reduce:transition-none",
         slot !== null && "bg-primary/5 ring-primary/20",
       )}
       ref={setNodeRef}
     >
-      <h2 className="flex items-center gap-2 px-1 py-1" id={headingId}>
-        <StatusLozenge status={status} />
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {count}
-        </span>
+      <h2
+        className={cn(
+          "text-muted-foreground flex min-h-9 items-center gap-2 px-2 text-xs font-medium tracking-wide uppercase",
+          !list && "justify-between",
+        )}
+        id={headingId}
+      >
+        <BoardStatusIcon status={status} />
+        {statusLabel(status)}
+        <SlidingNumber
+          className="bg-foreground/5 text-muted-foreground h-5 min-w-5 justify-center rounded-md px-1.5"
+          value={count}
+        />
       </h2>
 
       {rows.length === 0 && slot === null ? (
@@ -223,11 +248,25 @@ const BoardColumn = ({
           {t("nothing_here")}
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul
+          className={cn(
+            "grid min-w-0 gap-1",
+            !draggable &&
+              !list &&
+              "@md/board:grid-cols-2 @min-[39rem]/board:grid-cols-3",
+          )}
+        >
           {rows.map((row, index) => (
             <React.Fragment key={row.id}>
               {slot?.index === index ? slotElement : null}
-              <BoardCard onMove={onMove} row={row} />
+              <BoardCard
+                draggable={draggable}
+                list={list}
+                onMove={onMove}
+                onSelect={onSelect}
+                row={row}
+                selected={selectedId === row.id}
+              />
             </React.Fragment>
           ))}
           {slot !== null && slot.index >= rows.length ? slotElement : null}
@@ -236,12 +275,13 @@ const BoardColumn = ({
 
       {hasMore ? (
         <Button
-          className="self-start"
+          className="w-full"
           isLoading={isLoadingMore}
           onClick={onLoadMore}
           size="sm"
           variant="ghost"
         >
+          <CaretDownIcon aria-hidden />
           {t("show_more")}
         </Button>
       ) : null}
@@ -306,9 +346,13 @@ const BoardDialog = ({
 export const ModcpReportsBoard = ({
   filter,
   me,
+  onSelect,
+  selectedId,
 }: {
   filter: ModcpBoardFilter;
   me: BoardPerson;
+  onSelect: (id: number) => void;
+  selectedId?: number;
 }) => {
   const t = useTranslations("core.moderation");
   const queryClient = useQueryClient();
@@ -329,6 +373,8 @@ export const ModcpReportsBoard = ({
     new: newColumn,
   };
 
+  const [scope, setScope] = React.useState<BoardScope>("all");
+  const [list, setList] = React.useState(false);
   const [overrides, setOverrides] = React.useState<
     ReadonlyMap<number, BoardOverride>
   >(() => new Map());
@@ -347,6 +393,18 @@ export const ModcpReportsBoard = ({
     new: newColumn.data.pages.flatMap(page => page.items),
   };
   const columns = boardColumns({ loaded, overrides });
+  const countFor = (status: ModcpBoardStatus) =>
+    columnCount({
+      loaded,
+      overrides,
+      status,
+      total: queries[status].data.pages[0]?.total ?? 0,
+    });
+  const counts = {
+    done: countFor("done"),
+    in_progress: countFor("in_progress"),
+    new: countFor("new"),
+  };
   const allRows = [...columns.new, ...columns.in_progress, ...columns.done];
   const active =
     activeId === null
@@ -533,33 +591,43 @@ export const ModcpReportsBoard = ({
         onDragStart={onDragStart}
         sensors={sensors}
       >
-        <div className="@container/board">
+        <div className="@container/board flex min-w-0 flex-col gap-3">
+          <BoardToolbar
+            counts={counts}
+            list={list}
+            onListChange={setList}
+            onScopeChange={setScope}
+            scope={scope}
+          />
           <div
-            className="grid items-start gap-3 @2xl/board:grid-cols-3"
+            className={cn(
+              "grid min-w-0 items-start gap-2",
+              scope === "all" && !list && "@min-[39rem]/board:grid-cols-3",
+            )}
             ref={boardRef}
           >
             {MODCP_BOARD_STATUSES.map(status => {
+              if (scope !== "all" && status !== scope) return null;
               const query = queries[status];
               const rows = columns[status];
 
               return (
                 <BoardColumn
-                  count={columnCount({
-                    loaded,
-                    overrides,
-                    status,
-                    total: query.data.pages[0]?.total ?? 0,
-                  })}
+                  count={counts[status]}
+                  draggable={scope === "all" && !list}
                   hasMore={query.hasNextPage}
                   isLoadingMore={query.isFetchingNextPage}
                   key={status}
+                  list={list}
                   onLoadMore={() => {
                     void query.fetchNextPage();
                   }}
                   onMove={(row, to) => {
                     void move(row, to);
                   }}
+                  onSelect={onSelect}
                   rows={rows}
+                  selectedId={selectedId}
                   slot={
                     showsSlot && overStatus === status
                       ? {
@@ -588,7 +656,7 @@ export const ModcpReportsBoard = ({
                   DRAG_OVERLAY_LIFT_CLASS,
                 )}
               >
-                <BoardCardBody row={active} />
+                <BoardCardBody list={list} row={active} />
               </div>
             </DragLift>
           )}

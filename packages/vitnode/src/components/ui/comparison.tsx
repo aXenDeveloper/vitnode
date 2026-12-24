@@ -271,7 +271,7 @@ function Comparison({
           aria-valuenow={valueNow}
           aria-valuetext={`${valueNow}%`}
           className={cn(
-            "group/comparison focus-visible:ring-ring/50 relative isolate w-full touch-pan-y overflow-hidden outline-none select-none focus-visible:ring-3",
+            "group/comparison focus-visible:outline-ring relative isolate w-full touch-pan-y overflow-hidden select-none focus-visible:outline-2 focus-visible:outline-offset-2",
             mode === "drag" && !disabled && "cursor-ew-resize",
             isDragging && "cursor-grabbing",
             disabled && "opacity-60",

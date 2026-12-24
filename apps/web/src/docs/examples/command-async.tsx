@@ -7,7 +7,7 @@ import {
   CommandItem,
   CommandList,
 } from '@vitnode/core/components/ui/command'
-import { Spinner } from '@vitnode/core/components/ui/spinner'
+import { Skeleton } from '@vitnode/core/components/ui/skeleton'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -57,7 +57,7 @@ export default function CommandAsyncExample() {
 
   return (
     <Command
-      className="not-prose w-full rounded-xl border shadow-md"
+      className="not-prose w-full max-w-150"
       label="Search members"
       shouldFilter={false}
     >
@@ -68,13 +68,24 @@ export default function CommandAsyncExample() {
       />
       <CommandList aria-busy={isLoading}>
         {isLoading ? (
-          <div className="flex items-center justify-center gap-2 py-6 text-sm">
-            <Spinner />
-            Searching…
+          <div role="status">
+            <span className="sr-only">Searching…</span>
+            <Skeleton className="my-2 h-4 w-16" />
+            {results.map((member) => (
+              <div
+                className="flex min-h-10 items-center gap-2.5 px-2.5 pointer-coarse:min-h-11"
+                key={member.id}
+              >
+                <Skeleton className="size-6 rounded-full" />
+                <Skeleton className="h-4 w-1/3" />
+              </div>
+            ))}
           </div>
         ) : (
           <>
-            <CommandEmpty>No members match “{search}”.</CommandEmpty>
+            <CommandEmpty>
+              No members match “{search}”. Try a shorter name.
+            </CommandEmpty>
             <CommandGroup heading="Members">
               {results.map((member) => (
                 <CommandItem

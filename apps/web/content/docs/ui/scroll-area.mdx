@@ -1,17 +1,20 @@
 ---
 title: Scroll Area
-description: A vertical scroll container with a scrollbar that fades in on use and soft edges that hint at more content.
+description: Scroll a list or a wide row with slim, draggable scrollbars and soft fades that show where more content sits.
 icon: Scroll
 ---
 
 ## Preview
+
+Scroll down through the packages, then sideways through the files. Lower the
+package count until the list fits and the vertical scrollbar disappears.
 
 <Playground
   name="scroll-area"
   type={{
     className: {
       description:
-        'Classes for the container. Give it a fixed height: everything taller scrolls.',
+        'Classes for the container. Set a height for a list or constrain the width for a row.',
       type: 'string',
     },
     children: {
@@ -23,19 +26,35 @@ icon: Scroll
 
 ## Usage
 
-```ts
+Give a list a fixed height. For a horizontal row, let the content grow wider
+than the container with `w-max`. Each axis gets a scrollbar only when it needs one.
+
+```tsx
 import { ScrollArea } from '@vitnode/core/components/ui/scroll-area'
+
+export const ProjectFiles = ({ files }: { files: string[] }) => (
+  <ScrollArea aria-label="Project files" className="w-full max-w-sm">
+    <ul className="flex w-max gap-2 p-4">
+      {files.map((file) => (
+        <li key={file}>{file}</li>
+      ))}
+    </ul>
+  </ScrollArea>
+)
 ```
 
 ## Behavior
 
-- The scrollbar stays hidden until you scroll or hover, then fades out again.
-- The top or bottom edge fades whenever there's more to scroll that way.
-- The edge fade drops while the viewport has keyboard focus, so the focus ring
-  is never masked.
-- It only renders a vertical scrollbar, and the edge fade is vertical too. For
-  horizontal rows, use [Scroll Fade](/docs/ui/scroll-fade).
+- Hover or scroll to reveal the bar. Drag the thumb to move through the content,
+  or press the track to move one page toward the pointer.
+- Each fade shrinks as you reach its edge. Keyboard focus clears the fades so
+  the outline stays visible.
+- Tab reaches the viewport only when content overflows. Use the arrow keys to
+  scroll. Give each viewport a name with `aria-label` or `aria-labelledby`.
+- With reduced motion, the bars change instantly and track presses skip the glide.
 
-## API Reference
+For edge fades on an existing scroll container, use [Scroll Fade](/docs/ui/scroll-fade).
 
-[Base UI - Scroll Area](https://base-ui.com/react/components/scroll-area#api-reference)
+## API reference
+
+[Base UI Scroll Area](https://base-ui.com/react/components/scroll-area#api-reference)

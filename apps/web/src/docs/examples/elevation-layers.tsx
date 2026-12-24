@@ -32,7 +32,7 @@ const LEVELS = [
   {
     id: 'dialog',
     label: 'Dialog',
-    radius: 'rounded-xl',
+    radius: 'rounded-md',
     shadow: 'shadow-xl + scrim',
     surface: 'popover',
   },
@@ -77,7 +77,7 @@ export default function ElevationLayers() {
           className={`bg-background text-foreground flex flex-col gap-3 rounded-lg border p-3 transition-[outline-color] ${highlight(active === 'page')}`}
         >
           <div
-            className={`bg-card text-card-foreground ring-foreground/10 flex flex-col gap-3 rounded-xl p-3 shadow-xs ring-1 ${highlight(active === 'card')}`}
+            className={`bg-card text-card-foreground ring-border flex flex-col gap-3 rounded-xl p-3 shadow-xs ring-1 ${highlight(active === 'card')}`}
           >
             <div className="flex flex-col gap-1">
               <span className="text-sm font-medium">Release notes</span>
@@ -86,7 +86,7 @@ export default function ElevationLayers() {
               </span>
             </div>
             <div
-              className={`bg-popover text-popover-foreground ring-foreground/10 flex w-36 flex-col self-end rounded-lg p-1 shadow-lg ring-1 ${highlight(active === 'menu')}`}
+              className={`bg-popover text-popover-foreground ring-border flex w-36 flex-col self-end rounded-lg p-1 shadow-lg ring-1 ${highlight(active === 'menu')}`}
             >
               <span className="bg-accent text-accent-foreground rounded-sm px-2 py-1.5 text-sm">
                 Edit
@@ -97,9 +97,9 @@ export default function ElevationLayers() {
         </div>
 
         <div className="bg-background flex rounded-lg border p-3">
-          <div className="flex flex-1 items-center justify-center rounded-md bg-black/30 p-4 dark:bg-black/60">
+          <div className="flex flex-1 items-center justify-center rounded-md bg-black/20 p-4 dark:bg-black/60">
             <div
-              className={`bg-popover text-popover-foreground flex w-full max-w-56 flex-col gap-3 rounded-xl border p-4 shadow-xl ${highlight(active === 'dialog')}`}
+              className={`bg-popover text-popover-foreground flex w-full max-w-56 flex-col gap-3 rounded-md ring-muted p-4 shadow-xl ring-4 ${highlight(active === 'dialog')}`}
             >
               <div className="flex flex-col gap-1">
                 <span className="text-sm font-medium">Delete post?</span>

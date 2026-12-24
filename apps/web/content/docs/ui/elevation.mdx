@@ -1,19 +1,31 @@
 ---
 title: Radius & Elevation
-description: VitNode's corner radius scale, concentric corners, soft shadow scale and surface layers that show depth in light and dark mode.
+description: Choose corner radii and shadows for controls, panels and overlays.
 icon: Stack
 ---
 
-One variable sets every corner radius and a scale of soft shadows sets every
-height. In dark mode, surfaces get lighter as they rise.
+Use the size of the part to choose its corners. Use its position on the page to
+choose its shadow. Shared components already set both.
 
 ## Radius scale
 
-<Preview name="elevation-radius-scale" className="*:max-w-full" />
+<Preview name="elevation-radius-scale" className="min-h-0 *:max-w-full" />
 
-Every `rounded-*` class is a multiple of `--radius` (`0.75rem`). Change this
-one variable in `src/styles.css` and the whole UI gets rounder or sharper. Drag
-the slider to try it.
+Drag the slider to change the base radius. VitNode scales all seven sizes
+from `--radius`. The default is 0.75rem, or 12px at a 16px root.
+
+| Part | Class | Share of `--radius` |
+| --- | --- | --- |
+| Menu item or key | `rounded-sm` | 60% |
+| Button, field or standard dialog | `rounded-md` | 80% |
+| Menu or inner frame panel | `rounded-lg` | 100% |
+| Card, popover or framed dialog | `rounded-xl` | 140% |
+| Large panel | `rounded-2xl` | 180% |
+| Hero media | `rounded-3xl` | 220% |
+| Showcase block | `rounded-4xl` | 260% |
+
+To adjust the scale for your app, set the base radius after the theme import
+in `src/styles.css`.
 
 ```css
 :root {
@@ -23,47 +35,35 @@ the slider to try it.
 
 ## Corners nest
 
-<Preview name="elevation-concentric" className="*:max-w-full" />
+<Preview name="elevation-concentric" className="min-h-0 *:max-w-full" />
 
-Inner radius = outer radius − padding. If the inner box copies the outer
-radius, its corners bulge. That's why menus are `rounded-lg` with `p-1` and
-their items are `rounded-sm`.
-
-```tsx
-<div className="rounded-lg p-1">
-  <button className="rounded-sm px-2 py-1.5">Edit</button>
-</div>
-```
+Subtract the inset from the outer radius. A 12px corner around a 1px border
+and 4px of padding leaves 7px for the row. Stop at zero when the inset exceeds
+the outer radius.
 
 ## Shadow scale
 
-<Preview name="elevation-shadows" className="*:max-w-full" />
+<Preview name="elevation-shadows" className="min-h-0 *:max-w-full" />
 
-Shadows are soft and low-alpha. The higher something floats, the bigger its
-shadow. In dark mode they almost vanish, and surface color carries the depth
-instead.
+Use `shadow-xs` for a card or field, `shadow-lg` for a menu or popover and
+`shadow-xl` for a modal dialog. Keep rows inside a panel flat. Buttons and
+segmented controls provide their own highlights and shadows.
 
 ## Where things live
 
 <Preview name="elevation-layers" className="*:max-w-full" />
 
-Each level has its own surface, radius and shadow. In light mode the shadow
-carries the depth. In dark mode each layer gets lighter instead: `background` →
-`card` → `popover`. Dialogs share one scrim from `modal-scrim.ts`, so every
-modal dims the page the same way.
+Switch to dark mode and select each layer. The page, card and popover get
+progressively lighter. A dialog casts a deeper shadow than a menu. Its scrim
+dims the page.
 
-| Level             | Surface      | Radius       | Shadow                 |
-| ----------------- | ------------ | ------------ | ---------------------- |
-| Controls          | `bg-card`    | `rounded-md` | `shadow-xs`            |
-| Cards             | `bg-card`    | `rounded-xl` | `shadow-xs` + `ring-1` |
-| Menus and selects | `bg-popover` | `rounded-lg` | `shadow-lg` + `ring-1` |
-| Popovers          | `bg-popover` | `rounded-xl` | `shadow-lg` + `ring-1` |
-| Dialogs           | `bg-popover` | `rounded-xl` | `shadow-xl` + scrim    |
+Use the built-in portal for overlays. It places the popup outside clipping
+containers. Keep a sticky header below the overlay and use `isolate` to
+contain local stacking, such as a selected tab above its track.
 
 ## Border or shadow?
 
 <Preview name="elevation-border-shadow" className="*:max-w-full" />
 
-Content that stays in the page flow gets a hairline `border`. Anything that
-floats above it gets a shadow and a faint `ring-1 ring-foreground/10`, so it
-still has an edge in dark mode.
+Separate settings rows with a single border. Give floating content a
+`ring-1 ring-border` edge so its outline stays visible in dark mode.

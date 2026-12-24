@@ -1,10 +1,10 @@
-import { FolderSimpleIcon } from '@phosphor-icons/react/ssr'
+import { MagnifyingGlassIcon, PuzzlePieceIcon } from '@phosphor-icons/react/ssr'
 import {
   Avatar,
   AvatarFallback,
   AvatarImage,
 } from '@vitnode/core/components/ui/avatar'
-import { Button } from '@vitnode/core/components/ui/button'
+import { buttonVariants } from '@vitnode/core/components/ui/button'
 import {
   Empty,
   EmptyContent,
@@ -38,7 +38,7 @@ const mediaCode = (media: Values['media']): JsxNode =>
         props: { variant: 'icon' },
         children: [
           {
-            name: 'FolderSimpleIcon',
+            name: 'PuzzlePieceIcon',
             props: { 'aria-hidden': true, weight: 'duotone' },
           },
         ],
@@ -59,19 +59,21 @@ const mediaCode = (media: Values['media']): JsxNode =>
 
 export default definePlayground<Values>({
   initial: {
-    className: 'none',
+    className: 'border',
     compact: false,
     EmptyContent: true,
-    EmptyDescription: 'Start a fresh one or import a repository.',
-    EmptyTitle: 'No projects yet',
+    EmptyDescription:
+      'Install a plugin to add a blog, a forum or another feature to your site.',
+    EmptyTitle: 'No plugins yet',
     media: 'icon',
   },
+  stageClassName: '*:max-w-110',
   presetValues: { compact: true, EmptyContent: false, EmptyDescription: '' },
   presets: [
-    { label: 'icon', values: { EmptyTitle: 'No projects yet', media: 'icon' } },
+    { label: 'icon', values: { EmptyTitle: 'No plugins yet', media: 'icon' } },
     {
       label: 'default',
-      values: { EmptyTitle: 'Ada is offline', media: 'default' },
+      values: { EmptyTitle: 'No plugins yet', media: 'default' },
     },
   ],
   controls: {
@@ -95,13 +97,13 @@ export default definePlayground<Values>({
     <Empty
       className={cn(
         values.className === 'border' && 'border',
-        values.compact ? 'w-56 p-4 md:p-4' : 'w-md',
+        values.compact && 'min-h-29 w-32 p-4',
       )}
     >
       <EmptyHeader>
         {values.media === 'icon' ? (
           <EmptyMedia variant="icon">
-            <FolderSimpleIcon aria-hidden weight="duotone" />
+            <PuzzlePieceIcon aria-hidden weight="duotone" />
           </EmptyMedia>
         ) : (
           <EmptyMedia>
@@ -111,14 +113,20 @@ export default definePlayground<Values>({
             </Avatar>
           </EmptyMedia>
         )}
-        <EmptyTitle>{values.EmptyTitle || 'Nothing here yet'}</EmptyTitle>
+        <EmptyTitle>{values.EmptyTitle || 'No plugins yet'}</EmptyTitle>
         {values.EmptyDescription ? (
           <EmptyDescription>{values.EmptyDescription}</EmptyDescription>
         ) : null}
       </EmptyHeader>
       {values.EmptyContent ? (
         <EmptyContent>
-          <Button>Create project</Button>
+          <a
+            className={buttonVariants({ size: 'sm', variant: 'secondary' })}
+            href="/plugins"
+          >
+            <MagnifyingGlassIcon aria-hidden weight="duotone" />
+            Browse plugins
+          </a>
         </EmptyContent>
       ) : null}
     </Empty>
@@ -133,7 +141,7 @@ export default definePlayground<Values>({
           mediaCode(values.media),
           {
             name: 'EmptyTitle',
-            children: [values.EmptyTitle || 'Nothing here yet'],
+            children: [values.EmptyTitle || 'No plugins yet'],
           },
           values.EmptyDescription
             ? { name: 'EmptyDescription', children: [values.EmptyDescription] }
@@ -142,7 +150,25 @@ export default definePlayground<Values>({
       },
       values.EmptyContent && {
         name: 'EmptyContent',
-        children: [{ name: 'Button', children: ['Create project'] }],
+        children: [
+          {
+            name: 'a',
+            props: {
+              className: {
+                expression:
+                  "buttonVariants({ size: 'sm', variant: 'secondary' })",
+              },
+              href: '/plugins',
+            },
+            children: [
+              {
+                name: 'MagnifyingGlassIcon',
+                props: { 'aria-hidden': true, weight: 'duotone' },
+              },
+              'Browse plugins',
+            ],
+          },
+        ],
       },
     ],
   }),

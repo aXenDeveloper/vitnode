@@ -16,7 +16,7 @@ icon: AppWindow
     },
     framed: {
       description:
-        'Removes the outer padding and hides the corner close button by default. Supply a Frame with a dismissal action in FrameFooter.',
+        'Removes the outer padding and hides the corner close button by default. Use a secondary Card with a dismissal action in CardFooter.',
       type: 'boolean',
       default: 'false',
     },
@@ -49,9 +49,9 @@ import {
 Always add a `DialogTitle`. It names the dialog for screen readers.
 
 For a single task such as verifying an account, use `<DialogContent framed>`
-with a [Frame](/docs/ui/frame) inside. Center the icon, title and description in
-`FramePanel`. Put `DialogCancel` (a translated Cancel link) or your own
-`DialogClose` in `FrameFooter`. With `AutoForm`, use a custom `layout` to place
+with a [Card](/docs/ui/card#variants) set to `variant="secondary"`. Center the
+icon, title and description in `CardPanel`. Put `DialogCancel` (a translated Cancel link) or your own
+`DialogClose` in `CardFooter`. With `AutoForm`, use a custom `layout` to place
 the submit button inside the panel.
 
 ## Forms

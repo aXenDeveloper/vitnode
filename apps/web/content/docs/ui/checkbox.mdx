@@ -6,6 +6,10 @@ icon: CheckSquare
 
 ## Preview
 
+Choose **Mixed** to show a partial selection, then click the checkbox or press
+Space. Both the check and the dash draw over the primary color. With reduced
+motion, the mark changes immediately.
+
 <Playground
   name="checkbox"
   type={{
@@ -24,7 +28,7 @@ icon: CheckSquare
       type: '(checked: boolean, eventDetails) => void',
     },
     indeterminate: {
-      description: 'Draws a dash, for "some selected".',
+      description: 'Shows a dash when only some items are selected. Takes precedence over `checked`.',
       type: 'boolean',
       default: 'false',
     },
@@ -34,7 +38,7 @@ icon: CheckSquare
       default: 'false',
     },
     'aria-invalid': {
-      description: 'Turns it red. Point `aria-describedby` at the error.',
+      description: 'Adds a red ring. Point `aria-describedby` at the error.',
       type: 'boolean',
     },
   }}
@@ -95,6 +99,10 @@ import { Label } from '@vitnode/core/components/ui/label'
 
 ## States
 
+For a “Select all” checkbox, set `checked` when every item is selected and
+`indeterminate` when only some are selected. Derive both from the selection
+so the dash clears when you select or clear all items.
+
 To dim the label of a `disabled` checkbox too, add `data-disabled` to the
 parent [Field](/docs/ui/field). For an error, set `aria-invalid` and point
 `aria-describedby` at the message.
@@ -109,8 +117,8 @@ parent [Field](/docs/ui/field). For an error, set `aria-invalid` and point
 </Field>
 ```
 
-Every checkbox needs a label. The hit area reaches beyond the box for easier
-tapping on phones.
+Every checkbox needs a label. The 16px box grows to 20px on touch screens.
+Both sizes have a 44×44px hit area.
 
 ## Props
 

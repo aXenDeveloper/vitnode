@@ -120,13 +120,13 @@ const definition = defineChart({
       x: 'month',
       y: 'visitors',
       color: 'device',
-      layout: group(),
-      radius: 4,
+      layout: group({ padding: 0.1 }),
+      radius: 3,
     }),
   ],
   scales: {
-    x: { scale: () => scaleBand().padding(0.2) },
-    y: { scale: scaleLinear, nice: true, grid: true, axis: false },
+    x: { scale: () => scaleBand().padding(0.32) },
+    y: { scale: scaleLinear, nice: true, grid: true, axis: { line: false, ticks: { count: 3, size: 0 } } },
   },
   color: chartColor(chartConfig),
   focus: 'group-x',
@@ -138,7 +138,7 @@ export const VisitorsChart = () => (
     <Chart
       ariaLabel="Visitors"
       definition={definition}
-      height={280}
+      height={208}
       renderTooltipBody={({ points }) => (
         <ChartTooltipContent points={points} />
       )}
@@ -250,7 +250,7 @@ const definition = defineChart({
   ],
   scales: {
     x: { scale: scalePoint },
-    y: { scale: scaleLinear, nice: true, grid: true, axis: false },
+    y: { scale: scaleLinear, nice: true, grid: true, axis: { line: false, ticks: { count: 3, size: 0 } } },
   },
   color: chartColor(chartConfig),
   gradients: (['downloads', 'upgrades'] as const).map((kind) => ({
@@ -258,8 +258,8 @@ const definition = defineChart({
     y1: 0,
     y2: 1,
     stops: [
-      { offset: 0.05, color: `var(--color-${kind})`, opacity: 0.8 },
-      { offset: 0.95, color: `var(--color-${kind})`, opacity: 0.1 },
+      { offset: 0.05, color: `var(--color-${kind})`, opacity: 0.28 },
+      { offset: 0.95, color: `var(--color-${kind})`, opacity: 0.02 },
     ],
   })),
   focus: 'group-x',
@@ -288,12 +288,12 @@ const definition = defineChart({
       x: 'day',
       y: 'responseTime',
       stroke: 'var(--color-responseTime)',
-      points: true,
+      points: false,
     }),
   ],
   scales: {
     x: { scale: () => scalePoint().padding(0.3) },
-    y: { scale: scaleLinear, nice: true, grid: true, axis: false },
+    y: { scale: scaleLinear, nice: true, grid: true, axis: { line: false, ticks: { count: 3, size: 0 } } },
   },
   focus: 'nearest-x',
   maxFocusDistance: Number.POSITIVE_INFINITY,
@@ -321,7 +321,7 @@ const definition = defineChart({
     polar({
       marks: [
         radialArc(pie(chartData, { value: 'threads' }), {
-          innerRadius: ({ radius }) => radius * 0.5,
+          innerRadius: ({ radius }) => radius * 0.72,
           color: 'category',
           key: 'category',
         }),
@@ -396,7 +396,7 @@ can read it. Put it inside `ChartContainer`, after the chart.
 
 ## Size
 
-`Chart` fills the container's width. Set its height with `height={280}` (a
+`Chart` fills the container's width. Set its height with `height={208}` (a
 fixed height, the safest choice for dashboards) or `aspectRatio={16 / 9}`
 (height follows the width).
 
@@ -417,7 +417,7 @@ import { RendererChart } from '@tanstack/charts/react/tooltip'
 import { chartTooltipMotion } from '@vitnode/core/components/ui/chart-utils'
 
 const renderer = motion({
-  transition: { type: 'tween', duration: 700, easing: 'ease-out' },
+  transition: { type: 'tween', duration: 300, easing: 'ease-out' },
 })
 
 const definition = defineChart({
@@ -430,7 +430,7 @@ const definition = defineChart({
   <RendererChart
     ariaLabel="Visitors"
     definition={definition}
-    height={280}
+    height={208}
     renderer={renderer}
     renderTooltipBody={({ points }) => <ChartTooltipContent points={points} />}
   />
@@ -472,7 +472,7 @@ Recharts code, such as shadcn/ui charts, maps to TanStack Charts like this:
 | `<ChartTooltip content={...} />`            | `tooltip` in the definition + `renderTooltipBody`      |
 | `<ChartLegend content={...} />`             | `<ChartLegend />`                                      |
 | `accessibilityLayer`, `title`, `desc`       | `ariaLabel`, `ariaDescription` (keyboard is always on) |
-| `ChartContainer className="aspect-video"`   | `<Chart height={280} />` or `aspectRatio={16 / 9}`     |
+| `ChartContainer className="aspect-video"`   | `<Chart height={208} />` or `aspectRatio={16 / 9}`     |
 
 There is no `ChartTooltip` or `ChartLegendContent`. Configure the tooltip in the
 definition and render `ChartLegend` directly.

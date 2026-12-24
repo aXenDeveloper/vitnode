@@ -12,7 +12,11 @@ export const Card = ({
   ...props
 }: React.ComponentProps<typeof FumadocsCard>) => (
   <FumadocsCard
-    className={cn(href && 'hover:border-fd-primary/60', className)}
+    className={cn(
+      'bg-card text-card-foreground border-border ease-fluid rounded-xl shadow-xs transition-[box-shadow,border-color] duration-150',
+      href && 'hover:border-input hover:shadow-sm',
+      className,
+    )}
     href={href}
     icon={icon ? <span className="text-fd-primary flex">{icon}</span> : null}
     title={

@@ -107,11 +107,12 @@ const fetchMyProfileFields = async () => {
 
 export type MyProfileFields = Awaited<ReturnType<typeof fetchMyProfileFields>>;
 
-/** The signed-in member's own custom fields, for the Edit profile sheet. */
-export const myProfileFieldsQueryOptions = () =>
+/** The signed-in member's own custom fields for inline editing. */
+export const myProfileFieldsQueryOptions = (userId: number) =>
   queryOptions({
     queryFn: fetchMyProfileFields,
-    queryKey: myProfileFieldsQueryKey(),
+    queryKey: [...myProfileFieldsQueryKey(), userId] as const,
+    refetchOnWindowFocus: false,
     retry: false,
-    staleTime: 0,
+    staleTime: RECORD_STALE_TIME,
   });

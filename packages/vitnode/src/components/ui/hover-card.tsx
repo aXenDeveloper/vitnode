@@ -2,6 +2,9 @@ import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card
 import { cn } from "cn";
 import React from "react";
 
+import { AutoHeight } from "./auto-height";
+import { popupMotionClassName, popupSurfaceClassName } from "./menu-styles";
+
 /**
  * Connects one `HoverCard` to triggers rendered anywhere else in the tree, so
  * a list of many triggers shares a single card instead of mounting one per
@@ -62,14 +65,15 @@ function HoverCardTrigger<Payload>(
 }
 
 /**
- * The card popup, rendered in a portal; centered against the trigger by
- * default.
+ * Opens 8px below the start of the trigger and flips to stay on screen.
+ * Override the default width with a width utility. The available space
+ * bounds the popup and taller previews scroll within it.
  */
 function HoverCardContent({
   className,
   side,
-  sideOffset = 4,
-  align = "center",
+  sideOffset = 8,
+  align = "start",
   alignOffset = 0,
   anchor,
   ...props
@@ -84,13 +88,16 @@ function HoverCardContent({
         align={align}
         alignOffset={alignOffset}
         anchor={anchor}
-        className="ease-fluid isolate z-50 h-(--positioner-height,auto) w-(--positioner-width,auto) has-data-transitioning:transition-[top,right,bottom,left] has-data-transitioning:duration-200 motion-reduce:transition-none"
+        className="ease-fluid isolate z-50 h-(--positioner-height,auto) w-(--positioner-width,auto) transition-none duration-250 motion-safe:has-data-transitioning:transition-[top,right,bottom,left]"
+        collisionPadding={8}
         side={side}
         sideOffset={sideOffset}
       >
         <PreviewCardPrimitive.Popup
           className={cn(
-            "bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid no-scrollbar z-50 h-(--popup-height,auto) max-h-(--available-height) w-64 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-xl p-4 text-sm shadow-lg ring-1 outline-hidden backdrop-blur-sm transition-[opacity,scale,translate,height] duration-200 will-change-[opacity,scale,translate] data-ending-style:scale-98 data-ending-style:opacity-0 data-ending-style:duration-120 data-ending-style:ease-in data-starting-style:scale-96 data-starting-style:opacity-0 data-[side=bottom]:data-ending-style:-translate-y-0.5 data-[side=bottom]:data-starting-style:-translate-y-1 data-[side=left]:data-ending-style:translate-x-0.5 data-[side=left]:data-starting-style:translate-x-1 data-[side=right]:data-ending-style:-translate-x-0.5 data-[side=right]:data-starting-style:-translate-x-1 data-[side=top]:data-ending-style:translate-y-0.5 data-[side=top]:data-starting-style:translate-y-1 motion-reduce:transition-none",
+            popupSurfaceClassName,
+            popupMotionClassName,
+            "no-scrollbar h-(--popup-height,auto) max-h-(--available-height) w-80 max-w-(--available-width) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl p-4 text-start text-sm wrap-anywhere outline-hidden has-data-[slot=hover-card-viewport]:h-auto data-open:data-instant:transition-none",
             className,
           )}
           data-slot="hover-card-content"
@@ -104,8 +111,9 @@ function HoverCardContent({
 /**
  * Wraps the content of a card shared by several triggers so switching between
  * them cross-fades the old content into the new one, nudged from the side the
- * new trigger sits on, while the card glides to it and eases to the new
- * height. Without it the content swaps instantly. Motion is skipped under
+ * new trigger sits on, while the card glides to it. The card also eases to a
+ * new height whenever its content resizes, such as when a preview loads.
+ * Without it the content swaps instantly. Motion is skipped under
  * `prefers-reduced-motion`.
  */
 function HoverCardViewport({
@@ -113,14 +121,16 @@ function HoverCardViewport({
   ...props
 }: React.ComponentProps<typeof PreviewCardPrimitive.Viewport>) {
   return (
-    <PreviewCardPrimitive.Viewport
-      className={cn(
-        "*:ease-fluid relative *:transition-[opacity,translate] *:duration-200 *:data-ending-style:opacity-0 *:data-ending-style:duration-150 *:data-previous:start-0 *:data-previous:top-0 *:data-previous:w-(--popup-width) *:data-starting-style:opacity-0 data-[activation-direction~=down]:*:data-ending-style:-translate-y-2 data-[activation-direction~=down]:*:data-starting-style:translate-y-2 data-[activation-direction~=left]:*:data-ending-style:translate-x-2 data-[activation-direction~=left]:*:data-starting-style:-translate-x-2 data-[activation-direction~=right]:*:data-ending-style:-translate-x-2 data-[activation-direction~=right]:*:data-starting-style:translate-x-2 data-[activation-direction~=up]:*:data-ending-style:translate-y-2 data-[activation-direction~=up]:*:data-starting-style:-translate-y-2 motion-reduce:*:transition-none",
-        className,
-      )}
-      data-slot="hover-card-viewport"
-      {...props}
-    />
+    <AutoHeight>
+      <PreviewCardPrimitive.Viewport
+        className={cn(
+          "*:ease-fluid relative *:transition-[opacity,translate] *:duration-250 *:data-ending-style:opacity-0 *:data-ending-style:duration-150 *:data-ending-style:ease-[cubic-bezier(0.25,0.46,0.45,0.94)] *:data-previous:start-0 *:data-previous:top-0 *:data-previous:w-full *:data-starting-style:opacity-0 data-[activation-direction~=down]:*:data-ending-style:-translate-y-2 data-[activation-direction~=down]:*:data-starting-style:translate-y-2 data-[activation-direction~=left]:*:data-ending-style:translate-x-2 data-[activation-direction~=left]:*:data-starting-style:-translate-x-2 data-[activation-direction~=right]:*:data-ending-style:-translate-x-2 data-[activation-direction~=right]:*:data-starting-style:translate-x-2 data-[activation-direction~=up]:*:data-ending-style:translate-y-2 data-[activation-direction~=up]:*:data-starting-style:-translate-y-2 motion-reduce:*:transition-none",
+          className,
+        )}
+        data-slot="hover-card-viewport"
+        {...props}
+      />
+    </AutoHeight>
   );
 }
 

@@ -686,6 +686,7 @@
           "legal": "Dokumenty prawne"
         },
         "user_bar": {
+          "administrator": "Administrator",
           "debug": "Panel debugowania",
           "home_page": "Strona główna",
           "log_out": "Wyloguj się",
@@ -4057,7 +4058,7 @@
         "edit_named": "Edytuj kategorię {name}",
         "add_field": "Dodaj pole do kategorii {name}",
         "name": "Nazwa kategorii",
-        "desc": "Ten nagłówek grupuje pola w edycji profilu i na profilach użytkowników.",
+        "desc": "Ten nagłówek grupuje pola w ustawieniach profilu i na profilach użytkowników.",
         "save": "Zapisz zmiany",
         "created": "Dodano kategorię",
         "created_desc": "Możesz teraz dodać pola do tej kategorii.",
@@ -4190,7 +4191,7 @@
         "submit_create": "Dodaj pole",
         "submit_edit": "Zapisz zmiany",
         "created": "Pole dodane",
-        "created_desc": "Użytkownicy mogą je już uzupełnić w Edycji profilu.",
+        "created_desc": "Użytkownicy mogą je już uzupełnić w sekcji Ustawienia → Profil.",
         "updated": "Pole zapisane",
         "updated_desc": "Profile i formularze od razu pokazują zmianę.",
         "error": "Nie udało się zapisać pola",
@@ -4239,7 +4240,7 @@
         },
         "sees": "Widzi",
         "hidden": "Ukryte",
-        "member_edits": "Użytkownicy uzupełniają je w Edycji profilu.",
+        "member_edits": "Użytkownicy uzupełniają je w sekcji Ustawienia → Profil.",
         "member_required": "Użytkownicy muszą je uzupełnić przy zapisie profilu.",
         "staff_edits": "Uzupełnia je tylko zespół, na stronie użytkownika w AdminCP."
       },
@@ -4385,7 +4386,7 @@
         },
         "nav": {
           "devices": "Urządzenia",
-          "overview": "Przegląd",
+          "overview": "Profil",
           "security": "Bezpieczeństwo",
           "sso": "Połączone konta",
           "notifications": "Powiadomienia",
@@ -4409,6 +4410,8 @@
           "personalTitle": "Dane osobowe",
           "phone": "Telefon",
           "profileTitle": "Profil",
+          "profileDesc": "Zmień dane osobowe i strefę czasową.",
+          "avatar": "Zdjęcie profilowe",
           "realName": "Imię i nazwisko na profilu",
           "realNameHidden": "Ukryte",
           "realNameShown": "Widoczne na profilu",
@@ -5692,6 +5695,16 @@
       "cancel": "Anuluj",
       "clear_filters": "Wyczyść filtry",
       "close": "Zamknij",
+      "card": {
+        "changed": "Co się zmieniło",
+        "largest": "Największy udział",
+        "period": "Okres",
+        "total": "Łącznie"
+      },
+      "textarea": {
+        "expand": "Powiększ pole tekstowe",
+        "collapse": "Zmniejsz pole tekstowe"
+      },
       "lightbox": {
         "title": "Przeglądarka obrazów",
         "open": "Otwórz obraz: {alt}",
@@ -5734,6 +5747,7 @@
       "comparison_slider": "Suwak porównania",
       "copied": "Skopiowano",
       "copy": "Kopiuj",
+      "copy_code": "Kopiuj kod",
       "copy_failed": "Nie udało się skopiować do schowka. Spróbuj zaznaczyć tekst.",
       "share": {
         "title": "Udostępnij",
@@ -5960,6 +5974,12 @@
         "bold": "Pogrubienie",
         "bullet_list": "Lista punktowana",
         "code_block": "Blok kodu",
+        "code_filename": "Nazwa pliku",
+        "code_language": "Język kodu",
+        "code_language_empty": "Żaden język nie pasuje do wyszukiwania. Spróbuj innego słowa.",
+        "code_language_search": "Szukaj języka…",
+        "code_line_numbers": "Numery wierszy",
+        "code_plain_text": "Zwykły tekst",
         "color": {
           "label": "Kolor tekstu",
           "remove": "Usuń kolor"
@@ -6065,7 +6085,7 @@
       },
       "file": {
         "any_format": "Dowolny typ pliku",
-        "drop": "Upuść plik tutaj lub wybierz go z urządzenia",
+        "drop": "Upuść plik tutaj lub <browse>wybierz go z urządzenia</browse>",
         "errors": {
           "too_large": "Ten plik ma {size}. Wybierz plik do {max}.",
           "wrong_format": "„{value}” to nieobsługiwany format. Użyj: {formats}.",
@@ -6086,8 +6106,8 @@
         "removed": "Plik usunięty",
         "removed_desc": "Pliku {name} nie ma już w tym polu.",
         "undo": "Cofnij",
-        "count": "{used} z {max} plików",
-        "drop_many": "Upuść pliki tutaj lub wybierz je z urządzenia",
+        "count": "<number>{used}</number> z {max} plików",
+        "drop_many": "Upuść pliki tutaj lub <browse>wybierz je z urządzenia</browse>",
         "remove_named": "Usuń {name}",
         "reorder": "Zmień kolejność: {name}",
         "reorder_instructions": "Naciśnij Spację lub Enter, aby podnieść plik. Przesuwaj go strzałkami. Naciśnij ponownie Spację lub Enter, aby upuścić go w nowym miejscu, albo Escape, aby anulować.",
@@ -6096,7 +6116,14 @@
         "reorder_ended": "Upuszczono {name} na pozycji {position} z {total}.",
         "reorder_cancelled": "Anulowano zmianę kolejności. {name} wraca na pozycję {position} z {total}.",
         "stored": "Zapisany plik",
-        "limit_reached": "Osiągnięto limit plików"
+        "limit_reached": "Osiągnięto limit plików",
+        "release": "Upuść tutaj",
+        "remaining": "Pozostało <number>{seconds}</number> s",
+        "finishing": "Kończenie…",
+        "uploaded_count": "Przesłano <done>{count}</done> z <all>{total}</all>",
+        "clear": "Wyczyść listę",
+        "cleared": "Pliki usunięte",
+        "cleared_desc": "Usunięto z pola {count, plural, one {# plik} few {# pliki} many {# plików} other {# pliku}}."
       },
       "go_back": "Wróć",
       "go_to_next_page": "Przejdź do następnej strony",
@@ -6130,6 +6157,8 @@
       },
       "opens_in_new_tab": "Otwiera się w nowej karcie",
       "more_navigation": "Więcej",
+      "breadcrumb": "Ścieżka nawigacji",
+      "breadcrumb_more": "Pokaż {count, plural, one {# ukryty poziom} few {# ukryte poziomy} many {# ukrytych poziomów} other {# ukrytego poziomu}}",
       "mobile_nav": {
         "label": "Nawigacja główna",
         "menu": "Menu",
@@ -6164,6 +6193,14 @@
       "register": "Zarejestruj się",
       "remove": "Usuń",
       "remove_named": "Usuń {name}",
+      "tag_input": {
+        "add": "Dodaj tag…",
+        "more": "Dodaj kolejny…",
+        "added": "Dodano {tags}.",
+        "removed": "Usunięto {tag}.",
+        "duplicate": "„{tag}” jest już na liście.",
+        "limit": "Osiągnięto limit {max}. Usuń tag, aby dodać kolejny."
+      },
       "results_not_found": "Brak wyników",
       "save": "Zapisz",
       "search_placeholder": "Szukaj…",
@@ -6175,6 +6212,10 @@
       "select_language": "Wybierz język",
       "select_option": "Wybierz opcję",
       "select_options": "Wybierz opcje",
+      "combobox": {
+        "move": "przejdź",
+        "toggle": "zmień wybór"
+      },
       "selected_count": "Zaznaczono: <number>{count}</number>",
       "submit": "Zapisz",
       "theme": {
@@ -6252,12 +6293,18 @@
           "desc": "Zostaną w Twojej skrzynce, ale nic nie będzie już wyróżnione jako nowe. Pojedyncze powiadomienia możesz później oznaczyć jako nieprzeczytane."
         }
       },
+      "stepper": {
+        "back": "Wstecz",
+        "continue": "Dalej",
+        "finish": "Zakończ",
+        "progress": "Krok <current></current> z {total}"
+      },
       "tab_has_errors": "Zawiera błędy",
       "calendar": {
         "previous_month": "Przejdź do poprzedniego miesiąca",
         "next_month": "Przejdź do następnego miesiąca",
         "month": "Wybierz miesiąc",
-        "year": "Wybierz rok",
+        "choose_year": "Wybierz rok",
         "navigation": "Nawigacja kalendarza",
         "week_number": "Tydzień {week}",
         "week_number_header": "Numer tygodnia",
@@ -6267,6 +6314,20 @@
         "presets": "Szybkie zakresy",
         "pick_range": "Wybierz datę początkową i końcową",
         "range_days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+        "yesterday": "Wczoraj",
+        "last_7_days": "Ostatnie 7 dni",
+        "last_30_days": "Ostatnie 30 dni",
+        "last_90_days": "Ostatnie 90 dni",
+        "this_month": "Ten miesiąc",
+        "last_month": "Poprzedni miesiąc",
+        "this_quarter": "Ten kwartał",
+        "year_to_date": "Od początku roku",
+        "compare": "Porównaj",
+        "off": "Bez porównania",
+        "previous": "Poprzedni okres",
+        "year": "Poprzedni rok",
+        "compared_with": "W porównaniu z {range}",
+        "clear_dates": "Wyczyść daty",
         "apply_range": "Zastosuj zakres"
       },
       "ai_assist": {
@@ -7770,6 +7831,11 @@
           "empty_desc": "Żadne zgłoszenia nie pasują do tych filtrów.",
           "unassigned": "Nieprzypisane",
           "board": {
+            "all": "Wszystkie",
+            "status": "Status zgłoszenia",
+            "view": "Widok zgłoszeń",
+            "columns": "Tablica",
+            "list": "Lista",
             "actions": "Akcje dla zgłoszenia #{id}",
             "drag": "Przenieś zgłoszenie #{id}",
             "extra_reports": "{count, plural, one {Jeszcze # zgłoszenie tej treści} few {Jeszcze # zgłoszenia tej treści} many {Jeszcze # zgłoszeń tej treści} other {Jeszcze # zgłoszenia tej treści}}",
@@ -7792,6 +7858,16 @@
           }
         },
         "detail": {
+          "preview": {
+            "open": "Otwórz zgłoszenie",
+            "retry": "Spróbuj ponownie",
+            "refresh_error": "Nie udało się odświeżyć zgłoszenia. Spróbuj ponownie, by zobaczyć ostatnie zmiany.",
+            "load_error": {
+              "title": "Nie udało się wczytać zgłoszenia",
+              "desc": "Sprawdź połączenie i spróbuj ponownie.",
+              "forbidden": "Nie masz już dostępu do tego zgłoszenia."
+            }
+          },
           "title": "Zgłoszenie #{id}",
           "snapshot": {
             "title": "Zgłoszona treść",
@@ -9312,6 +9388,12 @@
         "members": "Widoczne dla zalogowanych użytkowników",
         "owner": "Widzisz to tylko Ty i zespół",
         "staff": "Widzi to tylko zespół"
+      },
+      "audience_tip": {
+        "public": "Widzi to każdy, kto otworzy profil, nawet bez konta.",
+        "members": "Widzi to każdy, kto jest zalogowany na konto. Goście tego nie widzą.",
+        "owner": "Widzi to tylko właściciel profilu i uprawnione osoby z zespołu. Zespół to ludzie, którzy prowadzą tę stronę.",
+        "staff": "Widzą to tylko uprawnione osoby z zespołu. Zespół to ludzie, którzy prowadzą tę stronę."
       },
       "errors": {
         "invalid_type": "Ta odpowiedź nie pasuje do pola. Wpisz ją ponownie.",

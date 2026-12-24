@@ -49,7 +49,9 @@ describe("AdminUpdateNavBadges", () => {
   it("counts the available updates next to Plugins", () => {
     renderBadges(summary({ updatesAvailable: 3 }));
 
-    expect(screen.getByText("3")).toBeTruthy();
+    expect(
+      screen.getByText("3", { selector: "[data-slot=sliding-number-value]" }),
+    ).toBeTruthy();
     expect(screen.getByText(LABEL)).toBeTruthy();
   });
 

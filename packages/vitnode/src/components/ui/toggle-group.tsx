@@ -27,9 +27,9 @@ const ToggleGroupContext = React.createContext<
 
 // The touch insets keep each item's hit area at 44px tall on coarse pointers.
 const SEGMENTED_ITEM_SIZE = {
-  default: "h-8 px-3 pointer-coarse:after:-inset-y-1.5",
-  lg: "h-9 px-3.5 pointer-coarse:after:-inset-y-1",
-  sm: "h-7 px-2.5 pointer-coarse:after:-inset-y-2",
+  default: "h-7.5 px-3 pointer-coarse:after:-inset-y-1.75",
+  lg: "h-10.5 px-4 pointer-coarse:after:-inset-y-0.5",
+  sm: "h-6.5 px-2.5 pointer-coarse:after:-inset-y-2.25",
 } as const;
 
 const SelectionIndicator = ({
@@ -45,10 +45,10 @@ const SelectionIndicator = ({
     <m.span
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute inset-0 -z-10 rounded-[inherit] ring-1",
+        "pointer-events-none absolute inset-0 -z-10 rounded-[inherit]",
         segmented
-          ? "bg-background ring-foreground/10 dark:bg-input dark:ring-foreground/15 shadow-sm"
-          : "bg-input/60 ring-foreground/10 dark:bg-input shadow-xs ring-inset",
+          ? "bg-card dark:bg-input shadow-segment"
+          : "bg-accent ring-foreground/10 ring-1 ring-inset",
       )}
       data-slot="toggle-group-indicator"
       layoutId={layoutId}
@@ -63,7 +63,7 @@ const SelectionIndicator = ({
  * `size` apply to every item; `spacing` is the gap in spacing units (`0`, the
  * default, joins the items into one control). A single-select group with no
  * spacing renders as a segmented control, matching `Tabs`: a muted track with
- * a raised pill on the selected item, whatever its `variant`.
+ * a raised segment for the selected item in both variants.
  */
 function ToggleGroup({
   className,
@@ -103,7 +103,7 @@ function ToggleGroup({
       className={cn(
         "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-md data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch",
         segmented
-          ? "bg-muted ring-foreground/5 gap-0.5 rounded-lg p-0.5 ring-1"
+          ? "bg-muted text-muted-foreground gap-0.5 rounded-lg p-0.75"
           : "data-[spacing=0]:data-[variant=outline]:shadow-xs",
         className,
       )}
@@ -146,19 +146,19 @@ function ToggleGroupItem({
       className={cn(
         segmented
           ? cn(
-              "relative isolate shrink-0 rounded-md focus:z-10 focus-visible:z-10",
+              "relative isolate shrink-0 focus-visible:z-10",
               toggleVariants({ size: itemSize, variant: "default" }),
               SEGMENTED_ITEM_SIZE[itemSize],
-              "text-muted-foreground hover:text-foreground aria-pressed:text-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:shadow-none dark:aria-pressed:bg-transparent",
+              "aria-pressed:text-foreground rounded-md hover:bg-transparent focus-visible:-outline-offset-2 aria-pressed:bg-transparent aria-pressed:inset-ring-0",
             )
           : cn(
-              "shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:shadow-none focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pe-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:ps-1.5 group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:first:rounded-s-md group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:first:rounded-t-md group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:last:rounded-e-md group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:last:rounded-b-md group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:data-[variant=outline]:border-s-0 group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-s group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t",
+              "shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:shadow-none focus-visible:z-10 group-data-[spacing=0]/toggle-group:focus-visible:-outline-offset-2 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pe-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:ps-1.5 group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:first:rounded-s-md group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:first:rounded-t-md group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:last:rounded-e-md group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:last:rounded-b-md group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:data-[variant=outline]:border-s-0 group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-[orientation=horizontal]/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-s group-data-[orientation=vertical]/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t",
               toggleVariants({
                 variant: context.variant ?? variant,
                 size: context.size ?? size,
               }),
               indicatorId &&
-                "text-muted-foreground hover:text-foreground aria-pressed:text-foreground relative isolate aria-pressed:bg-transparent aria-pressed:shadow-none dark:aria-pressed:bg-transparent",
+                "text-muted-foreground hover:text-foreground aria-pressed:text-foreground relative isolate aria-pressed:bg-transparent aria-pressed:inset-ring-0",
             ),
         className,
       )}

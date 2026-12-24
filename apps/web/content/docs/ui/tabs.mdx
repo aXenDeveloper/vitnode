@@ -1,8 +1,11 @@
 ---
 title: Tabs
-description: Switch between panels with a sliding indicator, direction-aware panel transitions and an animated height.
+description: Switch between related panels with a segmented control.
 icon: Layout
 ---
+
+Click a tab or drag the raised segment to another tab. To pick a setting
+without changing panels, use a [Toggle Group](/docs/ui/toggle-group).
 
 ## Preview
 
@@ -11,7 +14,7 @@ icon: Layout
   type={{
     variant: {
       description:
-        'On `TabsList`: a filled pill on a muted track, or an underline.',
+        'Choose a raised segment on a muted track or an underline for `TabsList`.',
       type: 'default | line',
       default: 'default',
     },
@@ -60,39 +63,33 @@ import {
 } from '@vitnode/core/components/ui/tabs'
 ```
 
-## Motion
-
-Three parts move, on the same easing:
-
-| Part       | Motion                                                                                    |
-| ---------- | ----------------------------------------------------------------------------------------- |
-| Indicator  | Slides and resizes to the active tab. `TabsList` renders it.                              |
-| Panels     | Crossfade and drift in the direction of travel: a tab to the right enters from the right. |
-| Panel area | Animates its height, so the page or dialog doesn't jump.                                  |
-
-With reduced motion, nothing slides or resizes. Panels only crossfade.
-
-## TabsPanels is required
-
-`TabsPanels` measures the panels, animates the height and clips the outgoing
-panel. Always wrap `TabsContent` in it. Don't add padding: it carries its own,
-so focus rings aren't clipped.
-
-## Line variant
-
-An underline instead of a filled pill, with the same motion.
-
 ```tsx
-<TabsList variant="line">
+<Tabs defaultValue="profile">
+  <TabsList aria-label="Account settings">
+    <TabsTrigger value="profile">Profile</TabsTrigger>
+    <TabsTrigger value="security">Security</TabsTrigger>
+  </TabsList>
+  <TabsPanels>
+    <TabsContent value="profile">Display name and photo</TabsContent>
+    <TabsContent value="security">Password and sign-in methods</TabsContent>
+  </TabsPanels>
+</Tabs>
 ```
 
-## Vertical
+Give the list a name with `aria-label` or `aria-labelledby`. Match each trigger
+to its panel with the same `value`. Use `orientation="vertical"` on `Tabs` to
+stack the tabs beside the panels.
 
-Triggers stack beside the panels. The indicator and panels move up and down.
+## Interaction
 
-```tsx
-<Tabs defaultValue="general" orientation="vertical">
-```
+- Arrow keys move focus. Press **Enter** or **Space** to select the focused
+  tab. Set `activateOnFocus` on `TabsList` to select as focus moves.
+- Drag from the selected button to switch panels as you cross the other
+  buttons. Dragging skips disabled tabs and links.
+- The indicator glides from the previous selection. If you change direction,
+  it continues from its current position. Wrap the panels in `TabsPanels` to animate
+  height changes and clip the outgoing panel.
+- Keyboard selection is immediate. With reduced motion, only the panels fade.
 
 ## Keep panels mounted
 

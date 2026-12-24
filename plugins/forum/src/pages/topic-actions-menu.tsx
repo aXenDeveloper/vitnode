@@ -71,7 +71,7 @@ interface MenuProps {
  * keeps the right edge.
  */
 const HIDE_PROMPT_MORPH_CLASS =
-  "[clip-path:inset(-2rem_round_var(--radius-xl))] transition-[opacity,scale,clip-path] duration-200 data-starting-style:scale-100 data-starting-style:[clip-path:inset(0_0_calc(100%-var(--menu-height,100%))_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))] data-[side=top]:data-starting-style:[clip-path:inset(calc(100%-var(--menu-height,100%))_0_0_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))]";
+  "[clip-path:inset(-2rem_round_var(--radius-xl))] transition-[opacity,scale,translate,clip-path] data-starting-style:translate-none data-starting-style:scale-100 data-starting-style:[clip-path:inset(0_0_calc(100%-var(--menu-height,100%))_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))] data-[side=top]:data-starting-style:[clip-path:inset(calc(100%-var(--menu-height,100%))_0_0_calc(100%-var(--menu-width,100%))_round_var(--radius-lg))]";
 
 // Standalone menus have no page-level permission subscription to reuse.
 const StandaloneMenu = (props: MenuProps) => {

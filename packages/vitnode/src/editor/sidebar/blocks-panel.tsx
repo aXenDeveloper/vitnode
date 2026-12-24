@@ -3,8 +3,8 @@ import type { ReactElement } from "react";
 import {
   ColumnsIcon,
   CrosshairIcon,
-  DotsSixVerticalIcon,
   MagnifyingGlassIcon,
+  SquaresFourIcon,
   XIcon,
 } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
@@ -12,12 +12,14 @@ import { useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardPanel, CardTitle } from "@/components/ui/card";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { TooltipWithContent } from "@/components/ui/tooltip";
 
 import type {
   AreaCatalogEntry,
@@ -47,14 +49,7 @@ import { EditorPanelHeader } from "./panel-header";
 
 const CATALOG_ITEM_CLASS = cn(
   BLOCK_CATALOG_CARD_CLASS,
-  "group/entry focus-visible:border-ring focus-visible:ring-ring/50 enabled:hover:bg-muted/40 enabled:hover:border-input data-dragging:border-primary/50 cursor-grab border-solid transition-[background-color,border-color,opacity] duration-150 ease-out outline-none focus-visible:ring-3 enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 data-dragging:border-dashed data-dragging:opacity-50 motion-reduce:transition-none",
-);
-
-const DragHint = (): ReactElement => (
-  <DotsSixVerticalIcon
-    aria-hidden="true"
-    className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-focus-visible/entry:opacity-100 group-enabled/entry:group-hover/entry:opacity-100"
-  />
+  "group/entry enabled:hover:bg-muted/60 data-dragging:bg-primary/5 ease-fluid focus-visible:outline-ring cursor-grab transition-[background-color,opacity] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 enabled:active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 data-dragging:opacity-50 motion-reduce:transition-none",
 );
 
 const BlockCatalogItem = ({
@@ -85,7 +80,6 @@ const BlockCatalogItem = ({
         entry={entry}
         icon={<BlockGlyph icon={entry.icon} />}
       />
-      <DragHint />
     </button>
   );
 };
@@ -119,7 +113,6 @@ const AreaCatalogItem = ({
         entry={area}
         icon={<ColumnsIcon aria-hidden weight="duotone" />}
       />
-      <DragHint />
     </button>
   );
 };
@@ -145,17 +138,18 @@ const InsertTargetChip = (): null | ReactElement => {
           : t("insert_for", { zone: zoneDisplayName(insertTarget.zoneId) })}
       </span>
 
-      <Button
-        aria-label={t("insert_clear")}
-        className="text-primary hover:bg-primary/15 hover:text-primary"
-        onClick={() => {
-          setInsertTarget(null);
-        }}
-        size="icon-xs"
-        variant="ghost"
-      >
-        <XIcon aria-hidden />
-      </Button>
+      <TooltipWithContent text={t("insert_clear")}>
+        <Button
+          aria-label={t("insert_clear")}
+          onClick={() => {
+            setInsertTarget(null);
+          }}
+          size="icon-xs"
+          variant="ghost"
+        >
+          <XIcon aria-hidden />
+        </Button>
+      </TooltipWithContent>
     </div>
   );
 };
@@ -208,12 +202,13 @@ export const AvailableBlocksPanel = (): ReactElement => {
     <div className="flex flex-col">
       <EditorPanelHeader
         description={t("picker.hint")}
+        icon={<SquaresFourIcon aria-hidden weight="duotone" />}
         title={t("available_blocks")}
       >
         <InsertTargetChip />
       </EditorPanelHeader>
 
-      <div className="flex flex-col gap-5 p-4">
+      <div className="flex flex-col gap-3 px-3 pb-4">
         <div className="flex flex-col gap-2">
           <label className="sr-only" htmlFor={searchId}>
             {t("picker.search")}
@@ -221,7 +216,6 @@ export const AvailableBlocksPanel = (): ReactElement => {
 
           <InputGroup>
             <InputGroupInput
-              className="[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
               id={searchId}
               onChange={event => {
                 setQuery(event.target.value);
@@ -236,30 +230,30 @@ export const AvailableBlocksPanel = (): ReactElement => {
             </InputGroupAddon>
             {query.length > 0 && (
               <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  aria-label={t("picker.clear")}
-                  onClick={() => {
-                    setQuery("");
-                    inputRef.current?.focus();
-                  }}
-                  size="icon-xs"
-                >
-                  <XIcon aria-hidden />
-                </InputGroupButton>
+                <TooltipWithContent text={t("picker.clear")}>
+                  <InputGroupButton
+                    aria-label={t("picker.clear")}
+                    onClick={() => {
+                      setQuery("");
+                      inputRef.current?.focus();
+                    }}
+                    size="icon-xs"
+                  >
+                    <XIcon aria-hidden />
+                  </InputGroupButton>
+                </TooltipWithContent>
               </InputGroupAddon>
             )}
           </InputGroup>
         </div>
 
-        {groups.length > 0 ? (
-          <div className="flex flex-col gap-5">
-            {groups.map(group => (
-              <section className="flex flex-col gap-2" key={group.id}>
-                <h3 className="text-muted-foreground text-xs leading-relaxed font-medium tracking-wider uppercase">
-                  {group.label}
-                </h3>
-
-                <ul className="flex flex-col gap-2">
+        {groups.length > 0
+          ? groups.map(group => (
+              <Card key={group.id} render={<section />} variant="secondary">
+                <CardHeader>
+                  <CardTitle render={<h3 />}>{group.label}</CardTitle>
+                </CardHeader>
+                <CardPanel render={<ul />}>
                   {group.kind === "layout" ? (
                     <li>
                       <AreaCatalogItem area={group.area} />
@@ -271,11 +265,10 @@ export const AvailableBlocksPanel = (): ReactElement => {
                       </li>
                     ))
                   )}
-                </ul>
-              </section>
-            ))}
-          </div>
-        ) : null}
+                </CardPanel>
+              </Card>
+            ))
+          : null}
 
         {notice === null ? null : (
           <p

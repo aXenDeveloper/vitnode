@@ -28,9 +28,9 @@ const HeaderSearchSkeleton = () => {
   return (
     <div
       aria-busy
-      className="bg-muted ring-border rounded-xl p-1 shadow-2xl ring-1"
+      className="bg-muted ring-border rounded-xl p-1 shadow-xl ring-1"
     >
-      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 ring-1 sm:h-16 sm:px-5">
+      <div className="bg-popover ring-border flex h-14 items-center gap-3 rounded-lg px-4 shadow-xs ring-1 sm:h-16 sm:px-5">
         <MagnifyingGlassIcon
           aria-hidden
           className="text-muted-foreground size-5 shrink-0 sm:size-6"

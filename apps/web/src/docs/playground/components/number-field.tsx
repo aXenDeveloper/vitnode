@@ -6,7 +6,6 @@ import {
   NumberFieldInput,
   NumberFieldScrubArea,
 } from '@vitnode/core/components/ui/number-field'
-import { cn } from 'cn'
 import React from 'react'
 
 import { definePlayground, unlessDefault } from '../shell'
@@ -25,7 +24,8 @@ interface Values extends Record<string, unknown> {
   thumbnail: boolean
 }
 
-const LABEL = 'Coffees per day'
+const LABEL = 'Maximum response length'
+const UNIT = 'tokens'
 
 const NumberFieldPreview = ({ values }: { values: Values }) => {
   const id = React.useId()
@@ -33,8 +33,8 @@ const NumberFieldPreview = ({ values }: { values: Values }) => {
   return (
     <NumberField
       allowWheelScrub={values.allowWheelScrub}
-      className={cn(values.thumbnail ? 'w-32' : 'w-56')}
-      defaultValue={2}
+      className={values.thumbnail ? 'w-36' : 'w-72'}
+      defaultValue={values.thumbnail ? 2 : 32000}
       disabled={values.disabled}
       id={id}
       largeStep={values.largeStep > 0 ? values.largeStep : undefined}
@@ -49,8 +49,11 @@ const NumberFieldPreview = ({ values }: { values: Values }) => {
         <NumberFieldScrubArea htmlFor={id} label={LABEL} />
       )}
       <NumberFieldGroup>
+        <NumberFieldInput
+          aria-label={values.thumbnail ? LABEL : undefined}
+          unitLabel={values.thumbnail ? undefined : UNIT}
+        />
         <NumberFieldDecrement />
-        <NumberFieldInput aria-label={values.thumbnail ? LABEL : undefined} />
         <NumberFieldIncrement />
       </NumberFieldGroup>
     </NumberField>
@@ -61,16 +64,16 @@ export default definePlayground<Values>({
   initial: {
     allowWheelScrub: false,
     disabled: false,
-    largeStep: 10,
-    max: 8,
-    min: 0,
+    largeStep: 10000,
+    max: 200000,
+    min: 1000,
     readOnly: false,
     size: 'default',
     snapOnStep: false,
-    step: 1,
+    step: 1000,
     thumbnail: false,
   },
-  presetValues: { thumbnail: true },
+  presetValues: { thumbnail: true, min: 0, max: 8, step: 1 },
   presets: [
     { label: 'sm', values: { size: 'sm' } },
     { label: 'default', values: { size: 'default' } },
@@ -92,7 +95,7 @@ export default definePlayground<Values>({
     name: 'NumberField',
     props: {
       allowWheelScrub: values.allowWheelScrub,
-      defaultValue: 2,
+      defaultValue: 32000,
       disabled: values.disabled,
       id: { expression: 'id' },
       largeStep: unlessDefault(values.largeStep, 10),
@@ -111,8 +114,8 @@ export default definePlayground<Values>({
       {
         name: 'NumberFieldGroup',
         children: [
+          { name: 'NumberFieldInput', props: { unitLabel: UNIT } },
           { name: 'NumberFieldDecrement' },
-          { name: 'NumberFieldInput' },
           { name: 'NumberFieldIncrement' },
         ],
       },

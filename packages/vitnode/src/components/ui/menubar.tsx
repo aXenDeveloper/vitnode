@@ -4,20 +4,97 @@ import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "cn";
 import React from "react";
 
+import {
+  menuDestructiveClassName,
+  menuLabelClassName,
+  menuPopupClassName,
+  menuRowClassName,
+  menuSeparatorClassName,
+  menuShortcutClassName,
+} from "./menu-styles";
+import { MovingHighlight } from "./moving-highlight";
+
+const triggerSelector = '[data-slot="menubar-trigger"]:not([data-disabled])';
+
+const popupOf = (trigger: Element | null) => {
+  const id = trigger?.getAttribute("aria-controls");
+  return id ? document.getElementById(id) : null;
+};
+
+// The two menus are independent portals. Capture the old popup before Base UI
+// switches triggers, then carry its live position over to the new popup.
+const glidePopup = (event: React.PointerEvent) => {
+  if (event.pointerType === "touch" || !(event.target instanceof Element))
+    return;
+  const trigger = event.target.closest(triggerSelector);
+  const bar = event.currentTarget;
+  if (
+    !trigger ||
+    !bar.contains(trigger) ||
+    trigger.hasAttribute("data-popup-open")
+  )
+    return;
+  const current = popupOf(
+    bar.querySelector(`${triggerSelector}[data-popup-open]`),
+  );
+  if (!current || window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return;
+
+  const from = current.getBoundingClientRect();
+  const change = new MutationObserver(() => {
+    const popup = popupOf(trigger);
+    if (!popup || !popup.hasAttribute("data-open")) return;
+    const positioner = popup.parentElement;
+    if (positioner && !positioner.style.transform) {
+      change.observe(positioner, { attributeFilter: ["style"] });
+      return;
+    }
+    change.disconnect();
+    const to = popup.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    popup.animate(
+      [
+        { translate: `${from.left - to.left}px ${from.top - to.top}px` },
+        { translate: "0px 0px" },
+      ],
+      { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+  });
+  change.observe(trigger, {
+    attributeFilter: ["aria-controls", "data-popup-open"],
+  });
+  // A cancelled or controlled trigger may never open.
+  requestAnimationFrame(() => change.disconnect());
+};
+
 /** A horizontal bar of menus, like a desktop app's File / Edit / View. */
 function Menubar({
+  children,
   className,
+  onPointerOverCapture,
   ...props
 }: React.ComponentProps<typeof MenubarPrimitive>) {
   return (
     <MenubarPrimitive
       className={cn(
-        "flex h-9 items-center gap-1 rounded-md border p-1 shadow-xs",
+        "bg-card text-card-foreground relative isolate flex h-9 items-center gap-0.5 rounded-md border p-1 shadow-xs",
         className,
       )}
       data-slot="menubar"
+      onPointerOverCapture={event => {
+        onPointerOverCapture?.(event);
+        if (!event.defaultPrevented) glidePopup(event);
+      }}
       {...props}
-    />
+    >
+      <MovingHighlight
+        className="bg-accent rounded-sm"
+        hover={triggerSelector}
+        selected={`${triggerSelector}[data-popup-open]`}
+        slot="menubar-highlight"
+      />
+      {children}
+    </MenubarPrimitive>
   );
 }
 
@@ -56,7 +133,7 @@ function MenubarTrigger({
   return (
     <MenuPrimitive.Trigger
       className={cn(
-        "hover:bg-muted focus-visible:bg-muted data-popup-open:bg-muted active:bg-muted relative flex items-center rounded-sm px-2 py-1 text-sm font-medium outline-hidden select-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2",
+        "hover:text-accent-foreground data-popup-open:text-accent-foreground focus-visible:outline-ring relative flex cursor-pointer items-center rounded-sm px-2 py-1 text-sm font-medium select-none focus-visible:outline-2 focus-visible:-outline-offset-2 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2",
         className,
       )}
       data-slot="menubar-trigger"
@@ -93,7 +170,8 @@ function MenubarContent({
       >
         <MenuPrimitive.Popup
           className={cn(
-            "bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid z-50 max-h-(--available-height) max-w-(--available-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg p-1 shadow-lg ring-1 backdrop-blur-sm transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
+            menuPopupClassName,
+            "data-[instant=group]:data-starting-style:scale-100 data-[instant=group]:data-starting-style:opacity-100",
             className,
           )}
           data-slot="menubar-content"
@@ -120,7 +198,9 @@ function MenubarItem({
   return (
     <MenuPrimitive.Item
       className={cn(
-        "group/menubar-item data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10 data-[variant=destructive]:data-highlighted:text-destructive dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-[variant=destructive]:*:[svg]:text-destructive relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-8 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        menuRowClassName,
+        "group/menubar-item",
+        variant === "destructive" && menuDestructiveClassName,
         className,
       )}
       data-inset={inset}
@@ -144,7 +224,8 @@ function MenubarCheckboxItem({
     <MenuPrimitive.CheckboxItem
       checked={checked}
       className={cn(
-        "data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground relative flex cursor-default items-center gap-2 rounded-sm py-1.5 ps-8 pe-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        menuRowClassName,
+        "ps-8.5 aria-checked:font-medium",
         className,
       )}
       data-inset={inset}
@@ -152,7 +233,7 @@ function MenubarCheckboxItem({
       {...props}
     >
       <span
-        className="pointer-events-none absolute start-2 flex size-4 items-center justify-center"
+        className="pointer-events-none absolute start-2.5 flex size-4 items-center justify-center"
         data-slot="menubar-checkbox-item-indicator"
       >
         <MenuPrimitive.CheckboxItemIndicator>
@@ -175,7 +256,8 @@ function MenubarRadioItem({
   return (
     <MenuPrimitive.RadioItem
       className={cn(
-        "data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground relative flex cursor-default items-center gap-2 rounded-sm py-1.5 ps-8 pe-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        menuRowClassName,
+        "ps-8.5 aria-checked:font-medium",
         className,
       )}
       data-inset={inset}
@@ -183,7 +265,7 @@ function MenubarRadioItem({
       {...props}
     >
       <span
-        className="pointer-events-none absolute start-2 flex size-4 items-center justify-center"
+        className="pointer-events-none absolute start-2.5 flex size-4 items-center justify-center"
         data-slot="menubar-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>
@@ -204,10 +286,7 @@ function MenubarLabel({
 }) {
   return (
     <div
-      className={cn(
-        "text-muted-foreground px-2 py-1.5 text-xs font-medium data-inset:ps-8",
-        className,
-      )}
+      className={cn(menuLabelClassName, className)}
       data-inset={inset}
       data-slot="menubar-label"
       {...props}
@@ -222,7 +301,7 @@ function MenubarSeparator({
 }: React.ComponentProps<typeof MenuPrimitive.Separator>) {
   return (
     <MenuPrimitive.Separator
-      className={cn("bg-foreground/10 -mx-1 my-1 h-px", className)}
+      className={cn(menuSeparatorClassName, className)}
       data-slot="menubar-separator"
       {...props}
     />
@@ -236,10 +315,7 @@ function MenubarShortcut({
 }: React.ComponentProps<"span">) {
   return (
     <span
-      className={cn(
-        "text-muted-foreground group-data-highlighted/menubar-item:text-accent-foreground ms-auto text-xs tracking-widest",
-        className,
-      )}
+      className={cn(menuShortcutClassName, className)}
       data-slot="menubar-shortcut"
       {...props}
     />
@@ -263,7 +339,8 @@ function MenubarSubTrigger({
   return (
     <MenuPrimitive.SubmenuTrigger
       className={cn(
-        "data-highlighted:bg-foreground/5 data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-popup-open:bg-foreground/5 data-popup-open:text-accent-foreground data-popup-open:**:text-accent-foreground flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:ps-8 pointer-coarse:py-2.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        menuRowClassName,
+        "data-popup-open:bg-accent data-popup-open:text-accent-foreground data-popup-open:*:[svg]:text-accent-foreground",
         className,
       )}
       data-inset={inset}
@@ -271,7 +348,7 @@ function MenubarSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon aria-hidden className="ms-auto rtl:rotate-180" />
+      <CaretRightIcon aria-hidden className="ms-auto size-3.5 rtl:rotate-180" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }
@@ -300,10 +377,7 @@ function MenubarSubContent({
         sideOffset={sideOffset}
       >
         <MenuPrimitive.Popup
-          className={cn(
-            "bg-popover/90 text-popover-foreground ring-foreground/10 ease-fluid z-50 max-h-(--available-height) max-w-(--available-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain rounded-lg p-1 shadow-lg ring-1 backdrop-blur-sm transition-[opacity,scale] duration-150 outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
-            className,
-          )}
+          className={cn(menuPopupClassName, className)}
           data-slot="menubar-sub-content"
           {...props}
         />

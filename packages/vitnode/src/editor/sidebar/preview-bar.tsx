@@ -28,7 +28,7 @@ export const EditorPreviewBar = ({
     >
       <nav
         aria-label={t("title")}
-        className="border-border bg-popover text-popover-foreground pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border p-1.5 shadow-xl"
+        className="bg-muted text-foreground ring-border pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 shadow-lg ring-1"
       >
         <Button
           onClick={() => {

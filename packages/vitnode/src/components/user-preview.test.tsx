@@ -20,6 +20,10 @@ import { userProfileQueryKey } from "@/views/profile/profile-query";
 
 import { lazyDrawer } from "./lazy-drawer";
 import { UserPreview } from "./user-preview";
+// The preview loads these on demand. Loaded here first, so that a busy machine
+// doesn't spend the test's time limit on compiling them.
+import "./user-preview-card";
+import "./user-preview-drawer";
 
 afterEach(() => {
   vi.unstubAllGlobals();

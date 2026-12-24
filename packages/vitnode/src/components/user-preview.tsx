@@ -48,6 +48,8 @@ const UserPreviewHoverCard = ({
 }: UserPreviewProps) => {
   const handle = React.use(UserPreviewHandleContext);
   const warmPreview = useWarmPreview(nameCode);
+  // The shared card reads a new payload as a move to another trigger.
+  const payload = React.useMemo(() => ({ nameCode }), [nameCode]);
 
   const trigger = (
     <HoverCardTrigger
@@ -55,7 +57,7 @@ const UserPreviewHoverCard = ({
       delay={400}
       handle={handle ?? undefined}
       onFocus={warmPreview}
-      payload={{ nameCode }}
+      payload={payload}
       render={
         <Link
           aria-hidden={decorative ? true : undefined}
@@ -80,7 +82,7 @@ const UserPreviewHoverCard = ({
   return (
     <HoverCard>
       {trigger}
-      <UserPreviewPopup nameCode={nameCode} />
+      <UserPreviewPopup payload={payload} />
     </HoverCard>
   );
 };
