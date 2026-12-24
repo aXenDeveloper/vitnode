@@ -32,8 +32,8 @@ only for progress bars and spinners.
 
 | What                           | Enter   | Exit    |
 | ------------------------------ | ------- | ------- |
-| Tooltip                        | 150ms   | 100ms   |
-| Popover, menu, hover card      | 200ms   | 150ms   |
+| Tooltip                        | 150ms   | 75ms    |
+| Popover, menu, hover card      | 200ms   | 100ms   |
 | Dialog, alert dialog           | 200ms   | 150ms   |
 | Sheet, drawer, big panels      | 300ms   | 200ms   |
 | Press feedback, hover, toggles | ≤ 150ms | ≤ 150ms |
@@ -52,7 +52,7 @@ transitions keyed on Base UI's `data-starting-style` and `data-ending-style`
 instead of `@keyframes`.
 
 ```tsx
-<div className="ease-fluid transition-[opacity,scale] duration-200 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-150 data-ending-style:ease-[cubic-bezier(0.25,0.46,0.45,0.94)] motion-reduce:transition-none" />
+<div className="ease-fluid transition-[opacity,scale] duration-200 data-starting-style:scale-96 data-starting-style:opacity-0 data-ending-style:scale-96 data-ending-style:opacity-0 data-ending-style:duration-100 data-ending-style:ease-[cubic-bezier(0.25,0.46,0.45,0.94)] motion-reduce:transition-none" />
 ```
 
 ## Springs

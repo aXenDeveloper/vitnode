@@ -146,7 +146,7 @@ const ModeratorWarnings = ({ userId }: { userId: number }) => {
   const query = useQuery(memberStandingQueryOptions(userId));
 
   if (query.isPending) {
-    return <Skeleton className="h-14 rounded-lg" />;
+    return <Skeleton className="h-15 rounded-lg" />;
   }
 
   if (query.isError) {

@@ -145,6 +145,29 @@ export const assignReport = async ({
     200,
   );
 
+/** Puts a report directly above or below another one, for every moderator. */
+export const placeReport = async ({
+  anchorId,
+  id,
+  side,
+}: {
+  anchorId: number;
+  id: number;
+  side: "above" | "below";
+}) =>
+  await settle<{ id: number }>(
+    async () =>
+      await fetcherClient({
+        plugin: manifest.id,
+        args: { body: { anchorId, side }, params: { id } },
+        method: "post",
+        module: "moderation",
+        options,
+        path: "/reports/{id}/place",
+      }),
+    200,
+  );
+
 export const addReportNote = async ({
   body,
   id,

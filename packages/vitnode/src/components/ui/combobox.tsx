@@ -64,9 +64,18 @@ const Combobox = <
       pointer.current &&
       last?.isConnected &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const from = glide ? last.getBoundingClientRect() : null;
+    // A picked row that leaves the list hands its highlight to the next one.
+    // The glide matches the fold, so the highlight holds still meanwhile.
+    const leaving = last?.isConnected
+      ? null
+      : next.closest("[data-slot=combobox-item]")?.previousElementSibling;
+    const from = glide
+      ? last.getBoundingClientRect()
+      : leaving?.matches("[data-slot=combobox-leaving-item]")
+        ? leaving.getBoundingClientRect()
+        : null;
     for (const animation of last?.getAnimations() ?? []) animation.cancel();
-    if (from) glideHighlightFrom(next, from);
+    if (from?.height) glideHighlightFrom(next, from);
   }, []);
   const [search, setSearch] = React.useState("");
 
@@ -319,7 +328,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
     <ComboboxPrimitive.List
       className={cn(
-        "no-scrollbar isolate max-h-69 min-h-0 scroll-py-1.25 overflow-y-auto overscroll-contain p-1.25 data-empty:p-0",
+        "no-scrollbar isolate max-h-69 min-h-0 scroll-py-1.25 overflow-y-auto overscroll-contain p-1.25 [overflow-anchor:none] data-empty:p-0",
         className,
       )}
       data-slot="combobox-list"
@@ -327,6 +336,8 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
     />
   );
 }
+
+const optionRowClassName = "min-h-9 w-full gap-2.5 pe-8";
 
 const FLUID = [0.22, 1, 0.36, 1] as const;
 const HIGHLIGHT_TRANSITION = { duration: 0.22, ease: FLUID } as const;
@@ -338,17 +349,44 @@ const HIGHLIGHT_TRANSITION = { duration: 0.22, ease: FLUID } as const;
 function ComboboxItem({
   className,
   children,
+  entering,
+  onEntered,
   ...props
-}: ComboboxPrimitive.Item.Props) {
+}: ComboboxPrimitive.Item.Props & {
+  /**
+   * Set it on a one-line option that joins the open list: it unfolds, so the
+   * options below slide down to make room. Clear it in `onEntered`. With
+   * reduced motion the option only fades in and `onEntered` isn't called.
+   */
+  entering?: boolean;
+  onEntered?: () => void;
+}) {
   const highlight = React.use(HighlightContext);
   return (
     <ComboboxPrimitive.Item
       className={cn(
         menuRowClassName,
-        "group/option min-h-9 w-full gap-2.5 pe-8 data-highlighted:bg-transparent",
+        optionRowClassName,
+        "group/option data-highlighted:bg-transparent",
+        // The clip grows with the space, so the rows moving down never pass
+        // over visible text.
+        entering &&
+          "ease-fluid transition-[margin-bottom,clip-path,opacity] duration-220 [clip-path:inset(0)] motion-reduce:transition-opacity starting:-mb-9 starting:opacity-0 starting:[clip-path:inset(0_0_100%)] pointer-coarse:starting:-mb-11",
         className,
       )}
       data-slot="combobox-item"
+      onTransitionEnd={
+        entering
+          ? event => {
+              if (
+                event.target === event.currentTarget &&
+                event.propertyName === "margin-bottom"
+              ) {
+                onEntered?.();
+              }
+            }
+          : undefined
+      }
       render={(itemProps, state) => (
         <div {...itemProps}>
           <span
@@ -376,6 +414,42 @@ function ComboboxItem({
         <CheckIcon aria-hidden className="pointer-events-none" />
       </span>
     </ComboboxPrimitive.Item>
+  );
+}
+
+/**
+ * A row that has just left the list. Render it in the option's old place: it
+ * fades and folds away, so the options below slide into the gap. It can't be
+ * highlighted or picked. Unmount it in `onLeft`. With reduced motion the row
+ * disappears at once and `onLeft` isn't called.
+ */
+function ComboboxLeavingItem({
+  children,
+  onLeft,
+}: {
+  children: React.ReactNode;
+  onLeft: () => void;
+}) {
+  return (
+    <div
+      aria-hidden
+      className="ease-fluid pointer-events-none grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-180 motion-reduce:hidden starting:grid-rows-[1fr] starting:opacity-100"
+      data-slot="combobox-leaving-item"
+      onTransitionEnd={event => {
+        if (
+          event.target === event.currentTarget &&
+          event.propertyName === "grid-template-rows"
+        ) {
+          onLeft();
+        }
+      }}
+    >
+      <div className="min-h-0 overflow-hidden">
+        <div className={cn(menuRowClassName, optionRowClassName)}>
+          {children}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -637,18 +711,28 @@ function ComboboxChipOverflow({
   );
 }
 
-/** Search input that moves with the selected chips. */
+/**
+ * Search input that moves with the selected chips. Leave `placeholder` out
+ * while there are chips: it returns once the last one has faded out.
+ */
 function ComboboxChipsInput({
   className,
+  placeholder,
   ...props
 }: ComboboxPrimitive.Input.Props) {
   return (
     <ComboboxPrimitive.Input
       className={cn(
         "placeholder:text-muted-foreground h-7 min-w-16 flex-1 bg-transparent px-1.5 text-base outline-none pointer-fine:text-sm",
+        // The delay is the chip's exit, which it would otherwise show through.
+        placeholder
+          ? "placeholder:transition-opacity placeholder:delay-130 placeholder:duration-150"
+          : "placeholder:opacity-0",
         className,
       )}
       data-slot="combobox-chip-input"
+      // A blank one keeps `::placeholder` in place, so it has a state to fade from.
+      placeholder={placeholder ?? " "}
       render={<m.input layout="position" transition={HIGHLIGHT_TRANSITION} />}
       {...props}
     />
@@ -674,6 +758,7 @@ export {
   ComboboxInput,
   ComboboxItem,
   ComboboxLabel,
+  ComboboxLeavingItem,
   ComboboxList,
   ComboboxMatch,
   ComboboxSeparator,

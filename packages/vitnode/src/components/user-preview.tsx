@@ -53,7 +53,7 @@ const UserPreviewHoverCard = ({
 
   const trigger = (
     <HoverCardTrigger
-      closeDelay={150}
+      closeDelay={100}
       delay={400}
       handle={handle ?? undefined}
       onFocus={warmPreview}

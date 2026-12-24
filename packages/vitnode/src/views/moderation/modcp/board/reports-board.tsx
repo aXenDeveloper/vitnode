@@ -2,6 +2,7 @@ import type {
   Announcements,
   CollisionDetection,
   DragEndEvent,
+  DragMoveEvent,
   DragOverEvent,
   DragStartEvent,
   KeyboardCoordinateGetter,
@@ -56,10 +57,14 @@ import type {
   ModcpBoardReport,
   ModcpBoardStatus,
 } from "../modcp-query";
-import type { BoardOverride, BoardPerson } from "./board-moves";
+import type { BoardOverride, BoardPerson, BoardPlace } from "./board-moves";
 import type { BoardScope } from "./board-toolbar";
 
-import { assignReport, claimReport } from "../../moderation-mutations";
+import {
+  assignReport,
+  claimReport,
+  placeReport,
+} from "../../moderation-mutations";
 import {
   invalidateModcp,
   MODCP_BOARD_STATUSES,
@@ -81,14 +86,16 @@ import {
   boardColumns,
   columnCount,
   optimisticOverride,
+  placeAt,
   planBoardMove,
-  slotIndex,
 } from "./board-moves";
+import { columnSlots } from "./board-slots";
 import { BoardToolbar } from "./board-toolbar";
 
 const COLUMN_PREFIX = "column-";
 
 const CARDS: LayoutFlipTarget = {
+  flat: true,
   keyOf: node => node.dataset.reportCard,
   selector: "[data-report-card]",
 };
@@ -114,51 +121,74 @@ const columnStatusOf = (
     : null;
 };
 
-const KEYBOARD_DROP_OFFSET = 48;
-
-const ARROW_STEP: Record<string, number> = {
+const ARROW_STEP: Record<string, -1 | 1> = {
   ArrowDown: 1,
   ArrowLeft: -1,
   ArrowRight: 1,
   ArrowUp: -1,
 };
 
-const columnCoordinates: KeyboardCoordinateGetter = (
+/** Up and down step through a column's slots, left and right change column. */
+const boardCoordinates: KeyboardCoordinateGetter = (
   event,
-  { context: { collisionRect, droppableContainers, droppableRects } },
+  { context: { active, collisionRect, droppableContainers, droppableRects } },
 ) => {
   const step = ARROW_STEP[event.code];
-  if (step === undefined || !collisionRect) return undefined;
+  const id = active === null ? null : reportIdOf(active.id);
+  if (step === undefined || !collisionRect || id === null) return undefined;
   event.preventDefault();
 
   const columns = droppableContainers
     .getEnabled()
     .flatMap(container => {
       const rect = droppableRects.get(container.id);
+      const node = container.node.current;
 
-      return rect ? [rect] : [];
+      return rect && node ? [{ node, rect }] : [];
     })
-    .sort((left, right) => left.left - right.left || left.top - right.top);
-  if (columns.length === 0) return undefined;
+    .sort(
+      (left, right) =>
+        left.rect.left - right.rect.left || left.rect.top - right.rect.top,
+    );
 
   const centerX = collisionRect.left + collisionRect.width / 2;
   const centerY = collisionRect.top + collisionRect.height / 2;
   const current = columns.findIndex(
-    rect =>
+    ({ rect }) =>
       centerX >= rect.left &&
       centerX <= rect.left + rect.width &&
       centerY >= rect.top &&
       centerY <= rect.top + rect.height,
   );
-  const target =
+  const from = columns[current];
+  const next =
     columns[Math.min(columns.length - 1, Math.max(0, current + step))];
-  if (!target) return undefined;
+  if (!next) return undefined;
 
-  return {
-    x: target.left + (target.width - collisionRect.width) / 2,
-    y: target.top + KEYBOARD_DROP_OFFSET,
-  };
+  const goTo = ({ rect }: (typeof columns)[number], y: number | undefined) => ({
+    x: rect.left + (rect.width - collisionRect.width) / 2,
+    y: y ?? collisionRect.top,
+  });
+  const nextSlots = columnSlots(next.node, id);
+
+  if (event.code === "ArrowLeft" || event.code === "ArrowRight" || !from) {
+    return goTo(next, nextSlots.tops[nextSlots.indexAt(collisionRect.top)]);
+  }
+
+  const slots = columnSlots(from.node, id);
+  const y = slots.tops[slots.indexAt(collisionRect.top) + step];
+  if (y !== undefined) return goTo(from, y);
+  // On a narrow screen the columns are stacked, so the next one is just past.
+  if (next === from || next.rect.left !== from.rect.left) return undefined;
+
+  return goTo(next, step === 1 ? nextSlots.tops[0] : nextSlots.tops.at(-1));
 };
+
+// Stable options: new ones would hand every card a new drag context, and
+// re-render it, each time the board renders.
+const POINTER_SENSOR = { activationConstraint: { distance: 8 } };
+const TOUCH_SENSOR = { activationConstraint: { delay: 200, tolerance: 8 } };
+const KEYBOARD_SENSOR = { coordinateGetter: boardCoordinates };
 
 const collisionDetection: CollisionDetection = args => {
   const within = pointerWithin(args);
@@ -166,8 +196,15 @@ const collisionDetection: CollisionDetection = args => {
   return within.length > 0 ? within : rectIntersection(args);
 };
 
+interface BoardTarget {
+  /** Counted without the dragged card. */
+  index: number;
+  status: ModcpBoardStatus;
+}
+
 type Pending = null | {
   kind: "reopen" | "resolve";
+  place: BoardPlace | null;
   row: ModcpBoardReport;
   to: ModcpBoardStatus;
 };
@@ -192,6 +229,8 @@ const BoardColumn = ({
   onLoadMore,
   onMove,
   onSelect,
+  onShift,
+  reorder,
   rows,
   selectedId,
   slot,
@@ -205,6 +244,9 @@ const BoardColumn = ({
   onLoadMore: () => void;
   onMove: (row: ModcpBoardReport, to: ModcpBoardStatus) => void;
   onSelect: (id: number) => void;
+  onShift: (row: ModcpBoardReport, step: -1 | 1) => void;
+  /** The column's own card while it's dragged to another spot in it. */
+  reorder: null | { id: number; index: number };
   rows: ModcpBoardReport[];
   selectedId?: number;
   slot: null | { height: number; hint: string; index: number };
@@ -219,6 +261,17 @@ const BoardColumn = ({
       <DropSlot height={slot.height} hint={slot.hint} key="board-slot" />
     );
 
+  // The rows stay put in the DOM until the drop: moving the dragged card's node
+  // would cut off the touch that is dragging it.
+  const orderOf = (id: number, index: number): number | undefined => {
+    if (reorder === null) return undefined;
+    if (id === reorder.id) return reorder.index;
+    const from = rows.findIndex(row => row.id === reorder.id);
+    const place = from !== -1 && index > from ? index - 1 : index;
+
+    return place < reorder.index ? place : place + 1;
+  };
+
   return (
     <section
       aria-labelledby={headingId}
@@ -226,6 +279,8 @@ const BoardColumn = ({
         "bg-muted/65 text-foreground flex min-w-0 flex-col gap-1 rounded-xl p-1 ring-2 ring-transparent transition-[box-shadow,background-color] duration-150 ease-out motion-reduce:transition-none",
         slot !== null && "bg-primary/5 ring-primary/20",
       )}
+      data-board-column={status}
+      data-dock-part="column"
       ref={setNodeRef}
     >
       <h2
@@ -236,9 +291,10 @@ const BoardColumn = ({
         id={headingId}
       >
         <BoardStatusIcon status={status} />
-        {statusLabel(status)}
+        <span data-dock-part="label">{statusLabel(status)}</span>
         <SlidingNumber
           className="bg-foreground/5 text-muted-foreground h-5 min-w-5 justify-center rounded-md px-1.5"
+          data-dock-part="label"
           value={count}
         />
       </h2>
@@ -260,10 +316,14 @@ const BoardColumn = ({
             <React.Fragment key={row.id}>
               {slot?.index === index ? slotElement : null}
               <BoardCard
+                canMoveDown={index < rows.length - 1}
+                canMoveUp={index > 0}
                 draggable={draggable}
                 list={list}
                 onMove={onMove}
                 onSelect={onSelect}
+                onShift={onShift}
+                order={orderOf(row.id, index)}
                 row={row}
                 selected={selectedId === row.id}
               />
@@ -379,13 +439,13 @@ export const ModcpReportsBoard = ({
     ReadonlyMap<number, BoardOverride>
   >(() => new Map());
   const [activeId, setActiveId] = React.useState<null | number>(null);
-  const [overStatus, setOverStatus] = React.useState<ModcpBoardStatus | null>(
-    null,
-  );
+  const [target, setTarget] = React.useState<BoardTarget | null>(null);
   const [dragHeight, setDragHeight] = React.useState(0);
   const [pending, setPending] = React.useState<Pending>(null);
   const boardRef = React.useRef<HTMLDivElement>(null);
   const flipFromRef = React.useRef<LayoutSnapshot | null>(null);
+  // What the screen reader hears next, so it outlives the drag's own state.
+  const targetRef = React.useRef<BoardTarget | null>(null);
 
   const loaded = {
     done: doneColumn.data.pages.flatMap(page => page.items),
@@ -448,14 +508,29 @@ export const ModcpReportsBoard = ({
     return t("modcp.reports.board.hint_reopen");
   };
 
-  const move = async (row: ModcpBoardReport, to: ModcpBoardStatus) => {
-    const plan = planBoardMove(row.status, to);
-    if (plan === null) return;
+  const savePlace = async (id: number, place: BoardPlace | null) => {
+    if (place !== null) fail(await placeReport({ ...place, id }));
+  };
 
-    setOverride(row.id, optimisticOverride({ me, row, to }));
+  const move = async (
+    row: ModcpBoardReport,
+    to: ModcpBoardStatus,
+    place: BoardPlace | null = null,
+  ) => {
+    const plan = planBoardMove(row.status, to);
+    if (plan === null && place === null) return;
+
+    setOverride(row.id, optimisticOverride({ me, place, row, to }));
+
+    if (plan === null) {
+      await savePlace(row.id, place);
+      await settle(row.id);
+
+      return;
+    }
 
     if (plan.kind === "resolve" || plan.kind === "reopen") {
-      setPending({ kind: plan.kind, row, to });
+      setPending({ kind: plan.kind, place, row, to });
 
       return;
     }
@@ -470,6 +545,7 @@ export const ModcpReportsBoard = ({
           });
 
     if (!fail(result)) {
+      await savePlace(row.id, place);
       if (plan.kind === "claim") {
         toast.success(t("modcp.detail.assignment.claimed"), {
           description: t("modcp.detail.assignment.claimed_desc"),
@@ -482,6 +558,31 @@ export const ModcpReportsBoard = ({
     }
     await settle(row.id);
   };
+
+  const shift = async (row: ModcpBoardReport, step: -1 | 1) => {
+    const rows = columns[row.status];
+    const neighbour = rows[rows.findIndex(({ id }) => id === row.id) + step];
+    if (!neighbour) return;
+    await move(row, row.status, {
+      anchorId: neighbour.id,
+      side: step === -1 ? "above" : "below",
+    });
+  };
+
+  const moveRef = React.useRef({ move, shift });
+  React.useLayoutEffect(() => {
+    moveRef.current = { move, shift };
+  });
+  // One identity for the board's lifetime, so the memoized cards hold.
+  const onMove = React.useCallback(
+    (row: ModcpBoardReport, to: ModcpBoardStatus) => {
+      void moveRef.current.move(row, to);
+    },
+    [],
+  );
+  const onShift = React.useCallback((row: ModcpBoardReport, step: -1 | 1) => {
+    void moveRef.current.shift(row, step);
+  }, []);
 
   const onReopened = async (state: ReportState) => {
     if (pending === null) return;
@@ -501,77 +602,104 @@ export const ModcpReportsBoard = ({
   };
 
   const sensors = useSensors(
-    useSensor(FinePointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 200, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, { coordinateGetter: columnCoordinates }),
+    useSensor(FinePointerSensor, POINTER_SENSOR),
+    useSensor(TouchSensor, TOUCH_SENSOR),
+    useSensor(KeyboardSensor, KEYBOARD_SENSOR),
   );
 
   const statusName = (status: ModcpBoardStatus) => t(`statuses.${status}`);
+
+  const othersIn = (status: ModcpBoardStatus, id: number) =>
+    columns[status].filter(row => row.id !== id);
+
+  const describe = (key: "dropped" | "over", id: number): string => {
+    const at = targetRef.current;
+    if (at === null) return t("modcp.reports.board.dnd.outside", { id });
+    const isOwnColumn = columns[at.status].some(row => row.id === id);
+
+    return t(`modcp.reports.board.dnd.${key}`, {
+      column: statusName(at.status),
+      id,
+      position: at.index + 1,
+      total: counts[at.status] + (isOwnColumn ? 0 : 1),
+    });
+  };
 
   const announcements: Announcements = {
     onDragCancel: ({ active: dragged }) =>
       t("modcp.reports.board.dnd.cancelled", {
         id: reportIdOf(dragged.id) ?? 0,
       }),
-    onDragEnd: ({ active: dragged, over }) => {
-      const status = columnStatusOf(over?.id);
+    onDragEnd: ({ active: dragged }) => {
       const id = reportIdOf(dragged.id) ?? 0;
 
-      return status === null
+      return targetRef.current === null
         ? t("modcp.reports.board.dnd.cancelled", { id })
-        : t("modcp.reports.board.dnd.dropped", {
-            column: statusName(status),
-            id,
-          });
+        : describe("dropped", id);
     },
-    onDragOver: ({ active: dragged, over }) => {
-      const status = columnStatusOf(over?.id);
-      const id = reportIdOf(dragged.id) ?? 0;
-
-      return status === null
-        ? t("modcp.reports.board.dnd.outside", { id })
-        : t("modcp.reports.board.dnd.over", {
-            column: statusName(status),
-            id,
-          });
-    },
+    onDragMove: ({ active: dragged }) =>
+      describe("over", reportIdOf(dragged.id) ?? 0),
+    onDragOver: ({ active: dragged }) =>
+      describe("over", reportIdOf(dragged.id) ?? 0),
     onDragStart: ({ active: dragged }) =>
       t("modcp.reports.board.dnd.picked_up", {
         id: reportIdOf(dragged.id) ?? 0,
       }),
   };
 
+  const targetOf = ({
+    active: dragged,
+    over,
+  }: Pick<DragOverEvent, "active" | "over">): BoardTarget | null => {
+    const status = columnStatusOf(over?.id);
+    const id = reportIdOf(dragged.id);
+    const top = dragged.rect.current.translated?.top;
+    const column = boardRef.current?.querySelector<HTMLElement>(
+      `[data-board-column="${status}"]`,
+    );
+    if (status === null || id === null || top === undefined || !column) {
+      return null;
+    }
+
+    return { index: columnSlots(column, id).indexAt(top), status };
+  };
+
   const onDragStart = ({ active: dragged }: DragStartEvent) => {
+    targetRef.current = null;
     setActiveId(reportIdOf(dragged.id));
     setDragHeight(dragged.rect.current.initial?.height ?? 0);
   };
 
-  const onDragOver = ({ active: dragged, over }: DragOverEvent) => {
-    const status = columnStatusOf(over?.id);
-    const height = dragged.rect.current.initial?.height ?? 0;
+  const track = (event: DragMoveEvent | DragOverEvent) => {
+    const height = event.active.rect.current.initial?.height ?? 0;
     if (height !== dragHeight) setDragHeight(height);
-    if (status === overStatus) return;
+    const next = targetOf(event);
+    const last = targetRef.current;
+    if (next?.status === last?.status && next?.index === last?.index) return;
+    targetRef.current = next;
     prepareFlip();
-    setOverStatus(status);
+    setTarget(next);
   };
 
   const reset = () => {
     prepareFlip();
     setActiveId(null);
-    setOverStatus(null);
+    setTarget(null);
   };
 
-  const onDragEnd = ({ over }: DragEndEvent) => {
-    const status = columnStatusOf(over?.id);
+  const onDragEnd = (event: DragEndEvent) => {
+    const at = targetOf(event);
     const row = active;
+    targetRef.current = at;
     reset();
-    if (row !== null && status !== null) void move(row, status);
+    if (row === null || at === null) return;
+    const from = columns[row.status].findIndex(({ id }) => id === row.id);
+    if (at.status === row.status && at.index === from) return;
+    void move(row, at.status, placeAt(othersIn(at.status, row.id), at.index));
   };
 
   const showsSlot =
-    active !== null && overStatus !== null && overStatus !== active.status;
+    active !== null && target !== null && target.status !== active.status;
 
   return (
     <ModcpPluginMessages labels={allRows.map(row => row.targetLabel)}>
@@ -587,7 +715,8 @@ export const ModcpReportsBoard = ({
         modifiers={[restrictToWindowEdges]}
         onDragCancel={reset}
         onDragEnd={onDragEnd}
-        onDragOver={onDragOver}
+        onDragMove={track}
+        onDragOver={track}
         onDragStart={onDragStart}
         sensors={sensors}
       >
@@ -622,18 +751,22 @@ export const ModcpReportsBoard = ({
                   onLoadMore={() => {
                     void query.fetchNextPage();
                   }}
-                  onMove={(row, to) => {
-                    void move(row, to);
-                  }}
+                  onMove={onMove}
                   onSelect={onSelect}
+                  onShift={onShift}
+                  reorder={
+                    active?.status === status && target?.status === status
+                      ? { id: active.id, index: target.index }
+                      : null
+                  }
                   rows={rows}
                   selectedId={selectedId}
                   slot={
-                    showsSlot && overStatus === status
+                    showsSlot && target.status === status
                       ? {
                           height: dragHeight,
                           hint: hintFor(active.status, status),
-                          index: slotIndex(rows, active),
+                          index: target.index,
                         }
                       : null
                   }
@@ -668,9 +801,10 @@ export const ModcpReportsBoard = ({
             setPending(null);
           }}
           onDone={async () => {
-            const id = pending?.row.id;
             setPending(null);
-            if (id !== undefined) await settle(id);
+            if (pending === null) return;
+            await savePlace(pending.row.id, pending.place);
+            await settle(pending.row.id);
           }}
           onReopened={onReopened}
           pending={pending}

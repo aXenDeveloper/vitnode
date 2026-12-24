@@ -123,7 +123,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           className={cn(
             TOOLTIP_VARIANT[variant],
-            "ease-fluid z-50 inline-flex w-fit origin-(--transform-origin) items-center gap-2 px-(--tip-padding) py-1.5 text-xs wrap-anywhere transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-open:data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 data-[instant=delay]:transition-none motion-reduce:transition-none",
+            "ease-fluid z-50 inline-flex w-fit origin-(--transform-origin) items-center gap-2 px-(--tip-padding) py-1.5 text-xs wrap-anywhere transition-[opacity,scale] duration-150 has-data-[slot=kbd]:pe-1.5 data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-75 data-open:data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0 data-[instant=delay]:transition-none motion-reduce:transition-none",
             popupExitEaseClassName,
             className,
           )}
@@ -212,7 +212,7 @@ function TooltipGroup({
               <TooltipPrimitive.Popup
                 className={cn(
                   TOOLTIP_VARIANT[variant],
-                  "h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-xs wrap-anywhere transition-[width,height,opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-100 data-starting-style:scale-95 data-starting-style:opacity-0",
+                  "h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) text-xs wrap-anywhere transition-[width,height,opacity,scale] data-ending-style:scale-95 data-ending-style:opacity-0 data-ending-style:duration-75 data-starting-style:scale-95 data-starting-style:opacity-0",
                   popupExitEaseClassName,
                   "ease-fluid duration-200 data-open:data-instant:transition-none motion-reduce:transition-none",
                 )}

@@ -89,8 +89,8 @@ Use `ease-fluid` for entry and feedback. Keep exits shorter, fade popups and dia
 | Interaction | Enter | Exit |
 | --- | --- | --- |
 | Press or hover | ≤150ms | ≤150ms |
-| Tooltip | 150ms | 100ms |
-| Menu, popover or hover card | 200ms | 150ms |
+| Tooltip | 150ms | 75ms |
+| Menu, popover or hover card | 200ms | 100ms |
 | Dialog | 200ms | 150ms |
 | Sheet or drawer | 300ms | 200ms |
 

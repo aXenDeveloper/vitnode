@@ -1,0 +1,3 @@
+ALTER TABLE "core_moderation_reports" ADD COLUMN "boardRank" numeric;--> statement-breakpoint
+CREATE INDEX "core_moderation_reports_board_idx" ON "core_moderation_reports" ("status",(coalesce("boardRank", extract(epoch from "createdAt"))),"id");--> statement-breakpoint
+CREATE INDEX "core_moderation_reports_rank_idx" ON "core_moderation_reports" ((coalesce("boardRank", extract(epoch from "createdAt"))),"id");

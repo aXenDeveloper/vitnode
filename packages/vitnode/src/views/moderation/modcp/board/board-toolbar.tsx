@@ -1,4 +1,4 @@
-import { ColumnsIcon, ListIcon } from "@phosphor-icons/react/ssr";
+import { ColumnsIcon, FunnelIcon, RowsIcon } from "@phosphor-icons/react/ssr";
 import { useTranslations } from "use-intl";
 
 import { FiltersDataTable } from "@/components/table/filters";
@@ -61,7 +61,10 @@ export const BoardToolbar = ({
           ))}
         </TabsList>
       </Tabs>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @max-3xl/board:basis-full">
+      <div
+        className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 @max-3xl/board:basis-full"
+        data-dock-part="tools"
+      >
         <div className="min-w-0 flex-1 basis-36 @3xl/board:max-w-56">
           <SearchDataTable searchPlaceholder={t("search_placeholder")} />
         </div>
@@ -75,6 +78,8 @@ export const BoardToolbar = ({
                 { label: t("filters.unassigned"), value: "unassigned" },
               ],
               single: { allLabel: t("filters.any") },
+              triggerClassName: "h-9 pointer-coarse:after:-inset-y-1.25",
+              triggerIcon: <FunnelIcon aria-hidden weight="duotone" />,
             },
           ]}
         />
@@ -100,7 +105,7 @@ export const BoardToolbar = ({
             title={t("board.list")}
             value="list"
           >
-            <ListIcon aria-hidden />
+            <RowsIcon aria-hidden weight="duotone" />
           </ToggleGroupItem>
         </ToggleGroup>
       </div>

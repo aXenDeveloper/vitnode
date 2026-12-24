@@ -94,10 +94,14 @@ function HoverCardContent({
         sideOffset={sideOffset}
       >
         <PreviewCardPrimitive.Popup
+          // While Base UI measures the card, `--available-width` is
+          // `max-content`. `min()` makes that invalid, so the cap is dropped; a
+          // bare `var()` would shrink the measured width to the text and the
+          // card would be positioned as if it were narrower than it is.
           className={cn(
             popupSurfaceClassName,
             popupMotionClassName,
-            "no-scrollbar h-(--popup-height,auto) max-h-(--available-height) w-80 max-w-(--available-width) overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl p-4 text-start text-sm wrap-anywhere outline-hidden has-data-[slot=hover-card-viewport]:h-auto data-open:data-instant:transition-none",
+            "no-scrollbar h-(--popup-height,auto) max-h-(--available-height) w-80 max-w-[min(var(--available-width),100vw)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl p-4 text-start text-sm wrap-anywhere outline-hidden has-data-[slot=hover-card-viewport]:h-auto data-open:data-instant:transition-none",
             className,
           )}
           data-slot="hover-card-content"

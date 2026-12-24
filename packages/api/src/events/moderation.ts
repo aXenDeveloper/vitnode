@@ -66,6 +66,16 @@ export const moderationReportReopenedEvent = defineEvent({
   payload: z.object({ reportId: z.number().int() }),
 });
 
+export const moderationReportReorderedEvent = defineEvent({
+  pluginId,
+  name: "moderation.report.reordered",
+  payload: z.object({
+    anchorId: z.number().int(),
+    reportId: z.number().int(),
+    side: z.enum(["above", "below"]),
+  }),
+});
+
 export const moderationReportResolvedEvent = defineEvent({
   pluginId,
   name: "moderation.report.resolved",
@@ -190,6 +200,7 @@ export const moderationEventDefinitions = [
   moderationReportNoteDeletedEvent,
   moderationReportNoteUpdatedEvent,
   moderationReportReopenedEvent,
+  moderationReportReorderedEvent,
   moderationReportResolvedEvent,
   moderationReportReasonCreatedEvent,
   moderationReportReasonDeletedEvent,

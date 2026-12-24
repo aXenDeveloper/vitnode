@@ -119,7 +119,7 @@ const MenuPopup = ({
           menuPopupClassName,
           "relative isolate scroll-py-1.25",
           submenu
-            ? "transition-opacity data-ending-style:translate-none data-ending-style:scale-100 data-ending-style:duration-100 data-starting-style:translate-none data-starting-style:scale-100"
+            ? "transition-opacity data-ending-style:translate-none data-ending-style:scale-100 data-ending-style:duration-75 data-starting-style:translate-none data-starting-style:scale-100"
             : "w-(--anchor-width)",
           className,
         )}

@@ -163,7 +163,7 @@ The dialog has three screens: pick a reason, add details, and **Report sent**. C
 
 A report stores its reason's `code`. The four starter codes are `spam`, `abusive`, `rule_violation` and `other`. Only a reason with `requiresDetails` needs details.
 
-Every change except a note needs `expectedVersion`. A stale version answers `409 { error: "conflict", current }`. Taking a report someone else holds answers `409 already_claimed`.
+Every change except a note and a place on the board needs `expectedVersion`. A stale version answers `409 { error: "conflict", current }`. Taking a report someone else holds answers `409 already_claimed`.
 
 ## ModCP report routes
 
@@ -173,10 +173,11 @@ All under `/api/@vitnode/core/moderation`, with the user session. A guest gets `
 | ------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /reasons`                             | Anyone                                                             | `{ reasons }` in display order, each `{ id, code, requiresDetails, title, description }`, translations as `{ languageCode, value }[]` |
 | `POST /reports`                            | Signed in                                                          | `{ pluginId, targetType, targetId, locale?, requestedLocale?, reason, description? }`, where `reason` is a reason `code`             |
-| `GET /reports`                             | `can_view_reports`                                                 | Query `status`, `assigned`, `search`, `page`, `pageSize`                                                                               |
+| `GET /reports`                             | `can_view_reports`                                                 | Query `status`, `assigned`, `search`, `sort` (`newest` or `board`), `page`, `pageSize`                                                 |
 | `GET /reports/{id}`                        | `can_view_reports`                                                 |                                                                                                                                        |
 | `POST /reports/{id}/claim`                 | `can_manage_reports`                                               | `{ expectedVersion }`                                                                                                                  |
 | `POST /reports/{id}/assign`                | `can_manage_reports`                                               | `{ expectedVersion, assigneeId }`                                                                                                      |
+| `POST /reports/{id}/place`                 | `can_manage_reports`                                               | `{ anchorId, side }`: directly `above` or `below` another report                                                                       |
 | `POST /reports/{id}/notes`                 | `can_manage_reports`                                               | `{ body }`: plain text or a rich-text document                                                                                         |
 | `POST /reports/{id}/notes/{noteId}/edit`   | `can_manage_reports` and the note's author, or `can_edit_notes`    | `{ body }`                                                                                                                             |
 | `POST /reports/{id}/notes/{noteId}/delete` | `can_manage_reports` and the note's author, or `can_delete_notes`  |                                                                                                                                        |
